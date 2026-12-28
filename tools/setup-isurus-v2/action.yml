@@ -40,7 +40,7 @@ outputs:
     description: Resolved release version tag (e.g. v3.2.0 or latest).
     value: ${{ steps.resolve.outputs.version }}
   binary-path:
-    description: Full path to the installed isurus (or isurus.exe) binary.
+    description: Full path to the installed nc (or nc.exe) binary.
     value: ${{ steps.install.outputs.binary-path || steps.verify-cache.outputs.binary-path }}
   bin-dir:
     description: Directory containing the installed isurus binary.
@@ -143,7 +143,7 @@ runs:
           MINGW*|MSYS*|CYGWIN*)
             os_name="windows"
             archive_ext="zip"
-            bin_name="isurus.exe"
+            bin_name="nc.exe"
             ;;
           *)
             die "unsupported operating system: $os"

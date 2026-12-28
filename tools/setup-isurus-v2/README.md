@@ -42,7 +42,7 @@ Matches `.github/workflows/release.yml` exactly:
 | Output | Description |
 | --- | --- |
 | `version` | Resolved release tag (e.g. `v3.2.0` or `latest`). |
-| `binary-path` | Full path to the installed `isurus` / `isurus.exe` binary. |
+| `binary-path` | Full path to the installed `nc` / `nc.exe` binary. |
 | `bin-dir` | Directory containing the installed binary. |
 | `sha256-verified` | `'true'` or `'false'`. |
 | `cache-hit` | `'true'` if restored from `actions/cache@v4`, otherwise `'false'`. |

@@ -39,7 +39,7 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_WORKLOADS = ["hello", "collatz", "dot2d", "str_concat", "str_search"]
 DEFAULT_ISURUS = str(
-    REPO_ROOT / "target" / "release" / ("isurus.exe" if os.name == "nt" else "isurus")
+    REPO_ROOT / "target" / "release" / ("nc.exe" if os.name == "nt" else "nc")
 )
 DEFAULT_SRC_DIR = REPO_ROOT / "bench" / "workloads"
 DEFAULT_OUT_DIR = REPO_ROOT / "bench" / "out"

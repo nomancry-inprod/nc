@@ -4,7 +4,7 @@
 .PARAMETER Version
   Release version to install (e.g. 3.2.0, v3.2.0, or latest). Default: latest.
 .PARAMETER Prefix
-  Installation prefix directory; binary goes to <Prefix>\bin\isurus.exe.
+  Installation prefix directory; binary goes to <Prefix>\bin\nc.exe.
 .PARAMETER DryRun
   Print the resolved architecture, URLs, and install plan without downloading.
 #>
@@ -57,7 +57,7 @@ function Update-UserPath([string]$BinDir) {
 
 $NormVersion = Normalize-Version $Version
 $Arch = Detect-Arch
-$Asset = "isurus-windows-$Arch.zip"
+$Asset = "nc-windows-$Arch.zip"
 $BaseUrl = if ($NormVersion -eq "latest") {
     "https://github.com/$Repo/releases/latest/download"
 } else {
@@ -66,7 +66,7 @@ $BaseUrl = if ($NormVersion -eq "latest") {
 $AssetUrl = "$BaseUrl/$Asset"
 $SumsUrl = "$BaseUrl/SHA256SUMS"
 $BinDir = Join-Path $Prefix "bin"
-$DestBin = Join-Path $BinDir "isurus.exe"
+$DestBin = Join-Path $BinDir "nc.exe"
 
 if ($DryRun) {
     Write-Host "isurus-install: detected os: windows"
@@ -117,9 +117,9 @@ try {
     $ExtractDir = Join-Path $TempDir "extract"
     Expand-Archive -Path $ArchivePath -DestinationPath $ExtractDir -Force
 
-    $Exe = Get-ChildItem -Path $ExtractDir -Filter "isurus.exe" -Recurse | Select-Object -First 1
+    $Exe = Get-ChildItem -Path $ExtractDir -Filter "nc.exe" -Recurse | Select-Object -First 1
     if (-not $Exe) {
-        throw "Extracted archive did not contain isurus.exe."
+        throw "Extracted archive did not contain nc.exe."
     }
 
     New-Item -ItemType Directory -Path $BinDir -Force | Out-Null
