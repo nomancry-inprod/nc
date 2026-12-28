@@ -636,7 +636,7 @@ fn filter_runtime_header(rt: &str, body: &str, hook: &str) -> String {
             ("HTTP_WS_T2", &["STDLIB_V26"]),
             ("STDLIB_V26", &["SIGNALS_V21"]),
             ("ASYNC_REACTOR_V24", &["CRYPTO", "TCP_V22"]),
-            ("TCP_V22", &["SIGNALS_V21"]),
+            ("TCP_V22", &["SIGNALS_V21", "CRYPTO"]),
             ("PQC_ENV", &["CRYPTO"]),
         ];
         for &(src, targets) in deps {
@@ -9195,6 +9195,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         | "ai_infer"
                         | "tcp_read_timeout"
                         | "tcp_write_all_timeout"
+                        | "tcp_write_hex"
                         | "time_parse_iso8601"
                         | "json_parse_i64"
                         | "hwkey_open"
@@ -9608,6 +9609,17 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     prelude.push_str(&format!("{pad}int64_t {raw_tmp} = isurus_raw_tcp_write_all_timeout({a0}, {a1}, {a2});\n"));
                     return format!(
                         "({raw_tmp} >= 0 ? isurus_res_i64_str_ok({raw_tmp}) : isurus_res_i64_str_err(\"tcp_write_all_timeout failed\"))"
+                    );
+                }
+                if is_intrinsic && callee == "tcp_write_hex" {
+                    let pad = "    ".repeat(indent);
+                    let raw_tmp = self.fresh_tmp("tcp_wh");
+                    let a0 = ac.first().map(|s| s.as_str()).unwrap_or("-1");
+                    let a1 = ac.get(1).map(|s| s.as_str()).unwrap_or("\"\"");
+                    let a2 = ac.get(2).map(|s| s.as_str()).unwrap_or("0");
+                    prelude.push_str(&format!("{pad}int64_t {raw_tmp} = isurus_raw_tcp_write_hex({a0}, {a1}, {a2});\n"));
+                    return format!(
+                        "({raw_tmp} >= 0 ? isurus_res_i64_str_ok({raw_tmp}) : isurus_res_i64_str_err(\"tcp_write_hex failed\"))"
                     );
                 }
                 if is_intrinsic && callee == "ai_infer" {
@@ -10084,6 +10096,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     "ws_encode_text_frame" => "isurus_ws_encode_text_frame".to_string(),
                     "ws_decode_frame" => "isurus_stdlib_ws_decode_frame".to_string(),
                     "tcp_listen_port" => "isurus_tcp_listen_port".to_string(),
+                    "tcp_read_exact_hex" => "isurus_tcp_read_exact_hex".to_string(),
                     "reactor_set_nonblock" => "isurus_reactor_set_nonblock".to_string(),
                     "reactor_accept_nb" => "isurus_reactor_accept_nb".to_string(),
                     "reactor_recv_nb" => "isurus_reactor_recv_nb".to_string(),
@@ -11926,7 +11939,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
     fn emit_integer_builtin_name(&self, name: &str) -> String {
         if matches!(
             name,
-            "print_u8" | "print_u32" | "print_u64" | "arena_mark" | "arena_reset" | "signal_trap_int" | "signal_interrupted" | "str_ends_with" | "json_escape" | "utf8_char_count" | "regex_match" | "time_format_iso8601" | "tcp_listen" | "tcp_listen_addr" | "tcp_accept_timeout" | "tcp_close" | "io_poll_sleep_ms" | "http_set_sock_timeouts" | "reactor_new" | "reactor_add" | "reactor_mod" | "reactor_del" | "reactor_poll" | "reactor_poll_events" | "reactor_last_events" | "reactor_close" | "hwkey_close" | "deception_alert" | "deception_pow_verify" | "u8_to_i64" | "u32_to_i64"
+            "print_u8" | "print_u32" | "print_u64" | "arena_mark" | "arena_reset" | "signal_trap_int" | "signal_interrupted" | "str_ends_with" | "json_escape" | "utf8_char_count" | "regex_match" | "time_format_iso8601" | "tcp_listen" | "tcp_listen_addr" | "tcp_accept_timeout" | "tcp_close" | "io_poll_sleep_ms" | "tcp_read_exact_hex" | "http_set_sock_timeouts" | "reactor_new" | "reactor_add" | "reactor_mod" | "reactor_del" | "reactor_poll" | "reactor_poll_events" | "reactor_last_events" | "reactor_close" | "hwkey_close" | "deception_alert" | "deception_pow_verify" | "u8_to_i64" | "u32_to_i64"
                 | "u64_to_i64" | "i64_to_u64" | "human_approve" | "autonomy_budget_check"
         ) && !self.module.functions.iter().any(|fun| fun.name == name)
         {
