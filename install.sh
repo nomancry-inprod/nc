@@ -1,6 +1,6 @@
 #!/bin/sh
 # Isurus installer (POSIX sh, curl | sh compatible)
-# Repository: https://github.com/benthica/isurus
+# Repository: https://github.com/nomancry-inprod/nc
 # Release assets & checksums convention from .github/workflows/release.yml:
 #   isurus-linux-x86_64.tar.gz   (x86_64-unknown-linux-gnu)
 #   isurus-linux-arm64.tar.gz    (aarch64-unknown-linux-gnu)
@@ -11,7 +11,7 @@
 
 set -eu
 
-REPO="benthica/isurus"
+REPO="nomancry-inprod/nc"
 DEFAULT_VERSION="latest"
 DEFAULT_PREFIX="${HOME:-/usr/local}/.local"
 
@@ -33,7 +33,7 @@ Options:
   -h, --help        Show this help message and exit
 
 Examples:
-  curl -fsSL https://github.com/benthica/isurus/releases/latest/download/install.sh | sh
+  curl -fsSL https://github.com/nomancry-inprod/nc/releases/latest/download/install.sh | sh
   sh install.sh --version v3.2.0 --prefix /usr/local
   sh install.sh --dry-run
 EOF
