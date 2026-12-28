@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/brand/banner.jpg" alt="Isurus" width="100%">
+  <img src="assets/brand/banner.jpg" alt="NC" width="100%">
 </p>
 
 <p align="center">
@@ -7,27 +7,27 @@
 </p>
 
 <p align="center">
-  <a href="https://benthica.github.io/isurus/playground">Try it in your browser</a> ·
+  <a href="https://nomancry-inprod.github.io/nc/playground">Try it in your browser</a> ·
   <a href="#get-started">Get started</a> ·
-  <a href="https://benthica.github.io/isurus/">Docs</a> ·
-  <a href="https://benthica.github.io/isurus/th/">ภาษาไทย</a> ·
-  <a href="https://benthica.github.io/isurus/zh/">中文</a>
+  <a href="https://nomancry-inprod.github.io/nc/">Docs</a> ·
+  <a href="https://nomancry-inprod.github.io/nc/th/">ภาษาไทย</a> ·
+  <a href="https://nomancry-inprod.github.io/nc/zh/">中文</a>
 </p>
 
 > [!WARNING]
-> **Isurus's cryptography has not been independently audited.** Read [Known limits](#known-limits) before you use it for anything sensitive.
+> **NC's cryptography has not been independently audited.** Read [Known limits](#known-limits) before you use it for anything sensitive.
 
-Isurus is built for code that AI agents write and people review. It compiles to C99 and runs on Linux, macOS and Windows. The compiler is written in Rust with no external crates.
+NC is built for code that AI agents write and people review. It compiles to C99 and runs on Linux, macOS and Windows. The compiler is written in Rust with no external crates.
 
 - **Visible side effects.** A function that reads files, uses the network or starts a process must say so in its signature. The compiler rejects it otherwise.
 - **Tainted AI output.** Model replies have the type `untrusted[str]`. They can't reach a shell command or a file path until your code explicitly trusts them.
-- **Contracts that find bugs.** Write `pre` and `post` conditions, and `isurus fuzz` searches for inputs that break them.
-- **Short reviews.** `isurus audit --diff` lists the permissions a change adds, and can stop CI until a person approves them.
+- **Contracts that find bugs.** Write `pre` and `post` conditions, and `nc fuzz` searches for inputs that break them.
+- **Short reviews.** `nc audit --diff` lists the permissions a change adds, and can stop CI until a person approves them.
 - **Made for agents.** Errors are available as JSON with a suggested fix, and an MCP server is built in.
 
 ## Get started
 
-**1. Install Isurus.**
+**1. Install NC.**
 
 Linux and macOS:
 
@@ -41,16 +41,16 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.ps1 | iex
 ```
 
-Both scripts check the download against its published SHA-256 checksum. On Linux and macOS, Isurus goes in `~/.local/bin`; add that to your `PATH` if it isn't there.
+Both scripts check the download against its published SHA-256 checksum. On Linux and macOS, NC goes in `~/.local/bin`; add that to your `PATH` if it isn't there.
 
 **2. Have a C compiler.** `run`, `build`, `test` and `fuzz` need one: Clang, GCC, MSVC or [Zig](https://ziglang.org/download/). Set `CC` to choose. `check`, `audit` and `fmt` work without one.
 
 **3. Create and run a project.**
 
 ```sh
-isurus init my_app
+nc init my_app
 cd my_app
-isurus run
+nc run
 ```
 
 It prints `hello from my_app`.
@@ -59,23 +59,23 @@ It prints `hello from my_app`.
 <summary>Other ways to install</summary>
 
 - **Homebrew, on macOS and Linux:** `brew install nomancry-inprod/tap/nc`
-- **Scoop, on Windows:** `scoop bucket add nomancry-inprod https://github.com/nomancry-inprod/scoop-bucket`, then `scoop install isurus`
+- **Scoop, on Windows:** `scoop bucket add nomancry-inprod https://github.com/nomancry-inprod/scoop-bucket`, then `scoop install nc`
 - **Prebuilt binaries:** [GitHub Releases](https://github.com/nomancry-inprod/nc/releases/latest) has Linux and macOS builds for x86-64 and arm64, and Windows for x86-64.
-- **From source, with Cargo:** `cargo install --locked --git https://github.com/nomancry-inprod/nc --tag v3.5.0 isurus`
-- **GitHub Actions:** `uses: nomancry-inprod/setup-nc@2e74ff0d5298aa0c33d4b4d3bab0555cb6389bef`. The [action's](https://github.com/nomancry-inprod/setup-nc) `v1` tag is out of date and can't install Isurus 3.5.0.
+- **From source, with Cargo:** `cargo install --locked --git https://github.com/nomancry-inprod/nc --tag v3.5.0 nc`
+- **GitHub Actions:** `uses: nomancry-inprod/setup-nc@2e74ff0d5298aa0c33d4b4d3bab0555cb6389bef`. The [action's](https://github.com/nomancry-inprod/setup-nc) `v1` tag is out of date and can't install NC 3.5.0.
 - **VS Code:** download the `.vsix` from [Releases](https://github.com/nomancry-inprod/nc/releases/latest). See the [extension guide](editors/vscode/README.md).
 
 </details>
 
 ## Examples
 
-Save each example in an empty folder under the file name shown. The first three are wrong on purpose, to show what Isurus catches.
+Save each example in an empty folder under the file name shown. The first three are wrong on purpose, to show what NC catches.
 
 ### Catch a hidden side effect
 
 `load_config` reads a file but doesn't declare it. Save this as `config.isr`:
 
-```isurus
+```nc
 mod config
 
 fn load_config() -> str {
@@ -93,7 +93,7 @@ pub fn main()
 ```
 
 ```console
-$ isurus check config.isr
+$ nc check config.isr
 [E204_MISSING_CAPABILITY] config.isr:4:11: call to 'fs_read' requires capability 'FS.Read'
   hint: add 'FS.Read' to caller signature: uses [FS.Read]
 ```
@@ -104,7 +104,7 @@ Capabilities can be narrower, such as `FS.Read("./public/*")` or `Net.Https("api
 
 The test passes, but `page_count` rounds down when the last page is partly full. Save this as `pages.isr`:
 
-```isurus
+```nc
 mod pages
 
 pub fn page_count(rows: i64) -> i64
@@ -120,22 +120,22 @@ fn test_full_pages() -> bool {
 ```
 
 ```console
-$ isurus test pages.isr
+$ nc test pages.isr
   [PASS] test_full_pages
 TEST: total=1, passed=1, failed=0
 
-$ isurus fuzz pages.isr
+$ nc fuzz pages.isr
 FUZZ: targets=1, passed=1, skipped_pre=0, failed=1
   [FAIL] page_count(rows=1) violated post-contract 'pages * 25 >= rows' (line 5)
 ```
 
-Change the body to `return (rows + 24) / 25` and `isurus fuzz` passes.
+Change the body to `return (rows + 24) / 25` and `nc fuzz` passes.
 
 ### Keep model output away from the shell
 
 This function runs whatever the model replies. Save it as `agent.isr`. Checking it doesn't call a model.
 
-```isurus
+```nc
 mod agent
 
 pub fn run_suggestion(prompt: str) -> res[str, str]
@@ -147,7 +147,7 @@ pub fn run_suggestion(prompt: str) -> res[str, str]
 ```
 
 ```console
-$ isurus check agent.isr
+$ nc check agent.isr
 [E223_UNTRUSTED_SINK] agent.isr:7:21: cannot pass untrusted value of type untrusted[str] to privileged sink 'proc_run' without validation
   hint: validate the input with a contracted helper and unwrap via trust(...)
 [E247_CAPABILITY_RATCHET] agent.isr:7:12: capability ratchet: 'proc_run' cannot be invoked after AI.Infer in the same function without 'Human.Approve'
@@ -158,7 +158,7 @@ $ isurus check agent.isr
 
 Save this as `old.isr`:
 
-```isurus
+```nc
 mod report
 
 pub fn save(path: str, text: str) -> res[i64, str]
@@ -171,7 +171,7 @@ pub fn save(path: str, text: str) -> res[i64, str]
 Copy it to `new.isr` and change the `uses` line to `uses [FS.Write, Net.Https("example.com")]`. Then compare the two:
 
 ```console
-$ isurus audit --diff old.isr new.isr
+$ nc audit --diff old.isr new.isr
 AUDIT DIFF report -> report (risks: 2, total changes: 2)
   [RISK] CAPABILITY_ADDED (report): module gained capability 'Net.Https("example.com")'
   [RISK] FN_CAPABILITY_ADDED (save): function gained capability 'Net.Https("example.com")'
@@ -183,36 +183,36 @@ More programs are in [`examples/`](examples/), including [agent tools that stay 
 
 ## Use it with an AI agent
 
-Give your agent the [Isurus skill](.agents/skills/isurus/SKILL.md), or connect the MCP server:
+Give your agent the [NC skill](.agents/skills/isurus/SKILL.md), or connect the MCP server:
 
 ```json
 {
   "mcpServers": {
-    "isurus": { "command": "isurus", "args": ["mcp"] }
+    "nc": { "command": "nc", "args": ["mcp"] }
   }
 }
 ```
 
-`isurus check --ai` and `isurus test --ai` print JSON. `isurus context <file> <function>` prints only the signatures and contracts an agent needs to work on one function. `isurus attest <file.isr>` records the source SHA-256, capability surface, contracts, properties and secret-boundary metrics in a deterministic `isurus.attest/v1` document; pass `--key <file>` to sign it with ML-DSA-65 and `isurus attest --verify <file.attest> <file.isr>` to verify both the signature and the source digest.
+`nc check --ai` and `nc test --ai` print JSON. `nc context <file> <function>` prints only the signatures and contracts an agent needs to work on one function. `nc attest <file.isr>` records the source SHA-256, capability surface, contracts, properties and secret-boundary metrics in a deterministic `isurus.attest/v1` document; pass `--key <file>` to sign it with ML-DSA-65 and `nc attest --verify <file.attest> <file.isr>` to verify both the signature and the source digest.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `isurus init` | Create a project |
-| `isurus check` | Check types, capabilities, taint and policy |
-| `isurus run`, `isurus build` | Run a program, or build a native binary |
-| `isurus test`, `isurus fuzz` | Run `test_*` unit tests and seeded `prop_*` property tests, or search for inputs that break contracts; failures shrink and report an `isr1_` replay seed (`--seed`) |
-| `isurus prove` | Try to prove contracts for all inputs (needs [Z3](https://github.com/Z3Prover/z3)) |
-| `isurus audit` | Summarize capabilities and contracts, compare versions or export SARIF |
-| `isurus attest` | Emit a deterministic, optionally ML-DSA-65-signed attestation of source digest, capabilities, contracts and secret boundaries (`--verify` checks it) |
-| `isurus fmt` | Format code, keeping comments, closures, traits, impls and attributes |
-| `isurus lock`, `isurus fetch` | Pin dependencies, or restore them |
-| `isurus run --record`, `isurus replay` | Record a run, then replay it offline |
-| `isurus emit-c` | Print the generated C |
-| `isurus mcp`, `isurus lsp` | Start the MCP server or the language server |
+| `nc init` | Create a project |
+| `nc check` | Check types, capabilities, taint and policy |
+| `nc run`, `nc build` | Run a program, or build a native binary |
+| `nc test`, `nc fuzz` | Run `test_*` unit tests and seeded `prop_*` property tests, or search for inputs that break contracts; failures shrink and report an `isr1_` replay seed (`--seed`) |
+| `nc prove` | Try to prove contracts for all inputs (needs [Z3](https://github.com/Z3Prover/z3)) |
+| `nc audit` | Summarize capabilities and contracts, compare versions or export SARIF |
+| `nc attest` | Emit a deterministic, optionally ML-DSA-65-signed attestation of source digest, capabilities, contracts and secret boundaries (`--verify` checks it) |
+| `nc fmt` | Format code, keeping comments, closures, traits, impls and attributes |
+| `nc lock`, `nc fetch` | Pin dependencies, or restore them |
+| `nc run --record`, `nc replay` | Record a run, then replay it offline |
+| `nc emit-c` | Print the generated C |
+| `nc mcp`, `nc lsp` | Start the MCP server or the language server |
 
-Run `isurus --help` for all commands and options.
+Run `nc --help` for all commands and options.
 
 On a terminal, errors also show the source line:
 
@@ -248,17 +248,17 @@ The SQLite and PostgreSQL packages call the native C libraries. To publish your 
 
 ## Known limits
 
-- **Cryptography:** no independent third-party audit covers Isurus's cryptography yet and Isurus is not FIPS validated. `runtime/isurus_crypto_audited.h` routes BLAKE2b (RFC 7693), XChaCha20-Poly1305 AEAD, and Argon2id (RFC 9106) through pinned [Monocypher 4.0.2](runtime/vendor/README.md) (with optional libsodium Argon2id); ML-KEM-768, ML-DSA-65, and X25519 come from pinned upstream sources. See the [Cryptography Audit Package](docs/CRYPTO_AUDIT_PACKAGE.md).
+- **Cryptography:** no independent third-party audit covers NC's cryptography yet and NC is not FIPS validated. `runtime/isurus_crypto_audited.h` routes BLAKE2b (RFC 7693), XChaCha20-Poly1305 AEAD, and Argon2id (RFC 9106) through pinned [Monocypher 4.0.2](runtime/vendor/README.md) (with optional libsodium Argon2id); ML-KEM-768, ML-DSA-65, and X25519 come from pinned upstream sources. See the [Cryptography Audit Package](docs/CRYPTO_AUDIT_PACKAGE.md).
 - **Passwords:** use `crypto_argon2id` for password hashing, as in the [example backend](examples/backend_api/); legacy `crypto_kdf` is not memory-hard and is for non-password key derivation only.
-- **Capabilities are not an OS sandbox.** The compiler checks Isurus code. C code called through `FFI` and programs started through `Proc` have all the privileges of your process.
+- **Capabilities are not an OS sandbox.** The compiler checks NC code. C code called through `FFI` and programs started through `Proc` have all the privileges of your process.
 - **`trust(...)` is your promise.** The compiler doesn't check that you validated the value first.
-- **Fuzzing is not proof.** A clean `isurus fuzz` means it found no failing input, not that none exists.
+- **Fuzzing is not proof.** A clean `nc fuzz` means it found no failing input, not that none exists.
 - **Packages and systems components:** only packages explicitly listed as stable in the [stability policy](STABILITY.md) meet its promotion criteria. All other packages, protocol implementations, and product applications are experimental and are not represented as production ready.
 - **Experimental compiler features:** WGSL and Cranelift backends can change at any time. See the [stability policy](STABILITY.md).
 
 ## Performance
 
-The [cross-language benchmark](bench/CROSS_LANG.md) compares version 3.3.1 with C, C++, Go and Rust on one Windows laptop at `-O2`. Isurus always checks integer overflow, so Rust appears with and without that check. The numbers are Isurus time divided by the other language's time; below 1.00x, Isurus was faster.
+The [cross-language benchmark](bench/CROSS_LANG.md) compares version 3.3.1 with C, C++, Go and Rust on one Windows laptop at `-O2`. NC always checks integer overflow, so Rust appears with and without that check. The numbers are NC time divided by the other language's time; below 1.00x, NC was faster.
 
 | Workload | C99 | Rust | Rust, overflow checks | Go | C++ |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -277,7 +277,7 @@ Multi-module builds emit per-module `<module>.h` / `<module>.c` units, hash sign
 
 On the deterministic 2D physics + offscreen framebuffer suite ([`bench/run_bench.sh`](bench/run_bench.sh), 5 campaigns, verified checksum `1338917343`, median of 5 runs on Linux x86_64; full tables in [RESULTS.md](bench/RESULTS.md) and [BASELINE.md](bench/BASELINE.md)):
 
-| Metric | Isurus Before | Isurus After | Rust | C99 |
+| Metric | NC Before | NC After | Rust | C99 |
 | --- | ---: | ---: | ---: | ---: |
 | Fresh dev build (ms) | 367.6 | 346.5 | 205.7 | 119.2 |
 | Incremental dev, 1-line body edit (ms) | 370.0 | **121.4** (3.05x) | 112.9 | 40.9 |
@@ -289,12 +289,12 @@ On the deterministic 2D physics + offscreen framebuffer suite ([`bench/run_bench
 
 ## Learn more
 
-- [Getting started](https://benthica.github.io/isurus/getting-started) and [tutorial](https://benthica.github.io/isurus/tutorial)
+- [Getting started](https://nomancry-inprod.github.io/nc/getting-started) and [tutorial](https://nomancry-inprod.github.io/nc/tutorial)
 - [Language specification](SPEC.md)
 - [v3.5.0 Release Notes](docs/RELEASE_NOTES_v3.5.0.md), [Changelog](CHANGELOG.md), and [roadmap](ROADMAP.md)
 - Deployment and integration guides: [C FFI Interop](docs/WAVE16_C_FFI_INTEROP.md) · [C10K / HTTP/2 / TLS 1.3](docs/WAVE16_C10K_PRODUCTION_NETWORKING.md) · [DX, DAP & WASM/WASI](docs/WAVE16_DX_TOOLING_DAP_WASM.md) · [Cross-Compilation](docs/CROSS_COMPILATION.md) · [Crypto Audit Package](docs/CRYPTO_AUDIT_PACKAGE.md)
 - [Guide for agents working on the compiler](AGENTS.md)
-- [Other Benthica projects](https://github.com/benthica), including apps written in Isurus
+- [Other Benthica projects](https://github.com/nomancry-inprod), including apps written in NC
 
 To work on the compiler, run `cargo build --release` and `cargo test --release`.
 
