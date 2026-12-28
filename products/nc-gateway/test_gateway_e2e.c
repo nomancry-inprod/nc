@@ -1,5 +1,5 @@
 /*
- * End-to-End Tests for Isurus API Gateway & Edge Proxy (products/isurus-gateway)
+ * End-to-End Tests for Isurus API Gateway & Edge Proxy (products/nc-gateway)
  */
 
 #ifndef _WIN32

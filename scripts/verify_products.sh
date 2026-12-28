@@ -51,8 +51,8 @@ for p in $PRODUCTS; do
 
     echo "--- [product: isurus-$p] ---"
 
-    if [ ! -d "products/isurus-$p" ]; then
-        echo "  [WARN] products/isurus-$p not found"
+    if [ ! -d "products/nc-$p" ]; then
+        echo "  [WARN] products/nc-$p not found"
         record_result "isurus-$p" "FAIL" "SKIP" "SKIP"
         continue
     fi
@@ -84,7 +84,7 @@ for p in $PRODUCTS; do
         out="$ASAN_DIR/isurus-$p-$base"
         echo "  [asan] compiling $t"
         # shellcheck disable=SC2086
-        if $CC $ASAN_CFLAGS -I "products/isurus-$p" -o "$out" "$t"; then
+        if $CC $ASAN_CFLAGS -I "products/nc-$p" -o "$out" "$t"; then
             echo "  [asan] running $out"
             if ! "$out"; then
                 asan_ok=0

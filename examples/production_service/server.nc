@@ -5,13 +5,13 @@ mod production_service
 //   - PostgreSQL connection pool + parameterized SQL + transactions (pg_pool / pg_exec / pg_begin / pg_commit)
 //     with automatic in-memory fallback when PGHOST is unset (for zero-dependency local soak testing)
 //   - Kernel-enforced least-privilege sandbox:
-//       isurus build --release --os-sandbox-strict examples/production_service/server.nc -o prod_service
+//       nc build --release --os-sandbox-strict examples/production_service/server.nc -o prod_service
 //     (main() declares uses [Net, Net.Listen, IO, Env] -> seccomp-bpf allows Net, blocks execve/execveat)
 //   - #[derive(Json, Row, Default, Ord, Eq, Hash)] for JSON wire format, SQL row hydration,
 //     zero-defaults, deterministic priority sorting (WorkItem_cmp), change detection (WorkItem_eq),
 //     and ETag/content fingerprinting (WorkItem_hash)
 //   - Compile-time declarative macros (fixed-parameter & variadic repetition)
-//   - Design-by-contract pre/post helpers verifiable with `isurus fuzz` and unit tests (`isurus test`)
+//   - Design-by-contract pre/post helpers verifiable with `nc fuzz` and unit tests (`nc test`)
 
 import http_server
 
@@ -371,7 +371,7 @@ fn handle_get_task(app: App, id: i64) -> Response
     return err_not_found("task not found")
 }
 
-fn pg_patch_tx(conn: i64, id: i64, input: WorkItemPatchIn) -> res[opt[WorkItem], str]
+fn pg_patch_tx(conn: i64, id: i64, input: WorkItemPatchIn, clear_notes: bool) -> res[opt[WorkItem], str]
     uses [Net]
 {
     pg_begin(conn)?
@@ -385,7 +385,7 @@ fn pg_patch_tx(conn: i64, id: i64, input: WorkItemPatchIn) -> res[opt[WorkItem],
     let next_status = input.status.unwrap_or(current.status)
     let next_notes = match input.notes {
         Some(n) => Some(n),
-        None => current.notes,
+        None => if clear_notes { None } else { current.notes },
     }
     let updated = WorkItem {
         priority: next_priority,
@@ -416,8 +416,14 @@ fn pg_patch_tx(conn: i64, id: i64, input: WorkItemPatchIn) -> res[opt[WorkItem],
 fn handle_patch_task(app: App, id: i64, raw_body: untrusted[str]) -> Response
     uses [Net, IO]
 {
-    match WorkItemPatchIn_from_json(trust(raw_body)) {
+    let body_str = trust(raw_body)
+    let has_notes_key = json_has_key(body_str, "notes")
+    match WorkItemPatchIn_from_json(body_str) {
         Ok(input) => {
+            let clear_notes = has_notes_key && match input.notes {
+                Some(_) => false,
+                None => true,
+            }
             match input.priority {
                 Some(p) => {
                     if !valid_priority(p) {
@@ -437,7 +443,7 @@ fn handle_patch_task(app: App, id: i64, raw_body: untrusted[str]) -> Response
             if app.use_pg {
                 match pg_acquire(app.db) {
                     Ok(conn) => {
-                        let outcome = pg_patch_tx(conn, id, input)
+                        let outcome = pg_patch_tx(conn, id, input, clear_notes)
                         match outcome {
                             Err(_) => {
                                 let _ = pg_rollback(conn)
@@ -474,7 +480,7 @@ fn handle_patch_task(app: App, id: i64, raw_body: untrusted[str]) -> Response
                 if t.id == id {
                     let next_notes = match input.notes {
                         Some(n) => Some(n),
-                        None => t.notes,
+                        None => if clear_notes { None } else { t.notes },
                     }
                     let u = WorkItem {
                         priority: input.priority.unwrap_or(t.priority),
@@ -603,8 +609,8 @@ fn env_i64(name: str, fallback: i64) -> i64
 
 // Least-privilege capability set: Net + Net.Listen + IO + Env.
 // No Proc and no FS -> with `--os-sandbox-strict`, Linux seccomp-bpf blocks execve/execveat.
-pub fn main()
-    uses [Net, Net.Listen, IO, Env]
+pub fn main() -> i64
+    uses [Net, Net.Listen, IO, Env, Clock]
 {
     let host = env_str("BIND_HOST", "127.0.0.1")
     let port = env_i64("PORT", 8080)
@@ -623,18 +629,33 @@ pub fn main()
         let pg_user = env_str("PGUSER", "postgres")
         let pg_db = env_str("PGDATABASE", "postgres")
         let pg_pw = secret(env_str("PGPASSWORD", ""))
-        match pg_pool(pg_host, pg_port, pg_user, pg_db, pg_pw, f"max={pool_size}") {
-            Ok(pool) => {
-                use_pg = true
-                db = pool
+        let max_retries = env_i64("PG_CONNECT_RETRIES", 10)
+        let retry_delay_ms = env_i64("PG_RETRY_DELAY_MS", 1000)
+        let mut attempt: i64 = 0
+        let mut last_err = ""
+        while !use_pg && attempt <= max_retries {
+            match pg_pool(pg_host, pg_port, pg_user, pg_db, pg_pw, f"max={pool_size}") {
+                Ok(pool) => {
+                    use_pg = true
+                    db = pool
+                }
+                Err(e) => {
+                    last_err = e
+                    attempt = attempt + 1
+                    if attempt <= max_retries {
+                        print(f"pg connect attempt {attempt}/{max_retries} failed ({e}), retrying in {retry_delay_ms}ms")
+                        sleep_ms(retry_delay_ms)
+                    }
+                }
             }
-            Err(e) => {
-                print(f"fatal: failed to connect PostgreSQL at {pg_host}:{pg_port}: {e}")
-                return
-            }
+        }
+        if !use_pg {
+            print(f"fatal: failed to connect PostgreSQL at {pg_host}:{pg_port}: {last_err}")
+            return 1
         }
     }
 
+    let mut exit_code: i64 = 0
     let app = App { use_pg: use_pg, db: db, mem: mem }
     match httpd_listen(host, port) {
         Ok(server) => {
@@ -650,18 +671,25 @@ pub fn main()
             })
             match served {
                 Ok(n) => print(f"graceful shutdown: served {n} requests"),
-                Err(e) => print(f"server error: {e}"),
+                Err(e) => {
+                    print(f"server error: {e}")
+                    exit_code = 1
+                }
             }
         }
-        Err(e) => print(f"fatal: listen failed: {e}"),
+        Err(e) => {
+            print(f"fatal: listen failed: {e}")
+            exit_code = 1
+        }
     }
 
     if use_pg {
         pg_pool_close(db)
     }
+    return exit_code
 }
 
-// ---- Unit Tests (`isurus test examples/production_service/server.nc`) ----
+// ---- Unit Tests (`nc test examples/production_service/server.nc`) ----
 
 fn test_task_default_ord_eq_hash() -> bool {
     let d = WorkItem_default()

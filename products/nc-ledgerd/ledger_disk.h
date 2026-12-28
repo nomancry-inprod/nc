@@ -2,7 +2,7 @@
 #define ISURUS_LEDGER_DISK_H
 
 /*
- * products/isurus-ledgerd/ledger_disk.h
+ * products/nc-ledgerd/ledger_disk.h
  *
  * Crash-safe fsync disk journal (ledger.wal), atomic checkpoint snapshots
  * (ledger.snap.tmp -> fsync -> rename), immutable audit log export, and

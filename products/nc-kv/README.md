@@ -21,8 +21,8 @@ Single-binary, zero-dependency ISO C99 key-value cache and durable storage serve
 ```sh
 # Self-test (no -lm required)
 cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
-   -I runtime -I products/isurus-kv \
-   products/isurus-kv/main.c -o /tmp/nc_kv_bin
+   -I runtime -I products/nc-kv \
+   products/nc-kv/main.c -o /tmp/nc_kv_bin
 /tmp/nc_kv_bin --self-test
 
 # Standalone TCP server
@@ -30,8 +30,8 @@ cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
 
 # Product test suite
 cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
-   -I runtime -I products/isurus-kv \
-   products/isurus-kv/test_kv_product.c -o /tmp/test_kv_product
+   -I runtime -I products/nc-kv \
+   products/nc-kv/test_kv_product.c -o /tmp/test_kv_product
 /tmp/test_kv_product
 ```
 

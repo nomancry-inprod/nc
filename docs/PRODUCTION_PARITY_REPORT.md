@@ -50,7 +50,7 @@ mode=resp3 host=127.0.0.1 port=18902 threads=4 requests=4000 ok=4000 errors=0 el
 
 1. **Zero errors across all 30,000 live TCP requests** (`2000 + 4000` HTTP, `10000 + 5000 + 5000 + 4000` RESP3).
 2. **Sub-millisecond tail latency on single-connection RESP3:** `GET` reached **104,080.91 req/s** with **p50 = 7 µs** and **p99 = 22 µs**.
-3. **Observed head-of-line blocking under concurrent persistent RESP3 clients:** In the 4-thread `MIX` run, p50/p99 remained `14 / 25 µs` while `max` jumped to **49,637 µs (~49.6 ms)**. Because `products/isurus-kv/main.c` currently runs a single-threaded blocking `accept()` loop that holds `kv_handle_client()` until disconnect, queued clients wait for earlier persistent clients to close.
+3. **Observed head-of-line blocking under concurrent persistent RESP3 clients:** In the 4-thread `MIX` run, p50/p99 remained `14 / 25 µs` while `max` jumped to **49,637 µs (~49.6 ms)**. Because `products/nc-kv/main.c` currently runs a single-threaded blocking `accept()` loop that holds `kv_handle_client()` until disconnect, queued clients wait for earlier persistent clients to close.
 4. **HTTP `Connection: close` overhead dominates `isurus-gateway`:** With a fresh TCP handshake per request (`16,011 req/s` 1T, `23,367 req/s` 4T), p50 latency is `58 µs` (1T) / `163 µs` (4T). Adding HTTP/1.1 keep-alive and a non-blocking `epoll`/`kqueue` event loop would remove per-request TCP setup cost and unlock multi-client concurrency.
 5. **Cold-start measurement includes probe overhead:** Both daemons became TCP-ready in `19–20 ms` when polled via `python3` socket connect inside the shell loop; native process startup is even shorter.
 

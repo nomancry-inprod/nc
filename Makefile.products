@@ -30,10 +30,10 @@ $(ASAN_DIR):
 	@mkdir -p $(ASAN_DIR)
 
 # Per-product binary targets (zero -lm, zero external libraries).
-# Each product lives in products/isurus-<name>/ with a main.c entrypoint.
+# Each product lives in products/nc-<name>/ with a main.c entrypoint.
 define PRODUCT_RULE
 $(BIN_DIR)/isurus-$(1): | $(BIN_DIR)
-	$$(CC) $$(CFLAGS) -I products/isurus-$(1) -o $$@ $$(wildcard products/isurus-$(1)/main.c) $$(filter-out products/isurus-$(1)/test_%.c products/isurus-$(1)/main.c,$$(wildcard products/isurus-$(1)/*.c)) $$(LDFLAGS)
+	$$(CC) $$(CFLAGS) -I products/nc-$(1) -o $$@ $$(wildcard products/nc-$(1)/main.c) $$(filter-out products/nc-$(1)/test_%.c products/nc-$(1)/main.c,$$(wildcard products/nc-$(1)/*.c)) $$(LDFLAGS)
 endef
 
 $(foreach p,$(PRODUCTS),$(eval $(call PRODUCT_RULE,$(p))))
@@ -51,18 +51,18 @@ test-asan: | $(ASAN_DIR)
 	@set -e; \
 	for p in $(PRODUCTS); do \
 		found=0; \
-		for t in products/isurus-$$p/test_*.c; do \
+		for t in products/nc-$$p/test_*.c; do \
 			[ -f "$$t" ] || continue; \
 			found=1; \
 			base=$$(basename "$$t" .c); \
 			out="$(ASAN_DIR)/isurus-$$p-$$base"; \
 			echo "[asan-build] $$t -> $$out"; \
-			$(CC) $(ASAN_CFLAGS) -I "products/isurus-$$p" -o "$$out" "$$t" $(LDFLAGS); \
+			$(CC) $(ASAN_CFLAGS) -I "products/nc-$$p" -o "$$out" "$$t" $(LDFLAGS); \
 			echo "[asan-run]   $$out"; \
 			"$$out"; \
 		done; \
 		if [ "$$found" -eq 0 ]; then \
-			echo "[asan-skip]  products/isurus-$$p (no test_*.c found)"; \
+			echo "[asan-skip]  products/nc-$$p (no test_*.c found)"; \
 		fi; \
 	done
 
