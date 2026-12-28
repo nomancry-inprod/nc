@@ -105,7 +105,7 @@
       } else if (action === 'prove') {
         show('ok', t('✓ SMT-LIB2', '✓ SMT-LIB2'), data.text, t('Run locally with isurus prove --emit-smt2', 'รันพิสูจน์บนเครื่องด้วย isurus prove --emit-smt2'));
       } else if (action === 'emit_c') {
-        show('ok', t('✓ ISO C99', '✓ ISO C99'), data.text, t('Generated from playground.isr', 'สร้างจาก playground.isr'));
+        show('ok', t('✓ ISO C99', '✓ ISO C99'), data.text, t('Generated from playground.nc', 'สร้างจาก playground.nc'));
       } else {
         const ok = data.exit === '0';
         show(ok ? 'ok' : 'bad', ok ? t('✓ Success', '✓ สำเร็จ') : t('Nonzero exit', 'จบด้วยรหัสผิดพลาด'),
@@ -129,7 +129,7 @@
   };
   $('save').onclick = () => {
     const link = document.createElement('a');
-    link.download = 'playground.isr';
+    link.download = 'playground.nc';
     link.href = URL.createObjectURL(new Blob([source.value], {type: 'text/plain'}));
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);

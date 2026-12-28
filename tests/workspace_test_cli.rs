@@ -30,12 +30,12 @@ exclude = ["crates/ignored"]
         r#"[package]
 name = "alpha"
 version = "0.1.0"
-entry = "main.isr"
+entry = "main.nc"
 "#,
     )
     .expect("write alpha manifest");
     fs::write(
-        alpha.join("main.isr"),
+        alpha.join("main.nc"),
         r#"mod alpha
 
 pub fn double_val(x: i64) -> i64 {
@@ -47,9 +47,9 @@ fn main() -> i64 {
 }
 "#,
     )
-    .expect("write alpha main.isr");
+    .expect("write alpha main.nc");
     fs::write(
-        alpha.join("test_alpha.isr"),
+        alpha.join("test_alpha.nc"),
         r#"mod test_alpha
 import main
 
@@ -58,7 +58,7 @@ pub fn test_double_val() -> bool {
 }
 "#,
     )
-    .expect("write alpha test_alpha.isr");
+    .expect("write alpha test_alpha.nc");
 
     // Member 2: beta
     let beta = root.join("crates/beta");
@@ -68,12 +68,12 @@ pub fn test_double_val() -> bool {
         r#"[package]
 name = "beta"
 version = "0.1.0"
-entry = "main.isr"
+entry = "main.nc"
 "#,
     )
     .expect("write beta manifest");
     fs::write(
-        beta.join("main.isr"),
+        beta.join("main.nc"),
         r#"mod beta
 
 pub fn inc(x: i64) -> i64 {
@@ -85,9 +85,9 @@ fn main() -> i64 {
 }
 "#,
     )
-    .expect("write beta main.isr");
+    .expect("write beta main.nc");
     fs::write(
-        beta.join("test_beta.isr"),
+        beta.join("test_beta.nc"),
         r#"mod test_beta
 import main
 
@@ -96,7 +96,7 @@ pub fn test_inc() -> bool {
 }
 "#,
     )
-    .expect("write beta test_beta.isr");
+    .expect("write beta test_beta.nc");
 
     // Excluded member: ignored (intentionally failing test to prove it is skipped)
     let ignored = root.join("crates/ignored");
@@ -106,12 +106,12 @@ pub fn test_inc() -> bool {
         r#"[package]
 name = "ignored"
 version = "0.1.0"
-entry = "main.isr"
+entry = "main.nc"
 "#,
     )
     .expect("write ignored manifest");
     fs::write(
-        ignored.join("main.isr"),
+        ignored.join("main.nc"),
         r#"mod ignored
 
 fn main() -> i64 {
@@ -119,9 +119,9 @@ fn main() -> i64 {
 }
 "#,
     )
-    .expect("write ignored main.isr");
+    .expect("write ignored main.nc");
     fs::write(
-        ignored.join("test_ignored.isr"),
+        ignored.join("test_ignored.nc"),
         r#"mod test_ignored
 
 pub fn test_always_fails() -> bool {
@@ -129,7 +129,7 @@ pub fn test_always_fails() -> bool {
 }
 "#,
     )
-    .expect("write ignored test_ignored.isr");
+    .expect("write ignored test_ignored.nc");
 
     let bin = env!("CARGO_BIN_EXE_isurus");
     let output = Command::new(bin)
@@ -187,12 +187,12 @@ members = ["crates/good", "crates/bad"]
         r#"[package]
 name = "good"
 version = "0.1.0"
-entry = "main.isr"
+entry = "main.nc"
 "#,
     )
     .expect("write good manifest");
     fs::write(
-        good.join("main.isr"),
+        good.join("main.nc"),
         r#"mod good
 
 fn main() -> i64 {
@@ -200,9 +200,9 @@ fn main() -> i64 {
 }
 "#,
     )
-    .expect("write good main.isr");
+    .expect("write good main.nc");
     fs::write(
-        good.join("test_good.isr"),
+        good.join("test_good.nc"),
         r#"mod test_good
 
 pub fn test_ok() -> bool {
@@ -210,7 +210,7 @@ pub fn test_ok() -> bool {
 }
 "#,
     )
-    .expect("write good test_good.isr");
+    .expect("write good test_good.nc");
 
     // Member 2: bad
     let bad = root.join("crates/bad");
@@ -220,12 +220,12 @@ pub fn test_ok() -> bool {
         r#"[package]
 name = "bad"
 version = "0.1.0"
-entry = "main.isr"
+entry = "main.nc"
 "#,
     )
     .expect("write bad manifest");
     fs::write(
-        bad.join("main.isr"),
+        bad.join("main.nc"),
         r#"mod bad
 
 fn main() -> i64 {
@@ -233,9 +233,9 @@ fn main() -> i64 {
 }
 "#,
     )
-    .expect("write bad main.isr");
+    .expect("write bad main.nc");
     fs::write(
-        bad.join("test_bad.isr"),
+        bad.join("test_bad.nc"),
         r#"mod test_bad
 
 pub fn test_boom() -> bool {
@@ -243,7 +243,7 @@ pub fn test_boom() -> bool {
 }
 "#,
     )
-    .expect("write bad test_bad.isr");
+    .expect("write bad test_bad.nc");
 
     let bin = env!("CARGO_BIN_EXE_isurus");
     let output = Command::new(bin)

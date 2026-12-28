@@ -3,7 +3,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev &
 WORKDIR /src
 COPY . .
 RUN cargo build --release --bin isurus && \
-    ./target/release/isurus build packages/isurus_backend_kit/src/main.isr -o /out/isurus-api
+    ./target/release/isurus build packages/isurus_backend_kit/src/main.nc -o /out/isurus-api
 
 FROM debian:bookworm-slim
 RUN useradd --system --uid 10001 --home /nonexistent isurus

@@ -1583,7 +1583,7 @@ mod tests {
     };
 
     fn diag(line: usize, col: usize) -> Diagnostic {
-        Diagnostic::new("E201_UNKNOWN_SYMBOL", "a.isr", line, col, "unknown").with_patch("fix it")
+        Diagnostic::new("E201_UNKNOWN_SYMBOL", "a.nc", line, col, "unknown").with_patch("fix it")
     }
 
     #[test]
@@ -1623,7 +1623,7 @@ mod tests {
         let src = "mod a\nlet x = total\nprint(x)\n";
         let got = render_diag(&diag(2, 9), Some(src), ASCII_WIDE);
         assert!(got.contains("error[E201_UNKNOWN_SYMBOL]: unknown"), "{got}");
-        assert!(got.contains("--> a.isr:2:9"), "{got}");
+        assert!(got.contains("--> a.nc:2:9"), "{got}");
         assert!(got.contains("1 | mod a"), "{got}");
         assert!(got.contains("2 | let x = total"), "{got}");
         assert!(got.contains("  |         ^~~~~"), "{got}");
@@ -1633,7 +1633,7 @@ mod tests {
 
     #[test]
     fn warning_severity_uses_warning_label() {
-        let w = Diagnostic::new("W010_YANKED_DEP", "a.isr", 2, 1, "dep yanked");
+        let w = Diagnostic::new("W010_YANKED_DEP", "a.nc", 2, 1, "dep yanked");
         let got = render_diag(&w, Some("mod a\nimport foo\n"), ASCII_WIDE);
         assert!(got.starts_with("warning[W010_YANKED_DEP]: dep yanked"), "{got}");
     }
@@ -1651,7 +1651,7 @@ mod tests {
     fn caret_lines_up_after_thai_and_wide_text() {
         // "ที่" is one column (two marks sit above the consonant); "中" is two.
         let got = render_excerpt_with_context(
-            "a.isr",
+            "a.nc",
             1,
             8,
             None,
@@ -1667,7 +1667,7 @@ mod tests {
     fn long_lines_are_cropped_around_the_caret() {
         let line = format!("{}bad{}", " ".repeat(300), "y".repeat(300));
         let got = render_excerpt_with_context(
-            "a.isr",
+            "a.nc",
             7,
             301,
             None,
@@ -1680,14 +1680,14 @@ mod tests {
             assert!(row.chars().count() <= 92, "{row}");
         }
         let rows: Vec<&str> = got.lines().collect();
-        // rows[0] = --> a.isr:7:301, rows[1] = |, rows[2] = 7 | ...bad..., rows[3] = | ...^~~
+        // rows[0] = --> a.nc:7:301, rows[1] = |, rows[2] = 7 | ...bad..., rows[3] = | ...^~~
         assert_eq!(rows[2].find("bad"), rows[3].find('^'));
     }
 
     #[test]
     fn source_cannot_inject_terminal_escapes() {
         let got = render_excerpt_with_context(
-            "a.isr",
+            "a.nc",
             1,
             1,
             None,
@@ -1766,7 +1766,7 @@ mod tests {
 
     #[test]
     fn unified_diff_renders_counts_and_colors() {
-        let diff = "--- a.isr\n+++ a.isr\n@@ -1,2 +1,2 @@\n mod a\n-let x = 1\n+let x = 2\n";
+        let diff = "--- a.nc\n+++ a.nc\n@@ -1,2 +1,2 @@\n mod a\n-let x = 1\n+let x = 2\n";
         let plain = render_unified_diff(diff, ASCII_WIDE);
         assert!(plain.contains("+1 -1 lines"), "{plain}");
         let colored = render_unified_diff(diff, TRUECOLOR_WIDE);

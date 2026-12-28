@@ -1,8 +1,8 @@
-# F04 Report: `isurus_server_reactor_v2.isr` (E02 Reactor Helpers)
+# F04 Report: `isurus_server_reactor_v2.nc` (E02 Reactor Helpers)
 
 ## Summary
 
-Upgraded `/tmp/isurus_320/bench/http_baselines/isurus_server_reactor_ka.isr` to `/tmp/phase_f_agents/f04/isurus_server_reactor_v2.isr` using the E02 non-blocking reactor helpers declared in `/tmp/isurus_320/src/checker.rs` and implemented in `/tmp/isurus_320/runtime/isurus_rt.h`:
+Upgraded `/tmp/isurus_320/bench/http_baselines/isurus_server_reactor_ka.nc` to `/tmp/phase_f_agents/f04/isurus_server_reactor_v2.nc` using the E02 non-blocking reactor helpers declared in `/tmp/isurus_320/src/checker.rs` and implemented in `/tmp/isurus_320/runtime/isurus_rt.h`:
 
 - `reactor_poll_events(rx, poll_timeout_ms)` + `reactor_last_events()`: replaces `reactor_poll` so the event loop inspects `ISURUS_IO_READ` (`1`), `ISURUS_IO_ERR` (`4`), and `ISURUS_IO_HUP` (`8`) before attempting reads. Fatal error events (`ISURUS_IO_ERR`) and hang-ups without readable data (`ISURUS_IO_HUP && !ISURUS_IO_READ`) remove and close the client descriptor immediately.
 - `reactor_recv_nb_status(fd, 4096)` + `reactor_recv_last_status()`: replaces `reactor_recv_nb` + empty-string EOF heuristic with distinct status handling:
@@ -16,7 +16,7 @@ Upgraded `/tmp/isurus_320/bench/http_baselines/isurus_server_reactor_ka.isr` to 
 
 ```bash
 /tmp/isurus_320/target/release/isurus build --no-manifest \
-  /tmp/phase_f_agents/f04/isurus_server_reactor_v2.isr \
+  /tmp/phase_f_agents/f04/isurus_server_reactor_v2.nc \
   -o /tmp/phase_f_agents/f04/isurus_server_reactor_v2
 ```
 
@@ -100,7 +100,7 @@ isurus_server_reactor_v2: served 550 requests
 
 ## Output Files
 
-- `/tmp/phase_f_agents/f04/isurus_server_reactor_v2.isr`
+- `/tmp/phase_f_agents/f04/isurus_server_reactor_v2.nc`
 - `/tmp/phase_f_agents/f04/isurus_server_reactor_v2`
 - `/tmp/phase_f_agents/f04/bench_result.json`
 - `/tmp/phase_f_agents/f04/server.log`

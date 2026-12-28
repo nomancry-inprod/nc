@@ -30,12 +30,12 @@ exclude = ["crates/ignored"]
         r#"[package]
 name = "alpha"
 version = "0.1.0"
-entry = "main.isr"
+entry = "main.nc"
 "#,
     )
     .expect("write alpha manifest");
     fs::write(
-        alpha.join("main.isr"),
+        alpha.join("main.nc"),
         r#"mod alpha
 
 fn main() -> i64 {
@@ -43,7 +43,7 @@ fn main() -> i64 {
 }
 "#,
     )
-    .expect("write alpha main.isr");
+    .expect("write alpha main.nc");
 
     // Member 2: beta
     let beta = root.join("crates/beta");
@@ -53,12 +53,12 @@ fn main() -> i64 {
         r#"[package]
 name = "beta"
 version = "0.1.0"
-entry = "main.isr"
+entry = "main.nc"
 "#,
     )
     .expect("write beta manifest");
     fs::write(
-        beta.join("main.isr"),
+        beta.join("main.nc"),
         r#"mod beta
 
 fn helper(x: i64) -> i64 {
@@ -70,7 +70,7 @@ fn main() -> i64 {
 }
 "#,
     )
-    .expect("write beta main.isr");
+    .expect("write beta main.nc");
 
     // Excluded member: ignored (intentionally broken code to prove it is skipped)
     let ignored = root.join("crates/ignored");
@@ -80,12 +80,12 @@ fn main() -> i64 {
         r#"[package]
 name = "ignored"
 version = "0.1.0"
-entry = "main.isr"
+entry = "main.nc"
 "#,
     )
     .expect("write ignored manifest");
-    fs::write(ignored.join("main.isr"), "fn broken( -> i64 { !!! }\n")
-        .expect("write ignored main.isr");
+    fs::write(ignored.join("main.nc"), "fn broken( -> i64 { !!! }\n")
+        .expect("write ignored main.nc");
 
     let bin = env!("CARGO_BIN_EXE_isurus");
     let output = Command::new(bin)

@@ -22,8 +22,8 @@ fn fnv1a_64(bytes: &[u8]) -> u64 {
 #[derive(Debug, Clone)]
 pub struct LockedDep {
     pub name: String,
-    /// Project-relative path to the dependency's entry `.isr` file.
-    /// For git dependencies this points into `.isr/deps/<name>/...`.
+    /// Project-relative path to the dependency's entry `.nc` file.
+    /// For git dependencies this points into `.nc/deps/<name>/...`.
     pub path: String,
     pub version: Option<String>,
     /// Legacy FNV-1a 64-bit hash of the entry file source (kept for compatibility).
@@ -53,7 +53,7 @@ fn read_dep_version(dep_file: &Path) -> Option<String> {
     Some(m.version)
 }
 
-/// Locates the entry `.isr` file inside a fetched git dependency checkout.
+/// Locates the entry `.nc` file inside a fetched git dependency checkout.
 fn locate_git_entry(cache_dir: &Path) -> Result<PathBuf, String> {
     let mpath = cache_dir.join("isurus.toml");
     if mpath.exists() {
@@ -67,20 +67,20 @@ fn locate_git_entry(cache_dir: &Path) -> Result<PathBuf, String> {
             m.entry
         ));
     }
-    for candidate in ["lib.isr", "src/main.isr", "main.isr"] {
+    for candidate in ["lib.nc", "src/main.nc", "main.nc"] {
         let p = cache_dir.join(candidate);
         if p.exists() {
             return Ok(p);
         }
     }
-    Err("fetched git dependency has no isurus.toml and no lib.isr/src/main.isr".to_string())
+    Err("fetched git dependency has no isurus.toml and no lib.nc/src/main.nc".to_string())
 }
 
 /// Computes the project-relative lock path for a git dependency entry file.
 fn git_lock_rel_path(cache_dir: &Path, entry: &Path, dep_name: &str) -> String {
     let rel = entry.strip_prefix(cache_dir).unwrap_or(entry);
     format!(
-        ".isr/deps/{}/{}",
+        ".nc/deps/{}/{}",
         pkg::sanitize_dep_name(dep_name),
         pkg::normalize_rel(rel)
     )
@@ -202,7 +202,7 @@ fn scan_module_recursive(
     let parent = file.parent().unwrap_or_else(|| Path::new("."));
     let mut imported_macros = Vec::new();
     for imp in &raw_imports {
-        let sibling = parent.join(format!("{}.isr", imp.name));
+        let sibling = parent.join(format!("{}.nc", imp.name));
         if sibling.is_file() {
             let sib_key = fs::canonicalize(&sibling).unwrap_or_else(|_| sibling.clone());
             scan_module_recursive(&sibling, caps, seen, exported_macros, diags)?;
@@ -584,7 +584,7 @@ pub fn generate_lockfile_with_options(
                                     ),
                                 )
                                 .with_patch(
-                                    "check the git URL/ref and network access, or run offline with a populated .isr/deps cache",
+                                    "check the git URL/ref and network access, or run offline with a populated .nc/deps cache",
                                 ),
                             );
                             continue;
@@ -908,7 +908,7 @@ pub fn parse_lockfile(lock_path: &Path, content: &str) -> Result<Vec<LockedDep>,
             None if is_git => {
                 // Git entries always carry `path` in lockfiles we generate; fall back
                 // to the conventional cache path for hand-written entries.
-                format!(".isr/deps/{}/lib.isr", pkg::sanitize_dep_name(&n))
+                format!(".nc/deps/{}/lib.nc", pkg::sanitize_dep_name(&n))
             }
             None => {
                 diags.push(Diagnostic::new(
@@ -1266,7 +1266,7 @@ fn verify_registry_node(
         return None;
     }
     let prefix = format!(
-        ".isr/packages/{}/{}/",
+        ".nc/packages/{}/{}/",
         pkg::sanitize_dep_name(&entry.name),
         pkg::sanitize_dep_name(&version_str)
     );
@@ -1287,7 +1287,7 @@ fn verify_registry_node(
         return None;
     }
     let cache_dir = base_dir
-        .join(".isr")
+        .join(".nc")
         .join("packages")
         .join(pkg::sanitize_dep_name(&entry.name))
         .join(pkg::sanitize_dep_name(&version_str));
@@ -2106,7 +2106,7 @@ pub fn fetch_locked(
                 continue;
             };
             let prefix = format!(
-                ".isr/packages/{}/{}/",
+                ".nc/packages/{}/{}/",
                 pkg::sanitize_dep_name(&entry.name),
                 pkg::sanitize_dep_name(ver_str)
             );
@@ -2207,7 +2207,7 @@ mod tests {
         fs::write(
             &path,
             format!(
-                "[package]\nname = \"app\"\nversion = \"0.1.0\"\nentry = \"main.isr\"\n[dep_caps]\n{} = {}\n",
+                "[package]\nname = \"app\"\nversion = \"0.1.0\"\nentry = \"main.nc\"\n[dep_caps]\n{} = {}\n",
                 dep, caps_toml
             ),
         )
@@ -2220,7 +2220,7 @@ mod tests {
     #[test]
     fn dep_caps_scoped_ffi_permits_match_and_rejects_mismatch() {
         let manifest = manifest_with_dep_caps("db", r#"["FFI(\"sqlite3\")"]"#);
-        let entry = Path::new("deps/db/lib.isr");
+        let entry = Path::new("deps/db/lib.nc");
 
         let mut ok_diags = Vec::new();
         enforce_dep_caps("db", &["FFI(\"sqlite3\")".to_string()], &manifest, entry, &mut ok_diags);
@@ -2240,7 +2240,7 @@ mod tests {
     #[test]
     fn dep_caps_unscoped_ffi_remains_backward_compatible() {
         let manifest = manifest_with_dep_caps("legacy", r#"["FFI"]"#);
-        let entry = Path::new("deps/legacy/lib.isr");
+        let entry = Path::new("deps/legacy/lib.nc");
 
         let mut diags = Vec::new();
         enforce_dep_caps(
@@ -2260,7 +2260,7 @@ mod tests {
     ) -> LockedDep {
         LockedDep {
             name: name.to_string(),
-            path: format!("deps/{}.isr", name),
+            path: format!("deps/{}.nc", name),
             version: version.map(|v| v.to_string()),
             hash: "fnv1a64:0123456789abcdef".to_string(),
             checksum: None,
@@ -2382,7 +2382,7 @@ mod tests {
     fn generate_lockfile_with_options_dry_run_does_not_create_lockfile() {
         let dir = temp_project_dir("dry_run_create");
         let manifest_path = dir.join("isurus.toml");
-        let dep_path = dir.join("deps/helper.isr");
+        let dep_path = dir.join("deps/helper.nc");
         let lock_path = dir.join("isurus.lock");
 
         fs::write(&dep_path, "mod helper
@@ -2394,9 +2394,9 @@ pub fn read_it() -> i64 uses [FS.Read] { return 1 }
             r#"[package]
 name = "app"
 version = "0.1.0"
-entry = "main.isr"
+entry = "main.nc"
 [dependencies]
-helper = "deps/helper.isr"
+helper = "deps/helper.nc"
 "#,
         )
         .expect("write manifest");
@@ -2425,7 +2425,7 @@ helper = "deps/helper.isr"
     fn generate_lockfile_with_options_dry_run_preserves_existing_lockfile() {
         let dir = temp_project_dir("dry_run_preserve");
         let manifest_path = dir.join("isurus.toml");
-        let dep_path = dir.join("deps/helper.isr");
+        let dep_path = dir.join("deps/helper.nc");
         let lock_path = dir.join("isurus.lock");
 
         fs::write(&dep_path, "mod helper
@@ -2437,9 +2437,9 @@ pub fn read_it() -> i64 uses [FS.Read] { return 1 }
             r#"[package]
 name = "app"
 version = "0.1.0"
-entry = "main.isr"
+entry = "main.nc"
 [dependencies]
-helper = "deps/helper.isr"
+helper = "deps/helper.nc"
 "#,
         )
         .expect("write manifest");

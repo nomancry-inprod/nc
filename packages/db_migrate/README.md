@@ -18,7 +18,7 @@ All functions in this package are **pure** (`uses []`) and require zero capabili
 - **Planner**: deterministic `isurus_mig_plan_up` (ascending) and `isurus_mig_plan_down` (descending) with `target_version` support and idempotent re-run (`count == 0`).
 - **Executor**: callback-driven transactional runner (`begin_tx`, `exec_sql`, `record_applied`, `commit_tx`, `rollback_tx`) supporting single-tx, per-migration-tx, and `dry_run` modes.
 
-## API (`lib.isr`)
+## API (`lib.nc`)
 
 - **Types**:
   - `ParsedMigration { ok, version, description, err }`

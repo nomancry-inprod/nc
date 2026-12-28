@@ -249,7 +249,7 @@ fn resolve_source(args: &JsonVal) -> Result<(String, String), String> {
         let name = args
             .get("filename")
             .and_then(|v| v.as_str())
-            .unwrap_or("<inline.isr>")
+            .unwrap_or("<inline.nc>")
             .to_string();
         return Ok((name, code.to_string()));
     }
@@ -297,19 +297,19 @@ fn handle_tool_call(name: &str, args: &JsonVal) -> String {
         let (Some(oc), Some(nc)) = (old_code, new_code) else {
             return tool_result("missing 'old_code' or 'new_code'", true);
         };
-        let old_toks = match lexer::tokenize("<old.isr>", oc) {
+        let old_toks = match lexer::tokenize("<old.nc>", oc) {
             Ok(t) => t,
             Err(d) => return tool_result(&format_json_report(&d), true),
         };
-        let old_mod = match parser::parse_module("<old.isr>", &old_toks) {
+        let old_mod = match parser::parse_module("<old.nc>", &old_toks) {
             Ok(m) => m,
             Err(d) => return tool_result(&format_json_report(&d), true),
         };
-        let new_toks = match lexer::tokenize("<new.isr>", nc) {
+        let new_toks = match lexer::tokenize("<new.nc>", nc) {
             Ok(t) => t,
             Err(d) => return tool_result(&format_json_report(&d), true),
         };
-        let new_mod = match parser::parse_module("<new.isr>", &new_toks) {
+        let new_mod = match parser::parse_module("<new.nc>", &new_toks) {
             Ok(m) => m,
             Err(d) => return tool_result(&format_json_report(&d), true),
         };
@@ -569,7 +569,7 @@ fn tools_list_json() -> String {
         r#"{"name":"isurus_run","description":"Compile Isurus source code to a native binary and execute it.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"},"allow":{"type":"string"},"deny":{"type":"string"}}}},"#,
         r#"{"name":"isurus_context_pack","description":"Pack minimal exact signatures, types, capabilities, and contracts for a target function to reduce AI token usage.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"},"fn_name":{"type":"string"}}}},"#,
         r#"{"name":"isurus_prove","description":"Formally prove pure pre/post contracts via SMT-LIB2 / Z3 or emit SMT-LIB2 proof obligations.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"},"fn_name":{"type":"string"},"emit_smt2":{"type":"boolean"}}}},"#,
-        r#"{"name":"isurus_replay","description":"Deterministically replay a recorded .ytrace capability trace against a Isurus program offline.","inputSchema":{"type":"object","properties":{"trace_path":{"type":"string","description":"Path to the .ytrace recording file"},"file_path":{"type":"string","description":"Path to the .isr source file"}},"required":["trace_path","file_path"]}},"#,
+        r#"{"name":"isurus_replay","description":"Deterministically replay a recorded .ytrace capability trace against a Isurus program offline.","inputSchema":{"type":"object","properties":{"trace_path":{"type":"string","description":"Path to the .ytrace recording file"},"file_path":{"type":"string","description":"Path to the .nc source file"}},"required":["trace_path","file_path"]}},"#,
         r#"{"name":"isurus_trace_diff","description":"Compare two .ytrace capability-boundary recordings line-by-line and return structured event diffs.","inputSchema":{"type":"object","properties":{"old_trace":{"type":"string","description":"Path to the baseline .ytrace file"},"new_trace":{"type":"string","description":"Path to the new .ytrace file"}},"required":["old_trace","new_trace"]}},"#
     );
     format!("{}{}]}}", base, mcp_v31_tools::v31_tools_list_fragment())

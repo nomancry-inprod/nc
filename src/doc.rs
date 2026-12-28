@@ -1837,8 +1837,8 @@ mod tests {
     use crate::parser;
 
     fn doc_for(src: &str) -> String {
-        let tokens = lexer::tokenize("test.isr", src).expect("lex ok");
-        let module = parser::parse_module("test.isr", &tokens).expect("parse ok");
+        let tokens = lexer::tokenize("test.nc", src).expect("lex ok");
+        let module = parser::parse_module("test.nc", &tokens).expect("parse ok");
         generate_markdown(&module, src)
     }
 
@@ -1942,8 +1942,8 @@ mod wave16_doc_tests {
     use crate::parser;
 
     fn parse(src: &str) -> Module {
-        let tokens = lexer::tokenize("w16.isr", src).expect("lex ok");
-        parser::parse_module("w16.isr", &tokens).expect("parse ok")
+        let tokens = lexer::tokenize("w16.nc", src).expect("lex ok");
+        parser::parse_module("w16.nc", &tokens).expect("parse ok")
     }
 
     #[test]

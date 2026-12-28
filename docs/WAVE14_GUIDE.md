@@ -1,6 +1,6 @@
 # Isurus Wave 12–14 Developer Guide
 
-This guide is the consolidated developer reference for Isurus features introduced across Waves 12–13 (shipped at `main` HEAD `43cbfb3`) and planned Wave 14 items. Every `.isr` code block in this document is verified with `isurus check`.
+This guide is the consolidated developer reference for Isurus features introduced across Waves 12–13 (shipped at `main` HEAD `43cbfb3`) and planned Wave 14 items. Every `.nc` code block in this document is verified with `isurus check`.
 
 | Area | Status at `43cbfb3` | Primary Source / Header |
 |---|---|---|
@@ -68,7 +68,7 @@ pub fn main() uses [IO, Crypto.Rng] {
 }
 ```
 
-Use `ct_eq` for constant-time comparison of `secret[bytes[32]]` shared secrets. For signed supply-chain attestations, `isurus attest <file.isr> --key <mldsa65.key>` signs `isurus.attest/v1` manifests with ML-DSA-65.
+Use `ct_eq` for constant-time comparison of `secret[bytes[32]]` shared secrets. For signed supply-chain attestations, `isurus attest <file.nc> --key <mldsa65.key>` signs `isurus.attest/v1` manifests with ML-DSA-65.
 
 ---
 
@@ -131,7 +131,7 @@ See [ASYNC_RUNTIME_ARCHITECTURE.md](ASYNC_RUNTIME_ARCHITECTURE.md) for measured 
 
 ### Planned Wave 14+ Surface Syntax (`async fn` / `await`)
 
-Surface `async fn` and `await` keywords are specified in [DESIGN_GENERICS_AND_ASYNC.md](DESIGN_GENERICS_AND_ASYNC.md) but are **not yet enabled** in `src/lexer.rs` / `src/parser.rs` at HEAD `43cbfb3`. Until lowered, use `scope { spawn ... }` with bounded channels in `.isr` code and `isurus_async_spawn` / `isurus_async_await` in C99 runtime integrations.
+Surface `async fn` and `await` keywords are specified in [DESIGN_GENERICS_AND_ASYNC.md](DESIGN_GENERICS_AND_ASYNC.md) but are **not yet enabled** in `src/lexer.rs` / `src/parser.rs` at HEAD `43cbfb3`. Until lowered, use `scope { spawn ... }` with bounded channels in `.nc` code and `isurus_async_spawn` / `isurus_async_await` in C99 runtime integrations.
 
 ---
 
@@ -282,4 +282,4 @@ The built-in `isurus lsp` server speaks JSON-RPC 2.0 over stdio and powers `edit
 isurus lsp
 ```
 
-For native DWARF debugging back to `.isr` lines, build with `isurus build <entry.isr> -o ./app` and attach `lldb`/`gdb` (or copy `tools/debug/isurus_debug_launch.json` into `.vscode/launch.json`). See [IDE_DEBUGGING_GUIDE.md](IDE_DEBUGGING_GUIDE.md) and [DISTRIBUTION_AND_IDE_GUIDE.md](DISTRIBUTION_AND_IDE_GUIDE.md).
+For native DWARF debugging back to `.nc` lines, build with `isurus build <entry.nc> -o ./app` and attach `lldb`/`gdb` (or copy `tools/debug/isurus_debug_launch.json` into `.vscode/launch.json`). See [IDE_DEBUGGING_GUIDE.md](IDE_DEBUGGING_GUIDE.md) and [DISTRIBUTION_AND_IDE_GUIDE.md](DISTRIBUTION_AND_IDE_GUIDE.md).

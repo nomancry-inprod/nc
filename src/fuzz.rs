@@ -647,7 +647,7 @@ impl FuzzReport {
         }
         if !self.ok {
             out.push_str(&format!(
-                "  replay: isurus fuzz --seed {} <file.isr>\n",
+                "  replay: isurus fuzz --seed {} <file.nc>\n",
                 self.replay_token
             ));
         }

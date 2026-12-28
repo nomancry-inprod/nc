@@ -5,9 +5,9 @@
 - **Binary:** `/tmp/isurus_320/target/release/isurus` (6,312,048 bytes)
 - **Baseline:** `docs/audits/phase_d13_wave_o_bench.md` (Wave O `628b1b5`)
 - **Fixtures (copied read-only to `/tmp/phase_s_agents/s05/progs/`):**
-  - `minimal_num.isr` (from `/tmp/phase_p_agents/p07/progs/minimal_num.isr`)
-  - `str_heavy.isr` (from `/tmp/phase_p_agents/p07/progs/str_heavy.isr`)
-  - `v32_rest_api.isr` (from `/tmp/isurus_320/examples/v32_rest_api.isr`)
+  - `minimal_num.nc` (from `/tmp/phase_p_agents/p07/progs/minimal_num.nc`)
+  - `str_heavy.nc` (from `/tmp/phase_p_agents/p07/progs/str_heavy.nc`)
+  - `v32_rest_api.nc` (from `/tmp/isurus_320/examples/v32_rest_api.nc`)
 - **Method:** 1 warmup + 5 timed runs per command (`time.perf_counter()`, wall-clock ms). Script & raw JSON saved under `/tmp/phase_s_agents/s05/bench.py` and `/tmp/phase_s_agents/s05/bench_results.json`.
 
 ---

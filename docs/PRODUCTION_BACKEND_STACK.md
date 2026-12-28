@@ -1,6 +1,6 @@
 # Production Backend Stack Reference (Waves 1–11)
 
-Authoritative engineering index of all 110 production backend tracks (runtime headers, pure `.isr` packages, CLI/workspace/supply-chain features, dogfooding gateway, turnkey products, SDK, and full-stack E2E suites) built across Waves 1–8 on `benthica/isurus` (zero external Rust crate dependencies; strict ISO C99 runtime).
+Authoritative engineering index of all 110 production backend tracks (runtime headers, pure `.nc` packages, CLI/workspace/supply-chain features, dogfooding gateway, turnkey products, SDK, and full-stack E2E suites) built across Waves 1–8 on `benthica/isurus` (zero external Rust crate dependencies; strict ISO C99 runtime).
 
 ## 1. Strict C99 Compile Baseline
 
@@ -111,17 +111,17 @@ Common optional feature flags:
 
 Existing security/PQC/SIMD headers retained alongside the stack: `runtime/isurus_ed25519.h`, `runtime/isurus_mlkem.h`, `runtime/isurus_mldsa.h`, `runtime/isurus_xwing.h`, `runtime/isurus_xwing_core.h`, `runtime/isurus_hybrid_sig.h`, `runtime/isurus_hybrid_sig_core.h`, `runtime/isurus_simd.h`.
 
-## 3. Pure `.isr` Backend Packages (`packages/`)
+## 3. Pure `.nc` Backend Packages (`packages/`)
 
 | Package | Wave | Purpose | Test File |
 | --- | --- | --- | --- |
-| `packages/otel_exporter` | W1/W2 | OpenTelemetry trace/metric export helpers (+ live collector harness `test_live_collector.py`) | `packages/otel_exporter/test_otel_exporter.isr` |
-| `packages/worker_scheduler` | W1 | Pure `.isr` worker scheduling & task dispatch abstractions | `packages/worker_scheduler/test_worker_scheduler.isr` |
-| `packages/db_migrate` | W3 | Pure `.isr` database migration runner & checksum helpers | `packages/db_migrate/test_db_migrate.isr` |
-| `packages/http_router` | W3 | HTTP route matching & middleware dispatch | `packages/http_router/test_http_router.isr` |
-| `packages/openapi_spec` | W3 | OpenAPI 3.1.0 JSON schema builder & path parameter extraction | `packages/openapi_spec/test_openapi_spec.isr` |
+| `packages/otel_exporter` | W1/W2 | OpenTelemetry trace/metric export helpers (+ live collector harness `test_live_collector.py`) | `packages/otel_exporter/test_otel_exporter.nc` |
+| `packages/worker_scheduler` | W1 | Pure `.nc` worker scheduling & task dispatch abstractions | `packages/worker_scheduler/test_worker_scheduler.nc` |
+| `packages/db_migrate` | W3 | Pure `.nc` database migration runner & checksum helpers | `packages/db_migrate/test_db_migrate.nc` |
+| `packages/http_router` | W3 | HTTP route matching & middleware dispatch | `packages/http_router/test_http_router.nc` |
+| `packages/openapi_spec` | W3 | OpenAPI 3.1.0 JSON schema builder & path parameter extraction | `packages/openapi_spec/test_openapi_spec.nc` |
 
-Supporting backend/security `.isr` packages already in `packages/` include `db_pool`, `db_async`, `db_tx`, `db_retry`, `db_health`, `redis_cache`, `redis_client`, `redis_resp3`, `http_client`, `http_guard`, `http_security_headers`, `jwt_policy`, `auth_claims`, `rate_limit`, `circuit_breaker`, `retry_budget`, `idempotency_store`, `structured_log`, `log_redaction`, `health_probe`, `sbom_manifest`, `ffi_sqlite`, `ffi_postgres`, `ffi_tls`, `ffi_zstd`.
+Supporting backend/security `.nc` packages already in `packages/` include `db_pool`, `db_async`, `db_tx`, `db_retry`, `db_health`, `redis_cache`, `redis_client`, `redis_resp3`, `http_client`, `http_guard`, `http_security_headers`, `jwt_policy`, `auth_claims`, `rate_limit`, `circuit_breaker`, `retry_budget`, `idempotency_store`, `structured_log`, `log_redaction`, `health_probe`, `sbom_manifest`, `ffi_sqlite`, `ffi_postgres`, `ffi_tls`, `ffi_zstd`.
 
 ## 4. CLI, Workspace & Supply-Chain Features
 
@@ -131,7 +131,7 @@ Supporting backend/security `.isr` packages already in `packages/` include `db_p
 | Workspace test | `src/workspace.rs`, `src/main.rs` | `isurus test --workspace [--manifest <root_isurus.toml>] [--ai] [--seeds N] [--seed <seed>]` | `tests/workspace_test_cli.rs` |
 | SPDX SBOM generation | `src/sbom_spdx.rs`, `src/main.rs` | `isurus sbom --format <cyclonedx\|spdx> [--manifest <isurus.toml>] [--out <file>]` | `tests/supply_chain_cli.rs` |
 | Capability diff gate | `src/cap_diff.rs`, `src/main.rs` | `isurus cap-diff --old <caps> --new <caps> [--json] [--fail-on-escalation]` | `tests/supply_chain_cli.rs` |
-| Formal proof axioms | `src/prove.rs` | `isurus prove [--emit-smt2] [--ai] [--fn <name>] <file.isr>` | `tests/prove_axioms.rs` |
+| Formal proof axioms | `src/prove.rs` | `isurus prove [--emit-smt2] [--ai] [--fn <name>] <file.nc>` | `tests/prove_axioms.rs` |
 | Supply-chain docs | `docs/supply_chain_key_rotation.md`, `docs/audits/crypto_audit_package.md` | Operational key rotation & crypto audit checklist | `docs/RELEASE_CHECKLIST_v3.3.0.md` |
 | Debuggers & Soak | `tools/debug/isurus_gdb.py`, `tools/debug/isurus_lldb.py`, `bench/soak/` | GDB/LLDB pretty-printers & long-running TLS/server soak suite | `bench/soak/run_soak.py` |
 
@@ -139,8 +139,8 @@ Supporting backend/security `.isr` packages already in `packages/` include `db_p
 
 End-to-end reference gateway combining Isurus capabilities, HS256 JWT auth, SQLite audit logging, container packaging, and smoke testing:
 
-- `examples/prod_mcp_gateway/src/main.isr` — gateway entrypoint & HS256 JWT request handling
-- `examples/prod_mcp_gateway/src/audit_sqlite.isr` — SQLite audit sink
+- `examples/prod_mcp_gateway/src/main.nc` — gateway entrypoint & HS256 JWT request handling
+- `examples/prod_mcp_gateway/src/audit_sqlite.nc` — SQLite audit sink
 - `examples/prod_mcp_gateway/isurus.toml` / `isurus.sqlite.toml` / `isurus.lock` — manifests & locked deps
 - `examples/prod_mcp_gateway/Dockerfile` / `docker-compose.yml` — deployment packaging
 - `examples/prod_mcp_gateway/scripts/smoke_test.sh` — end-to-end smoke test script
@@ -190,26 +190,26 @@ isurus test --workspace --manifest isurus.toml
 | #85 | `products/isurus-searchd/thai_fuzzy_index.h`, `searchd_core.h`, `main.c`, `test_searchd.c` | UTF-8 Thai maximal-matching word segmenter, CJK bigrams, Damerau-Levenshtein fuzzy search, facets, CRC32 disk snapshots | 10/10 tests PASS (Thai unspaced + typo + corruption detection) |
 | #86 | `products/isurus-authd/auth_store.h`, `authd_core.h`, `main.c`, `test_authd.c` | Crash-safe WAL + atomic snapshot, RFC 9700 refresh token rotation & reuse family revocation, OIDC Discovery, brute-force lockout | 118/118 checks PASS (`-O2` + ASan/UBSan) |
 | #87 | `products/isurus-telemetryd/promql_alert.h`, `main.c`, `test_telemetryd.c` | PromQL subset (`rate`, `increase`, `sum`/`avg`/`min`/`max`/`count` `by`), alert state machine, CRC32 disk TSDB blocks + retention | 7/7 tests PASS (`-O2` + ASan/UBSan) |
-| #88 | `examples/isurus_fullstack_app/` | Idiomatic compiled Isurus (`.isr`) microservice with `@derive(Json)`, capabilities, contracts & unit tests | `isurus check` + `isurus test` (3/3) + `isurus build` (82 KB native binary) PASS |
+| #88 | `examples/isurus_fullstack_app/` | Idiomatic compiled Isurus (`.nc`) microservice with `@derive(Json)`, capabilities, contracts & unit tests | `isurus check` + `isurus test` (3/3) + `isurus build` (82 KB native binary) PASS |
 | #89 | `tests/fuzz/fuzz_all_parsers.c`, `scripts/run_fuzz.sh` | 400,000-exec mutation fuzzer across 8 parsers + 111 constant-time crypto checks | 400,000 execs + static & runtime CT audit PASS (0 crashes/leaks) |
 | #90 | `bench/tcp_loadgen.c`, `bench/run_product_benchmarks.sh`, `docs/PRODUCTION_PARITY_REPORT.md` | Multi-threaded C99 HTTP/RESP3 live TCP load generator, RSS/cold-start harness & parity report | Measured `isurus-gateway` 20.4k–23.4k RPS, `isurus-kv` 79.2k–104.1k RPS |
 
-### Wave 10 Tracks (#91–#100) — 100-Track Milestone: Live TLS 1.3/mTLS, Native `.isr` Ecosystem & Full-Stack E2E
+### Wave 10 Tracks (#91–#100) — 100-Track Milestone: Live TLS 1.3/mTLS, Native `.nc` Ecosystem & Full-Stack E2E
 
 | Track | Artifact(s) | Capabilities & Verification |
 | :--- | :--- | :--- |
 | **#91** | `runtime/isurus_tls_transport.h`, `tests/test_tls_transport.c` | Live TLS 1.2/1.3 + mTLS transport (`-DISURUS_TLS_OPENSSL`: ALPN `h2`, SNI, client-cert verification, atomic hot cert reload — 3/3 PASS) + zero-dep loopback mode (3/3 PASS ASan+UBSan) |
-| **#92** | `packages/isurus_stack_web/` | Pure Isurus (`.isr`) zero-capability web framework (`HttpRequest`/`HttpResponse`/`ProblemDetails`, path-traversal-safe routing, token-bucket rate limiter — 6/6 `isurus test` PASS) |
-| **#93** | `packages/isurus_stack_kv/` | Pure Isurus (`.isr`) zero-capability KV & ledger library (RESP3 builder/parser, banker's rounding, double-entry invariants, overflow-safe Jump Consistent Hash — 5/5 `isurus test` PASS) |
-| **#94** | `packages/isurus_stack_auth/` | Pure Isurus (`.isr`) zero-capability Zero-Trust Auth library (multi-tenant RBAC/ABAC, `ct_eq` constant-time equality, SSRF IPv4/IPv6 blocker, exponential backoff lockout — 6/6 `isurus test` PASS) |
+| **#92** | `packages/isurus_stack_web/` | Pure Isurus (`.nc`) zero-capability web framework (`HttpRequest`/`HttpResponse`/`ProblemDetails`, path-traversal-safe routing, token-bucket rate limiter — 6/6 `isurus test` PASS) |
+| **#93** | `packages/isurus_stack_kv/` | Pure Isurus (`.nc`) zero-capability KV & ledger library (RESP3 builder/parser, banker's rounding, double-entry invariants, overflow-safe Jump Consistent Hash — 5/5 `isurus test` PASS) |
+| **#94** | `packages/isurus_stack_auth/` | Pure Isurus (`.nc`) zero-capability Zero-Trust Auth library (multi-tenant RBAC/ABAC, `ct_eq` constant-time equality, SSRF IPv4/IPv6 blocker, exponential backoff lockout — 6/6 `isurus test` PASS) |
 | **#95** | `products/isurus-ledgerd/ledger_disk.h`, `main.c`, `test_ledgerd.c` | Crash-safe CRC32C `fsync` disk WAL (`ledger.wal`), atomic checkpoint, immutable JSONL audit log, exact integer multi-currency FX (`USD`/`THB`/`EUR`/`JPY`), non-blocking `poll()`, `fork`+`SIGKILL` recovery (8/8 PASS ASan+UBSan) |
 | **#96** | `products/isurus-gateway/ws_sse_ext.h`, `main.c`, `test_gateway_e2e.c` | RFC 6455 WebSocket `/ws` upgrade & masked frame echo/ping-pong/close, SSE `/v1/events` with `Last-Event-ID` replay, `--tls-cert`/`--tls-key` PEM validation (11/11 self-test + 52/52 E2E PASS ASan+UBSan) |
 | **#97** | `tests/test_fullstack_products_e2e.c` | Single-TU 7-product full-stack commerce E2E (`authd` -> `gateway` -> `searchd` Thai/fuzzy/geo -> `ledgerd` -> `kv` -> `mq` -> `telemetryd` PromQL+alerts, 87/87 PASS `-O2` & ASan+UBSan) |
 | **#98** | `docs/LANGUAGE_PARITY.md`, `docs/MIGRATION_FROM_GO_RUST_PYTHON_PHP.md` | Feature parity matrix & side-by-side migration guides from Go, Rust, Python, and PHP to Isurus |
 | **#99** | `scripts/verify_all_100.sh`, `docs/WAVE10_100_TRACK_AUDIT.md` | Master local zero-CI 100-track verification runner (ALL CHECKS PASSED) + 100-track architecture audit report |
-| **#100** | `runtime/isurus_stack.h`, `tests/test_wave10_stack_coinclusion.c`, `examples/isurus_c_interop_kit/` | Unified 54-module `isurus-stack-1.1.0` SDK co-inclusion (52/52 PASS `-O2` & ASan+UBSan) + native `.isr` C-Interop Kit (3/3 `isurus test` PASS) |
+| **#100** | `runtime/isurus_stack.h`, `tests/test_wave10_stack_coinclusion.c`, `examples/isurus_c_interop_kit/` | Unified 54-module `isurus-stack-1.1.0` SDK co-inclusion (52/52 PASS `-O2` & ASan+UBSan) + native `.nc` C-Interop Kit (3/3 `isurus test` PASS) |
 
-### Wave 11 Tracks (#101–#110) — Live TCP Drivers, Compiler Ergonomics, IDE Debugging & Modular `.isr` Packages
+### Wave 11 Tracks (#101–#110) — Live TCP Drivers, Compiler Ergonomics, IDE Debugging & Modular `.nc` Packages
 
 | Track | Artifact(s) | Capabilities & Verification |
 | :--- | :--- | :--- |
@@ -218,8 +218,8 @@ isurus test --workspace --manifest isurus.toml
 | **#103** | `runtime/isurus_http_client_live.h`, `tests/test_http_client_live.c` | Live loopback TCP HTTP/1.1 client (POST JSON, chunked transfer-encoding decoder, SSRF private-IP block, CRLF injection block) — PASS `-O2` & ASan+UBSan |
 | **#104** | `tools/debug/isurus_debug_launch.json`, `docs/IDE_DEBUGGING_GUIDE.md` | VS Code LLDB/GDB DWARF launch config & complete `isurus lsp` + native debugging guide |
 | **#105** | `src/checker.rs`, `src/codegen_c.rs`, `tests/vec_str_ergonomics_e2e.rs` | `vec.is_empty()`/`.first()`/`.last()`, `map.is_empty()`, `str.is_empty()`/`.starts_with()`/`.ends_with()`/`.contains()` + Perceus RC fix for borrowed container `.unwrap_or()` — 2/2 E2E + 252/252 unit tests PASS |
-| **#106** | `examples/isurus_modular_app/` | Multi-file `.isr` project (`src/models.isr` + `src/main.isr`) with `import`, `?` propagation, and `#[derive(Json)]` — `check`/`test`/`build` PASS |
-| **#107** | `packages/isurus_http_resilient/` | Pure `.isr` zero-cap resilient HTTP client policy (exponential backoff, circuit breaker, retryable status, idempotency key guard) — 4/4 PASS |
-| **#108** | `packages/isurus_config_12factor/` | Pure `.isr` zero-cap 12-Factor config parser & secret redaction — 3/3 PASS |
-| **#109** | `packages/isurus_observability/` | Pure `.isr` zero-cap W3C `traceparent` parser, PII/JWT redaction & latency histogram buckets — 3/3 PASS |
+| **#106** | `examples/isurus_modular_app/` | Multi-file `.nc` project (`src/models.nc` + `src/main.nc`) with `import`, `?` propagation, and `#[derive(Json)]` — `check`/`test`/`build` PASS |
+| **#107** | `packages/isurus_http_resilient/` | Pure `.nc` zero-cap resilient HTTP client policy (exponential backoff, circuit breaker, retryable status, idempotency key guard) — 4/4 PASS |
+| **#108** | `packages/isurus_config_12factor/` | Pure `.nc` zero-cap 12-Factor config parser & secret redaction — 3/3 PASS |
+| **#109** | `packages/isurus_observability/` | Pure `.nc` zero-cap W3C `traceparent` parser, PII/JWT redaction & latency histogram buckets — 3/3 PASS |
 | **#110** | `scripts/verify_all_110.sh`, `docs/PRODUCTION_BACKEND_STACK.md` | Master Wave 11 zero-CI verification script & 110-track documentation sync — ALL CHECKS PASSED |

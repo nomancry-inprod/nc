@@ -1,5 +1,5 @@
 //! `httpd_serve` over real sockets. The server program is
-//! `tests/http_serve_app.isr`; it inherits `CC` and `ISURUS_CC_FLAGS`, so the
+//! `tests/http_serve_app.nc`; it inherits `CC` and `ISURUS_CC_FLAGS`, so the
 //! same tests run under the sanitizers.
 
 use std::io::{BufRead, BufReader, Read, Write};
@@ -17,7 +17,7 @@ fn app_exe() -> &'static PathBuf {
         std::fs::create_dir_all(&dir).unwrap();
         let exe = dir.join(format!("app{}", std::env::consts::EXE_SUFFIX));
         let out = Command::new(env!("CARGO_BIN_EXE_isurus"))
-            .args(["build", concat!(env!("CARGO_MANIFEST_DIR"), "/tests/http_serve_app.isr"), "-o"])
+            .args(["build", concat!(env!("CARGO_MANIFEST_DIR"), "/tests/http_serve_app.nc"), "-o"])
             .arg(&exe)
             .output()
             .unwrap();
@@ -581,7 +581,7 @@ fn the_drain_deadline_bounds_shutdown() {
 fn check(name: &str, source: &str) -> String {
     let dir = std::env::temp_dir().join(format!("isurus_http_check_{}_{name}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("p.isr");
+    let file = dir.join("p.nc");
     std::fs::write(&file, source).unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_isurus")).arg("check").arg(&file).output().unwrap();
     std::fs::remove_dir_all(dir).unwrap();
@@ -651,7 +651,7 @@ fn the_checker_guards_httpd_serve() {
 fn servers_can_run_on_spawned_threads_and_be_stopped_from_outside() {
     let dir = std::env::temp_dir().join(format!("isurus_http_two_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("p.isr");
+    let file = dir.join("p.nc");
     std::fs::write(
         &file,
         r#"mod p
@@ -713,7 +713,7 @@ fn main() uses [IO, Clock, Net.Listen] {
 fn shared_captures_are_copied_on_write() {
     let dir = std::env::temp_dir().join(format!("isurus_http_shared_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("p.isr");
+    let file = dir.join("p.nc");
     std::fs::write(
         &file,
         r#"mod shared

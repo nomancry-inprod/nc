@@ -37,7 +37,7 @@ impl TempCase {
 
     fn write_file(&self, name: &str, content: &str) -> PathBuf {
         let path = self.dir.join(name);
-        fs::write(&path, content).expect("write .isr fixture");
+        fs::write(&path, content).expect("write .nc fixture");
         path
     }
 
@@ -97,7 +97,7 @@ pub fn main() uses [IO] {
     print(f"scaled_sum={scaled.fold(0, |a, b| a + b)}")
 }
 "#;
-    let file = case.write_file("hof_i64.isr", src);
+    let file = case.write_file("hof_i64.nc", src);
     let out = case.run_isurus(&["run"], &file);
     assert!(
         out.status.success(),
@@ -145,7 +145,7 @@ pub fn main() uses [IO] {
     print(f"es_filt_len={empty_s.filter(|s| s.len() > 0).len()}")
 }
 "#;
-    let file = case.write_file("chain_empty.isr", src);
+    let file = case.write_file("chain_empty.nc", src);
     let out = case.run_isurus(&["run"], &file);
     assert!(
         out.status.success(),
@@ -200,7 +200,7 @@ pub fn main() uses [IO] {
     print(f"all_nonempty={words.all(|w| !w.is_empty())}")
 }
 "#;
-    let file = case.write_file("hof_str.isr", src);
+    let file = case.write_file("hof_str.nc", src);
     let out = case.run_isurus(&["run"], &file);
     assert!(
         out.status.success(),
@@ -344,7 +344,7 @@ pub fn main() {
     ];
 
     for (name, src, expected_code) in cases {
-        let f = case.write_file(&format!("{name}.isr"), src);
+        let f = case.write_file(&format!("{name}.nc"), src);
         let out = case.run_isurus(&["check"], &f);
         assert!(
             !out.status.success(),

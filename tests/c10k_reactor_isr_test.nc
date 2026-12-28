@@ -34,5 +34,5 @@ fn test_reactor_http_live_and_drain() uses [Net] {
 fn main() uses [Net, IO] {
     test_reactor_backend_name()
     test_reactor_http_live_and_drain()
-    print("C10K reactor .isr live test passed")
+    print("C10K reactor .nc live test passed")
 }

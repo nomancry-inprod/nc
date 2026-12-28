@@ -19,7 +19,7 @@ A Isurus project can install curated, ML-DSA-65-signed C99 wrapper packages from
 
 - Wrapper `isurus.toml` and `isurus.lock` carry optional `native_id`, `native_mode` (`vendored_c99` | `system_lib`), `native_sources`, `native_include_dirs`, `native_defines`, `native_link_libs`, `native_min_cc` (`tcc` | `zig` | `any`).
 - Validate relative paths (`E243_PKG_INVALID_LOCKFILE`) and strict regex allowlists on `defines` / `link_libs` (reject arbitrary compiler/linker flags with `E254_INVALID_NATIVE_SPEC`).
-- Cache compiled `.o`/`.obj` under `.isr/build/native/<pkg>-<ver>-<checksum8>-<target>/`.
+- Cache compiled `.o`/`.obj` under `.nc/build/native/<pkg>-<ver>-<checksum8>-<target>/`.
 
 ## Initial Curated Wrappers
 

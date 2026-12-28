@@ -4,7 +4,7 @@ Stable Isurus standard-library package.
 
 ## API
 
-See `lib.isr` / `src/lib.isr` for exported types and functions.
+See `lib.nc` / `src/lib.nc` for exported types and functions.
 
 ## Capabilities
 

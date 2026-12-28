@@ -42,7 +42,7 @@ fn main() uses [IO] { print_i64(a() + b() + c() + d().unwrap_or(0) + e() + g() +
 fn temporaries_are_released_when_an_arm_or_loop_body_returns() {
     let dir: PathBuf = std::env::temp_dir().join(format!("isurus_early_exit_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let src = dir.join("early_exit.isr");
+    let src = dir.join("early_exit.nc");
     std::fs::write(&src, PROGRAM).unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_isurus")).arg("run").arg(&src).output().unwrap();
     let _ = std::fs::remove_dir_all(&dir);

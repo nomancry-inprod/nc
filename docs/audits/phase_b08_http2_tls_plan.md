@@ -1,7 +1,7 @@
 # Phase B #8: HTTP/1.1, Reactor, TLS & HTTP/2 Hardening and Readiness Plan
 
 - **Repo**: `/tmp/isurus_320` at HEAD `cdd0c84` (Wave P merged; read-only audit)
-- **Scope**: `runtime/isurus_rt.h` (8,417 lines), `bench/http_baselines/isurus_server_reactor_v2.isr` (370 lines), `examples/v08_http_server.isr` (17 lines), `packages/ffi_tls/lib.isr` (80 lines), `packages/http_guard/lib.isr` (164 lines), `tests/test_http_parse_fuzz.c` (407 lines)
+- **Scope**: `runtime/isurus_rt.h` (8,417 lines), `bench/http_baselines/isurus_server_reactor_v2.nc` (370 lines), `examples/v08_http_server.nc` (17 lines), `packages/ffi_tls/lib.nc` (80 lines), `packages/http_guard/lib.nc` (164 lines), `tests/test_http_parse_fuzz.c` (407 lines)
 - **Status**: No TLS library (OpenSSL/BoringSSL/mbedTLS/rustls/wolfSSL) and no HTTP/2 library (`nghttp2` or native framing) are linked or implemented in `runtime/`, `src/`, or `Cargo.toml`.
 
 ---
@@ -27,7 +27,7 @@
 | `isurus_raw_http_parse_header` | `7996–8030` | Case-insensitive lookup; rejects leading CR/LF and bare CR/LF inside a header line (Wave M fix). | **Missing**: `\r\n\r\n` terminator check, header count/size caps, duplicate header detection, CL/TE conflict check, RFC 9110 field-value ctrl-byte rejection, NUL-safe length parameter. |
 | `isurus_http_format_response` / `_ka` | `8053–8129` | Rejects CR/LF in `reason` and `content_type`; emits `Content-Length` from `strlen(body)`. | Text/C-string only; no custom header list; no `Date` header; no binary payload length. |
 
-### 1.2 `bench/http_baselines/isurus_server_reactor_v2.isr`
+### 1.2 `bench/http_baselines/isurus_server_reactor_v2.nc`
 - Current reactor server (smoke bench in `bench/http_baselines/REACTOR_V2_REPORT.md`: `8784.6 req/s`, `c=8`, `n=500`, `140 KiB` RSS on localhost loopback).
 - Uses `reactor_poll_events`, `reactor_last_events`, `reactor_recv_nb_status(ready_fd, 4096)`, `arena_reset(mark)`, and `send_all_nb` with up to 64 `EAGAIN` retries.
 - **No per-connection state machine**: no read buffer accumulation across partial `recv` calls, no write queue driven by `ISURUS_IO_WRITE`.
@@ -35,9 +35,9 @@
 - **No `Content-Length` / `Transfer-Encoding` handling**, no body reading, no idle/header timeouts, no max-connection cap.
 
 ### 1.3 TLS & Guard Packages
-- `packages/ffi_tls/lib.isr`: **Client-side only** curated wrapper skeleton gated by `FFI("tls")` (`isurus_tls_connect`, `_close`, `_send`, `_recv`, `_verify_status`, `_set_psk_len`). Defaults to `verify_peer: true` and `min_version: 772` (TLS 1.3). No C backing implementation exists in `runtime/`, and no server-side TLS/ALPN API exists.
-- `packages/http_guard/lib.isr`: App-level helpers (`extract_bearer_token`, constant-time `token_matches`, fixed-window `rate_window_allow`, `is_valid_content_type_json`), not wired into `isurus_server_reactor_v2.isr`.
-- `examples/v08_http_server.isr`: 17-line wrapper around `http_serve_once`.
+- `packages/ffi_tls/lib.nc`: **Client-side only** curated wrapper skeleton gated by `FFI("tls")` (`isurus_tls_connect`, `_close`, `_send`, `_recv`, `_verify_status`, `_set_psk_len`). Defaults to `verify_peer: true` and `min_version: 772` (TLS 1.3). No C backing implementation exists in `runtime/`, and no server-side TLS/ALPN API exists.
+- `packages/http_guard/lib.nc`: App-level helpers (`extract_bearer_token`, constant-time `token_matches`, fixed-window `rate_window_allow`, `is_valid_content_type_json`), not wired into `isurus_server_reactor_v2.nc`.
+- `examples/v08_http_server.nc`: 17-line wrapper around `http_serve_once`.
 
 ---
 
@@ -46,7 +46,7 @@
 | Severity | Category | Root Cause (Verified in Code) | Impact |
 | --- | --- | --- | --- |
 | **Critical** | **HTTP Request Smuggling (CL/TE, TE/CL, Duplicate CL)** | `isurus_raw_http_parse_header` (`7996–8030`) returns only the *first* matching header and never detects duplicate `Content-Length`, duplicate `Host`, or co-present `Transfer-Encoding` + `Content-Length`. No chunked decoder exists. | Behind a reverse proxy, attackers can desynchronize request boundaries (queue poisoning, cache poisoning, auth bypass). |
-| **High** | **Slowloris / Slow-Read / FD Exhaustion** | `isurus_server_reactor_v2.isr` has no max-connection limit, no per-connection header/idle deadline, and no `SO_RCVTIMEO`. `listen()` backlog is hardcoded to 64. | Attackers hold sockets open indefinitely at minimal bandwidth or exhaust process FDs (`EMFILE`). |
+| **High** | **Slowloris / Slow-Read / FD Exhaustion** | `isurus_server_reactor_v2.nc` has no max-connection limit, no per-connection header/idle deadline, and no `SO_RCVTIMEO`. `listen()` backlog is hardcoded to 64. | Attackers hold sockets open indefinitely at minimal bandwidth or exhaust process FDs (`EMFILE`). |
 | **High** | **Single-Threaded Event Loop Stall & `SIGPIPE` Crash** | `send_all_nb` (`126–154`) spin-retries `EAGAIN` 64 times synchronously instead of waiting on `ISURUS_IO_WRITE`. `isurus_reactor_send_nb_off` (`7936–7957`) omits `MSG_NOSIGNAL` on Linux. | Slow readers stall all other clients; reset connections can terminate the server process via `SIGPIPE`. |
 | **High** | **Unbounded Header Count / Line Size / Missing `\r\n\r\n`** | `isurus_raw_http_parse_header` has no cap on header count, individual header line length, or total header block size, and accepts unterminated header blocks lacking `\r\n\r\n`. | CPU exhaustion (`O(N * H)` repeated linear scans per header lookup) and memory pressure; partial/truncated requests accepted. |
 | **Medium** | **Partial / Fragmented Request Mishandling** | `reactor_v2` calls `reactor_recv_nb_status(ready_fd, 4096)` once per readiness event with no per-connection accumulation buffer. | Legitimate requests fragmented across TCP segments fail or are misrouted; pipelined requests after the first are dropped/corrupted. |
@@ -100,7 +100,7 @@
      - Enforce **TLS 1.2+ (default TLS 1.3)**, strong AEAD cipher suites only, disable compression and renegotiation.
      - Enforce `handshake_timeout_ms` (e.g., 5000 ms) to stop TLS handshake slowloris.
      - Configure **ALPN callback**: advertise `["h2", "http/1.1"]` (Phase 3) or `["http/1.1"]` (Phase 2).
-   - Extend `packages/ffi_tls/lib.isr` with server-side linear handles (`TlsListener`, `TlsConn`) and `tls_negotiated_alpn(conn) -> str`.
+   - Extend `packages/ffi_tls/lib.nc` with server-side linear handles (`TlsListener`, `TlsConn`) and `tls_negotiated_alpn(conn) -> str`.
 2. **TLS Load Testing Harness**:
    - Extend `bench/http_load_bench.py` (or add `wrk`/`h2load` runner) for TLS 1.3 loopback tests:
      - Handshake-per-request (cold) vs. keep-alive (warm) RPS and p50/p95/p99 latency.
@@ -136,5 +136,5 @@
 - [ ] Phase 3: `h2spec` passes and Rapid Reset / CONTINUATION flood limits trigger `GOAWAY`.
 
 UNVERIFIED / GAPS:
-- `isurus_tls_*` C implementations do not exist anywhere in `/tmp/isurus_320` (only `extern fn` declarations in `packages/ffi_tls/lib.isr`).
+- `isurus_tls_*` C implementations do not exist anywhere in `/tmp/isurus_320` (only `extern fn` declarations in `packages/ffi_tls/lib.nc`).
 - `tests/test_http_parse_fuzz.c` lines 201–407 were not read in full; Wave N commit `ef4b624` notes `HTTP fuzz 101/101 + CI`.

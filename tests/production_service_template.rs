@@ -19,7 +19,7 @@ fn stderr_norm(out: &std::process::Output) -> String {
 
 #[test]
 fn production_service_check_test_fuzz_and_strict_sandbox_codegen() {
-    let server_isr = repo_root().join("examples/production_service/server.isr");
+    let server_isr = repo_root().join("examples/production_service/server.nc");
     assert!(server_isr.exists(), "missing {}", server_isr.display());
 
     // 1. Static check (types, capabilities, taint, macros, derives)
@@ -79,7 +79,7 @@ fn production_service_check_test_fuzz_and_strict_sandbox_codegen() {
 #[cfg(all(target_os = "linux", any(target_arch = "x86_64", target_arch = "aarch64")))]
 #[test]
 fn production_service_live_strict_sandbox_soak_smoke() {
-    let server_isr = repo_root().join("examples/production_service/server.isr");
+    let server_isr = repo_root().join("examples/production_service/server.nc");
     let soak_py = repo_root().join("examples/production_service/soak.py");
     let bin_path = std::env::temp_dir().join(format!(
         "isurus_prod_service_smoke_{}",

@@ -2,7 +2,7 @@ mod isurus_saas_api
 
 // Production-Style Multi-Tenant SaaS Order API (`isurus_saas_api`)
 //
-// Pure Isurus (`.isr`) end-to-end reference service combining:
+// Pure Isurus (`.nc`) end-to-end reference service combining:
 //   - Typed JSON models (`#[derive(Json)]`) for orders, tenants, query plans, and RFC 9457 errors
 //   - Parameterized PostgreSQL SQL query generation (`$1, $2, ...`) with SQLi identifier allowlist
 //   - Strict multi-tenant isolation checks (cross-tenant access denied with HTTP 403 Problem Details)

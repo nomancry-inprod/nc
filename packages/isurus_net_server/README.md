@@ -4,7 +4,7 @@ Pure Isurus package providing validated C10K server configuration (`ServerConfig
 
 ## API
 
-See package source (`lib.isr` / `src/lib.isr`) for exported functions and types.
+See package source (`lib.nc` / `src/lib.nc`) for exported functions and types.
 
 ## Capabilities
 

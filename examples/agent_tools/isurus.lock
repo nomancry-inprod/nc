@@ -2,7 +2,7 @@
 
 [[dependency]]
 name = "cli_args"
-path = "../../packages/cli_args/lib.isr"
+path = "../../packages/cli_args/lib.nc"
 version = "0.1.0"
 checksum = "sha256:e141e213b17073397adc7690162dc2a89cd410421c9b31ddd1e9df1551f70908"
 hash = "fnv1a64:d1dcdf32c245d53d"
@@ -10,7 +10,7 @@ capabilities = []
 
 [[dependency]]
 name = "diff"
-path = "../../packages/diff/lib.isr"
+path = "../../packages/diff/lib.nc"
 version = "0.1.0"
 checksum = "sha256:7b8eb0f12aba2d680e1ce618a1b4a54c42f0835b6be2b03c4a1b12e234caf8f1"
 hash = "fnv1a64:9072bbc688e9beea"
@@ -18,7 +18,7 @@ capabilities = []
 
 [[dependency]]
 name = "jsonrpc"
-path = "../../packages/jsonrpc/lib.isr"
+path = "../../packages/jsonrpc/lib.nc"
 version = "0.1.0"
 checksum = "sha256:4fd076d12df02fef7f69bbbff48869165763af0a43bb2df27b96542189409875"
 hash = "fnv1a64:cda559523bbc4ba0"
@@ -26,7 +26,7 @@ capabilities = []
 
 [[dependency]]
 name = "md"
-path = "../../packages/md/lib.isr"
+path = "../../packages/md/lib.nc"
 version = "0.1.0"
 checksum = "sha256:af296bdf56b1959444584f2e84a248c55814c910cb78f41ee34b1fb410b41076"
 hash = "fnv1a64:b463d927260d189c"
@@ -34,7 +34,7 @@ capabilities = []
 
 [[dependency]]
 name = "yaml"
-path = "../../packages/yaml/lib.isr"
+path = "../../packages/yaml/lib.nc"
 version = "0.1.0"
 checksum = "sha256:83e5e5954f06b7457e7bfd92ed122e032fcd15ddc68ccd35999401afc9fbfa80"
 hash = "fnv1a64:748bbf860bf52810"

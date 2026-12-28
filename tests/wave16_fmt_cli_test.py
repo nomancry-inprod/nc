@@ -58,7 +58,7 @@ def assert_in(needle: str, haystack: str, msg: str) -> None:
 
 
 def test_stdout_and_idempotence(tmp: Path) -> None:
-    f = tmp / "messy.isr"
+    f = tmp / "messy.nc"
     f.write_text(MESSY_SRC, encoding="utf-8")
     r1 = run_fmt("--stdout", str(f))
     assert_eq(r1.returncode, 0, f"--stdout failed: {r1.stderr}")
@@ -70,7 +70,7 @@ def test_stdout_and_idempotence(tmp: Path) -> None:
 
 
 def test_check_and_diff(tmp: Path) -> None:
-    f = tmp / "check.isr"
+    f = tmp / "check.nc"
     f.write_text(MESSY_SRC, encoding="utf-8")
     assert_eq(run_fmt("--check", str(f)).returncode, 1, "--check must return 1 for unformatted file")
     rd = run_fmt("--diff", str(f))
@@ -89,7 +89,7 @@ def test_config_and_recursive(tmp: Path) -> None:
         "indent_width = 2\ntrailing_commas = false\nsort_imports = true\n",
         encoding="utf-8",
     )
-    f = sub / "app.isr"
+    f = sub / "app.nc"
     f.write_text(MESSY_SRC, encoding="utf-8")
     r = run_fmt("--stdout", str(f))
     assert_eq(r.returncode, 0, r.stderr)

@@ -54,7 +54,7 @@ impl Drop for TempCase {
 fn declarative_macros_e2e_items_exprs_stmts_and_variadic() {
     let tc = TempCase::new("macros_e2e");
     let src = tc.write_file(
-        "main.isr",
+        "main.nc",
         r#"mod macros_e2e
 
 macro define_pair!($name, $ty) {
@@ -122,7 +122,7 @@ fn declarative_macro_diagnostics_report_depth_and_arity() {
     let tc = TempCase::new("macros_diag");
 
     let rec = tc.write_file(
-        "rec.isr",
+        "rec.nc",
         "mod r\nmacro inf!($x) { inf!($x) }\nfn main() { let _v = inf!(1) }\n",
     );
     let o1 = tc.run_args(&["check", rec.to_str().unwrap()]);
@@ -130,7 +130,7 @@ fn declarative_macro_diagnostics_report_depth_and_arity() {
     assert!(stderr_norm(&o1).contains("E106_MACRO_DEPTH"));
 
     let bad = tc.write_file(
-        "bad.isr",
+        "bad.nc",
         "mod b\nmacro two!($a, $b) { ($a + $b) }\nfn main() { let _v = two!(1) }\n",
     );
     let o2 = tc.run_args(&["check", bad.to_str().unwrap()]);
@@ -147,7 +147,7 @@ fn landlock_cli_emits_strict_c99_before_seccomp_and_runs() {
     fs::create_dir_all(&rw_dir).unwrap();
 
     let src = tc.write_file(
-        "main.isr",
+        "main.nc",
         r#"mod ll_cli
 pub fn main() uses [IO] {
     print("landlock_cli_ok")

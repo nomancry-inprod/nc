@@ -36,7 +36,7 @@ done
 UNCLASSIFIED=()
 for file in "${DISCOVERED[@]}"; do
   case "$file" in
-    *.c|*.isr|*.py|*.mjs|*.rs|*.sh) ;;
+    *.c|*.nc|*.py|*.mjs|*.rs|*.sh) ;;
     *) UNCLASSIFIED+=("$file") ;;
   esac
 done
@@ -103,11 +103,11 @@ run_test() {
       ;;
     *.nc)
       case "$name" in
-        ffi_extern_c_test.isr)
+        ffi_extern_c_test.nc)
           "$ISURUS_BIN" build --allow 'IO,FFI("mini_c_sdk"),FFI("z")' \
             --c-source tests/fixtures/mini_c_sdk.c "$file" -o "$bin" && "$bin"
           ;;
-        wave16_bench_test.isr)
+        wave16_bench_test.nc)
           "$ISURUS_BIN" bench --warmup 1 --samples 3 --json "$file"
           ;;
         *)

@@ -22,8 +22,8 @@ fn parens_balanced(s: &str) -> bool {
 }
 
 fn run_prove_emit_smt2(tag: &str, src: &str) -> String {
-    let tmp = std::env::temp_dir().join(format!("isurus_prove_axioms_{tag}.isr"));
-    std::fs::write(&tmp, src).expect("write temp .isr");
+    let tmp = std::env::temp_dir().join(format!("isurus_prove_axioms_{tag}.nc"));
+    std::fs::write(&tmp, src).expect("write temp .nc");
     let out = Command::new(isurus_bin())
         .args(["prove", "--emit-smt2", tmp.to_str().unwrap()])
         .output()

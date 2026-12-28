@@ -14,5 +14,5 @@ Zero-capability pure package (`allow = []`, all public functions `uses []`).
 ## Tests
 
 ```sh
-isurus test --no-manifest packages/isurus_async_std/tests/async_std_test.isr
+isurus test --no-manifest packages/isurus_async_std/tests/async_std_test.nc
 ```

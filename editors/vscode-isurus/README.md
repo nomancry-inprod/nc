@@ -30,7 +30,7 @@ Zero-dependency VS Code extension for the [Isurus](https://github.com/benthica/i
 | --- | --- | --- |
 | `isurus.lsp.enable` | `true` | Enable the built-in `isurus lsp` language server. |
 | `isurus.lsp.path` | `"isurus"` | Path to the `isurus` compiler binary. |
-| `isurus.formatOnSave` | `false` | Format `.isr` files on save via `textDocument/formatting`. |
+| `isurus.formatOnSave` | `false` | Format `.nc` files on save via `textDocument/formatting`. |
 
 ## Packaging a `.vsix` Locally
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """C99 vs Cranelift/auto backend comparison (Gate 6).
 
-Runs matched `.isr` workloads under `isurus run --backend c99` and
+Runs matched `.nc` workloads under `isurus run --backend c99` and
 `--backend auto` with `ISURUS_CRANELIFT` pointing at the standalone companion,
 recording wall-clock time, exit code, stdout parity, and fallback events.
 C99 remains the authoritative reference backend; this harness supplies the
@@ -102,7 +102,7 @@ def main() -> int:
     all_ok = True
 
     for name in args.workloads:
-        src = src_dir / f"{name}.isr"
+        src = src_dir / f"{name}.nc"
         if not src.is_file():
             print(f"FAIL {name}: {src} not found", flush=True)
             all_ok = False

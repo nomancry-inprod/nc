@@ -28,7 +28,7 @@ fn main() -> unit uses [IO] {
 Run it:
 
 ```bash
-isurus run hello.isr
+isurus run hello.nc
 # Hello from Isurus!
 ```
 
@@ -115,7 +115,7 @@ Output:
 
 ## 4. Runtime Contracts (`pre` / `post`) & Debugging
 
-Functions can declare preconditions and postconditions checked at runtime (exit code `101` on failure, with a `.isr` stack trace in non-hardened builds).
+Functions can declare preconditions and postconditions checked at runtime (exit code `101` on failure, with a `.nc` stack trace in non-hardened builds).
 
 ```isurus
 mod contracts
@@ -138,7 +138,7 @@ fn main() -> unit uses [IO] {
 Build with debug symbols and `#line` source maps:
 
 ```bash
-isurus build --debug contracts.isr -o contracts
+isurus build --debug contracts.nc -o contracts
 ```
 
 ## 5. Security Types: `secret[T]`, `untrusted[T]`, `canary[T]` & Linear Types
@@ -214,7 +214,7 @@ docs/th/tutorial.md
 For production deployments, build with `--hardened` to strip contract internals and stack traces from failure output (zero-oracle) and enable stack protectors:
 
 ```bash
-isurus build --hardened ffi_stdlib.isr -o ffi_stdlib
+isurus build --hardened ffi_stdlib.nc -o ffi_stdlib
 ```
 
 ## Next Steps

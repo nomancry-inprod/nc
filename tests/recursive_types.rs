@@ -6,21 +6,21 @@ use std::path::PathBuf;
 use std::process::{Command, Output};
 
 const TREES: (&str, &str) = (
-    include_str!("fixtures/recursive_trees.isr"),
+    include_str!("fixtures/recursive_trees.nc"),
     include_str!("fixtures/recursive_trees.expected"),
 );
 
 const SHAPES: (&str, &str) = (
-    include_str!("fixtures/recursive_shapes.isr"),
+    include_str!("fixtures/recursive_shapes.nc"),
     include_str!("fixtures/recursive_shapes.expected"),
 );
 
-const MODULES: &str = include_str!("fixtures/recursive_modules.isr");
-const MODULES_LIB: &str = include_str!("fixtures/recursive_modules_lib.isr");
+const MODULES: &str = include_str!("fixtures/recursive_modules.nc");
+const MODULES_LIB: &str = include_str!("fixtures/recursive_modules_lib.nc");
 const MODULES_OUT: &str = include_str!("fixtures/recursive_modules.expected");
 
 fn module_files() -> [(&'static str, &'static str); 2] {
-    [("main.isr", MODULES), ("recursive_modules_lib.isr", MODULES_LIB)]
+    [("main.nc", MODULES), ("recursive_modules_lib.nc", MODULES_LIB)]
 }
 
 /// Chains deep enough to overflow any stack if dropping them recursed: a
@@ -90,25 +90,25 @@ fn main() -> unit uses [IO] {
 const DEEP_OUT: &str = "999999\n200000\n200000\n99999\n100000\n100000\n";
 
 const BOXED_TREES: (&str, &str) = (
-    include_str!("fixtures/boxed_trees.isr"),
+    include_str!("fixtures/boxed_trees.nc"),
     include_str!("fixtures/boxed_trees.expected"),
 );
 const BOXED_SHAPES: (&str, &str) = (
-    include_str!("fixtures/boxed_shapes.isr"),
+    include_str!("fixtures/boxed_shapes.nc"),
     include_str!("fixtures/boxed_shapes.expected"),
 );
 const BOXED_SHARING: (&str, &str) = (
-    include_str!("fixtures/boxed_sharing.isr"),
+    include_str!("fixtures/boxed_sharing.nc"),
     include_str!("fixtures/boxed_sharing.expected"),
 );
-const BOXED_MODULES: &str = include_str!("fixtures/boxed_modules.isr");
-const BOXED_MODULES_LIB: &str = include_str!("fixtures/boxed_modules_lib.isr");
+const BOXED_MODULES: &str = include_str!("fixtures/boxed_modules.nc");
+const BOXED_MODULES_LIB: &str = include_str!("fixtures/boxed_modules_lib.nc");
 const BOXED_MODULES_OUT: &str = include_str!("fixtures/boxed_modules.expected");
 
 fn boxed_module_files() -> [(&'static str, &'static str); 2] {
     [
-        ("main.isr", BOXED_MODULES),
-        ("boxed_modules_lib.isr", BOXED_MODULES_LIB),
+        ("main.nc", BOXED_MODULES),
+        ("boxed_modules_lib.nc", BOXED_MODULES_LIB),
     ]
 }
 
@@ -205,7 +205,7 @@ fn temp_dir(name: &str) -> PathBuf {
     dir
 }
 
-/// Writes `files` into a fresh directory and runs `isurus <args> main.isr` there.
+/// Writes `files` into a fresh directory and runs `isurus <args> main.nc` there.
 fn isurus_files(name: &str, args: &[&str], files: &[(&str, &str)]) -> Output {
     let dir = temp_dir(name);
     for (file, src) in files {
@@ -213,7 +213,7 @@ fn isurus_files(name: &str, args: &[&str], files: &[(&str, &str)]) -> Output {
     }
     let out = Command::new(env!("CARGO_BIN_EXE_isurus"))
         .args(args)
-        .arg(dir.join("main.isr"))
+        .arg(dir.join("main.nc"))
         .current_dir(&dir)
         .output()
         .expect("run isurus");
@@ -222,7 +222,7 @@ fn isurus_files(name: &str, args: &[&str], files: &[(&str, &str)]) -> Output {
 }
 
 fn isurus(name: &str, args: &[&str], src: &str) -> Output {
-    isurus_files(name, args, &[("main.isr", src)])
+    isurus_files(name, args, &[("main.nc", src)])
 }
 
 fn stdout(out: &Output) -> String {
@@ -294,12 +294,12 @@ fn assert_rejected(name: &str, src: &str, code: &str, needle: &str) {
 
 #[test]
 fn trees_run() {
-    assert_runs("trees", &[("main.isr", TREES.0)], TREES.1);
+    assert_runs("trees", &[("main.nc", TREES.0)], TREES.1);
 }
 
 #[test]
 fn enums_maps_generics_and_closures_run() {
-    assert_runs("shapes", &[("main.isr", SHAPES.0)], SHAPES.1);
+    assert_runs("shapes", &[("main.nc", SHAPES.0)], SHAPES.1);
 }
 
 #[test]
@@ -310,25 +310,25 @@ fn recursive_types_cross_modules() {
 #[cfg(target_os = "linux")]
 #[test]
 fn recursive_types_are_clean_under_sanitizers() {
-    assert_sanitized("trees", &[("main.isr", TREES.0)], TREES.1);
-    assert_sanitized("shapes", &[("main.isr", SHAPES.0)], SHAPES.1);
+    assert_sanitized("trees", &[("main.nc", TREES.0)], TREES.1);
+    assert_sanitized("shapes", &[("main.nc", SHAPES.0)], SHAPES.1);
     assert_sanitized("modules", &module_files(), MODULES_OUT);
 }
 
 #[test]
 fn boxed_trees_lists_and_expressions_run() {
-    assert_runs("boxed_trees", &[("main.isr", BOXED_TREES.0)], BOXED_TREES.1);
+    assert_runs("boxed_trees", &[("main.nc", BOXED_TREES.0)], BOXED_TREES.1);
 }
 
 #[test]
 fn boxed_generics_mutual_recursion_and_mixed_cycles_run() {
-    assert_runs("boxed_shapes", &[("main.isr", BOXED_SHAPES.0)], BOXED_SHAPES.1);
+    assert_runs("boxed_shapes", &[("main.nc", BOXED_SHAPES.0)], BOXED_SHAPES.1);
 }
 
 /// Copies share boxes, so none of them may change what another one holds.
 #[test]
 fn values_that_share_boxes_stay_independent() {
-    assert_runs("boxed_sharing", &[("main.isr", BOXED_SHARING.0)], BOXED_SHARING.1);
+    assert_runs("boxed_sharing", &[("main.nc", BOXED_SHARING.0)], BOXED_SHARING.1);
 }
 
 #[test]
@@ -339,21 +339,21 @@ fn boxed_types_cross_modules() {
 #[cfg(target_os = "linux")]
 #[test]
 fn boxed_types_are_clean_under_sanitizers() {
-    assert_sanitized("boxed_trees", &[("main.isr", BOXED_TREES.0)], BOXED_TREES.1);
-    assert_sanitized("boxed_shapes", &[("main.isr", BOXED_SHAPES.0)], BOXED_SHAPES.1);
-    assert_sanitized("boxed_sharing", &[("main.isr", BOXED_SHARING.0)], BOXED_SHARING.1);
+    assert_sanitized("boxed_trees", &[("main.nc", BOXED_TREES.0)], BOXED_TREES.1);
+    assert_sanitized("boxed_shapes", &[("main.nc", BOXED_SHAPES.0)], BOXED_SHAPES.1);
+    assert_sanitized("boxed_sharing", &[("main.nc", BOXED_SHARING.0)], BOXED_SHARING.1);
     assert_sanitized("boxed_modules", &boxed_module_files(), BOXED_MODULES_OUT);
 }
 
 #[test]
 fn deep_boxed_values_drop_without_recursion() {
-    assert_runs("deep_boxed", &[("main.isr", DEEP_BOXED)], DEEP_BOXED_OUT);
+    assert_runs("deep_boxed", &[("main.nc", DEEP_BOXED)], DEEP_BOXED_OUT);
 }
 
 #[cfg(unix)]
 #[test]
 fn deep_boxed_values_drop_on_a_256k_stack() {
-    let Some(bin) = compile_c("deep_boxed_small", "cc", &["-O2"], &[("main.isr", DEEP_BOXED)])
+    let Some(bin) = compile_c("deep_boxed_small", "cc", &["-O2"], &[("main.nc", DEEP_BOXED)])
     else {
         return;
     };
@@ -382,7 +382,7 @@ fn generated_c_is_strict() {
             ("boxed_sharing", BOXED_SHARING.0),
             ("deep_boxed", DEEP_BOXED),
         ] {
-            if let Some(bin) = compile_c(&format!("{name}_{cc}"), cc, &flags, &[("main.isr", src)]) {
+            if let Some(bin) = compile_c(&format!("{name}_{cc}"), cc, &flags, &[("main.nc", src)]) {
                 let _ = fs::remove_dir_all(bin.parent().unwrap());
             }
         }
@@ -391,14 +391,14 @@ fn generated_c_is_strict() {
 
 #[test]
 fn deep_values_drop_without_recursion() {
-    assert_runs("deep", &[("main.isr", DEEP)], DEEP_OUT);
+    assert_runs("deep", &[("main.nc", DEEP)], DEEP_OUT);
 }
 
 /// The default Windows stack is 1 MB.
 #[cfg(unix)]
 #[test]
 fn deep_values_drop_on_a_small_stack() {
-    let Some(bin) = compile_c("deep_small", "cc", &["-O2"], &[("main.isr", DEEP)]) else {
+    let Some(bin) = compile_c("deep_small", "cc", &["-O2"], &[("main.nc", DEEP)]) else {
         return;
     };
     let run = Command::new("sh")

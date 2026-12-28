@@ -159,14 +159,14 @@ def measure_compile_isurus(work_dir, release):
     flags = ["--release"] if release else []
     for i in range(runs):
         run_dir = os.path.join(work_dir, f"isr_{'rel' if release else 'dev'}_{i}")
-        shutil.copytree(isurus_dir, run_dir, ignore=shutil.ignore_patterns(".isurus-cache", ".isr", "target"))
-        main_isr = os.path.join(run_dir, "src", "main.isr")
+        shutil.copytree(isurus_dir, run_dir, ignore=shutil.ignore_patterns(".isurus-cache", ".nc", "target"))
+        main_isr = os.path.join(run_dir, "src", "main.nc")
         out_bin = os.path.join(run_dir, "bench_bin")
         # Fresh build (no prior .isurus-cache)
         r_fresh = run_timed([isurus_bin, "build"] + flags + [main_isr, "-o", out_bin], cwd=run_dir)
         fresh_ms.append(r_fresh["wall_ms"])
-        # Incremental 1-line body edit in campaign.isr
-        camp = os.path.join(run_dir, "src", "campaign.isr")
+        # Incremental 1-line body edit in campaign.nc
+        camp = os.path.join(run_dir, "src", "campaign.nc")
         apply_body_edit(camp, "isurus", i + 1)
         r_inc = run_timed([isurus_bin, "build"] + flags + [main_isr, "-o", out_bin], cwd=run_dir)
         inc_ms.append(r_inc["wall_ms"])
@@ -180,7 +180,7 @@ def measure_compile_rust(work_dir, release):
     flags = ["--release"] if release else []
     for i in range(runs):
         run_dir = os.path.join(work_dir, f"rs_{'rel' if release else 'dev'}_{i}")
-        shutil.copytree(rust_dir, run_dir, ignore=shutil.ignore_patterns(".isurus-cache", ".isr", "target"))
+        shutil.copytree(rust_dir, run_dir, ignore=shutil.ignore_patterns(".isurus-cache", ".nc", "target"))
         target_dir = os.path.join(run_dir, "target")
         manifest = os.path.join(run_dir, "Cargo.toml")
         r_fresh = run_timed(
@@ -225,7 +225,7 @@ with tempfile.TemporaryDirectory(prefix="isurus_bench_") as work_dir:
 
     # 1. Build release binaries for runtime benchmark
     isr_bin = os.path.join(bin_dir, "isurus_rel")
-    run_timed([isurus_bin, "build", "--release", os.path.join(isr_w, "src", "main.isr"), "-o", isr_bin], cwd=isr_w)
+    run_timed([isurus_bin, "build", "--release", os.path.join(isr_w, "src", "main.nc"), "-o", isr_bin], cwd=isr_w)
 
     rs_target = os.path.join(work_dir, "rs_rt_target")
     run_timed(

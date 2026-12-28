@@ -32,7 +32,7 @@ class IsurusDebugConfigurationProvider {
       }
     }
     if (!config.program && config.request !== 'attach') {
-      return vscode.window.showInformationMessage('Open an Isurus (.isr) file to debug.').then(() => undefined);
+      return vscode.window.showInformationMessage('Open an Isurus (.nc) file to debug.').then(() => undefined);
     }
     if (!config.backend) {
       config.backend = vscode.workspace.getConfiguration('isurus').get('debug.backend', 'auto');

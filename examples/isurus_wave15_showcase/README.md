@@ -5,7 +5,7 @@ End-to-end runnable showcase demonstrating Isurus's type system, pattern matchin
 ## Files
 
 - `isurus.toml` — package manifest with capability policy (`allow = ["IO"]`).
-- `src/main.isr` — domain models, traits, generic bounds, algebraic enums, higher-order `vec` pipelines, `res`/`opt` `?` propagation, `async fn` / `spawn` / `await` fan-out/fan-in scoring, and 5 built-in `test_*` functions.
+- `src/main.nc` — domain models, traits, generic bounds, algebraic enums, higher-order `vec` pipelines, `res`/`opt` `?` propagation, `async fn` / `spawn` / `await` fan-out/fan-in scoring, and 5 built-in `test_*` functions.
 
 ## Features Exercised
 
@@ -19,13 +19,13 @@ End-to-end runnable showcase demonstrating Isurus's type system, pattern matchin
 
 ```bash
 # Typecheck and capability check
-isurus check examples/isurus_wave15_showcase/src/main.isr
+isurus check examples/isurus_wave15_showcase/src/main.nc
 
 # Run all 5 automated test functions
-isurus test examples/isurus_wave15_showcase/src/main.isr
+isurus test examples/isurus_wave15_showcase/src/main.nc
 
 # Emit strict ISO C99, compile with ASan + UBSan, and execute
-isurus emit-c examples/isurus_wave15_showcase/src/main.isr > /tmp/wave15_showcase.c
+isurus emit-c examples/isurus_wave15_showcase/src/main.nc > /tmp/wave15_showcase.c
 gcc -std=c99 -O2 -Wall -Wextra -Werror -pthread -fsanitize=address,undefined /tmp/wave15_showcase.c -o /tmp/wave15_showcase
 /tmp/wave15_showcase
 ```

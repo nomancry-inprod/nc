@@ -23,8 +23,8 @@ description: ดาวน์โหลด Isurus สำหรับ Windows, macO
 
 ```sh
 isurus --version
-isurus check hello.isr
-isurus run hello.isr
+isurus check hello.nc
+isurus run hello.nc
 ```
 
 **การคอมไพล์เป็น Native Binary** ต้องมี C compiler ติดตั้งในเครื่อง — เช่น GCC หรือ Clang บน Linux, Xcode Command Line Tools บน macOS และ Clang, GCC, MSVC หรือ Zig (`zig cc`) บน Windows สามารถกำหนดตัวแปร `CC` เพื่อเลือกคอมไพเลอร์ได้ โดย C runtime (`isurus_rt.h`) ฝังมากับตัว `isurus` เรียบร้อยแล้ว
@@ -92,6 +92,6 @@ Isurus ยังไม่อยู่ในแค็ตตาล็อกขอ�
 code --install-extension isurus-lang-3.5.0.vsix
 ```
 
-เปิดไฟล์ `.isr` เพื่อใช้การเน้นสีและโค้ดตัวอย่าง หากต้องการตรวจข้อผิดพลาด ดูข้อมูลเมื่อวางเมาส์ กด F12 หรือจัดรูปแบบ ให้ติดตั้งคอมไพเลอร์แยกด้วย ในพื้นที่ทำงานที่เชื่อถือได้ หาก Isurus อยู่นอก PATH ให้ตั้ง `isurus.executablePath` เป็นพาธเต็มไปยังไฟล์โปรแกรม แล้วเลือก **Isurus: Restart Language Server** จากนั้นลอง **Isurus: Check Current File** หรือ **Isurus: Audit Current File**
+เปิดไฟล์ `.nc` เพื่อใช้การเน้นสีและโค้ดตัวอย่าง หากต้องการตรวจข้อผิดพลาด ดูข้อมูลเมื่อวางเมาส์ กด F12 หรือจัดรูปแบบ ให้ติดตั้งคอมไพเลอร์แยกด้วย ในพื้นที่ทำงานที่เชื่อถือได้ หาก Isurus อยู่นอก PATH ให้ตั้ง `isurus.executablePath` เป็นพาธเต็มไปยังไฟล์โปรแกรม แล้วเลือก **Isurus: Restart Language Server** จากนั้นลอง **Isurus: Check Current File** หรือ **Isurus: Audit Current File**
 
 [สร้างโปรเจกต์แรกของคุณ →](./getting-started)

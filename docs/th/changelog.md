@@ -58,7 +58,7 @@ description: ประวัติการพัฒนาและเวอร�
 - เพิ่ม `Crypto.HardwareKey` builtins และ fail-closed guards (`E244_HWKEY_EXPORT_FORBIDDEN`, `E245_HWKEY_BACKEND_UNAVAILABLE`, `E246_HWKEY_RAW_ENV_ORIGIN`)
 
 ## v2.4.0
-release แรกอย่างเป็นทางการภายใต้ชื่อ **Isurus** (เปลี่ยนชื่อจาก Ur แบบเต็มรูปแบบไม่มี fallback alias: `isurus`, CLI `isurus`, นามสกุล `.isr`, `isurus.toml`, `isurus.lock`, `runtime/isurus_rt.h`, repo `dek1billiontoken/isurus`)
+release แรกอย่างเป็นทางการภายใต้ชื่อ **Isurus** (เปลี่ยนชื่อจาก Ur แบบเต็มรูปแบบไม่มี fallback alias: `isurus`, CLI `isurus`, นามสกุล `.nc`, `isurus.toml`, `isurus.lock`, `runtime/isurus_rt.h`, repo `dek1billiontoken/isurus`)
 - เพิ่ม Static Traits & Interfaces แบบ zero-cost static dispatch (`E229_MISSING_TRAIT_IMPL`, `E230_TRAIT_SIG_MISMATCH`, `E231_DUPLICATE_TRAIT_IMPL`)
 - เพิ่ม Static Interval Analysis ตรวจหารด้วยศูนย์และ shift เกินช่วงตอนคอมไพล์ (`E232_DIV_BY_ZERO`, `E233_SHIFT_OUT_OF_RANGE`)
 - เพิ่ม Cross-OS Async I/O Reactor (`epoll` บน Linux, `kqueue` บน macOS/FreeBSD, `WSAPoll` บน Windows)
@@ -90,7 +90,7 @@ release แรกอย่างเป็นทางการภายใต้
 
 ## [v1.0.0](https://github.com/benthica/isurus/releases/tag/v1.0.0)
 - ล็อกสเปก `SPEC.md` 1.0 พร้อมรับประกันความเข้ากันได้ตลอดสาย `1.x`
-- เพิ่มตัวอย่าง CLI self-hosted (`examples/isurus_healthcheck.isr`) และชุดทดสอบ AI self-repair 10 โจทย์
+- เพิ่มตัวอย่าง CLI self-hosted (`examples/isurus_healthcheck.nc`) และชุดทดสอบ AI self-repair 10 โจทย์
 
 ## [v0.9.0](https://github.com/benthica/isurus/releases/tag/v0.9.0)
 - เพิ่ม scoped policy (`allow_hosts`, `allow_paths`), `isurus lock` (`isurus.lock` + `[dep_caps]`) และ `isurus lsp`

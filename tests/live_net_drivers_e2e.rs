@@ -32,7 +32,7 @@ impl TempCase {
 
     fn write_file(&self, name: &str, content: &str) -> PathBuf {
         let path = self.dir.join(name);
-        fs::write(&path, content).expect("write .isr fixture");
+        fs::write(&path, content).expect("write .nc fixture");
         path
     }
 
@@ -224,7 +224,7 @@ fn spawn_mock_http(expected_reqs: usize) -> (u16, thread::JoinHandle<()>) {
 fn capability_error_when_uses_net_omitted() {
     let case = TempCase::new("missing_net_cap");
     let src = case.write_file(
-        "missing_cap.isr",
+        "missing_cap.nc",
         r#"mod missing_cap
 
 fn main() uses [IO] {
@@ -258,7 +258,7 @@ fn live_pg_query_e2e() {
     let (pg_port, pg_th) = spawn_mock_pg();
     let case = TempCase::new("pg_live");
     let src = case.write_file(
-        "pg_live.isr",
+        "pg_live.nc",
         &format!(
             r#"mod pg_live
 
@@ -286,7 +286,7 @@ fn live_redis_cmd_e2e() {
     let (redis_port, redis_th) = spawn_mock_redis(4);
     let case = TempCase::new("redis_live");
     let src = case.write_file(
-        "redis_live.isr",
+        "redis_live.nc",
         &format!(
             r#"mod redis_live
 
@@ -315,7 +315,7 @@ fn live_http_request_and_crlf_guard_e2e() {
     let (http_port, http_th) = spawn_mock_http(2);
     let case = TempCase::new("http_live");
     let src = case.write_file(
-        "http_live.isr",
+        "http_live.nc",
         &format!(
             r#"mod http_live
 

@@ -59,7 +59,7 @@ static sqlite3_stmt* isurus_to_stmt(int64_t stmt) {
 }
 
 /*
- * 11 existing externs matching packages/ffi_sqlite/lib.isr.
+ * 11 existing externs matching packages/ffi_sqlite/lib.nc.
  */
 
 int64_t isurus_sqlite3_open(isurus_str path) {

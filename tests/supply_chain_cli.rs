@@ -19,22 +19,22 @@ fn write_sample_project(dir: &PathBuf) {
         r#"[package]
 name = "demo_app"
 version = "0.2.0"
-entry = "main.isr"
+entry = "main.nc"
 allow = ["IO", "FS.Read"]
 "#,
     )
     .expect("write isurus.toml");
     fs::write(
-        dir.join("main.isr"),
+        dir.join("main.nc"),
         "fn main() -> i64 uses [IO] {\n  return 0\n}\n",
     )
-    .expect("write main.isr");
+    .expect("write main.nc");
     fs::write(
         dir.join("isurus.lock"),
         format!(
             r#"[[dependency]]
 name = "json_codec"
-path = ".isr/packages/json_codec/0.3.1/lib.isr"
+path = ".nc/packages/json_codec/0.3.1/lib.nc"
 version = "0.3.1"
 hash = "fnv1a64:0123456789abcdef"
 checksum = "sha256:{}"

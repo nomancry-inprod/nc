@@ -37,7 +37,7 @@ impl TempCase {
 
     fn write_file(&self, name: &str, content: &str) -> PathBuf {
         let path = self.dir.join(name);
-        fs::write(&path, content).expect("write .isr fixture");
+        fs::write(&path, content).expect("write .nc fixture");
         path
     }
 
@@ -89,7 +89,7 @@ pub fn main() uses [IO] {
     }
 }
 "#;
-    let file = case.write_file("try_res.isr", src);
+    let file = case.write_file("try_res.nc", src);
     let out = case.run_isurus(&["run"], &file);
     assert!(
         out.status.success(),
@@ -145,7 +145,7 @@ pub fn main() uses [IO] {
     }
 }
 "#;
-    let file = case.write_file("try_opt.isr", src);
+    let file = case.write_file("try_opt.nc", src);
     let out = case.run_isurus(&["run"], &file);
     assert!(
         out.status.success(),
@@ -208,7 +208,7 @@ pub fn main() uses [IO] {
     }
 }
 "#;
-    let file = case.write_file("try_chain.isr", src);
+    let file = case.write_file("try_chain.nc", src);
     let out = case.run_isurus(&["run"], &file);
     assert!(
         out.status.success(),
@@ -241,7 +241,7 @@ pub fn main() uses [IO] {
     print(f"{bad()}")
 }
 "#;
-    let f1 = case.write_file("bad1.isr", src_res_in_i64);
+    let f1 = case.write_file("bad1.nc", src_res_in_i64);
     let out1 = case.run_isurus(&["check"], &f1);
     assert!(
         !out1.status.success(),
@@ -268,7 +268,7 @@ pub fn main() uses [IO] {
     print(f"{bad()}")
 }
 "#;
-    let f2 = case.write_file("bad2.isr", src_opt_in_i64);
+    let f2 = case.write_file("bad2.nc", src_opt_in_i64);
     let out2 = case.run_isurus(&["check"], &f2);
     assert!(
         !out2.status.success(),
@@ -298,7 +298,7 @@ pub fn main() uses [IO] {
     }
 }
 "#;
-    let f3 = case.write_file("bad3.isr", src_err_mismatch);
+    let f3 = case.write_file("bad3.nc", src_err_mismatch);
     let out3 = case.run_isurus(&["check"], &f3);
     assert!(
         !out3.status.success(),
@@ -375,7 +375,7 @@ pub fn main() uses [IO] {
     print(f"lazy_err={lazy_err}")
 }
 "#;
-    let file = case.write_file("helpers.isr", src);
+    let file = case.write_file("helpers.nc", src);
     let out = case.run_isurus(&["run"], &file);
     assert!(
         out.status.success(),

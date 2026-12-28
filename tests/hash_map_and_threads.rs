@@ -5,7 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-const MAP_MODEL: &str = include_str!("fixtures/map_model.isr");
+const MAP_MODEL: &str = include_str!("fixtures/map_model.nc");
 
 fn dir(name: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("isurus_hm_{}_{}", name, std::process::id()));
@@ -23,8 +23,8 @@ fn text(bytes: &[u8]) -> String {
 }
 
 fn run_ok(d: &Path, src: &str, extra: &[&str]) -> String {
-    fs::write(d.join("main.isr"), src).unwrap();
-    let mut args = vec!["run", "main.isr", "--allow", "IO"];
+    fs::write(d.join("main.nc"), src).unwrap();
+    let mut args = vec!["run", "main.nc", "--allow", "IO"];
     args.extend(extra);
     let o = isurus(d, &args);
     assert!(o.status.success(), "{}", text(&o.stderr));
@@ -140,8 +140,8 @@ fn spawn_expression_rejects_raw_pointers() {
         let src = format!(
             "mod main\nfn w(v: {ty}) -> i64 {{\n    return 1\n}}\nfn main() -> i64 {{\n    let v: {ty} = {value}\n    let t = spawn w(v)\n    return await t\n}}\n"
         );
-        fs::write(d.join("main.isr"), src).unwrap();
-        let o = isurus(&d, &["check", "main.isr"]);
+        fs::write(d.join("main.nc"), src).unwrap();
+        let o = isurus(&d, &["check", "main.nc"]);
         let all = text(&o.stdout) + &text(&o.stderr);
         assert!(!o.status.success() && all.contains("E215_NON_SEND_SPAWN_ARG"), "{ty}: {all}");
     }
@@ -152,7 +152,7 @@ fn spawn_expression_rejects_raw_pointers() {
 fn release_builds_trace_the_stack_only_on_request() {
     let d = dir("trace");
     let trap = "mod main\nfn pick(v: vec[i64], i: i64) -> i64 {\n    return v[i]\n}\nfn main() -> i64 {\n    return pick([1], 5)\n}\n";
-    fs::write(d.join("main.isr"), trap).unwrap();
+    fs::write(d.join("main.nc"), trap).unwrap();
     let mut codes = Vec::new();
     for (flags, traced) in [
         (&[][..], true),
@@ -160,11 +160,11 @@ fn release_builds_trace_the_stack_only_on_request() {
         (&["--release", "--stack-trace"][..], true),
         (&["--hardened", "--stack-trace"][..], false),
     ] {
-        let mut args = vec!["run", "main.isr"];
+        let mut args = vec!["run", "main.nc"];
         args.extend(flags);
         let o = isurus(&d, &args);
         let err = text(&o.stderr);
-        assert_eq!(err.contains("at pick (main.isr:"), traced, "{flags:?}: {err}");
+        assert_eq!(err.contains("at pick (main.nc:"), traced, "{flags:?}: {err}");
         assert!(!err.is_empty());
         codes.push(o.status.code());
     }

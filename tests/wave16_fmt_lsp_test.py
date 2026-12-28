@@ -83,7 +83,7 @@ def recv_msg(proc):
 
 def check_fmt_idempotent(binary):
     with tempfile.TemporaryDirectory(prefix="isurus_w16_fmt_") as tmpdir:
-        path = os.path.join(tmpdir, "wave16_ffi_demo.isr")
+        path = os.path.join(tmpdir, "wave16_ffi_demo.nc")
         with open(path, "w", encoding="utf-8") as f:
             f.write(WAVE16_SAMPLE)
 
@@ -133,7 +133,7 @@ def check_lsp_wave16(binary):
         init_resp = recv_msg(proc)
         assert init_resp.get("id") == 1, init_resp
 
-        uri = "file:///tmp/wave16_ffi_demo.isr"
+        uri = "file:///tmp/wave16_ffi_demo.nc"
         send_msg(proc, {
             "jsonrpc": "2.0",
             "method": "textDocument/didOpen",

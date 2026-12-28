@@ -5,7 +5,7 @@ mod production_service
 //   - PostgreSQL connection pool + parameterized SQL + transactions (pg_pool / pg_exec / pg_begin / pg_commit)
 //     with automatic in-memory fallback when PGHOST is unset (for zero-dependency local soak testing)
 //   - Kernel-enforced least-privilege sandbox:
-//       isurus build --release --os-sandbox-strict examples/production_service/server.isr -o prod_service
+//       isurus build --release --os-sandbox-strict examples/production_service/server.nc -o prod_service
 //     (main() declares uses [Net, Net.Listen, IO, Env] -> seccomp-bpf allows Net, blocks execve/execveat)
 //   - #[derive(Json, Row, Default, Ord, Eq, Hash)] for JSON wire format, SQL row hydration,
 //     zero-defaults, deterministic priority sorting (WorkItem_cmp), change detection (WorkItem_eq),
@@ -661,7 +661,7 @@ pub fn main()
     }
 }
 
-// ---- Unit Tests (`isurus test examples/production_service/server.isr`) ----
+// ---- Unit Tests (`isurus test examples/production_service/server.nc`) ----
 
 fn test_task_default_ord_eq_hash() -> bool {
     let d = WorkItem_default()

@@ -2,7 +2,7 @@ mod isurus_stack_web
 
 // Native Isurus Web Framework Package (`isurus_stack_web`)
 //
-// Zero-capability pure HTTP framework primitives written in Isurus (`.isr`):
+// Zero-capability pure HTTP framework primitives written in Isurus (`.nc`):
 //   - Typed `HttpRequest`, `HttpResponse`, and RFC 9457 `ProblemDetails` with `#[derive(Json)]`
 //   - Path-traversal-safe route pattern matching (`/v1/items/:id`) and param extraction
 //   - Status-code response builders (`ok_json`, `bad_request`, `unauthorized`,

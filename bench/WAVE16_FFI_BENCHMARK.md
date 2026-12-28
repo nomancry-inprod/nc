@@ -23,6 +23,6 @@ gcc -std=c99 -O2 -Wall -Wextra -Werror bench/ffi_interop_bench.c bench/ffi_bench
 /tmp/ffi_bench_c
 
 # Isurus extern "C" (--release)
-isurus build bench/ffi_interop_bench.isr --release --c-source bench/ffi_bench_helper.c --include-dir bench -o /tmp/ffi_bench_isr
+isurus build bench/ffi_interop_bench.nc --release --c-source bench/ffi_bench_helper.c --include-dir bench -o /tmp/ffi_bench_isr
 /tmp/ffi_bench_isr
 ```

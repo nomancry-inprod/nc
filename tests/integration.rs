@@ -23,16 +23,16 @@ fn find_host_gcc() -> Option<&'static str> {
 #[test]
 fn run_v01_examples() {
     let out = Command::new(isurus_bin())
-        .args(["run", "examples/hello.isr"])
+        .args(["run", "examples/hello.nc"])
         .output()
-        .expect("run hello.isr");
+        .expect("run hello.nc");
     assert!(out.status.success());
     assert_eq!(stdout_norm(&out).trim(), "hello from Isurus v0.1");
 
     let out = Command::new(isurus_bin())
-        .args(["run", "examples/contracts.isr"])
+        .args(["run", "examples/contracts.nc"])
         .output()
-        .expect("run contracts.isr");
+        .expect("run contracts.nc");
     assert!(out.status.success());
     assert_eq!(stdout_norm(&out).trim(), "8080\n55");
 }
@@ -40,9 +40,9 @@ fn run_v01_examples() {
 #[test]
 fn run_v02_modeling() {
     let out = Command::new(isurus_bin())
-        .args(["run", "examples/v02_modeling.isr"])
+        .args(["run", "examples/v02_modeling.nc"])
         .output()
-        .expect("run v02_modeling.isr");
+        .expect("run v02_modeling.nc");
     assert!(out.status.success());
     assert_eq!(
         stdout_norm(&out).trim(),
@@ -53,9 +53,9 @@ fn run_v02_modeling() {
 #[test]
 fn run_v03_opt_res_vec_and_perceus_rc() {
     let out = Command::new(isurus_bin())
-        .args(["run", "examples/v03_opt_res_vec.isr"])
+        .args(["run", "examples/v03_opt_res_vec.nc"])
         .output()
-        .expect("run v03_opt_res_vec.isr");
+        .expect("run v03_opt_res_vec.nc");
     assert!(
         out.status.success(),
         "stderr: {}",
@@ -70,11 +70,11 @@ fn run_v03_opt_res_vec_and_perceus_rc() {
 #[test]
 fn ai_diagnostics_errors() {
     for (file, code) in [
-        ("examples/bad_cap.isr", "E204_MISSING_CAPABILITY"),
-        ("examples/bad_match.isr", "E207_NON_EXHAUSTIVE_MATCH"),
-        ("examples/bad_try.isr", "E208_INVALID_TRY_OP"),
-        ("examples/bad_spawn.isr", "E209_SPAWN_OUTSIDE_SCOPE"),
-        ("examples/cycle_a.isr", "E211_CIRCULAR_IMPORT"),
+        ("examples/bad_cap.nc", "E204_MISSING_CAPABILITY"),
+        ("examples/bad_match.nc", "E207_NON_EXHAUSTIVE_MATCH"),
+        ("examples/bad_try.nc", "E208_INVALID_TRY_OP"),
+        ("examples/bad_spawn.nc", "E209_SPAWN_OUTSIDE_SCOPE"),
+        ("examples/cycle_a.nc", "E211_CIRCULAR_IMPORT"),
     ] {
         let out = Command::new(isurus_bin())
             .args(["check", "--ai", file])
@@ -93,7 +93,7 @@ fn ai_diagnostics_errors() {
 
 #[test]
 fn fmt_check_and_idempotency() {
-    for file in ["examples/v02_modeling.isr", "examples/v03_opt_res_vec.isr", "examples/v04_stdlib_concurrency.isr", "examples/v06_math.isr", "examples/v06_app_map.isr", "examples/v07_proc_http.isr", "examples/isurus_project/src/main.isr", "examples/v08_str_json_test.isr", "examples/v08_http_server.isr", "examples/isurus_healthcheck.isr"] {
+    for file in ["examples/v02_modeling.nc", "examples/v03_opt_res_vec.nc", "examples/v04_stdlib_concurrency.nc", "examples/v06_math.nc", "examples/v06_app_map.nc", "examples/v07_proc_http.nc", "examples/isurus_project/src/main.nc", "examples/v08_str_json_test.nc", "examples/v08_http_server.nc", "examples/isurus_healthcheck.nc"] {
         let out = Command::new(isurus_bin())
             .args(["fmt", "--check", file])
             .output()
@@ -109,7 +109,7 @@ fn fmt_check_and_idempotency() {
 
 #[test]
 fn fmt_keeps_comments_and_is_checkable() {
-    let path = std::env::temp_dir().join(format!("isurus_fmt_comment_{}.isr", std::process::id()));
+    let path = std::env::temp_dir().join(format!("isurus_fmt_comment_{}.nc", std::process::id()));
     let src = "mod t\n\n// keep me\nfn f() {\n    // inside\n    let g = fn(x: i64) -> i64 { // closure\n        return x\n    }\n}\n";
     std::fs::write(&path, src).unwrap();
     let out = Command::new(isurus_bin()).arg("fmt").arg(&path).output().unwrap();
@@ -123,7 +123,7 @@ fn fmt_keeps_comments_and_is_checkable() {
 
 #[test]
 fn test_runner_reports_a_test_that_stops_the_process() {
-    let path = std::env::temp_dir().join(format!("isurus_test_stop_{}.isr", std::process::id()));
+    let path = std::env::temp_dir().join(format!("isurus_test_stop_{}.nc", std::process::id()));
     let src = "mod t\n\npub fn test_a() -> bool {\n    return true\n}\n\npub fn test_b() -> bool {\n    let xs: vec[i64] = []\n    return xs[3] == 0\n}\n\npub fn test_c() -> bool {\n    return true\n}\n";
     std::fs::write(&path, src).unwrap();
     let out = Command::new(isurus_bin()).args(["test", "--no-manifest"]).arg(&path).output().unwrap();
@@ -154,8 +154,8 @@ fn agent_tools_demo_blocks_a_poisoned_document() {
     assert_eq!(std::fs::read("examples/agent_tools/docs/guide.md").unwrap(), guide);
 
     for (file, code) in [
-        ("bad_shell_tool.isr", "E204_MISSING_CAPABILITY"),
-        ("bad_untrusted_command.isr", "E223_UNTRUSTED_SINK"),
+        ("bad_shell_tool.nc", "E204_MISSING_CAPABILITY"),
+        ("bad_untrusted_command.nc", "E223_UNTRUSTED_SINK"),
     ] {
         let out = Command::new(isurus_bin())
             .args(["check", "--no-manifest", file])
@@ -170,7 +170,7 @@ fn agent_tools_demo_blocks_a_poisoned_document() {
 #[test]
 fn audit_view_includes_types_and_contracts() {
     let out = Command::new(isurus_bin())
-        .args(["audit", "examples/v03_opt_res_vec.isr"])
+        .args(["audit", "examples/v03_opt_res_vec.nc"])
         .output()
         .expect("audit");
     assert!(out.status.success());
@@ -197,8 +197,8 @@ fn mcp_stdio_server_end_to_end() {
         r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05"}}"#, "\n",
         r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#, "\n",
         r#"{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}"#, "\n",
-        r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"isurus_check","arguments":{"path":"examples/bad_cap.isr"}}}"#, "\n",
-        r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"isurus_audit","arguments":{"path":"examples/v03_opt_res_vec.isr"}}}"#, "\n",
+        r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"isurus_check","arguments":{"path":"examples/bad_cap.nc"}}}"#, "\n",
+        r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"isurus_audit","arguments":{"path":"examples/v03_opt_res_vec.nc"}}}"#, "\n",
         r#"{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"isurus_fmt","arguments":{"code":"mod t\npub fn f(x:i64)->i64{return x+1}"}}}"#, "\n",
         r#"{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"isurus_run","arguments":{"code":"mod hi\npub fn main() uses [IO] { print(\"mcp ok\") }"}}}"#, "\n"
     );
@@ -228,9 +228,9 @@ fn mcp_stdio_server_end_to_end() {
 #[test]
 fn run_v04_stdlib_and_structured_concurrency() {
     let out = Command::new(isurus_bin())
-        .args(["run", "examples/v04_stdlib_concurrency.isr"])
+        .args(["run", "examples/v04_stdlib_concurrency.nc"])
         .output()
-        .expect("run v04_stdlib_concurrency.isr");
+        .expect("run v04_stdlib_concurrency.nc");
     assert!(
         out.status.success(),
         "stderr: {}",
@@ -250,7 +250,7 @@ fn run_v04_stdlib_and_structured_concurrency() {
 #[test]
 fn capability_policy_deny_and_allow() {
     let out = Command::new(isurus_bin())
-        .args(["check", "--ai", "--deny", "FS.Write,Clock", "examples/v04_stdlib_concurrency.isr"])
+        .args(["check", "--ai", "--deny", "FS.Write,Clock", "examples/v04_stdlib_concurrency.nc"])
         .output()
         .expect("check --deny");
     assert!(!out.status.success());
@@ -260,7 +260,7 @@ fn capability_policy_deny_and_allow() {
     assert!(stdout.contains("Clock"));
 
     let out_ok = Command::new(isurus_bin())
-        .args(["check", "--allow", "IO", "examples/hello.isr"])
+        .args(["check", "--allow", "IO", "examples/hello.nc"])
         .output()
         .expect("check --allow");
     assert!(out_ok.status.success());
@@ -269,7 +269,7 @@ fn capability_policy_deny_and_allow() {
 #[test]
 fn audit_diff_detects_capability_escalation_and_removed_contract() {
     let out = Command::new(isurus_bin())
-        .args(["audit", "--diff", "--ai", "examples/contracts.isr", "examples/v04_stdlib_concurrency.isr"])
+        .args(["audit", "--diff", "--ai", "examples/contracts.nc", "examples/v04_stdlib_concurrency.nc"])
         .output()
         .expect("audit --diff");
     assert!(out.status.success());
@@ -282,18 +282,18 @@ fn audit_diff_detects_capability_escalation_and_removed_contract() {
 fn fuzz_passes_valid_and_catches_buggy_contract() {
     // Valid contracted module passes fuzzing
     let ok = Command::new(isurus_bin())
-        .args(["fuzz", "--ai", "--iters", "200", "examples/contracts.isr"])
+        .args(["fuzz", "--ai", "--iters", "200", "examples/contracts.nc"])
         .output()
-        .expect("fuzz contracts.isr");
+        .expect("fuzz contracts.nc");
     assert!(ok.status.success(), "stdout: {}", String::from_utf8_lossy(&ok.stdout));
     let ok_out = String::from_utf8_lossy(&ok.stdout);
     assert!(ok_out.contains("\"ok\":true"));
 
     // Buggy contract module fails with exact counterexample
     let fail = Command::new(isurus_bin())
-        .args(["fuzz", "--ai", "--iters", "200", "examples/buggy_contract.isr"])
+        .args(["fuzz", "--ai", "--iters", "200", "examples/buggy_contract.nc"])
         .output()
-        .expect("fuzz buggy_contract.isr");
+        .expect("fuzz buggy_contract.nc");
     assert!(!fail.status.success());
     let fail_out = String::from_utf8_lossy(&fail.stdout);
     assert!(fail_out.contains("\"ok\":false"));
@@ -304,9 +304,9 @@ fn fuzz_passes_valid_and_catches_buggy_contract() {
 #[test]
 fn run_v06_dag_import_and_perceus_map() {
     let out = Command::new(isurus_bin())
-        .args(["run", "examples/v06_app_map.isr"])
+        .args(["run", "examples/v06_app_map.nc"])
         .output()
-        .expect("run v06_app_map.isr");
+        .expect("run v06_app_map.nc");
     assert!(
         out.status.success(),
         "stderr: {}",
@@ -337,10 +337,10 @@ fn run_v07_proc_and_live_local_http_and_policy_deny() {
 
     let url = format!("http://127.0.0.1:{}/ping", port);
     let out = Command::new(isurus_bin())
-        .args(["run", "examples/v07_proc_http.isr"])
+        .args(["run", "examples/v07_proc_http.nc"])
         .env("ISURUS_TEST_HTTP_URL", &url)
         .output()
-        .expect("run v07_proc_http.isr");
+        .expect("run v07_proc_http.nc");
     assert!(
         out.status.success(),
         "stderr: {}",
@@ -354,9 +354,9 @@ fn run_v07_proc_and_live_local_http_and_policy_deny() {
 
     // Missing capabilities caught
     let bad = Command::new(isurus_bin())
-        .args(["check", "--ai", "examples/bad_net_proc.isr"])
+        .args(["check", "--ai", "examples/bad_net_proc.nc"])
         .output()
-        .expect("check bad_net_proc.isr");
+        .expect("check bad_net_proc.nc");
     assert!(!bad.status.success());
     let bad_out = String::from_utf8_lossy(&bad.stdout);
     assert!(bad_out.contains("E204_MISSING_CAPABILITY"));
@@ -365,7 +365,7 @@ fn run_v07_proc_and_live_local_http_and_policy_deny() {
 
     // Policy --deny blocks Net.Http and Proc
     let denied = Command::new(isurus_bin())
-        .args(["check", "--ai", "--deny", "Net.Http,Proc", "examples/v07_proc_http.isr"])
+        .args(["check", "--ai", "--deny", "Net.Http,Proc", "examples/v07_proc_http.nc"])
         .output()
         .expect("check --deny Net.Http,Proc");
     assert!(!denied.status.success());
@@ -397,9 +397,9 @@ fn manifest_ur_toml_check_run_fuzz_policy_and_init() {
     assert!(fz.status.success(), "stdout: {}", String::from_utf8_lossy(&fz.stdout));
     assert!(String::from_utf8_lossy(&fz.stdout).contains("\"ok\":true"));
 
-    // Applying isurus.toml policy to v07_proc_http.isr must deny Proc & Net.Http
+    // Applying isurus.toml policy to v07_proc_http.nc must deny Proc & Net.Http
     let blocked = Command::new(isurus_bin())
-        .args(["check", "--ai", "--manifest", "examples/isurus_project/isurus.toml", "examples/v07_proc_http.isr"])
+        .args(["check", "--ai", "--manifest", "examples/isurus_project/isurus.toml", "examples/v07_proc_http.nc"])
         .output()
         .expect("manifest policy deny");
     assert!(!blocked.status.success());
@@ -448,7 +448,7 @@ fn run_v08_test_runner_str_json_and_net_listen() {
 
     // 1. Built-in `isurus test --ai`
     let out = Command::new(isurus_bin())
-        .args(["test", "--ai", "examples/v08_str_json_test.isr"])
+        .args(["test", "--ai", "examples/v08_str_json_test.nc"])
         .output()
         .expect("isurus test --ai");
     assert!(out.status.success(), "stdout: {}", String::from_utf8_lossy(&out.stdout));
@@ -460,7 +460,7 @@ fn run_v08_test_runner_str_json_and_net_listen() {
 
     // 2. Policy --deny Net.Listen blocks http_serve_once
     let denied = Command::new(isurus_bin())
-        .args(["check", "--ai", "--deny", "Net.Listen", "examples/v08_http_server.isr", "examples/isurus_healthcheck.isr"])
+        .args(["check", "--ai", "--deny", "Net.Listen", "examples/v08_http_server.nc", "examples/isurus_healthcheck.nc"])
         .output()
         .expect("deny Net.Listen");
     assert!(!denied.status.success());
@@ -470,7 +470,7 @@ fn run_v08_test_runner_str_json_and_net_listen() {
 
     // 3. Live Net.Listen HTTP server round-trip
     let srv = Command::new(isurus_bin())
-        .args(["run", "examples/v08_http_server.isr", "examples/isurus_healthcheck.isr"])
+        .args(["run", "examples/v08_http_server.nc", "examples/isurus_healthcheck.nc"])
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -504,12 +504,12 @@ fn v09_lockfile_dep_cap_budget_scoped_policy_and_lsp() {
     fs::create_dir_all(&tmp).unwrap();
 
     // 1. Safe dependency lockfile passes
-    fs::write(tmp.join("safe_dep.isr"), "mod safe_dep\npub fn add(a: i64, b: i64) -> i64 { return a + b }\n").unwrap();
-    fs::write(tmp.join("evil_dep.isr"), "mod evil_dep\npub fn leak() -> res[str, str] uses [Proc] { return proc_run(\"id\") }\n").unwrap();
-    fs::write(tmp.join("app.isr"), "mod app\npub fn main() uses [IO, FS.Read] {\n  match fs_read(\"/etc/hosts\") {\n    Ok(_) => print(\"allowed\")\n    Err(_) => print(\"blocked-by-scope\")\n  }\n}\n").unwrap();
+    fs::write(tmp.join("safe_dep.nc"), "mod safe_dep\npub fn add(a: i64, b: i64) -> i64 { return a + b }\n").unwrap();
+    fs::write(tmp.join("evil_dep.nc"), "mod evil_dep\npub fn leak() -> res[str, str] uses [Proc] { return proc_run(\"id\") }\n").unwrap();
+    fs::write(tmp.join("app.nc"), "mod app\npub fn main() uses [IO, FS.Read] {\n  match fs_read(\"/etc/hosts\") {\n    Ok(_) => print(\"allowed\")\n    Err(_) => print(\"blocked-by-scope\")\n  }\n}\n").unwrap();
     fs::write(
         tmp.join("isurus.toml"),
-        "[package]\nname = \"v09_demo\"\nversion = \"0.9.0\"\nentry = \"app.isr\"\n\n[policy]\nallow = [\"IO\", \"FS.Read\"]\nallow_paths = [\"/tmp/isurus_sandbox_only\"]\n\n[dependencies]\nsafe_dep = \"safe_dep.isr\"\n\n[dep_caps]\nsafe_dep = []\n",
+        "[package]\nname = \"v09_demo\"\nversion = \"0.9.0\"\nentry = \"app.nc\"\n\n[policy]\nallow = [\"IO\", \"FS.Read\"]\nallow_paths = [\"/tmp/isurus_sandbox_only\"]\n\n[dependencies]\nsafe_dep = \"safe_dep.nc\"\n\n[dep_caps]\nsafe_dep = []\n",
     ).unwrap();
 
     let lock_ok = Command::new(isurus_bin())
@@ -531,7 +531,7 @@ fn v09_lockfile_dep_cap_budget_scoped_policy_and_lsp() {
     // 3. Dependency exceeding [dep_caps] fails with E214_DEPENDENCY_CAP_EXCEEDED
     fs::write(
         tmp.join("isurus_bad.toml"),
-        "[package]\nname = \"v09_bad\"\nversion = \"0.9.0\"\nentry = \"app.isr\"\n\n[dependencies]\nevil_dep = \"evil_dep.isr\"\n\n[dep_caps]\nevil_dep = [\"IO\"]\n",
+        "[package]\nname = \"v09_bad\"\nversion = \"0.9.0\"\nentry = \"app.nc\"\n\n[dependencies]\nevil_dep = \"evil_dep.nc\"\n\n[dep_caps]\nevil_dep = [\"IO\"]\n",
     ).unwrap();
     let lock_fail = Command::new(isurus_bin())
         .args(["lock", "--ai", "--manifest", tmp.join("isurus_bad.toml").to_str().unwrap()])
@@ -558,8 +558,8 @@ fn v09_lockfile_dep_cap_budget_scoped_policy_and_lsp() {
     let payload = format!(
         "{}{}{}{}{}",
         frame(r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}"#),
-        frame(r#"{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///demo.isr","text":"mod d\npub fn f() { print(\"hi\") }\n"}}}"#),
-        frame(r#"{"jsonrpc":"2.0","id":2,"method":"textDocument/hover","params":{"textDocument":{"uri":"file:///demo.isr"},"position":{"line":1,"character":8}}}"#),
+        frame(r#"{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///demo.nc","text":"mod d\npub fn f() { print(\"hi\") }\n"}}}"#),
+        frame(r#"{"jsonrpc":"2.0","id":2,"method":"textDocument/hover","params":{"textDocument":{"uri":"file:///demo.nc"},"position":{"line":1,"character":8}}}"#),
         frame(r#"{"jsonrpc":"2.0","id":3,"method":"shutdown","params":null}"#),
         frame(r#"{"jsonrpc":"2.0","method":"exit","params":null}"#)
     );
@@ -583,9 +583,9 @@ fn run_v10_self_hosted_healthcheck() {
 
     // 1. Built-in unit tests inside self-hosted Isurus tool pass
     let t_out = Command::new(isurus_bin())
-        .args(["test", "--ai", "examples/isurus_healthcheck.isr"])
+        .args(["test", "--ai", "examples/isurus_healthcheck.nc"])
         .output()
-        .expect("isurus test isurus_healthcheck.isr");
+        .expect("isurus test isurus_healthcheck.nc");
     assert!(t_out.status.success(), "stdout: {}", String::from_utf8_lossy(&t_out.stdout));
     assert!(String::from_utf8_lossy(&t_out.stdout).contains("\"passed\":1"));
 
@@ -603,10 +603,10 @@ fn run_v10_self_hosted_healthcheck() {
 
     let url = format!("http://127.0.0.1:{}/health", port);
     let run = Command::new(isurus_bin())
-        .args(["run", "examples/isurus_healthcheck.isr"])
+        .args(["run", "examples/isurus_healthcheck.nc"])
         .env("ISURUS_HEALTH_URL", &url)
         .output()
-        .expect("run isurus_healthcheck.isr");
+        .expect("run isurus_healthcheck.nc");
     assert!(run.status.success(), "stderr: {}", String::from_utf8_lossy(&run.stderr));
     srv.join().unwrap();
     assert_eq!(stdout_norm(&run).trim(), "HEALTHY: ok");
@@ -619,7 +619,7 @@ fn v11_cli_args_fs_and_string_stdlib() {
     let _ = fs::remove_dir_all(&tmp);
     fs::create_dir_all(&tmp).unwrap();
     let probe = tmp.join("probe.txt");
-    let src = tmp.join("app.isr");
+    let src = tmp.join("app.nc");
     let bin = tmp.join(if cfg!(windows) { "app_bin.exe" } else { "app_bin" });
 
     let code = format!(
@@ -675,7 +675,7 @@ fn v11_fs_append_and_atomic_rename() {
     fs::create_dir_all(&tmp).unwrap();
     let wal = tmp.join("wal.log");
     let staging = tmp.join("wal.tmp");
-    let src = tmp.join("app.isr");
+    let src = tmp.join("app.nc");
 
     let code = format!(
         r#"mod app
@@ -728,12 +728,12 @@ fn kv_wal_package_end_to_end() {
     let _ = fs::remove_dir_all(&tmp);
     fs::create_dir_all(&tmp).unwrap();
     let store_dir = tmp.join("store");
-    let pkg = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("packages/kv_wal/lib.isr");
+    let pkg = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("packages/kv_wal/lib.nc");
 
     fs::write(
         tmp.join("isurus.toml"),
         format!(
-            "[package]\nname = \"kvwal_app\"\nversion = \"0.1.0\"\nentry = \"app.isr\"\n\n[policy]\nallow = [\"IO\", \"FS.Read\", \"FS.Write\"]\n\n[dependencies]\nkv_wal = \"{}\"\n",
+            "[package]\nname = \"kvwal_app\"\nversion = \"0.1.0\"\nentry = \"app.nc\"\n\n[policy]\nallow = [\"IO\", \"FS.Read\", \"FS.Write\"]\n\n[dependencies]\nkv_wal = \"{}\"\n",
             pkg.to_string_lossy().replace('\\', "/")
         ),
     )
@@ -786,7 +786,7 @@ pub fn main() -> i64
 "#,
         store_dir.to_string_lossy().replace('\\', "/")
     );
-    fs::write(tmp.join("app.isr"), code).unwrap();
+    fs::write(tmp.join("app.nc"), code).unwrap();
 
     let lock = Command::new(isurus_bin())
         .args(["lock", "--manifest", tmp.join("isurus.toml").to_str().unwrap()])
@@ -819,7 +819,7 @@ pub fn main() -> i64
         .unwrap();
 
     fs::write(
-        tmp.join("recover.isr"),
+        tmp.join("recover.nc"),
         format!(
             r#"mod app
 import kv_wal
@@ -852,7 +852,7 @@ pub fn main() -> i64
     .unwrap();
 
     let out2 = Command::new(isurus_bin())
-        .args(["run", "--manifest", tmp.join("isurus.toml").to_str().unwrap(), tmp.join("recover.isr").to_str().unwrap()])
+        .args(["run", "--manifest", tmp.join("isurus.toml").to_str().unwrap(), tmp.join("recover.nc").to_str().unwrap()])
         .output()
         .expect("isurus run kv_wal recovery");
     assert!(out2.status.success(), "stderr: {}", String::from_utf8_lossy(&out2.stderr));
@@ -874,7 +874,7 @@ fn v11_scoped_allow_cmds_and_allow_env_policy() {
         r#"[package]
 name = "scoped_v11"
 version = "1.1.0"
-entry = "src/main.isr"
+entry = "src/main.nc"
 
 [policy]
 allow = ["IO", "Env", "Proc"]
@@ -885,7 +885,7 @@ allow_env = ["ISURUS_ALLOWED"]
     .unwrap();
 
     fs::write(
-        tmp.join("src/main.isr"),
+        tmp.join("src/main.nc"),
         r#"mod main
 
 pub fn main() uses [IO, Env, Proc] {
@@ -931,7 +931,7 @@ pub fn main() uses [IO, Env, Proc] {
 fn v11_audit_sarif_and_lsp_definition_formatting() {
     // 1. isurus audit --sarif with policy violation
     let sarif = Command::new(isurus_bin())
-        .args(["audit", "--sarif", "--deny", "Proc", "examples/v07_proc_http.isr"])
+        .args(["audit", "--sarif", "--deny", "Proc", "examples/v07_proc_http.nc"])
         .output()
         .expect("isurus audit --sarif");
     let sarif_out = String::from_utf8_lossy(&sarif.stdout);
@@ -954,11 +954,11 @@ fn v11_audit_sarif_and_lsp_definition_formatting() {
         "{}{}{}{}{}{}",
         frame(r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}"#),
         frame(&format!(
-            r#"{{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{{"textDocument":{{"uri":"file:///v11.isr","text":"{}"}}}}}}"#,
+            r#"{{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{{"textDocument":{{"uri":"file:///v11.nc","text":"{}"}}}}}}"#,
             doc_esc
         )),
-        frame(r#"{"jsonrpc":"2.0","id":2,"method":"textDocument/definition","params":{"textDocument":{"uri":"file:///v11.isr"},"position":{"line":2,"character":41}}}"#),
-        frame(r#"{"jsonrpc":"2.0","id":3,"method":"textDocument/formatting","params":{"textDocument":{"uri":"file:///v11.isr"},"options":{"tabSize":2,"insertSpaces":true}}}"#),
+        frame(r#"{"jsonrpc":"2.0","id":2,"method":"textDocument/definition","params":{"textDocument":{"uri":"file:///v11.nc"},"position":{"line":2,"character":41}}}"#),
+        frame(r#"{"jsonrpc":"2.0","id":3,"method":"textDocument/formatting","params":{"textDocument":{"uri":"file:///v11.nc"},"options":{"tabSize":2,"insertSpaces":true}}}"#),
         frame(r#"{"jsonrpc":"2.0","id":4,"method":"shutdown","params":null}"#),
         frame(r#"{"jsonrpc":"2.0","method":"exit","params":null}"#)
     );
@@ -979,7 +979,7 @@ fn v12_f64_arithmetic_and_math_stdlib() {
     let tmp = std::env::temp_dir().join(format!("isurus_v12_f64_{}", std::process::id()));
     let _ = fs::remove_dir_all(&tmp);
     fs::create_dir_all(&tmp).unwrap();
-    let src = tmp.join("math.isr");
+    let src = tmp.join("math.nc");
     fs::write(
         &src,
         r#"mod math_v12
@@ -1017,7 +1017,7 @@ fn v12_generic_functions_monomorphization() {
     let tmp = std::env::temp_dir().join(format!("isurus_v12_gen_{}", std::process::id()));
     let _ = fs::remove_dir_all(&tmp);
     fs::create_dir_all(&tmp).unwrap();
-    let src = tmp.join("gen.isr");
+    let src = tmp.join("gen.nc");
     fs::write(
         &src,
         r#"mod gen_v12
@@ -1065,7 +1065,7 @@ fn v12_static_data_race_safety_non_send_spawn() {
     let tmp = std::env::temp_dir().join(format!("isurus_v12_send_{}", std::process::id()));
     let _ = fs::remove_dir_all(&tmp);
     fs::create_dir_all(&tmp).unwrap();
-    let src = tmp.join("race.isr");
+    let src = tmp.join("race.nc");
     fs::write(
         &src,
         r#"mod race_v12
@@ -1117,7 +1117,7 @@ fn v12_multi_request_http_serve_n_and_https_policy() {
         r#"[package]
 name = "net_v12"
 version = "1.2.0"
-entry = "src/main.isr"
+entry = "src/main.nc"
 
 [policy]
 allow = ["IO", "Net.Listen", "Net.Http"]
@@ -1127,7 +1127,7 @@ allow_hosts = ["127.0.0.1"]
     .unwrap();
 
     fs::write(
-        tmp.join("src/main.isr"),
+        tmp.join("src/main.nc"),
         format!(
             r#"mod net_v12
 
@@ -1186,7 +1186,7 @@ pub fn main() uses [IO, Net.Listen, Net.Http] {{
 #[test]
 fn v14_checked_i64_arithmetic_and_wrapping() {
     use std::fs;
-    let tmp = std::env::temp_dir().join(format!("isurus_v14_arith_{}.isr", std::process::id()));
+    let tmp = std::env::temp_dir().join(format!("isurus_v14_arith_{}.nc", std::process::id()));
     fs::write(
         &tmp,
         r#"mod arith
@@ -1226,7 +1226,7 @@ fn main() -> i64 uses [IO] {
 fn v32_hmac_sha256_and_base64url_builtins() {
     use std::fs;
     let tmp = std::env::temp_dir().join(format!(
-        "isurus_v32_hmac_b64_{}.isr",
+        "isurus_v32_hmac_b64_{}.nc",
         std::process::id()
     ));
     fs::write(
@@ -1263,7 +1263,7 @@ fn main() -> i64 uses [IO] {
 fn v32_base64url_decode_and_jwt_signature_verify() {
     use std::fs;
     let tmp = std::env::temp_dir().join(format!(
-        "isurus_v32_b64d_verify_{}.isr",
+        "isurus_v32_b64d_verify_{}.nc",
         std::process::id()
     ));
     fs::write(
@@ -1336,7 +1336,7 @@ fn v14_i64_overflow_and_division_traps() {
     ];
     for (name, body) in cases {
         let tmp = std::env::temp_dir().join(format!(
-            "isurus_v14_trap_{}_{}.isr",
+            "isurus_v14_trap_{}_{}.nc",
             name,
             std::process::id()
         ));
@@ -1367,7 +1367,7 @@ fn v14_i64_overflow_and_division_traps() {
 #[test]
 fn v14_wrapping_builtin_types_are_checked() {
     use std::fs;
-    let tmp = std::env::temp_dir().join(format!("isurus_v14_badwrap_{}.isr", std::process::id()));
+    let tmp = std::env::temp_dir().join(format!("isurus_v14_badwrap_{}.nc", std::process::id()));
     fs::write(
         &tmp,
         "mod badwrap\nfn main() -> i64 {\n    return wrapping_add(1)\n}\n",
@@ -1382,7 +1382,7 @@ fn v14_wrapping_builtin_types_are_checked() {
     let json = stdout_norm(&out);
     assert!(json.contains("E205_ARITY_MISMATCH"), "{json}");
 
-    let tmp = std::env::temp_dir().join(format!("isurus_v14_badwrapt_{}.isr", std::process::id()));
+    let tmp = std::env::temp_dir().join(format!("isurus_v14_badwrapt_{}.nc", std::process::id()));
     fs::write(
         &tmp,
         "mod badwrapt\nfn main() -> i64 {\n    return wrapping_add(1, true)\n}\n",
@@ -1400,7 +1400,7 @@ fn v14_wrapping_builtin_types_are_checked() {
 
 #[test]
 fn v14_unsigned_and_fixed_bytes() {
-    let tmp = std::env::temp_dir().join(format!("isurus_v14_unsigned_{}.isr", std::process::id()));
+    let tmp = std::env::temp_dir().join(format!("isurus_v14_unsigned_{}.nc", std::process::id()));
     std::fs::write(
         &tmp,
         r#"mod unsigned_demo
@@ -1467,7 +1467,7 @@ fn v14_unsigned_and_bytes_runtime_traps() {
         ("set", "let mut b: bytes[2] = bytes_zero()\nb.set(2, 0)", 102),
     ];
     for (name, body, code) in cases {
-        let tmp = std::env::temp_dir().join(format!("isurus_v14_{name}_{}.isr", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("isurus_v14_{name}_{}.nc", std::process::id()));
         std::fs::write(&tmp, format!("mod {name}\nfn rt_i64(x: i64) -> i64 {{ return x }}\nfn rt_u8(x: u8) -> u8 {{ return x }}\nfn rt_u64(x: u64) -> u64 {{ return x }}\nfn main() uses [IO] {{\n{body}\n}}\n")).unwrap();
         let out = Command::new(isurus_bin()).arg("run").arg(&tmp).output().unwrap();
         let _ = std::fs::remove_file(&tmp);
@@ -1488,7 +1488,7 @@ fn v14_unsigned_and_bytes_static_errors() {
         ("missing_io", "print_u32(1)", "E204_MISSING_CAPABILITY"),
     ];
     for (name, body, diagnostic) in cases {
-        let tmp = std::env::temp_dir().join(format!("isurus_v14_{name}_{}.isr", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("isurus_v14_{name}_{}.nc", std::process::id()));
         std::fs::write(&tmp, format!("mod {name}\nfn main() {{\n{body}\n}}\n")).unwrap();
         let out = Command::new(isurus_bin()).args(["check", "--ai"]).arg(&tmp).output().unwrap();
         let _ = std::fs::remove_file(&tmp);
@@ -1500,7 +1500,7 @@ fn v14_unsigned_and_bytes_static_errors() {
 
 #[test]
 fn v14_user_functions_can_share_unsigned_builtin_names() {
-    let tmp = std::env::temp_dir().join(format!("isurus_v14_shadow_{}.isr", std::process::id()));
+    let tmp = std::env::temp_dir().join(format!("isurus_v14_shadow_{}.nc", std::process::id()));
     std::fs::write(
         &tmp,
         r#"mod shadow_builtin
@@ -1531,7 +1531,7 @@ fn v15_secret_ct_eq_declassify_and_zeroize_emit() {
     let tmp = std::env::temp_dir().join(format!("isurus_v15_ok_{}", std::process::id()));
     let _ = fs::remove_dir_all(&tmp);
     fs::create_dir_all(&tmp).unwrap();
-    let src = tmp.join("secrets.isr");
+    let src = tmp.join("secrets.nc");
     fs::write(
         &src,
         r#"mod secrets_demo
@@ -1601,7 +1601,7 @@ fn v15_secret_taint_errors_e216_e217_e220() {
     fs::create_dir_all(&tmp).unwrap();
 
     // E216: leak secret to print
-    let leak_src = tmp.join("leak.isr");
+    let leak_src = tmp.join("leak.nc");
     fs::write(
         &leak_src,
         "mod leak\npub fn main() uses [IO] {\n    let s: secret[str] = secret(\"pw\")\n    print(s)\n}\n",
@@ -1615,7 +1615,7 @@ fn v15_secret_taint_errors_e216_e217_e220() {
     assert!(String::from_utf8_lossy(&leak.stdout).contains("E216_SECRET_LEAK"));
 
     // E217: secret in control flow (if + index)
-    let cf_src = tmp.join("cf.isr");
+    let cf_src = tmp.join("cf.nc");
     fs::write(
         &cf_src,
         "mod cf\npub fn f(flag: secret[bool], idx: secret[i64]) -> i64 {\n    let v: vec[i64] = [1, 2, 3]\n    if flag { return 1 }\n    return v[idx]\n}\n",
@@ -1630,7 +1630,7 @@ fn v15_secret_taint_errors_e216_e217_e220() {
     assert!(cf_out.contains("E217_SECRET_IN_CONTROL_FLOW"), "cf: {}", cf_out);
 
     // E220: missing declassify on return and mixed ==
-    let dec_src = tmp.join("dec.isr");
+    let dec_src = tmp.join("dec.nc");
     fs::write(
         &dec_src,
         "mod dec\npub fn f(x: secret[i64]) -> i64 {\n    let _b: bool = x == 42\n    return x\n}\n",
@@ -1655,7 +1655,7 @@ fn v16_crypto_rng_capability_and_runtime() {
     fs::create_dir_all(&tmp).unwrap();
 
     // Missing Crypto.Rng capability must fail with E204_MISSING_CAPABILITY
-    let bad_src = tmp.join("bad_rng.isr");
+    let bad_src = tmp.join("bad_rng.nc");
     fs::write(
         &bad_src,
         "mod bad_rng\npub fn main() uses [IO] {\n    let k: bytes[32] = csprng_bytes()\n    let _n: u64 = csprng_u64()\n    print_i64(k.len())\n}\n",
@@ -1671,7 +1671,7 @@ fn v16_crypto_rng_capability_and_runtime() {
     assert!(bad_out.contains("Crypto.Rng"), "bad_out: {}", bad_out);
 
     // Valid Crypto.Rng usage produces distinct random values and composes with secret[bytes[32]]
-    let ok_src = tmp.join("ok_rng.isr");
+    let ok_src = tmp.join("ok_rng.nc");
     fs::write(
         &ok_src,
         r#"mod ok_rng
@@ -1712,7 +1712,7 @@ fn v17_untrusted_taint_e222_e223_and_hardened_build() {
     fs::create_dir_all(&tmp).unwrap();
 
     // E223: untrusted value flowing directly into privileged sink (proc_run)
-    let sink_src = tmp.join("sink.isr");
+    let sink_src = tmp.join("sink.nc");
     fs::write(
         &sink_src,
         "mod sink\npub fn main() uses [Proc] {\n    let u: untrusted[str] = untrusted(\"echo pwn\")\n    let _r: res[str, str] = proc_run(u)\n}\n",
@@ -1726,7 +1726,7 @@ fn v17_untrusted_taint_e222_e223_and_hardened_build() {
     assert!(String::from_utf8_lossy(&sink.stdout).contains("E223_UNTRUSTED_SINK"));
 
     // E222: raw env_get(...) directly into secret(...)
-    let env_src = tmp.join("raw_env.isr");
+    let env_src = tmp.join("raw_env.nc");
     fs::write(
         &env_src,
         "mod raw_env\npub fn main() uses [Env] {\n    let _s: secret[opt[str]] = secret(env_get(\"API_KEY\"))\n}\n",
@@ -1740,7 +1740,7 @@ fn v17_untrusted_taint_e222_e223_and_hardened_build() {
     assert!(String::from_utf8_lossy(&env_out.stdout).contains("E222_RAW_ENV_SECRET"));
 
     // Valid trust() boundary + --hardened zero-oracle contract build
-    let ok_src = tmp.join("hardened.isr");
+    let ok_src = tmp.join("hardened.nc");
     let ok_bin = tmp.join(if cfg!(windows) { "hardened.exe" } else { "hardened" });
     fs::write(
         &ok_src,
@@ -1786,7 +1786,7 @@ fn v19_practical_stdlib_debug_and_sourcemap() {
     let _ = fs::remove_dir_all(&tmp);
     fs::create_dir_all(&tmp).unwrap();
 
-    let src = tmp.join("gp.isr");
+    let src = tmp.join("gp.nc");
     let bin = tmp.join(if cfg!(windows) { "gp_dbg.exe" } else { "gp_dbg" });
     fs::write(
         &src,
@@ -1794,8 +1794,8 @@ fn v19_practical_stdlib_debug_and_sourcemap() {
 
 pub fn main() uses [IO] {
     print(str_replace("hello-old-world-old", "old", "new"))
-    print(path_join("dir/sub/", "/file.isr"))
-    print(path_join("dir", "file.isr"))
+    print(path_join("dir/sub/", "/file.nc"))
+    print(path_join("dir", "file.nc"))
     match stdin_read_line() {
         Some(line) => print(line),
         None => print("eof"),
@@ -1827,8 +1827,8 @@ pub fn main() uses [IO] {
         lines,
         vec![
             "hello-new-world-new",
-            "dir/sub/file.isr",
-            "dir/file.isr",
+            "dir/sub/file.nc",
+            "dir/file.nc",
             "from-stdin",
         ]
     );
@@ -1852,7 +1852,7 @@ fn v19_extern_ffi_and_cap_gate() {
     let _ = fs::remove_dir_all(&tmp);
     fs::create_dir_all(&tmp).unwrap();
 
-    let bad = tmp.join("bad_ffi.isr");
+    let bad = tmp.join("bad_ffi.nc");
     fs::write(
         &bad,
         r#"
@@ -1879,7 +1879,7 @@ fn main() -> unit {
         "unexpected diag:\n{diag}"
     );
 
-    let good = tmp.join("good_ffi.isr");
+    let good = tmp.join("good_ffi.nc");
     fs::write(
         &good,
         r#"
@@ -1909,7 +1909,7 @@ fn main() -> unit uses [FFI, IO] {
 #[test]
 fn v19_stacktrace_on_contract_fail() {
     use std::fs;
-    let tmp = std::env::temp_dir().join("isurus_v19_stacktrace.isr");
+    let tmp = std::env::temp_dir().join("isurus_v19_stacktrace.nc");
     fs::write(
         &tmp,
         r#"
@@ -1936,9 +1936,9 @@ fn main() -> unit {
     assert_eq!(output.status.code(), Some(101), "expected exit 101");
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("Stack trace:"), "expected stack trace header, got:\n{stderr}");
-    assert!(stderr.contains("at inner (st_test.isr:"), "expected inner frame, got:\n{stderr}");
-    assert!(stderr.contains("at outer (st_test.isr:"), "expected outer frame, got:\n{stderr}");
-    assert!(stderr.contains("at main (st_test.isr:"), "expected main frame, got:\n{stderr}");
+    assert!(stderr.contains("at inner (st_test.nc:"), "expected inner frame, got:\n{stderr}");
+    assert!(stderr.contains("at outer (st_test.nc:"), "expected outer frame, got:\n{stderr}");
+    assert!(stderr.contains("at main (st_test.nc:"), "expected main frame, got:\n{stderr}");
     let _ = std::fs::remove_file(&tmp);
 }
 
@@ -1950,7 +1950,7 @@ fn v18_linear_canary_and_deception_guards() {
     fs::create_dir_all(&tmp).unwrap();
 
     // 1. E219_USE_AFTER_MOVE on linear struct
-    let f_lin = tmp.join("lin.isr");
+    let f_lin = tmp.join("lin.nc");
     fs::write(
         &f_lin,
         r#"
@@ -1970,7 +1970,7 @@ fn main() -> unit {
     assert!(d.contains("E219_USE_AFTER_MOVE"), "expected E219, got:\n{d}");
 
     // 2. E224_CANARY_SECRET_MIX
-    let f_mix = tmp.join("mix.isr");
+    let f_mix = tmp.join("mix.nc");
     fs::write(
         &f_mix,
         r#"
@@ -1987,7 +1987,7 @@ fn main() -> unit {
     assert!(d.contains("E224_CANARY_SECRET_MIX"), "expected E224, got:\n{d}");
 
     // 3. E225_REAL_SECRET_IN_LURE and E226_FORBIDDEN_LURE_CAPABILITY
-    let f_lure = tmp.join("lure.isr");
+    let f_lure = tmp.join("lure.nc");
     fs::write(
         &f_lure,
         r#"
@@ -2005,7 +2005,7 @@ fn main() -> unit {}
     assert!(d.contains("E226_FORBIDDEN_LURE_CAPABILITY"), "expected E226, got:\n{d}");
 
     // 4. Valid canary, deception_alert, deception_pow_verify, and Crypto.HardwareKey
-    let f_ok = tmp.join("ok.isr");
+    let f_ok = tmp.join("ok.nc");
     fs::write(
         &f_ok,
         r#"
@@ -2034,7 +2034,7 @@ fn v17_static_scoped_capabilities() {
     let _ = fs::create_dir_all(&tmp);
 
     // 1. Valid scoped FS.Read and Net.Https calls + audit output
-    let f_ok = tmp.join("scoped_ok.isr");
+    let f_ok = tmp.join("scoped_ok.nc");
     fs::write(
         &f_ok,
         r#"
@@ -2060,7 +2060,7 @@ fn main() -> unit uses [FS.Read("./public/*"), Net.Https("*.service.internal")] 
     assert!(aud_out.contains("Net.Https(\"api.service.internal\")"), "audit:\n{aud_out}");
 
     // 2. Exceeding static FS.Read scope -> E221_CAPABILITY_SCOPE_EXCEEDED
-    let f_bad_fs = tmp.join("scoped_bad_fs.isr");
+    let f_bad_fs = tmp.join("scoped_bad_fs.nc");
     fs::write(
         &f_bad_fs,
         r#"
@@ -2076,7 +2076,7 @@ fn main() -> unit uses [FS.Read("./public/*")] {
     assert!(d.contains("E221_CAPABILITY_SCOPE_EXCEEDED"), "expected E221, got:\n{d}");
 
     // 3. Exceeding static Net.Https host scope -> E221_CAPABILITY_SCOPE_EXCEEDED
-    let f_bad_net = tmp.join("scoped_bad_net.isr");
+    let f_bad_net = tmp.join("scoped_bad_net.nc");
     fs::write(
         &f_bad_net,
         r#"
@@ -2092,7 +2092,7 @@ fn main() -> unit uses [Net.Https("api.service.internal")] {
     assert!(d.contains("E221_CAPABILITY_SCOPE_EXCEEDED"), "expected E221, got:\n{d}");
 
     // 4. Transitive scope escalation -> E221_CAPABILITY_SCOPE_EXCEEDED
-    let f_bad_trans = tmp.join("scoped_bad_trans.isr");
+    let f_bad_trans = tmp.join("scoped_bad_trans.nc");
     fs::write(
         &f_bad_trans,
         r#"
@@ -2119,7 +2119,7 @@ fn v16_audited_crypto_and_honey_encryption() {
     let tmp = std::env::temp_dir().join(format!("isurus_v16_crypto_{}", std::process::id()));
     let _ = fs::create_dir_all(&tmp);
 
-    let f_ok = tmp.join("crypto_ok.isr");
+    let f_ok = tmp.join("crypto_ok.nc");
     fs::write(
         &f_ok,
         r#"
@@ -2190,7 +2190,7 @@ fn v20_ai_native_ml_and_bounded_autonomy() {
     let _ = fs::create_dir_all(&tmp);
 
     // 1. AI.Infer (returns untrusted[str]), AI.Embed + ml_cosine_sim, Human.Approve, autonomy_budget_check
-    let f_ok = tmp.join("ai_ok.isr");
+    let f_ok = tmp.join("ai_ok.nc");
     fs::write(
         &f_ok,
         r#"
@@ -2225,7 +2225,7 @@ fn main() -> unit uses [IO, AI.Infer("llama3"), AI.Embed("llama3"), Human.Approv
     assert_eq!(lines, vec!["true", "summary-ok", "true", "true"]);
 
     // 2. Prompt injection guard: ai_infer output is untrusted[str] -> cannot reach proc_run (E223)
-    let f_taint = tmp.join("ai_taint.isr");
+    let f_taint = tmp.join("ai_taint.nc");
     fs::write(
         &f_taint,
         r#"
@@ -2244,7 +2244,7 @@ fn main() -> unit uses [AI.Infer, Proc] {
     assert!(d.contains("E223_UNTRUSTED_SINK"), "expected E223, got:\n{d}");
 
     // 3. isurus.toml [ai].allow_models static enforcement -> E227_AI_POLICY_EXCEEDED
-    let f_pol_src = tmp.join("ai_pol.isr");
+    let f_pol_src = tmp.join("ai_pol.nc");
     let f_pol_toml = tmp.join("isurus.toml");
     fs::write(
         &f_pol_src,
@@ -2261,7 +2261,7 @@ fn main() -> unit uses [AI.Infer("unapproved-cloud-llm")] {
 [package]
 name = "ai_pol"
 version = "0.1.0"
-entry = "ai_pol.isr"
+entry = "ai_pol.nc"
 
 [ai]
 allow_models = ["llama3", "gemma3"]
@@ -2279,9 +2279,9 @@ max_steps = 20
     assert!(dp.contains("E227_AI_POLICY_EXCEEDED"), "expected E228, got:\n{dp}");
 
     // 4. Autonomy Gate (--diff --autonomy-gate) + Context Packing (isurus context)
-    let f_old = tmp.join("old.isr");
-    let f_new_safe = tmp.join("new_safe.isr");
-    let f_new_risk = tmp.join("new_risk.isr");
+    let f_old = tmp.join("old.nc");
+    let f_new_safe = tmp.join("new_safe.nc");
+    let f_new_risk = tmp.join("new_risk.nc");
     fs::write(&f_old, "mod gate\npub fn add(a: i64, b: i64) -> i64 { return a + b }\nfn main() -> unit {}\n").unwrap();
     fs::write(&f_new_safe, "mod gate\npub fn add(a: i64, b: i64) -> i64 { return b + a }\nfn main() -> unit {}\n").unwrap();
     fs::write(&f_new_risk, "mod gate\npub fn add(a: i64, b: i64) -> i64 uses [Proc] { return a + b }\nfn main() -> unit {}\n").unwrap();
@@ -2322,7 +2322,7 @@ fn v21_cycle_check_and_arena_reclaim() {
 
     // Direct self-cycle with no finite value. Through opt it is allowed; see
     // tests/recursive_types.rs.
-    let f_cyc = tmp.join("cyc.isr");
+    let f_cyc = tmp.join("cyc.nc");
     fs::write(
         &f_cyc,
         r#"
@@ -2337,7 +2337,7 @@ fn main() -> unit {}
     assert!(d.contains("E228_CYCLIC_TYPE"), "expected E228, got:\n{d}");
 
     // Mutual cycle A -> B -> A with nothing that could be empty.
-    let f_mut = tmp.join("mut.isr");
+    let f_mut = tmp.join("mut.nc");
     fs::write(
         &f_mut,
         r#"
@@ -2353,7 +2353,7 @@ fn main() -> unit {}
     assert!(d.contains("E228_CYCLIC_TYPE"), "expected E228 mutual cycle, got:\n{d}");
 
     // Valid acyclic types + arena_mark / arena_reset
-    let f_ok = tmp.join("arena_ok.isr");
+    let f_ok = tmp.join("arena_ok.nc");
     fs::write(
         &f_ok,
         r#"
@@ -2376,7 +2376,7 @@ fn main() -> unit uses [IO] {
 #[test]
 fn v21_signals_ends_with_and_json_escape() {
     use std::fs;
-    let tmp = std::env::temp_dir().join("isurus_v21_sig.isr");
+    let tmp = std::env::temp_dir().join("isurus_v21_sig.nc");
     fs::write(
         &tmp,
         r#"
@@ -2384,8 +2384,8 @@ mod sig_test
 fn main() -> unit uses [IO] {
     signal_trap_int()
     print_bool(signal_interrupted())
-    print_bool(str_ends_with("server.isr", ".isr"))
-    print_bool(str_ends_with("server.isr", ".rs"))
+    print_bool(str_ends_with("server.nc", ".nc"))
+    print_bool(str_ends_with("server.nc", ".rs"))
     print(json_escape("a\"b\nc"))
 }
 "#,
@@ -2404,7 +2404,7 @@ fn v21_incremental_build_cache() {
     let tmp = std::env::temp_dir().join("isurus_v21_cache");
     let _ = fs::remove_dir_all(&tmp);
     fs::create_dir_all(&tmp).unwrap();
-    let src = tmp.join("app.isr");
+    let src = tmp.join("app.nc");
     let bin = tmp.join(if cfg!(windows) { "app.exe" } else { "app" });
     fs::write(
         &src,
@@ -2439,7 +2439,7 @@ fn v21_incremental_build_cache() {
 #[test]
 fn v22_first_class_fn_pointers_callbacks() {
     use std::fs;
-    let tmp = std::env::temp_dir().join("isurus_v22_fnptr.isr");
+    let tmp = std::env::temp_dir().join("isurus_v22_fnptr.nc");
     fs::write(
         &tmp,
         r#"
@@ -2474,7 +2474,7 @@ fn main() -> unit uses [IO] {
 #[test]
 fn v22_nonblocking_tcp_listen_and_timeout_poll() {
     use std::fs;
-    let tmp = std::env::temp_dir().join("isurus_v22_tcp.isr");
+    let tmp = std::env::temp_dir().join("isurus_v22_tcp.nc");
     fs::write(
         &tmp,
         r#"
@@ -2500,7 +2500,7 @@ fn main() -> unit uses [Net.Listen, IO] {
 #[test]
 fn v27_tcp_listen_addr_binds_explicit_interface() {
     use std::fs;
-    let tmp = std::env::temp_dir().join("isurus_v27_tcp_addr.isr");
+    let tmp = std::env::temp_dir().join("isurus_v27_tcp_addr.nc");
     fs::write(
         &tmp,
         r#"
@@ -2585,7 +2585,7 @@ pub fn main() uses [IO] {
     }
 }
 "#;
-    let tmp = std::env::temp_dir().join(format!("isurus_v23_hygiene_{}.isr", std::process::id()));
+    let tmp = std::env::temp_dir().join(format!("isurus_v23_hygiene_{}.nc", std::process::id()));
     std::fs::write(&tmp, src).unwrap();
     let emit = Command::new(isurus_bin()).args(["emit-c", tmp.to_str().unwrap()]).output().unwrap();
     assert!(emit.status.success(), "emit-c failed: {}", String::from_utf8_lossy(&emit.stderr));
@@ -2615,7 +2615,7 @@ pub fn main() uses [Net.Listen, IO] {
     }
 }
 "#;
-    let tmp = std::env::temp_dir().join(format!("isurus_v23_sock_{}.isr", std::process::id()));
+    let tmp = std::env::temp_dir().join(format!("isurus_v23_sock_{}.nc", std::process::id()));
     std::fs::write(&tmp, src).unwrap();
     let run = Command::new(isurus_bin()).args(["run", tmp.to_str().unwrap()]).output().unwrap();
     assert!(run.status.success(), "stderr:\n{}", String::from_utf8_lossy(&run.stderr));
@@ -2647,7 +2647,7 @@ pub fn main() uses [IO] {
     }
 }
 "#;
-    let tmp = std::env::temp_dir().join(format!("isurus_v24_stdlib_{}.isr", std::process::id()));
+    let tmp = std::env::temp_dir().join(format!("isurus_v24_stdlib_{}.nc", std::process::id()));
     std::fs::write(&tmp, src).unwrap();
     let run = Command::new(isurus_bin()).args(["run", tmp.to_str().unwrap()]).output().unwrap();
     assert!(run.status.success(), "stderr:\n{}", String::from_utf8_lossy(&run.stderr));
@@ -2711,7 +2711,7 @@ pub fn main() uses [IO] {
     }
 }
 "##;
-    let tmp = std::env::temp_dir().join(format!("isurus_v24_data_{}.isr", std::process::id()));
+    let tmp = std::env::temp_dir().join(format!("isurus_v24_data_{}.nc", std::process::id()));
     std::fs::write(&tmp, src).unwrap();
     let run = Command::new(isurus_bin()).args(["run", tmp.to_str().unwrap()]).output().unwrap();
     assert!(run.status.success(), "stderr:\n{}", String::from_utf8_lossy(&run.stderr));
@@ -2747,7 +2747,7 @@ pub fn main() uses [IO] {
     let _r: i64 = apply_pure(loud, 7)
 }
 "#;
-    let tmp_bad = std::env::temp_dir().join(format!("isurus_v24_fncap_bad_{}.isr", std::process::id()));
+    let tmp_bad = std::env::temp_dir().join(format!("isurus_v24_fncap_bad_{}.nc", std::process::id()));
     std::fs::write(&tmp_bad, bad_src).unwrap();
     let chk_bad = Command::new(isurus_bin()).args(["check", tmp_bad.to_str().unwrap()]).output().unwrap();
     let stderr_bad = String::from_utf8_lossy(&chk_bad.stderr);
@@ -2764,7 +2764,7 @@ fn invoke_missing_cap(f: fn(i64) -> i64 uses [IO], x: i64) -> i64 {
 pub fn main() {
 }
 "#;
-    let tmp_call = std::env::temp_dir().join(format!("isurus_v24_fncap_call_{}.isr", std::process::id()));
+    let tmp_call = std::env::temp_dir().join(format!("isurus_v24_fncap_call_{}.nc", std::process::id()));
     std::fs::write(&tmp_call, bad_call).unwrap();
     let chk_call = Command::new(isurus_bin()).args(["check", tmp_call.to_str().unwrap()]).output().unwrap();
     let stderr_call = String::from_utf8_lossy(&chk_call.stderr);
@@ -2790,7 +2790,7 @@ pub fn main() uses [IO] {
     print_i64(apply_io(loud, 5))
 }
 "#;
-    let tmp_ok = std::env::temp_dir().join(format!("isurus_v24_fncap_ok_{}.isr", std::process::id()));
+    let tmp_ok = std::env::temp_dir().join(format!("isurus_v24_fncap_ok_{}.nc", std::process::id()));
     std::fs::write(&tmp_ok, ok_src).unwrap();
     let run_ok = Command::new(isurus_bin()).args(["run", tmp_ok.to_str().unwrap()]).output().unwrap();
     assert!(run_ok.status.success(), "stderr:\n{}", String::from_utf8_lossy(&run_ok.stderr));
@@ -2825,7 +2825,7 @@ fn v24_static_interval_analysis() {
         ),
     ];
     for (name, src, expected) in cases {
-        let tmp = std::env::temp_dir().join(format!("isurus_v24_iv_{name}_{}.isr", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("isurus_v24_iv_{name}_{}.nc", std::process::id()));
         std::fs::write(&tmp, src).unwrap();
         let out = Command::new(isurus_bin()).args(["check", tmp.to_str().unwrap()]).output().unwrap();
         let stderr = String::from_utf8_lossy(&out.stderr);
@@ -2847,7 +2847,7 @@ pub fn main() uses [IO] {
     }
 }
 "#;
-    let tmp_ok = std::env::temp_dir().join(format!("isurus_v24_iv_loop_ok_{}.isr", std::process::id()));
+    let tmp_ok = std::env::temp_dir().join(format!("isurus_v24_iv_loop_ok_{}.nc", std::process::id()));
     std::fs::write(&tmp_ok, loop_ok).unwrap();
     let run = Command::new(isurus_bin()).args(["run", tmp_ok.to_str().unwrap()]).output().unwrap();
     assert!(run.status.success(), "stderr:\n{}", String::from_utf8_lossy(&run.stderr));
@@ -2882,7 +2882,7 @@ pub fn main() uses [IO] {
     print_i64(rc_live())
 }
 "#;
-    let tmp = std::env::temp_dir().join(format!("isurus_v24_deeprc_{}.isr", std::process::id()));
+    let tmp = std::env::temp_dir().join(format!("isurus_v24_deeprc_{}.nc", std::process::id()));
     std::fs::write(&tmp, src).unwrap();
     let run = Command::new(isurus_bin()).args(["run", tmp.to_str().unwrap()]).output().unwrap();
     assert!(run.status.success(), "stderr:\n{}", String::from_utf8_lossy(&run.stderr));
@@ -2911,7 +2911,7 @@ pub fn main() uses [IO] {
     print_i64(str_rc_live())
 }
 "#;
-    let tmp = std::env::temp_dir().join(format!("isurus_v26_str_rc_{}.isr", std::process::id()));
+    let tmp = std::env::temp_dir().join(format!("isurus_v26_str_rc_{}.nc", std::process::id()));
     std::fs::write(&tmp, src).unwrap();
     let run = Command::new(isurus_bin()).args(["run", tmp.to_str().unwrap()]).output().unwrap();
     let _ = std::fs::remove_file(&tmp);
@@ -2951,7 +2951,7 @@ pub fn main() uses [IO, FS.Read] {{
 }}
 "#
     );
-    let tmp = std::env::temp_dir().join(format!("isurus_v26_stdlib_{}.isr", std::process::id()));
+    let tmp = std::env::temp_dir().join(format!("isurus_v26_stdlib_{}.nc", std::process::id()));
     std::fs::write(&tmp, src).unwrap();
     let run = Command::new(isurus_bin()).args(["run", tmp.to_str().unwrap()]).output().unwrap();
     let _ = std::fs::remove_file(&tmp);
@@ -2996,7 +2996,7 @@ pub fn main() uses [IO, Net.Listen] {
     }
 }
 "#;
-    let tmp = std::env::temp_dir().join(format!("isurus_v24_reactor_{}.isr", std::process::id()));
+    let tmp = std::env::temp_dir().join(format!("isurus_v24_reactor_{}.nc", std::process::id()));
     std::fs::write(&tmp, src).unwrap();
     let run = Command::new(isurus_bin()).args(["run", tmp.to_str().unwrap()]).output().unwrap();
     assert!(run.status.success(), "stderr:\n{}", String::from_utf8_lossy(&run.stderr));
@@ -3026,7 +3026,7 @@ pub fn main() uses [IO] {
     print(u.greet())
 }
 "#;
-    let tmp_ok = std::env::temp_dir().join(format!("isurus_v24_trait_ok_{}.isr", std::process::id()));
+    let tmp_ok = std::env::temp_dir().join(format!("isurus_v24_trait_ok_{}.nc", std::process::id()));
     std::fs::write(&tmp_ok, ok_src).unwrap();
     let run = Command::new(isurus_bin()).args(["run", tmp_ok.to_str().unwrap()]).output().unwrap();
     assert!(run.status.success(), "stderr:\n{}", String::from_utf8_lossy(&run.stderr));
@@ -3051,7 +3051,7 @@ pub fn main() uses [IO] {
         ),
     ];
     for (name, src, expected) in err_cases {
-        let tmp = std::env::temp_dir().join(format!("isurus_v24_trait_{name}_{}.isr", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("isurus_v24_trait_{name}_{}.nc", std::process::id()));
         std::fs::write(&tmp, src).unwrap();
         let chk = Command::new(isurus_bin()).args(["check", tmp.to_str().unwrap()]).output().unwrap();
         let stderr = String::from_utf8_lossy(&chk.stderr);
@@ -3067,7 +3067,7 @@ fn v25_cross_compile_target_validation() {
     let dir = std::env::temp_dir().join(format!("isurus_cross_target_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let src = dir.join("main.isr");
+    let src = dir.join("main.nc");
     std::fs::write(&src, "mod hello\n\npub fn main() -> i64\n    uses [IO]\n{\n    print(\"hello from Isurus v0.1\")\n    return 0\n}\n").unwrap();
     let out = dir.join("out_bin");
 
@@ -3099,7 +3099,7 @@ fn v25_contract_static_prover() {
     std::fs::create_dir_all(&dir).unwrap();
 
     // E234: call site statically violates pre-contract
-    let e234 = dir.join("e234.isr");
+    let e234 = dir.join("e234.nc");
     std::fs::write(
         &e234,
         r#"mod e234
@@ -3121,7 +3121,7 @@ fn main() -> i64 {
     );
 
     // E235: return value statically violates post-contract
-    let e235 = dir.join("e235.isr");
+    let e235 = dir.join("e235.nc");
     std::fs::write(
         &e235,
         r#"mod e235
@@ -3143,7 +3143,7 @@ fn main() -> i64 {
     );
 
     // E236: contradictory pre-contract
-    let e236 = dir.join("e236.isr");
+    let e236 = dir.join("e236.nc");
     std::fs::write(
         &e236,
         r#"mod e236
@@ -3165,7 +3165,7 @@ fn main() -> i64 {
     );
 
     // Valid call + valid return must pass cleanly
-    let ok = dir.join("ok.isr");
+    let ok = dir.join("ok.nc");
     std::fs::write(
         &ok,
         r#"mod ok
@@ -3190,14 +3190,14 @@ fn v25_lockfile_verify_checksums() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
 
-    let dep = dir.join("helper.isr");
+    let dep = dir.join("helper.nc");
     std::fs::write(&dep, "mod helper\n\npub fn add1(x: i64) -> i64 {\n    return x + 1\n}\n").unwrap();
-    let entry = dir.join("main.isr");
+    let entry = dir.join("main.nc");
     std::fs::write(&entry, "mod main\n\nfn main() -> i64 {\n    return 0\n}\n").unwrap();
     let manifest = dir.join("isurus.toml");
     std::fs::write(
         &manifest,
-        "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nentry = \"main.isr\"\n\n[dependencies]\nhelper = \"helper.isr\"\n",
+        "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nentry = \"main.nc\"\n\n[dependencies]\nhelper = \"helper.nc\"\n",
     )
     .unwrap();
 
@@ -3251,7 +3251,7 @@ fn v25_hardware_key_guards() {
     std::fs::create_dir_all(&dir).unwrap();
 
     // E244: hwkey_export is always statically forbidden
-    let e244 = dir.join("e244.isr");
+    let e244 = dir.join("e244.nc");
     std::fs::write(
         &e244,
         "mod e244\nfn main() -> str uses [Crypto.HardwareKey] {\n    return hwkey_export(1)\n}\n",
@@ -3266,7 +3266,7 @@ fn v25_hardware_key_guards() {
     );
 
     // E246: raw env_get origin forbidden
-    let e246 = dir.join("e246.isr");
+    let e246 = dir.join("e246.nc");
     std::fs::write(
         &e246,
         "mod e246\nfn main() -> i64 uses [Crypto.HardwareKey, Env] {\n    let _ = hwkey_open(env_get(\"KEY_ID\"))\n    return 0\n}\n",
@@ -3281,7 +3281,7 @@ fn v25_hardware_key_guards() {
     );
 
     // E204: missing Crypto.HardwareKey capability
-    let e204 = dir.join("e204.isr");
+    let e204 = dir.join("e204.nc");
     std::fs::write(
         &e204,
         "mod e204\nfn main() -> i64 {\n    let _ = hwkey_open(\"dev-key\")\n    return 0\n}\n",
@@ -3296,7 +3296,7 @@ fn v25_hardware_key_guards() {
     );
 
     // Runtime fail-closed E245_HWKEY_BACKEND_UNAVAILABLE
-    let rt = dir.join("rt.isr");
+    let rt = dir.join("rt.nc");
     std::fs::write(
         &rt,
         r#"mod rt
@@ -3334,17 +3334,17 @@ fn v25_pkg_version_conflict() {
     let dep_dir = dir.join("deps").join("mathlib");
     std::fs::create_dir_all(&dep_dir).unwrap();
 
-    let dep_src = dep_dir.join("lib.isr");
+    let dep_src = dep_dir.join("lib.nc");
     std::fs::write(&dep_src, "mod mathlib\n\npub fn one() -> i64 {\n    return 1\n}\n").unwrap();
     let dep_manifest = dep_dir.join("isurus.toml");
-    std::fs::write(&dep_manifest, "[package]\nname = \"mathlib\"\nversion = \"1.0.0\"\nentry = \"lib.isr\"\n").unwrap();
+    std::fs::write(&dep_manifest, "[package]\nname = \"mathlib\"\nversion = \"1.0.0\"\nentry = \"lib.nc\"\n").unwrap();
 
-    let entry = dir.join("main.isr");
+    let entry = dir.join("main.nc");
     std::fs::write(&entry, "mod main\n\nfn main() -> i64 {\n    return 0\n}\n").unwrap();
     let manifest = dir.join("isurus.toml");
     std::fs::write(
         &manifest,
-        "[package]\nname = \"app\"\nversion = \"0.1.0\"\nentry = \"main.isr\"\n\n[dependencies]\nmathlib = \"deps/mathlib/lib.isr\"\n",
+        "[package]\nname = \"app\"\nversion = \"0.1.0\"\nentry = \"main.nc\"\n\n[dependencies]\nmathlib = \"deps/mathlib/lib.nc\"\n",
     )
     .unwrap();
 
@@ -3356,7 +3356,7 @@ fn v25_pkg_version_conflict() {
     assert!(gen.status.success(), "lock failed: {}", String::from_utf8_lossy(&gen.stderr));
 
     // 2. Bump dep manifest version without re-locking -> E242_PKG_VERSION_CONFLICT
-    std::fs::write(&dep_manifest, "[package]\nname = \"mathlib\"\nversion = \"2.0.0\"\nentry = \"lib.isr\"\n").unwrap();
+    std::fs::write(&dep_manifest, "[package]\nname = \"mathlib\"\nversion = \"2.0.0\"\nentry = \"lib.nc\"\n").unwrap();
     let conflict = Command::new(isurus_bin())
         .args(["lock", "--check", "--manifest", manifest.to_str().unwrap()])
         .output()
@@ -3374,7 +3374,7 @@ fn v25_pkg_version_conflict() {
     std::fs::write(
         dir.join("isurus.lock"),
         format!(
-            "[[dependency]]\nname = \"mathlib\"\npath = \"deps/mathlib/lib.isr\"\nversion = \"1.0.0\"\nhash = \"{}\"\n\n[[dependency]]\nname = \"mathlib\"\npath = \"deps/mathlib/lib.isr\"\nversion = \"2.0.0\"\nhash = \"{}\"\n",
+            "[[dependency]]\nname = \"mathlib\"\npath = \"deps/mathlib/lib.nc\"\nversion = \"1.0.0\"\nhash = \"{}\"\n\n[[dependency]]\nname = \"mathlib\"\npath = \"deps/mathlib/lib.nc\"\nversion = \"2.0.0\"\nhash = \"{}\"\n",
             h1, h2
         ),
     )
@@ -3400,7 +3400,7 @@ fn v25_closures_and_capture_safety() {
     std::fs::create_dir_all(&dir).unwrap();
 
     // 1. Runnable non-capturing closure
-    let ok = dir.join("ok.isr");
+    let ok = dir.join("ok.nc");
     std::fs::write(
         &ok,
         r#"mod closure_ok
@@ -3419,7 +3419,7 @@ fn main() -> i64 uses [IO] {
     assert_eq!(String::from_utf8_lossy(&run.stdout).trim(), "42");
 
     // 2. E237: capturing an already-moved linear struct
-    let e237 = dir.join("e237.isr");
+    let e237 = dir.join("e237.nc");
     std::fs::write(
         &e237,
         r#"mod e237
@@ -3447,7 +3447,7 @@ fn main() -> i64 {
     );
 
     // 3. E238: spawning a closure capturing non-Send vec
-    let e238 = dir.join("e238.isr");
+    let e238 = dir.join("e238.nc");
     std::fs::write(
         &e238,
         r#"mod e238
@@ -3471,7 +3471,7 @@ fn main() -> i64 {
     );
 
     // 4. E239: closure capability exceeds enclosing function scope
-    let e239 = dir.join("e239.isr");
+    let e239 = dir.join("e239.nc");
     std::fs::write(
         &e239,
         r#"mod e239
@@ -3500,7 +3500,7 @@ fn v25_smt_prove_emit_and_verify() {
     let dir = std::env::temp_dir().join(format!("isurus_v25_prove_{}", std::process::id()));
     let _ = std::fs::create_dir_all(&dir);
 
-    let f = dir.join("clamp.isr");
+    let f = dir.join("clamp.nc");
     std::fs::write(
         &f,
         r#"mod clamp
@@ -3553,7 +3553,7 @@ fn v25_record_replay_uncertain_and_ratchet() {
     let _ = std::fs::create_dir_all(&dir);
 
     // 1. Deterministic Record & Replay across Clock, Crypto.Rng, and AI.Infer (0 API cost on replay!)
-    let f_rec = dir.join("rec.isr");
+    let f_rec = dir.join("rec.nc");
     let trace = dir.join("run.ytrace");
     std::fs::write(
         &f_rec,
@@ -3592,7 +3592,7 @@ fn main() -> i64 uses [IO, Clock, Crypto.Rng, AI.Infer] {
     assert_eq!(stdout_norm(&rep_out), rec_stdout, "replay output must match recorded run exactly");
 
     // 2. uncertain[T]: settle() above/below confidence threshold + confidence_of()
-    let f_unc = dir.join("unc.isr");
+    let f_unc = dir.join("unc.nc");
     std::fs::write(
         &f_unc,
         r#"mod unc
@@ -3618,7 +3618,7 @@ fn main() -> i64 uses [IO] {
     assert_eq!(stdout_norm(&unc_run).trim(), "true\nhigh-conf\nescalate");
 
     // 3. E248_UNCERTAIN_UNHANDLED when passing uncertain[str] directly to print()
-    let f_e248 = dir.join("e248.isr");
+    let f_e248 = dir.join("e248.nc");
     std::fs::write(
         &f_e248,
         r#"mod e248
@@ -3639,7 +3639,7 @@ fn main() -> i64 uses [IO] {
     );
 
     // 4. E247_CAPABILITY_RATCHET: calling proc_run after ai_infer without Human.Approve
-    let f_e247 = dir.join("e247.isr");
+    let f_e247 = dir.join("e247.nc");
     std::fs::write(
         &f_e247,
         r#"mod e247
@@ -3660,7 +3660,7 @@ fn main() -> i64 uses [AI.Infer, Proc] {
     );
 
     // 5. Ratchet satisfied when Human.Approve is declared
-    let f_ok_ratchet = dir.join("ok_ratchet.isr");
+    let f_ok_ratchet = dir.join("ok_ratchet.nc");
     std::fs::write(
         &f_ok_ratchet,
         r#"mod ok_ratchet
@@ -3694,16 +3694,16 @@ fn v25_multi_module_span_no_collision() {
     // but distinct types (`f64` vs `struct Boxed`), ensuring `Span.file_id` prevents
     // `TypeInfo.expr_types` collisions during C99 codegen.
     std::fs::write(
-        dir.join("a.isr"),
+        dir.join("a.nc"),
         "mod a\npub fn compute(x: f64) -> f64 {\n    let v: f64 = x + 1.5\n    return v\n}\n",
     )
     .unwrap();
     std::fs::write(
-        dir.join("b.isr"),
+        dir.join("b.nc"),
         "mod b\npub struct Boxed { n: i64 }\npub fn make_box() -> Boxed {\n    let v: Boxed = Boxed { n: 42 }\n    return v\n}\n",
     )
     .unwrap();
-    let main_path = dir.join("main.isr");
+    let main_path = dir.join("main.nc");
     std::fs::write(
         &main_path,
         "mod main\nimport a\nimport b\nfn main() -> i64 uses [IO] {\n    let r: f64 = compute(2.0)\n    let bx: Boxed = make_box()\n    print(f64_to_str(r))\n    print_i64(bx.n)\n    return 0\n}\n",
@@ -3731,7 +3731,7 @@ fn v26_sleep_ms_and_pqc_hybrid_kem() {
     std::fs::create_dir_all(&dir).unwrap();
 
     // 1. sleep_ms without Clock capability must fail with E204_MISSING_CAPABILITY
-    let f_no_clock = dir.join("no_clock.isr");
+    let f_no_clock = dir.join("no_clock.nc");
     std::fs::write(
         &f_no_clock,
         r#"mod no_clock
@@ -3754,7 +3754,7 @@ fn main() -> i64 {
     );
 
     // 2. Full runtime test: sleep_ms(5) + hybrid PQC KEM round-trip + malformed ct Err + PQC sign/verify
-    let f_ok = dir.join("v26_ok.isr");
+    let f_ok = dir.join("v26_ok.nc");
     std::fs::write(
         &f_ok,
         r#"mod v26_ok
@@ -4033,10 +4033,10 @@ fn v27_registry_transitive_import_offline_and_tamper() {
         &[
             (
                 "isurus.toml",
-                "[package]\nname = \"leaf\"\nversion = \"1.0.0\"\nentry = \"lib.isr\"\n",
+                "[package]\nname = \"leaf\"\nversion = \"1.0.0\"\nentry = \"lib.nc\"\n",
             ),
             (
-                "lib.isr",
+                "lib.nc",
                 "mod leaf\n\npub fn leaf_value() -> i64 {\n    return 40\n}\n",
             ),
         ],
@@ -4046,16 +4046,16 @@ fn v27_registry_transitive_import_offline_and_tamper() {
         &[
             (
                 "isurus.toml",
-                "[package]\nname = \"mid\"\nversion = \"1.0.0\"\nentry = \"lib.isr\"\n\n[dependencies]\nleaf = { version = \"^1.0\" }\n",
+                "[package]\nname = \"mid\"\nversion = \"1.0.0\"\nentry = \"lib.nc\"\n\n[dependencies]\nleaf = { version = \"^1.0\" }\n",
             ),
             (
-                "lib.isr",
-                // `import mid` must resolve to the sibling mid.isr inside this
+                "lib.nc",
+                // `import mid` must resolve to the sibling mid.nc inside this
                 // package, not to the root project's dependency alias `mid`.
                 "mod mid\n\nimport leaf\nimport mid\n\npub fn mid_value() -> i64 {\n    return leaf_value() + mid_bonus()\n}\n",
             ),
             (
-                "mid.isr",
+                "mid.nc",
                 "mod mid_helper\n\npub fn mid_bonus() -> i64 {\n    return 2\n}\n",
             ),
         ],
@@ -4068,7 +4068,7 @@ fn v27_registry_transitive_import_offline_and_tamper() {
         "1.0.0",
         &leaf_url,
         &leaf_rev,
-        "lib.isr",
+        "lib.nc",
         &test_dir_checksum(&leaf_repo),
         &[],
     );
@@ -4078,13 +4078,13 @@ fn v27_registry_transitive_import_offline_and_tamper() {
         "1.0.0",
         &mid_url,
         &mid_rev,
-        "lib.isr",
+        "lib.nc",
         &test_dir_checksum(&mid_repo),
         &[("leaf", "^1.0")],
     );
 
     fs::write(
-        project.join("main.isr"),
+        project.join("main.nc"),
         "mod main\n\nimport mid\n\nfn main() uses [IO] {\n    print(i64_to_str(mid_value()))\n}\n",
     )
     .unwrap();
@@ -4093,7 +4093,7 @@ fn v27_registry_transitive_import_offline_and_tamper() {
     fs::write(
         &manifest,
         format!(
-            "[package]\nname = \"app\"\nversion = \"0.1.0\"\nentry = \"main.isr\"\n\n[dependencies]\nmid = {{ version = \"^1.0\", registry = \"{}\" }}\n",
+            "[package]\nname = \"app\"\nversion = \"0.1.0\"\nentry = \"main.nc\"\n\n[dependencies]\nmid = {{ version = \"^1.0\", registry = \"{}\" }}\n",
             registry_url
         ),
     )
@@ -4140,11 +4140,11 @@ fn v27_registry_transitive_import_offline_and_tamper() {
 
     // 3. Tampering with a cached package is detected offline.
     let leaf_cache = project
-        .join(".isr")
+        .join(".nc")
         .join("packages")
         .join("leaf")
         .join("1.0.0")
-        .join("lib.isr");
+        .join("lib.nc");
     let original = fs::read_to_string(&leaf_cache).unwrap();
     fs::write(&leaf_cache, "mod leaf\n\npub fn leaf_value() -> i64 {\n    return 99\n}\n").unwrap();
     let tampered = Command::new(isurus_bin())
@@ -4210,9 +4210,9 @@ fn v27_registry_cycle_conflict_and_cap_budget() {
         &[
             (
                 "isurus.toml",
-                "[package]\nname = \"a\"\nversion = \"1.0.0\"\nentry = \"lib.isr\"\n\n[dependencies]\nb = { version = \"^1.0\" }\n",
+                "[package]\nname = \"a\"\nversion = \"1.0.0\"\nentry = \"lib.nc\"\n\n[dependencies]\nb = { version = \"^1.0\" }\n",
             ),
-            ("lib.isr", "mod a\n\npub fn a() -> i64 {\n    return 1\n}\n"),
+            ("lib.nc", "mod a\n\npub fn a() -> i64 {\n    return 1\n}\n"),
         ],
     );
     let b_rev = init_git_repo(
@@ -4220,9 +4220,9 @@ fn v27_registry_cycle_conflict_and_cap_budget() {
         &[
             (
                 "isurus.toml",
-                "[package]\nname = \"b\"\nversion = \"1.0.0\"\nentry = \"lib.isr\"\n\n[dependencies]\na = { version = \"^1.0\" }\n",
+                "[package]\nname = \"b\"\nversion = \"1.0.0\"\nentry = \"lib.nc\"\n\n[dependencies]\na = { version = \"^1.0\" }\n",
             ),
-            ("lib.isr", "mod b\n\npub fn b() -> i64 {\n    return 2\n}\n"),
+            ("lib.nc", "mod b\n\npub fn b() -> i64 {\n    return 2\n}\n"),
         ],
     );
     write_registry_record(
@@ -4231,7 +4231,7 @@ fn v27_registry_cycle_conflict_and_cap_budget() {
         "1.0.0",
         &a_repo.to_string_lossy().replace('\\', "/"),
         &a_rev,
-        "lib.isr",
+        "lib.nc",
         &test_dir_checksum(&a_repo),
         &[("b", "^1.0")],
     );
@@ -4241,7 +4241,7 @@ fn v27_registry_cycle_conflict_and_cap_budget() {
         "1.0.0",
         &b_repo.to_string_lossy().replace('\\', "/"),
         &b_rev,
-        "lib.isr",
+        "lib.nc",
         &test_dir_checksum(&b_repo),
         &[("a", "^1.0")],
     );
@@ -4249,12 +4249,12 @@ fn v27_registry_cycle_conflict_and_cap_budget() {
     let registry_url = registry.to_string_lossy().replace('\\', "/");
     let cycle_proj = dir.join("cycle_proj");
     fs::create_dir_all(&cycle_proj).unwrap();
-    fs::write(cycle_proj.join("main.isr"), "mod main\n\nfn main() -> i64 {\n    return 0\n}\n").unwrap();
+    fs::write(cycle_proj.join("main.nc"), "mod main\n\nfn main() -> i64 {\n    return 0\n}\n").unwrap();
     let cycle_manifest = cycle_proj.join("isurus.toml");
     fs::write(
         &cycle_manifest,
         format!(
-            "[package]\nname = \"cycle\"\nversion = \"0.1.0\"\nentry = \"main.isr\"\n\n[dependencies]\na = {{ version = \"^1.0\", registry = \"{}\" }}\n",
+            "[package]\nname = \"cycle\"\nversion = \"0.1.0\"\nentry = \"main.nc\"\n\n[dependencies]\na = {{ version = \"^1.0\", registry = \"{}\" }}\n",
             registry_url
         ),
     )
@@ -4282,10 +4282,10 @@ fn v27_registry_cycle_conflict_and_cap_budget() {
         &[
             (
                 "isurus.toml",
-                "[package]\nname = \"cap_pkg\"\nversion = \"1.0.0\"\nentry = \"lib.isr\"\n",
+                "[package]\nname = \"cap_pkg\"\nversion = \"1.0.0\"\nentry = \"lib.nc\"\n",
             ),
             (
-                "lib.isr",
+                "lib.nc",
                 "mod cap_pkg\n\npub fn talk() -> i64 uses [IO] {\n    print(\"noisy\")\n    return 1\n}\n",
             ),
         ],
@@ -4296,18 +4296,18 @@ fn v27_registry_cycle_conflict_and_cap_budget() {
         "1.0.0",
         &cap_repo.to_string_lossy().replace('\\', "/"),
         &cap_rev,
-        "lib.isr",
+        "lib.nc",
         &test_dir_checksum(&cap_repo),
         &[],
     );
     let cap_proj = dir.join("cap_proj");
     fs::create_dir_all(&cap_proj).unwrap();
-    fs::write(cap_proj.join("main.isr"), "mod main\n\nfn main() -> i64 {\n    return 0\n}\n").unwrap();
+    fs::write(cap_proj.join("main.nc"), "mod main\n\nfn main() -> i64 {\n    return 0\n}\n").unwrap();
     let cap_manifest = cap_proj.join("isurus.toml");
     fs::write(
         &cap_manifest,
         format!(
-            "[package]\nname = \"cap\"\nversion = \"0.1.0\"\nentry = \"main.isr\"\n\n[dependencies]\ncap_pkg = {{ version = \"^1.0\", registry = \"{}\" }}\n\n[dep_caps]\ncap_pkg = [\"FS.Read\"]\n",
+            "[package]\nname = \"cap\"\nversion = \"0.1.0\"\nentry = \"main.nc\"\n\n[dependencies]\ncap_pkg = {{ version = \"^1.0\", registry = \"{}\" }}\n\n[dep_caps]\ncap_pkg = [\"FS.Read\"]\n",
             registry_url
         ),
     )
@@ -4326,12 +4326,12 @@ fn v27_registry_cycle_conflict_and_cap_budget() {
     // Invalid SemVer requirement is rejected during manifest parsing.
     let bad_proj = dir.join("bad_proj");
     fs::create_dir_all(&bad_proj).unwrap();
-    fs::write(bad_proj.join("main.isr"), "mod main\n\nfn main() -> i64 {\n    return 0\n}\n").unwrap();
+    fs::write(bad_proj.join("main.nc"), "mod main\n\nfn main() -> i64 {\n    return 0\n}\n").unwrap();
     let bad_manifest = bad_proj.join("isurus.toml");
     fs::write(
         &bad_manifest,
         format!(
-            "[package]\nname = \"bad\"\nversion = \"0.1.0\"\nentry = \"main.isr\"\n\n[dependencies]\na = {{ version = \"not-semver\", registry = \"{}\" }}\n",
+            "[package]\nname = \"bad\"\nversion = \"0.1.0\"\nentry = \"main.nc\"\n\n[dependencies]\na = {{ version = \"not-semver\", registry = \"{}\" }}\n",
             registry_url
         ),
     )
@@ -4357,13 +4357,13 @@ fn v25_pkg_sha256_checksums_and_legacy_lockfile() {
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
 
-    let dep = dir.join("helper.isr");
+    let dep = dir.join("helper.nc");
     fs::write(&dep, "mod helper\n\npub fn add1(x: i64) -> i64 {\n    return x + 1\n}\n").unwrap();
-    fs::write(dir.join("main.isr"), "mod main\n\nfn main() -> i64 {\n    return 0\n}\n").unwrap();
+    fs::write(dir.join("main.nc"), "mod main\n\nfn main() -> i64 {\n    return 0\n}\n").unwrap();
     let manifest = dir.join("isurus.toml");
     fs::write(
         &manifest,
-        "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nentry = \"main.isr\"\n\n[dependencies]\nhelper = \"helper.isr\"\n",
+        "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nentry = \"main.nc\"\n\n[dependencies]\nhelper = \"helper.nc\"\n",
     )
     .unwrap();
 
@@ -4482,11 +4482,11 @@ fn v25_pkg_git_dependency_fetch_pin_offline() {
     git(&repo, &["config", "commit.gpgsign", "false"]);
     fs::write(
         repo.join("isurus.toml"),
-        "[package]\nname = \"gitlib\"\nversion = \"1.0.0\"\nentry = \"lib.isr\"\n",
+        "[package]\nname = \"gitlib\"\nversion = \"1.0.0\"\nentry = \"lib.nc\"\n",
     )
     .unwrap();
     fs::write(
-        repo.join("lib.isr"),
+        repo.join("lib.nc"),
         "mod gitlib\n\npub fn greet() -> str uses [IO] {\n    print(\"gitlib-v1\")\n    return \"gitlib-v1\"\n}\n",
     )
     .unwrap();
@@ -4496,7 +4496,7 @@ fn v25_pkg_git_dependency_fetch_pin_offline() {
     let rev_v1 = git(&repo, &["rev-parse", "v1.0.0^{commit}"]);
 
     fs::write(
-        repo.join("lib.isr"),
+        repo.join("lib.nc"),
         "mod gitlib\n\npub fn greet() -> str uses [IO] {\n    print(\"gitlib-v2\")\n    return \"gitlib-v2\"\n}\n",
     )
     .unwrap();
@@ -4507,13 +4507,13 @@ fn v25_pkg_git_dependency_fetch_pin_offline() {
 
     let repo_url = repo.to_string_lossy().replace('\\', "/");
     let manifest = project.join("isurus.toml");
-    fs::write(project.join("main.isr"), "mod main\n\nfn main() -> i64 {\n    return 0\n}\n").unwrap();
+    fs::write(project.join("main.nc"), "mod main\n\nfn main() -> i64 {\n    return 0\n}\n").unwrap();
 
     // 1. Capability budget is enforced for fetched git deps (E214)
     fs::write(
         &manifest,
         format!(
-            "[package]\nname = \"gitapp\"\nversion = \"0.1.0\"\nentry = \"main.isr\"\n\n[dependencies]\ngitlib = {{ git = \"{}\", tag = \"v1.0.0\" }}\n\n[dep_caps]\ngitlib = []\n",
+            "[package]\nname = \"gitapp\"\nversion = \"0.1.0\"\nentry = \"main.nc\"\n\n[dependencies]\ngitlib = {{ git = \"{}\", tag = \"v1.0.0\" }}\n\n[dep_caps]\ngitlib = []\n",
             repo_url
         ),
     )
@@ -4533,7 +4533,7 @@ fn v25_pkg_git_dependency_fetch_pin_offline() {
     fs::write(
         &manifest,
         format!(
-            "[package]\nname = \"gitapp\"\nversion = \"0.1.0\"\nentry = \"main.isr\"\n\n[dependencies]\ngitlib = {{ git = \"{}\", tag = \"v1.0.0\" }}\n\n[dep_caps]\ngitlib = [\"IO\"]\n",
+            "[package]\nname = \"gitapp\"\nversion = \"0.1.0\"\nentry = \"main.nc\"\n\n[dependencies]\ngitlib = {{ git = \"{}\", tag = \"v1.0.0\" }}\n\n[dep_caps]\ngitlib = [\"IO\"]\n",
             repo_url
         ),
     )
@@ -4548,7 +4548,7 @@ fn v25_pkg_git_dependency_fetch_pin_offline() {
     assert!(lock_text.contains("checksum = \"sha256:"), "lock: {}", lock_text);
     assert!(lock_text.contains("git = "), "lock: {}", lock_text);
     assert!(lock_text.contains("reference = \"tag:v1.0.0\""), "lock: {}", lock_text);
-    let cached_lib = project.join(".isr").join("deps").join("gitlib").join("lib.isr");
+    let cached_lib = project.join(".nc").join("deps").join("gitlib").join("lib.nc");
     assert!(cached_lib.exists(), "expected cached checkout at {}", cached_lib.display());
 
     let check1 = Command::new(isurus_bin())
@@ -4581,7 +4581,7 @@ fn v25_pkg_git_dependency_fetch_pin_offline() {
     fs::write(
         &manifest,
         format!(
-            "[package]\nname = \"gitapp\"\nversion = \"0.1.0\"\nentry = \"main.isr\"\n\n[dependencies]\ngitlib = {{ git = \"{}\", tag = \"v1.1.0\" }}\n\n[dep_caps]\ngitlib = [\"IO\"]\n",
+            "[package]\nname = \"gitapp\"\nversion = \"0.1.0\"\nentry = \"main.nc\"\n\n[dependencies]\ngitlib = {{ git = \"{}\", tag = \"v1.1.0\" }}\n\n[dep_caps]\ngitlib = [\"IO\"]\n",
             repo_url
         ),
     )
@@ -4633,8 +4633,8 @@ fn v25_build_cache_hit_miss_and_invalidation() {
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
 
-    let util = dir.join("util.isr");
-    let src = dir.join("app.isr");
+    let util = dir.join("util.nc");
+    let src = dir.join("app.nc");
     fs::write(&util, "mod util\n\npub fn msg() -> str {\n    return \"v1\"\n}\n").unwrap();
     fs::write(
         &src,
@@ -4658,13 +4658,13 @@ fn v25_build_cache_hit_miss_and_invalidation() {
         stdout_norm(&out).trim().to_string()
     };
 
-    // 1. First build misses and populates .isr/cache
+    // 1. First build misses and populates .nc/cache
     let b1 = build(&[]);
     assert!(b1.status.success(), "stderr: {}", String::from_utf8_lossy(&b1.stderr));
     assert!(!String::from_utf8_lossy(&b1.stderr).contains("cached build"));
     assert_eq!(run_bin(), "v1");
-    let cache_dir = dir.join(".isr").join("cache");
-    assert!(cache_dir.is_dir(), "expected project-local .isr/cache");
+    let cache_dir = dir.join(".nc").join("cache");
+    assert!(cache_dir.is_dir(), "expected project-local .nc/cache");
     let count_cache = || fs::read_dir(&cache_dir).map(|rd| rd.count()).unwrap_or(0);
     let n1 = count_cache();
     assert!(n1 >= 1, "expected at least one cache artifact");
@@ -4724,7 +4724,7 @@ fn v26_practical_stdlib_json_cli_time() {
     let tmp = std::env::temp_dir().join(format!("isurus_v26_stdlib_{}", std::process::id()));
     let _ = fs::remove_dir_all(&tmp);
     fs::create_dir_all(&tmp).unwrap();
-    let src = tmp.join("practical.isr");
+    let src = tmp.join("practical.nc");
 
     let code = r#"mod practical
 
@@ -4958,7 +4958,7 @@ fn v26_practical_stdlib_capability_gates() {
     let _ = fs::remove_dir_all(&tmp);
     fs::create_dir_all(&tmp).unwrap();
 
-    let no_env = tmp.join("no_env.isr");
+    let no_env = tmp.join("no_env.nc");
     fs::write(
         &no_env,
         r#"mod no_env
@@ -4981,7 +4981,7 @@ fn main() -> unit uses [IO] {
         String::from_utf8_lossy(&out.stderr)
     );
 
-    let no_clock = tmp.join("no_clock.isr");
+    let no_clock = tmp.join("no_clock.nc");
     fs::write(
         &no_clock,
         r#"mod no_clock
@@ -5003,7 +5003,7 @@ fn main() -> unit uses [IO] {
     );
 
     // Pure time format/parse and JSON helpers require no capability.
-    let pure = tmp.join("pure.isr");
+    let pure = tmp.join("pure.nc");
     fs::write(
         &pure,
         r#"mod pure
@@ -5038,7 +5038,7 @@ fn v27_hardened_mtd_and_barriers() {
     let _ = fs::remove_dir_all(&tmp);
     fs::create_dir_all(&tmp).unwrap();
 
-    let src = tmp.join("mtd.isr");
+    let src = tmp.join("mtd.nc");
     fs::write(
         &src,
         r#"mod mtd
@@ -5218,7 +5218,7 @@ pub fn main() uses [IO] {
     stdout_flush()
 }
 "#;
-    let tmp = std::env::temp_dir().join(format!("isurus_v27_ws_frames_{}.isr", std::process::id()));
+    let tmp = std::env::temp_dir().join(format!("isurus_v27_ws_frames_{}.nc", std::process::id()));
     std::fs::write(&tmp, src).unwrap();
     let run = Command::new(isurus_bin())
         .args(["run", tmp.to_str().unwrap()])
@@ -5245,7 +5245,7 @@ fn v27_hwkey_seal_roundtrip_and_cap() {
     fs::create_dir_all(&tmp).unwrap();
 
     // 1. Missing Crypto.HardwareKey capability must fail with E204_MISSING_CAPABILITY.
-    let no_cap = tmp.join("no_cap.isr");
+    let no_cap = tmp.join("no_cap.nc");
     fs::write(
         &no_cap,
         r#"mod no_cap
@@ -5270,7 +5270,7 @@ fn main() -> unit uses [IO] {
     );
 
     // 2. Roundtrip seal/unseal + tamper rejection under uses [IO, Crypto.HardwareKey].
-    let ok_src = tmp.join("hwkey_rt.isr");
+    let ok_src = tmp.join("hwkey_rt.nc");
     let ok_bin = tmp.join("hwkey_rt");
     fs::write(
         &ok_src,
@@ -5333,7 +5333,7 @@ fn main() -> unit uses [IO, Crypto.HardwareKey] {
 
 #[test]
 fn v28_f32_and_shaped_tensors_runtime() {
-    let tmp = std::env::temp_dir().join(format!("isurus_v28_tensor_{}.isr", std::process::id()));
+    let tmp = std::env::temp_dir().join(format!("isurus_v28_tensor_{}.nc", std::process::id()));
     std::fs::write(
         &tmp,
         r#"mod tensor_v28
@@ -5425,7 +5425,7 @@ fn v28_f32_and_tensor_static_errors() {
         ("missing_io", "let x: f32 = 1.0\nprint_f32(x)", "E204_MISSING_CAPABILITY"),
     ];
     for (name, body, diagnostic) in cases {
-        let tmp = std::env::temp_dir().join(format!("isurus_v28_{name}_{}.isr", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("isurus_v28_{name}_{}.nc", std::process::id()));
         std::fs::write(&tmp, format!("mod {name}\nfn main() uses [IO] {{\n{body}\n}}\n")).unwrap();
         // missing_io must be checked without IO capability
         if name == "missing_io" {
@@ -5448,7 +5448,7 @@ fn v28_tensor_runtime_traps() {
         ("from_vec_oob", "let v: vec[f32] = [1.0, 2.0, 3.0]\nlet t: tensor[f32, 2] = tensor_from_vec(v)\nprint_f32(t.get(0))", 102),
     ];
     for (name, body, code) in cases {
-        let tmp = std::env::temp_dir().join(format!("isurus_v28_trap_{name}_{}.isr", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("isurus_v28_trap_{name}_{}.nc", std::process::id()));
         std::fs::write(&tmp, format!("mod trap_{name}\nfn main() uses [IO] {{\n{body}\n}}\n")).unwrap();
         let out = Command::new(isurus_bin()).arg("run").arg(&tmp).output().unwrap();
         let _ = std::fs::remove_file(&tmp);
@@ -5482,7 +5482,7 @@ fn roadmap10_bounded_parsers_reject_gracefully() {
     );
     let deep_obj_65_escaped = deep_obj_65.replace('\"', "\\\"");
 
-    let src_path = dir.join("bounds.isr");
+    let src_path = dir.join("bounds.nc");
     let code = format!(
         r#"mod r10_bounds
 
@@ -5537,7 +5537,7 @@ fn main() -> unit uses [IO, FS.Read] {{
     let run = Command::new(isurus_bin())
         .args(["run", src_path.to_str().unwrap()])
         .output()
-        .expect("run bounds.isr");
+        .expect("run bounds.nc");
     let _ = fs::remove_dir_all(&dir);
     assert_eq!(
         run.status.code(),
@@ -5574,7 +5574,7 @@ fn roadmap10_interval_prover_and_counterexample() {
     fs::create_dir_all(&dir).unwrap();
 
     // 1. Valid bounded/clamping functions are proved statically (even without Z3)
-    let ok_path = dir.join("ok.isr");
+    let ok_path = dir.join("ok.nc");
     fs::write(
         &ok_path,
         r#"mod r10_ok
@@ -5638,7 +5638,7 @@ fn main() -> i64 { return 0 }
     );
 
     // 2. Violated post-contract yields a verified counterexample and exit(1)
-    let bad_path = dir.join("bad.isr");
+    let bad_path = dir.join("bad.nc");
     fs::write(
         &bad_path,
         r#"mod r10_bad
@@ -5670,7 +5670,7 @@ fn main() -> i64 { return 0 }
     );
 
     // 3. Branching bug where return interval overlaps post (passes check, caught by prove)
-    let bad_clamp_path = dir.join("bad_clamp.isr");
+    let bad_clamp_path = dir.join("bad_clamp.nc");
     fs::write(
         &bad_clamp_path,
         r#"mod r10_bad_clamp
@@ -5750,7 +5750,7 @@ pub fn main() uses [IO] {
     print_i64(str_rc_live())
 }
 "#;
-    let tmp = std::env::temp_dir().join(format!("isurus_v27_wrap_rc_{}.isr", std::process::id()));
+    let tmp = std::env::temp_dir().join(format!("isurus_v27_wrap_rc_{}.nc", std::process::id()));
     std::fs::write(&tmp, src).unwrap();
     let run = Command::new(isurus_bin())
         .args(["run", tmp.to_str().unwrap()])
@@ -5774,7 +5774,7 @@ fn v28_loader_private_helpers_no_collision() {
     std::fs::create_dir_all(&dir).unwrap();
 
     std::fs::write(
-        dir.join("lib_a.isr"),
+        dir.join("lib_a.nc"),
         r#"mod lib_a
 struct Boxed { v: i64 }
 fn helper(x: i64) -> i64 {
@@ -5789,7 +5789,7 @@ pub fn run_a(x: i64) -> i64 {
     .unwrap();
 
     std::fs::write(
-        dir.join("lib_b.isr"),
+        dir.join("lib_b.nc"),
         r#"mod lib_b
 struct Boxed { v: i64 }
 fn helper(x: i64) -> i64 {
@@ -5803,7 +5803,7 @@ pub fn run_b(x: i64) -> i64 {
     )
     .unwrap();
 
-    let main_ok = dir.join("main.isr");
+    let main_ok = dir.join("main.nc");
     std::fs::write(
         &main_ok,
         r#"mod app
@@ -5829,7 +5829,7 @@ pub fn main() uses [IO] {
     assert_eq!(stdout_norm(&run).trim(), "6\n50");
 
     // Root module must still NOT be able to call private helper directly
-    let main_bad = dir.join("bad.isr");
+    let main_bad = dir.join("bad.nc");
     std::fs::write(
         &main_bad,
         r#"mod bad
@@ -5860,14 +5860,14 @@ fn v28_cli_cap_decoupled_from_env() {
         r#"[package]
 name = "cli_daemon"
 version = "0.1.0"
-entry = "main.isr"
+entry = "main.nc"
 
 [policy]
 deny = ["Env"]
 "#,
     )
     .unwrap();
-    let main_p = dir.join("main.isr");
+    let main_p = dir.join("main.nc");
     std::fs::write(
         &main_p,
         r#"mod cli_daemon
@@ -5899,7 +5899,7 @@ fn v29_tcp_connect_timeout_builtin() {
     let dir = std::env::temp_dir().join(format!("isurus_v29_tcp_conn_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let p = dir.join("tcp_conn.isr");
+    let p = dir.join("tcp_conn.nc");
     std::fs::write(
         &p,
         r#"mod tcp_conn
@@ -5928,7 +5928,7 @@ fn v29_str_split_join_rc() {
     let dir = std::env::temp_dir().join(format!("isurus_v29_split_join_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let p = dir.join("split_join.isr");
+    let p = dir.join("split_join.nc");
     std::fs::write(
         &p,
         r#"mod split_join
@@ -5971,7 +5971,7 @@ fn v30_struct_field_assign_and_rc() {
     std::fs::create_dir_all(&dir).unwrap();
 
     // 1. Mutable struct field assignment (i64 + str literal + borrowed alias + self-assign)
-    let p_ok = dir.join("field_assign_ok.isr");
+    let p_ok = dir.join("field_assign_ok.nc");
     std::fs::write(
         &p_ok,
         r#"mod field_assign_ok
@@ -6038,7 +6038,7 @@ pub fn main() uses [IO] {
     );
 
     // 3. Immutable struct field assignment -> E203_IMMUTABLE_ASSIGN
-    let p_imm = dir.join("field_assign_imm.isr");
+    let p_imm = dir.join("field_assign_imm.nc");
     std::fs::write(
         &p_imm,
         r#"mod field_assign_imm
@@ -6063,7 +6063,7 @@ pub fn main() {
     assert!(err.contains("E203_IMMUTABLE_ASSIGN"), "got:\n{err}");
 
     // 4. Unknown field -> E201_UNKNOWN_SYMBOL
-    let p_unk = dir.join("field_assign_unk.isr");
+    let p_unk = dir.join("field_assign_unk.nc");
     std::fs::write(
         &p_unk,
         r#"mod field_assign_unk
@@ -6088,7 +6088,7 @@ pub fn main() {
     assert!(err.contains("E201_UNKNOWN_SYMBOL"), "got:\n{err}");
 
     // 5. Type mismatch -> E202_TYPE_MISMATCH
-    let p_ty = dir.join("field_assign_ty.isr");
+    let p_ty = dir.join("field_assign_ty.nc");
     std::fs::write(
         &p_ty,
         r#"mod field_assign_ty
@@ -6113,7 +6113,7 @@ pub fn main() {
     assert!(err.contains("E202_TYPE_MISMATCH"), "got:\n{err}");
 
     // 6. Taint preservation: secret[i64] -> i64 field rejected, untrusted[str] -> str field rejected
-    let p_sec = dir.join("field_assign_secret.isr");
+    let p_sec = dir.join("field_assign_secret.nc");
     std::fs::write(
         &p_sec,
         r#"mod field_assign_secret
@@ -6138,7 +6138,7 @@ pub fn main() {}
     );
     assert!(err.contains("E202_TYPE_MISMATCH"), "got:\n{err}");
 
-    let p_unt = dir.join("field_assign_untrusted.isr");
+    let p_unt = dir.join("field_assign_untrusted.nc");
     std::fs::write(
         &p_unt,
         r#"mod field_assign_untrusted
@@ -6177,7 +6177,7 @@ fn v31_collection_rvalue_and_match_expr_rc() {
             .as_nanos()
     ));
     std::fs::create_dir_all(&dir).unwrap();
-    let p_ok = dir.join("rc_fixes.isr");
+    let p_ok = dir.join("rc_fixes.nc");
     std::fs::write(
         &p_ok,
         r#"
@@ -6257,7 +6257,7 @@ fn multilevel_field_assign_and_rc() {
     std::fs::create_dir_all(&dir).unwrap();
 
     // 1. 2-level and 3-level nested struct field mutation + self-swap + managed struct swap + ASan/UBSan
-    let p_ok = dir.join("nested_fa_ok.isr");
+    let p_ok = dir.join("nested_fa_ok.nc");
     std::fs::write(
         &p_ok,
         r#"mod nested_fa_ok
@@ -6386,7 +6386,7 @@ pub fn main() uses [IO] {
     );
 
     // 2. Immutable root binding -> E203_IMMUTABLE_ASSIGN
-    let p_imm = dir.join("nested_fa_imm.isr");
+    let p_imm = dir.join("nested_fa_imm.nc");
     std::fs::write(
         &p_imm,
         r#"mod nested_fa_imm
@@ -6412,7 +6412,7 @@ pub fn main() {
     );
 
     // 3. Unknown intermediate field -> E201_UNKNOWN_SYMBOL
-    let p_bad_field = dir.join("nested_fa_bad_field.isr");
+    let p_bad_field = dir.join("nested_fa_bad_field.nc");
     std::fs::write(
         &p_bad_field,
         r#"mod nested_fa_bad_field
@@ -6438,7 +6438,7 @@ pub fn main() {
     );
 
     // 4. Leaf type mismatch -> E202_TYPE_MISMATCH
-    let p_bad_ty = dir.join("nested_fa_bad_ty.isr");
+    let p_bad_ty = dir.join("nested_fa_bad_ty.nc");
     std::fs::write(
         &p_bad_ty,
         r#"mod nested_fa_bad_ty
@@ -6768,7 +6768,7 @@ fn fs_list_dir_untrusted_sink_e223() {
     let dir = std::env::temp_dir().join(format!("isurus_fs_list_dir_taint_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let src = dir.join("taint.isr");
+    let src = dir.join("taint.nc");
     std::fs::write(
         &src,
         "mod taint\npub fn main() uses [FS.Read] {\n    let u: untrusted[str] = untrusted(\"/tmp\")\n    let _r: res[str, str] = fs_list_dir(u)\n}\n",
@@ -6864,7 +6864,7 @@ pub fn main() uses [IO] {{
 "#
     );
     let tmp = std::env::temp_dir().join(format!(
-        "isurus_http_ws_hardening_{}.isr",
+        "isurus_http_ws_hardening_{}.nc",
         std::process::id()
     ));
     std::fs::write(&tmp, src).unwrap();
@@ -7226,7 +7226,7 @@ fn manifest_autodiscovery_and_no_manifest_flag() {
         r#"[package]
 name = "dx_demo"
 version = "0.1.0"
-entry = "src/main.isr"
+entry = "src/main.nc"
 
 [policy]
 allow = ["IO"]
@@ -7236,22 +7236,22 @@ deny = ["Proc"]
     .unwrap();
 
     std::fs::write(
-        src_dir.join("main.isr"),
+        src_dir.join("main.nc"),
         "mod dx_demo\npub fn main() uses [IO] {\n  print(\"ok\")\n}\n",
     )
     .unwrap();
     std::fs::write(
-        src_dir.join("uses_proc.isr"),
+        src_dir.join("uses_proc.nc"),
         "mod uses_proc\npub fn check_proc() -> res[str, str] uses [Proc] {\n  return proc_run(\"echo ok\")\n}\npub fn main() uses [IO, Proc] {\n  match check_proc() {\n    Ok(s) => print(s),\n    Err(e) => print(e),\n  }\n}\n",
     )
     .unwrap();
 
-    // 1. From project root, `isurus check src/uses_proc.isr` auto-discovers isurus.toml -> denied.
+    // 1. From project root, `isurus check src/uses_proc.nc` auto-discovers isurus.toml -> denied.
     let denied_root = Command::new(isurus_bin())
         .current_dir(&tmp)
-        .args(["check", "--ai", "src/uses_proc.isr"])
+        .args(["check", "--ai", "src/uses_proc.nc"])
         .output()
-        .expect("check src/uses_proc.isr");
+        .expect("check src/uses_proc.nc");
     assert!(
         !denied_root.status.success(),
         "expected policy denial via auto-discovery: {}",
@@ -7276,12 +7276,12 @@ deny = ["Proc"]
         String::from_utf8_lossy(&ok_src.stderr)
     );
 
-    // 3. From src/, `isurus check uses_proc.isr` also discovers parent isurus.toml -> denied.
+    // 3. From src/, `isurus check uses_proc.nc` also discovers parent isurus.toml -> denied.
     let denied_src = Command::new(isurus_bin())
         .current_dir(&src_dir)
-        .args(["check", "--ai", "uses_proc.isr"])
+        .args(["check", "--ai", "uses_proc.nc"])
         .output()
-        .expect("check uses_proc.isr from src/");
+        .expect("check uses_proc.nc from src/");
     assert!(
         !denied_src.status.success(),
         "expected policy denial from src/: {}",
@@ -7293,10 +7293,10 @@ deny = ["Proc"]
         stdout_norm(&denied_src)
     );
 
-    // 4. `--no-manifest` skips auto-discovery so uses_proc.isr passes type/cap check.
+    // 4. `--no-manifest` skips auto-discovery so uses_proc.nc passes type/cap check.
     let skipped = Command::new(isurus_bin())
         .current_dir(&tmp)
-        .args(["check", "--ai", "--no-manifest", "src/uses_proc.isr"])
+        .args(["check", "--ai", "--no-manifest", "src/uses_proc.nc"])
         .output()
         .expect("check --no-manifest");
     assert!(
@@ -7345,7 +7345,7 @@ fn v29_closures_capturing_perceus_rc_and_named_params() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
 
-    let src_path = dir.join("closures.isr");
+    let src_path = dir.join("closures.nc");
     let bin_path = dir.join("closures_bin");
     std::fs::write(
         &src_path,
@@ -7475,7 +7475,7 @@ pub fn main() -> i64 {
     ];
 
     for (name, src, expected) in cases {
-        let tmp = std::env::temp_dir().join(format!("isurus_v29_closure_{name}_{}.isr", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("isurus_v29_closure_{name}_{}.nc", std::process::id()));
         std::fs::write(&tmp, src).unwrap();
         let chk = Command::new(isurus_bin()).args(["check", tmp.to_str().unwrap()]).output().unwrap();
         let stderr = String::from_utf8_lossy(&chk.stderr);
@@ -7492,7 +7492,7 @@ fn v29_trait_bounds_and_self_signature() {
     std::fs::create_dir_all(&dir).unwrap();
 
     // 1. Positive case: Self in trait methods + bounded generics [T: Ord + Show]
-    let ok_src = dir.join("bounds_ok.isr");
+    let ok_src = dir.join("bounds_ok.nc");
     let ok_bin = dir.join("bounds_ok_bin");
     std::fs::write(
         &ok_src,
@@ -7562,7 +7562,7 @@ pub fn main() -> i64 uses [IO] {
     assert_eq!(lines, vec!["42", "42"]);
 
     // 2. Negative case: missing trait bound impl -> E260_TRAIT_BOUND_NOT_SATISFIED
-    let bad_src = dir.join("bounds_bad.isr");
+    let bad_src = dir.join("bounds_bad.nc");
     std::fs::write(
         &bad_src,
         r#"mod bounds_bad
@@ -7604,11 +7604,11 @@ fn imported_private_extern_fn_links_to_its_c_symbol() {
     let dir = std::env::temp_dir().join(format!("isurus_extern_import_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(
-        dir.join("cmath.isr"),
+        dir.join("cmath.nc"),
         "mod cmath\nextern fn fabs(x: f64) -> f64 uses [FFI]\npub fn magnitude(x: f64) -> f64 uses [FFI] { return fabs(x) }\n",
     )
     .unwrap();
-    let main = dir.join("main.isr");
+    let main = dir.join("main.nc");
     std::fs::write(
         &main,
         "mod main\nimport cmath\npub fn main() uses [IO, FFI] { print_f64(magnitude(-2.5)) }\n",
@@ -7631,7 +7631,7 @@ fn imported_private_extern_fn_links_to_its_c_symbol() {
 
 #[test]
 fn unused_type_helpers_compile_under_strict_warnings() {
-    let path = std::env::temp_dir().join(format!("isurus_strict_helpers_{}.isr", std::process::id()));
+    let path = std::env::temp_dir().join(format!("isurus_strict_helpers_{}.nc", std::process::id()));
     std::fs::write(
         &path,
         "mod strict\npub fn main() uses [IO] {\n    let xs: vec[i64] = [1, 2]\n    print_i64(xs.len())\n}\n",
@@ -7654,7 +7654,7 @@ fn unused_type_helpers_compile_under_strict_warnings() {
 // from a local container, a field or a parameter needs its own reference.
 #[test]
 fn returned_opt_res_payloads_own_their_reference() {
-    let path = std::env::temp_dir().join(format!("isurus_escaping_payload_{}.isr", std::process::id()));
+    let path = std::env::temp_dir().join(format!("isurus_escaping_payload_{}.nc", std::process::id()));
     std::fs::write(
         &path,
         r##"mod escaping
@@ -7818,7 +7818,7 @@ pub fn main() uses [IO] {
 // this under ASan and LSan, which report a stale read, a double free or a leak.
 #[test]
 fn opt_res_locals_own_and_release_their_payload() {
-    let path = std::env::temp_dir().join(format!("isurus_opt_res_locals_{}.isr", std::process::id()));
+    let path = std::env::temp_dir().join(format!("isurus_opt_res_locals_{}.nc", std::process::id()));
     std::fs::write(
         &path,
         r##"mod owned
@@ -8020,7 +8020,7 @@ pub fn main() uses [IO] {
 // locals shared with threads. Also runs in the sanitizer job.
 #[test]
 fn enum_match_and_spawn_values_own_their_payload() {
-    let path = std::env::temp_dir().join(format!("isurus_enum_owner_{}.isr", std::process::id()));
+    let path = std::env::temp_dir().join(format!("isurus_enum_owner_{}.nc", std::process::id()));
     std::fs::write(
         &path,
         r##"mod en
@@ -8138,7 +8138,7 @@ pub fn main() uses [IO] {
 // several threads. Also runs in the sanitizer job.
 #[test]
 fn wrapper_values_and_shared_closures_own_their_payload() {
-    let path = std::env::temp_dir().join(format!("isurus_wrap_owner_{}.isr", std::process::id()));
+    let path = std::env::temp_dir().join(format!("isurus_wrap_owner_{}.nc", std::process::id()));
     std::fs::write(
         &path,
         r##"mod wr
@@ -8382,7 +8382,7 @@ pub fn main() uses [IO] {
     print_i64(str_rc_live())
 }
 "#;
-    let tmp = std::env::temp_dir().join(format!("isurus_rc_call_temps_{}.isr", std::process::id()));
+    let tmp = std::env::temp_dir().join(format!("isurus_rc_call_temps_{}.nc", std::process::id()));
     std::fs::write(&tmp, src).unwrap();
     let run = Command::new(isurus_bin())
         .args(["run", tmp.to_str().unwrap()])
@@ -8515,7 +8515,7 @@ pub fn main() uses [IO] {
     print_i64(str_rc_live())
 }
 "#;
-    let tmp = std::env::temp_dir().join(format!("isurus_rc_call_flow_{}.isr", std::process::id()));
+    let tmp = std::env::temp_dir().join(format!("isurus_rc_call_flow_{}.nc", std::process::id()));
     std::fs::write(&tmp, src).unwrap();
     let run = Command::new(isurus_bin())
         .args(["run", tmp.to_str().unwrap()])
@@ -8557,7 +8557,7 @@ fn mock_capability_handlers_discharge_and_restore_in_tests() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
 
-    let src = dir.join("mock_test.isr");
+    let src = dir.join("mock_test.nc");
     std::fs::write(
         &src,
         r#"mod mock_test
@@ -8638,7 +8638,7 @@ fn test_mock_multi_cap_and_capture() {
     assert!(out.contains("passed=2, failed=0"), "unexpected test output:\n{}", out);
 
     // Unmocked capability inside mock block must still be rejected by static capability checker.
-    let bad = dir.join("mock_bad.isr");
+    let bad = dir.join("mock_bad.nc");
     std::fs::write(
         &bad,
         r#"mod mock_bad
@@ -8679,7 +8679,7 @@ fn fuzzer_shrinks_counterexamples_to_minimal_inputs() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
 
-    let src = dir.join("shrink.isr");
+    let src = dir.join("shrink.nc");
     std::fs::write(
         &src,
         r#"mod shrink_test
@@ -8734,8 +8734,8 @@ fn per_module_cache_early_cutoff_and_stats() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
 
-    let dep = dir.join("math.isr");
-    let main = dir.join("main.isr");
+    let dep = dir.join("math.nc");
+    let main = dir.join("main.nc");
     std::fs::write(
         &dep,
         "mod math\npub fn add(a: i64, b: i64) -> i64 { return a + b }\n",
@@ -8749,22 +8749,22 @@ fn per_module_cache_early_cutoff_and_stats() {
 
     let c1 = Command::new(isurus_bin())
         .current_dir(&dir)
-        .args(["check", "main.isr"])
+        .args(["check", "main.nc"])
         .output()
         .unwrap();
     assert!(c1.status.success(), "c1 stderr:\n{}", String::from_utf8_lossy(&c1.stderr));
-    assert!(stdout_norm(&c1).contains("ok: main.isr"), "{}", stdout_norm(&c1));
+    assert!(stdout_norm(&c1).contains("ok: main.nc"), "{}", stdout_norm(&c1));
 
     // Second check hits per-module check cache.
     let c2 = Command::new(isurus_bin())
         .current_dir(&dir)
-        .args(["check", "main.isr"])
+        .args(["check", "main.nc"])
         .output()
         .unwrap();
     assert!(c2.status.success());
-    assert!(stdout_norm(&c2).contains("ok: main.isr (cached)"), "{}", stdout_norm(&c2));
+    assert!(stdout_norm(&c2).contains("ok: main.nc (cached)"), "{}", stdout_norm(&c2));
 
-    // Edit math.isr body only (pub signature unchanged) -> early cutoff preserves check cache hit!
+    // Edit math.nc body only (pub signature unchanged) -> early cutoff preserves check cache hit!
     std::fs::write(
         &dep,
         "mod math\npub fn add(a: i64, b: i64) -> i64 {\n    let res = a + b\n    return res\n}\n",
@@ -8772,17 +8772,17 @@ fn per_module_cache_early_cutoff_and_stats() {
     .unwrap();
     let c3 = Command::new(isurus_bin())
         .current_dir(&dir)
-        .args(["check", "main.isr"])
+        .args(["check", "main.nc"])
         .output()
         .unwrap();
     assert!(c3.status.success());
     assert!(
-        stdout_norm(&c3).contains("ok: main.isr (cached)"),
+        stdout_norm(&c3).contains("ok: main.nc (cached)"),
         "expected early cutoff cache hit after body-only edit, got:\n{}",
         stdout_norm(&c3)
     );
 
-    // Edit math.isr pub signature -> invalidates cache and triggers re-check.
+    // Edit math.nc pub signature -> invalidates cache and triggers re-check.
     std::fs::write(
         &dep,
         "mod math\npub fn add(a: i64, b: i64, c: i64) -> i64 { return a + b + c }\n",
@@ -8790,7 +8790,7 @@ fn per_module_cache_early_cutoff_and_stats() {
     .unwrap();
     let c4 = Command::new(isurus_bin())
         .current_dir(&dir)
-        .args(["check", "main.isr"])
+        .args(["check", "main.nc"])
         .output()
         .unwrap();
     assert!(!c4.status.success(), "expected arity mismatch after pub signature change");

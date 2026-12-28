@@ -5,8 +5,8 @@ Capability-gated Isurus wrapper for SQLite 3 using scoped `FFI("sqlite3")`.
 ## Prerequisites
 
 - **Runtime**: SQLite 3 shared library (`libsqlite3.so.0`, e.g., Debian/Ubuntu package `libsqlite3-0`).
-- **Build / linking**: SQLite 3 development headers and unversioned linker symlink (`sqlite3.h`, `libsqlite3.so`, e.g., `libsqlite3-dev`), plus a C toolchain (`cc`/`gcc`) and a native shim exporting the `isurus_sqlite3_*` symbols declared in `lib.isr`.
-- Note: This package contains only the Isurus FFI declarations (`lib.isr`) and manifest (`isurus.toml`); no `.c`/`.h` shim files are bundled here.
+- **Build / linking**: SQLite 3 development headers and unversioned linker symlink (`sqlite3.h`, `libsqlite3.so`, e.g., `libsqlite3-dev`), plus a C toolchain (`cc`/`gcc`) and a native shim exporting the `isurus_sqlite3_*` symbols declared in `lib.nc`.
+- Note: This package contains only the Isurus FFI declarations (`lib.nc`) and manifest (`isurus.toml`); no `.c`/`.h` shim files are bundled here.
 
 ## Capabilities & Policy
 
@@ -63,4 +63,4 @@ Runs `isurus check`, `isurus audit`, and `isurus audit --ai` against `isurus.tom
 
 ## API
 
-See package source (`lib.isr` / `src/lib.isr`) for exported functions and types.
+See package source (`lib.nc` / `src/lib.nc`) for exported functions and types.

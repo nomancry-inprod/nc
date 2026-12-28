@@ -33,14 +33,14 @@
       "languages": {
         "isurus": {
           "lang": "isurus",
-          "source": "/tmp/v32_wave/e09/src/hello.isr",
+          "source": "/tmp/v32_wave/e09/src/hello.nc",
           "binary": "/tmp/v32_wave/e09/bin/hello_isurus",
           "compile_cmd": [
             "/tmp/v31_base/isurus/target/release/isurus",
             "build",
             "--no-manifest",
             "--no-cache",
-            "/tmp/v32_wave/e09/src/hello.isr",
+            "/tmp/v32_wave/e09/src/hello.nc",
             "-o",
             "/tmp/v32_wave/e09/bin/hello_isurus"
           ],
@@ -149,14 +149,14 @@
       "languages": {
         "isurus": {
           "lang": "isurus",
-          "source": "/tmp/v32_wave/e09/src/collatz.isr",
+          "source": "/tmp/v32_wave/e09/src/collatz.nc",
           "binary": "/tmp/v32_wave/e09/bin/collatz_isurus",
           "compile_cmd": [
             "/tmp/v31_base/isurus/target/release/isurus",
             "build",
             "--no-manifest",
             "--no-cache",
-            "/tmp/v32_wave/e09/src/collatz.isr",
+            "/tmp/v32_wave/e09/src/collatz.nc",
             "-o",
             "/tmp/v32_wave/e09/bin/collatz_isurus"
           ],
@@ -265,14 +265,14 @@
       "languages": {
         "isurus": {
           "lang": "isurus",
-          "source": "/tmp/v32_wave/e09/src/dot2d.isr",
+          "source": "/tmp/v32_wave/e09/src/dot2d.nc",
           "binary": "/tmp/v32_wave/e09/bin/dot2d_isurus",
           "compile_cmd": [
             "/tmp/v31_base/isurus/target/release/isurus",
             "build",
             "--no-manifest",
             "--no-cache",
-            "/tmp/v32_wave/e09/src/dot2d.isr",
+            "/tmp/v32_wave/e09/src/dot2d.nc",
             "-o",
             "/tmp/v32_wave/e09/bin/dot2d_isurus"
           ],
@@ -381,14 +381,14 @@
       "languages": {
         "isurus": {
           "lang": "isurus",
-          "source": "/tmp/v32_wave/e09/src/str_concat.isr",
+          "source": "/tmp/v32_wave/e09/src/str_concat.nc",
           "binary": "/tmp/v32_wave/e09/bin/str_concat_isurus",
           "compile_cmd": [
             "/tmp/v31_base/isurus/target/release/isurus",
             "build",
             "--no-manifest",
             "--no-cache",
-            "/tmp/v32_wave/e09/src/str_concat.isr",
+            "/tmp/v32_wave/e09/src/str_concat.nc",
             "-o",
             "/tmp/v32_wave/e09/bin/str_concat_isurus"
           ],
@@ -497,14 +497,14 @@
       "languages": {
         "isurus": {
           "lang": "isurus",
-          "source": "/tmp/v32_wave/e09/src/str_len.isr",
+          "source": "/tmp/v32_wave/e09/src/str_len.nc",
           "binary": "/tmp/v32_wave/e09/bin/str_len_isurus",
           "compile_cmd": [
             "/tmp/v31_base/isurus/target/release/isurus",
             "build",
             "--no-manifest",
             "--no-cache",
-            "/tmp/v32_wave/e09/src/str_len.isr",
+            "/tmp/v32_wave/e09/src/str_len.nc",
             "-o",
             "/tmp/v32_wave/e09/bin/str_len_isurus"
           ],

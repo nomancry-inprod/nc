@@ -55,7 +55,7 @@ All command builders reject empty required identifiers (keys, fields, channels) 
 ## Verification
 
 ```sh
-isurus check redis_client.isr
-isurus audit redis_client.isr
-isurus test test_redis_client.isr
+isurus check redis_client.nc
+isurus audit redis_client.nc
+isurus test test_redis_client.nc
 ```

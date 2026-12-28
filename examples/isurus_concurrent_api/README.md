@@ -1,6 +1,6 @@
 # isurus_concurrent_api
 
-Example concurrent request pipeline written in pure Isurus (`.isr`) demonstrating:
+Example concurrent request pipeline written in pure Isurus (`.nc`) demonstrating:
 
 - **Deadline budgets & child clamping** (`clamp_deadline_ms`, `remaining_ms` with `pre`/`post` contracts)
 - **Cancellation propagation** (`CancelToken` parent-child hierarchy)
@@ -11,7 +11,7 @@ Example concurrent request pipeline written in pure Isurus (`.isr`) demonstratin
 ## Run
 
 ```bash
-isurus check examples/isurus_concurrent_api/src/main.isr
-isurus test examples/isurus_concurrent_api/src/main.isr
-isurus build examples/isurus_concurrent_api/src/main.isr
+isurus check examples/isurus_concurrent_api/src/main.nc
+isurus test examples/isurus_concurrent_api/src/main.nc
+isurus build examples/isurus_concurrent_api/src/main.nc
 ```

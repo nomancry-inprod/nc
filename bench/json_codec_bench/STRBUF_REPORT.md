@@ -2,15 +2,15 @@
 
 ## Summary
 - **Repo**: `/tmp/isurus_320` (kept strictly **READ-ONLY**; zero files modified)
-- **Patch**: `/tmp/phase_e_agents/e01/json_strbuf.patch` (347 lines, unified diff against `runtime/isurus_rt.h` and `packages/json_codec/lib.isr`)
-- **Dry-run status**: `patch --dry-run -p1 -d /tmp/isurus_320 < /tmp/phase_e_agents/e01/json_strbuf.patch` -> **PASS** (`checking file runtime/isurus_rt.h`, `checking file packages/json_codec/lib.isr`, exit 0)
+- **Patch**: `/tmp/phase_e_agents/e01/json_strbuf.patch` (347 lines, unified diff against `runtime/isurus_rt.h` and `packages/json_codec/lib.nc`)
+- **Dry-run status**: `patch --dry-run -p1 -d /tmp/isurus_320 < /tmp/phase_e_agents/e01/json_strbuf.patch` -> **PASS** (`checking file runtime/isurus_rt.h`, `checking file packages/json_codec/lib.nc`, exit 0)
 - **Benchmark data**: `/tmp/phase_e_agents/e01/results_n50k_e01.json` (`N = 50,000`, 1 warmup + 5 timed runs, `os.fork` + `os.execv` + `os.wait4`, identical checksum `3663890`)
 
 ## Root Causes & Changes in `json_strbuf.patch`
 1. **Arena leaks in `isurus_raw_json_quote()`, `isurus_raw_json_array_build()`, `isurus_raw_json_object_build()` (`runtime/isurus_rt.h`)**:
    - Previously allocated with `isurus_arena_track(malloc(...))`, which leaked every allocation permanently (and performed 2 allocations per call).
    - Fixed to return `isurus_str_own_cap(out, len, cap)` so Perceus RC frees them immediately, plus `""` fast path returning `"\"\""` and `memcpy` fast path when no characters need escaping.
-2. **`json_str()` chained allocations (`packages/json_codec/lib.isr`)**:
+2. **`json_str()` chained allocations (`packages/json_codec/lib.nc`)**:
    - Previously called `json_escape(value)` + two `str_concat` calls (3 alloc/RC pairs per call).
    - Changed to call the existing `json_quote(value)` builtin directly (1 alloc/RC pair, zero compiler changes required).
 3. **Reusable `isurus_strbuf` JSON serialization helpers (`runtime/isurus_rt.h`)**:
@@ -38,7 +38,7 @@
 - **Incremental no-compiler-change wins**:
   - Switching `json_str()` to `json_quote()` alone cuts `38.360 -> 29.559 ms` (**1.30x**).
   - Fusing `json_field_*` and `json_object_3` drops `38.360 -> 13.369 ms` (**2.87x**).
-  - Note: compiler (`src/checker.rs` / `src/codegen_c.rs`) builtin wiring is needed only to expose the new `isurus_raw_json_field_*`, `isurus_raw_json_object_{1,2,3}`, and `isurus_strbuf_*` helpers directly to `.isr` code; this patch keeps `src/` untouched for minimal blast radius.
+  - Note: compiler (`src/checker.rs` / `src/codegen_c.rs`) builtin wiring is needed only to expose the new `isurus_raw_json_field_*`, `isurus_raw_json_object_{1,2,3}`, and `isurus_strbuf_*` helpers directly to `.nc` code; this patch keeps `src/` untouched for minimal blast radius.
 
 ## Safety Verification
 - `test_json_strbuf_e01.c` (compiled with `-O2 -std=c99 -D_POSIX_C_SOURCE=200809L`):
@@ -60,4 +60,4 @@
 - `/tmp/phase_e_agents/e01/gen_benches.py`
 - `/tmp/phase_e_agents/e01/test_json_strbuf_e01.c`
 - `/tmp/phase_e_agents/e01/isurus_rt_e01.h`
-- `/tmp/phase_e_agents/e01/lib_e01.isr`
+- `/tmp/phase_e_agents/e01/lib_e01.nc`

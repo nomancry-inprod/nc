@@ -10,7 +10,7 @@ fn non_debug_emits_zero_line_directives_and_debug_emits_them_with_keep_c() {
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
 
-    let src = dir.join("sample.isr");
+    let src = dir.join("sample.nc");
     fs::write(
         &src,
         "mod sample\n\nfn add(a: i64, b: i64) -> i64 {\n  return a + b\n}\n\nfn main() -> i64 {\n  let x = add(20, 22)\n  return x - 42\n}\n",
@@ -66,8 +66,8 @@ fn non_debug_emits_zero_line_directives_and_debug_emits_them_with_keep_c() {
     assert!(c_debug_path.exists(), "expected --keep-c to preserve {}", c_debug_path.display());
     let c_debug = fs::read_to_string(&c_debug_path).unwrap();
     assert!(
-        c_debug.contains("#line ") && c_debug.contains("sample.isr"),
-        "debug C output must contain #line directives pointing to sample.isr"
+        c_debug.contains("#line ") && c_debug.contains("sample.nc"),
+        "debug C output must contain #line directives pointing to sample.nc"
     );
 
     let _ = fs::remove_dir_all(&dir);

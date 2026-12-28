@@ -4,7 +4,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::{Command, Output};
 
-const FIXTURE: &str = include_str!("fixtures/vec_mutation.isr");
+const FIXTURE: &str = include_str!("fixtures/vec_mutation.nc");
 const EXPECTED: &str = include_str!("fixtures/vec_mutation.expected");
 
 fn temp_dir(name: &str) -> PathBuf {
@@ -16,7 +16,7 @@ fn temp_dir(name: &str) -> PathBuf {
 
 fn isurus(name: &str, args: &[&str], src: &str) -> Output {
     let dir = temp_dir(name);
-    let file = dir.join("main.isr");
+    let file = dir.join("main.nc");
     fs::write(&file, src).unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_isurus"))
         .args(args)

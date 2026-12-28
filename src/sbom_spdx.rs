@@ -450,7 +450,7 @@ mod tests {
         vec![
             LockedDep {
                 name: "web_health".to_string(),
-                path: ".isr/deps/web_health/lib.isr".to_string(),
+                path: ".nc/deps/web_health/lib.nc".to_string(),
                 version: Some("0.1.0".to_string()),
                 hash: "fnv1a64:0123456789abcdef".to_string(),
                 checksum: Some(format!("sha256:{}", "a".repeat(64))),
@@ -463,7 +463,7 @@ mod tests {
             },
             LockedDep {
                 name: "json_codec".to_string(),
-                path: ".isr/deps/json_codec/lib.isr".to_string(),
+                path: ".nc/deps/json_codec/lib.nc".to_string(),
                 version: Some("0.2.0".to_string()),
                 hash: "fnv1a64:fedcba9876543210".to_string(),
                 checksum: Some(format!("sha256:{}", "B".repeat(64))),
@@ -606,10 +606,10 @@ mod tests {
         let mpath = tmp.join("isurus.toml");
         fs::write(
             &mpath,
-            "[package]\nname = \"demo\"\nversion = \"0.3.0\"\nentry = \"main.isr\"\n\n[policy]\nallow = [\"IO\"]\n",
+            "[package]\nname = \"demo\"\nversion = \"0.3.0\"\nentry = \"main.nc\"\n\n[policy]\nallow = [\"IO\"]\n",
         )
         .unwrap();
-        fs::write(tmp.join("main.isr"), "fn main() -> i64 uses [IO] { return 0 }\n").unwrap();
+        fs::write(tmp.join("main.nc"), "fn main() -> i64 uses [IO] { return 0 }\n").unwrap();
 
         let doc = build_spdx_for_project(&mpath, "2026-12-26T00:00:00Z", &sample_locked_deps())
             .expect("build_spdx_for_project");

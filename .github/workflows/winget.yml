@@ -39,7 +39,7 @@ jobs:
             if ($LASTEXITCODE) { throw 'WinGet install failed' }
             $exe = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\isurus.exe'
             if ((& $exe --version) -notlike "isurus $ver*") { throw "Wrong installed version (expected isurus $ver)" }
-            & $exe check examples/hello.isr
+            & $exe check examples/hello.nc
             if ($LASTEXITCODE) { throw 'Check failed' }
           } finally {
             winget settings --disable LocalManifestFiles

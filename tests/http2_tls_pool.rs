@@ -234,7 +234,7 @@ int main(void) {{
 fn backend_stack_kit_check_test_and_run() {
     let kit_dir = repo_root().join("examples").join("backend_stack_kit");
     let manifest = kit_dir.join("isurus.toml");
-    let main_isr = kit_dir.join("main.isr");
+    let main_isr = kit_dir.join("main.nc");
 
     let chk = Command::new(isurus_bin())
         .args(["check", "--manifest", manifest.to_str().unwrap()])

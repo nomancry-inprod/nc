@@ -15,7 +15,7 @@
  *     Connection: close or keep-alive)
  *   - RFC 6455 WebSocket upgrade handshake (Sec-WebSocket-Accept) and
  *     text frame send/recv/echo helpers via isurus_ws_full.h
- *   - Bridge helper for `.isr` built-ins:
+ *   - Bridge helper for `.nc` built-ins:
  *     http_server_bind / http_server_port / http_server_accept /
  *     http_server_respond / http_server_close
  */
@@ -874,7 +874,7 @@ static inline int isurus_http_srv_ws_echo_once(int64_t conn_id, int timeout_ms) 
     return isurus_http_srv_ws_send_text(conn_id, msg, len);
 }
 
-/* ---------- `.isr` built-in bridge helper ---------- */
+/* ---------- `.nc` built-in bridge helper ---------- */
 
 /*
  * Accepts a connection on srv_id with timeout_ms, parses the HTTP/1.1 request,

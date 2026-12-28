@@ -195,38 +195,38 @@ jobs:
           set -euo pipefail
           ISURUS_BIN="./target/debug/isurus"
 
-          "$ISURUS_BIN" fmt --check examples/v02_modeling.isr
-          "$ISURUS_BIN" fmt --check examples/v03_opt_res_vec.isr
-          "$ISURUS_BIN" fmt --check examples/v04_stdlib_concurrency.isr
-          "$ISURUS_BIN" fmt --check examples/v06_app_map.isr
-          "$ISURUS_BIN" fmt --check examples/v07_proc_http.isr
+          "$ISURUS_BIN" fmt --check examples/v02_modeling.nc
+          "$ISURUS_BIN" fmt --check examples/v03_opt_res_vec.nc
+          "$ISURUS_BIN" fmt --check examples/v04_stdlib_concurrency.nc
+          "$ISURUS_BIN" fmt --check examples/v06_app_map.nc
+          "$ISURUS_BIN" fmt --check examples/v07_proc_http.nc
           "$ISURUS_BIN" check --manifest examples/isurus_project/isurus.toml
-          "$ISURUS_BIN" audit examples/v07_proc_http.isr
-          "$ISURUS_BIN" check examples/v32_rest_api.isr
-          "$ISURUS_BIN" audit examples/v32_rest_api.isr
-          "$ISURUS_BIN" check examples/v32_verified_daemon.isr
-          "$ISURUS_BIN" audit examples/v32_verified_daemon.isr
-          "$ISURUS_BIN" check examples/loop_invariant_proof.isr
-          "$ISURUS_BIN" prove --emit-smt2 --ieee754 examples/contracts.isr >/dev/null
-          "$ISURUS_BIN" prove --emit-smt2 examples/loop_invariant_proof.isr >/dev/null
+          "$ISURUS_BIN" audit examples/v07_proc_http.nc
+          "$ISURUS_BIN" check examples/v32_rest_api.nc
+          "$ISURUS_BIN" audit examples/v32_rest_api.nc
+          "$ISURUS_BIN" check examples/v32_verified_daemon.nc
+          "$ISURUS_BIN" audit examples/v32_verified_daemon.nc
+          "$ISURUS_BIN" check examples/loop_invariant_proof.nc
+          "$ISURUS_BIN" prove --emit-smt2 --ieee754 examples/contracts.nc >/dev/null
+          "$ISURUS_BIN" prove --emit-smt2 examples/loop_invariant_proof.nc >/dev/null
           if command -v z3 >/dev/null 2>&1; then
-            "$ISURUS_BIN" prove examples/contracts.isr
-            "$ISURUS_BIN" prove --ieee754 examples/contracts.isr
-            "$ISURUS_BIN" prove examples/loop_invariant_proof.isr
+            "$ISURUS_BIN" prove examples/contracts.nc
+            "$ISURUS_BIN" prove --ieee754 examples/contracts.nc
+            "$ISURUS_BIN" prove examples/loop_invariant_proof.nc
           fi
 
           # Run standalone test files in parallel across all available cores
           printf '%s\n' \
-            packages/http_router/test_http_router.isr \
-            packages/json_snapshot/test_json_snapshot.isr \
-            packages/json_codec/test_json_codec.isr \
-            packages/http_guard/test_http_guard.isr \
-            packages/env_config/test_env_config.isr \
-            packages/openapi/test_openapi.isr \
-            packages/obs_log/test_obs_log.isr \
-            packages/db_migrate/test_db_migrate.isr \
-            packages/http_client/test_http_client.isr \
-            examples/api_service_kit/test_service.isr \
+            packages/http_router/test_http_router.nc \
+            packages/json_snapshot/test_json_snapshot.nc \
+            packages/json_codec/test_json_codec.nc \
+            packages/http_guard/test_http_guard.nc \
+            packages/env_config/test_env_config.nc \
+            packages/openapi/test_openapi.nc \
+            packages/obs_log/test_obs_log.nc \
+            packages/db_migrate/test_db_migrate.nc \
+            packages/http_client/test_http_client.nc \
+            examples/api_service_kit/test_service.nc \
             | xargs -P "$(nproc)" -I {} "$ISURUS_BIN" test "{}"
 
           # Run manifest packages (check + audit + test) in parallel
@@ -235,7 +235,7 @@ jobs:
             if [ -f "packages/$pkg/isurus.toml" ]; then
               "$ISURUS_BIN" check --manifest "packages/$pkg/isurus.toml"
               "$ISURUS_BIN" audit --manifest "packages/$pkg/isurus.toml"
-              "$ISURUS_BIN" test "packages/$pkg/test_${pkg}.isr"
+              "$ISURUS_BIN" test "packages/$pkg/test_${pkg}.nc"
             fi
           }
           export -f run_pkg
@@ -244,44 +244,44 @@ jobs:
             db_pool db_async db_tx redis_client redis_resp3 redis_cache otel_exporter nats_client s3_client sql_builder db_health db_retry otel_trace auth_claims http_problem rate_limit \
             cors_policy csp_headers webhook_sig idempotency_store url_query cookie_policy pagination retry_budget http_etag content_negotiation http_cache_control jwt_policy http_range health_probe http_date csrf_policy circuit_breaker structured_log http_forwarded mime_sniff tenant_isolation oauth_scope audit_event ip_cidr url_ssrf_guard json_patch_guard graphql_guard sbom_manifest http_basic_auth api_key_policy sql_guard http_redirect_guard password_policy feature_flags secrets_env_guard webhook_hmac_policy http_security_headers rate_limit_key http_method_override path_traversal_guard email_header_guard log_redaction jsonrpc yaml md diff sse multipart session_manage cli_args http_router \
             | xargs -P "$(nproc)" -I {} bash -c 'run_pkg "$@"' _ {}
-          "$ISURUS_BIN" test "packages/html_safe/test_html_safe.isr"
-          "$ISURUS_BIN" test --no-manifest "packages/isurus_protobuf/test_protobuf.isr"
-          "$ISURUS_BIN" test "packages/worker_scheduler/test_worker_scheduler.isr"
-          "$ISURUS_BIN" test --no-manifest "packages/isurus_async_std/tests/async_std_test.isr"
-          "$ISURUS_BIN" test --manifest "packages/daemon_lifecycle/isurus.toml" # packages/daemon_lifecycle/src/main.isr
-          "$ISURUS_BIN" test --manifest "packages/ops_telemetry/isurus.toml" # packages/ops_telemetry/src/main.isr
-          "$ISURUS_BIN" test --manifest "packages/stream_guard/isurus.toml" # packages/stream_guard/src/main.isr
-          "$ISURUS_BIN" test --link-lib z "packages/isurus_zlib/src/test_isurus_zlib.isr"
-          "$ISURUS_BIN" test --manifest "packages/ffi_tls/isurus.toml" "packages/ffi_tls/test_ffi_tls.isr"
-          "$ISURUS_BIN" test --manifest "packages/isurus_ffi/isurus.toml" "packages/isurus_ffi/src/test_isurus_ffi.isr"
-          "$ISURUS_BIN" test "packages/http_server/test_http_server.isr"
-          "$ISURUS_BIN" test "packages/isurus_async_structured/src/test_isurus_async_structured.isr"
-          "$ISURUS_BIN" test "packages/isurus_concurrency/src/test_isurus_concurrency.isr"
-          "$ISURUS_BIN" test "packages/isurus_config_12factor/src/test_isurus_config_12factor.isr"
-          "$ISURUS_BIN" test "packages/isurus_errors/src/test_isurus_errors.isr"
-          "$ISURUS_BIN" test "packages/isurus_grpc/test_grpc.isr"
-          "$ISURUS_BIN" test "packages/isurus_h2_tls/src/test_isurus_h2_tls.isr"
-          "$ISURUS_BIN" test "packages/isurus_http_resilient/src/test_isurus_http_resilient.isr"
-          "$ISURUS_BIN" test "packages/isurus_iter/src/test_isurus_iter.isr"
-          "$ISURUS_BIN" test "packages/isurus_net_server/src/test_isurus_net_server.isr"
-          "$ISURUS_BIN" test "packages/isurus_oauth2_oidc/test_oauth2_oidc.isr"
-          "$ISURUS_BIN" test "packages/isurus_observability/src/test_isurus_observability.isr"
-          "$ISURUS_BIN" test "packages/isurus_orm/src/test_isurus_orm.isr"
-          "$ISURUS_BIN" test "packages/isurus_pqc_fips/src/test_isurus_pqc_fips.isr"
-          "$ISURUS_BIN" test "packages/isurus_sql_migrate/test_migrate.isr"
-          "$ISURUS_BIN" test "packages/isurus_sql_query/test_query.isr"
-          "$ISURUS_BIN" test "packages/isurus_stack_auth/src/test_isurus_stack_auth.isr"
-          "$ISURUS_BIN" test "packages/isurus_stack_kv/src/test_isurus_stack_kv.isr"
-          "$ISURUS_BIN" test "packages/isurus_stack_web/src/test_isurus_stack_web.isr"
-          "$ISURUS_BIN" test "packages/isurus_std_stack/src/test_isurus_std_stack.isr"
-          "$ISURUS_BIN" test "packages/kv_wal/test_kv_wal.isr"
-          "$ISURUS_BIN" test "packages/micro_mind/test_micro_mind.isr"
-          "$ISURUS_BIN" test "packages/openapi_spec/test_openapi_spec.isr"
-          "$ISURUS_BIN" test "packages/sse/test_sse.isr"
-          "$ISURUS_BIN" test "packages/tenant_isolation/test_tenant_isolation.isr"
-          "$ISURUS_BIN" test "packages/web_health/test_web_health.isr"
-          "$ISURUS_BIN" test "packages/webhook_hmac_policy/test_webhook_hmac_policy.isr"
-          "$ISURUS_BIN" test "packages/isurus_otel_otlp/test_otel_otlp.isr"
+          "$ISURUS_BIN" test "packages/html_safe/test_html_safe.nc"
+          "$ISURUS_BIN" test --no-manifest "packages/isurus_protobuf/test_protobuf.nc"
+          "$ISURUS_BIN" test "packages/worker_scheduler/test_worker_scheduler.nc"
+          "$ISURUS_BIN" test --no-manifest "packages/isurus_async_std/tests/async_std_test.nc"
+          "$ISURUS_BIN" test --manifest "packages/daemon_lifecycle/isurus.toml" # packages/daemon_lifecycle/src/main.nc
+          "$ISURUS_BIN" test --manifest "packages/ops_telemetry/isurus.toml" # packages/ops_telemetry/src/main.nc
+          "$ISURUS_BIN" test --manifest "packages/stream_guard/isurus.toml" # packages/stream_guard/src/main.nc
+          "$ISURUS_BIN" test --link-lib z "packages/isurus_zlib/src/test_isurus_zlib.nc"
+          "$ISURUS_BIN" test --manifest "packages/ffi_tls/isurus.toml" "packages/ffi_tls/test_ffi_tls.nc"
+          "$ISURUS_BIN" test --manifest "packages/isurus_ffi/isurus.toml" "packages/isurus_ffi/src/test_isurus_ffi.nc"
+          "$ISURUS_BIN" test "packages/http_server/test_http_server.nc"
+          "$ISURUS_BIN" test "packages/isurus_async_structured/src/test_isurus_async_structured.nc"
+          "$ISURUS_BIN" test "packages/isurus_concurrency/src/test_isurus_concurrency.nc"
+          "$ISURUS_BIN" test "packages/isurus_config_12factor/src/test_isurus_config_12factor.nc"
+          "$ISURUS_BIN" test "packages/isurus_errors/src/test_isurus_errors.nc"
+          "$ISURUS_BIN" test "packages/isurus_grpc/test_grpc.nc"
+          "$ISURUS_BIN" test "packages/isurus_h2_tls/src/test_isurus_h2_tls.nc"
+          "$ISURUS_BIN" test "packages/isurus_http_resilient/src/test_isurus_http_resilient.nc"
+          "$ISURUS_BIN" test "packages/isurus_iter/src/test_isurus_iter.nc"
+          "$ISURUS_BIN" test "packages/isurus_net_server/src/test_isurus_net_server.nc"
+          "$ISURUS_BIN" test "packages/isurus_oauth2_oidc/test_oauth2_oidc.nc"
+          "$ISURUS_BIN" test "packages/isurus_observability/src/test_isurus_observability.nc"
+          "$ISURUS_BIN" test "packages/isurus_orm/src/test_isurus_orm.nc"
+          "$ISURUS_BIN" test "packages/isurus_pqc_fips/src/test_isurus_pqc_fips.nc"
+          "$ISURUS_BIN" test "packages/isurus_sql_migrate/test_migrate.nc"
+          "$ISURUS_BIN" test "packages/isurus_sql_query/test_query.nc"
+          "$ISURUS_BIN" test "packages/isurus_stack_auth/src/test_isurus_stack_auth.nc"
+          "$ISURUS_BIN" test "packages/isurus_stack_kv/src/test_isurus_stack_kv.nc"
+          "$ISURUS_BIN" test "packages/isurus_stack_web/src/test_isurus_stack_web.nc"
+          "$ISURUS_BIN" test "packages/isurus_std_stack/src/test_isurus_std_stack.nc"
+          "$ISURUS_BIN" test "packages/kv_wal/test_kv_wal.nc"
+          "$ISURUS_BIN" test "packages/micro_mind/test_micro_mind.nc"
+          "$ISURUS_BIN" test "packages/openapi_spec/test_openapi_spec.nc"
+          "$ISURUS_BIN" test "packages/sse/test_sse.nc"
+          "$ISURUS_BIN" test "packages/tenant_isolation/test_tenant_isolation.nc"
+          "$ISURUS_BIN" test "packages/web_health/test_web_health.nc"
+          "$ISURUS_BIN" test "packages/webhook_hmac_policy/test_webhook_hmac_policy.nc"
+          "$ISURUS_BIN" test "packages/isurus_otel_otlp/test_otel_otlp.nc"
 
           # Run example kits in parallel
           run_kit() {
@@ -289,7 +289,7 @@ jobs:
             if [ -f "examples/$kit/isurus.toml" ]; then
               "$ISURUS_BIN" check --manifest "examples/$kit/isurus.toml"
               "$ISURUS_BIN" audit --manifest "examples/$kit/isurus.toml"
-              "$ISURUS_BIN" test "examples/$kit/test_${kit}.isr"
+              "$ISURUS_BIN" test "examples/$kit/test_${kit}.nc"
             fi
           }
           export -f run_kit
@@ -299,7 +299,7 @@ jobs:
 
           "$ISURUS_BIN" check --manifest examples/agent_tools/isurus.toml
           "$ISURUS_BIN" audit --manifest examples/agent_tools/isurus.toml
-          "$ISURUS_BIN" test --manifest examples/agent_tools/isurus.toml examples/agent_tools/test_agent_tools.isr
+          "$ISURUS_BIN" test --manifest examples/agent_tools/isurus.toml examples/agent_tools/test_agent_tools.nc
 
       - name: Run Perceus RC & C99 ASan/UBSan/LSan suites in parallel
         shell: bash
@@ -420,14 +420,14 @@ jobs:
           cc -std=c99 -O2 -fPIC -shared -Wall -Wextra -Wpedantic -Werror -DISURUS_PG_SSLMODE_VERIFY_DEFAULT=1 -I/usr/include/postgresql packages/ffi_postgres/isurus_pq_shim.c -lpq -o /tmp/libisurus_pq_shim.so
 
           ISURUS_CC_LINK_FLAGS="-L/tmp -lisurus_sqlite3_shim -Wl,-rpath,/tmp" \
-            "$ISURUS_BIN" build --manifest packages/ffi_sqlite/isurus.toml packages/ffi_sqlite/test_sqlite_e2e.isr -o /tmp/test_sqlite_e2e
+            "$ISURUS_BIN" build --manifest packages/ffi_sqlite/isurus.toml packages/ffi_sqlite/test_sqlite_e2e.nc -o /tmp/test_sqlite_e2e
           /tmp/test_sqlite_e2e
 
           ISURUS_CC_LINK_FLAGS="-L/tmp -lisurus_pq_shim -Wl,-rpath,/tmp" \
-            "$ISURUS_BIN" build --manifest packages/ffi_postgres/isurus.toml --allow 'IO,Env,FFI("pq")' packages/ffi_postgres/test_postgres_e2e.isr -o /tmp/test_postgres_e2e
+            "$ISURUS_BIN" build --manifest packages/ffi_postgres/isurus.toml --allow 'IO,Env,FFI("pq")' packages/ffi_postgres/test_postgres_e2e.nc -o /tmp/test_postgres_e2e
           /tmp/test_postgres_e2e
 
-          "$ISURUS_BIN" test --allow Net.Listen packages/redis_client/test_redis_live_e2e.isr
+          "$ISURUS_BIN" test --allow Net.Listen packages/redis_client/test_redis_live_e2e.nc
 
   cross-os-smoke:
     name: Cross-OS Smoke (${{ matrix.os }})

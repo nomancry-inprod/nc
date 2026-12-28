@@ -69,7 +69,7 @@ def run_cmd(args: list[str], cwd: Path | None = None) -> subprocess.CompletedPro
 class CrossCompileCliTests(unittest.TestCase):
     def setUp(self) -> None:
         self.tmpdir = Path(tempfile.mkdtemp(prefix="isurus_w16_t2_"))
-        self.hello_path = self.tmpdir / "hello.isr"
+        self.hello_path = self.tmpdir / "hello.nc"
         self.hello_path.write_text(HELLO_ISR, encoding="utf-8")
 
     def tearDown(self) -> None:

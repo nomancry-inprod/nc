@@ -36,24 +36,24 @@ fn write_project(root: &Path, helper_body_extra: &str, math_extra_param: bool) {
     fs::create_dir_all(root.join("src")).unwrap();
     fs::write(
         root.join("isurus.toml"),
-        "[package]\nname = \"mod_cache_demo\"\nversion = \"0.1.0\"\nentry = \"src/main.isr\"\n\n[policy]\nallow = [\"IO\"]\n",
+        "[package]\nname = \"mod_cache_demo\"\nversion = \"0.1.0\"\nentry = \"src/main.nc\"\n\n[policy]\nallow = [\"IO\"]\n",
     )
     .unwrap();
 
     fs::write(
-        root.join("src/util.isr"),
+        root.join("src/util.nc"),
         "mod util\n\npub fn double_val(x: i64) -> i64 {\n    return x * 2\n}\n",
     )
     .unwrap();
 
     if math_extra_param {
         fs::write(
-            root.join("src/math.isr"),
+            root.join("src/math.nc"),
             "mod math\n\npub fn compute(a: i64, b: i64, c: i64) -> i64 {\n    return a * 3 + b + c\n}\n",
         )
         .unwrap();
         fs::write(
-            root.join("src/helper.isr"),
+            root.join("src/helper.nc"),
             format!(
                 "mod helper\n\nimport math\n\npub fn run_step(x: i64) -> i64 {{\n    {}\n    return compute(x, 7, 1)\n}}\n",
                 helper_body_extra
@@ -62,12 +62,12 @@ fn write_project(root: &Path, helper_body_extra: &str, math_extra_param: bool) {
         .unwrap();
     } else {
         fs::write(
-            root.join("src/math.isr"),
+            root.join("src/math.nc"),
             "mod math\n\npub fn compute(a: i64, b: i64) -> i64 {\n    return a * 3 + b\n}\n",
         )
         .unwrap();
         fs::write(
-            root.join("src/helper.isr"),
+            root.join("src/helper.nc"),
             format!(
                 "mod helper\n\nimport math\n\npub fn run_step(x: i64) -> i64 {{\n    {}\n    return compute(x, 7)\n}}\n",
                 helper_body_extra
@@ -77,7 +77,7 @@ fn write_project(root: &Path, helper_body_extra: &str, math_extra_param: bool) {
     }
 
     fs::write(
-        root.join("src/main.isr"),
+        root.join("src/main.nc"),
         "mod main\n\nimport util\nimport helper\n\npub fn main() -> i64 uses [IO] {\n    let a = double_val(10)\n    let b = run_step(a)\n    print_i64(b)\n    return 0\n}\n",
     )
     .unwrap();
@@ -103,7 +103,7 @@ fn test_modular_vs_unity_parity_and_incremental_cache() {
     let root = tmp.path();
     write_project(root, "let _tag = 1", false);
 
-    let main_isr = root.join("src/main.isr");
+    let main_isr = root.join("src/main.nc");
     let unity_bin = root.join("app_unity");
     let mod_bin = root.join("app_mod");
 
@@ -135,7 +135,7 @@ fn test_modular_vs_unity_parity_and_incremental_cache() {
     let objs_v1 = list_objs(&obj_dir);
     assert_eq!(objs_v1.len(), 4, "expected 4 cached module objects: {:?}", objs_v1);
 
-    // 3. Body-only edit in helper.isr -> ONLY helper-*.o changes; util, math, main are cache hits!
+    // 3. Body-only edit in helper.nc -> ONLY helper-*.o changes; util, math, main are cache hits!
     write_project(root, "let _tag = 2", false);
     let st = Command::new(isurus_bin())
         .current_dir(root)
@@ -158,7 +158,7 @@ fn test_modular_vs_unity_parity_and_incremental_cache() {
         added_v2[0]
     );
 
-    // 4. Signature edit in math.isr -> math.o AND dependent helper.o rebuild; util.o and main.o stay cache hits!
+    // 4. Signature edit in math.nc -> math.o AND dependent helper.o rebuild; util.o and main.o stay cache hits!
     write_project(root, "let _tag = 2", true);
     let st = Command::new(isurus_bin())
         .current_dir(root)
@@ -214,29 +214,29 @@ fn test_release_codegen_hints_strict_c99_and_sanitizers() {
 
     fs::write(
         dir.join("isurus.toml"),
-        "[package]\nname = \"hints_test\"\nversion = \"0.1.0\"\nentry = \"src/main.isr\"\n",
+        "[package]\nname = \"hints_test\"\nversion = \"0.1.0\"\nentry = \"src/main.nc\"\n",
     )
     .unwrap();
 
     fs::write(
-        src_dir.join("leaf.isr"),
+        src_dir.join("leaf.nc"),
         "mod leaf\npub fn mix(a: i64, b: i64) -> i64 {\n    return (a * 31 + b) & 2147483647\n}\n",
     )
     .unwrap();
 
     fs::write(
-        src_dir.join("work.isr"),
+        src_dir.join("work.nc"),
         "mod work\nimport leaf\npub fn sum_vec(v: vec[i64], n: i64) -> i64 {\n    let mut acc = 0\n    let mut i = 0\n    while i < n {\n        acc = mix(acc, v[i])\n        i = i + 1\n    }\n    return acc\n}\n",
     )
     .unwrap();
 
     fs::write(
-        src_dir.join("main.isr"),
+        src_dir.join("main.nc"),
         "mod main\nimport work\npub fn main() -> i64 uses [IO] {\n    let mut v: vec[i64] = []\n    let mut i = 0\n    while i < 16 {\n        v.push(i * 3 + 1)\n        i = i + 1\n    }\n    print(i64_to_str(sum_vec(v, 16)))\n}\n",
     )
     .unwrap();
 
-    let main_isr = src_dir.join("main.isr");
+    let main_isr = src_dir.join("main.nc");
     let out_rel = dir.join("out_rel");
     let out_unity = dir.join("out_unity");
 
@@ -347,8 +347,8 @@ fn test_release_codegen_hints_strict_c99_and_sanitizers() {
 fn release_restrict_soundness_rejects_rebound_or_aliased_mut_vec() {
     let td = TempDir::new("restrict_sound");
     let dir = td.path().to_path_buf();
-    let main_isr = dir.join("main.isr");
-    let helper_isr = dir.join("helper.isr");
+    let main_isr = dir.join("main.nc");
+    let helper_isr = dir.join("helper.nc");
 
     fs::write(
         &helper_isr,

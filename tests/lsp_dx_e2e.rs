@@ -63,7 +63,7 @@ fn json_escape_str(s: &str) -> String {
 
 #[test]
 fn lsp_dx_e2e_full_lifecycle() {
-    let uri = "file:///dx_demo.isr";
+    let uri = "file:///dx_demo.nc";
     let src = [
         "mod dx",
         "pub struct Point {",

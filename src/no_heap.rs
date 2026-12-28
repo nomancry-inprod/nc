@@ -782,7 +782,7 @@ mod tests {
         no_heap.insert("add_i64".to_string());
         no_heap.insert("compute".to_string());
 
-        let diags = check_module_no_heap("test.isr", &module, &TypeInfo::default(), &no_heap);
+        let diags = check_module_no_heap("test.nc", &module, &TypeInfo::default(), &no_heap);
         assert!(diags.is_empty(), "expected no diagnostics, got {:?}", diags);
     }
 
@@ -809,7 +809,7 @@ mod tests {
         let mut no_heap = HashSet::new();
         no_heap.insert("bad_str".to_string());
 
-        let diags = check_module_no_heap("test.isr", &module, &TypeInfo::default(), &no_heap);
+        let diags = check_module_no_heap("test.nc", &module, &TypeInfo::default(), &no_heap);
         assert_eq!(diags.len(), 3);
         for d in &diags {
             assert_eq!(d.code, E262_NO_HEAP_VIOLATION);
@@ -857,7 +857,7 @@ mod tests {
         let mut no_heap = HashSet::new();
         no_heap.insert("bad_collections".to_string());
 
-        let diags = check_module_no_heap("test.isr", &module, &TypeInfo::default(), &no_heap);
+        let diags = check_module_no_heap("test.nc", &module, &TypeInfo::default(), &no_heap);
         assert_eq!(diags.len(), 3, "got {:?}", diags);
         assert!(diags.iter().all(|d| d.code == E262_NO_HEAP_VIOLATION));
     }
@@ -903,7 +903,7 @@ mod tests {
         let mut no_heap = HashSet::new();
         no_heap.insert("bad_closure".to_string());
 
-        let diags = check_module_no_heap("test.isr", &module, &type_info, &no_heap);
+        let diags = check_module_no_heap("test.nc", &module, &type_info, &no_heap);
         assert_eq!(diags.len(), 1);
         assert_eq!(diags[0].code, E262_NO_HEAP_VIOLATION);
         assert!(diags[0].message.contains("buf"));
@@ -945,7 +945,7 @@ mod tests {
         let mut no_heap = HashSet::new();
         no_heap.insert("caller".to_string());
 
-        let diags = check_module_no_heap("test.isr", &module, &TypeInfo::default(), &no_heap);
+        let diags = check_module_no_heap("test.nc", &module, &TypeInfo::default(), &no_heap);
         assert_eq!(diags.len(), 2);
         assert!(diags[0].message.contains("helper_alloc"));
         assert!(diags[1].message.contains("str_format_i64"));
@@ -984,7 +984,7 @@ mod tests {
         let mut no_heap = HashSet::new();
         no_heap.insert("consume_packet".to_string());
 
-        let diags = check_module_no_heap("test.isr", &module, &TypeInfo::default(), &no_heap);
+        let diags = check_module_no_heap("test.nc", &module, &TypeInfo::default(), &no_heap);
         assert_eq!(diags.len(), 1);
         assert_eq!(diags[0].code, E262_NO_HEAP_VIOLATION);
         assert!(diags[0].message.contains("Packet"));
@@ -1006,7 +1006,7 @@ mod tests {
         let mut no_heap = HashSet::new();
         no_heap.insert("no_spawn".to_string());
 
-        let diags = check_module_no_heap("test.isr", &module, &TypeInfo::default(), &no_heap);
+        let diags = check_module_no_heap("test.nc", &module, &TypeInfo::default(), &no_heap);
         assert_eq!(diags.len(), 1);
         assert_eq!(diags[0].code, E262_NO_HEAP_VIOLATION);
         assert!(diags[0].message.contains("spawn"));
@@ -1021,9 +1021,9 @@ mod tests {
     }
 
     fn check_source_e2e(src: &str) -> Vec<Diagnostic> {
-        let tokens = crate::lexer::tokenize("e2e.isr", src).expect("lex failed");
-        let module = crate::parser::parse_module("e2e.isr", &tokens).expect("parse failed");
-        crate::checker::check_module("e2e.isr", &module).diags
+        let tokens = crate::lexer::tokenize("e2e.nc", src).expect("lex failed");
+        let module = crate::parser::parse_module("e2e.nc", &tokens).expect("parse failed");
+        crate::checker::check_module("e2e.nc", &module).diags
     }
 
     #[test]

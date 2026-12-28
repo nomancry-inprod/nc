@@ -4,7 +4,7 @@ Pure 0-capability (`uses []`, `[policy] allow = []`) Isurus package mirroring th
 
 ## Status Codes
 
-| `.isr` variant | C99 enum (`runtime/isurus_scheduler.h`) | Value |
+| `.nc` variant | C99 enum (`runtime/isurus_scheduler.h`) | Value |
 | --- | --- | --- |
 | `SchedStatus::Ok` | `ISURUS_SCHED_OK` | `0` |
 | `SchedStatus::Full` | `ISURUS_SCHED_FULL` | `1` |
@@ -13,7 +13,7 @@ Pure 0-capability (`uses []`, `[policy] allow = []`) Isurus package mirroring th
 
 ## Compiler Builtin Wiring Note
 
-To expose the native C99 thread-pool runtime directly to `.isr` code (beyond the pure admission-control wrapper in `lib.isr`), wire these builtins in `src/checker.rs` and `src/codegen_c.rs`:
+To expose the native C99 thread-pool runtime directly to `.nc` code (beyond the pure admission-control wrapper in `lib.nc`), wire these builtins in `src/checker.rs` and `src/codegen_c.rs`:
 - `sched_new(num_workers: i64, max_queue: i64) -> i64`
 - `sched_submit(handle: i64, fn_ptr, arg, deadline_ms: i64) -> i64`
 - `sched_drain(handle: i64, timeout_ms: i64) -> i64`

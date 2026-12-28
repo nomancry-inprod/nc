@@ -41,7 +41,7 @@ All functions in `circuit_breaker` are **pure** (`uses []`) and require zero cap
 
 ```sh
 cd /tmp/phase_h_agents/h05/circuit_breaker
-/tmp/isurus_320/target/release/isurus check --manifest isurus.toml lib.isr
-/tmp/isurus_320/target/release/isurus audit --manifest isurus.toml lib.isr
+/tmp/isurus_320/target/release/isurus check --manifest isurus.toml lib.nc
+/tmp/isurus_320/target/release/isurus audit --manifest isurus.toml lib.nc
 /tmp/isurus_320/target/release/isurus test
 ```

@@ -21,7 +21,7 @@ fn main()
     }
     passed = passed + 1
 
-    // 2. Pure .isr Base64URL (RFC 4648 §5, unpadded) encode/decode round-trip & strict padding rejection
+    // 2. Pure .nc Base64URL (RFC 4648 §5, unpadded) encode/decode round-trip & strict padding rejection
     match b64url_encode_str("f") { Ok(s) => assert_str_eq(s, "Zg"), Err(_e) => assert(false) }
     match b64url_encode_str("fo") { Ok(s) => assert_str_eq(s, "Zm8"), Err(_e) => assert(false) }
     match b64url_encode_str("foo") { Ok(s) => assert_str_eq(s, "Zm9v"), Err(_e) => assert(false) }
@@ -37,7 +37,7 @@ fn main()
     }
     passed = passed + 1
 
-    // 3. Pure .isr SHA-256 (FIPS 180-4) test vectors
+    // 3. Pure .nc SHA-256 (FIPS 180-4) test vectors
     match sha256_hex("") {
         Ok(h) => assert_str_eq(h, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"),
         Err(_e) => assert(false),

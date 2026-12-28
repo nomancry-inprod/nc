@@ -22,8 +22,8 @@ Extract the archive and add the directory containing `isurus` or `isurus.exe` to
 
 ```sh
 isurus --version
-isurus check hello.isr
-isurus run hello.isr
+isurus check hello.nc
+isurus run hello.nc
 ```
 
 **Native builds** need a C compiler. Install GCC or Clang on Linux, Xcode Command Line Tools on macOS, or Clang or Zig on Windows. Set `CC` to select a compiler executable. The runtime is included in Isurus.
@@ -91,6 +91,6 @@ Download the [Isurus extension](https://github.com/benthica/isurus/releases/down
 code --install-extension isurus-lang-3.5.0.vsix
 ```
 
-Open a `.isr` file for highlighting and snippets. Install the compiler separately for diagnostics, hover, F12 and formatting. In a trusted workspace, set `isurus.executablePath` to the absolute executable path if Isurus is outside PATH. Run **Isurus: Restart Language Server**, then try **Isurus: Check Current File** or **Isurus: Audit Current File**.
+Open a `.nc` file for highlighting and snippets. Install the compiler separately for diagnostics, hover, F12 and formatting. In a trusted workspace, set `isurus.executablePath` to the absolute executable path if Isurus is outside PATH. Run **Isurus: Restart Language Server**, then try **Isurus: Check Current File** or **Isurus: Audit Current File**.
 
 [Create your first project](./getting-started)

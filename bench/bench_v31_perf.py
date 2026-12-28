@@ -5,7 +5,7 @@ Isurus v3.1 Performance & Regression Benchmark Harness
 Zero-dependency Python 3 benchmark measuring:
   (a) C99 SIMD vs scalar throughput (f32 dot product + parity check)
   (b) `#line` + debug-symbol (`-g`) build & runtime overhead
-  (c) `isurus check --ai` latency across small / medium / large `.isr` samples
+  (c) `isurus check --ai` latency across small / medium / large `.nc` samples
 
 Outputs a clean Markdown results table to stdout (and optional `--output`).
 """
@@ -257,13 +257,13 @@ def generate_c_program(num_funcs: int, emit_line_directives: bool) -> str:
     ]
     for i in range(num_funcs):
         if emit_line_directives:
-            lines.append(f'#line {10 + i * 5} "synthetic_mod_{i % 4}.isr"')
+            lines.append(f'#line {10 + i * 5} "synthetic_mod_{i % 4}.nc"')
         lines.append(f"static int64_t fn_{i}(int64_t x) {{")
         if emit_line_directives:
-            lines.append(f'#line {11 + i * 5} "synthetic_mod_{i % 4}.isr"')
+            lines.append(f'#line {11 + i * 5} "synthetic_mod_{i % 4}.nc"')
         lines.append(f"    int64_t y = x + {(i % 13) + 1};")
         if emit_line_directives:
-            lines.append(f'#line {12 + i * 5} "synthetic_mod_{i % 4}.isr"')
+            lines.append(f'#line {12 + i * 5} "synthetic_mod_{i % 4}.nc"')
         lines.append(f"    return (y * 3) ^ (x >> {(i % 3) + 1});")
         lines.append("}")
         lines.append("")
@@ -275,7 +275,7 @@ def generate_c_program(num_funcs: int, emit_line_directives: bool) -> str:
     lines.append("    for (int r = 0; r < 2000; r++) {")
     for i in range(num_funcs):
         if emit_line_directives:
-            lines.append(f'#line {500 + i} "main.isr"')
+            lines.append(f'#line {500 + i} "main.nc"')
         lines.append(f"        acc = fn_{i}(acc);")
     lines.append("    }")
     lines.append("    clock_gettime(CLOCK_MONOTONIC, &t1);")
@@ -347,22 +347,22 @@ def bench_line_debug_overhead(cc: str, num_funcs: int = 80, compile_runs: int = 
 
 
 # ---------------------------------------------------------------------------
-# (c) `isurus check` Latency Across `.isr` Samples
+# (c) `isurus check` Latency Across `.nc` Samples
 # ---------------------------------------------------------------------------
 
 def pick_isr_samples(repo: Path) -> List[Tuple[str, Path]]:
     examples = repo / "examples"
     preferred = [
-        ("small", examples / "hello.isr"),
-        ("medium", examples / "contracts.isr"),
-        ("large", examples / "v03_opt_res_vec.isr"),
+        ("small", examples / "hello.nc"),
+        ("medium", examples / "contracts.nc"),
+        ("large", examples / "v03_opt_res_vec.nc"),
     ]
     samples = []
     for label, path in preferred:
         if path.exists():
             samples.append((label, path))
     if not samples and examples.exists():
-        found = sorted(examples.glob("*.isr"), key=lambda p: p.stat().st_size)
+        found = sorted(examples.glob("*.nc"), key=lambda p: p.stat().st_size)
         if found:
             samples.append(("small", found[0]))
             if len(found) > 1:
@@ -379,7 +379,7 @@ def bench_isurus_check(isurus_bin: Optional[Path], repo: Path, runs: int = 5) ->
     samples = pick_isr_samples(repo)
     with tempfile.TemporaryDirectory() as td:
         if not samples:
-            synth = Path(td) / "sample.isr"
+            synth = Path(td) / "sample.nc"
             synth.write_text("mod bench\npub fn add(a: i64, b: i64) -> i64 { return a + b }\n")
             samples = [("small", synth)]
 
@@ -465,7 +465,7 @@ def render_markdown(cc: Optional[str], simd: dict, line_dbg: dict, check: dict) 
             )
     else:
         out.append(
-            f"| (c) `isurus check --ai` | `.isr` samples | p50 | "
+            f"| (c) `isurus check --ai` | `.nc` samples | p50 | "
             f"{check.get('detail', 'binary not found')} | ≤ 2.0 / 3.5 / 25.0 ms | SKIPPED |"
         )
 

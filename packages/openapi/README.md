@@ -43,9 +43,9 @@ pub fn dispatch(raw_req: str) -> str {
 ## Verification
 
 ```bash
-isurus check packages/openapi/lib.isr
-isurus audit packages/openapi/lib.isr
-isurus test packages/openapi/test_openapi.isr
+isurus check packages/openapi/lib.nc
+isurus audit packages/openapi/lib.nc
+isurus test packages/openapi/test_openapi.nc
 ```
 
 ## Capabilities

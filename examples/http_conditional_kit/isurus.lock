@@ -2,7 +2,7 @@
 
 [[dependency]]
 name = "content_negotiation"
-path = "../../packages/content_negotiation/lib.isr"
+path = "../../packages/content_negotiation/lib.nc"
 version = "0.1.0"
 checksum = "sha256:24122b84dc76b4bc4a484603c282d4a02363e35773833c6060894eae3f5c5bcb"
 hash = "fnv1a64:da978dcb3be9df32"
@@ -10,7 +10,7 @@ capabilities = []
 
 [[dependency]]
 name = "health_probe"
-path = "../../packages/health_probe/lib.isr"
+path = "../../packages/health_probe/lib.nc"
 version = "0.1.0"
 checksum = "sha256:0c4c56957f93f7660f92f907a9730361ceba1d8ba3cbd86175d45a56ca01da6e"
 hash = "fnv1a64:23e23079dce0cfe2"
@@ -18,7 +18,7 @@ capabilities = []
 
 [[dependency]]
 name = "http_cache_control"
-path = "../../packages/http_cache_control/lib.isr"
+path = "../../packages/http_cache_control/lib.nc"
 version = "0.1.0"
 checksum = "sha256:a9a84c949bcf324728c7ea9e6a9fcba734f8f4e784f1c19388bfe36ef5862f0d"
 hash = "fnv1a64:1b62b4596f827edc"
@@ -26,7 +26,7 @@ capabilities = []
 
 [[dependency]]
 name = "http_etag"
-path = "../../packages/http_etag/lib.isr"
+path = "../../packages/http_etag/lib.nc"
 version = "0.1.0"
 checksum = "sha256:01ef0d14be4c03439a1a25d99e51e0b69ce7ca9f34888a1df8bc956d5bc754a8"
 hash = "fnv1a64:83e0d182b1e96477"
@@ -34,7 +34,7 @@ capabilities = []
 
 [[dependency]]
 name = "http_problem"
-path = "../../packages/http_problem/lib.isr"
+path = "../../packages/http_problem/lib.nc"
 version = "0.1.0"
 checksum = "sha256:b28b4a805adbf696b77bfc98f73863d0722f935d62b267f4ab0417304d2f0466"
 hash = "fnv1a64:d770beee52cc10e5"
@@ -42,7 +42,7 @@ capabilities = []
 
 [[dependency]]
 name = "http_range"
-path = "../../packages/http_range/lib.isr"
+path = "../../packages/http_range/lib.nc"
 version = "0.1.0"
 checksum = "sha256:0b58415ef947f0768824c627e9bf6d1f322a62b4e0e86a7a4f5b10fd410ecdd6"
 hash = "fnv1a64:8b00d5f7770b70e8"

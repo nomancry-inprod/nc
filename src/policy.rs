@@ -152,8 +152,8 @@ mod tests {
     use crate::{lexer, parser};
 
     fn parse(src: &str) -> Module {
-        let tokens = lexer::tokenize("test.isr", src).expect("lex");
-        parser::parse_module("test.isr", &tokens).expect("parse")
+        let tokens = lexer::tokenize("test.nc", src).expect("lex");
+        parser::parse_module("test.nc", &tokens).expect("parse")
     }
 
     #[test]
@@ -170,7 +170,7 @@ fn main() -> unit uses [FFI("sqlite3")] {
 }
 "#,
         );
-        assert!(check_policy("test.isr", &ok_mod, &policy).is_empty());
+        assert!(check_policy("test.nc", &ok_mod, &policy).is_empty());
 
         let bad_scope = parse(
             r#"
@@ -181,7 +181,7 @@ fn main() -> unit uses [FFI("tls")] {
 }
 "#,
         );
-        let diags = check_policy("test.isr", &bad_scope, &policy);
+        let diags = check_policy("test.nc", &bad_scope, &policy);
         assert!(!diags.is_empty());
         assert!(diags.iter().all(|d| d.code == "E210_POLICY_DENIED_CAPABILITY"));
 
@@ -191,7 +191,7 @@ mod unscoped
 fn main() -> unit uses [FFI] {}
 "#,
         );
-        let diags = check_policy("test.isr", &unscoped, &policy);
+        let diags = check_policy("test.nc", &unscoped, &policy);
         assert_eq!(diags.len(), 1);
         assert_eq!(diags[0].code, "E210_POLICY_DENIED_CAPABILITY");
     }
@@ -212,7 +212,7 @@ fn main() -> unit uses [FFI, FFI("sqlite3")] {
 }
 "#,
         );
-        assert!(check_policy("test.isr", &m, &policy).is_empty());
+        assert!(check_policy("test.nc", &m, &policy).is_empty());
     }
 
     #[test]
@@ -222,11 +222,11 @@ fn main() -> unit uses [FFI, FFI("sqlite3")] {
 
         let ok_mod = parse(r#"mod ok
 fn main() -> unit uses [FFI("sqlite3")] {}"#);
-        assert!(check_policy("test.isr", &ok_mod, &policy).is_empty());
+        assert!(check_policy("test.nc", &ok_mod, &policy).is_empty());
 
         let bad_mod = parse(r#"mod bad
 fn main() -> unit uses [FFI("tls")] {}"#);
-        let diags = check_policy("test.isr", &bad_mod, &policy);
+        let diags = check_policy("test.nc", &bad_mod, &policy);
         assert_eq!(diags.len(), 1);
         assert_eq!(diags[0].code, "E210_POLICY_DENIED_CAPABILITY");
     }
@@ -247,7 +247,7 @@ fn main() -> unit uses [FFI("sqlite3"), FFI("zstd")] {
 }
 "#,
         );
-        assert!(check_policy("test.isr", &ok_mod, &policy).is_empty());
+        assert!(check_policy("test.nc", &ok_mod, &policy).is_empty());
 
         let bad_tls = parse(
             r#"
@@ -258,13 +258,13 @@ fn main() -> unit uses [FFI("tls")] {
 }
 "#,
         );
-        let diags = check_policy("test.isr", &bad_tls, &policy);
+        let diags = check_policy("test.nc", &bad_tls, &policy);
         assert!(!diags.is_empty());
         assert!(diags.iter().all(|d| d.code == "E210_POLICY_DENIED_CAPABILITY"));
 
         let bad_unscoped = parse(r#"mod bad_unscoped
 fn main() -> unit uses [FFI] {}"#);
-        let diags = check_policy("test.isr", &bad_unscoped, &policy);
+        let diags = check_policy("test.nc", &bad_unscoped, &policy);
         assert_eq!(diags.len(), 1);
         assert_eq!(diags[0].code, "E210_POLICY_DENIED_CAPABILITY");
     }

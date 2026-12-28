@@ -5,7 +5,7 @@ fn run_isurus_test(name: &str, src: &str) {
     let dir = std::env::temp_dir().join(format!("isurus_vec_str_e2e_{}_{}", name, std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("main.isr");
+    let file = dir.join("main.nc");
     fs::write(&file, src).unwrap();
 
     let bin = env!("CARGO_BIN_EXE_isurus");

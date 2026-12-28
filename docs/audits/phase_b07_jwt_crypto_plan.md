@@ -33,7 +33,7 @@
 ## 2. Detailed Inventory: Exists vs. Missing
 
 ### A. `packages/http_guard` (`isurus.toml`: `allow = []`)
-- `lib.isr` (164 lines), `test_http_guard.isr` (140 lines), `README.md` (79 lines).
+- `lib.nc` (164 lines), `test_http_guard.nc` (140 lines), `README.md` (79 lines).
 - **Existing APIs:**
   - `extract_bearer_token(auth_header: str) -> opt[str]` (L19): exact `"Bearer "` case-sensitive prefix; rejects empty tokens and ASCII whitespace (` `, `\t`, `\r`, `\n`).
   - `token_matches(expected: str, provided: str) -> bool` (L47): calls `ct_eq(expected, provided)` (`isurus_ct_eq_str`) and rejects empty `expected`.
@@ -45,7 +45,7 @@
   - Note: `token_matches` uses `isurus_ct_eq_str` which loops over `max(la, lb)`—acceptable for fixed/high-entropy tokens, and fine for comparing fixed-length 32-byte digests, though `isurus_ct_eq_mem(..., 32)` is strictly better for HMAC-SHA256 tag verification in C.
 
 ### B. `packages/jwt_policy` (`isurus.toml`: `allow = []`)
-- `lib.isr` (616 lines), `test_jwt_policy.isr` (355 lines), `README.md` (45 lines).
+- `lib.nc` (616 lines), `test_jwt_policy.nc` (355 lines), `README.md` (45 lines).
 - **Existing APIs:**
   - Structs: `JwtHeader` (`alg`, `typ`, `kid`), `JwtClaims` (`iss`, `aud`, `sub`, `jti`, `exp`, `nbf`, `iat`, `has_exp`, `has_nbf`, `has_iat`), `JwtPolicy`, `ValidationResult` (`ok`, `err`).
   - Constructors: `policy_new(...)`, `policy_strict(...)` (`clock_skew_secs = 30`, `max_clock_skew_secs = 300`, `max_ttl_secs = 3600`, `require_nbf = true`, `require_iat = true`, `require_jti = true`, `max_token_len = 8192`, `jti_min_len = 8`, `jti_max_len = 128`), `header_empty()`, `claims_empty()`.

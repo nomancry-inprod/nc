@@ -9,7 +9,7 @@ fn write_tmp(name: &str, src: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("isurus_prove_for_range_{}", std::process::id()));
     let _ = fs::create_dir_all(&dir);
     let path = dir.join(name);
-    fs::write(&path, src).expect("write temp .isr");
+    fs::write(&path, src).expect("write temp .nc");
     path
 }
 
@@ -35,7 +35,7 @@ fn main() -> i64 { return 0 }
 
 #[test]
 fn prove_emit_smt2_for_range_with_multiple_invariants() {
-    let f = write_tmp("for_range_ok.isr", FOR_RANGE_SRC);
+    let f = write_tmp("for_range_ok.nc", FOR_RANGE_SRC);
     let out = Command::new(isurus_bin())
         .args(["prove", "--emit-smt2", "--fn", "count_up", f.to_str().unwrap()])
         .output()
@@ -70,7 +70,7 @@ fn prove_emit_smt2_for_range_with_multiple_invariants() {
 #[test]
 fn check_cli_rejects_secret_invariant_and_unbound_identifier() {
     let secret = write_tmp(
-        "secret_invariant.isr",
+        "secret_invariant.nc",
         r#"mod bad_secret_inv
 fn f(s: secret[i64]) -> i64 {
     let mut i = 0
@@ -91,7 +91,7 @@ fn main() -> i64 { return 0 }
     assert!(text.contains("E217_SECRET_IN_CONTROL_FLOW"), "{}", text);
 
     let unbound = write_tmp(
-        "unbound_invariant.isr",
+        "unbound_invariant.nc",
         r#"mod bad_unbound_inv
 fn f() -> i64 {
     let mut i = 0
@@ -120,7 +120,7 @@ fn main() -> i64 { return 0 }
 #[test]
 fn fmt_formats_multiple_invariant_clauses_and_checks_clean() {
     let f = write_tmp(
-        "fmt_invariants.isr",
+        "fmt_invariants.nc",
         r#"mod fmt_inv
 fn f(xs: vec[i64]) -> i64 {
     let mut i = 0

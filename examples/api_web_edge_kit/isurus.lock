@@ -2,7 +2,7 @@
 
 [[dependency]]
 name = "cookie_policy"
-path = "../../packages/cookie_policy/lib.isr"
+path = "../../packages/cookie_policy/lib.nc"
 version = "0.1.0"
 checksum = "sha256:4a6e3bfe4df7b0a861c2909700ed3868e593e9f9afc165eaad3556a17c6ba93c"
 hash = "fnv1a64:62df99171b999813"
@@ -10,7 +10,7 @@ capabilities = []
 
 [[dependency]]
 name = "http_problem"
-path = "../../packages/http_problem/lib.isr"
+path = "../../packages/http_problem/lib.nc"
 version = "0.1.0"
 checksum = "sha256:b28b4a805adbf696b77bfc98f73863d0722f935d62b267f4ab0417304d2f0466"
 hash = "fnv1a64:d770beee52cc10e5"
@@ -18,7 +18,7 @@ capabilities = []
 
 [[dependency]]
 name = "pagination"
-path = "../../packages/pagination/lib.isr"
+path = "../../packages/pagination/lib.nc"
 version = "0.1.0"
 checksum = "sha256:94e3830255a69593a3182862d404b8c36eda7bb8f1efc61600116bee6a1c6e3a"
 hash = "fnv1a64:a5d6e0717d543475"
@@ -26,7 +26,7 @@ capabilities = []
 
 [[dependency]]
 name = "retry_budget"
-path = "../../packages/retry_budget/lib.isr"
+path = "../../packages/retry_budget/lib.nc"
 version = "0.1.0"
 checksum = "sha256:e9261fc041a142a32a94d2af10f080835da579979eff951865a562b6c004aaa6"
 hash = "fnv1a64:b1293b289a1e61fa"
@@ -34,7 +34,7 @@ capabilities = []
 
 [[dependency]]
 name = "url_query"
-path = "../../packages/url_query/lib.isr"
+path = "../../packages/url_query/lib.nc"
 version = "0.1.0"
 checksum = "sha256:8016b0913bf92ed3918c41785d52aa290fce01270b9387653513c0eccdca244f"
 hash = "fnv1a64:9b7501d09455320c"

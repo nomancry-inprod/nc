@@ -5,9 +5,9 @@ Wave 16 delivers Cargo/Go-parity developer experience across formatting, documen
 ## 1. Formatting (`isurus fmt`)
 
 ```bash
-isurus fmt src/main.isr
-isurus fmt --check src/main.isr
-isurus fmt --stdout src/main.isr
+isurus fmt src/main.nc
+isurus fmt --check src/main.nc
+isurus fmt --stdout src/main.nc
 ```
 
 - Canonical 4-space indentation, deterministic brace spacing, and import ordering.
@@ -17,12 +17,12 @@ isurus fmt --stdout src/main.isr
 
 ```bash
 # Single file Markdown (default)
-isurus doc src/geom.isr
+isurus doc src/geom.nc
 
 # Structured JSON output
-isurus doc src/geom.isr --format json --out geom.json
+isurus doc src/geom.nc --format json --out geom.json
 
-# Searchable static HTML documentation site (recursive .isr scan)
+# Searchable static HTML documentation site (recursive .nc scan)
 isurus doc src/ --format html --out-dir docs/ --title "My Isurus API"
 
 # Include non-pub items
@@ -36,7 +36,7 @@ isurus doc src/ --format html --out-dir docs/ --include-private
 ## 3. Benchmarking (`isurus bench`)
 
 ```bash
-isurus bench path/to/file.isr
+isurus bench path/to/file.nc
 ```
 
 - Discovers and runs `fn bench_*()` functions and reports measured execution throughput and latency.
@@ -50,7 +50,7 @@ isurus dap
 
 - Speaks **Debug Adapter Protocol (DAP 1.65)** over stdin/stdout with `Content-Length: N\r\n\r\n{json}` framing.
 - Supports `initialize`, `launch`, `attach`, `setBreakpoints`, `configurationDone`, `threads`, `stackTrace`, `scopes`, `variables`, `evaluate`, `continue`, `next`, `stepIn`, `stepOut`, `pause`, `disconnect`, and `terminate`.
-- Uses `gdb --interpreter=mi3` when requested for native binaries and falls back cleanly to built-in deterministic `.isr` line-map inspection mode when `gdb` is unavailable.
+- Uses `gdb --interpreter=mi3` when requested for native binaries and falls back cleanly to built-in deterministic `.nc` line-map inspection mode when `gdb` is unavailable.
 - Includes the **Isurus C99 Pretty Formatter** for `str`/`IsrStr`, `vec`/`IsrVec`, `Option`, `Result`, `dyn Trait`, `IsrTask`, `Map`, and Perceus RC headers.
 - Security invariant: `secret[T]` (`isurus_secret_*`) values are always redacted as `<REDACTED secret[T]>` with zero child fields exposed.
 
@@ -82,7 +82,7 @@ Updated manifests and handlers for both `editors/vscode/` and `editors/vscode-is
 - **Edge Worker Example (`examples/isurus_wasm_edge/`)**: Cloudflare Workers / WinterCG ES module (`worker.mjs`) with local Node.js verification:
 
 ```bash
-isurus build examples/isurus_wasm_edge/edge_handler.isr --target wasm32-wasi -o edge_handler.wasm
+isurus build examples/isurus_wasm_edge/edge_handler.nc --target wasm32-wasi -o edge_handler.wasm
 node examples/isurus_wasm_edge/worker.mjs --self-test ./edge_handler.wasm
 ```
 

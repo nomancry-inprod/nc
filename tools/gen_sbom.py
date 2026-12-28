@@ -3,7 +3,7 @@
 
 Scans an Isurus repository or package directory (`isurus.toml`, `isurus.lock`,
 `packages/*`), computes real SHA-256 hashes of each package's entry source
-file (e.g., `lib.isr`) and `isurus.toml`, extracts capability policies from
+file (e.g., `lib.nc`) and `isurus.toml`, extracts capability policies from
 `[policy] allow`, cross-checks any `isurus.lock` files on disk, and emits a
 byte-for-byte deterministic CycloneDX 1.5 JSON document.
 
@@ -39,7 +39,7 @@ _IMPORT_RE = re.compile(r"^\s*import\s+([A-Za-z_][A-Za-z0-9_]*)\b", re.MULTILINE
 
 
 def collect_module_tree(entry_file: Path) -> dict[str, bytes]:
-    """Collect entry file plus transitively imported sibling `.isr` modules.
+    """Collect entry file plus transitively imported sibling `.nc` modules.
 
     Mirrors `src/pkg.rs::collect_module_tree` (relative POSIX path -> bytes).
     """
@@ -60,7 +60,7 @@ def collect_module_tree(entry_file: Path) -> dict[str, bytes]:
         out[rel] = data
         text = data.decode("utf-8", errors="replace")
         for match in _IMPORT_RE.finditer(text):
-            sibling = file.parent / f"{match.group(1)}.isr"
+            sibling = file.parent / f"{match.group(1)}.nc"
             if sibling.is_file():
                 visit(sibling)
 
@@ -168,7 +168,7 @@ def build_component(
     pkg = data.get("package", {})
     name = str(pkg.get("name") or pkg_dir.name)
     version = str(pkg.get("version") or "0.0.0")
-    entry_rel = str(pkg.get("entry") or "lib.isr")
+    entry_rel = str(pkg.get("entry") or "lib.nc")
     entry_path = pkg_dir / entry_rel
 
     manifest_sha = sha256_file(manifest_path)
@@ -189,7 +189,7 @@ def build_component(
 
     rel_manifest = manifest_path.relative_to(root).as_posix()
     bom_ref = f"isurus:{name}@{version}"
-    comp_type = "application" if Path(entry_rel).name == "main.isr" else "library"
+    comp_type = "application" if Path(entry_rel).name == "main.nc" else "library"
 
     props: list[dict[str, str]] = [
         {"name": "isurus:capabilities:allow", "value": ",".join(allow_caps) if allow_caps else "none"},

@@ -18,7 +18,7 @@
 All randomness uses an in-file deterministic `xorshift64*` PRNG (zero external crates; `Cargo.toml` `[dependencies]` remains empty). The seed can be overridden via `ISURUS_FUZZ_SEED=<u64|0xhex>`.
 
 ### Suite 1 — Lexer/Parser/Checker Mutation Fuzzer (`2,048` inputs)
-- **Seed corpus:** 12 valid `.isr` programs covering functions, `uses [IO]`, `pre`/`post` contracts, structs with heap `str` fields, enums + `match`, `res` + `?`, `opt` + `.unwrap_or()`, `vec[str]`, `map[str, str]`, nested `while`/`continue`/`break`, generic annotations, and string escapes.
+- **Seed corpus:** 12 valid `.nc` programs covering functions, `uses [IO]`, `pre`/`post` contracts, structs with heap `str` fields, enums + `match`, `res` + `?`, `opt` + `.unwrap_or()`, `vec[str]`, `map[str, str]`, nested `while`/`continue`/`break`, generic annotations, and string escapes.
 - **Mutation operators (10):**
   1. Random byte flips
   2. Cross-seed token splicing
@@ -34,7 +34,7 @@ All randomness uses an in-file deterministic `xorshift64*` PRNG (zero external c
 - **Oracle:** Zero Rust panics (`panicked at`, `RUST_BACKTRACE`), zero stack overflows, zero abnormal signal exits (`SIGSEGV`/`SIGABRT`).
 
 ### Suite 2 — Structured Grammar-Aware Codegen Fuzzer (`120` programs)
-- Generates syntactically and type-valid `.isr` programs combining randomized:
+- Generates syntactically and type-valid `.nc` programs combining randomized:
   - structs containing heap `str` fields passed to and returned from functions
   - `opt[str]` (`Some`/`None`) + `match` / `.unwrap_or()`
   - `res[str, str]` (`Ok`/`Err`) + `?` early returns / `.unwrap_or()`

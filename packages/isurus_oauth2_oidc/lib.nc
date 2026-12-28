@@ -1,11 +1,11 @@
 mod isurus_oauth2_oidc
 
-// Experimental zero-capability (`allow = []`) Pure `.isr` OAuth2 + OpenID Connect 1.0 Core Library.
+// Experimental zero-capability (`allow = []`) Pure `.nc` OAuth2 + OpenID Connect 1.0 Core Library.
 //
 // Features:
-//   - Pure `.isr` URL percent-encoding / decoding (RFC 3986)
-//   - Pure `.isr` Base64URL (RFC 4648 Section 5, unpadded) encode & strict decode
-//   - Pure `.isr` SHA-256 (FIPS 180-4) over arbitrary byte vectors and ASCII strings
+//   - Pure `.nc` URL percent-encoding / decoding (RFC 3986)
+//   - Pure `.nc` Base64URL (RFC 4648 Section 5, unpadded) encode & strict decode
+//   - Pure `.nc` SHA-256 (FIPS 180-4) over arbitrary byte vectors and ASCII strings
 //   - RFC 7636 PKCE (`S256` challenge derivation, verifier charset/length 43..=128, constant-time verify)
 //   - RFC 6749 Authorization Request URL builder (client_id, redirect_uri, scopes, state, nonce, PKCE, extra params)
 //   - Token Endpoint `application/x-www-form-urlencoded` body builders:
@@ -293,7 +293,7 @@ pub fn bytes_to_hex_lower(data: vec[i64]) -> str
 }
 
 // ---------------------------------------------------------------------------
-// 3. Pure `.isr` URL Percent-Encoding & Decoding (RFC 3986)
+// 3. Pure `.nc` URL Percent-Encoding & Decoding (RFC 3986)
 // ---------------------------------------------------------------------------
 
 // Percent-encodes every byte outside RFC 3986 unreserved (`A-Za-z0-9-._~`)
@@ -358,7 +358,7 @@ pub fn url_decode(s: str, plus_as_space: bool) -> res[str, str]
 }
 
 // ---------------------------------------------------------------------------
-// 4. Pure `.isr` Base64URL (RFC 4648 §5, No Padding)
+// 4. Pure `.nc` Base64URL (RFC 4648 §5, No Padding)
 // ---------------------------------------------------------------------------
 
 fn b64url_char_at(idx: i64) -> str
@@ -494,7 +494,7 @@ pub fn b64url_decode_str(encoded: str) -> res[str, str]
 }
 
 // ---------------------------------------------------------------------------
-// 5. Pure `.isr` SHA-256 (FIPS 180-4) using 32-bit masked i64 arithmetic
+// 5. Pure `.nc` SHA-256 (FIPS 180-4) using 32-bit masked i64 arithmetic
 // ---------------------------------------------------------------------------
 
 fn mask32(x: i64) -> i64
@@ -1173,7 +1173,7 @@ pub fn validate_jwt_alg(
     return Ok(alg)
 }
 
-// Parses a compact JWS/JWT (`header.payload.signature`) using pure `.isr` base64url decode.
+// Parses a compact JWS/JWT (`header.payload.signature`) using pure `.nc` base64url decode.
 pub fn parse_jwt(token: str) -> res[ParsedJwt, str]
     uses []
 {

@@ -51,9 +51,9 @@ impl Drop for TempDirGuard {
 fn html_safe_builtin_tests_pass() {
     let out = Command::new(isurus_bin())
         .current_dir(repo_root())
-        .args(["test", "packages/html_safe/lib.isr"])
+        .args(["test", "packages/html_safe/lib.nc"])
         .output()
-        .expect("run isurus test on packages/html_safe/lib.isr");
+        .expect("run isurus test on packages/html_safe/lib.nc");
     assert!(
         out.status.success(),
         "html_safe tests failed:\nstdout:\n{}\nstderr:\n{}",
@@ -72,12 +72,12 @@ fn html_safe_builtin_tests_pass() {
 fn html_safe_rejects_raw_untrusted_sink_and_accepts_escaped() {
     let tmp = TempDirGuard::new("untrusted_sink");
     fs::copy(
-        repo_root().join("packages/html_safe/lib.isr"),
-        tmp.dir.join("html_safe.isr"),
+        repo_root().join("packages/html_safe/lib.nc"),
+        tmp.dir.join("html_safe.nc"),
     )
-    .expect("copy html_safe.isr");
+    .expect("copy html_safe.nc");
 
-    let manifest = "[package]\nname = \"xss_check\"\nversion = \"0.1.0\"\nentry = \"main.isr\"\n\n[policy]\nallow = [\"IO\"]\n";
+    let manifest = "[package]\nname = \"xss_check\"\nversion = \"0.1.0\"\nentry = \"main.nc\"\n\n[policy]\nallow = [\"IO\"]\n";
     fs::write(tmp.dir.join("isurus.toml"), manifest).expect("write isurus.toml");
 
     // 1. Passing untrusted[str] directly to html_tag must be rejected (E223_UNTRUSTED_SINK / E202_TYPE_MISMATCH)
@@ -92,12 +92,12 @@ pub fn main() uses [IO] {
     print(out)
 }
 ";
-    fs::write(tmp.dir.join("main.isr"), bad_src).expect("write bad main.isr");
+    fs::write(tmp.dir.join("main.nc"), bad_src).expect("write bad main.nc");
     let bad_out = Command::new(isurus_bin())
         .current_dir(&tmp.dir)
         .args(["check", "--manifest", "isurus.toml"])
         .output()
-        .expect("run isurus check on bad main.isr");
+        .expect("run isurus check on bad main.nc");
     assert!(
         !bad_out.status.success(),
         "expected untrusted[str] passed to html_tag to fail check"
@@ -123,15 +123,15 @@ pub fn main() uses [IO] {
     print(page)
 }
 ";
-    fs::write(tmp.dir.join("main.isr"), good_src).expect("write good main.isr");
+    fs::write(tmp.dir.join("main.nc"), good_src).expect("write good main.nc");
     let good_out = Command::new(isurus_bin())
         .current_dir(&tmp.dir)
         .args(["run", "--manifest", "isurus.toml"])
         .output()
-        .expect("run isurus run on good main.isr");
+        .expect("run isurus run on good main.nc");
     assert!(
         good_out.status.success(),
-        "expected sanitized main.isr to run cleanly, stderr:\n{}",
+        "expected sanitized main.nc to run cleanly, stderr:\n{}",
         stderr_norm(&good_out)
     );
     let stdout = stdout_norm(&good_out);
@@ -147,22 +147,22 @@ fn web_sql_and_html_end_to_end_integration() {
     // End-to-end app combining sql_builder + sql_guard + html_safe
     let tmp = TempDirGuard::new("web_sql_e2e");
     fs::copy(
-        repo_root().join("packages/html_safe/lib.isr"),
-        tmp.dir.join("html_safe.isr"),
+        repo_root().join("packages/html_safe/lib.nc"),
+        tmp.dir.join("html_safe.nc"),
     )
-    .expect("copy html_safe.isr");
+    .expect("copy html_safe.nc");
     fs::copy(
-        repo_root().join("packages/sql_guard/lib.isr"),
-        tmp.dir.join("sql_guard.isr"),
+        repo_root().join("packages/sql_guard/lib.nc"),
+        tmp.dir.join("sql_guard.nc"),
     )
-    .expect("copy sql_guard.isr");
+    .expect("copy sql_guard.nc");
     fs::copy(
-        repo_root().join("packages/sql_builder/sql_builder.isr"),
-        tmp.dir.join("sql_builder.isr"),
+        repo_root().join("packages/sql_builder/sql_builder.nc"),
+        tmp.dir.join("sql_builder.nc"),
     )
-    .expect("copy sql_builder.isr");
+    .expect("copy sql_builder.nc");
 
-    let manifest = "[package]\nname = \"web_sql_e2e\"\nversion = \"0.1.0\"\nentry = \"main.isr\"\n\n[policy]\nallow = [\"IO\"]\n";
+    let manifest = "[package]\nname = \"web_sql_e2e\"\nversion = \"0.1.0\"\nentry = \"main.nc\"\n\n[policy]\nallow = [\"IO\"]\n";
     fs::write(tmp.dir.join("isurus.toml"), manifest).expect("write isurus.toml");
 
     let e2e_src = "\
@@ -189,7 +189,7 @@ pub fn main() uses [IO] {
     print(page)
 }
 ";
-    fs::write(tmp.dir.join("main.isr"), e2e_src).expect("write e2e main.isr");
+    fs::write(tmp.dir.join("main.nc"), e2e_src).expect("write e2e main.nc");
     let out = Command::new(isurus_bin())
         .current_dir(&tmp.dir)
         .args(["run", "--manifest", "isurus.toml"])

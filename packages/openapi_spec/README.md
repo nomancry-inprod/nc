@@ -24,9 +24,9 @@ Zero-capability (`allow = []`, `uses []`) OpenAPI 3.1.0 JSON specification build
 ## Verification
 
 ```sh
-isurus check --manifest isurus.toml lib.isr
-isurus fmt --check lib.isr test_openapi_spec.isr
-isurus test --manifest isurus.toml test_openapi_spec.isr
+isurus check --manifest isurus.toml lib.nc
+isurus fmt --check lib.nc test_openapi_spec.nc
+isurus test --manifest isurus.toml test_openapi_spec.nc
 ```
 
 ## Capabilities

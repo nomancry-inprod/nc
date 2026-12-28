@@ -71,7 +71,7 @@ Completes the full `E228`–`E246` canonical error code registry (19/19 diagnost
 - `Crypto.HardwareKey` builtins and fail-closed guards (`E244_HWKEY_EXPORT_FORBIDDEN`, `E245_HWKEY_BACKEND_UNAVAILABLE`, `E246_HWKEY_RAW_ENV_ORIGIN`)
 
 ## v2.4.0
-First official release under the **Isurus** name (renamed cleanly from Ur with zero fallback aliases: `isurus`, `isurus` CLI, `.isr`, `isurus.toml`, `isurus.lock`, `runtime/isurus_rt.h`, `dek1billiontoken/isurus`).
+First official release under the **Isurus** name (renamed cleanly from Ur with zero fallback aliases: `isurus`, `isurus` CLI, `.nc`, `isurus.toml`, `isurus.lock`, `runtime/isurus_rt.h`, `dek1billiontoken/isurus`).
 - Static traits & interfaces with zero-cost static dispatch (`E229_MISSING_TRAIT_IMPL`, `E230_TRAIT_SIG_MISMATCH`, `E231_DUPLICATE_TRAIT_IMPL`)
 - Static interval analysis for compile-time division-by-zero and shift bounds (`E232_DIV_BY_ZERO`, `E233_SHIFT_OUT_OF_RANGE`)
 - Cross-OS async I/O reactor (`epoll` on Linux, `kqueue` on macOS/FreeBSD, `WSAPoll` on Windows)
@@ -96,7 +96,7 @@ First official release under the **Isurus** name (renamed cleanly from Ur with z
 
 ## [v1.0.0](https://github.com/benthica/isurus/releases/tag/v1.0.0)
 - Frozen `SPEC.md` 1.0 specification and compatibility guarantee for the `1.x` series
-- Self-hosted Isurus CLI demo (`examples/isurus_healthcheck.isr`) with built-in unit tests and JSON HTTP health checking
+- Self-hosted Isurus CLI demo (`examples/isurus_healthcheck.nc`) with built-in unit tests and JSON HTTP health checking
 - Expanded 10-task AI self-repair benchmark (`10/10` caught and repaired in 1 round, `213.7 ms` vs `rustc` `818.4 ms`)
 - Automated cross-platform release binary workflow (`.github/workflows/release.yml` for Linux x86_64 and macOS arm64)
 

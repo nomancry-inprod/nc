@@ -34,7 +34,7 @@ Track `#78` provides a single-include umbrella header so C99 services and embedd
 | `-DISURUS_HEAP_PROF_THREADSAFE` | Enable mutex-protected heap profiling in `isurus_heap_prof.h` |
 | `-DISURUS_TLS_ENABLE_OPENSSL -lssl -lcrypto` | Enable OpenSSL backend for `isurus_tls_server.h` |
 | `-DISURUS_USE_AUDITED_CRYPTO runtime/vendor/monocypher.c` | Route audited crypto primitives through vendored Monocypher |
-| `-DISURUS_HARDENED=1` | Strip contract internals, disable `.isr` stack traces (zero-oracle), enable MTD layout randomization |
+| `-DISURUS_HARDENED=1` | Strip contract internals, disable `.nc` stack traces (zero-oracle), enable MTD layout randomization |
 
 ---
 

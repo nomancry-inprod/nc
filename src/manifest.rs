@@ -241,7 +241,7 @@ impl Manifest {
                 1,
                 "missing required field 'entry' under [package] in isurus.toml",
             )
-            .with_patch("add `entry = \"src/main.isr\"` under [package]")
+            .with_patch("add `entry = \"src/main.nc\"` under [package]")
         })?;
 
         Ok(Self {
@@ -312,14 +312,14 @@ impl Manifest {
 
     pub fn default_template(name: &str) -> String {
         format!(
-            "[package]\nname = \"{}\"\nversion = \"0.1.0\"\nentry = \"src/main.isr\"\n\n[policy]\nallow = [\"IO\"]\ndeny = [\"Proc\", \"Net.Http\", \"FFI\"]\n\n[fuzz]\niters = 500\n",
+            "[package]\nname = \"{}\"\nversion = \"0.1.0\"\nentry = \"src/main.nc\"\n\n[policy]\nallow = [\"IO\"]\ndeny = [\"Proc\", \"Net.Http\", \"FFI\"]\n\n[fuzz]\niters = 500\n",
             name
         )
     }
 
     pub fn backend_template(name: &str) -> String {
         format!(
-            "[package]\nname = \"{}\"\nversion = \"0.1.0\"\nentry = \"src/main.isr\"\n\n[policy]\nallow = [\"IO\", \"Net.Listen\"]\ndeny = [\"Proc\", \"FS.Read\", \"FS.Write\", \"Net.Http\", \"Net.Https\", \"FFI\", \"Env\"]\n\n[fuzz]\niters = 500\n",
+            "[package]\nname = \"{}\"\nversion = \"0.1.0\"\nentry = \"src/main.nc\"\n\n[policy]\nallow = [\"IO\", \"Net.Listen\"]\ndeny = [\"Proc\", \"FS.Read\", \"FS.Write\", \"Net.Http\", \"Net.Https\", \"FFI\", \"Env\"]\n\n[fuzz]\niters = 500\n",
             name
         )
     }
@@ -604,7 +604,7 @@ fn parse_toml_string_array(
 
 impl DependencySpec {
     /// Formats a dependency spec as a TOML value suitable for `[dependencies]`.
-    /// - Path:     `"../foo/lib.isr"`
+    /// - Path:     `"../foo/lib.nc"`
     /// - Git:      `{ git = "https://...", tag = "v1.0.0" }` (omits ref key for `Default`)
     /// - Registry: `{ version = "^1.2.3" }` or `{ version = "^1.2.3", registry = "..." }`
     pub fn to_toml_value(&self) -> String {
@@ -825,7 +825,7 @@ mod tests {
 [package]
 name = "demo"
 version = "0.1.0"
-entry = "src/main.isr"
+entry = "src/main.nc"
 
 # Policy comment
 [policy]
@@ -836,10 +836,10 @@ allow = ["IO"]
     fn to_toml_value_formats_all_variants() {
         assert_eq!(
             DependencySpec::Path {
-                path: "../foo/lib.isr".to_string()
+                path: "../foo/lib.nc".to_string()
             }
             .to_toml_value(),
-            "\"../foo/lib.isr\""
+            "\"../foo/lib.nc\""
         );
         assert_eq!(
             DependencySpec::Git {
@@ -894,12 +894,12 @@ allow = ["IO"]
     #[test]
     fn upsert_creates_dependencies_section_and_preserves_comments() {
         let spec = DependencySpec::Path {
-            path: "../foo/lib.isr".to_string(),
+            path: "../foo/lib.nc".to_string(),
         };
         let updated = upsert_dependency_in_toml(BASE_MANIFEST, "foo", &spec, None);
         assert!(updated.contains("# Top comment"));
         assert!(updated.contains("# Policy comment"));
-        assert!(updated.contains("[dependencies]\nfoo = \"../foo/lib.isr\"\n"));
+        assert!(updated.contains("[dependencies]\nfoo = \"../foo/lib.nc\"\n"));
         let parsed = Manifest::parse("isurus.toml", &updated).expect("valid manifest");
         assert_eq!(parsed.dependencies.get("foo"), Some(&spec));
     }
@@ -908,11 +908,11 @@ allow = ["IO"]
     fn upsert_updates_in_place_and_writes_dep_caps() {
         let initial = r#"[package]
 name = "demo"
-entry = "src/main.isr"
+entry = "src/main.nc"
 
 [dependencies]
 # keep me
-foo = "../old.isr" # inline comment
+foo = "../old.nc" # inline comment
 bar = { version = "^1.0" }
 
 [dep_caps]
@@ -995,10 +995,10 @@ bar = ["IO"]
         let src = r#"# keep header
 [package]
 name = "demo"
-entry = "src/main.isr"
+entry = "src/main.nc"
 
 [dependencies]
-foo = "../foo.isr"
+foo = "../foo.nc"
 bar = { version = "^1.0" }
 
 [dep_caps]
@@ -1038,7 +1038,7 @@ bar = ["Log"]
     fn parse_multiline_array_with_comments_and_trailing_comma() {
         let src = r#"[package]
 name = "demo"
-entry = "src/main.isr"
+entry = "src/main.nc"
 
 [policy]
 allow = [ # header comment
@@ -1068,7 +1068,7 @@ deny = ["Proc"]
     fn parse_multiline_empty_array_and_bracket_in_string() {
         let src = r#"[package]
 name = "demo"
-entry = "src/main.isr"
+entry = "src/main.nc"
 
 [policy]
 allow = [
@@ -1091,7 +1091,7 @@ allow_paths = [
     fn parse_unclosed_multiline_array_errors() {
         let src = r#"[package]
 name = "demo"
-entry = "src/main.isr"
+entry = "src/main.nc"
 
 [policy]
 allow_paths = [

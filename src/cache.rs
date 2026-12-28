@@ -1,4 +1,4 @@
-//! Project-local incremental build cache (`.isr/cache/`).
+//! Project-local incremental build cache (`.nc/cache/`).
 //!
 //! The cache key is a SHA-256 fingerprint over: compiler version, all involved
 //! source files (root + imported modules + path dependencies), `isurus.toml`
@@ -21,7 +21,7 @@ const STALE_MARKER_SECS: u64 = 3600;
 static TOMBSTONE_SEQ: AtomicU64 = AtomicU64::new(0);
 
 pub fn cache_dir(project_root: &Path) -> PathBuf {
-    project_root.join(".isr").join("cache")
+    project_root.join(".nc").join("cache")
 }
 
 pub fn modules_dir(project_root: &Path) -> PathBuf {
@@ -29,7 +29,7 @@ pub fn modules_dir(project_root: &Path) -> PathBuf {
 }
 
 pub fn mod_cache_dir(project_root: &Path) -> PathBuf {
-    project_root.join(".isr").join("mod_cache")
+    project_root.join(".nc").join("mod_cache")
 }
 
 pub fn obj_cache_dir(project_root: &Path, profile: &str) -> PathBuf {
@@ -851,7 +851,7 @@ pub fn compute_fingerprint(
                     }
                 }
             }
-            feed_dir_tree(&mut h, "registry-packages", &base_dir.join(".isr").join("packages"));
+            feed_dir_tree(&mut h, "registry-packages", &base_dir.join(".nc").join("packages"));
         }
     }
 
@@ -885,7 +885,7 @@ pub fn try_hit(project_root: &Path, fingerprint: &str, final_out: &Path) -> bool
     true
 }
 
-/// Stores a freshly built artifact under `.isr/cache/<fingerprint>.bin`
+/// Stores a freshly built artifact under `.nc/cache/<fingerprint>.bin`
 /// using a temp-file-then-rename sequence for crash/concurrency safety.
 pub fn store_artifact(project_root: &Path, fingerprint: &str, final_out: &Path) {
     let dir = cache_dir(project_root);
@@ -1016,7 +1016,7 @@ struct CacheEntry {
     kind: CacheEntryKind,
 }
 
-/// Garbage-collects `.isr/cache/` and `.isr/mod_cache/` under `project_root`.
+/// Garbage-collects `.nc/cache/` and `.nc/mod_cache/` under `project_root`.
 ///
 /// - Acquires `.gc.lock` atomically (reaping locks older than 3600s).
 /// - Protects entries whose 16-hex prefix appears in any `*.isr_hash` sidecar
@@ -1495,12 +1495,12 @@ mod tests {
         let src_v2_body_only = "mod math\npub fn add(a: i64, b: i64) -> i64 {\n    let s = a + b\n    return s\n}\n";
         let src_v3_sig_change = "mod math\npub fn add(a: i64, b: i64, c: i64) -> i64 { return a + b + c }\n";
 
-        let t1 = crate::lexer::tokenize("math.isr", src_v1).unwrap();
-        let m1 = crate::parser::parse_module("math.isr", &t1).unwrap();
-        let t2 = crate::lexer::tokenize("math.isr", src_v2_body_only).unwrap();
-        let m2 = crate::parser::parse_module("math.isr", &t2).unwrap();
-        let t3 = crate::lexer::tokenize("math.isr", src_v3_sig_change).unwrap();
-        let m3 = crate::parser::parse_module("math.isr", &t3).unwrap();
+        let t1 = crate::lexer::tokenize("math.nc", src_v1).unwrap();
+        let m1 = crate::parser::parse_module("math.nc", &t1).unwrap();
+        let t2 = crate::lexer::tokenize("math.nc", src_v2_body_only).unwrap();
+        let m2 = crate::parser::parse_module("math.nc", &t2).unwrap();
+        let t3 = crate::lexer::tokenize("math.nc", src_v3_sig_change).unwrap();
+        let m3 = crate::parser::parse_module("math.nc", &t3).unwrap();
 
         let ih1 = compute_module_iface_hash(&m1);
         let ih2 = compute_module_iface_hash(&m2);
@@ -1529,8 +1529,8 @@ mod tests {
         let h2 = compute_mod_cache_hash(&src_crlf);
         assert_eq!(h1, h2, "normalized line endings must produce identical hash");
 
-        let toks = crate::lexer::tokenize("demo.isr", src_lf).unwrap();
-        let m = crate::parser::parse_module("demo.isr", &toks).unwrap();
+        let toks = crate::lexer::tokenize("demo.nc", src_lf).unwrap();
+        let m = crate::parser::parse_module("demo.nc", &toks).unwrap();
         let stored = store_mod_cache_meta(&root, &h1, &m).unwrap();
         assert_eq!(stored.module_name, "demo");
         assert_eq!(stored.pub_fns, 1);
@@ -1555,8 +1555,8 @@ mod tests {
         let root = temp_project("mod_gc");
         let src = "mod m\npub fn f() -> i64 { return 1 }\n";
         let h = compute_mod_cache_hash(src);
-        let toks = crate::lexer::tokenize("m.isr", src).unwrap();
-        let m = crate::parser::parse_module("m.isr", &toks).unwrap();
+        let toks = crate::lexer::tokenize("m.nc", src).unwrap();
+        let m = crate::parser::parse_module("m.nc", &toks).unwrap();
         store_mod_cache_meta(&root, &h, &m).unwrap();
 
         let meta_path = mod_meta_path(&root, &h);

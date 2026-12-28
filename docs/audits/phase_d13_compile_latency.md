@@ -4,7 +4,7 @@
 **Compiler:** `gcc (Debian 12.2.0-14+deb12u1) 12.2.0` (`cc` -> `gcc`)  
 **Binary:** `/tmp/isurus_320/target/release/isurus`  
 **Outputs:** `/tmp/phase_l_agents/l07/`  
-**Method:** 1 warmup + 5 timed runs per command (wall-clock `perf_counter`, median reported) on 4 temp `.isr` programs under `/tmp/phase_l_agents/l07/progs/`.
+**Method:** 1 warmup + 5 timed runs per command (wall-clock `perf_counter`, median reported) on 4 temp `.nc` programs under `/tmp/phase_l_agents/l07/progs/`.
 
 ---
 
@@ -95,6 +95,6 @@ For `str_heavy` (which only uses `str_trim`, `str_split`, `str_join`, `str_conca
 ---
 
 ## Artifacts
-- Programs: `/tmp/phase_l_agents/l07/progs/{minimal_num,str_basic,str_heavy,multi_mod_lib,multi_mod_app}.isr`
+- Programs: `/tmp/phase_l_agents/l07/progs/{minimal_num,str_basic,str_heavy,multi_mod_lib,multi_mod_app}.nc`
 - Emitted C: `/tmp/phase_l_agents/l07/out/{minimal_num,str_basic,str_heavy,multi_mod_app}.c`
 - Raw timings: `/tmp/phase_l_agents/l07/bench_results.json`

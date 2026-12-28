@@ -73,7 +73,7 @@ In `runtime/isurus_reactor_net.h`, each connection slot is `isurus_rnet_conn_t`:
 
 - **HPACK Compression (`RFC 7541`)**: Full Appendix B Huffman code table (`ISURUS_HPACK_HUFF_TABLE[257]`, 256 byte symbols + `ISURUS_HPACK_HUFF_EOS`) paired with dynamic table eviction bounded by `SETTINGS_HEADER_TABLE_SIZE` (default `4,096 B`) to prevent compression-bomb DoS.
 - **Multiplexing**: Single TCP/TLS connection carries concurrent odd-numbered client streams (`1, 3, 5, ...`) with independent state machines (`idle -> open -> half-closed -> closed`).
-- **Flow Control Windows**: Tracks both connection-level and per-stream send/receive windows (RFC 9113 initial window `65,535 B`). Enforcing a minimum window floor (`>= 16,384 B`, validated in `examples/isurus_c10k_prod_server/src/main.isr`) prevents pathological frame amplification.
+- **Flow Control Windows**: Tracks both connection-level and per-stream send/receive windows (RFC 9113 initial window `65,535 B`). Enforcing a minimum window floor (`>= 16,384 B`, validated in `examples/isurus_c10k_prod_server/src/main.nc`) prevents pathological frame amplification.
 - **`GOAWAY` Graceful Draining**: On `SIGTERM`, emit `GOAWAY` with `last_stream_id = highest_started_stream` and error code `NO_ERROR (0x0)`. Existing streams complete normally while new streams above `last_stream_id` are cleanly refused for transparent client retry on another replica.
 - **Comparison**:
   - **Isurus**: Strict ISO C99 framing & Huffman table, explicit zero-dep `isurus_h2_mux.h` coexisting with `isurus_rt.h`.

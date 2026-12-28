@@ -1,6 +1,6 @@
 # `isurus_stack_kv` — Native Isurus KV, Cache & Double-Entry Ledger Library
 
-Pure 0-capability Isurus (`.isr`) storage and FinTech library combining a RESP3 wire-protocol codec, contract-verified double-entry ledger validation with banker's rounding fees, and Jump Consistent Hash partitioning.
+Pure 0-capability Isurus (`.nc`) storage and FinTech library combining a RESP3 wire-protocol codec, contract-verified double-entry ledger validation with banker's rounding fees, and Jump Consistent Hash partitioning.
 
 ## Capabilities (`isurus.toml`)
 
@@ -32,10 +32,10 @@ All functions are **pure** and require **zero** capabilities (no filesystem, net
 ## Verification
 
 ```sh
-isurus check --manifest isurus.toml src/lib.isr
-isurus test --manifest isurus.toml src/lib.isr
+isurus check --manifest isurus.toml src/lib.nc
+isurus test --manifest isurus.toml src/lib.nc
 ```
 
 ## API
 
-See package source (`lib.isr` / `src/lib.isr`) for exported functions and types.
+See package source (`lib.nc` / `src/lib.nc`) for exported functions and types.

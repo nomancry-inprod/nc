@@ -2,7 +2,7 @@
 """Wave 16 Track 03 CLI test suite for `isurus bench`.
 
 Tests:
-  - Discovering and executing `bench_*` functions in wave16_bench_test.isr
+  - Discovering and executing `bench_*` functions in wave16_bench_test.nc
   - --filter matching
   - --json output schema validation
   - --save-baseline and --compare round-trip
@@ -30,7 +30,7 @@ def resolve_bin() -> str:
 
 
 ISURUS = resolve_bin()
-BENCH_FILE = Path(__file__).resolve().parent / "wave16_bench_test.isr"
+BENCH_FILE = Path(__file__).resolve().parent / "wave16_bench_test.nc"
 
 
 def run_bench(*args: str) -> subprocess.CompletedProcess[str]:

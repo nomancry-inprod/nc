@@ -19,7 +19,7 @@ fn temp_dir(name: &str) -> PathBuf {
 
 fn run_isurus_source(name: &str, src: &str) -> (i32, String, String) {
     let dir = temp_dir(name);
-    let file = dir.join("main.isr");
+    let file = dir.join("main.nc");
     fs::write(&file, src).expect("write source");
     let out = Command::new(isurus_bin())
         .arg("run")
@@ -393,7 +393,7 @@ fn main() -> i64 uses [IO, Net.Listen, Deception.Tarpit] {
 }
 "#;
     let dir = temp_dir("reactor_tarpit_live");
-    let file = dir.join("main.isr");
+    let file = dir.join("main.nc");
     let bin = dir.join("server");
     fs::write(&file, src).expect("write source");
 

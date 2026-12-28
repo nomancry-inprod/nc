@@ -22,7 +22,7 @@ mod pqc;
 mod prove;
 mod run;
 
-const FILE: &str = "playground.isr";
+const FILE: &str = "playground.nc";
 const LIMIT: usize = 16384;
 
 fn check_source(src: &str) -> Result<(ast::Module, checker::TypeInfo), Vec<diag::Diagnostic>> {

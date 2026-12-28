@@ -97,7 +97,7 @@ def check_lsp_wave15(binary):
         init_resp = recv_msg(proc)
         assert init_resp.get("id") == 1, init_resp
 
-        uri = "file:///tmp/wave15_lsp_demo.isr"
+        uri = "file:///tmp/wave15_lsp_demo.nc"
         src = (
             "mod wave15_lsp_demo\n"
             "async fn work() -> i64 {\n"
@@ -204,10 +204,10 @@ def main():
     assert os.path.exists(binary), f"isurus binary not found: {binary}"
 
     fmt_files = [
-        "tests/async_spawn_await_test.isr",
-        "tests/capturing_closures_test.isr",
-        "tests/pattern_matching_v2_test.isr",
-        "tests/pqc_real_fips_test.isr",
+        "tests/async_spawn_await_test.nc",
+        "tests/capturing_closures_test.nc",
+        "tests/pattern_matching_v2_test.nc",
+        "tests/pqc_real_fips_test.nc",
     ]
     check_fmt_idempotent(binary, repo_root, fmt_files)
     check_lsp_wave15(binary)

@@ -2,7 +2,7 @@
 #define ISURUS_LIVE_NET_BRIDGE_H
 
 /*
- * Isurus Wave 12 Track 1 — Live TCP Driver Bridge for `.isr` Built-ins
+ * Isurus Wave 12 Track 1 — Live TCP Driver Bridge for `.nc` Built-ins
  *
  * Strict ISO C99, header-only, all functions static inline, zero external
  * dependencies, no -lm required, cross-OS POSIX/Darwin/Win32 guards.

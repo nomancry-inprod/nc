@@ -6,30 +6,30 @@ use std::path::PathBuf;
 use std::process::{Command, Output};
 
 const COMPOUND: (&str, &str) = (
-    include_str!("fixtures/everyday_compound.isr"),
+    include_str!("fixtures/everyday_compound.nc"),
     include_str!("fixtures/everyday_compound.expected"),
 );
 
-const CONSTS: &str = include_str!("fixtures/everyday_const.isr");
-const CONSTS_LIB: &str = include_str!("fixtures/everyday_const_lib.isr");
+const CONSTS: &str = include_str!("fixtures/everyday_const.nc");
+const CONSTS_LIB: &str = include_str!("fixtures/everyday_const_lib.nc");
 const CONSTS_OUT: &str = include_str!("fixtures/everyday_const.expected");
 
 fn consts_files() -> [(&'static str, &'static str); 2] {
-    [("main.isr", CONSTS), ("everyday_const_lib.isr", CONSTS_LIB)]
+    [("main.nc", CONSTS), ("everyday_const_lib.nc", CONSTS_LIB)]
 }
 
 const IF_EXPR: (&str, &str) = (
-    include_str!("fixtures/everyday_if.isr"),
+    include_str!("fixtures/everyday_if.nc"),
     include_str!("fixtures/everyday_if.expected"),
 );
 
 const SORT_BY: (&str, &str) = (
-    include_str!("fixtures/everyday_sort_by.isr"),
+    include_str!("fixtures/everyday_sort_by.nc"),
     include_str!("fixtures/everyday_sort_by.expected"),
 );
 
 const VEC_EDIT: (&str, &str) = (
-    include_str!("fixtures/everyday_vec_edit.isr"),
+    include_str!("fixtures/everyday_vec_edit.nc"),
     include_str!("fixtures/everyday_vec_edit.expected"),
 );
 
@@ -40,7 +40,7 @@ fn temp_dir(name: &str) -> PathBuf {
     dir
 }
 
-/// Writes `files` into a fresh directory and runs `isurus <args> main.isr` there.
+/// Writes `files` into a fresh directory and runs `isurus <args> main.nc` there.
 fn isurus_files(name: &str, args: &[&str], files: &[(&str, &str)]) -> Output {
     let dir = temp_dir(name);
     for (file, src) in files {
@@ -48,7 +48,7 @@ fn isurus_files(name: &str, args: &[&str], files: &[(&str, &str)]) -> Output {
     }
     let out = Command::new(env!("CARGO_BIN_EXE_isurus"))
         .args(args)
-        .arg(dir.join("main.isr"))
+        .arg(dir.join("main.nc"))
         .output()
         .expect("run isurus");
     let _ = fs::remove_dir_all(&dir);
@@ -56,7 +56,7 @@ fn isurus_files(name: &str, args: &[&str], files: &[(&str, &str)]) -> Output {
 }
 
 fn isurus(name: &str, args: &[&str], src: &str) -> Output {
-    isurus_files(name, args, &[("main.isr", src)])
+    isurus_files(name, args, &[("main.nc", src)])
 }
 
 fn stdout(out: &Output) -> String {
@@ -126,7 +126,7 @@ fn main_body(stmts: &str) -> String {
 /// `isurus fmt` rewrites `messy` to `canonical`, which it then leaves alone.
 fn assert_formats(name: &str, messy: &str, canonical: &str) {
     let dir = temp_dir(name);
-    let file = dir.join("main.isr");
+    let file = dir.join("main.nc");
     fs::write(&file, messy).unwrap();
     let run = |args: &[&str]| {
         Command::new(env!("CARGO_BIN_EXE_isurus"))
@@ -145,13 +145,13 @@ fn assert_formats(name: &str, messy: &str, canonical: &str) {
 
 #[test]
 fn compound_assignment_runs() {
-    assert_runs("compound", &[("main.isr", COMPOUND.0)], COMPOUND.1);
+    assert_runs("compound", &[("main.nc", COMPOUND.0)], COMPOUND.1);
 }
 
 #[cfg(target_os = "linux")]
 #[test]
 fn compound_assignment_is_clean_under_sanitizers() {
-    assert_sanitized("compound", &[("main.isr", COMPOUND.0)], COMPOUND.1);
+    assert_sanitized("compound", &[("main.nc", COMPOUND.0)], COMPOUND.1);
 }
 
 #[test]
@@ -291,7 +291,7 @@ fn constants_cannot_be_written_or_shadowed() {
 
 #[test]
 fn private_constants_stay_in_their_module() {
-    let lib = ("lib.isr", "mod lib\n\nconst HIDDEN: i64 = 1\npub const SHOWN: i64 = HIDDEN\n");
+    let lib = ("lib.nc", "mod lib\n\nconst HIDDEN: i64 = 1\npub const SHOWN: i64 = HIDDEN\n");
     for (name, body, code) in [
         ("private", "fn f() -> i64 { return HIDDEN }", "E201_UNKNOWN_SYMBOL"),
         ("imported_assign", "fn f() { SHOWN = 2 }", "E203_IMMUTABLE_ASSIGN"),
@@ -299,7 +299,7 @@ fn private_constants_stay_in_their_module() {
         ("imported_clash", "const SHOWN: i64 = 2", "E263_SYMBOL_CONFLICT"),
     ] {
         let main = format!("mod main\n\nimport lib\n\n{body}\n");
-        let out = isurus_files(name, &["check"], &[("main.isr", &main), lib]);
+        let out = isurus_files(name, &["check"], &[("main.nc", &main), lib]);
         assert!(!out.status.success(), "{name}: {}", text(&out));
         assert!(text(&out).contains(code), "{name}: {}", text(&out));
     }
@@ -356,22 +356,22 @@ fn assert_strict_c99(name: &str, files: &[(&str, &str)]) {
 #[cfg(unix)]
 #[test]
 fn generated_c_is_strict_c99() {
-    assert_strict_c99("compound", &[("main.isr", COMPOUND.0)]);
+    assert_strict_c99("compound", &[("main.nc", COMPOUND.0)]);
     assert_strict_c99("consts", &consts_files());
-    assert_strict_c99("if_expr", &[("main.isr", IF_EXPR.0)]);
-    assert_strict_c99("sort_by", &[("main.isr", SORT_BY.0)]);
-    assert_strict_c99("vec_edit", &[("main.isr", VEC_EDIT.0)]);
+    assert_strict_c99("if_expr", &[("main.nc", IF_EXPR.0)]);
+    assert_strict_c99("sort_by", &[("main.nc", SORT_BY.0)]);
+    assert_strict_c99("vec_edit", &[("main.nc", VEC_EDIT.0)]);
 }
 
 #[test]
 fn if_expressions_run() {
-    assert_runs("if_expr", &[("main.isr", IF_EXPR.0)], IF_EXPR.1);
+    assert_runs("if_expr", &[("main.nc", IF_EXPR.0)], IF_EXPR.1);
 }
 
 #[cfg(target_os = "linux")]
 #[test]
 fn if_expressions_are_clean_under_sanitizers() {
-    assert_sanitized("if_expr", &[("main.isr", IF_EXPR.0)], IF_EXPR.1);
+    assert_sanitized("if_expr", &[("main.nc", IF_EXPR.0)], IF_EXPR.1);
 }
 
 #[test]
@@ -435,13 +435,13 @@ fn elided_bounds_checks_follow_the_vector() {
 
 #[test]
 fn sort_by_runs() {
-    assert_runs("sort_by", &[("main.isr", SORT_BY.0)], SORT_BY.1);
+    assert_runs("sort_by", &[("main.nc", SORT_BY.0)], SORT_BY.1);
 }
 
 #[cfg(target_os = "linux")]
 #[test]
 fn sort_by_is_clean_under_sanitizers() {
-    assert_sanitized("sort_by", &[("main.isr", SORT_BY.0)], SORT_BY.1);
+    assert_sanitized("sort_by", &[("main.nc", SORT_BY.0)], SORT_BY.1);
 }
 
 #[test]
@@ -467,7 +467,7 @@ fn sort_by_is_checked() {
 #[test]
 fn user_defined_sort_by_wins() {
     let src = "mod m\n\ntrait S {\n    fn sort_by(self: Self, k: i64) -> i64\n}\n\nimpl S for vec[i64] {\n    fn sort_by(self: vec[i64], k: i64) -> i64 {\n        return self.len() + k\n    }\n}\n\npub fn main()\n    uses [IO]\n{\n    let v = [1, 2]\n    print_i64(v.sort_by(10))\n}\n";
-    assert_runs("user_sort_by", &[("main.isr", src)], "12\n");
+    assert_runs("user_sort_by", &[("main.nc", src)], "12\n");
 }
 
 #[test]
@@ -484,13 +484,13 @@ fn prover_does_not_ignore_sort_by() {
 
 #[test]
 fn insert_remove_and_slice_run() {
-    assert_runs("vec_edit", &[("main.isr", VEC_EDIT.0)], VEC_EDIT.1);
+    assert_runs("vec_edit", &[("main.nc", VEC_EDIT.0)], VEC_EDIT.1);
 }
 
 #[cfg(target_os = "linux")]
 #[test]
 fn insert_remove_and_slice_are_clean_under_sanitizers() {
-    assert_sanitized("vec_edit", &[("main.isr", VEC_EDIT.0)], VEC_EDIT.1);
+    assert_sanitized("vec_edit", &[("main.nc", VEC_EDIT.0)], VEC_EDIT.1);
 }
 
 #[test]
@@ -542,7 +542,7 @@ fn insert_remove_and_slice_are_checked() {
 #[test]
 fn user_defined_insert_and_remove_win() {
     let src = "mod m\n\ntrait S {\n    fn insert(self: Self, k: i64) -> i64\n    fn remove(self: Self) -> i64\n}\n\nimpl S for vec[i64] {\n    fn insert(self: vec[i64], k: i64) -> i64 {\n        return self.len() + k\n    }\n    fn remove(self: vec[i64]) -> i64 {\n        return 7\n    }\n}\n\npub fn main()\n    uses [IO]\n{\n    let v = [1, 2]\n    print_i64(v.insert(10))\n    print_i64(v.remove())\n}\n";
-    assert_runs("user_insert", &[("main.isr", src)], "12\n7\n");
+    assert_runs("user_insert", &[("main.nc", src)], "12\n7\n");
 }
 
 #[test]

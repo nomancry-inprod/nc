@@ -24,7 +24,7 @@ From the repository root:
 ./target/debug/isurus test --manifest examples/isurus_c10k_prod_server/isurus.toml
 
 # 3. Emit strict ISO C99 and run with ASan + UBSan (0 leaks, 0 warnings)
-./target/debug/isurus emit-c examples/isurus_c10k_prod_server/src/main.isr > /tmp/c10k_prod.c
+./target/debug/isurus emit-c examples/isurus_c10k_prod_server/src/main.nc > /tmp/c10k_prod.c
 gcc -std=c99 -O2 -Wall -Wextra -Werror -pthread -fsanitize=address,undefined /tmp/c10k_prod.c -o /tmp/c10k_prod
 /tmp/c10k_prod
 ```

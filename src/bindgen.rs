@@ -1,11 +1,11 @@
-//! Zero-dependency C header to Isurus (`.isr`) FFI binding generator.
+//! Zero-dependency C header to Isurus (`.nc`) FFI binding generator.
 //!
 //! Usage:
-//!   `isurus bindgen <header.h> --cap <cap_name> [--out <file.isr>] [--mod <name>]`
+//!   `isurus bindgen <header.h> --cap <cap_name> [--out <file.nc>] [--mod <name>]`
 //!
 //! Parses common C header declarations (`#define` numeric constants, `typedef`,
 //! simple `struct`, `enum`, and `extern`/plain C function prototypes) and emits
-//! a clean `.isr` FFI wrapper module where every generated `extern fn` declares
+//! a clean `.nc` FFI wrapper module where every generated `extern fn` declares
 //! `uses [FFI("<cap_name>")]` and maps C types safely to Isurus types
 //! (`i64`, `f64`, `bool`, `str`, `ptr`, `unit`).
 
@@ -290,7 +290,7 @@ pub fn parse_cli_args(args: &[String]) -> Result<BindgenOptions, String> {
     }
 
     let header_path = header_path.ok_or_else(|| {
-        "usage: isurus bindgen <header.h> --cap <cap_name> [--out <file.isr>] [--mod <name>]"
+        "usage: isurus bindgen <header.h> --cap <cap_name> [--out <file.nc>] [--mod <name>]"
             .to_string()
     })?;
     let cap_name = cap_name.ok_or_else(|| {
@@ -340,7 +340,7 @@ pub fn run_cli(args: &[String]) -> Result<i32, String> {
     Ok(0)
 }
 
-/// Reads a C header file and emits the generated Isurus `.isr` module source.
+/// Reads a C header file and emits the generated Isurus `.nc` module source.
 pub fn generate_from_file(opts: &BindgenOptions) -> Result<String, String> {
     let src = fs::read_to_string(&opts.header_path).map_err(|e| {
         format!(
@@ -479,7 +479,7 @@ pub fn parse_header(src: &str) -> Result<ParsedHeader, String> {
     Ok(header)
 }
 
-/// Emits a clean, self-contained Isurus (`.isr`) FFI wrapper module.
+/// Emits a clean, self-contained Isurus (`.nc`) FFI wrapper module.
 pub fn emit_isurus(header: &ParsedHeader, module_name: &str, cap_name: &str) -> String {
     let mut out = String::new();
     let escaped_cap = escape_isr_string(cap_name);
@@ -670,7 +670,7 @@ impl CType {
     }
 }
 
-/// Emits a Wave 16 Isurus (`.isr`) module using `extern "C" { ... }`, `#[link(...)]`,
+/// Emits a Wave 16 Isurus (`.nc`) module using `extern "C" { ... }`, `#[link(...)]`,
 /// `pub opaque type`, `#[repr(C)]`, and typed pointers (`Ptr[T]`, `MutPtr[T]`, `c_str`).
 pub fn emit_isurus_v2(
     header: &ParsedHeader,
@@ -1899,13 +1899,13 @@ ZEXTERN _Bool ZEXPORT zlib_is_ready(void);
             "--cap".to_string(),
             "sqlite3".to_string(),
             "--out".to_string(),
-            "gen/sqlite3.isr".to_string(),
+            "gen/sqlite3.nc".to_string(),
             "--mod=my_sqlite".to_string(),
         ];
         let opts = parse_cli_args(&args).expect("should parse valid args");
         assert_eq!(opts.header_path, PathBuf::from("include/sqlite3.h"));
         assert_eq!(opts.cap_name, "sqlite3");
-        assert_eq!(opts.out_path, Some(PathBuf::from("gen/sqlite3.isr")));
+        assert_eq!(opts.out_path, Some(PathBuf::from("gen/sqlite3.nc")));
         assert_eq!(opts.module_name, Some("my_sqlite".to_string()));
 
         assert!(parse_cli_args(&["foo.h".to_string()]).is_err());

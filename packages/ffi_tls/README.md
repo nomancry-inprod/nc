@@ -38,6 +38,6 @@ allow_ffi = ["tls"]
 ## Verification
 
 ```sh
-isurus test --manifest packages/ffi_tls/isurus.toml packages/ffi_tls/test_ffi_tls.isr
+isurus test --manifest packages/ffi_tls/isurus.toml packages/ffi_tls/test_ffi_tls.nc
 cargo test --test http2_tls_pool
 ```

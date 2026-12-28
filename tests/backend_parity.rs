@@ -191,8 +191,8 @@ fn write_temp_isurus(name: &str, src: &str) -> PathBuf {
     let pid = std::process::id();
     let dir = env::temp_dir().join(format!("isurus_backend_parity_{pid}_{id}"));
     fs::create_dir_all(&dir).expect("create temp dir");
-    let path = dir.join(format!("{name}.isr"));
-    fs::write(&path, src).expect("write temp .isr file");
+    let path = dir.join(format!("{name}.nc"));
+    fs::write(&path, src).expect("write temp .nc file");
     path
 }
 

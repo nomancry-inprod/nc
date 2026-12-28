@@ -18,7 +18,7 @@ fn write_temp_isr(name: &str, src: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("isurus_fstr_test_{}_{}", std::process::id(), id));
     fs::create_dir_all(&dir).expect("create temp dir");
     let path = dir.join(name);
-    fs::write(&path, src).expect("write temp .isr");
+    fs::write(&path, src).expect("write temp .nc");
     path
 }
 
@@ -89,7 +89,7 @@ fn main() -> i64 uses [IO] {
     return 0
 }
 "#;
-    let out = run_isr("scalars.isr", src);
+    let out = run_isr("scalars.nc", src);
     assert_eq!(
         out.trim(),
         "hello world!\ni=-42 u8=250 u32=123456 u64=9876543210\nf32=1.5 f64=2.25 b1=true b2=false\nsum=30\n\nliteral only"
@@ -114,7 +114,7 @@ fn main() -> i64 uses [IO] {
     return 0
 }
 "#;
-    let out = run_isr("nested_and_json.isr", src);
+    let out = run_isr("nested_and_json.nc", src);
     assert_eq!(
         out.trim(),
         "nested: bob\n{\"name\": \"alice\", \"port\": 8080}\n{\"ok\": true, \"n\": 1}"
@@ -137,7 +137,7 @@ fn main() -> i64 uses [IO] {
     return 0
 }
 "#;
-    let out = run_isr("loop_rc.isr", src);
+    let out = run_isr("loop_rc.nc", src);
     assert_eq!(out.trim(), "outer(n=4, sub=8)");
 }
 
@@ -151,7 +151,7 @@ fn main() -> i64 uses [IO] {
     return 0
 }
 "#;
-    check_ai_err("secret_leak.isr", src, "E216_SECRET_LEAK");
+    check_ai_err("secret_leak.nc", src, "E216_SECRET_LEAK");
 }
 
 #[test]
@@ -164,7 +164,7 @@ fn main() -> i64 uses [IO] {
     return 0
 }
 "#;
-    check_ai_err("untrusted_mismatch.isr", src, "E202_TYPE_MISMATCH");
+    check_ai_err("untrusted_mismatch.nc", src, "E202_TYPE_MISMATCH");
 }
 
 #[test]
@@ -180,5 +180,5 @@ fn main() -> i64 {
     return 0
 }
 "#;
-    check_ai_err("no_heap_fstr.isr", src, "E262_NO_HEAP_VIOLATION");
+    check_ai_err("no_heap_fstr.nc", src, "E262_NO_HEAP_VIOLATION");
 }

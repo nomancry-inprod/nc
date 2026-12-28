@@ -2,7 +2,7 @@
 """Self-contained live loopback E2E test for packages/otel_exporter.
 
 Spins up a real local Python http.server OTLP/HTTP JSON collector on
-127.0.0.1:0, compiles and runs a small .isr driver that calls
+127.0.0.1:0, compiles and runs a small .nc driver that calls
 `export_batch_http` against that live endpoint, and asserts the collector
 receives a valid HTTP POST /v1/traces payload matching the OTLP JSON schema.
 """
@@ -138,8 +138,8 @@ def main() -> int:
     try:
         with tempfile.TemporaryDirectory(prefix="isurus_otel_e2e_") as tmp_dir:
             tmp_path = Path(tmp_dir)
-            shutil.copy2(pkg_dir / "lib.isr", tmp_path / "lib.isr")
-            driver_path = tmp_path / "driver.isr"
+            shutil.copy2(pkg_dir / "lib.nc", tmp_path / "lib.nc")
+            driver_path = tmp_path / "driver.nc"
             driver_path.write_text(build_driver_source(endpoint), encoding="utf-8")
 
             proc = subprocess.run(

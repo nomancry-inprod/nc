@@ -18,12 +18,12 @@ fn run_with(name: &str, src: &str, env: &[(&str, &str)]) -> Output {
     let d = std::env::temp_dir().join(format!("isurus_th_{}_{}", name, std::process::id()));
     let _ = fs::remove_dir_all(&d);
     fs::create_dir_all(&d).unwrap();
-    fs::write(d.join("main.isr"), src).unwrap();
+    fs::write(d.join("main.nc"), src).unwrap();
     let exe = d.join(if cfg!(windows) { "app.exe" } else { "app" });
     let o = Command::new(env!("CARGO_BIN_EXE_isurus"))
         .current_dir(&d)
         .env("ISURUS_NO_CACHE", "1") // the build cache does not look at C flags
-        .args(["build", "main.isr", "-o"])
+        .args(["build", "main.nc", "-o"])
         .arg(&exe)
         .output()
         .unwrap();

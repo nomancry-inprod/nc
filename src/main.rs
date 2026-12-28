@@ -62,26 +62,26 @@ fn print_usage() {
     term::eprint_section("Project & Build:");
     term::eprint_usage_cmd("init", "[--template <default|backend>] [dir]");
     term::eprint_usage_cmd("new", "[--template <default|backend>] [dir]");
-    term::eprint_usage_cmd("build", "[--release [--stack-trace] | --hardened | --debug | -g] [--os-sandbox | --os-sandbox-strict] [--sandbox-ro <path>] [--sandbox-rw <path>] [--manifest <isurus.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [--target <triple|wasm32-wasi|wasm32-browser|wgsl> | --targets <a,b,c>] [--emit wat] [--no-cache] [<file.isr>] [-o <out>]");
-    term::eprint_usage_cmd("run", "[--release [--stack-trace] | --hardened | --debug | -g] [--os-sandbox | --os-sandbox-strict] [--sandbox-ro <path>] [--sandbox-rw <path>] [--jit | --backend <auto|cranelift|c99>] [--record <trace.ytrace>] [--manifest <isurus.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [<file.isr>]");
-    term::eprint_usage_cmd("dev", "[--watch | --no-watch | --once] [--manifest <isurus.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [--debounce-ms <N>] [--max-reloads <N>] [<file.isr>] [-- <args...>]");
-    term::eprint_usage_cmd("emit-c", "[--debug | -g] [--hardened] [--os-sandbox | --os-sandbox-strict] [--sandbox-ro <path>] [--sandbox-rw <path>] <file.isr>");
-    term::eprint_usage_cmd("fmt", "[--check] [--diff] [--stdout] [--stdin] [--config <file>] <file.isr|dir>...");
-    term::eprint_usage_cmd("doc", "<file.isr|dir> [--format html|md|json] [--out <path>|--out-dir <dir>] [--title <name>] [--include-private]");
-    term::eprint_usage_cmd("bindgen", "<header.h> --cap <cap_name> [--out <file.isr>] [--mod <name>]");
+    term::eprint_usage_cmd("build", "[--release [--stack-trace] | --hardened | --debug | -g] [--os-sandbox | --os-sandbox-strict] [--sandbox-ro <path>] [--sandbox-rw <path>] [--manifest <isurus.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [--target <triple|wasm32-wasi|wasm32-browser|wgsl> | --targets <a,b,c>] [--emit wat] [--no-cache] [<file.nc>] [-o <out>]");
+    term::eprint_usage_cmd("run", "[--release [--stack-trace] | --hardened | --debug | -g] [--os-sandbox | --os-sandbox-strict] [--sandbox-ro <path>] [--sandbox-rw <path>] [--jit | --backend <auto|cranelift|c99>] [--record <trace.ytrace>] [--manifest <isurus.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [<file.nc>]");
+    term::eprint_usage_cmd("dev", "[--watch | --no-watch | --once] [--manifest <isurus.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [--debounce-ms <N>] [--max-reloads <N>] [<file.nc>] [-- <args...>]");
+    term::eprint_usage_cmd("emit-c", "[--debug | -g] [--hardened] [--os-sandbox | --os-sandbox-strict] [--sandbox-ro <path>] [--sandbox-rw <path>] <file.nc>");
+    term::eprint_usage_cmd("fmt", "[--check] [--diff] [--stdout] [--stdin] [--config <file>] <file.nc|dir>...");
+    term::eprint_usage_cmd("doc", "<file.nc|dir> [--format html|md|json] [--out <path>|--out-dir <dir>] [--title <name>] [--include-private]");
+    term::eprint_usage_cmd("bindgen", "<header.h> --cap <cap_name> [--out <file.nc>] [--mod <name>]");
     eprintln!();
     term::eprint_section("Verification & Security:");
-    term::eprint_usage_cmd("check", "[--ai] [--workspace] [--manifest <isurus.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [<file.isr>]");
-    term::eprint_usage_cmd("test", "[--ai] [--workspace] [--manifest <isurus.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [--link-lib <lib>] [--seeds N] [--seed <u64|0xhex|isr1_token>] [<file.isr>]");
-    term::eprint_usage_cmd("fuzz", "[--ai] [--manifest <isurus.toml>] [--no-manifest] [--iters N] [--seed <u64|0xhex|isr1_token>] [<file.isr>]");
-    term::eprint_usage_cmd("prove", "[--emit-smt2] [--ai] [--fn <name>] [--manifest <isurus.toml>] [--no-manifest] <file.isr>");
-    term::eprint_usage_cmd("audit", "[--manifest <isurus.toml>] [--no-manifest] [--sarif] [<file.isr>]");
-    term::eprint_usage_cmd("audit", "--diff [--ai | --autonomy-gate] <old.isr> <new.isr>");
-    term::eprint_usage_cmd("attest", "<file.isr> [--key <file>] [--out <file>] [--ai]");
-    term::eprint_usage_cmd("attest", "--verify <file.attest> [<file.isr>] [--allow-unsigned] [--ai]");
+    term::eprint_usage_cmd("check", "[--ai] [--workspace] [--manifest <isurus.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [<file.nc>]");
+    term::eprint_usage_cmd("test", "[--ai] [--workspace] [--manifest <isurus.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [--link-lib <lib>] [--seeds N] [--seed <u64|0xhex|isr1_token>] [<file.nc>]");
+    term::eprint_usage_cmd("fuzz", "[--ai] [--manifest <isurus.toml>] [--no-manifest] [--iters N] [--seed <u64|0xhex|isr1_token>] [<file.nc>]");
+    term::eprint_usage_cmd("prove", "[--emit-smt2] [--ai] [--fn <name>] [--manifest <isurus.toml>] [--no-manifest] <file.nc>");
+    term::eprint_usage_cmd("audit", "[--manifest <isurus.toml>] [--no-manifest] [--sarif] [<file.nc>]");
+    term::eprint_usage_cmd("audit", "--diff [--ai | --autonomy-gate] <old.nc> <new.nc>");
+    term::eprint_usage_cmd("attest", "<file.nc> [--key <file>] [--out <file>] [--ai]");
+    term::eprint_usage_cmd("attest", "--verify <file.attest> [<file.nc>] [--allow-unsigned] [--ai]");
     term::eprint_usage_cmd("cap-diff", "--old <caps> --new <caps> [--json] [--fail-on-escalation]");
     term::eprint_usage_cmd("sbom", "[--format <cyclonedx|spdx>] [--manifest <isurus.toml>] [--out <file>]");
-    term::eprint_usage_cmd("bench", "[--filter <pat>] [--warmup <N>] [--samples <N>] [--json] [--save-baseline <f>] [--compare <f>] <file.isr|dir>...");
+    term::eprint_usage_cmd("bench", "[--filter <pat>] [--warmup <N>] [--samples <N>] [--json] [--save-baseline <f>] [--compare <f>] <file.nc|dir>...");
     eprintln!();
     term::eprint_section("Packages & Registry:");
     term::eprint_usage_cmd("add", "<name> (--path <path> | --git <url> [--tag <t> | --branch <b> | --rev <r>] | --version <ver> [--registry <url-or-dir>]) [--manifest <isurus.toml>] [--dry-run]");
@@ -96,8 +96,8 @@ fn print_usage() {
     eprintln!();
     term::eprint_section("Tooling & Runtime:");
     term::eprint_usage_cmd("repl", "[--script <file>] [--jit | --backend <auto|cranelift|c99>]");
-    term::eprint_usage_cmd("replay", "<trace.ytrace> [--manifest <isurus.toml>] [--no-manifest] [<file.isr>]");
-    term::eprint_usage_cmd("context", "<file.isr> [<fn_name>]");
+    term::eprint_usage_cmd("replay", "<trace.ytrace> [--manifest <isurus.toml>] [--no-manifest] [<file.nc>]");
+    term::eprint_usage_cmd("context", "<file.nc> [<fn_name>]");
     term::eprint_usage_cmd("doctor", "[--ai | --json] [--manifest <isurus.toml>] [--no-manifest]");
     term::eprint_usage_cmd("targets", "[--json]");
     term::eprint_usage_cmd("toolchain", "<status|list|install|clean> [--dry-run] [--json]");
@@ -1147,7 +1147,7 @@ fn resolve_target_and_policy(
             0,
             "no input file specified and no isurus.toml found in current or parent directories",
         )
-        .with_patch("pass a <file.isr> argument or create a isurus.toml with 'isurus init'")])
+        .with_patch("pass a <file.nc> argument or create a isurus.toml with 'isurus init'")])
     }
 }
 
@@ -1621,7 +1621,7 @@ fn cmd_init(args: &[String]) -> i32 {
         return 1;
     }
     let manifest_path = dir.join("isurus.toml");
-    let entry_path = src_dir.join("main.isr");
+    let entry_path = src_dir.join("main.nc");
     if !manifest_path.exists() {
         let tmpl = if template == "backend" {
             manifest::Manifest::backend_template(name)
@@ -2572,7 +2572,7 @@ fn cmd_attest(args: &[String]) -> i32 {
 
     if let Some(att_path) = verify_opt {
         if positional.len() > 1 {
-            eprintln!("usage: isurus attest --verify <file.attest> [<file.isr>] [--allow-unsigned] [--ai]");
+            eprintln!("usage: isurus attest --verify <file.attest> [<file.nc>] [--allow-unsigned] [--ai]");
             return 1;
         }
         let text = match fs::read_to_string(&att_path) {
@@ -2629,8 +2629,8 @@ fn cmd_attest(args: &[String]) -> i32 {
     }
 
     if positional.len() != 1 {
-        eprintln!("usage: isurus attest <file.isr> [--key <file>] [--out <file>] [--ai]");
-        eprintln!("       isurus attest --verify <file.attest> [<file.isr>] [--allow-unsigned] [--ai]");
+        eprintln!("usage: isurus attest <file.nc> [--key <file>] [--out <file>] [--ai]");
+        eprintln!("       isurus attest --verify <file.attest> [<file.nc>] [--allow-unsigned] [--ai]");
         return 1;
     }
     let src_path = &positional[0];
@@ -2809,11 +2809,11 @@ fn resolve_path_dep_entry(base_dir: &Path, dep_name: &str, raw_path: &str) -> St
     }
     .or_else(|| {
         let candidates = [
-            "lib.isr".to_string(),
-            format!("{}.isr", dep_name),
-            "src/lib.isr".to_string(),
-            "src/main.isr".to_string(),
-            "main.isr".to_string(),
+            "lib.nc".to_string(),
+            format!("{}.nc", dep_name),
+            "src/lib.nc".to_string(),
+            "src/main.nc".to_string(),
+            "main.nc".to_string(),
         ];
         candidates.into_iter().find(|c| full.join(c).is_file())
     });
@@ -4121,7 +4121,7 @@ fn main() {
                     exit(1);
                 }
                 if isr_files.is_empty() {
-                    eprintln!("no .isr files found in {}", target_path.display());
+                    eprintln!("no .nc files found in {}", target_path.display());
                     exit(1);
                 }
 
@@ -5549,7 +5549,7 @@ fn main() {
             }
             if let Some(wasm_target) = wasm_target_opt {
                 let Some(src_path) = wasm_file_opt else {
-                    eprintln!("missing input .isr file for --target wasm32-*");
+                    eprintln!("missing input .nc file for --target wasm32-*");
                     exit(1);
                 };
                 let (module, _ti) = match load_and_check_ctx(&src_path, None) {
@@ -6359,7 +6359,7 @@ fn repl_check_source(src: &str) -> Result<(ast::Module, checker::TypeInfo), Vec<
     let tokens = lexer::tokenize("<repl>", src)?;
     let mut module = parser::parse_module("<repl>", &tokens)?;
     if !module.imports.is_empty() {
-        let tmp_isr = env::temp_dir().join(format!("isurus_repl_imp_{}.isr", std::process::id()));
+        let tmp_isr = env::temp_dir().join(format!("isurus_repl_imp_{}.nc", std::process::id()));
         if let Err(e) = fs::write(&tmp_isr, src) {
             return Err(vec![diag::Diagnostic::new(
                 "E001_IO_ERROR",

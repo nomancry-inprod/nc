@@ -30,7 +30,7 @@ Note: `runner.os` is currently used only in cache keys (`.github/workflows/ci.ym
 | 43–45 | `Install z3 (Linux)` | `if: matrix.os == 'ubuntu-latest'` runs `sudo apt-get install -y z3 libsqlite3-dev libpq-dev` | macOS and Windows do not install `z3`, `sqlite3` dev headers, or `libpq` dev headers. |
 | 50 | `Run integration test suite` | `cargo test --release --locked -- --nocapture` on all 3 OSes | Runs reactor tests (`v24_async_io_reactor`, `reactor_nonblocking_http_and_tarpit_drip_concurrently`), **but** silently skips `line_map::tests::e2e_dwarf_line_mapping_contains_isr_filename` on macOS/Windows due to `#[cfg(target_os = "linux")]` (`src/line_map.rs:518`). |
 | 124–125 | `ffi_sqlite` & `ffi_postgres` `verify.sh` | Runs `sh verify.sh` on all 3 OSes | Static `check`/`audit`/`audit --ai` run everywhere, **but** runtime header/lib probes inside `verify.sh` are Linux-only (hardcoded `/usr/include/...` and `ldconfig -p` looking for `.so`). macOS/Windows silently print `SKIP:` and exit 0. |
-| 126–130 | Z3 proofs (`contracts.isr`, `loop_invariant_proof.isr`) | Guarded by `if command -v z3 >/dev/null 2>&1` | Silently skipped on macOS and Windows because line 44 only installs `z3` on `ubuntu-latest`. |
+| 126–130 | Z3 proofs (`contracts.nc`, `loop_invariant_proof.nc`) | Guarded by `if command -v z3 >/dev/null 2>&1` | Silently skipped on macOS and Windows because line 44 only installs `z3` on `ubuntu-latest`. |
 | 131–133 | `Run v3.1 Performance Benchmark (Linux)` | `if: matrix.os == 'ubuntu-latest'` | Linux-only by design (acceptable to keep Linux-only for stable perf baselines). |
 | 134–136 | `Test package dry-run (Linux)` | `if: matrix.os == 'ubuntu-latest'` | Linux-only by design (`cargo publish --locked --dry-run` is platform-independent packaging validation). |
 | 138–198 | `asan-ubsan-lsan` | `runs-on: ubuntu-latest` | `test_rt_safety.c`, `test_str_len_safety.c`, `bench/test_simd_adv.c`, and CycloneDX SBOM smoke test (`tools/gen_sbom.py`) do not run on macOS or Windows. |
@@ -40,7 +40,7 @@ Note: `runner.os` is currently used only in cache keys (`.github/workflows/ci.ym
 | 230–234 | Live CLI smoke test (`sqlite3`, `psql`) | Uses `/tmp/isurus_ci.db` and `127.0.0.1:5432` | Linux-only (`$ISURUS_BIN` lacks `.exe` handling, `/tmp` assumes POSIX path). |
 | 244 | SQLite C shim compile/link | `cc -std=c99 -O2 -fPIC -shared ... -lsqlite3 -o /tmp/libisurus_sqlite3_shim.so` | Hardcoded `-fPIC` and `.so` extension; macOS uses `.dylib`, Windows uses `.dll` (and MSVC/MinGW flags). |
 | 246 | PostgreSQL C shim compile/link | `cc ... -I/usr/include/postgresql ... -lpq -o /tmp/libisurus_pq_shim.so` | Hardcoded `/usr/include/postgresql` and `.so` extension. |
-| 248–255 | E2E build & run (`test_sqlite_e2e.isr`, `test_postgres_e2e.isr`) | Outputs `/tmp/test_sqlite_e2e` and `/tmp/test_postgres_e2e` | Not executed on macOS or Windows. |
+| 248–255 | E2E build & run (`test_sqlite_e2e.nc`, `test_postgres_e2e.nc`) | Outputs `/tmp/test_sqlite_e2e` and `/tmp/test_postgres_e2e` | Not executed on macOS or Windows. |
 
 ### B. Focus-Area Code Parity Findings
 
@@ -78,7 +78,7 @@ Keep top-level `permissions: contents: read` unchanged. All changes below are ad
      - Linux: `sudo apt-get install -y libsqlite3-dev sqlite3`
      - macOS: `brew install sqlite` (export `SQLITE_INC="$(brew --prefix sqlite)/include"`, `SQLITE_LIB="$(brew --prefix sqlite)/lib"`)
      - Windows: `vcpkg install sqlite3:x64-windows` (or MSYS2 `pacman -S mingw-w64-x86_64-sqlite3`) and compile shim to `.dll` without `-fPIC`.
-   - Build & execute `packages/ffi_sqlite/test_sqlite_e2e.isr` on all 3 OSes using `$ISURUS_BIN` (handling `.exe`).
+   - Build & execute `packages/ffi_sqlite/test_sqlite_e2e.nc` on all 3 OSes using `$ISURUS_BIN` (handling `.exe`).
 2. **Make `verify.sh` header/lib detection OS-aware:**
    - Update `packages/ffi_sqlite/verify.sh:47-58` and `packages/ffi_postgres/verify.sh:51-62` to check `uname -s` / Homebrew prefixes (`brew --prefix`) / `pkg-config` / `.dylib` / `.dll` in addition to `/usr/include` and `ldconfig -p`.
    - Emit an explicit warning/annotation (or strict mode via env var `ISURUS_STRICT_VERIFY=1` in CI) so CI fails instead of silently printing `SKIP:`.
@@ -86,9 +86,9 @@ Keep top-level `permissions: contents: read` unchanged. All changes below are ad
 ### P2 — Medium Effort (`ffi_postgres` & Line Maps)
 3. **Cross-platform `ffi_postgres` shim compile + live E2E:**
    - **Step 3a (Immediate, no DB service needed):** Compile/link `packages/ffi_postgres/isurus_pq_shim.c` against `libpq` on `macos-15-intel` (`brew install libpq`, `-I$(brew --prefix libpq)/include -L$(brew --prefix libpq)/lib -lpq`, `.dylib`) and `windows-latest` (`vcpkg`/Postgres installer, `.dll`).
-   - **Step 3b (Live Postgres E2E on macOS/Windows):** Run PostgreSQL natively via `brew services start postgresql@16` on macOS and `choco install postgresql` / bundled service on Windows (since GitHub-hosted macOS/Windows runners lack Linux Docker `services:` containers), then execute `packages/ffi_postgres/test_postgres_e2e.isr`.
+   - **Step 3b (Live Postgres E2E on macOS/Windows):** Run PostgreSQL natively via `brew services start postgresql@16` on macOS and `choco install postgresql` / bundled service on Windows (since GitHub-hosted macOS/Windows runners lack Linux Docker `services:` containers), then execute `packages/ffi_postgres/test_postgres_e2e.nc`.
 4. **Cross-platform line-map E2E verification:**
-   - In `src/line_map.rs`, add `#[cfg(target_os = "macos")]` test using `cc -g` + `dwarfdump --debug-line` (checks `isurus_dwarf_probe.isr` in dSYM/object debug info).
+   - In `src/line_map.rs`, add `#[cfg(target_os = "macos")]` test using `cc -g` + `dwarfdump --debug-line` (checks `isurus_dwarf_probe.nc` in dSYM/object debug info).
    - Add `#[cfg(target_os = "windows")]` test using `clang`/`cc -g` + `llvm-pdbutil` or MSVC `cl /Zi` + `dumpbin` / symbol check (or assert `--debug` build emits `#line` directives in generated C via compiler flag check on Windows if PDB tooling is absent).
    - Add an explicit step in `ci.yml` `build-and-test` to run `cargo test --release --locked --lib line_map -- --nocapture` so failures surface clearly per OS.
 
@@ -107,9 +107,9 @@ Keep top-level `permissions: contents: read` unchanged. All changes below are ad
 - Preserve `permissions: contents: read` at lines 9–10.
 - Keep existing `build-and-test` (lines 17–136), adding explicit `line_map` and `reactor` test filter invocations (or keeping them inside `cargo test` once `#[cfg(target_os = "macos"/"windows")]` tests are added to `src/line_map.rs`).
 - Replace single-OS `db-integration` (lines 200–255) with:
-  - `db-sqlite-parity`: matrix `[ubuntu-latest, macos-15-intel, windows-latest]` compiling/linking `isurus_sqlite3_shim.c` (`.so`/`.dylib`/`.dll`) and running `test_sqlite_e2e.isr`.
+  - `db-sqlite-parity`: matrix `[ubuntu-latest, macos-15-intel, windows-latest]` compiling/linking `isurus_sqlite3_shim.c` (`.so`/`.dylib`/`.dll`) and running `test_sqlite_e2e.nc`.
   - `db-postgres-linux`: keep existing `postgres:16-alpine` `services:` job on `ubuntu-latest`.
-  - `db-postgres-shim-parity`: matrix `[macos-15-intel, windows-latest]` installing `libpq`, compiling/linking `isurus_pq_shim.c` (`.dylib`/`.dll`), and optionally starting native Postgres for `test_postgres_e2e.isr`.
+  - `db-postgres-shim-parity`: matrix `[macos-15-intel, windows-latest]` installing `libpq`, compiling/linking `isurus_pq_shim.c` (`.dylib`/`.dll`), and optionally starting native Postgres for `test_postgres_e2e.nc`.
 
 ---
 

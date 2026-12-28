@@ -381,8 +381,8 @@ pub fn unified_diff(path: &str, original: &str, formatted: &str) -> String {
     out
 }
 
-/// Recursively collects `.isr` source files from the given files or directories,
-/// skipping `.git`, `target`, `.isr`, and `node_modules`.
+/// Recursively collects `.nc` source files from the given files or directories,
+/// skipping `.git`, `target`, `.nc`, and `node_modules`.
 pub fn collect_isr_files(paths: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
     let mut files = Vec::new();
     for path in paths {
@@ -414,12 +414,12 @@ fn walk_isr_dir(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
             continue;
         };
         if path.is_dir() {
-            if matches!(name, ".git" | "target" | ".isr" | "node_modules") {
+            if matches!(name, ".git" | "target" | ".nc" | "node_modules") {
                 continue;
             }
             walk_isr_dir(&path, out)?;
         } else if path.is_file()
-            && path.extension().and_then(|e| e.to_str()) == Some("isr")
+            && path.extension().and_then(|e| e.to_str()) == Some("nc")
         {
             out.push(path);
         }
@@ -1465,8 +1465,8 @@ mod tests {
     use super::*;
 
     fn format(src: &str) -> Result<String, String> {
-        let (tokens, _) = lexer::tokenize_with_comments("t.isr", src).expect("lex");
-        let module = parser::parse_module("t.isr", &tokens).expect("parse");
+        let (tokens, _) = lexer::tokenize_with_comments("t.nc", src).expect("lex");
+        let module = parser::parse_module("t.nc", &tokens).expect("parse");
         format_source(src, &module)
     }
 
@@ -1520,8 +1520,8 @@ mod wave16_fmt_tests {
     use std::time::{SystemTime, UNIX_EPOCH};
 
     fn format_with(src: &str, cfg: &FmtConfig) -> Result<String, String> {
-        let (tokens, _) = lexer::tokenize_with_comments("t.isr", src).expect("lex");
-        let module = parser::parse_module("t.isr", &tokens).expect("parse");
+        let (tokens, _) = lexer::tokenize_with_comments("t.nc", src).expect("lex");
+        let module = parser::parse_module("t.nc", &tokens).expect("parse");
         format_source_with_config(src, &module, cfg)
     }
 
@@ -1566,36 +1566,36 @@ mod wave16_fmt_tests {
 
     #[test]
     fn unified_diff_empty_when_equal_and_clean_when_changed() {
-        assert_eq!(unified_diff("a.isr", "mod a\n", "mod a\n"), "");
+        assert_eq!(unified_diff("a.nc", "mod a\n", "mod a\n"), "");
         let diff = unified_diff(
-            "a.isr",
+            "a.nc",
             "mod a\n\nfn f() -> i64 {\n  return 1\n}\n",
             "mod a\n\nfn f() -> i64 {\n    return 1\n}\n",
         );
-        assert!(diff.contains("--- a/a.isr\n"));
-        assert!(diff.contains("+++ b/a.isr\n"));
+        assert!(diff.contains("--- a/a.nc\n"));
+        assert!(diff.contains("+++ b/a.nc\n"));
         assert!(diff.contains("@@ "));
     }
 
     #[test]
     fn collect_isr_files_skips_ignored_dirs() {
         let root = temp_dir("collect");
-        for d in ["src", "target", ".git", ".isr", "node_modules"] {
+        for d in ["src", "target", ".git", ".nc", "node_modules"] {
             fs::create_dir_all(root.join(d)).expect("mkdir");
         }
-        fs::write(root.join("main.isr"), "mod main\n").expect("write");
-        fs::write(root.join("src/lib.isr"), "mod lib\n").expect("write");
-        fs::write(root.join("target/gen.isr"), "mod gen\n").expect("write");
-        fs::write(root.join(".git/hook.isr"), "mod hook\n").expect("write");
-        fs::write(root.join(".isr/cache.isr"), "mod cache\n").expect("write");
-        fs::write(root.join("node_modules/pkg.isr"), "mod pkg\n").expect("write");
+        fs::write(root.join("main.nc"), "mod main\n").expect("write");
+        fs::write(root.join("src/lib.nc"), "mod lib\n").expect("write");
+        fs::write(root.join("target/gen.nc"), "mod gen\n").expect("write");
+        fs::write(root.join(".git/hook.nc"), "mod hook\n").expect("write");
+        fs::write(root.join(".nc/cache.nc"), "mod cache\n").expect("write");
+        fs::write(root.join("node_modules/pkg.nc"), "mod pkg\n").expect("write");
         let files = collect_isr_files(&[root.clone()]).expect("collect");
         let names: Vec<String> = files
             .iter()
             .filter_map(|p| p.strip_prefix(&root).ok())
             .map(|p| p.to_string_lossy().replace('\\', "/"))
             .collect();
-        assert_eq!(names, vec!["main.isr", "src/lib.isr"]);
+        assert_eq!(names, vec!["main.nc", "src/lib.nc"]);
         let _ = fs::remove_dir_all(&root);
     }
 

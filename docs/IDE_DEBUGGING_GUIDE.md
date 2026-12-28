@@ -19,10 +19,10 @@ Supported LSP capabilities:
 
 ## 3. Native Debugging with LLDB / GDB (DWARF)
 
-Isurus compiles `.isr` directly to ISO C99 with `#line` source mappings (`src/line_map.rs`) so standard native debuggers map breakpoints back to `.isr` lines:
+Isurus compiles `.nc` directly to ISO C99 with `#line` source mappings (`src/line_map.rs`) so standard native debuggers map breakpoints back to `.nc` lines:
 
 ```sh
-isurus build examples/isurus_saas_api/src/main.isr -o ./saas_api
+isurus build examples/isurus_saas_api/src/main.nc -o ./saas_api
 lldb ./saas_api
 # or
 gdb ./saas_api

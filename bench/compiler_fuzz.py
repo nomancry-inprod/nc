@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compiler program fuzzer for Isurus.
 
-Generates *valid* `.isr` programs (deterministically from `--seed`) that
+Generates *valid* `.nc` programs (deterministically from `--seed`) that
 exercise the areas most prone to codegen / Perceus-RC / concurrency bugs:
 `vec`, `map`, dynamic `str`, closures (including RC captures), and `spawn`.
 
@@ -12,7 +12,7 @@ For each generated program the harness:
   3. Optionally compiles the emitted C with ASan/UBSan (and TSan when supported)
      and runs the sanitized binary, catching memory / data-race regressions.
 
-Failures are saved as replayable `.isr` artifacts plus a `failures.jsonl` log.
+Failures are saved as replayable `.nc` artifacts plus a `failures.jsonl` log.
 """
 
 from __future__ import annotations
@@ -258,7 +258,7 @@ def detect_sanitizers(isurus: Path, cc: str) -> dict[str, bool]:
         return result
     with tempfile.TemporaryDirectory() as td:
         work = Path(td)
-        probe = work / "probe.isr"
+        probe = work / "probe.nc"
         probe.write_text("mod probe\npub fn main() -> i64 { return 0 }\n", encoding="utf-8")
         for name in result:
             result[name], _, _ = sanitize_c(isurus, cc, probe, name, work)
@@ -365,7 +365,7 @@ def main() -> int:
     for idx in range(args.iterations):
         src_text = generate_program(rng, idx, args.native_only)
         work = Path(tempfile.mkdtemp(prefix=f"isurus_fuzz_{idx}_"))
-        src = work / f"fuzz_{idx}.isr"
+        src = work / f"fuzz_{idx}.nc"
         src.write_text(src_text, encoding="utf-8")
 
         def record_fail(kind: str, detail: str) -> None:
@@ -380,7 +380,7 @@ def main() -> int:
             failures.append(entry)
             with log_path.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps(entry) + "\n")
-            saved = failures_dir / f"seed{args.seed}_iter{idx}_{kind}.isr"
+            saved = failures_dir / f"seed{args.seed}_iter{idx}_{kind}.nc"
             saved.write_text(src_text, encoding="utf-8")
             print(f"  [FAIL {kind}] iter={idx} -> {saved}", flush=True)
 

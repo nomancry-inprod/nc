@@ -78,7 +78,7 @@ def main() -> int:
     tmp = tempfile.mkdtemp(prefix="isurus_w16_dap_")
     proc = None
     try:
-        prog_path = os.path.join(tmp, "dap_demo.isr")
+        prog_path = os.path.join(tmp, "dap_demo.nc")
         with open(prog_path, "w", encoding="utf-8") as fh:
             fh.write(SAMPLE_PROGRAM)
 

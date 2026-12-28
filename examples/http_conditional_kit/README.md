@@ -15,7 +15,7 @@ Zero-capability (`[policy] allow = []`) integration example composing the 5 Wave
 
 ## Verification
 
-Run from a scratch mirror where `../../packages/<pkg>/lib.isr` resolves (linking `packages -> /tmp/isurus_320/packages`):
+Run from a scratch mirror where `../../packages/<pkg>/lib.nc` resolves (linking `packages -> /tmp/isurus_320/packages`):
 
 ```sh
 /tmp/isurus_320/target/release/isurus lock

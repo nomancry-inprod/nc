@@ -52,7 +52,7 @@ isurus run
 
 `isurus init` scaffolds:
 - `isurus.toml` — package metadata, `[policy]` capability allow/deny rules, and `[fuzz]` defaults
-- `src/main.isr` — starter entrypoint with `uses [IO]`
+- `src/main.nc` — starter entrypoint with `uses [IO]`
 
 Default `isurus.toml`:
 
@@ -60,7 +60,7 @@ Default `isurus.toml`:
 [package]
 name = "my_app"
 version = "0.1.0"
-entry = "src/main.isr"
+entry = "src/main.nc"
 
 [policy]
 allow = ["IO"]
@@ -94,11 +94,11 @@ Both `add` commands update `[dependencies]` in `isurus.toml` and refresh `isurus
 In CI and production, enforce lockfile integrity with `--locked`:
 
 ```sh
-isurus check --locked src/main.isr
-isurus build --locked src/main.isr -o my_app
+isurus check --locked src/main.nc
+isurus build --locked src/main.nc -o my_app
 ```
 
-If `isurus.lock` is missing, stale, or tampered with, compilation fails with `E243_PKG_INVALID_LOCKFILE`. To bypass the incremental `.isr/cache/` build cache, pass `--no-cache`. See [PACKAGE_AND_INCREMENTAL_GUIDE.md](PACKAGE_AND_INCREMENTAL_GUIDE.md) for details.
+If `isurus.lock` is missing, stale, or tampered with, compilation fails with `E243_PKG_INVALID_LOCKFILE`. To bypass the incremental `.nc/cache/` build cache, pass `--no-cache`. See [PACKAGE_AND_INCREMENTAL_GUIDE.md](PACKAGE_AND_INCREMENTAL_GUIDE.md) for details.
 
 ---
 
@@ -218,9 +218,9 @@ fn test_clamp_nonneg() -> bool {
 Run tests, seeded property fuzzing, and SMT-LIB2 proofs:
 
 ```sh
-isurus test math_check.isr                 # run test_* and seeded prop_* tests (--seeds N)
-isurus fuzz math_check.isr --ai            # search for contract counterexamples (prints isr1_ replay seed)
-isurus prove math_check.isr                # emit/verify SMT-LIB2 proof obligations (with z3 if installed)
+isurus test math_check.nc                 # run test_* and seeded prop_* tests (--seeds N)
+isurus fuzz math_check.nc --ai            # search for contract counterexamples (prints isr1_ replay seed)
+isurus prove math_check.nc                # emit/verify SMT-LIB2 proof obligations (with z3 if installed)
 ```
 
 ---

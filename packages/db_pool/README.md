@@ -39,7 +39,7 @@ All functions in `db_pool` are **pure** and declare `uses []`.
 ## Verification
 
 ```sh
-/tmp/isurus_320/target/release/isurus check --manifest isurus.toml lib.isr
-/tmp/isurus_320/target/release/isurus audit --manifest isurus.toml lib.isr
-/tmp/isurus_320/target/release/isurus test --manifest isurus.toml test_db_pool.isr
+/tmp/isurus_320/target/release/isurus check --manifest isurus.toml lib.nc
+/tmp/isurus_320/target/release/isurus audit --manifest isurus.toml lib.nc
+/tmp/isurus_320/target/release/isurus test --manifest isurus.toml test_db_pool.nc
 ```

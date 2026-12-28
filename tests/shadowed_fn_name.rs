@@ -5,7 +5,7 @@ use std::process::Command;
 fn a_local_may_shadow_a_function_name() {
     let dir = std::env::temp_dir().join(format!("isurus_shadow_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("p.isr");
+    let file = dir.join("p.nc");
     std::fs::write(
         &file,
         "mod p\nfn name() -> str { return \"fn\" }\n\

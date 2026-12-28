@@ -11,7 +11,7 @@ description: บทเรียน Isurus v2.7.0 แบบลงมือทำ�
 
 ## 1. Hello, World และ Capabilities
 
-ทุกไฟล์ `.isr` เริ่มต้นด้วย `mod <name>` และทุกฟังก์ชันที่ทำงานแบบมี side effect ต้องประกาศสิทธิ์ใน `uses [...]` เสมอ
+ทุกไฟล์ `.nc` เริ่มต้นด้วย `mod <name>` และทุกฟังก์ชันที่ทำงานแบบมี side effect ต้องประกาศสิทธิ์ใน `uses [...]` เสมอ
 
 ```isurus
 mod hello
@@ -28,7 +28,7 @@ fn main() -> unit uses [IO] {
 รันด้วยคำสั่ง:
 
 ```bash
-isurus run hello.isr
+isurus run hello.nc
 # Hello from Isurus!
 ```
 
@@ -115,7 +115,7 @@ fn main() -> unit uses [IO] {
 
 ## 4. Runtime Contracts (`pre` / `post`) และการดีบัก
 
-ประกาศเงื่อนไขก่อนและหลังเรียกฟังก์ชันได้โดยตรง หากไม่ผ่านโปรแกรมจะหยุดด้วย exit code `101` พร้อม `.isr` stack trace (ในโหมดปกติ)
+ประกาศเงื่อนไขก่อนและหลังเรียกฟังก์ชันได้โดยตรง หากไม่ผ่านโปรแกรมจะหยุดด้วย exit code `101` พร้อม `.nc` stack trace (ในโหมดปกติ)
 
 ```isurus
 mod contracts
@@ -138,7 +138,7 @@ fn main() -> unit uses [IO] {
 คอมไพล์พร้อม debug symbols และ `#line` source maps:
 
 ```bash
-isurus build --debug contracts.isr -o contracts
+isurus build --debug contracts.nc -o contracts
 ```
 
 ## 5. ระบบความปลอดภัยระดับ Type: `secret[T]`, `untrusted[T]`, `canary[T]` และ `linear`
@@ -212,7 +212,7 @@ docs/th/tutorial.md
 สำหรับงานโปรดักชัน สามารถ build ด้วย `--hardened` เพื่อตัดรายละเอียด contract และ stack trace ออกจากข้อความ error (zero-oracle) และเปิด stack protector:
 
 ```bash
-isurus build --hardened ffi_stdlib.isr -o ffi_stdlib
+isurus build --hardened ffi_stdlib.nc -o ffi_stdlib
 ```
 
 ## ขั้นตอนถัดไป

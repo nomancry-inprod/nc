@@ -25,7 +25,7 @@ fn temp_dir(name: &str) -> PathBuf {
 
 fn run_check(dir_name: &str, source: &str) -> (bool, String) {
     let dir = temp_dir(dir_name);
-    let src = dir.join("case.isr");
+    let src = dir.join("case.nc");
     fs::write(&src, source).unwrap();
 
     let out = Command::new(isurus_bin())

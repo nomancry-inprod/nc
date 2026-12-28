@@ -4,7 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-const VALUES: &str = include_str!("fixtures/cross_thread_values.isr");
+const VALUES: &str = include_str!("fixtures/cross_thread_values.nc");
 
 fn dir(name: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("isurus_ct_{}_{}", name, std::process::id()));
@@ -24,10 +24,10 @@ fn text(bytes: &[u8]) -> String {
 /// Builds `src` once and runs the program `runs` times.
 fn run_many(name: &str, src: &str, runs: usize, flags: Option<&str>, expected: &str) {
     let d = dir(name);
-    fs::write(d.join("main.isr"), src).unwrap();
+    fs::write(d.join("main.nc"), src).unwrap();
     let exe = d.join(if cfg!(windows) { "app.exe" } else { "app" });
     let mut build = Command::new(env!("CARGO_BIN_EXE_isurus"));
-    build.current_dir(&d).args(["build", "main.isr", "-o"]).arg(&exe);
+    build.current_dir(&d).args(["build", "main.nc", "-o"]).arg(&exe);
     // The build cache does not look at C flags.
     build.env("ISURUS_NO_CACHE", "1");
     if let Some(flags) = flags {
@@ -46,8 +46,8 @@ fn run_many(name: &str, src: &str, runs: usize, flags: Option<&str>, expected: &
 
 fn check(name: &str, src: &str) -> (bool, String) {
     let d = dir(name);
-    fs::write(d.join("main.isr"), src).unwrap();
-    let o = isurus(&d, &["check", "main.isr"]);
+    fs::write(d.join("main.nc"), src).unwrap();
+    let o = isurus(&d, &["check", "main.nc"]);
     let _ = fs::remove_dir_all(&d);
     (o.status.success(), text(&o.stdout) + &text(&o.stderr))
 }

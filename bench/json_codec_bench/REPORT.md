@@ -18,7 +18,7 @@ Each benchmark serializes `N = 50,000` JSON objects with string escaping, intege
 ## Implementations Compared
 | Variant | Source | Build Command | Binary Size | Allocation Strategy |
 |---|---|---|---|---|
-| `isurus_emit_c` | `bench_isurus.isr` + verbatim copy `json_codec.isr` | `isurus emit-c bench_isurus.isr > bench_isurus.c && gcc -O2 -std=c99 bench_isurus.c -o bench_isurus -lpthread -lm` | 51 KiB (`bench_isurus.c`: 232 KiB) | Isurus `json_codec` (`json_object_3`, `json_field_str`, `json_field_i64`, `json_field_bool`) |
+| `isurus_emit_c` | `bench_isurus.nc` + verbatim copy `json_codec.nc` | `isurus emit-c bench_isurus.nc > bench_isurus.c && gcc -O2 -std=c99 bench_isurus.c -o bench_isurus -lpthread -lm` | 51 KiB (`bench_isurus.c`: 232 KiB) | Isurus `json_codec` (`json_object_3`, `json_field_str`, `json_field_i64`, `json_field_bool`) |
 | `c99_alloc` | `bench_c99_alloc.c` | `gcc -O2 -std=c99 -Wall -Wextra bench_c99_alloc.c -o bench_c99_alloc` | 16 KiB | Hand-written C99; 1 `malloc` + `free` per object |
 | `c99_buf` | `bench_c99_buf.c` | `gcc -O2 -std=c99 -Wall -Wextra bench_c99_buf.c -o bench_c99_buf` | 16 KiB | Hand-written C99; caller-provided 256-byte stack buffer (zero alloc) |
 | `rust_alloc` | `bench_rust_alloc.rs` | `rustc -O bench_rust_alloc.rs -o bench_rust_alloc` | 4.3 MiB | Hand-written Rust; `String::with_capacity` per object |

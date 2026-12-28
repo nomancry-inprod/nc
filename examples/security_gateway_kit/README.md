@@ -24,11 +24,11 @@ Zero-capability (`allow = []`) pure integration package composing the 4 Phase E 
 
 ```toml
 [dependencies]
-cors_policy = "../../packages/cors_policy/lib.isr"
-csp_headers = "../../packages/csp_headers/lib.isr"
-webhook_sig = "../../packages/webhook_sig/lib.isr"
-idempotency_store = "../../packages/idempotency_store/lib.isr"
-http_problem = "../../packages/http_problem/lib.isr"
+cors_policy = "../../packages/cors_policy/lib.nc"
+csp_headers = "../../packages/csp_headers/lib.nc"
+webhook_sig = "../../packages/webhook_sig/lib.nc"
+idempotency_store = "../../packages/idempotency_store/lib.nc"
+http_problem = "../../packages/http_problem/lib.nc"
 ```
 
 When verifying outside `/tmp/isurus_320/examples/`, mirror the layout with a symlinked `packages` directory (e.g., `<scratch>/packages -> /tmp/isurus_320/packages` and `<scratch>/examples/security_gateway_kit/`).

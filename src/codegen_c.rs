@@ -190,7 +190,7 @@ pub fn emit_c_modular(
         os_sandbox: os_sandbox.clone(),
         source_map: {
             let mut sm = SourceMap::new();
-            sm.register_filename_only(0, format!("{}.isr", module.name));
+            sm.register_filename_only(0, format!("{}.nc", module.name));
             sm
         },
         line_emitter: LineEmitter::new(debug),
@@ -291,7 +291,7 @@ pub fn emit_with_hook_all_options_ex(
         os_sandbox: os_sandbox.clone(),
         source_map: {
             let mut sm = SourceMap::new();
-            sm.register_filename_only(0, format!("{}.isr", module.name));
+            sm.register_filename_only(0, format!("{}.nc", module.name));
             sm
         },
         line_emitter: LineEmitter::new(debug),
@@ -1448,7 +1448,7 @@ impl<'a> CGen<'a> {
         if !self.debug {
             return;
         }
-        let fallback = format!("{}.isr", self.module.name);
+        let fallback = format!("{}.nc", self.module.name);
         self.line_emitter.push_span(
             &mut self.out,
             &self.source_map,
@@ -5331,7 +5331,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
         if f.name == "main" {
             self.fn_has_frame = true;
             self.out.push_str(&format!(
-                "int main(int argc, char** argv) {{\n  isurus_init_args(argc, argv);\n  isurus_frame_push(\"main\", \"{}.isr\", {});\n",
+                "int main(int argc, char** argv) {{\n  isurus_init_args(argc, argv);\n  isurus_frame_push(\"main\", \"{}.nc\", {});\n",
                 c_escape(&self.module.name),
                 f.span.line
             ));
@@ -5406,7 +5406,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             self.out.push_str(&sig);
             if self.fn_has_frame {
                 self.out.push_str(&format!(
-                    " {{\n    isurus_frame_push(\"{}\", \"{}.isr\", {});\n",
+                    " {{\n    isurus_frame_push(\"{}\", \"{}.nc\", {});\n",
                     c_escape(&f.name),
                     c_escape(&self.module.name),
                     f.span.line
@@ -5841,7 +5841,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                 self.out.push_str(&sig);
                 if self.fn_has_frame {
                     self.out.push_str(&format!(
-                        " {{\n    isurus_frame_push(\"{}\", \"{}.isr\", {});\n",
+                        " {{\n    isurus_frame_push(\"{}\", \"{}.nc\", {});\n",
                         c_escape(&cname),
                         c_escape(&self.module.name),
                         f.span.line
@@ -5893,7 +5893,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             if f.name == "main" {
                 self.fn_has_frame = true;
                 self.out.push_str(&format!(
-                    "int main(int argc, char** argv) {{\n  isurus_init_args(argc, argv);\n  isurus_frame_push(\"main\", \"{}.isr\", {});\n",
+                    "int main(int argc, char** argv) {{\n  isurus_init_args(argc, argv);\n  isurus_frame_push(\"main\", \"{}.nc\", {});\n",
                     c_escape(&self.module.name),
                     f.span.line
                 ));
@@ -5969,7 +5969,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                 self.out.push_str(&sig);
                 if self.fn_has_frame {
                     self.out.push_str(&format!(
-                        " {{\n    isurus_frame_push(\"{}\", \"{}.isr\", {});\n",
+                        " {{\n    isurus_frame_push(\"{}\", \"{}.nc\", {});\n",
                         c_escape(&f.name),
                         c_escape(&self.module.name),
                         f.span.line

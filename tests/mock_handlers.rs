@@ -37,7 +37,7 @@ impl TempCase {
 
     fn write_file(&self, name: &str, content: &str) -> PathBuf {
         let path = self.dir.join(name);
-        fs::write(&path, content).expect("write .isr fixture");
+        fs::write(&path, content).expect("write .nc fixture");
         path
     }
 
@@ -93,7 +93,7 @@ fn main() -> i64 {
     return 0
 }
 "#;
-    let file = tc.write_file("mock_fs.isr", src);
+    let file = tc.write_file("mock_fs.nc", src);
     let out = tc.run_isurus(&["test"], &file);
     assert!(
         out.status.success(),
@@ -160,7 +160,7 @@ fn main() -> i64 {
     return 0
 }
 "#;
-    let file = tc.write_file("mock_clock_env.isr", src);
+    let file = tc.write_file("mock_clock_env.nc", src);
     let out = tc.run_isurus(&["test"], &file);
     assert!(
         out.status.success(),
@@ -206,7 +206,7 @@ fn main() -> i64 {
     return 0
 }
 "#;
-    let file = tc.write_file("mock_early_ret.isr", src);
+    let file = tc.write_file("mock_early_ret.nc", src);
     let out = tc.run_isurus(&["test"], &file);
     assert!(
         out.status.success(),
@@ -234,7 +234,7 @@ fn main() -> i64 {
     return 0
 }
 "#;
-    let secret_file = tc.write_file("mock_secret.isr", secret_src);
+    let secret_file = tc.write_file("mock_secret.nc", secret_src);
     let out = tc.run_isurus(&["check", "--ai"], &secret_file);
     assert!(!out.status.success(), "expected secret leak check to fail");
     let combined = format!("{}\n{}", stdout_norm(&out), stderr_norm(&out));
@@ -259,7 +259,7 @@ fn main() -> i64 {
     return 0
 }
 "#;
-    let no_heap_file = tc.write_file("mock_no_heap.isr", no_heap_src);
+    let no_heap_file = tc.write_file("mock_no_heap.nc", no_heap_src);
     let out2 = tc.run_isurus(&["check", "--ai"], &no_heap_file);
     assert!(!out2.status.success(), "expected #[no_heap] check to fail");
     let combined2 = format!("{}\n{}", stdout_norm(&out2), stderr_norm(&out2));

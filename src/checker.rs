@@ -10302,9 +10302,9 @@ mod tests {
     use crate::{lexer, parser};
 
     fn check_src(src: &str) -> Vec<Diagnostic> {
-        let tokens = lexer::tokenize("test.isr", src).expect("lex");
-        let module = parser::parse_module("test.isr", &tokens).expect("parse");
-        check_module("test.isr", &module).diags
+        let tokens = lexer::tokenize("test.nc", src).expect("lex");
+        let module = parser::parse_module("test.nc", &tokens).expect("parse");
+        check_module("test.nc", &module).diags
     }
 
     #[test]
@@ -10612,10 +10612,10 @@ struct Bad {
     #[test]
     fn trait_default_methods_and_unsatisfied_bounds_checked() {
         fn check_with_mono(src: &str) -> Vec<Diagnostic> {
-            let tokens = lexer::tokenize("test.isr", src).expect("lex");
-            let mut module = parser::parse_module("test.isr", &tokens).expect("parse");
+            let tokens = lexer::tokenize("test.nc", src).expect("lex");
+            let mut module = parser::parse_module("test.nc", &tokens).expect("parse");
             crate::mono::monomorphize_module(&mut module);
-            check_module("test.isr", &module).diags
+            check_module("test.nc", &module).diags
         }
 
         // 1. Default method inheritance + override passes

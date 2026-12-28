@@ -443,7 +443,7 @@ fn fuzz_lexer_parser_checker_mutation_2000() {
         let checked_err = Arc::clone(&checked_err);
         let dir_arc = Arc::clone(&dir_arc);
         handles.push(thread::spawn(move || {
-            let file_path = dir_arc.join(format!("fuzz_w{w}.isr"));
+            let file_path = dir_arc.join(format!("fuzz_w{w}.nc"));
             loop {
                 let item = {
                     let mut guard = work.lock().expect("lock work");
@@ -679,9 +679,9 @@ fn fuzz_grammar_aware_codegen_120() {
 
     for i in 0..total {
         let src = generate_valid_program(&mut rng, i);
-        let isr_path = dir.join(format!("gen_{i}.isr"));
+        let isr_path = dir.join(format!("gen_{i}.nc"));
         let c_path = dir.join(format!("gen_{i}.c"));
-        fs::write(&isr_path, &src).expect("write generated .isr");
+        fs::write(&isr_path, &src).expect("write generated .nc");
 
         let chk = Command::new(isurus_bin())
             .args(["check", "--no-manifest", isr_path.to_str().unwrap()])
@@ -1080,11 +1080,11 @@ pub fn main() uses [IO] {
 }
 
 fn run_asan_case(dir: &Path, case: &RcStressCase) -> Result<(), String> {
-    let isr_path = dir.join(format!("{}.isr", case.name));
+    let isr_path = dir.join(format!("{}.nc", case.name));
     let c_path = dir.join(format!("{}.c", case.name));
     let bin_path = dir.join(case.name);
 
-    fs::write(&isr_path, case.src).map_err(|e| format!("write .isr: {e}"))?;
+    fs::write(&isr_path, case.src).map_err(|e| format!("write .nc: {e}"))?;
 
     let chk = Command::new(isurus_bin())
         .args(["check", "--no-manifest", isr_path.to_str().unwrap()])

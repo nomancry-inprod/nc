@@ -4,7 +4,7 @@ Pure Isurus package implementing TLS 1.3 ALPN negotiation (`h2` / `http/1.1`), s
 
 ## API
 
-See package source (`lib.isr` / `src/lib.isr`) for exported functions and types.
+See package source (`lib.nc` / `src/lib.nc`) for exported functions and types.
 
 ## Capabilities
 

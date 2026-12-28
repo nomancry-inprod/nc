@@ -78,7 +78,7 @@ jobs:
         shell: bash
         run: |
           isurus --version
-          isurus fmt --check src/main.isr
+          isurus fmt --check src/main.nc
           isurus check --manifest isurus.toml
           isurus audit --manifest isurus.toml
 ```

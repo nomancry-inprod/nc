@@ -1863,7 +1863,7 @@ mod tests {
     #[test]
     fn did_close_removes_doc_and_clears_diagnostics() {
         let mut docs = HashMap::new();
-        let uri = "file:///test.isr";
+        let uri = "file:///test.nc";
         let (open_resps, _) = handle_lsp_message(
             &format!(
                 r#"{{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{{"textDocument":{{"uri":"{}","text":"fn main() -> i64 {{ return 1; }}"}}}}}}"#,
@@ -1889,7 +1889,7 @@ mod tests {
     #[test]
     fn hover_resolves_call_site_struct_and_header() {
         let mut docs = HashMap::new();
-        let uri = "file:///hover.isr";
+        let uri = "file:///hover.nc";
         let src = "mod h\npub struct Point {\n    x: i64,\n    y: i64,\n}\n\npub fn add(a: i64, b: i64) -> i64 {\n    return a + b\n}\n\npub fn main() -> i64 {\n    return add(1, 2)\n}\n";
         docs.insert(uri.to_string(), src.to_string());
 
@@ -1918,7 +1918,7 @@ mod tests {
     #[test]
     fn document_symbols_lists_structs_enums_and_functions() {
         let mut docs = HashMap::new();
-        let uri = "file:///sym.isr";
+        let uri = "file:///sym.nc";
         let src = "mod s\npub struct S {\n    x: i64,\n}\npub enum E {\n    A,\n    B,\n}\npub fn helper() -> i64 {\n    return 0\n}\n";
         docs.insert(uri.to_string(), src.to_string());
 
@@ -1937,7 +1937,7 @@ mod tests {
     #[test]
     fn completion_filters_by_prefix_and_includes_local_symbols() {
         let mut docs = HashMap::new();
-        let uri = "file:///comp.isr";
+        let uri = "file:///comp.nc";
         let src = "mod c\npub fn compute_sum(x: i64) -> i64 {\n    return x\n}\npub fn main() -> i64 {\n    return com\n}\n";
         docs.insert(uri.to_string(), src.to_string());
 
@@ -1979,7 +1979,7 @@ mod tests {
         );
         assert!(init_resps[0].contains("\"inlayHintProvider\":true"), "{}", init_resps[0]);
 
-        let uri = "file:///v31.isr";
+        let uri = "file:///v31.nc";
         let src = "mod v\npub fn inspect(xs: vec[i64], n: i64) -> i64 {\n    return n\n}\npub fn leaky() -> unit {\n    fs.read(\"a\")\n}\n";
         docs.insert(uri.to_string(), src.to_string());
 
@@ -2015,7 +2015,7 @@ mod tests {
         );
         assert!(init_resps[0].contains("\"codeActionProvider\":true"), "{}", init_resps[0]);
 
-        let uri = "file:///qa.isr";
+        let uri = "file:///qa.nc";
         let src = "mod q\npub fn fetch() -> unit {\n    let unused_val = 42\n    println(\"hi\")\n}\n";
         docs.insert(uri.to_string(), src.to_string());
 
@@ -2038,7 +2038,7 @@ mod tests {
         assert!(resps[0].contains("\"newText\":\" uses [IO]\""), "{}", resps[0]);
 
         // Also test appending to an existing `uses [Net]` clause
-        let uri2 = "file:///qa2.isr";
+        let uri2 = "file:///qa2.nc";
         let src2 = "mod q2\npub fn fetch2() -> unit uses [Net] {\n    println(\"hi\")\n}\n";
         docs.insert(uri2.to_string(), src2.to_string());
         let req2 = format!(
@@ -2070,7 +2070,7 @@ let x: i64 = 1
         assert_eq!(word_at(utf8_line, 0, 5), None);
         assert_eq!(is_type_completion_context("// สวัสดี: ", 0, 11), true);
 
-        let uri = "file:///ide.isr";
+        let uri = "file:///ide.nc";
         let src = "mod ide
 pub fn add(a: i64, b: i64) -> i64 {
     return a + b
@@ -2132,7 +2132,7 @@ pub fn main() -> i64 {
         assert!(tok_resp[0].contains("\"data\":["), "{}", tok_resp[0]);
 
         // uses [...] capability completion
-        let uses_uri = "file:///uses_ctx.isr";
+        let uses_uri = "file:///uses_ctx.nc";
         let uses_src = "pub fn fetch() -> unit uses [Net.] {
 }
 ";

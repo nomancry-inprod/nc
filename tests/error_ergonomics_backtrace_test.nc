@@ -21,7 +21,7 @@ fn test_backtrace_chain() {
     assert(trace.contains("bt_leaf"))
     assert(trace.contains("bt_middle"))
     assert(trace.contains("bt_outer"))
-    assert(trace.contains("error_ergonomics_backtrace_test.isr"))
+    assert(trace.contains("error_ergonomics_backtrace_test.nc"))
     assert(backtrace_depth() >= 1)
 }
 

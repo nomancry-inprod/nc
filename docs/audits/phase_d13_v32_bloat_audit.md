@@ -1,7 +1,7 @@
 # Phase D #13 — `v32_rest_api` Emitted C Bloat Audit (Q06)
 
 - **Repo (read-only):** `/tmp/isurus_320` (HEAD `cdd0c84`, Wave P merged)
-- **Source:** `examples/v32_rest_api.isr` (209 lines, 6,029 bytes)
+- **Source:** `examples/v32_rest_api.nc` (209 lines, 6,029 bytes)
 - **Emitted C:** `/tmp/phase_q_agents/q06/v32_rest_api.c` (`7,326` lines, `255,218` bytes)
 - **Reference (`docs/audits/phase_d13_wave_o_bench.md`):** dev `-O1` `288.05 ms` (standalone `gcc -O1` `281.91 ms`), release `-O3` `995.50 ms` (standalone `gcc -O3` `1,008.73 ms`)
 - **Fresh measured compile timings (this session, `gcc -c /tmp/phase_q_agents/q06/v32_rest_api.c`, 1 warmup + 3 runs):**

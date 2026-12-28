@@ -26,22 +26,22 @@ const ISURUS_BIN =
 
 const CASES = [
   {
-    file: "hello_wasi.isr",
+    file: "hello_wasi.nc",
     expectedStdout: "Hello from Isurus WASM!\n42\n",
     browserCall: null,
   },
   {
-    file: "fib_wasm.isr",
+    file: "fib_wasm.nc",
     expectedStdout: "55\n",
     browserCall: { name: "fib", args: [10], expected: 55n },
   },
   {
-    file: "loops_math_wasm.isr",
+    file: "loops_math_wasm.nc",
     expectedStdout: "55\n5\n",
     browserCall: { name: "sum_range", args: [10], expected: 55n },
   },
   {
-    file: "struct_edge_wasm.isr",
+    file: "struct_edge_wasm.nc",
     expectedStdout: "42\n",
     browserCall: { name: "point_sum", args: [17, 25], expected: 42n },
   },
@@ -57,7 +57,7 @@ async function main() {
   try {
     for (const tc of CASES) {
       const srcPath = path.join(PROGRAMS_DIR, tc.file);
-      const stem = path.basename(tc.file, ".isr");
+      const stem = path.basename(tc.file, ".nc");
 
       // 1. WASI Preview 1 build + validate + execute
       const wasiOut = path.join(tmpDir, `${stem}.wasi.wasm`);
