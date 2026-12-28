@@ -1,4 +1,4 @@
-/* Verification test for runtime/isurus_os_sandbox.h
+/* Verification test for runtime/nc_os_sandbox.h
  * Covers:
  *   - Linux:   seccomp-bpf + Landlock LSM + unified isurus_sandbox_apply
  *   - macOS:   Apple Seatbelt (sandbox_init_with_parameters)
@@ -25,7 +25,7 @@
 #include <unistd.h>
 #endif
 
-#include "isurus_os_sandbox.h"
+#include "nc_os_sandbox.h"
 
 static int failures = 0;
 

@@ -37,7 +37,7 @@ nc run [--allow <caps>] [--deny <caps>] <file.nc>
 
 ## v0.7 Additions
 - **Network & Process Stdlib**:
-  - `http_get(url: str) -> res[str, str]` and `http_post(url: str, body: str) -> res[str, str]` (require `uses [Net.Http]`; pure POSIX TCP HTTP/1.0 client in `runtime/isurus_rt.h`)
+  - `http_get(url: str) -> res[str, str]` and `http_post(url: str, body: str) -> res[str, str]` (require `uses [Net.Http]`; pure POSIX TCP HTTP/1.0 client in `runtime/nc_rt.h`)
   - `proc_run(cmd: str) -> res[str, str]` and `proc_status(cmd: str) -> res[i64, str]` (require `uses [Proc]`)
 - **Project Manifest (`nc.toml`)**:
   - Zero-dependency TOML manifest (`[package]`, `[policy]`, `[fuzz]`) auto-discovered when no `<file.nc>` is passed or via `--manifest <path>`, plus `nc init [dir]` (`E213_INVALID_MANIFEST`)
@@ -86,7 +86,7 @@ nc run [--allow <caps>] [--deny <caps>] <file.nc>
 The language syntax is unchanged. Native execution uses Windows threads and Winsock on Windows, and pthreads and POSIX sockets on macOS and Linux.
 
 - `nc --version` and `nc -V` print the installed compiler version.
-- `nc emit-c` includes the runtime source. Compiling the generated C no longer requires a separate `isurus_rt.h`.
+- `nc emit-c` includes the runtime source. Compiling the generated C no longer requires a separate `nc_rt.h`.
 - `nc build`, `nc run`, `nc test` and `nc fuzz` use a host C compiler. Set `CC` to an executable path or name such as `zig`. NC adds the `cc` subcommand for Zig.
 - `nc check`, `nc audit` and `nc lsp` work without a C compiler. The browser playground checks a single file without executing it.
 
@@ -320,7 +320,7 @@ Existing integer literals in the `i64` range still default to `i64` without an u
 
 ## Channels, Cancellation & Loop Invariants (v3.2.x Additions)
 
-- **Channel timeout and cancel-aware operations** (`runtime/isurus_rt.h`, `src/checker.rs`, `src/codegen_c.rs`; type-checked intrinsics, no extra capability):
+- **Channel timeout and cancel-aware operations** (`runtime/nc_rt.h`, `src/checker.rs`, `src/codegen_c.rs`; type-checked intrinsics, no extra capability):
   - `chan_send_timeout(ch: chan[T], value: T, timeout_ms: i64) -> bool` waits up to `timeout_ms` milliseconds for space; returns `false` on timeout, closed channel, or overflow-safe expiry.
   - `chan_recv_timeout(ch: chan[T], timeout_ms: i64) -> opt[T]` waits up to `timeout_ms` milliseconds for an element; returns `None` on timeout or closed/empty channel.
   - `chan_send_cancel(ch: chan[T], value: T, cancel: i64) -> bool` and `chan_recv_cancel(ch: chan[T], cancel: i64) -> opt[T]` accept a raw cancel-token handle created by `cancel_new(...)` and abort with `false`/`None` when cancelled, deadline-expired, or the channel is closed/empty. A zero handle means no cancellation; callers are responsible for passing valid handles created by `cancel_new`.
@@ -343,10 +343,10 @@ Existing integer literals in the `i64` range still default to `i64` without an u
 - **Floating-Point Non-Finite Handling (`f32` / `f64`)** (`src/codegen_c.rs`): Uses a portable C99 check (`isurus_json_isfinite`: `x == x && (x - x) == 0.0`, no `<math.h>`/`-lm` dependency).
   - Encode: Finite `f64` values are formatted with `snprintf("%.17g")` (and `f32` with `snprintf("%.9g")`); non-finite values (`NaN`, `±Inf`) encode as JSON `null`.
   - Decode: Requires the raw token to start with `-` or `'0'..'9'`, consumes the entire token via `strtod`/`strtof`, and rejects non-finite results (including overflow to `±Inf`) as `invalid type for field: <field>`. Consequently, `null` encoded from a non-finite float is rejected on decode.
-- **Validation, Depth Limit & Unknown Fields** (`src/codegen_c.rs`, `runtime/isurus_rt.h`):
+- **Validation, Depth Limit & Unknown Fields** (`src/codegen_c.rs`, `runtime/nc_rt.h`):
   - Top-level `<T>_from_json` first validates syntax via `isurus_raw_json_is_valid(raw)` (returns `Err("invalid json")` on malformed JSON or input exceeding `ISURUS_MAX_JSON_DEPTH`).
   - Structs check for a root `'{'` (`Err("expected json object")`); enums accept a JSON string for unit variants or a single-key JSON object for payload variants (`Err("unknown enum variant")`, `Err("expected single-key object for enum")`, `Err("expected enum variant object")`, `Err("expected enum json string or object")`).
-  - Recursive nested decoding tracks `depth` against `ISURUS_MAX_JSON_DEPTH` (default `64` in `runtime/isurus_rt.h`), returning `Err("json nesting depth exceeded")` when `depth >= ISURUS_MAX_JSON_DEPTH`.
+  - Recursive nested decoding tracks `depth` against `ISURUS_MAX_JSON_DEPTH` (default `64` in `runtime/nc_rt.h`), returning `Err("json nesting depth exceeded")` when `depth >= ISURUS_MAX_JSON_DEPTH`.
   - Missing required struct fields return `Err("missing field: <field>")`; field/payload type mismatches, and a `str` with an escaped U+0000, return `Err("invalid type for field: <field>")`. Unknown/extra JSON object fields on structs are silently ignored. On failure, already-decoded managed (RC) fields are released before returning `Err`.
 - **Rejected Targets & Types** (`src/checker.rs`):
   - `linear struct`: Rejected with `E202_TYPE_MISMATCH` (`#[derive(Json)] is not supported on linear struct '<S>'`).

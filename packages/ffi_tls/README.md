@@ -4,7 +4,7 @@ Capability-gated Isurus wrapper for TLS using scoped `FFI("tls")`.
 
 ## Runtime Backing
 
-The `extern fn isurus_tls_*` symbols are implemented directly in `runtime/isurus_rt.h`:
+The `extern fn isurus_tls_*` symbols are implemented directly in `runtime/nc_rt.h`:
 
 - **OpenSSL mode** (`-DISURUS_TLS_ENABLE_OPENSSL` linked with `-lssl -lcrypto`): full TLS 1.3 handshake, peer verification, and encrypted read/write.
 - **Default mode**: fails closed (`isurus_tls_connect` returns `0`, mutating calls return `-1`, `isurus_tls_recv` returns `""`).

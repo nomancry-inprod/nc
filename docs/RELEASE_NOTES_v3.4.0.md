@@ -7,7 +7,7 @@
 ## Highlights
 
 ### Cross-OS Kernel Capability Sandbox (PRs #215, #217, #218, #219)
-- Added `runtime/isurus_os_sandbox.h` (strict ISO C99, zero external deps, all `static inline`) and wired `--os-sandbox`, `--os-sandbox-strict`, `--sandbox-ro <path>`, and `--sandbox-rw <path>` into `isurus build`, `isurus run`, and `isurus emit-c`.
+- Added `runtime/nc_os_sandbox.h` (strict ISO C99, zero external deps, all `static inline`) and wired `--os-sandbox`, `--os-sandbox-strict`, `--sandbox-ro <path>`, and `--sandbox-rw <path>` into `isurus build`, `isurus run`, and `isurus emit-c`.
 - **Linux (x86_64 / AArch64)**: `prctl(PR_SET_NO_NEW_PRIVS)` + `seccomp-bpf` automatically derived from `fn main() uses [...]` (`FFI` alone does not grant `Net` or `Proc`) + Linux 5.13+ Landlock LSM filesystem allowlists (`--sandbox-ro` / `--sandbox-rw`).
 - **macOS & Windows**: Native Seatbelt (`sandbox_init_with_parameters`) and Windows Job Object / process restriction enforcement.
 - See [`docs/OS_SANDBOX.md`](OS_SANDBOX.md).

@@ -6,13 +6,13 @@
  *
  * Strict ISO C99, header-only core, all static inline, zero external deps,
  * NO -lm required. Wires together:
- *   - runtime/isurus_config.h            (12-factor config & secret wiping)
- *   - runtime/isurus_jwt_jwks.h          (RFC 7519 JWT HS256 / Ed25519 + JWKS)
- *   - runtime/isurus_ratelimit_cb.h      (thread-safe token-bucket rate limiter)
- *   - runtime/isurus_rbac_abac.h         (multi-tenant RBAC + ABAC policy engine)
- *   - runtime/isurus_metrics.h           (Prometheus counter registry & exposition)
- *   - runtime/isurus_log_otel.h          (PII-redacted JSON logs + W3C traceparent)
- *   - runtime/isurus_json_schema_patch.h (JSON Schema validation + RFC 9457 Problem Details)
+ *   - runtime/nc_config.h            (12-factor config & secret wiping)
+ *   - runtime/nc_jwt_jwks.h          (RFC 7519 JWT HS256 / Ed25519 + JWKS)
+ *   - runtime/nc_ratelimit_cb.h      (thread-safe token-bucket rate limiter)
+ *   - runtime/nc_rbac_abac.h         (multi-tenant RBAC + ABAC policy engine)
+ *   - runtime/nc_metrics.h           (Prometheus counter registry & exposition)
+ *   - runtime/nc_log_otel.h          (PII-redacted JSON logs + W3C traceparent)
+ *   - runtime/nc_json_schema_patch.h (JSON Schema validation + RFC 9457 Problem Details)
  */
 
 #ifndef _WIN32
@@ -28,13 +28,13 @@
 #include <string.h>
 #include <time.h>
 
-#include "isurus_config.h"
-#include "isurus_json_schema_patch.h"
-#include "isurus_jwt_jwks.h"
-#include "isurus_log_otel.h"
-#include "isurus_metrics.h"
-#include "isurus_ratelimit_cb.h"
-#include "isurus_rbac_abac.h"
+#include "nc_config.h"
+#include "nc_json_schema_patch.h"
+#include "nc_jwt_jwks.h"
+#include "nc_log_otel.h"
+#include "nc_metrics.h"
+#include "nc_ratelimit_cb.h"
+#include "nc_rbac_abac.h"
 
 #ifdef __cplusplus
 extern "C" {

@@ -3,7 +3,7 @@
 # Zero external dependencies; strict POSIX sh.
 #
 # Steps:
-#   1. ./scripts/verify_products.sh (all 7 products + isurus_stack.h SDK under -O2 & ASan+UBSan)
+#   1. ./scripts/verify_products.sh (all 7 products + nc_stack.h SDK under -O2 & ASan+UBSan)
 #   2. tests/test_reactor_net.c under ASan+UBSan
 #   3. tests/test_wave6_distributed_e2e.c and tests/test_wave7_storage_fintech_e2e.c under ASan+UBSan
 #   4. ./scripts/run_fuzz.sh --iters 20000 (160,000+ fuzzed execs + 111 CT crypto checks)
@@ -83,7 +83,7 @@ echo "REPO_ROOT:  $REPO_ROOT"
 echo "CC:         $CC"
 echo "FUZZ_ITERS: $FUZZ_ITERS"
 
-# Step 1: All 7 turnkey products + isurus_stack.h SDK
+# Step 1: All 7 turnkey products + nc_stack.h SDK
 echo ""
 echo "=== [1] ./scripts/verify_products.sh (7 products + stack SDK) ==="
 if [ -x "./scripts/verify_products.sh" ] || [ -f "./scripts/verify_products.sh" ]; then

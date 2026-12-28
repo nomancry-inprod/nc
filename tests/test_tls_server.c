@@ -1,7 +1,7 @@
 /*
  * tests/test_tls_server.c
  *
- * Verifies runtime/isurus_tls_server.h end-to-end on a real loopback TLS 1.3
+ * Verifies runtime/nc_tls_server.h end-to-end on a real loopback TLS 1.3
  * handshake:
  *   - Ephemeral self-signed EC P-256 certificate/key generation via OpenSSL EVP/X509
  *   - Custom CA bundle verification (passes on matching CA, fails on wrong CA)
@@ -17,7 +17,7 @@
 #define _POSIX_C_SOURCE 200809L
 #endif
 
-#include "isurus_tls_server.h"
+#include "nc_tls_server.h"
 
 #include <assert.h>
 #include <errno.h>

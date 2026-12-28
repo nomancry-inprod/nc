@@ -1,4 +1,4 @@
-/* Strict ISO C99 ASan+UBSan test suite for runtime/isurus_crypto_audited.h
+/* Strict ISO C99 ASan+UBSan test suite for runtime/nc_crypto_audited.h
  *
  * Verifies:
  *   1. BLAKE2b (RFC 7693) unkeyed, keyed, incremental, and error handling
@@ -14,7 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "isurus_crypto_audited.h"
+#include "nc_crypto_audited.h"
 
 static int g_fails = 0;
 

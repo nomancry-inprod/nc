@@ -1,5 +1,5 @@
-#include "isurus_rt.h"
-#include "isurus_log_otel.h"
+#include "nc_rt.h"
+#include "nc_log_otel.h"
 
 #include <assert.h>
 #include <math.h>
@@ -369,7 +369,7 @@ static void test_concurrent_8_threads(void) {
 }
 
 int main(void) {
-    /* Confirm co-inclusion with isurus_rt.h works cleanly */
+    /* Confirm co-inclusion with nc_rt.h works cleanly */
     isurus_log_level_t lvl = ISURUS_LOG_INFO;
     (void)lvl;
 

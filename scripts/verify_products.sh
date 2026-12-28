@@ -3,7 +3,7 @@
 #   1. Strict C99 build via Makefile.products
 #   2. Binary --self-test execution for all 7 products
 #   3. ASan + UBSan test_*.c suites for all 7 products
-#   4. tests/test_isurus_stack_sdk.c under ASan + UBSan
+#   4. tests/test_nc_stack_sdk.c under ASan + UBSan
 #
 # Prints a pass/fail summary table and exits non-zero if any check fails.
 
@@ -106,8 +106,8 @@ for p in $PRODUCTS; do
 done
 
 # 4. Stack SDK test
-echo "--- [sdk: tests/test_isurus_stack_sdk.c] ---"
-SDK_SRC="tests/test_isurus_stack_sdk.c"
+echo "--- [sdk: tests/test_nc_stack_sdk.c] ---"
+SDK_SRC="tests/test_nc_stack_sdk.c"
 SDK_BIN="$ASAN_DIR/test_isurus_stack_sdk"
 if [ -f "$SDK_SRC" ]; then
     # shellcheck disable=SC2086

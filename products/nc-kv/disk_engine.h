@@ -19,7 +19,7 @@
 #include <unistd.h>
 #endif
 
-#include "isurus_lsm_kv.h"
+#include "nc_lsm_kv.h"
 
 #ifdef __cplusplus
 extern "C" {

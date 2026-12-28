@@ -1,7 +1,7 @@
 mod s3_client
 
 // Pure-Isurus AWS S3 / Cloudflare R2 / MinIO SigV4 & Presigned URL Builder
-// Aligned with runtime/isurus_s3_sigv4.h semantics:
+// Aligned with runtime/nc_s3_sigv4.h semantics:
 //   - DNS-compliant bucket validation & safe object-key validation (traversal/CRLF defense)
 //   - RFC 3986 URI path & query encoding
 //   - AWS SigV4 Credential Scope, CanonicalRequest, StringToSign, Authorization header

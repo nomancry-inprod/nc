@@ -1,5 +1,5 @@
-#include "isurus_rt.h"
-#include "isurus_crdt.h"
+#include "nc_rt.h"
+#include "nc_crdt.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -460,7 +460,7 @@ int main(void) {
     test_pncounter();
     test_lww_register();
     test_orset();
-    isurus_print("co-include isurus_rt.h ok");
+    isurus_print("co-include nc_rt.h ok");
     printf("ALL CRDT & HLC TESTS PASSED (%d checks)\n", g_checks);
     return 0;
 }

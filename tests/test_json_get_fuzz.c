@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "isurus_rt.h"
+#include "nc_rt.h"
 
 static uint64_t rng_state = 0x9E3779B97F4A7C15ULL;
 

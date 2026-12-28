@@ -1,5 +1,5 @@
 /*
- * Isurus Wave 16 Track 4 — Live Stress Test for isurus_realtime_hub.h
+ * Isurus Wave 16 Track 4 — Live Stress Test for nc_realtime_hub.h
  *
  * Tests:
  *   1. Live epoll/kqueue/poll event loop on 127.0.0.1:0 in background thread
@@ -19,7 +19,7 @@
   #define _DEFAULT_SOURCE
 #endif
 
-#include "isurus_realtime_hub.h"
+#include "nc_realtime_hub.h"
 
 #include <arpa/inet.h>
 #include <assert.h>

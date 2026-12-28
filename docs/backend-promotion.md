@@ -4,7 +4,7 @@
 > This document defines the six gates required before considering Cranelift/YDIR
 > as the default `main` backend. It complements [`STABILITY.md`](STABILITY.md) §1.
 
-## Gate 1 — Live JIT lowering (`tools/isurus-cranelift/src/jit.rs`)
+## Gate 1 — Live JIT lowering (`tools/nc-cranelift/src/jit.rs`)
 
 **Status: implemented in companion crate.**
 `--run` lowers YDIR v1 to native code through `cranelift-jit` /
@@ -16,7 +16,7 @@ evaluator or exit `75` so core `isurus` routes to C99.
 
 **Status: enforced.**
 Root `Cargo.toml` `[dependencies]` is empty. All `cranelift-*` dependencies
-live only in `tools/isurus-cranelift/Cargo.toml` (standalone companion, no
+live only in `tools/nc-cranelift/Cargo.toml` (standalone companion, no
 `[workspace]` added to root). `ci.yml` / build scripts must never add them to
 the root crate.
 

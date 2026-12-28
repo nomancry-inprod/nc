@@ -10,7 +10,7 @@
 - [ ] **Zero-dependency invariant:** `Cargo.toml` `[dependencies]` remains empty.
 - [ ] **Strict ISO C99 runtime cleanliness:**
   ```sh
-  printf '#include "isurus_rt.h"\nint main(void) { isurus_print("ok"); return 0; }\n' > /tmp/nc_strict.c
+  printf '#include "nc_rt.h"\nint main(void) { isurus_print("ok"); return 0; }\n' > /tmp/nc_strict.c
   cc -std=c99 -Wall -Wextra -Werror -pthread -I runtime /tmp/nc_strict.c -o /tmp/nc_strict && /tmp/nc_strict
   rm -f /tmp/nc_strict.c /tmp/nc_strict
   ```
@@ -25,7 +25,7 @@
   - [ ] `windows-latest` (including `WSAPoll` reactor test and `\r\n` normalization)
   - [ ] `asan-ubsan-lsan` sanitizer job
   - [ ] `db-integration` job (`postgres:16-alpine` + SQLite + `redis:7-alpine` live E2E)
-  - [ ] Wave N–P artifact lint (`install.sh -n / --dry-run`, `tree-sitter-isurus/grammar.js`, `editors/vscode/**/*.json`, `setup-isurus/action.yml`)
+  - [ ] Wave N–P artifact lint (`install.sh -n / --dry-run`, `tree-sitter-nc/grammar.js`, `editors/vscode/**/*.json`, `setup-isurus/action.yml`)
 - [ ] **Crypto Trust & Verification Gates:**
   - [ ] PQC conformance tests pass (`tests/mlkem.rs`, `tests/mldsa.rs`, `tests/hybrid_sig.rs`).
   - [ ] JWT & HMAC RFC vectors pass (`tests/test_hmac_sha256.c`, `tests/test_jwt_hs256.c`, `tests/test_jwt_ed25519.c`).
@@ -83,10 +83,10 @@ python3 tools/update_packaging.py 3.3.0 SHA256SUMS
 ```
 
 - [ ] **Homebrew (`benthica/homebrew-tap`):**
-  - Copy updated `packaging/homebrew/isurus.rb` to `benthica/homebrew-tap` `Formula/isurus.rb`.
+  - Copy updated `packaging/homebrew/nc.rb` to `benthica/homebrew-tap` `Formula/nc.rb`.
   - Verify `homebrew-formula` job in `.github/workflows/install.yml` passes on `ubuntu-latest` and `macos-latest` (`brew install` + `brew test`).
 - [ ] **Scoop (`benthica/scoop-bucket`):**
-  - Copy updated `packaging/scoop/isurus.json` to `benthica/scoop-bucket` `bucket/isurus.json`.
+  - Copy updated `packaging/scoop/nc.json` to `benthica/scoop-bucket` `bucket/nc.json`.
   - Verify `scoop-manifest` job in `.github/workflows/install.yml` passes on `windows-latest` (`scoop install` + `isurus --version`).
 - [ ] **WinGet (`microsoft/winget-pkgs`):**
   - Verify `.github/workflows/winget.yml` passes against `packaging/winget/3.3.0/`.

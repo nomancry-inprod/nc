@@ -1,6 +1,6 @@
 # isurus-mq
 
-Multi-protocol edge message broker built as a strict ISO C99, zero-dependency turnkey product on top of the Isurus runtime headers (`runtime/isurus_mqtt_wire.h`, `runtime/isurus_nats_wire.h`, `runtime/isurus_amqp_wire.h`, `runtime/isurus_kafka_wire.h`, `runtime/isurus_crdt.h`, `runtime/isurus_raft_core.h`).
+Multi-protocol edge message broker built as a strict ISO C99, zero-dependency turnkey product on top of the Isurus runtime headers (`runtime/nc_mqtt_wire.h`, `runtime/nc_nats_wire.h`, `runtime/nc_amqp_wire.h`, `runtime/nc_kafka_wire.h`, `runtime/nc_crdt.h`, `runtime/nc_raft_core.h`).
 
 ## Features
 
@@ -15,7 +15,7 @@ Multi-protocol edge message broker built as a strict ISO C99, zero-dependency tu
   - Tracks cluster-wide published, delivered, and persisted Kafka record counts via grow-only CRDT G-Counters (`isurus_gcounter_t`).
   - Orders events causally with Hybrid Logical Clocks (`isurus_hlc_t`).
 - **Sans-I/O Raft Metadata Consensus**:
-  - Replicates topic metadata (`TOPIC|<name>|<partitions>|<retention_ms>`) across cluster nodes via `isurus_raft_core.h`.
+  - Replicates topic metadata (`TOPIC|<name>|<partitions>|<retention_ms>`) across cluster nodes via `nc_raft_core.h`.
 
 ## Build & Run
 

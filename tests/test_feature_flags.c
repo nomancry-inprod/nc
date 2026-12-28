@@ -1,8 +1,8 @@
 /*
- * test_feature_flags.c — Tests for runtime/isurus_feature_flags.h
+ * test_feature_flags.c — Tests for runtime/nc_feature_flags.h
  *
  * Covers:
- *   - Co-inclusion with runtime/isurus_rt.h
+ *   - Co-inclusion with runtime/nc_rt.h
  *   - Deterministic sticky bucketing (0..9999 bps) and cross-flag independence
  *   - Rollout monotonicity (10% subset of 25%)
  *   - Multi-variant A/B/C traffic split statistical balance across 10,000 subjects
@@ -12,8 +12,8 @@
  *   - Unknown flag fallback (FLAG_NOT_FOUND)
  */
 
-#include "isurus_rt.h"
-#include "isurus_feature_flags.h"
+#include "nc_rt.h"
+#include "nc_feature_flags.h"
 
 #include <assert.h>
 #include <stdio.h>

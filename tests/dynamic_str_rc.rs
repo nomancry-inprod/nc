@@ -326,7 +326,7 @@ pub fn main() uses [IO] {
 fn secret_string_is_cleared_when_a_plain_reference_drops_last() {
     let dir = std::env::temp_dir().join(format!("isurus_secret_wipe_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let runtime = concat!(env!("CARGO_MANIFEST_DIR"), "/runtime/isurus_rt.h").replace('\\', "/");
+    let runtime = concat!(env!("CARGO_MANIFEST_DIR"), "/runtime/nc_rt.h").replace('\\', "/");
     let c_path = dir.join("wipe.c");
     let exe = cc::exe_path(&dir.join("wipe"));
     let program = r#"/* Match the runtime's feature macros: it is not the first include here. */
@@ -335,7 +335,7 @@ fn secret_string_is_cleared_when_a_plain_reference_drops_last() {
 #include <stdlib.h>
 static void check_free(void* p);
 #define free check_free
-#include "isurus_rt.h"
+#include "nc_rt.h"
 #undef free
 
 static int leaked;
@@ -361,7 +361,7 @@ int main(void) {
     return isurus_str_rc_live() == 0 ? 0 : 4;
 }
 "#;
-    std::fs::write(&c_path, program.replace("isurus_rt.h", &runtime)).unwrap();
+    std::fs::write(&c_path, program.replace("nc_rt.h", &runtime)).unwrap();
     cc::compile_c(&c_path, &exe, cc::OptLevel::Release).unwrap();
     let status = std::process::Command::new(&exe).status().unwrap();
     let _ = std::fs::remove_dir_all(&dir);

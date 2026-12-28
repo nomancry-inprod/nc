@@ -96,167 +96,167 @@ hash = "fnv1a64:9065c361d36c718a"
 capabilities = []
 
 [[dependency]]
-name = "isurus_async_std"
-path = "../../packages/isurus_async_std/src/lib.nc"
-checksum = "sha256:748c4c950bef568f6c3f82a25634f3710c92acf8a00d9ca1f9e75db376e8159e"
+name = "nc_async_std"
+path = "../../packages/nc_async_std/src/lib.nc"
+checksum = "sha256:259ab059b22868eba9fdfe9f34f8d52c9cab958072c6fc6d101fe8d6058cc6e5"
 hash = "fnv1a64:9697dc4f83301f89"
 capabilities = []
 
 [[dependency]]
-name = "isurus_async_structured"
-path = "../../packages/isurus_async_structured/src/lib.nc"
+name = "nc_async_structured"
+path = "../../packages/nc_async_structured/src/lib.nc"
 checksum = "sha256:90db5efd9b365dee3d5f5426ee219f91a94f699e019db1e91d2aebd81fe82a74"
 hash = "fnv1a64:95198464adb4bce0"
 capabilities = []
 
 [[dependency]]
-name = "isurus_concurrency"
-path = "../../packages/isurus_concurrency/src/lib.nc"
+name = "nc_concurrency"
+path = "../../packages/nc_concurrency/src/lib.nc"
 checksum = "sha256:6b827fe6ac5a433a8d1056674bcb35188d3265590cc843974ff4ca35aae31401"
 hash = "fnv1a64:8bf0e7424d41eb88"
 capabilities = []
 
 [[dependency]]
-name = "isurus_config_12factor"
-path = "../../packages/isurus_config_12factor/src/lib.nc"
+name = "nc_config_12factor"
+path = "../../packages/nc_config_12factor/src/lib.nc"
 checksum = "sha256:6328e3ea27820444d32dbf926e9e9f4d1abe5ee3e44d68b6124ccbd7b98fc203"
 hash = "fnv1a64:3e4720fb30072143"
 capabilities = []
 
 [[dependency]]
-name = "isurus_errors"
-path = "../../packages/isurus_errors/src/lib.nc"
+name = "nc_errors"
+path = "../../packages/nc_errors/src/lib.nc"
 checksum = "sha256:9a468b2cd6b8ae6ef46aad5cb24f76bb4ad952510d065db2fc6a9bc027a1a6a4"
 hash = "fnv1a64:db822dac294ee773"
 capabilities = []
 
 [[dependency]]
-name = "isurus_ffi"
-path = "../../packages/isurus_ffi/src/lib.nc"
+name = "nc_ffi"
+path = "../../packages/nc_ffi/src/lib.nc"
 checksum = "sha256:6df2103fa4af9d7195ee53655b39c743a6d2221c7124d0783a9555c80eace51b"
 hash = "fnv1a64:39877d36a589c526"
 capabilities = ["FFI("c")"]
 
 [[dependency]]
-name = "isurus_grpc"
-path = "../../packages/isurus_grpc/lib.nc"
+name = "nc_grpc"
+path = "../../packages/nc_grpc/lib.nc"
 version = "0.1.0"
-checksum = "sha256:8ac66f69652062ea5b4f2aaddfb781c8e9126bd62ad3ca51770755957fde657a"
+checksum = "sha256:3d2b10da4142353d8aa6a531d1c612e202e72ae389f9beecc2cb586166ee22ea"
 hash = "fnv1a64:ba74bd87b0b9543c"
 capabilities = []
 
 [[dependency]]
-name = "isurus_h2_tls"
-path = "../../packages/isurus_h2_tls/src/lib.nc"
+name = "nc_h2_tls"
+path = "../../packages/nc_h2_tls/src/lib.nc"
 checksum = "sha256:ab196c9cd74e082f1e225ebca600349f6438689aee746faf1fd1fbd0126e0917"
 hash = "fnv1a64:2eade22a2a4e8d38"
 capabilities = []
 
 [[dependency]]
-name = "isurus_http_resilient"
-path = "../../packages/isurus_http_resilient/src/lib.nc"
+name = "nc_http_resilient"
+path = "../../packages/nc_http_resilient/src/lib.nc"
 checksum = "sha256:096bb1d062e3fbe2d1d5e6c46063cb21a9f3d53ec12d5dd7bf77cb2703a34f4f"
 hash = "fnv1a64:5b218acea93a93d1"
 capabilities = []
 
 [[dependency]]
-name = "isurus_iter"
-path = "../../packages/isurus_iter/src/lib.nc"
+name = "nc_iter"
+path = "../../packages/nc_iter/src/lib.nc"
 checksum = "sha256:2b8abdd6418684b2d58f665c41dea0aa4009d5ebbb30db44d1c294395f096ed6"
 hash = "fnv1a64:266b7ab334ab1ff8"
 capabilities = []
 
 [[dependency]]
-name = "isurus_net_server"
-path = "../../packages/isurus_net_server/src/lib.nc"
+name = "nc_net_server"
+path = "../../packages/nc_net_server/src/lib.nc"
 checksum = "sha256:8756fec408b881fa9f9e47986c4b7845c119e5ba436c8a12e3a53f0cf16dfaf6"
 hash = "fnv1a64:714c6dea476992c7"
 capabilities = []
 
 [[dependency]]
-name = "isurus_oauth2_oidc"
-path = "../../packages/isurus_oauth2_oidc/lib.nc"
+name = "nc_oauth2_oidc"
+path = "../../packages/nc_oauth2_oidc/lib.nc"
 version = "0.1.0"
-checksum = "sha256:3025be251092cc60f39be75c88693524a2af2940cea119a685e259d11d08fae9"
+checksum = "sha256:f02a542bb293b57df86e8890a800d938388149e53ef223e07a5883d8c63921f3"
 hash = "fnv1a64:ea708c99c530da26"
 capabilities = []
 
 [[dependency]]
-name = "isurus_observability"
-path = "../../packages/isurus_observability/src/lib.nc"
+name = "nc_observability"
+path = "../../packages/nc_observability/src/lib.nc"
 checksum = "sha256:1e1889aa7068f5be5e12e73c70533973a533b179801037d1902f86551a7a8cea"
 hash = "fnv1a64:8189e6f5d783e101"
 capabilities = []
 
 [[dependency]]
-name = "isurus_orm"
-path = "../../packages/isurus_orm/src/lib.nc"
+name = "nc_orm"
+path = "../../packages/nc_orm/src/lib.nc"
 checksum = "sha256:b4c6cfac9dfe8040104f6261cbe22b047a41c8a3d45a886f25a93626a26c6d8f"
 hash = "fnv1a64:5aae588b173a069b"
 capabilities = []
 
 [[dependency]]
-name = "isurus_pqc_fips"
-path = "../../packages/isurus_pqc_fips/src/lib.nc"
-checksum = "sha256:0f1898bd8ce811379a3832d2d5f8c12c543a3ea3c4cd42645b1d57d6cec2b41e"
+name = "nc_pqc_fips"
+path = "../../packages/nc_pqc_fips/src/lib.nc"
+checksum = "sha256:9393a18b9319d453eae6a8c8805b4f777be2001c397b543a8562293b32fe0113"
 hash = "fnv1a64:5d3ccdd11916af95"
 capabilities = []
 
 [[dependency]]
-name = "isurus_protobuf"
-path = "../../packages/isurus_protobuf/lib.nc"
+name = "nc_protobuf"
+path = "../../packages/nc_protobuf/lib.nc"
 version = "0.1.0"
-checksum = "sha256:398d30c335475c4fd3579953ef8f01f5a4fa75a0365e0ac758cae3849e849363"
+checksum = "sha256:abac1a29e80db5500664b29c4697a1b875b1a26444927b988c858b9b3e8f1222"
 hash = "fnv1a64:ffbc73219d7a55e7"
 capabilities = []
 
 [[dependency]]
-name = "isurus_sql_migrate"
-path = "../../packages/isurus_sql_migrate/lib.nc"
+name = "nc_sql_migrate"
+path = "../../packages/nc_sql_migrate/lib.nc"
 version = "0.1.0"
-checksum = "sha256:a0f71c0d4d1814d3c5a4ceeef5f100fb0943705fac4f90ddf488aff8896da509"
+checksum = "sha256:ce3873a7ceb28cbf0cc9ecbf6e1de4d21b1d4e94c2d509f5a71d908df82cb61a"
 hash = "fnv1a64:1e07a08b00d06e18"
 capabilities = []
 
 [[dependency]]
-name = "isurus_sql_query"
-path = "../../packages/isurus_sql_query/lib.nc"
+name = "nc_sql_query"
+path = "../../packages/nc_sql_query/lib.nc"
 version = "0.1.0"
-checksum = "sha256:afe5cc05a5b5d725055c6cebdb0c2cdb8c7a5505490855a6b9193e09b599bfec"
+checksum = "sha256:9150b6922b8b897b731f00f7088898ce92221e9f1fb0463faa3ab0acac1dade2"
 hash = "fnv1a64:465c434e6ea12a91"
 capabilities = []
 
 [[dependency]]
-name = "isurus_stack_auth"
-path = "../../packages/isurus_stack_auth/src/lib.nc"
+name = "nc_stack_auth"
+path = "../../packages/nc_stack_auth/src/lib.nc"
 checksum = "sha256:ba767b7d3cdb0b929dabecb0805482bbbb538ab5df13d15484dcea0501b5e286"
 hash = "fnv1a64:3d1a2bec983d731c"
 capabilities = []
 
 [[dependency]]
-name = "isurus_stack_kv"
-path = "../../packages/isurus_stack_kv/src/lib.nc"
+name = "nc_stack_kv"
+path = "../../packages/nc_stack_kv/src/lib.nc"
 checksum = "sha256:1d6868ea96d6a2d2c179fddcc778c09c0e02f88c0d13a89a556d3ce80df57635"
 hash = "fnv1a64:9dccb2be82fd1b33"
 capabilities = []
 
 [[dependency]]
-name = "isurus_stack_web"
-path = "../../packages/isurus_stack_web/src/lib.nc"
+name = "nc_stack_web"
+path = "../../packages/nc_stack_web/src/lib.nc"
 checksum = "sha256:97ceb5ed8d833a04b6b8a846f83a5dace0a90fa196cd7f579e8175cceb44d151"
 hash = "fnv1a64:6a74eb09564177dc"
 capabilities = []
 
 [[dependency]]
-name = "isurus_std_stack"
-path = "../../packages/isurus_std_stack/src/lib.nc"
-checksum = "sha256:dfb0eafe9e8686ce529af8d5912fc59acee1c4ecdcb72759b657d9b93ea36062"
+name = "nc_std_stack"
+path = "../../packages/nc_std_stack/src/lib.nc"
+checksum = "sha256:0e84103768df29fad797241e16e3f2b4f99e65f555a7cbba3d099805462770c8"
 hash = "fnv1a64:b02a13ebc938ef6b"
 capabilities = []
 
 [[dependency]]
-name = "isurus_zlib"
-path = "../../packages/isurus_zlib/src/lib.nc"
+name = "nc_zlib"
+path = "../../packages/nc_zlib/src/lib.nc"
 checksum = "sha256:cc836bf8981e170e6b9954258396b9ba4433256189bc30a6726610f34a7b7c29"
 hash = "fnv1a64:5c93efd951c567b9"
 capabilities = ["FFI("z")"]
@@ -336,7 +336,7 @@ capabilities = []
 name = "s3_client"
 path = "../../packages/s3_client/s3_client.nc"
 version = "0.1.0"
-checksum = "sha256:60cca8377638b83e8707c8c85ccf92ce74fa8535911590a4676cedbaf47ed966"
+checksum = "sha256:8d9a1de1e8c04b7fd8207200f93a3b740ce9c1beaf52ae328b9327ce53d3c98e"
 hash = "fnv1a64:f4b02ea1d80e6aeb"
 capabilities = []
 
@@ -407,6 +407,6 @@ capabilities = []
 name = "worker_scheduler"
 path = "../../packages/worker_scheduler/lib.nc"
 version = "0.1.0"
-checksum = "sha256:696ab0dd372dd5209e28531258ec6e123e8b295f5b7e8d65c1b74fb96d4c1ab9"
+checksum = "sha256:e4f70431e77720e718f0af090f81a84b75bc0dfe92e5940da61713ed1db997e7"
 hash = "fnv1a64:225afbc55e0f5edb"
 capabilities = []

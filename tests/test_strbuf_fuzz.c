@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "isurus_rt.h"
+#include "nc_rt.h"
 
 static int g_tests_run = 0;
 static int g_tests_passed = 0;

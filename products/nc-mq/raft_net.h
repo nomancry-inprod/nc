@@ -33,7 +33,7 @@
 #include <time.h>
 #include <unistd.h>
 
-#include "isurus_raft_core.h"
+#include "nc_raft_core.h"
 
 #ifdef __cplusplus
 extern "C" {

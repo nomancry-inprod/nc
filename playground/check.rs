@@ -117,10 +117,10 @@ fn render_smt2(module: &ast::Module) -> String {
 }
 
 fn strip_runtime_header(c_src: &str) -> String {
-    let rt = include_str!("../runtime/isurus_rt.h");
+    let rt = include_str!("../runtime/nc_rt.h");
     let body = c_src.strip_prefix(rt).unwrap_or(c_src).trim_start();
     format!(
-        "/* #include \"isurus_rt.h\" — embedded ISO C99 runtime omitted in browser preview */\n\n{}\n",
+        "/* #include \"nc_rt.h\" — embedded ISO C99 runtime omitted in browser preview */\n\n{}\n",
         body
     )
 }

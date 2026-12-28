@@ -1,10 +1,10 @@
 /*
- * test_webhook_sec.c — Strict ISO C99 tests for runtime/isurus_webhook_sec.h
- * including co-inclusion with runtime/isurus_rt.h.
+ * test_webhook_sec.c — Strict ISO C99 tests for runtime/nc_webhook_sec.h
+ * including co-inclusion with runtime/nc_rt.h.
  */
 
-#include "isurus_rt.h"
-#include "isurus_webhook_sec.h"
+#include "nc_rt.h"
+#include "nc_webhook_sec.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -299,7 +299,7 @@ static int test_ssrf_validator(void) {
     CHECK(isurus_wh_validate_url("http://169.254.169.254/latest/meta-data/", &cfg)
           == ISURUS_WH_ERR_SSRF_BLOCKED_IP);
 
-    /* Verify co-inclusion with isurus_rt.h works cleanly */
+    /* Verify co-inclusion with nc_rt.h works cleanly */
     CHECK(isurus_ct_eq_mem("abc", "abc", 3));
 
     return 0;

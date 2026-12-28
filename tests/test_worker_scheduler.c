@@ -1,12 +1,12 @@
 /*
- * Standalone strict ISO C99 ASan+UBSan test suite for runtime/isurus_scheduler.h.
+ * Standalone strict ISO C99 ASan+UBSan test suite for runtime/nc_scheduler.h.
  *
  * Build & run (from repo root):
  *   cc -std=c99 -Wall -Wextra -Werror -pthread -fsanitize=address,undefined \
  *       -Iruntime tests/test_worker_scheduler.c -o /tmp/test_worker_scheduler \
  *       && /tmp/test_worker_scheduler
  */
-#include "isurus_scheduler.h"
+#include "nc_scheduler.h"
 
 #include <errno.h>
 #include <stdint.h>

@@ -1,7 +1,7 @@
 # Phase B #5 — Automatic `struct ↔ JSON` Derive Specification (`#[derive(Json)]` / `@derive(Json)`)
 
 - **Repository**: `/tmp/nc_320` (HEAD `ef4b624`, Wave N merged, read-only audit)
-- **Files inspected**: `src/ast.rs`, `src/lexer.rs`, `src/parser.rs`, `src/no_heap.rs`, `src/codegen_c.rs`, `runtime/isurus_rt.h`
+- **Files inspected**: `src/ast.rs`, `src/lexer.rs`, `src/parser.rs`, `src/no_heap.rs`, `src/codegen_c.rs`, `runtime/nc_rt.h`
 
 ---
 
@@ -92,7 +92,7 @@ Replace `parse_no_heap_attrs(&mut self) -> bool` with `parse_item_attrs(&mut sel
 
 ## 2. Generated C99 Function Signatures & Emission Strategy
 
-### 2.1 Existing Runtime Helpers Verified in `runtime/isurus_rt.h`
+### 2.1 Existing Runtime Helpers Verified in `runtime/nc_rt.h`
 | Helper | Line | Return / Ownership | Notes |
 |---|---|---|---|
 | `isurus_raw_json_get(isurus_str json, isurus_str key)` | `1427` | `isurus_str` (**RC-owned**, `isurus_str_own`) | Copies raw value slice without unescaping strings; enforces `ISURUS_MAX_PARSE_BYTES` (16 MiB). Stack depth buffer is fixed `char stack[256]`. |
@@ -193,7 +193,7 @@ Inside `S_from_json_depth(const char* raw, int depth)`:
      - For required fields → cleanup already-decoded owned fields, return `err("missing field: k")`.
      - For `opt[T]` (Phase 2) → set field to `none()`.
    - Decode using exact slice `[vs, ve)`:
-     - `i64`: `isurus_jx_range_i64(vs, ve, &out.k)` (already in `runtime/isurus_rt.h:6495`).
+     - `i64`: `isurus_jx_range_i64(vs, ve, &out.k)` (already in `runtime/nc_rt.h:6495`).
      - `bool`: exact `"true"` / `"false"` check on `[vs, ve)`.
      - `f64`: copy token to stack buffer (max 64 bytes) or `strtod` checking `end == tok + len` and `isfinite(val)`.
      - `str`: require `*vs == '"' && ve >= vs + 2 && *(ve - 1) == '"'`; call `isurus_str_own(isurus_jx_decode_string(vs, ve))` so the field is **Perceus RC-owned** (never `isurus_raw_json_get_str`, which is arena-tracked!).
@@ -228,7 +228,7 @@ Inside `S_from_json_depth(const char* raw, int depth)`:
    - In `src/codegen_c.rs:756-763`, `is_managed_ty` returns `true` for `Type::Str`, `Type::Vec(_)`, `Type::Map(_, _)`, `Type::Fn(_, _, _)`, and `Type::Named(n)` where `struct_has_rc_fields(n)`.
    - It returns `false` for `Type::Opt(_)` and `Type::Res(_, _)`, which causes `ISURUS_DEFINE_VEC` (`src/codegen_c.rs:962-966`) and `ISURUS_DEFINE_MAP` (`src/codegen_c.rs:1170-1179`) to emit `ISURUS_NOOP_RC` for `opt[str]`/`res[...]` elements.
    - **Invariant**: Every generated `<Struct>_from_json` and `<Struct>_to_json` must:
-     - For `str` fields, always wrap `isurus_jx_decode_string(...)` with `isurus_str_own(...)` (RC=1). **Never** store an `isurus_raw_json_get_str()` or `isurus_raw_json_array_at()` pointer directly into a struct or `vec[str]`, because those functions use `isurus_arena_track()` (`runtime/isurus_rt.h:6492, 6580`), NOT the Perceus RC table (`isurus_str_own`). Mixing arena pointers with `isurus_str_dec()` causes leaked/unbalanced RC counts or double-frees on `arena_reset()`.
+     - For `str` fields, always wrap `isurus_jx_decode_string(...)` with `isurus_str_own(...)` (RC=1). **Never** store an `isurus_raw_json_get_str()` or `isurus_raw_json_array_at()` pointer directly into a struct or `vec[str]`, because those functions use `isurus_arena_track()` (`runtime/nc_rt.h:6492, 6580`), NOT the Perceus RC table (`isurus_str_own`). Mixing arena pointers with `isurus_str_dec()` causes leaked/unbalanced RC counts or double-frees on `arena_reset()`.
      - On **any** decode error at field `k`, execute a `goto fail;` cleanup block that calls `<field_ty>_dec` (i.e., `isurus_str_dec`, `isurus_vec_T_dec`, or nested `Sub_dec`) for every previously initialized managed field `0..k-1`.
      - If `isurus_vec_T_push(vec, elem)` takes ownership via `ELEM_INC` (check `ISURUS_DEFINE_VEC`), caller MUST call `ELEM_DEC(elem)` immediately after `push` (matching the existing `isurus_stdlib_str_split` pattern at `src/codegen_c.rs:985-987`).
      - `isurus_strbuf` must always be freed with `isurus_strbuf_free(&sb)` on both normal return (after `isurus_strbuf_finish_own(&sb)`) and error return.
@@ -243,7 +243,7 @@ Inside `S_from_json_depth(const char* raw, int depth)`:
    - **Default (MVP)**: **Ignore unknown fields** (forward-compatible schema evolution). Unknown keys still pass full syntax validation via `isurus_raw_json_is_valid`.
    - **Phase 2 extension**: Optional `@derive(Json(deny_unknown_fields))` emitting a key-allowlist scan during decode.
 4. **Nesting Depth & Size Caps**:
-   - Reuse existing runtime constants (`runtime/isurus_rt.h:71-75`):
+   - Reuse existing runtime constants (`runtime/nc_rt.h:71-75`):
      - `ISURUS_MAX_PARSE_BYTES = 16 MiB`
      - `ISURUS_MAX_JSON_DEPTH = 64`
    - Pass `depth + 1` into every recursive nested struct and `vec[T]` decode call; fail cleanly with `err("json nesting depth exceeded")` when `depth >= ISURUS_MAX_JSON_DEPTH`.

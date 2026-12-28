@@ -237,7 +237,7 @@
         <div class="space-y-1">
           <div class="text-2xl sm:text-3xl font-extrabold font-mono text-keystone-teal dark:text-teal-300">38x</div>
           <div class="text-xs font-semibold text-keystone-ink dark:text-white" data-i18n="stat_3_t">Faster Dev-Loop Backend</div>
-          <div class="text-[11px] text-keystone-slate dark:text-slate-400" data-i18n="stat_3_s">isurus-cranelift (~2.3 ms) vs C99 (~90 ms)</div>
+          <div class="text-[11px] text-keystone-slate dark:text-slate-400" data-i18n="stat_3_s">nc-cranelift (~2.3 ms) vs C99 (~90 ms)</div>
         </div>
         <div class="space-y-1">
           <div class="text-2xl sm:text-3xl font-extrabold font-mono text-keystone-ochre dark:text-amber-400">0 deps</div>
@@ -292,7 +292,7 @@
 
           <!-- Box 3B: Cranelift Dev -->
           <rect x="520" y="122" width="220" height="80" rx="12" fill="#F7F8FA" stroke="#134E4A" stroke-width="2"/>
-          <text x="630" y="149" text-anchor="middle" font-family="JetBrains Mono" font-size="12" font-weight="700" fill="#134E4A">YDIR v1 / isurus-cranelift</text>
+          <text x="630" y="149" text-anchor="middle" font-family="JetBrains Mono" font-size="12" font-weight="700" fill="#134E4A">YDIR v1 / nc-cranelift</text>
           <text x="630" y="169" text-anchor="middle" font-family="Inter" font-size="11" fill="#475569">--backend auto (33–38x faster dev)</text>
           <text x="630" y="187" text-anchor="middle" font-family="Inter" font-size="11" fill="#475569">Auto-fallback to C99 on FFI/secret</text>
 
@@ -514,7 +514,7 @@
         stat_2_t: 'MCP Check Latency (p50)',
         stat_2_s: '12 JSON-RPC 2.0 tools built into isurus mcp',
         stat_3_t: 'Faster Dev-Loop Backend',
-        stat_3_s: 'isurus-cranelift (~2.3 ms) vs C99 (~90 ms)',
+        stat_3_s: 'nc-cranelift (~2.3 ms) vs C99 (~90 ms)',
         stat_4_t: 'Pure Rust Compiler → ISO C99',
         stat_4_s: 'Zero external Cargo crates · Linux/macOS/Win',
         arch_kicker: 'Architecture & Provable Security',
@@ -548,7 +548,7 @@
         stat_2_t: 'เวลาตรวจผ่าน MCP (p50)',
         stat_2_s: 'มาพร้อม 12 เครื่องมือ JSON-RPC 2.0 ในตัว',
         stat_3_t: 'Dev-Loop เร็วขึ้นสูงสุด',
-        stat_3_s: 'isurus-cranelift (~2.3 ms) เทียบกับ C99 (~90 ms)',
+        stat_3_s: 'nc-cranelift (~2.3 ms) เทียบกับ C99 (~90 ms)',
         stat_4_t: 'คอมไพเลอร์ Rust ล้วน → ISO C99',
         stat_4_s: 'ไม่พึ่ง crate ภายนอก · Linux / macOS / Windows',
         arch_kicker: 'สถาปัตยกรรมและความปลอดภัยที่พิสูจน์ได้',
@@ -808,7 +808,7 @@
             labels: ['hello_print', 'arith_prec', 'loop_sum_1k', 'fib_15', 'fib_22', 'trap_div0'],
             datasets: [
               { label: 'C99 E2E (ms)', data: [80.08, 95.76, 93.53, 95.31, 89.44, 88.02], backgroundColor: '#64748B', borderRadius: 6 },
-              { label: 'isurus-cranelift E2E (ms)', data: [2.36, 2.52, 2.67, 2.85, 19.83, 2.29], backgroundColor: '#134E4A', borderRadius: 6 }
+              { label: 'nc-cranelift E2E (ms)', data: [2.36, 2.52, 2.67, 2.85, 19.83, 2.29], backgroundColor: '#134E4A', borderRadius: 6 }
             ]
           },
           options: {

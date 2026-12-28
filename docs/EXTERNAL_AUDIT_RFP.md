@@ -17,9 +17,9 @@ We are seeking an independent white-box security and cryptographic audit coverin
 
 ## 2. Core In-Scope Components (~47.8K First-Party LOC)
 
-- **Tier 1 (Critical):** `runtime/isurus_os_sandbox.h`, `src/checker.rs`, `src/codegen_c.rs`, `runtime/isurus_tls_*.h`, `runtime/isurus_x509_der.h`, `runtime/isurus_crypto_audited.h`, `runtime/isurus_pqc_bridge.h`, `runtime/isurus_ed25519.h`, `runtime/isurus_xwing_core.h`, `runtime/isurus_hybrid_sig_core.h`, `runtime/isurus_s3_sigv4.h`, `src/mldsa_host.rs`
-- **Tier 2 (High):** `runtime/isurus_ffi_runtime.h`, `src/policy.rs`, `src/cap_diff.rs`, `src/audit.rs`
-- **Tier 2–3:** `src/macro_expand.rs`, `src/prove.rs`, `runtime/isurus_rt.h`
+- **Tier 1 (Critical):** `runtime/nc_os_sandbox.h`, `src/checker.rs`, `src/codegen_c.rs`, `runtime/isurus_tls_*.h`, `runtime/nc_x509_der.h`, `runtime/nc_crypto_audited.h`, `runtime/nc_pqc_bridge.h`, `runtime/nc_ed25519.h`, `runtime/nc_xwing_core.h`, `runtime/nc_hybrid_sig_core.h`, `runtime/nc_s3_sigv4.h`, `src/mldsa_host.rs`
+- **Tier 2 (High):** `runtime/nc_ffi_runtime.h`, `src/policy.rs`, `src/cap_diff.rs`, `src/audit.rs`
+- **Tier 2–3:** `src/macro_expand.rs`, `src/prove.rs`, `runtime/nc_rt.h`
 - **Vendored Primitives (review boundary):** Monocypher `4.0.2`, `mldsa-native`, `mlkem-native`
 
 ## 3. Reproducible Baseline Checks

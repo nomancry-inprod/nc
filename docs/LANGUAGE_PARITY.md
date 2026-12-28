@@ -48,7 +48,7 @@ Measured on `Linux 6.12.105+ x86_64` (2 CPU cores), compiled with `cc -std=c99 -
 | `bin/isurus-gateway` (C99 unstripped `-O2`) | `129,336 bytes` (`126.3 KiB`), zero external libs | `docs/PRODUCTION_PARITY_REPORT.md` |
 | `bin/isurus-kv` (C99 unstripped `-O2`) | `69,064 bytes` (`67.4 KiB`), zero external libs | `docs/PRODUCTION_PARITY_REPORT.md` |
 | Mutation Fuzzer (`tests/fuzz/fuzz_all_parsers.c`) | **`400,000` execs** across 8 parsers + **111 constant-time crypto checks**, 0 crashes/leaks | `docs/PRODUCTION_BACKEND_STACK.md` (#89) |
-| Reactor Networking (`runtime/isurus_reactor_net.h`) | `41/41` checks PASS (`-O2` + ASan/UBSan), `epoll`/`kqueue`/`poll`, keep-alive, 503 backpressure | `docs/PRODUCTION_BACKEND_STACK.md` (#81) |
+| Reactor Networking (`runtime/nc_reactor_net.h`) | `41/41` checks PASS (`-O2` + ASan/UBSan), `epoll`/`kqueue`/`poll`, keep-alive, 503 backpressure | `docs/PRODUCTION_BACKEND_STACK.md` (#81) |
 
 ---
 
@@ -60,7 +60,7 @@ Measured on `Linux 6.12.105+ x86_64` (2 CPU cores), compiled with `cc -std=c99 -
 - **Minimal memory density:** `188–748 KB` idle RSS and `748–1,184 KB` (`~0.7–1.2 MB`) peak RSS under live TCP load, with zero GC pause spikes.
 - **Compiler-enforced security & AI-agent guardrails:** Transitive `uses [...]` capability policies, `secret[T]` / `untrusted[T]` / `canary[T]` taint tracking, `E247_CAPABILITY_RATCHET`, deterministic `--record` / `isurus replay` (`.ytrace`), and `isurus mcp` (JSON-RPC 2.0 tooling for AI self-repair).
 - **Zero-dependency portability:** Transpiled output is self-contained strict ISO C99 requiring only a host C compiler (`cc`/`gcc`/`clang`/`zig cc`), with built-in checked arithmetic (exit `106`), bounds checks (exit `102`), and optional FIPS 203/204 PQC primitives.
-- **Turnkey lean backend suite:** 7 integrated C99 daemons (`isurus-gateway`, `isurus-kv`, `isurus-ledgerd`, `isurus-telemetryd`, `isurus-searchd`, `isurus-authd`, `isurus-mq`) sharing `runtime/isurus_stack.h`.
+- **Turnkey lean backend suite:** 7 integrated C99 daemons (`isurus-gateway`, `isurus-kv`, `isurus-ledgerd`, `isurus-telemetryd`, `isurus-searchd`, `isurus-authd`, `isurus-mq`) sharing `runtime/nc_stack.h`.
 
 ### Where Go, Rust, Python, and PHP Still Lead
 
@@ -71,8 +71,8 @@ Measured on `Linux 6.12.105+ x86_64` (2 CPU cores), compiled with `cc -std=c99 -
   - **PHP** dominates mature CMS/e-commerce/CRUD SaaS ecosystems (Laravel, Symfony, WordPress).
   - *Isurus* has a small, security-audited registry (`github.com/benthica/registry`) and is not a drop-in replacement when you need hundreds of SaaS SDKs.
 - **Production async/TLS wiring in default daemon entrypoints:**
-  - While Wave 9 added `runtime/isurus_reactor_net.h` (`epoll`/`kqueue`/`poll`) and `poll()` loops across products, the `docs/PRODUCTION_PARITY_REPORT.md` baseline shows why HTTP keep-alive and full multi-client non-blocking dispatch matter (the 4-thread KV `MIX` baseline showed a `49.6 ms` max tail spike from blocking `accept()`). Go's netpoller and Rust's Tokio/hyper are battle-tested across millions of deployments.
-  - Default daemon TCP listeners serve plaintext loopback unless TLS (`isurus_tls_server.h` / OpenSSL opt-in) is wired in.
+  - While Wave 9 added `runtime/nc_reactor_net.h` (`epoll`/`kqueue`/`poll`) and `poll()` loops across products, the `docs/PRODUCTION_PARITY_REPORT.md` baseline shows why HTTP keep-alive and full multi-client non-blocking dispatch matter (the 4-thread KV `MIX` baseline showed a `49.6 ms` max tail spike from blocking `accept()`). Go's netpoller and Rust's Tokio/hyper are battle-tested across millions of deployments.
+  - Default daemon TCP listeners serve plaintext loopback unless TLS (`nc_tls_server.h` / OpenSSL opt-in) is wired in.
 - **Memory safety model (C99 runtime layer vs. Rust):**
   - Isurus `.nc` code benefits from Perceus RC, checked arithmetic, and compile-time `Send` checks. However, the underlying C99 runtime/product daemons still require `-Wall -Wextra -Werror`, ASan/UBSan test gates, and fuzzing (`400,000`-exec suite) rather than Rust's compile-time borrow checker.
 - **Developer onboarding & tooling maturity:**

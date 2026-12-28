@@ -8,11 +8,11 @@
  * Strict ISO C99, header-only (all static inline), zero external deps, NO -lm.
  *
  * Composes benthica/isurus runtime headers:
- *   - runtime/isurus_ledger.h            (fixed-point money, double-entry ledger, trial balance)
- *   - runtime/isurus_dlock_lease.h       (distributed lock & monotonic fencing tokens)
- *   - runtime/isurus_saga_outbox.h       (transactional outbox & retry/lease relay)
- *   - runtime/isurus_webhook_sec.h       (Stripe-style HMAC-SHA256 & SSRF URL guard)
- *   - runtime/isurus_json_schema_patch.h (RFC 9457 Problem Details serialization)
+ *   - runtime/nc_ledger.h            (fixed-point money, double-entry ledger, trial balance)
+ *   - runtime/nc_dlock_lease.h       (distributed lock & monotonic fencing tokens)
+ *   - runtime/nc_saga_outbox.h       (transactional outbox & retry/lease relay)
+ *   - runtime/nc_webhook_sec.h       (Stripe-style HMAC-SHA256 & SSRF URL guard)
+ *   - runtime/nc_json_schema_patch.h (RFC 9457 Problem Details serialization)
  */
 
 #if !defined(_WIN32) && !defined(_POSIX_C_SOURCE) && !defined(_GNU_SOURCE)
@@ -31,11 +31,11 @@
 #include <pthread.h>
 #endif
 
-#include "isurus_ledger.h"
-#include "isurus_dlock_lease.h"
-#include "isurus_saga_outbox.h"
-#include "isurus_webhook_sec.h"
-#include "isurus_json_schema_patch.h"
+#include "nc_ledger.h"
+#include "nc_dlock_lease.h"
+#include "nc_saga_outbox.h"
+#include "nc_webhook_sec.h"
+#include "nc_json_schema_patch.h"
 
 #ifdef __cplusplus
 extern "C" {

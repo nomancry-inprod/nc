@@ -1,5 +1,5 @@
-#include "isurus_rt.h"
-#include "isurus_ratelimit_cb.h"
+#include "nc_rt.h"
+#include "nc_ratelimit_cb.h"
 
 #include <assert.h>
 #include <math.h>
@@ -472,8 +472,8 @@ static void test_8_thread_stress(void) {
 }
 
 int main(void) {
-    printf("Running isurus_ratelimit_cb tests (co-included with isurus_rt.h)...\n");
-    /* Verify isurus_rt.h co-inclusion works at runtime too */
+    printf("Running isurus_ratelimit_cb tests (co-included with nc_rt.h)...\n");
+    /* Verify nc_rt.h co-inclusion works at runtime too */
     assert(isurus_mono_ms() >= 0);
 
     RUN_TEST(test_tb_burst_and_fractional_refill);

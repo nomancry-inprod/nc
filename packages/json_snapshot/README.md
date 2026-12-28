@@ -23,7 +23,7 @@ allow = ["FS.Read", "FS.Write"]
 
 ## Safety Guarantees
 
-Validation is enforced by Isurus's C99 runtime helper `isurus_raw_json_is_valid` (`runtime/isurus_rt.h`):
+Validation is enforced by Isurus's C99 runtime helper `isurus_raw_json_is_valid` (`runtime/nc_rt.h`):
 
 - **Strict string escaping**:
   - Unescaped ASCII control characters (`0x00`–`0x1F`) inside strings are rejected.

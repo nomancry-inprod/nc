@@ -41,10 +41,10 @@ Two distinct bottlenecks were identified via `gcc -ftime-report` and code inspec
 - **`minimal_num`** (3,088 lines, 228 `static inline`): `phase parsing` = **0.06s** (3,695k GGC), `phase opt and generate` = **0.04s** (720k GGC; `callgraph functions expansion` = 0.03s / 562k GGC). Total = **0.11s**, GGC = **5,630k**.
 - **`str_basic`** (3,100 lines, 228 `static inline`): `phase parsing` = **0.07s** (3,699k GGC), `phase opt and generate` = **0.11s** (3,528k GGC; `callgraph functions expansion` = **0.09s / 2,374k GGC**). Total = **0.18s**, GGC = **8,442k**.
 
-Calling `str_trim` / `str_concat` / `str_contains` / `str_len` prevents GCC from dead-code-eliminating the `static inline` string RC/hash-table runtime in `runtime/isurus_rt.h` (lines 571–1242). GCC optimizes and inlines `isurus_str_own_cap` (704 B), `isurus_str_dec.part.0` (436 B), `isurus_str_len_slow` (310 B), etc. into `isurus_fn_transform` (**1,192 B**). Opt+codegen time jumps **2.75×** and GGC memory jumps **4.9×**.
+Calling `str_trim` / `str_concat` / `str_contains` / `str_len` prevents GCC from dead-code-eliminating the `static inline` string RC/hash-table runtime in `runtime/nc_rt.h` (lines 571–1242). GCC optimizes and inlines `isurus_str_own_cap` (704 B), `isurus_str_dec.part.0` (436 B), `isurus_str_len_slow` (310 B), etc. into `isurus_fn_transform` (**1,192 B**). Opt+codegen time jumps **2.75×** and GGC memory jumps **4.9×**.
 
 ### Bottleneck B — False-Positive Section Inclusion Bloats `str_heavy.c` by 2.21× (+3,752 lines)
-`runtime/isurus_rt.h` is **8,289 lines (288,792 bytes)** split into:
+`runtime/nc_rt.h` is **8,289 lines (288,792 bytes)** split into:
 
 | Section | Lines | % of Header |
 |---|---:|---:|
@@ -85,7 +85,7 @@ For `str_heavy` (which only uses `str_trim`, `str_split`, `str_join`, `str_conca
    - **Impact:** High for any program touching `Vec<str>`, `Option<str>`, or `Result<str, str>`. Eliminates all 7 falsely pulled-in optional runtime sections from `str_heavy`: drops emitted C from **6,852 → ~3,150 lines (-54%)**, `static inline` count from **395 → ~230**, and `gcc -O2` time from **~237 ms → ~165 ms (-30%)**.
 
 2. **Precompile `isurus_rt` core (and/or move `static inline` string RC/hash functions out-of-line into a cached `libisurus_rt.a` / `.o`)**  
-   - **Effort:** Medium (half-day to 1 day — split `runtime/isurus_rt.h` declarations from definitions and compile once into the build cache).  
+   - **Effort:** Medium (half-day to 1 day — split `runtime/nc_rt.h` declarations from definitions and compile once into the build cache).  
    - **Impact:** Very High across **all** programs. Removes the 2,917-line unsectioned `CORE` header parse (~65–85 ms floor on `minimal_num`) **and** eliminates GCC's 2.75× `opt and generate` blowup on `str_basic` (**165.84 ms → expected sub-30 ms** per incremental build).
 
 3. **Default `isurus build` / `run` to faster optimization flag (`-O1` or `-Og` for dev; keep `-O2`/`-O3` for `--release`) + cache `probe_compiler_info` in `src/cc.rs`**  

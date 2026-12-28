@@ -81,7 +81,7 @@ Disallowed libraries fail compilation with `E210_POLICY_DENIED_CAPABILITY`. This
 
 ## Real Library Recipes
 
-### SQLite 3 (`packages/isurus_sqlite3`)
+### SQLite 3 (`packages/nc_sqlite3`)
 ```toml
 [policy]
 allow = ["FFI(\"sqlite3\")", "FS.Read", "FS.Write"]
@@ -89,10 +89,10 @@ allow_ffi = ["sqlite3"]
 ```
 Use `pub opaque type Sqlite3Db;` and `pub opaque type Sqlite3Stmt;`. Wrap `sqlite3_open` / `sqlite3_exec` / `sqlite3_prepare_v2` / `sqlite3_step` / `sqlite3_finalize` / `sqlite3_close`, and always call `sqlite3_free` on non-null `errmsg` returned by `sqlite3_exec`.
 
-### zlib (`packages/isurus_zlib`)
+### zlib (`packages/nc_zlib`)
 Bind `zlibVersion`, `crc32`, `adler32`, `compressBound`, `compress2`, and `uncompress` under `#[link(lib = "z", header = "zlib.h")]`. Allocate `dest` to at least `compressBound(source_len)` before calling `compress2`.
 
-### libsodium (`packages/isurus_libsodium`)
+### libsodium (`packages/nc_libsodium`)
 Bind `sodium_init`, `sodium_version_string`, `randombytes_random`, and `crypto_generichash` under `#[link(lib = "sodium")]`. Call `sodium_init()` once at startup; treat `0` (initialized) and `1` (already initialized) as success and `< 0` as fatal. Validate BLAKE2b output lengths (`16..=64`) and key lengths (`0` or `16..=64`).
 
 ### DuckDB (`libduckdb.so`)

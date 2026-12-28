@@ -1,5 +1,5 @@
-#include "isurus_rt.h"
-#include "isurus_bm25_search.h"
+#include "nc_rt.h"
+#include "nc_bm25_search.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -216,9 +216,9 @@ static void test_update_and_remove(void) {
 }
 
 int main(void) {
-    /* Verify co-inclusion with isurus_rt.h works smoothly */
+    /* Verify co-inclusion with nc_rt.h works smoothly */
     isurus_str banner = "ok";
-    BM25_CHECK(banner[0] == 'o', "co-inclusion with isurus_rt.h");
+    BM25_CHECK(banner[0] == 'o', "co-inclusion with nc_rt.h");
 
     test_ln_accuracy();
     test_param_validation();

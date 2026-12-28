@@ -13,11 +13,11 @@ description: ประวัติการพัฒนาและเวอร�
 
 ### `02f0ad3` (`feat/mega-swarm-all`) — Hardening, ลายเซ็น PQC ลูกผสม, PoW/tarpit, RC elision และ YDIR validator
 - Compiler hardening (`1916daa`, `#15` `[~]`): flag `--hardened` แบบเลือกตาม target และ compiler ใน `src/cc.rs` — PIE (`-fPIE`/`-pie`), Full RELRO (`-Wl,-z,relro,-z,now`), NX stack (`-Wl,-z,noexecstack`), stack canary, `-U_FORTIFY_SOURCE` + `-D_FORTIFY_SOURCE=3` (fallback `=2`), CET `endbr64` (`-fcf-protection=full` บน x86_64; `-mbranch-protection=standard` บน aarch64 Linux), `-fzero-call-used-regs=used-gpr` และ Clang CFI แบบ opt-in (`ISURUS_ENABLE_CFI=1`) พร้อมคง `check_native_min_cc` (`E255`)
-- ลายเซ็น PQC ลูกผสม (`5ae6393`, `#12` `[~]`): `Ed25519 + ML-DSA-65` (`runtime/isurus_hybrid_sig.h`, `runtime/isurus_hybrid_sig_core.h`, `tests/hybrid_sig.rs`) ยืนยันตาม RFC 8032 — 5,619 keygen/s, 2,033 sign/s, 3,837 verify/s และ false accepts 0/1,000
+- ลายเซ็น PQC ลูกผสม (`5ae6393`, `#12` `[~]`): `Ed25519 + ML-DSA-65` (`runtime/nc_hybrid_sig.h`, `runtime/nc_hybrid_sig_core.h`, `tests/hybrid_sig.rs`) ยืนยันตาม RFC 8032 — 5,619 keygen/s, 2,033 sign/s, 3,837 verify/s และ false accepts 0/1,000
 - Hardware keys (`5ae6393`, `#13` `[~]`): probe ผู้ให้บริการ `hwkey` บน Unix (`macos_keychain`, `tpm2_tss2`, `secret_tool`) พร้อมข้อความวินิจฉัยแบบ fail-closed `E245_HWKEY_BACKEND_UNAVAILABLE` เมื่อยังไม่ได้เปิดใช้ native backend binding
 - Deception runtime (`d698a47`, `#18` `[~]`): adaptive FIPS 180-4 SHA-256 PoW (`isurus_deception_pow_difficulty`, `isurus_deception_pow_issue`, `isurus_deception_pow_verify_sha256`, 1.16M H/s) และตัวช่วย tarpit แบบมีขอบเขตและไม่บล็อก (non-blocking)
-- Perceus RC (`02f0ad3`, `#20` `[~]`): immortal static string RC elision (803M ops/s) และ empty-table atomic fast path (`isurus_str_rc_live_fast` ใน `runtime/isurus_rt.h`)
-- Cranelift companion (`77aad63` `[~]`): ตัวตรวจสอบ YDIR v1 แบบ standalone ที่ `tools/isurus-cranelift/` (ไม่มี dependency เพิ่มใน root crate, ผ่าน 15/15 CLI cases, exit `75` เพื่อ fallback ไปยัง C99; ส่วน live JIT lowering ยังเป็นงานถัดไป)
+- Perceus RC (`02f0ad3`, `#20` `[~]`): immortal static string RC elision (803M ops/s) และ empty-table atomic fast path (`isurus_str_rc_live_fast` ใน `runtime/nc_rt.h`)
+- Cranelift companion (`77aad63` `[~]`): ตัวตรวจสอบ YDIR v1 แบบ standalone ที่ `tools/nc-cranelift/` (ไม่มี dependency เพิ่มใน root crate, ผ่าน 15/15 CLI cases, exit `75` เพื่อ fallback ไปยัง C99; ส่วน live JIT lowering ยังเป็นงานถัดไป)
 - Benchmark ของเครื่องมือ (debug): `isurus check` — `1.54 ms` เล็ก / `2.63 ms` กลาง / `23.55 ms` ใหญ่; `isurus mcp` `isurus_check` (p50) — `0.35 ms` เล็ก / `1.52 ms` กลาง / `7.99 ms` ใหญ่
 
 ### `75e094b` — แพตช์เอนจินและเอกสารออกแบบ
@@ -58,7 +58,7 @@ description: ประวัติการพัฒนาและเวอร�
 - เพิ่ม `Crypto.HardwareKey` builtins และ fail-closed guards (`E244_HWKEY_EXPORT_FORBIDDEN`, `E245_HWKEY_BACKEND_UNAVAILABLE`, `E246_HWKEY_RAW_ENV_ORIGIN`)
 
 ## v2.4.0
-release แรกอย่างเป็นทางการภายใต้ชื่อ **Isurus** (เปลี่ยนชื่อจาก Ur แบบเต็มรูปแบบไม่มี fallback alias: `isurus`, CLI `isurus`, นามสกุล `.nc`, `nc.toml`, `nc.lock`, `runtime/isurus_rt.h`, repo `dek1billiontoken/isurus`)
+release แรกอย่างเป็นทางการภายใต้ชื่อ **Isurus** (เปลี่ยนชื่อจาก Ur แบบเต็มรูปแบบไม่มี fallback alias: `isurus`, CLI `isurus`, นามสกุล `.nc`, `nc.toml`, `nc.lock`, `runtime/nc_rt.h`, repo `dek1billiontoken/isurus`)
 - เพิ่ม Static Traits & Interfaces แบบ zero-cost static dispatch (`E229_MISSING_TRAIT_IMPL`, `E230_TRAIT_SIG_MISMATCH`, `E231_DUPLICATE_TRAIT_IMPL`)
 - เพิ่ม Static Interval Analysis ตรวจหารด้วยศูนย์และ shift เกินช่วงตอนคอมไพล์ (`E232_DIV_BY_ZERO`, `E233_SHIFT_OUT_OF_RANGE`)
 - เพิ่ม Cross-OS Async I/O Reactor (`epoll` บน Linux, `kqueue` บน macOS/FreeBSD, `WSAPoll` บน Windows)
@@ -68,14 +68,14 @@ release แรกอย่างเป็นทางการภายใต้
 - เพิ่ม `utf8_char_count`, Thompson NFA `regex_match` แบบ linear-time และตัวช่วยเวลา ISO-8601
 
 ## v1.3.1
-- ฝัง C runtime (`isurus_rt.h`) ในตัวคอมไพเลอร์สำหรับการใช้งานแบบ standalone
+- ฝัง C runtime (`nc_rt.h`) ในตัวคอมไพเลอร์สำหรับการใช้งานแบบ standalone
 - เพิ่ม `isurus --version` และรองรับ `zig cc`
 - เพิ่ม [สนามทดลอง (Playground) บนเบราว์เซอร์ผ่าน WebAssembly](./playground) และรองรับเว็บไซต์ภาษาไทย
 
 ## [v1.3.0](https://github.com/benthica/isurus/releases/tag/v1.3.0)
 - รองรับทุกระบบปฏิบัติการอย่างสมบูรณ์: Linux (`x86_64`, `arm64`), macOS (`arm64`, `x86_64`) และ Windows (`x86_64`)
 - ตัวขับเคลื่อน C99 ข้ามระบบปฏิบัติการ (`src/cc.rs`) รองรับ `cc`, `clang`, `gcc` และ MSVC `cl`
-- อัปเกรด `runtime/isurus_rt.h` รองรับทั้ง POSIX และ Win32 (Winsock2, Win32 threads, `CreateProcessA` สำหรับ `curl.exe`)
+- อัปเกรด `runtime/nc_rt.h` รองรับทั้ง POSIX และ Win32 (Winsock2, Win32 threads, `CreateProcessA` สำหรับ `curl.exe`)
 
 ## [v1.2.0](https://github.com/benthica/isurus/releases/tag/v1.2.0)
 - เพิ่มชนิดเลขทศนิยม `f64` และฟังก์ชันคณิตศาสตร์/การแปลงชนิด

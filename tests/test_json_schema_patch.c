@@ -1,5 +1,5 @@
-#include "isurus_rt.h"
-#include "isurus_json_schema_patch.h"
+#include "nc_rt.h"
+#include "nc_json_schema_patch.h"
 
 #include <assert.h>
 #include <stdio.h>

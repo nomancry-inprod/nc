@@ -318,7 +318,7 @@ pub fn emit_with_hook_all_options_ex(
         }
     }
     let ffi_rt = if gen.emits_ffi_runtime {
-        include_str!("../runtime/isurus_ffi_runtime.h")
+        include_str!("../runtime/nc_ffi_runtime.h")
     } else {
         ""
     };
@@ -328,11 +328,11 @@ pub fn emit_with_hook_all_options_ex(
         ""
     };
     let sandbox_hdr = if os_sandbox.is_active() {
-        include_str!("../runtime/isurus_os_sandbox.h")
+        include_str!("../runtime/nc_os_sandbox.h")
     } else {
         ""
     };
-    let rt = filter_runtime_header(include_str!("../runtime/isurus_rt.h"), &gen.out, hook);
+    let rt = filter_runtime_header(include_str!("../runtime/nc_rt.h"), &gen.out, hook);
     format!(
         "{}{}\n{}\n{}\n{}\n{}\n{}\n{}",
         gnu_prefix, rt, sandbox_hdr, link_includes, ffi_rt, CLANG_WARNINGS_PUSH, hook, gen.out
@@ -5565,7 +5565,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             wrappers_c.push_str(&w);
         }
         let combined_for_rt = format!("{}\n{}\n{}", shared_types_c, wrappers_c, all_bodies_concat);
-        let rt = filter_runtime_header(include_str!("../runtime/isurus_rt.h"), &combined_for_rt, "");
+        let rt = filter_runtime_header(include_str!("../runtime/nc_rt.h"), &combined_for_rt, "");
 
         let mut shared_header = String::from("#ifndef ISURUS_SHARED_H\n#define ISURUS_SHARED_H\n");
         if !pol_hdr.is_empty() {
@@ -6023,7 +6023,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             pqc_sources.push_str(include_str!("../runtime/vendor/mlkem_native.h"));
         }
         if self.emits_mlkem {
-            pqc_sources.push_str(include_str!("../runtime/isurus_mlkem.h"));
+            pqc_sources.push_str(include_str!("../runtime/nc_mlkem.h"));
         }
         if self.emits_xwing
             || self.emits_hybrid_sig
@@ -6036,26 +6036,26 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             ));
         }
         if self.emits_argon2 {
-            pqc_sources.push_str(include_str!("../runtime/isurus_argon2.h"));
+            pqc_sources.push_str(include_str!("../runtime/nc_argon2.h"));
         }
         if self.emits_hybrid_sig || self.emits_ed25519 {
-            pqc_sources.push_str(include_str!("../runtime/isurus_ed25519.h"));
+            pqc_sources.push_str(include_str!("../runtime/nc_ed25519.h"));
         }
         if self.emits_xwing || self.emits_pqc_bridge_xwing {
-            pqc_sources.push_str(include_str!("../runtime/isurus_xwing_core.h"));
+            pqc_sources.push_str(include_str!("../runtime/nc_xwing_core.h"));
         }
         if self.emits_xwing {
-            pqc_sources.push_str(include_str!("../runtime/isurus_xwing.h"));
+            pqc_sources.push_str(include_str!("../runtime/nc_xwing.h"));
         }
         if self.emits_mldsa || self.emits_hybrid_sig || self.emits_pqc_bridge_mldsa {
             pqc_sources.push_str(include_str!("../runtime/vendor/mldsa_native.h"));
         }
         if self.emits_mldsa {
-            pqc_sources.push_str(include_str!("../runtime/isurus_mldsa.h"));
+            pqc_sources.push_str(include_str!("../runtime/nc_mldsa.h"));
         }
         if self.emits_hybrid_sig {
-            pqc_sources.push_str(include_str!("../runtime/isurus_hybrid_sig_core.h"));
-            pqc_sources.push_str(include_str!("../runtime/isurus_hybrid_sig.h"));
+            pqc_sources.push_str(include_str!("../runtime/nc_hybrid_sig_core.h"));
+            pqc_sources.push_str(include_str!("../runtime/nc_hybrid_sig.h"));
         }
         if self.emits_pqc_bridge_mldsa
             || self.emits_pqc_bridge_mlkem
@@ -6070,16 +6070,16 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             if self.emits_pqc_bridge_xwing {
                 pqc_sources.push_str("#define ISURUS_PQC_BRIDGE_XWING 1\n");
             }
-            pqc_sources.push_str(include_str!("../runtime/isurus_pqc_bridge.h"));
+            pqc_sources.push_str(include_str!("../runtime/nc_pqc_bridge.h"));
         }
         if self.emits_live_net {
-            pqc_sources.push_str(include_str!("../runtime/isurus_pg_client.h"));
-            pqc_sources.push_str(include_str!("../runtime/isurus_redis_client.h"));
+            pqc_sources.push_str(include_str!("../runtime/nc_pg_client.h"));
+            pqc_sources.push_str(include_str!("../runtime/nc_redis_client.h"));
             pqc_sources.push_str(
-                &include_str!("../runtime/isurus_http_client_live.h")
+                &include_str!("../runtime/nc_http_client_live.h")
                     .replace("isurus_http_decode_chunked", "isurus_hc_decode_chunked"),
             );
-            pqc_sources.push_str(include_str!("../runtime/isurus_live_net_bridge.h"));
+            pqc_sources.push_str(include_str!("../runtime/nc_live_net_bridge.h"));
             pqc_sources.push_str(
                 "static inline isurus_res_str_str isurus_stdlib_pg_query(isurus_str host, int64_t port, isurus_str user, isurus_str db, isurus_str sql) { if (!isurus_policy_host_allowed(host)) return isurus_res_str_str_err(\"pg_query: host is not in [policy].allow_hosts\"); int ok = 0; char* s = isurus_live_pg_query_str(host, port, user, db, sql, &ok); isurus_str out = s ? isurus_str_own(s) : \"out of memory\"; return ok ? isurus_res_str_str_ok(out) : isurus_res_str_str_err(out); }\n\
                  static inline isurus_res_str_str isurus_stdlib_redis_cmd(isurus_str host, int64_t port, isurus_str cmd, isurus_str key, isurus_str val) { int ok = 0; char* s = isurus_live_redis_cmd_str(host, port, cmd, key, val, &ok); isurus_str out = s ? isurus_str_own(s) : \"out of memory\"; return ok ? isurus_res_str_str_ok(out) : isurus_res_str_str_err(out); }\n\
@@ -6091,14 +6091,14 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             pqc_sources.push_str(
                 "#if defined(__clang__)\n#pragma clang diagnostic push\n#pragma clang diagnostic ignored \"-Wunused-function\"\n#endif\n",
             );
-            pqc_sources.push_str(include_str!("../runtime/isurus_pg_wire.h"));
-            pqc_sources.push_str(include_str!("../runtime/isurus_pg_driver.h"));
-            pqc_sources.push_str(include_str!("../runtime/isurus_pg_glue.h"));
+            pqc_sources.push_str(include_str!("../runtime/nc_pg_wire.h"));
+            pqc_sources.push_str(include_str!("../runtime/nc_pg_driver.h"));
+            pqc_sources.push_str(include_str!("../runtime/nc_pg_glue.h"));
             pqc_sources.push_str(&self.emit_row_derives());
             pqc_sources.push_str("#if defined(__clang__)\n#pragma clang diagnostic pop\n#endif\n");
         }
         if self.emits_async_runtime {
-            let async_hdr = include_str!("../runtime/isurus_async_runtime.h")
+            let async_hdr = include_str!("../runtime/nc_async_runtime.h")
                 .replace("isurus_cancel_init", "isurus_ac_cancel_init")
                 .replace("isurus_cancel_trigger", "isurus_ac_cancel_trigger")
                 .replace("isurus_cancel_is_cancelled", "isurus_ac_cancel_is_cancelled");
@@ -6153,8 +6153,8 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             );
         }
         if self.emits_http_server_live {
-            pqc_sources.push_str(include_str!("../runtime/isurus_ws_full.h"));
-            pqc_sources.push_str(include_str!("../runtime/isurus_http_server_live.h"));
+            pqc_sources.push_str(include_str!("../runtime/nc_ws_full.h"));
+            pqc_sources.push_str(include_str!("../runtime/nc_http_server_live.h"));
             pqc_sources.push_str(
                 "static inline int64_t isurus_stdlib_http_server_bind(isurus_str host, int64_t port) { return isurus_http_srv_bind(host, port); }\n\
                  static inline int64_t isurus_stdlib_http_server_port(int64_t srv) { return isurus_http_srv_port(srv); }\n\
@@ -6164,10 +6164,10 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             );
         }
         if self.emits_httpd {
-            pqc_sources.push_str(include_str!("../runtime/isurus_http_serve.h"));
+            pqc_sources.push_str(include_str!("../runtime/nc_http_serve.h"));
         }
         if self.emits_structured_async {
-            pqc_sources.push_str(include_str!("../runtime/isurus_structured_async_bridge.h"));
+            pqc_sources.push_str(include_str!("../runtime/nc_structured_async_bridge.h"));
             pqc_sources.push_str(
                 "static inline int64_t isurus_stdlib_cancel_token_new(void) { return isurus_sa_cancel_new(); }\n\
                  static inline int64_t isurus_stdlib_cancel_token_child(int64_t parent) { return isurus_sa_cancel_child(parent); }\n\
@@ -6197,7 +6197,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             }
         }
         if self.emits_c10k_net {
-            pqc_sources.push_str(include_str!("../runtime/isurus_c10k_isr_bridge.h"));
+            pqc_sources.push_str(include_str!("../runtime/nc_c10k_isr_bridge.h"));
             pqc_sources.push_str(
                 "static inline int64_t isurus_stdlib_reactor_server_new(int64_t workers, int64_t idle_ms) { return isurus_c10k_isr_new(workers, idle_ms); }\n\
                  static inline bool isurus_stdlib_reactor_server_route(int64_t h, isurus_str path, int64_t status, isurus_str ctype, isurus_str body) { return isurus_c10k_isr_route(h, path, status, ctype, body); }\n\

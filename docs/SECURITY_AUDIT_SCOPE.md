@@ -4,22 +4,22 @@ This document defines the threat model, attack surface map, formal security inva
 
 ## 1. Threat Model & Trust Boundaries
 
-1. **Untrusted Network / File Inputs -> C99 Runtime (`runtime/isurus_tls_*.h`, `isurus_x509_der.h`, `isurus_pg_wire.h`, `isurus_http_*`)**: Remote unauthenticated attackers sending malformed TLS handshakes, oversized lengths, X.509 certificates, or crafted wire frames.
+1. **Untrusted Network / File Inputs -> C99 Runtime (`runtime/isurus_tls_*.h`, `nc_x509_der.h`, `nc_pg_wire.h`, `isurus_http_*`)**: Remote unauthenticated attackers sending malformed TLS handshakes, oversized lengths, X.509 certificates, or crafted wire frames.
 2. **Untrusted Third-Party Isurus Packages / Macros -> Compiler Frontend (`src/checker.rs`, `src/macro_expand.rs`, `src/policy.rs`)**: Supply-chain or malicious modules attempting to escalate `uses [...]` capabilities or bypass policy checks via closures, combinators, traits, or `extern "C"`.
-3. **Unverified `extern "C"` Libraries -> OS Sandbox Boundary (`runtime/isurus_os_sandbox.h`)**: Compromised or buggy native C libraries linked via `FFI` attempting to open sockets, spawn processes, or access unauthorized filesystem paths despite lacking `Net`/`Proc`/`FS` on `fn main()`.
-4. **Local Side-Channel / Memory Exposure -> Secret & Crypto Layer (`runtime/isurus_crypto_audited.h`, `isurus_pqc_bridge.h`, `isurus_hybrid_sig_core.h`, `isurus_rt.h`)**: Timing oracles on MAC/tag comparisons, unzeroized keys on error paths, or downgrade to unencrypted transport.
+3. **Unverified `extern "C"` Libraries -> OS Sandbox Boundary (`runtime/nc_os_sandbox.h`)**: Compromised or buggy native C libraries linked via `FFI` attempting to open sockets, spawn processes, or access unauthorized filesystem paths despite lacking `Net`/`Proc`/`FS` on `fn main()`.
+4. **Local Side-Channel / Memory Exposure -> Secret & Crypto Layer (`runtime/nc_crypto_audited.h`, `nc_pqc_bridge.h`, `nc_hybrid_sig_core.h`, `nc_rt.h`)**: Timing oracles on MAC/tag comparisons, unzeroized keys on error paths, or downgrade to unencrypted transport.
 
 ## 2. Attack Surface Map
 
 | Component / Files | Criticality | Primary Audit Focus |
 | --- | --- | --- |
-| `runtime/isurus_os_sandbox.h` | **Tier 1 (Critical)** | Linux `seccomp-bpf` denylist & bounds guard, Landlock ABI v1–v5, macOS Seatbelt SBPL, Win32 Job Object/Mitigation Policy |
+| `runtime/nc_os_sandbox.h` | **Tier 1 (Critical)** | Linux `seccomp-bpf` denylist & bounds guard, Landlock ABI v1–v5, macOS Seatbelt SBPL, Win32 Job Object/Mitigation Policy |
 | `src/checker.rs` | **Tier 1 (Critical)** | `cap_satisfies`, closure/combinator/dyn-trait capability soundness, `extern` rules, `secret[T]` / `untrusted[T]` flow |
 | `src/codegen_c.rs` | **Tier 1 (Critical)** | Sandbox invocation emission, `c_escape`, FFI call emission, bounds/overflow checks |
-| `runtime/isurus_tls_transport.h`, `isurus_tls_server_live.h`, `isurus_tls_server.h`, `isurus_x509_der.h` | **Tier 1 (Critical)** | TLS 1.3 floor, fail-closed OpenSSL gating, hostname/IP SAN verification, mutex/refcount safety |
-| `runtime/isurus_crypto_audited.h`, `isurus_pqc_bridge.h`, `isurus_ed25519.h`, `isurus_xwing_core.h`, `isurus_hybrid_sig_core.h` | **Tier 1 (Critical)** | Monocypher/mldsa/mlkem integration, domain separation, zeroization, integer overflow |
-| `runtime/isurus_ffi_runtime.h`, `src/policy.rs`, `src/cap_diff.rs`, `src/audit.rs` | **Tier 2 (High)** | Interior NUL rejection, `dlopen`/`LoadLibrary`, org capability policy enforcement & escalation diffing |
-| `src/macro_expand.rs`, `src/prove.rs`, `runtime/isurus_rt.h` | **Tier 2–3** | Macro hygiene/recursion limits (`MAX_MACRO_DEPTH`), contract prover soundness, CSPRNG/CT helpers |
+| `runtime/nc_tls_transport.h`, `nc_tls_server_live.h`, `nc_tls_server.h`, `nc_x509_der.h` | **Tier 1 (Critical)** | TLS 1.3 floor, fail-closed OpenSSL gating, hostname/IP SAN verification, mutex/refcount safety |
+| `runtime/nc_crypto_audited.h`, `nc_pqc_bridge.h`, `nc_ed25519.h`, `nc_xwing_core.h`, `nc_hybrid_sig_core.h` | **Tier 1 (Critical)** | Monocypher/mldsa/mlkem integration, domain separation, zeroization, integer overflow |
+| `runtime/nc_ffi_runtime.h`, `src/policy.rs`, `src/cap_diff.rs`, `src/audit.rs` | **Tier 2 (High)** | Interior NUL rejection, `dlopen`/`LoadLibrary`, org capability policy enforcement & escalation diffing |
+| `src/macro_expand.rs`, `src/prove.rs`, `runtime/nc_rt.h` | **Tier 2–3** | Macro hygiene/recursion limits (`MAX_MACRO_DEPTH`), contract prover soundness, CSPRNG/CT helpers |
 
 ## 3. Formal Security Invariants
 

@@ -16,7 +16,7 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 
-#include "isurus_h2_server_live.h"
+#include "nc_h2_server_live.h"
 
 static void h2_test_handler(isurus_h2s_conn_t *conn, const isurus_h2s_stream_t *s,
                             isurus_h2s_resp_t *resp, void *ctx) {

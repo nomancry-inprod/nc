@@ -20,7 +20,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#include "isurus_jwt_jwks.h"
+#include "nc_jwt_jwks.h"
 
 #ifdef __cplusplus
 extern "C" {

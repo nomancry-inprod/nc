@@ -24,12 +24,12 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "isurus_mqtt_wire.h"
-#include "isurus_nats_wire.h"
-#include "isurus_amqp_wire.h"
-#include "isurus_kafka_wire.h"
-#include "isurus_crdt.h"
-#include "isurus_raft_core.h"
+#include "nc_mqtt_wire.h"
+#include "nc_nats_wire.h"
+#include "nc_amqp_wire.h"
+#include "nc_kafka_wire.h"
+#include "nc_crdt.h"
+#include "nc_raft_core.h"
 
 #ifdef __cplusplus
 extern "C" {

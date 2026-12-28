@@ -2,18 +2,18 @@
 /*
  * fuzz_runtime_security.c — Strict ISO C99 ASan/UBSan fuzzer for Isurus
  * security-critical runtime headers:
- *   - runtime/isurus_os_sandbox.h    (Seatbelt SBPL profile builder)
- *   - runtime/isurus_pg_wire.h       (PostgreSQL v3 wire frame & row decoders)
- *   - runtime/isurus_tls_transport.h (ALPN CSV encoder & IP literal parser)
+ *   - runtime/nc_os_sandbox.h    (Seatbelt SBPL profile builder)
+ *   - runtime/nc_pg_wire.h       (PostgreSQL v3 wire frame & row decoders)
+ *   - runtime/nc_tls_transport.h (ALPN CSV encoder & IP literal parser)
  */
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "isurus_os_sandbox.h"
-#include "isurus_pg_wire.h"
-#include "isurus_tls_transport.h"
+#include "nc_os_sandbox.h"
+#include "nc_pg_wire.h"
+#include "nc_tls_transport.h"
 
 typedef struct {
     uint64_t s;

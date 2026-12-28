@@ -1,8 +1,8 @@
 # Isurus C99 Runtime Interop Kit
 
 Minimal starter showing an Isurus `.nc` application paired with the unified
-54-header C99 runtime SDK (`runtime/isurus_stack.h`, version
-`isurus-stack-1.1.0`), including `isurus_reactor_net.h` under the network
+54-header C99 runtime SDK (`runtime/nc_stack.h`, version
+`isurus-stack-1.1.0`), including `nc_reactor_net.h` under the network
 subsystem.
 
 ## Contents
@@ -25,10 +25,10 @@ cc -std=c99 -O2 -Wall -Wextra -Werror -Iruntime tests/test_wave10_stack_coinclus
 /tmp/test_w10_coinclusion
 
 # 3. Optional: opt out of the network subsystem (11 headers -> 43 total)
-cc -std=c99 -O2 -Wall -Wextra -Werror -DISURUS_STACK_NO_NETWORK -Iruntime tests/test_isurus_stack_sdk.c -o /tmp/test_sdk_nonet
+cc -std=c99 -O2 -Wall -Wextra -Werror -DISURUS_STACK_NO_NETWORK -Iruntime tests/test_nc_stack_sdk.c -o /tmp/test_sdk_nonet
 ```
 
 ## Notes
 
-- All 54 headers in `runtime/isurus_stack.h` are strict ISO C99, header-only, `static inline`, zero external dependencies, and require no `-lm`.
-- Codegen-only PQC wrapper headers (`isurus_hybrid_sig*.h`, `isurus_mldsa.h`, `isurus_mlkem.h`, `isurus_xwing*.h`) remain intentionally excluded from `isurus_stack.h`.
+- All 54 headers in `runtime/nc_stack.h` are strict ISO C99, header-only, `static inline`, zero external dependencies, and require no `-lm`.
+- Codegen-only PQC wrapper headers (`isurus_hybrid_sig*.h`, `nc_mldsa.h`, `nc_mlkem.h`, `isurus_xwing*.h`) remain intentionally excluded from `nc_stack.h`.

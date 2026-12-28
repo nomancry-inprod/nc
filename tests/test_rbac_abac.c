@@ -1,8 +1,8 @@
 /*
- * test_rbac_abac.c — Tests for runtime/isurus_rbac_abac.h
+ * test_rbac_abac.c — Tests for runtime/nc_rbac_abac.h
  *
  * Covers:
- *   - Co-inclusion with runtime/isurus_rt.h
+ *   - Co-inclusion with runtime/nc_rt.h
  *   - Multi-level & diamond role inheritance
  *   - DFS cycle rejection (self, 2-node, 3-node transitive)
  *   - Wildcard resource:action matching (*:*, orders:*, *:read, orders:read)
@@ -13,8 +13,8 @@
  *   - Audit trace verification
  */
 
-#include "isurus_rt.h"
-#include "isurus_rbac_abac.h"
+#include "nc_rt.h"
+#include "nc_rbac_abac.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -350,7 +350,7 @@ static void test_abac_predicates(void) {
 
 int main(void) {
     printf("Running isurus_rbac_abac tests...\n");
-    /* Touch isurus_rt.h symbol to verify co-inclusion cleanly. */
+    /* Touch nc_rt.h symbol to verify co-inclusion cleanly. */
     isurus_print("isurus_rt co-inclusion OK");
     test_role_inheritance_and_cycles();
     test_wildcard_permissions();

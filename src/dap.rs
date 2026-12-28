@@ -9,7 +9,7 @@
 //!   mode when `gdb` is absent (or `backend: "inspect"`), so IDEs and CI
 //!   protocol tests work identically in every environment.
 //!
-//! Security invariant (mirrors `tools/debug/isurus_gdb.py`):
+//! Security invariant (mirrors `tools/debug/nc_gdb.py`):
 //! - Values of type `secret[T]` (`isurus_secret_*`) are ALWAYS formatted as
 //!   `<REDACTED secret[T]>` with zero child fields exposed.
 
@@ -408,7 +408,7 @@ pub fn write_dap_message<W: Write>(writer: &mut W, body: &str) -> io::Result<()>
 /// Format a raw C99 debugger expression for an Isurus runtime type into a
 /// readable DAP display string plus expandable child `(name, value, type)` tuples.
 ///
-/// Supports both `tools/debug/isurus_gdb.py` names (`isurus_str`,
+/// Supports both `tools/debug/nc_gdb.py` names (`isurus_str`,
 /// `isurus_vec_*_buf`, `isurus_map_*_buf`, `isurus_opt_*`, `isurus_res_*`,
 /// `isurus_secret_*`) and ergonomic aliases (`IsrStr`, `IsrVec`, `Option`,
 /// `Result`, `dyn Trait`, `IsrTask`, Perceus RC header).

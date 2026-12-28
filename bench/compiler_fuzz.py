@@ -306,7 +306,7 @@ def sanitize_c(
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Fuzz valid Isurus programs (vec/map/str/closure/spawn).")
     p.add_argument("--isurus", default=DEFAULT_ISURUS, help="Path to isurus compiler binary")
-    p.add_argument("--cranelift", default="", help="Optional path to isurus-cranelift companion for auto-backend parity")
+    p.add_argument("--cranelift", default="", help="Optional path to nc-cranelift companion for auto-backend parity")
     p.add_argument("--native-only", action="store_true", help="Generate JIT-supported programs and fail if any falls back")
     p.add_argument("--cc", default="cc", help="C compiler for ASan/UBSan/TSan checks")
     p.add_argument("--seed", type=lambda value: int(value, 0), default=0x9E3779B97F4A7C15, help="Deterministic PRNG seed")
@@ -448,9 +448,9 @@ def main() -> int:
             except subprocess.TimeoutExpired:
                 record_fail("cranelift_auto_timeout", "auto or c99 backend timed out")
             else:
-                if "isurus-cranelift: executing native JIT" in auto_run.stderr:
+                if "nc-cranelift: executing native JIT" in auto_run.stderr:
                     native_runs += 1
-                elif not args.native_only and "isurus-cranelift: executing YDIR evaluator" in auto_run.stderr:
+                elif not args.native_only and "nc-cranelift: executing YDIR evaluator" in auto_run.stderr:
                     evaluator_runs += 1
                 elif not args.native_only and "isurus: falling back to C99" in auto_run.stderr:
                     fallback_runs += 1

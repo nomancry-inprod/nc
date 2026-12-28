@@ -71,8 +71,8 @@ jobs:
         shell: bash
         run: |
           cargo build --locked
-          cargo build --release --locked --manifest-path tools/isurus-cranelift/Cargo.toml
-          companion="$(pwd)/tools/isurus-cranelift/target/release/isurus-cranelift"
+          cargo build --release --locked --manifest-path tools/nc-cranelift/Cargo.toml
+          companion="$(pwd)/tools/nc-cranelift/target/release/nc-cranelift"
           if [ "$RUNNER_OS" = Windows ]; then companion="$companion.exe"; fi
           test -f "$companion"
           if [ "$RUNNER_OS" = Windows ]; then companion="$(cygpath -w "$companion")"; fi
@@ -86,7 +86,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           python3 bench/compiler_fuzz.py --isurus ./target/debug/nc \
-            --cranelift ./tools/isurus-cranelift/target/release/isurus-cranelift \
+            --cranelift ./tools/nc-cranelift/target/release/nc-cranelift \
             --cc gcc --iterations 12 --sanitizers all \
             --artifacts "$RUNNER_TEMP/backend-fuzz"
       - uses: actions/upload-artifact@v4
@@ -116,7 +116,7 @@ jobs:
           RUSTFLAGS: -Zsanitizer=${{ matrix.sanitizer }}
         run: |
           cargo build -Zbuild-std --target x86_64-unknown-linux-gnu \
-            --manifest-path tools/isurus-cranelift/Cargo.toml
+            --manifest-path tools/nc-cranelift/Cargo.toml
       - name: Fuzz native JIT against C99
         env:
           # The experimental JIT runtime retains allocations until process exit.
@@ -124,7 +124,7 @@ jobs:
           TSAN_OPTIONS: halt_on_error=1
         run: |
           python3 bench/compiler_fuzz.py --isurus ./target/debug/nc \
-            --cranelift ./tools/isurus-cranelift/target/x86_64-unknown-linux-gnu/debug/isurus-cranelift \
+            --cranelift ./tools/nc-cranelift/target/x86_64-unknown-linux-gnu/debug/nc-cranelift \
             --iterations 12 --native-only --sanitizers none \
             --artifacts "$RUNNER_TEMP/native-jit-fuzz"
       - uses: actions/upload-artifact@v4
@@ -153,8 +153,8 @@ jobs:
             sh -n install.sh
             sh install.sh --dry-run >/dev/null
           fi
-          if command -v node >/dev/null 2>&1 && [ -f editors/tree-sitter-isurus/grammar.js ]; then
-            node -c editors/tree-sitter-isurus/grammar.js
+          if command -v node >/dev/null 2>&1 && [ -f editors/tree-sitter-nc/grammar.js ]; then
+            node -c editors/tree-sitter-nc/grammar.js
           fi
 
       - uses: dtolnay/rust-toolchain@stable
@@ -245,35 +245,35 @@ jobs:
             cors_policy csp_headers webhook_sig idempotency_store url_query cookie_policy pagination retry_budget http_etag content_negotiation http_cache_control jwt_policy http_range health_probe http_date csrf_policy circuit_breaker structured_log http_forwarded mime_sniff tenant_isolation oauth_scope audit_event ip_cidr url_ssrf_guard json_patch_guard graphql_guard sbom_manifest http_basic_auth api_key_policy sql_guard http_redirect_guard password_policy feature_flags secrets_env_guard webhook_hmac_policy http_security_headers rate_limit_key http_method_override path_traversal_guard email_header_guard log_redaction jsonrpc yaml md diff sse multipart session_manage cli_args http_router \
             | xargs -P "$(nproc)" -I {} bash -c 'run_pkg "$@"' _ {}
           "$ISURUS_BIN" test "packages/html_safe/test_html_safe.nc"
-          "$ISURUS_BIN" test --no-manifest "packages/isurus_protobuf/test_protobuf.nc"
+          "$ISURUS_BIN" test --no-manifest "packages/nc_protobuf/test_protobuf.nc"
           "$ISURUS_BIN" test "packages/worker_scheduler/test_worker_scheduler.nc"
-          "$ISURUS_BIN" test --no-manifest "packages/isurus_async_std/tests/async_std_test.nc"
+          "$ISURUS_BIN" test --no-manifest "packages/nc_async_std/tests/async_std_test.nc"
           "$ISURUS_BIN" test --manifest "packages/daemon_lifecycle/nc.toml" # packages/daemon_lifecycle/src/main.nc
           "$ISURUS_BIN" test --manifest "packages/ops_telemetry/nc.toml" # packages/ops_telemetry/src/main.nc
           "$ISURUS_BIN" test --manifest "packages/stream_guard/nc.toml" # packages/stream_guard/src/main.nc
-          "$ISURUS_BIN" test --link-lib z "packages/isurus_zlib/src/test_isurus_zlib.nc"
+          "$ISURUS_BIN" test --link-lib z "packages/nc_zlib/src/test_isurus_zlib.nc"
           "$ISURUS_BIN" test --manifest "packages/ffi_tls/nc.toml" "packages/ffi_tls/test_ffi_tls.nc"
-          "$ISURUS_BIN" test --manifest "packages/isurus_ffi/nc.toml" "packages/isurus_ffi/src/test_isurus_ffi.nc"
+          "$ISURUS_BIN" test --manifest "packages/nc_ffi/nc.toml" "packages/nc_ffi/src/test_isurus_ffi.nc"
           "$ISURUS_BIN" test "packages/http_server/test_http_server.nc"
-          "$ISURUS_BIN" test "packages/isurus_async_structured/src/test_isurus_async_structured.nc"
-          "$ISURUS_BIN" test "packages/isurus_concurrency/src/test_isurus_concurrency.nc"
-          "$ISURUS_BIN" test "packages/isurus_config_12factor/src/test_isurus_config_12factor.nc"
-          "$ISURUS_BIN" test "packages/isurus_errors/src/test_isurus_errors.nc"
-          "$ISURUS_BIN" test "packages/isurus_grpc/test_grpc.nc"
-          "$ISURUS_BIN" test "packages/isurus_h2_tls/src/test_isurus_h2_tls.nc"
-          "$ISURUS_BIN" test "packages/isurus_http_resilient/src/test_isurus_http_resilient.nc"
-          "$ISURUS_BIN" test "packages/isurus_iter/src/test_isurus_iter.nc"
-          "$ISURUS_BIN" test "packages/isurus_net_server/src/test_isurus_net_server.nc"
-          "$ISURUS_BIN" test "packages/isurus_oauth2_oidc/test_oauth2_oidc.nc"
-          "$ISURUS_BIN" test "packages/isurus_observability/src/test_isurus_observability.nc"
-          "$ISURUS_BIN" test "packages/isurus_orm/src/test_isurus_orm.nc"
-          "$ISURUS_BIN" test "packages/isurus_pqc_fips/src/test_isurus_pqc_fips.nc"
-          "$ISURUS_BIN" test "packages/isurus_sql_migrate/test_migrate.nc"
-          "$ISURUS_BIN" test "packages/isurus_sql_query/test_query.nc"
-          "$ISURUS_BIN" test "packages/isurus_stack_auth/src/test_isurus_stack_auth.nc"
-          "$ISURUS_BIN" test "packages/isurus_stack_kv/src/test_isurus_stack_kv.nc"
-          "$ISURUS_BIN" test "packages/isurus_stack_web/src/test_isurus_stack_web.nc"
-          "$ISURUS_BIN" test "packages/isurus_std_stack/src/test_isurus_std_stack.nc"
+          "$ISURUS_BIN" test "packages/nc_async_structured/src/test_isurus_async_structured.nc"
+          "$ISURUS_BIN" test "packages/nc_concurrency/src/test_isurus_concurrency.nc"
+          "$ISURUS_BIN" test "packages/nc_config_12factor/src/test_isurus_config_12factor.nc"
+          "$ISURUS_BIN" test "packages/nc_errors/src/test_isurus_errors.nc"
+          "$ISURUS_BIN" test "packages/nc_grpc/test_grpc.nc"
+          "$ISURUS_BIN" test "packages/nc_h2_tls/src/test_isurus_h2_tls.nc"
+          "$ISURUS_BIN" test "packages/nc_http_resilient/src/test_isurus_http_resilient.nc"
+          "$ISURUS_BIN" test "packages/nc_iter/src/test_isurus_iter.nc"
+          "$ISURUS_BIN" test "packages/nc_net_server/src/test_isurus_net_server.nc"
+          "$ISURUS_BIN" test "packages/nc_oauth2_oidc/test_oauth2_oidc.nc"
+          "$ISURUS_BIN" test "packages/nc_observability/src/test_isurus_observability.nc"
+          "$ISURUS_BIN" test "packages/nc_orm/src/test_isurus_orm.nc"
+          "$ISURUS_BIN" test "packages/nc_pqc_fips/src/test_isurus_pqc_fips.nc"
+          "$ISURUS_BIN" test "packages/nc_sql_migrate/test_migrate.nc"
+          "$ISURUS_BIN" test "packages/nc_sql_query/test_query.nc"
+          "$ISURUS_BIN" test "packages/nc_stack_auth/src/test_isurus_stack_auth.nc"
+          "$ISURUS_BIN" test "packages/nc_stack_kv/src/test_isurus_stack_kv.nc"
+          "$ISURUS_BIN" test "packages/nc_stack_web/src/test_isurus_stack_web.nc"
+          "$ISURUS_BIN" test "packages/nc_std_stack/src/test_isurus_std_stack.nc"
           "$ISURUS_BIN" test "packages/kv_wal/test_kv_wal.nc"
           "$ISURUS_BIN" test "packages/micro_mind/test_micro_mind.nc"
           "$ISURUS_BIN" test "packages/openapi_spec/test_openapi_spec.nc"
@@ -281,7 +281,7 @@ jobs:
           "$ISURUS_BIN" test "packages/tenant_isolation/test_tenant_isolation.nc"
           "$ISURUS_BIN" test "packages/web_health/test_web_health.nc"
           "$ISURUS_BIN" test "packages/webhook_hmac_policy/test_webhook_hmac_policy.nc"
-          "$ISURUS_BIN" test "packages/isurus_otel_otlp/test_otel_otlp.nc"
+          "$ISURUS_BIN" test "packages/nc_otel_otlp/test_otel_otlp.nc"
 
           # Run example kits in parallel
           run_kit() {

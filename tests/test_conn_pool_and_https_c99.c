@@ -2,8 +2,8 @@
  * test_conn_pool_and_https_c99.c
  *
  * Wave 13 Track 2 verification suite for:
- *   - runtime/isurus_conn_pool.h
- *   - runtime/isurus_https_client.h
+ *   - runtime/nc_conn_pool.h
+ *   - runtime/nc_https_client.h
  *
  * Compile & run:
  *   (a) Zero-dep:
@@ -43,8 +43,8 @@ static void test_sleep_ms(long ms) {
     (void)nanosleep(&ts, NULL);
 }
 
-#include "isurus_conn_pool.h"
-#include "isurus_https_client.h"
+#include "nc_conn_pool.h"
+#include "nc_https_client.h"
 
 #ifdef ISURUS_TLS_OPENSSL
 #include <openssl/evp.h>

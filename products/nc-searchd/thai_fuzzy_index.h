@@ -26,7 +26,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#include "isurus_bm25_search.h"
+#include "nc_bm25_search.h"
 
 #if defined(__clang__)
 #pragma clang diagnostic push

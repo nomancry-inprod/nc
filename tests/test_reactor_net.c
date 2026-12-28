@@ -9,7 +9,7 @@
 #define _POSIX_C_SOURCE 200809L
 #endif
 
-#include "isurus_reactor_net.h"
+#include "nc_reactor_net.h"
 
 #include <arpa/inet.h>
 #include <errno.h>

@@ -1,5 +1,5 @@
-#include "isurus_rt.h"
-#include "isurus_dns_wire.h"
+#include "nc_rt.h"
+#include "nc_dns_wire.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -429,7 +429,7 @@ static void test_ttl_lru_cache(void) {
 }
 
 static void test_rt_coinclusion(void) {
-    /* Confirm runtime helpers from isurus_rt.h coexist cleanly. */
+    /* Confirm runtime helpers from nc_rt.h coexist cleanly. */
     isurus_print("coinclusion_ok");
     printf("[PASS] test_rt_coinclusion\n");
 }

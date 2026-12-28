@@ -6,9 +6,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "isurus_nats_wire.h"
-#include "isurus_os_sandbox.h"
-#include "isurus_s3_sigv4.h"
+#include "nc_nats_wire.h"
+#include "nc_os_sandbox.h"
+#include "nc_s3_sigv4.h"
 
 static void fuzz_one_input(const uint8_t *data, size_t size) {
     if (!data || size == 0U) {

@@ -2,10 +2,10 @@
  *
  * Reuses the repository's vendored Monocypher (crypto_eddsa_check) and
  * Wave R's strict unpadded base64url helpers (isurus_base64url_encode /
- * isurus_base64url_decode) from runtime/isurus_rt.h without modifying it.
+ * isurus_base64url_decode) from runtime/nc_rt.h without modifying it.
  *
  * NOTE: Monocypher's crypto_eddsa_check uses Curve25519 + BLAKE2b (not
- * RFC 8032 SHA-512). See summary.md for the RFC 8032 / isurus_hybrid_sig_core.h
+ * RFC 8032 SHA-512). See summary.md for the RFC 8032 / nc_hybrid_sig_core.h
  * note when verifying externally-signed RFC 8037 EdDSA JWTs.
  */
 
@@ -23,7 +23,7 @@
 #include <string.h>
 
 #include "monocypher.h"
-#include "isurus_rt.h"
+#include "nc_rt.h"
 
 enum {
     ISURUS_JWT_OK            = 0,

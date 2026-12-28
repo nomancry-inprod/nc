@@ -21,7 +21,7 @@ without adding Rust dependencies.
 | `http_serve_n` | `(i64, i64, str) -> res[i64, str]` | same, loops `max_reqs` times, counts a request even when the write fails |
 
 Both are `Net.Listen`-gated (`src/checker.rs:920,928`) and implemented inline
-in `runtime/isurus_rt.h:873–988`. The listener backlog is `4`/`16`, the request
+in `runtime/nc_rt.h:873–988`. The listener backlog is `4`/`16`, the request
 buffer is not incremental, there is no method handling, no status selection, no
 header parsing, and no keep-alive. The TCP write path is `strlen`-based
 (`isurus_raw_tcp_write_all_timeout`, `:3003`), so binary payloads cannot be sent
@@ -226,7 +226,7 @@ Linux/macOS/Windows.
 
 ## Files touched (implementation)
 
-- `runtime/isurus_rt.h` — HTTP parser/route table, WebSocket framing, minimal
+- `runtime/nc_rt.h` — HTTP parser/route table, WebSocket framing, minimal
   SHA-1 + base64 (handshake-only), session state.
 - `src/checker.rs` — new signatures, `Net.Listen` gates, `untrusted` returns.
 - `src/codegen_c.rs` — builtin dispatch.

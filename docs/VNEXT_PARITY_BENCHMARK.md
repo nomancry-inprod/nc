@@ -22,7 +22,7 @@ Measured locally via `bench/compare_languages_suite.sh` on Linux x86_64 (`cc` GC
 | Formal contracts (`pre` / `post` / `invariant`) | **Built-in** | None | External crates | None | None |
 | Error propagation (`?` + `.is_ok()` / `.unwrap_or()`) | **Built-in** | Explicit `if err != nil` | Built-in (`?`) | Exceptions | Exceptions |
 | Built-in IDE LSP (`isurus lsp`) | **Hover + caps/contracts + def + symbols + completion** | `gopls` (mature) | `rust-analyzer` (mature) | `pyright` (mature) | `intelephense` (mature) |
-| Parameterized SQL builder (`packages/isurus_orm`) | **Built-in zero-cap `$1` builder + SQLi allowlist** | `sqlx` / `GORM` | `sqlx` / `Diesel` | `SQLAlchemy` | `Eloquent` |
+| Parameterized SQL builder (`packages/nc_orm`) | **Built-in zero-cap `$1` builder + SQLi allowlist** | `sqlx` / `GORM` | `sqlx` / `Diesel` | `SQLAlchemy` | `Eloquent` |
 
 ## Reproducing Locally (Zero CI)
 

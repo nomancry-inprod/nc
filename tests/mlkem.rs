@@ -85,7 +85,7 @@ fn append_hex_arrays(source: &mut String, fixture: &str) {
 }
 
 fn native_kat_source() -> String {
-    let mut source = String::from(include_str!("../runtime/isurus_rt.h"));
+    let mut source = String::from(include_str!("../runtime/nc_rt.h"));
     source.push_str(include_str!("../runtime/vendor/mlkem_native.h"));
     append_hex_arrays(&mut source, include_str!("mlkem768_acvp.txt"));
     source.push_str(
@@ -128,14 +128,14 @@ fn mlkem768_matches_nist_acvp() {
 
 #[test]
 fn xwing_matches_pinned_ietf_draft_vector() {
-    let mut source = String::from(include_str!("../runtime/isurus_rt.h"));
+    let mut source = String::from(include_str!("../runtime/nc_rt.h"));
     source.push_str(include_str!("../runtime/vendor/mlkem_native.h"));
     source.push_str(&include_str!("../runtime/vendor/monocypher.c").replacen(
         "#include \"monocypher.h\"",
         include_str!("../runtime/vendor/monocypher.h"),
         1,
     ));
-    source.push_str(include_str!("../runtime/isurus_xwing_core.h"));
+    source.push_str(include_str!("../runtime/nc_xwing_core.h"));
     append_hex_arrays(&mut source, include_str!("xwing_v11.txt"));
     source.push_str(
         r#"

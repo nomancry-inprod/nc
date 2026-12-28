@@ -8,8 +8,8 @@ Deep engineering specification and cross-language comparison (Isurus Wave 15 vs 
 |---|---|---|
 | Traits & Dispatch | `trait` / `impl` (`E229`/`E230`/`E231`), generic bounds `[T: A + B]` via monomorphization (`src/checker.rs`, `src/mono.rs`) | Default trait methods, `dyn Trait` fat-pointer vtables with Perceus RC slots |
 | Iterator Pipelines | Eager `vec` HOFs (`.map`, `.filter`, `.fold`, `.any`, `.all`, `.find`, `.count`, `.flat_map`) with capturing closures (`src/checker.rs:6356-6365`) | Zero-allocation lazy `.iter()` fusion lowering to a single C99 loop |
-| Structured Async | `async fn` / `spawn` / `await` (`Task[T]`) on C99 work-stealing runtime (`runtime/isurus_async_runtime.h`), `isurus_cancel_token_t`, `isurus_async_join_all`, `isurus_async_select_first`, bounded MPMC channel | Surface `CancelToken`, `TaskGroup` nursery, `async_timeout_task`, `async_race_2`, `async_chan` |
-| Error Ergonomics & Backtraces | `res[T, E]`, `opt[T]`, `?` propagation, `.is_ok()`/`.is_err()`/`.is_some()`/`.unwrap_or()`, thread-local `isurus_frames[]` call-stack trace (`runtime/isurus_rt.h:334-370`) | Programmable `backtrace_capture()` returning structured frame snapshots & extended combinators |
+| Structured Async | `async fn` / `spawn` / `await` (`Task[T]`) on C99 work-stealing runtime (`runtime/nc_async_runtime.h`), `isurus_cancel_token_t`, `isurus_async_join_all`, `isurus_async_select_first`, bounded MPMC channel | Surface `CancelToken`, `TaskGroup` nursery, `async_timeout_task`, `async_race_2`, `async_chan` |
+| Error Ergonomics & Backtraces | `res[T, E]`, `opt[T]`, `?` propagation, `.is_ok()`/`.is_err()`/`.is_some()`/`.unwrap_or()`, thread-local `isurus_frames[]` call-stack trace (`runtime/nc_rt.h:334-370`) | Programmable `backtrace_capture()` returning structured frame snapshots & extended combinators |
 
 ---
 
@@ -163,12 +163,12 @@ for (int64_t __i = 0; __i < __len && __taken < max_items; __i++) {
 
 ### 3.1 C99 Work-Stealing Runtime (Shipped)
 
-`runtime/isurus_async_runtime.h` implements a zero-dependency ISO C99 multi-core work-stealing runtime:
+`runtime/nc_async_runtime.h` implements a zero-dependency ISO C99 multi-core work-stealing runtime:
 - **Global runtime bootstrap (`src/codegen_c.rs:3922-3965`)**: Lazily initializes `__isurus_global_rt` (`8` worker threads, queue capacity `64`) via `isurus_async_runtime_init`.
 - **Surface `async fn` / `spawn` / `await`**:
   - `spawn f(args...)` allocates a trampoline argument struct, calls `isurus_async_spawn(__isurus_get_global_rt(), tramp, args, NULL, &handle)`, and returns `Task[T]`.
   - `await t` calls `isurus_async_await(&handle, &raw, -1, NULL)`, releases the task handle (`isurus_task_handle_release`), extracts `*(T*)raw`, and frees the box.
-- **Core C99 primitives already in `runtime/isurus_async_runtime.h`**:
+- **Core C99 primitives already in `runtime/nc_async_runtime.h`**:
   - `isurus_cancel_token_t` (line `311`): Hierarchical parent-to-child cancellation with monotonic deadline clamping via `isurus_async_min_deadline(parent_deadline, tok->deadline_ms)` and thread-safe mutex guards (`isurus_async_mutex_t`).
   - `isurus_async_join_all` (line `1216`): Fan-in barrier awaiting all task handles.
   - `isurus_async_select_first` (line `1248`): First-completion race combinator.
@@ -227,7 +227,7 @@ When `?` encounters `Err(e)`:
 
 ### 4.3 Call-Stack Frames & `backtrace_capture()`
 
-`runtime/isurus_rt.h:334-370` maintains a lock-free, thread-local fixed-capacity frame stack (`ISURUS_MAX_FRAMES = 64`):
+`runtime/nc_rt.h:334-370` maintains a lock-free, thread-local fixed-capacity frame stack (`ISURUS_MAX_FRAMES = 64`):
 
 ```c
 typedef struct {

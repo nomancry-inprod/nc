@@ -86,10 +86,10 @@ Stable pure tested kits (7 examples):
 | `packages/ffi_tls` | `FFI(\"tls\"), Net.Https` | no |
 | `packages/ffi_zstd` | `FFI(\"zstd\")` | no |
 | `packages/http_router` | `Deception.Tarpit` | yes |
-| `packages/isurus_ffi` | `FFI(\"c\"), FFI(\"dl\")` | no |
-| `packages/isurus_libsodium` | `FFI(\"sodium\")` | no |
-| `packages/isurus_sqlite3` | `FFI(\"sqlite3\"), FS.Read, FS.Write` | no |
-| `packages/isurus_zlib` | `FFI(\"z\")` | no |
+| `packages/nc_ffi` | `FFI(\"c\"), FFI(\"dl\")` | no |
+| `packages/nc_libsodium` | `FFI(\"sodium\")` | no |
+| `packages/nc_sqlite3` | `FFI(\"sqlite3\"), FS.Read, FS.Write` | no |
+| `packages/nc_zlib` | `FFI(\"z\")` | no |
 | `packages/json_snapshot` | `FS.Read, FS.Write` | yes |
 | `packages/kv_wal` | `FS.Read, FS.Write` | no |
 | `packages/micro_mind` | `AI.Infer, FS.Read, FS.Write` | yes |

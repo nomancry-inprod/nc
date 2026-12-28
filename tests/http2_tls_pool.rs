@@ -31,7 +31,7 @@ fn c99_chunked_http2_and_tls_fail_closed_unit_tests() {
     let exe = cc::exe_path(&dir.join("test_http2_tls_rt"));
     let runtime_h = repo_root()
         .join("runtime")
-        .join("isurus_rt.h")
+        .join("nc_rt.h")
         .display()
         .to_string()
         .replace('\\', "/");
@@ -185,7 +185,7 @@ fn c99_tls_mock_loopback_shim_compiles_and_passes() {
     let exe = cc::exe_path(&dir.join("test_tls_mock"));
     let runtime_h = repo_root()
         .join("runtime")
-        .join("isurus_rt.h")
+        .join("nc_rt.h")
         .display()
         .to_string()
         .replace('\\', "/");

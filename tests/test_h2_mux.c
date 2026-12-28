@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "isurus_h2_mux.h"
+#include "nc_h2_mux.h"
 
 static int g_tests_passed = 0;
 

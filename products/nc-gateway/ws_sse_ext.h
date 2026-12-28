@@ -5,7 +5,7 @@
  * Isurus API Gateway - WebSocket (RFC 6455) & SSE (/v1/events) Extension
  *
  * Strict ISO C99, header-only, all static inline, zero external deps, NO -lm.
- * Reuses runtime/isurus_ws_full.h and runtime/isurus_sse.h directly:
+ * Reuses runtime/nc_ws_full.h and runtime/nc_sse.h directly:
  *   - RFC 6455 WebSocket upgrade handshake responder (GET /ws -> 101 Switching Protocols)
  *   - Masked text/binary/ping/pong/close frame echo handler
  *   - Server-Sent Events (GET /v1/events) with Content-Type: text/event-stream
@@ -19,8 +19,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "isurus_sse.h"
-#include "isurus_ws_full.h"
+#include "nc_sse.h"
+#include "nc_ws_full.h"
 
 #ifdef __cplusplus
 extern "C" {

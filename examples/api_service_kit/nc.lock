@@ -20,7 +20,7 @@ capabilities = []
 name = "http_guard"
 path = "../../packages/http_guard/lib.nc"
 version = "0.1.0"
-checksum = "sha256:594e2a03b1ebc8b95c6eaaf451f5ef65c5f0113cddbda6c7f5dfbc6da3abe637"
+checksum = "sha256:07b37075abd4a0ac8e9c1664a8513fe455507c1574666798d2b6bdba4c6c468e"
 hash = "fnv1a64:d08517834e2b81bf"
 capabilities = []
 

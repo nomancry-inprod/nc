@@ -1,12 +1,12 @@
 /*
- * test_saga_outbox.c — Unit tests for runtime/isurus_saga_outbox.h
+ * test_saga_outbox.c — Unit tests for runtime/nc_saga_outbox.h
  * (Saga Workflow Orchestrator & Transactional Outbox Engine).
  *
- * Also verifies clean co-inclusion with runtime/isurus_rt.h under strict C99.
+ * Also verifies clean co-inclusion with runtime/nc_rt.h under strict C99.
  */
 
-#include "isurus_rt.h"
-#include "isurus_saga_outbox.h"
+#include "nc_rt.h"
+#include "nc_saga_outbox.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -76,7 +76,7 @@ static void test_rt_co_inclusion(void) {
     CHECK(isurus_outbox_init(&ob, &cfg) == ISURUS_OUTBOX_OK);
     CHECK(strcmp(isurus_saga_outcome_str(saga.outcome), "PENDING") == 0);
     CHECK(strcmp(isurus_outbox_state_str(ISURUS_OUTBOX_STATE_PENDING), "PENDING") == 0);
-    /* Touch a symbol from isurus_rt.h to confirm both coexist cleanly. */
+    /* Touch a symbol from nc_rt.h to confirm both coexist cleanly. */
     CHECK(isurus_str_len("ok") == 2);
     isurus_outbox_destroy(&ob);
 }

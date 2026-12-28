@@ -2,14 +2,14 @@
 
 - **Repo**: `/tmp/nc_320` (HEAD `cdd0c84`, read-only)
 - **Date**: 2026-12-23
-- **Companion patch**: `/tmp/phase_q_agents/q04/q04_rt_opt_res_helpers.patch` (strictly non-breaking opt-in macros in `runtime/isurus_rt.h` only; zero change to existing `ISURUS_DEFINE_OPT`, `ISURUS_DEFINE_RES`, or `src/codegen_c.rs`).
+- **Companion patch**: `/tmp/phase_q_agents/q04/q04_rt_opt_res_helpers.patch` (strictly non-breaking opt-in macros in `runtime/nc_rt.h` only; zero change to existing `ISURUS_DEFINE_OPT`, `ISURUS_DEFINE_RES`, or `src/codegen_c.rs`).
 - **Source audit**: `docs/audits/phase_b05_opt_res_rc_audit.md`
 
 ---
 
-## 1. Exact C Macro Signatures (`runtime/isurus_rt.h`)
+## 1. Exact C Macro Signatures (`runtime/nc_rt.h`)
 
-`ISURUS_DEFINE_OPT` (`runtime/isurus_rt.h:1898-1908`) and `ISURUS_DEFINE_RES` (`runtime/isurus_rt.h:1911-1924`) remain unchanged so unmanaged `opt[i64]` / `res[i64, bool]` and existing callers are unaffected. Add four opt-in value-struct RC macros immediately after each template:
+`ISURUS_DEFINE_OPT` (`runtime/nc_rt.h:1898-1908`) and `ISURUS_DEFINE_RES` (`runtime/nc_rt.h:1911-1924`) remain unchanged so unmanaged `opt[i64]` / `res[i64, bool]` and existing callers are unaffected. Add four opt-in value-struct RC macros immediately after each template:
 
 ```c
 /* Opt-in Perceus-RC value-struct helpers for opt[T] when T is managed */

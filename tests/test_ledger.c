@@ -1,12 +1,12 @@
 /*
- * test_ledger.c — Unit tests for runtime/isurus_ledger.h
+ * test_ledger.c — Unit tests for runtime/nc_ledger.h
  * (Native Fixed-Point Money Arithmetic & Immutable Double-Entry Ledger Engine).
  *
- * Also verifies clean co-inclusion with runtime/isurus_rt.h under strict C99.
+ * Also verifies clean co-inclusion with runtime/nc_rt.h under strict C99.
  */
 
-#include "isurus_rt.h"
-#include "isurus_ledger.h"
+#include "nc_rt.h"
+#include "nc_ledger.h"
 
 #include <limits.h>
 #include <stdio.h>
@@ -43,7 +43,7 @@ static void test_rt_co_inclusion(void) {
     CHECK(isurus_ledger_money_make(12345, "USD", 2, &m) == ISURUS_LEDGER_OK);
     CHECK(isurus_ledger_money_format(&m, buf, sizeof(buf), NULL) == ISURUS_LEDGER_OK);
     CHECK(strcmp(buf, "123.45") == 0);
-    /* Confirm isurus_rt.h symbols coexist cleanly. */
+    /* Confirm nc_rt.h symbols coexist cleanly. */
     CHECK(isurus_str_len(buf) == 6);
     CHECK(strcmp(isurus_ledger_err_str(ISURUS_LEDGER_OK), "OK") == 0);
     isurus_ledger_free(&ledger);

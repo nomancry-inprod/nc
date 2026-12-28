@@ -5,9 +5,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* Verify clean coexistence when included after isurus_rt.h */
-#include "isurus_rt.h"
-#include "isurus_mysql_wire.h"
+/* Verify clean coexistence when included after nc_rt.h */
+#include "nc_rt.h"
+#include "nc_mysql_wire.h"
 
 static int tests_passed = 0;
 

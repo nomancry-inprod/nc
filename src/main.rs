@@ -365,7 +365,7 @@ fn compile_to_bin_with_links(
     let rt_obj = if stack_trace {
         None
     } else {
-        cc::ensure_precompiled_rt(include_str!("../runtime/isurus_rt.h"), opt, target)
+        cc::ensure_precompiled_rt(include_str!("../runtime/nc_rt.h"), opt, target)
     };
 
     // Modular per-module C99 emission + incremental object cache (.isurus-cache/obj/<profile>/<mod>-<hash>.o)
@@ -649,9 +649,9 @@ fn find_isurus_cranelift() -> Option<PathBuf> {
         }
     }
     let bin_name = if cfg!(windows) {
-        "isurus-cranelift.exe"
+        "nc-cranelift.exe"
     } else {
-        "isurus-cranelift"
+        "nc-cranelift"
     };
     if let Ok(exe) = env::current_exe() {
         if let Some(dir) = exe.parent() {
@@ -659,12 +659,12 @@ fn find_isurus_cranelift() -> Option<PathBuf> {
             if sibling.is_file() {
                 return Some(sibling);
             }
-            // Dev checkout auto-discovery: <repo>/target/{release,debug}/isurus -> <repo>/tools/isurus-cranelift/target/{release,debug}/isurus-cranelift
+            // Dev checkout auto-discovery: <repo>/target/{release,debug}/isurus -> <repo>/tools/nc-cranelift/target/{release,debug}/nc-cranelift
             if let Some(repo_root) = dir.parent().and_then(|p| p.parent()) {
                 for profile in ["release", "debug"] {
                     let dev_bin = repo_root
                         .join("tools")
-                        .join("isurus-cranelift")
+                        .join("nc-cranelift")
                         .join("target")
                         .join(profile)
                         .join(bin_name);
@@ -6009,7 +6009,7 @@ fn main() {
                                                                     if c == codegen_ydir::UNSUPPORTED_EXIT_CODE =>
                                                                 {
                                                                     Some(format!(
-                                                                        "isurus-cranelift returned exit {} (unsupported construct)",
+                                                                        "nc-cranelift returned exit {} (unsupported construct)",
                                                                         codegen_ydir::UNSUPPORTED_EXIT_CODE
                                                                     ))
                                                                 }
@@ -6024,7 +6024,7 @@ fn main() {
                                                             }
                                                         }
                                                         Err(e) => {
-                                                            eprintln!("failed to wait on isurus-cranelift: {}", e);
+                                                            eprintln!("failed to wait on nc-cranelift: {}", e);
                                                             exit(1);
                                                         }
                                                     }
@@ -6036,7 +6036,7 @@ fn main() {
                                                 )),
                                             }
                                         }
-                                        None => Some("isurus-cranelift binary not found".to_string()),
+                                        None => Some("nc-cranelift binary not found".to_string()),
                                     },
                                     Err(err) => Some(err.to_string()),
                                 }
@@ -6424,7 +6424,7 @@ fn repl_eval_module(
     let tmp_c = env::temp_dir().join(format!("isurus_repl_{}.c", pid));
     let tmp_bin = cc::exe_path(&env::temp_dir().join(format!("isurus_repl_{}", pid)));
     let opt = cc::OptLevel::O1;
-    let rt_obj = cc::ensure_precompiled_rt(include_str!("../runtime/isurus_rt.h"), opt, None);
+    let rt_obj = cc::ensure_precompiled_rt(include_str!("../runtime/nc_rt.h"), opt, None);
     let final_c = if rt_obj.is_some() {
         let user_code = c_code
             .split("#pragma clang diagnostic push")

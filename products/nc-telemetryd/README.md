@@ -4,10 +4,10 @@ Turnkey, zero-dependency ISO C99 time-series collector and HTTP server built on 
 
 ## Architecture & Reused Runtime Headers
 
-- `runtime/isurus_tsdb.h` — Gorilla delta-of-delta timestamp coding + IEEE-754 XOR float compression, out-of-order rejection, chunk pruning, and rollup aggregations (`MIN`, `MAX`, `AVG`, `SUM`, `COUNT`, `RATE`).
-- `runtime/isurus_sketches.h` — Fixed 1 KB HyperLogLog (`p=10`, 1024 registers) for unique tenant/service cardinality, Bloom filter for `tenant:service` membership checks (0% false negatives), and Algorithm R reservoir sampling for streaming `p50`/`p90`/`p95`/`p99`/`p99.9` latency quantiles.
-- `runtime/isurus_metrics.h` — Thread-safe Prometheus/OpenMetrics exposition registry (Note: this repository names the Prometheus registry header `isurus_metrics.h`).
-- `runtime/isurus_compress.h` — RFC 1951/1952 Deflate/Gzip compression with CRC32 and ISIZE trailer verification for snapshot export.
+- `runtime/nc_tsdb.h` — Gorilla delta-of-delta timestamp coding + IEEE-754 XOR float compression, out-of-order rejection, chunk pruning, and rollup aggregations (`MIN`, `MAX`, `AVG`, `SUM`, `COUNT`, `RATE`).
+- `runtime/nc_sketches.h` — Fixed 1 KB HyperLogLog (`p=10`, 1024 registers) for unique tenant/service cardinality, Bloom filter for `tenant:service` membership checks (0% false negatives), and Algorithm R reservoir sampling for streaming `p50`/`p90`/`p95`/`p99`/`p99.9` latency quantiles.
+- `runtime/nc_metrics.h` — Thread-safe Prometheus/OpenMetrics exposition registry (Note: this repository names the Prometheus registry header `nc_metrics.h`).
+- `runtime/nc_compress.h` — RFC 1951/1952 Deflate/Gzip compression with CRC32 and ISIZE trailer verification for snapshot export.
 
 ## Files
 

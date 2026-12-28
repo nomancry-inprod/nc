@@ -6,7 +6,7 @@
 #include <string.h>
 #include <limits.h>
 
-#include "isurus_rt.h"
+#include "nc_rt.h"
 
 static int g_pass = 0;
 static int g_fail = 0;
@@ -158,7 +158,7 @@ static void test_http_headers(void) {
     check(streq(isurus_raw_http_parse_header(req_dup_cl, "Content-Length"), "5"),
           "parse_header duplicate CL returns first", NULL);
 
-    /* Negative / overflow / non-numeric Content-Length (returned raw; no dedicated CL parser in isurus_rt.h) */
+    /* Negative / overflow / non-numeric Content-Length (returned raw; no dedicated CL parser in nc_rt.h) */
     const char* cl_cases[] = {"-1", "-999999999999999999999", "0", "99999999999999999999999999", "abc"};
     for (size_t i = 0; i < sizeof(cl_cases) / sizeof(cl_cases[0]); i++) {
         char buf[160];

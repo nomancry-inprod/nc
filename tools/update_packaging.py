@@ -11,8 +11,8 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-FORMULA = ROOT / "packaging" / "homebrew" / "isurus.rb"
-SCOOP = ROOT / "packaging" / "scoop" / "isurus.json"
+FORMULA = ROOT / "packaging" / "homebrew" / "nc.rb"
+SCOOP = ROOT / "packaging" / "scoop" / "nc.json"
 BREW_ASSETS = (
     "nc-macos-arm64.tar.gz",
     "nc-macos-x86_64.tar.gz",

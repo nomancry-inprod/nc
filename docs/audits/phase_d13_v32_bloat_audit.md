@@ -138,7 +138,7 @@ Removing `DECEPTION`, `CRYPTO`, and `REGEX_TIME_V24` from `v32_rest_api.c` and r
 - **Why (from `-ftime-report`):** Even after Cuts 1 & 2 remove dead code, **78% of `-O3` wall time (`0.97s / 1.24s`) is `callgraph functions expansion`** on the **reachable** functions (not just parsing).
 - **What:**
   1. Quick low-risk step: Change large reachable helpers (`isurus_http_route_match_impl` 66 L, `isurus_tcp_listen_addr` 43 L, `isurus_str_own_cap` 42 L, `isurus_str_own` 39 L, `isurus_raw_tcp_write_all_timeout` 38 L) from `static inline` to out-of-line (or `__attribute__((noinline))` / cold TU), keeping only tiny hot primitives (`isurus_str_eq`, `isurus_str_dec` fast-path, `isurus_frame_push/pop`) `static inline`.
-  2. Structural step (matches Wave O recommendation): Split `runtime/isurus_rt.h` declarations from definitions and link a cached precompiled `libisurus_rt.a` / `.o` built once per compiler/flag set.
+  2. Structural step (matches Wave O recommendation): Split `runtime/nc_rt.h` declarations from definitions and link a cached precompiled `libisurus_rt.a` / `.o` built once per compiler/flag set.
 
 ---
 

@@ -1,12 +1,12 @@
 # TLS 1.3 & Persistent Connection Pooling Guide
 
-This guide documents `runtime/isurus_conn_pool.h` and `runtime/isurus_https_client.h` introduced in Wave 13 Track 2.
+This guide documents `runtime/nc_conn_pool.h` and `runtime/nc_https_client.h` introduced in Wave 13 Track 2.
 
 Both headers are strict ISO C99, header-only (all functions `static inline`), require zero `-lm`, and carry cross-OS POSIX/Win32 guards.
 
-## 1. Persistent Connection Pool (`runtime/isurus_conn_pool.h`)
+## 1. Persistent Connection Pool (`runtime/nc_conn_pool.h`)
 
-`isurus_conn_pool_t` provides a thread-safe, bounded TCP/TLS connection pool reusable across HTTP/HTTPS, PostgreSQL, and Redis clients without colliding with `runtime/isurus_db_pool.h`.
+`isurus_conn_pool_t` provides a thread-safe, bounded TCP/TLS connection pool reusable across HTTP/HTTPS, PostgreSQL, and Redis clients without colliding with `runtime/nc_db_pool.h`.
 
 ### Configuration (`isurus_conn_pool_config_t`)
 
@@ -38,7 +38,7 @@ Retrieve a consistent snapshot with `isurus_conn_pool_get_stats(&pool, &stats)`:
 - `idle_conns`: Currently parked idle connections.
 - `wait_timeouts`: Number of `acquire` calls that hit `acquire_timeout_ms`.
 
-## 2. Persistent Keep-Alive HTTP/1.1 & TLS 1.3 Client (`runtime/isurus_https_client.h`)
+## 2. Persistent Keep-Alive HTTP/1.1 & TLS 1.3 Client (`runtime/nc_https_client.h`)
 
 `isurus_https_client_t` layers an HTTP/1.1 `Connection: keep-alive` client (supporting `Content-Length` and incremental `Transfer-Encoding: chunked`) over `isurus_conn_pool_t`.
 

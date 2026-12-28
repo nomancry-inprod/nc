@@ -17,7 +17,7 @@ Isurus already contains a partial baseline for function types and non-capturing 
 | `src/parser.rs` | Parses `Type::Fn` in type positions as `fn(T1, T2) -> R [uses [...]]` with sorted/deduped `uses` (lines 315–350). Parses closure expressions as `fn(x: T1, y: T2) -> R [uses [...]] { ... }` (lines 1379–1431). | No shorthand `\|x\| ...` or optional parameter-name syntax in `Type::Fn` (e.g., `fn(x: i64) -> i64`). `uses` on closure *expressions* is neither sorted nor deduped (unlike `Type::Fn` at lines 346–347). |
 | `src/checker.rs` | `fn_types_assignable` (lines 77–90) checks contravariant params, covariant return, and capability subset (`uses`). Indirect calls via `Type::Fn` locals check arity, types, and `E204_MISSING_CAPABILITY` / `E221_CAPABILITY_SCOPE_EXCEEDED` (lines 3211–3250). Closure checking enforces `E239_CLOSURE_CAP_ESCAPE` (lines 4860–4872), linear capture move `E237_CLOSURE_CAPTURE_MOVE` (lines 4878–4895), and `E238_CLOSURE_NON_SEND_CAPTURE` on `spawn` (lines 2158–2172, 2472–2477). | **(1) Purity leak:** lines 4899–4901 guard `if !uses.is_empty()` before overwriting `self.allowed_caps`, so a pure closure (`uses []`) silently inherits enclosing capabilities. **(2) Free-variable bugs:** `collect_free_vars_expr` (lines 5052–5114) misses `ExprKind::EnumLit`, does not bind `MatchExprArm` pattern variables, and records module-level `Call` callees as free variables; `collect_free_vars_stmt` (lines 5116–5185) misses `Stmt::Scope` and `Stmt::Spawn`. **(3) Ownership gaps:** no rejection of mutable variable captures, no cycle prevention for closures stored inside containers or self-assigned, and `non_send_closures` only tracks direct `let f = fn(...)` bindings (lost on alias/reassign/return). **(4) Equality vs. assignability:** `Stmt::Let` / `Stmt::Assign` still need uniform `fn_types_assignable` checks across all assignment/return positions (and `c_mangled()` erases `uses`). |
 | `src/codegen_c.rs` | Emits `typedef <ret> (*isurus_fn_<ps>_to_<r>)(<ps>);` (lines 621–627). Lowers `ExprKind::Closure` to `static <ret> closure_N(<params>) { ... }` pushed to `self.trampolines` (lines 3085–3136, inserted at lines 1016–1019). | **(1) No `env` lowering:** any reference to an outer local variable produces an undeclared C identifier and fails to compile. **(2) Missing RC/zeroize cleanup:** `ExprKind::Closure` body emission (lines 3101–3129) does not pop/emit `rc_scopes` or `zeroize_scopes` on fallthrough (unlike regular functions at lines 995–1007). **(3) No fat pointer ABI:** cannot mix non-capturing function pointers and capturing closures under a single `Type::Fn` representation. |
-| `runtime/isurus_rt.h` | Perceus-style non-atomic header `typedef struct { uint64_t rc; } isurus_rc_hdr;` (lines 1467–1469). `isurus_rc_live_allocs` and `isurus_rc_in_place_reuses` counters (lines 98–99, 534–539). `ISURUS_NOOP_RC` and macro-based `vec`/`map` RC templates (lines 1500–1555). `isurus_oom()` exits 103 (lines 1461–1464). | No closure environment base header or generic RC drop vtable (`void (*drop)(void*)`) for heterogeneous captured environments. |
+| `runtime/nc_rt.h` | Perceus-style non-atomic header `typedef struct { uint64_t rc; } isurus_rc_hdr;` (lines 1467–1469). `isurus_rc_live_allocs` and `isurus_rc_in_place_reuses` counters (lines 98–99, 534–539). `ISURUS_NOOP_RC` and macro-based `vec`/`map` RC templates (lines 1500–1555). `isurus_oom()` exits 103 (lines 1461–1464). | No closure environment base header or generic RC drop vtable (`void (*drop)(void*)`) for heterogeneous captured environments. |
 
 ---
 
@@ -113,7 +113,7 @@ static int64_t closure_0(int64_t a, int64_t b) {
 ### 4.2 Phase 2 ABI: Fat Pointer `{ fn_ptr, env_ptr }` + RC Header
 Every `Type::Fn(params, ret, _)` lowers to a uniform 2-word value struct (`16 bytes` on LP64) so capturing closures, non-capturing closures, and top-level functions share one calling convention:
 
-**In `runtime/isurus_rt.h`:**
+**In `runtime/nc_rt.h`:**
 ```c
 /* Base header for heap-allocated closure environments (matches isurus_rc_hdr layout). */
 typedef void (*isurus_env_drop_fn)(void *env);
@@ -211,7 +211,7 @@ isurus_fn_i64_to_i64 _c_1 = { closure_1, (void *)_env_1 };
 - **Ban capturing mutable bindings directly:** If a free variable is declared `let mut x`, reject capture with `E250_CLOSURE_MUT_CAPTURE` (or require explicit immutable binding `let x_snap = x;` prior to closure creation). This eliminates any expectation of shared mutable state without a heap cell/borrow checker.
 
 ### 5.2 Cycle Prevention (Guaranteed Acyclic RC Graph)
-Because `isurus_rt.h` uses pure Perceus RC with no cycle collector, any reference cycle leaks forever. We prevent cycles statically with three simple, local rules:
+Because `nc_rt.h` uses pure Perceus RC with no cycle collector, any reference cycle leaks forever. We prevent cycles statically with three simple, local rules:
 
 1. **Creation-order acyclicity:** A closure expression cannot capture the binding it is initializing (`let f = fn(...) { f(...); }` is rejected with `E251_CLOSURE_SELF_CAPTURE`). Top-level recursive functions remain supported via direct calls.
 2. **Container/struct cycle guard:** A `vec[fn(...)]`, `map[K, fn(...)]`, or struct holding a `Type::Fn` field can only be created/mutated with a closure whose transitive captured types cannot contain the same `fn` signature cycle, OR more strictly in Phase 2:
@@ -287,7 +287,7 @@ New codes reserved for Gap 2A:
 4. **Tests:** Add checker & C99 compile-run tests covering pure vs. `uses [...]` closures, `E239`, `E249`, scoped `FFI("...")` closure propagation, named-fn decay, and RC-clean fallthrough with `-std=c99 -pedantic -Wall -Wextra`.
 
 ### Phase 2 — Immutable-Capture Closures (`env` Struct + Fat Pointer)
-1. **`runtime/isurus_rt.h`:** Add `isurus_env_drop_fn`, `isurus_closure_env_hdr`, `isurus_closure_env_inc`, `isurus_closure_env_dec`.
+1. **`runtime/nc_rt.h`:** Add `isurus_env_drop_fn`, `isurus_closure_env_hdr`, `isurus_closure_env_inc`, `isurus_closure_env_dec`.
 2. **`src/ast.rs`:** Update `Type::is_rc()` to include `Type::Fn(_, _, _)`.
 3. **`src/checker.rs`:**
    - Replace `E249` with `TypeInfo.closure_captures` population.

@@ -6712,7 +6712,7 @@ fn policy_allow_paths_segment_boundary() {
     let c_src = format!(
         r#"
 #define ISURUS_POLICY_ALLOW_PATHS "/tmp/safe"
-#include "{runtime}/isurus_rt.h"
+#include "{runtime}/nc_rt.h"
 #include <stdio.h>
 
 int main(void) {{

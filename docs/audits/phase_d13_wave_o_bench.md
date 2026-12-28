@@ -70,7 +70,7 @@
 | `str_heavy -O3` | 0.07s (14%) | **0.43s (86%)** | **0.40s (80%)** | 0.50s | 18M |
 | `v32_rest_api -O1` | 0.12s (32%) | **0.25s (68%)** | **0.20s (54%)** | 0.37s | 15M |
 
-**Top remaining bottleneck:** **Header-only `static inline` runtime (`runtime/isurus_rt.h`) re-parsed and re-optimized on every build.**
+**Top remaining bottleneck:** **Header-only `static inline` runtime (`runtime/nc_rt.h`) re-parsed and re-optimized on every build.**
 - Rust-side `check` + `codegen_c` remains **~2.0–3.2 ms** (< 3% of dev build, < 0.5% of release build). **96.9%–99.7% of wall-clock build time is still GCC.**
 - Even after `M05` trims `str_heavy.c` by 56%, every compile still parses ~3,000 lines of unsectioned `CORE` header (0.06s floor on `minimal_num`), and any program calling string helpers forces GCC to optimize/inline the `static inline` string RC/hash-table runtime — taking **59% of `-O1` time on `str_heavy`**, **68% of `-O1` time on `v32_rest_api`**, and **86% of `-O3` (`--release`) time on `str_heavy`** (pushing `v32_rest_api --release` to **995.50 ms**).
-- **Recommended next step:** Split `runtime/isurus_rt.h` declarations from definitions and precompile the runtime core into a cached `libisurus_rt.a` / `.o` object linked on build (Baseline Recommendation #2).
+- **Recommended next step:** Split `runtime/nc_rt.h` declarations from definitions and precompile the runtime core into a cached `libisurus_rt.a` / `.o` object linked on build (Baseline Recommendation #2).

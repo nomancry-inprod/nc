@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "isurus_heap_prof.h"
+#include "nc_heap_prof.h"
 
 static void test_basic_alloc_free(void) {
     isurus_hp_stats_t st;

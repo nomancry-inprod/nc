@@ -8,7 +8,7 @@
 
 ## 1. Ground-Truth C Representations
 
-| Isurus Type | `Type::is_rc()` (`src/ast.rs:123`) | C Definition (`runtime/isurus_rt.h`) | Representation | `NAME_inc` / `NAME_dec` Emitted? |
+| Isurus Type | `Type::is_rc()` (`src/ast.rs:123`) | C Definition (`runtime/nc_rt.h`) | Representation | `NAME_inc` / `NAME_dec` Emitted? |
 |---|---|---|---|---|
 | `opt[T]` | `false` | `ISURUS_DEFINE_OPT` (lines 1898–1908) | **Value struct**: `typedef struct { bool is_some; T value; } NAME;` | **No** (only `NAME_some`, `NAME_none`) |
 | `res[T, E]` | `false` | `ISURUS_DEFINE_RES` (lines 1911–1924) | **Value struct w/ tagged union**: `typedef struct { bool is_ok; union { T ok; E err; } data; } NAME;` | **No** (only `NAME_ok`, `NAME_err`) |
@@ -49,7 +49,7 @@ And the exact mirror in `src/perceus_opt.rs:364-393` has the same gap.
 
 **Concrete failure modes today:**
 1. **Leaks in containers**: `ISURUS_DEFINE_VEC` (`src/codegen_c.rs:962-966`) and `ISURUS_DEFINE_MAP` (`src/codegen_c.rs:1170-1179`) emit `ISURUS_NOOP_RC` for `opt[T]` / `res[T, E]` elements/keys/values even when `T` or `E` is `str`, `vec`, `map`, `fn`, or a managed struct. Dropping the `vec`/`map` never decrefs the inner RC payload.
-2. **COW aliasing / potential UAF in containers**: `NAME_ensure_unique` (`runtime/isurus_rt.h:1961-1977`, `2787-2803`) `memcpy`s elements and calls `ELEM_INC` / `VAL_INC`. With `ISURUS_NOOP_RC`, COW clones of `vec[opt[str]]` or `map[k, opt[vec[i64]]]` share the inner pointer without incrementing its refcount.
+2. **COW aliasing / potential UAF in containers**: `NAME_ensure_unique` (`runtime/nc_rt.h:1961-1977`, `2787-2803`) `memcpy`s elements and calls `ELEM_INC` / `VAL_INC`. With `ISURUS_NOOP_RC`, COW clones of `vec[opt[str]]` or `map[k, opt[vec[i64]]]` share the inner pointer without incrementing its refcount.
 3. **Leaks in structs / closures / locals**: Structs with `opt[str]`/`res[str, str]` fields skip them in `isurus_struct_*_inc`/`_dec`; closure environments skip them in `env_drop` and capture-inc; `let` bindings skip scope-end drops.
 
 ---

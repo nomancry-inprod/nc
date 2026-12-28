@@ -18,12 +18,12 @@ TCP, UDP, TLS, files, pipes, and consoles are later milestones.
 
 ## Current state (verified)
 
-`runtime/isurus_rt.h:2832–3040` ships `tcp_listen`, `tcp_accept_timeout`,
+`runtime/nc_rt.h:2832–3040` ships `tcp_listen`, `tcp_accept_timeout`,
 `tcp_read_timeout`, `tcp_write_all_timeout`, `tcp_close`,
 `http_set_sock_timeouts`, `io_poll_sleep_ms`; all wait with `select` on
 blocking sockets and use `strlen` for writes.
 
-`runtime/isurus_rt.h:3811–3969` ships a **readiness** reactor
+`runtime/nc_rt.h:3811–3969` ships a **readiness** reactor
 (`reactor_new/add/del/poll/close`, `ISURUS_IO_READ=1`, `ISURUS_IO_WRITE=2`) backed
 by:
 
@@ -58,7 +58,7 @@ Defects that block scaling:
 - **One terminal outcome per operation.** Success, failure, cancellation, or
   timeout — exactly once.
 - **Runtime owns buffers until release.** No borrowed pointers cross a wait.
-- **Self-contained strict C99.** Everything ships inside `isurus_rt.h`; the
+- **Self-contained strict C99.** Everything ships inside `nc_rt.h`; the
   embedded-runtime test (`tests/installed.rs`) must keep passing and
   `isurus emit-c` must not require external headers.
 
@@ -227,7 +227,7 @@ native backend for the CI matrix OS (`ubuntu-latest`, `macos-latest`,
 
 ## Files touched (implementation)
 
-- `runtime/isurus_rt.h` — new async section placed **inside** the include guard
+- `runtime/nc_rt.h` — new async section placed **inside** the include guard
   (the current guard ends before the reactor block, `:3556`; new code must not
   repeat that layout so `emit-c` embedding stays correct), backend blocks,
   common op table.

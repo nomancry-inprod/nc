@@ -3,7 +3,7 @@
 #include <string.h>
 #include <assert.h>
 #include <pthread.h>
-#include "isurus_pg_client.h"
+#include "nc_pg_client.h"
 
 static void send_pg_frame(int fd, char type, const uint8_t *body, size_t blen) {
     uint8_t hdr[5];

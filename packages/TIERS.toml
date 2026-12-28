@@ -343,206 +343,206 @@ docs = "packages/ip_cidr/README.md"
 used_by = "examples/defense_in_depth_kit/nc.toml"
 defects = "none-known"
 [[package]]
-name = "isurus_async_std"
+name = "nc_async_std"
 tier = "stable"
-test = "packages/isurus_async_std/tests/async_std_test.nc"
-docs = "packages/isurus_async_std/README.md"
+test = "packages/nc_async_std/tests/async_std_test.nc"
+docs = "packages/nc_async_std/README.md"
 used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
-name = "isurus_async_structured"
+name = "nc_async_structured"
 tier = "stable"
-test = "packages/isurus_async_structured/src/test_isurus_async_structured.nc"
-docs = "packages/isurus_async_structured/README.md"
+test = "packages/nc_async_structured/src/test_isurus_async_structured.nc"
+docs = "packages/nc_async_structured/README.md"
 used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
-name = "isurus_backend_kit"
+name = "nc_backend_kit"
 tier = "experimental"
 
 [[package]]
-name = "isurus_concurrency"
+name = "nc_concurrency"
 tier = "stable"
-test = "packages/isurus_concurrency/src/test_isurus_concurrency.nc"
-docs = "packages/isurus_concurrency/README.md"
+test = "packages/nc_concurrency/src/test_isurus_concurrency.nc"
+docs = "packages/nc_concurrency/README.md"
 used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
-name = "isurus_config_12factor"
+name = "nc_config_12factor"
 tier = "stable"
-test = "packages/isurus_config_12factor/src/test_isurus_config_12factor.nc"
-docs = "packages/isurus_config_12factor/README.md"
+test = "packages/nc_config_12factor/src/test_isurus_config_12factor.nc"
+docs = "packages/nc_config_12factor/README.md"
 used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
-name = "isurus_errors"
+name = "nc_errors"
 tier = "stable"
-test = "packages/isurus_errors/src/test_isurus_errors.nc"
-docs = "packages/isurus_errors/README.md"
+test = "packages/nc_errors/src/test_isurus_errors.nc"
+docs = "packages/nc_errors/README.md"
 used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
-name = "isurus_ffi"
+name = "nc_ffi"
 tier = "stable"
-test = "packages/isurus_ffi/src/test_isurus_ffi.nc"
-docs = "packages/isurus_ffi/README.md"
+test = "packages/nc_ffi/src/test_isurus_ffi.nc"
+docs = "packages/nc_ffi/README.md"
 used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
-name = "isurus_grpc"
+name = "nc_grpc"
 tier = "stable"
-test = "packages/isurus_grpc/test_grpc.nc"
-docs = "packages/isurus_grpc/README.md"
+test = "packages/nc_grpc/test_grpc.nc"
+docs = "packages/nc_grpc/README.md"
 used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
-name = "isurus_h2_tls"
+name = "nc_h2_tls"
 tier = "stable"
-test = "packages/isurus_h2_tls/src/test_isurus_h2_tls.nc"
-docs = "packages/isurus_h2_tls/README.md"
+test = "packages/nc_h2_tls/src/test_isurus_h2_tls.nc"
+docs = "packages/nc_h2_tls/README.md"
 used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
-name = "isurus_http_resilient"
+name = "nc_http_resilient"
 tier = "stable"
-test = "packages/isurus_http_resilient/src/test_isurus_http_resilient.nc"
-docs = "packages/isurus_http_resilient/README.md"
+test = "packages/nc_http_resilient/src/test_isurus_http_resilient.nc"
+docs = "packages/nc_http_resilient/README.md"
 used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
-name = "isurus_iter"
+name = "nc_iter"
 tier = "stable"
-test = "packages/isurus_iter/src/test_isurus_iter.nc"
-docs = "packages/isurus_iter/README.md"
+test = "packages/nc_iter/src/test_isurus_iter.nc"
+docs = "packages/nc_iter/README.md"
 used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
-name = "isurus_libsodium"
+name = "nc_libsodium"
 tier = "experimental"
 
 [[package]]
-name = "isurus_net_server"
+name = "nc_net_server"
 tier = "stable"
-test = "packages/isurus_net_server/src/test_isurus_net_server.nc"
-docs = "packages/isurus_net_server/README.md"
+test = "packages/nc_net_server/src/test_isurus_net_server.nc"
+docs = "packages/nc_net_server/README.md"
 used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
-name = "isurus_oauth2_oidc"
+name = "nc_oauth2_oidc"
 tier = "stable"
-test = "packages/isurus_oauth2_oidc/test_oauth2_oidc.nc"
-docs = "packages/isurus_oauth2_oidc/README.md"
+test = "packages/nc_oauth2_oidc/test_oauth2_oidc.nc"
+docs = "packages/nc_oauth2_oidc/README.md"
 used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
-name = "isurus_observability"
+name = "nc_observability"
 tier = "stable"
-test = "packages/isurus_observability/src/test_isurus_observability.nc"
-docs = "packages/isurus_observability/README.md"
+test = "packages/nc_observability/src/test_isurus_observability.nc"
+docs = "packages/nc_observability/README.md"
 used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
-name = "isurus_orm"
+name = "nc_orm"
 tier = "stable"
-test = "packages/isurus_orm/src/test_isurus_orm.nc"
-docs = "packages/isurus_orm/README.md"
+test = "packages/nc_orm/src/test_isurus_orm.nc"
+docs = "packages/nc_orm/README.md"
 used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
-name = "isurus_otel_otlp"
+name = "nc_otel_otlp"
 tier = "stable"
-test = "packages/isurus_otel_otlp/test_otel_otlp.nc"
-docs = "packages/isurus_otel_otlp/README.md"
+test = "packages/nc_otel_otlp/test_otel_otlp.nc"
+docs = "packages/nc_otel_otlp/README.md"
 used_by = "examples/api_gateway_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
-name = "isurus_pqc_fips"
+name = "nc_pqc_fips"
 tier = "stable"
-test = "packages/isurus_pqc_fips/src/test_isurus_pqc_fips.nc"
-docs = "packages/isurus_pqc_fips/README.md"
+test = "packages/nc_pqc_fips/src/test_isurus_pqc_fips.nc"
+docs = "packages/nc_pqc_fips/README.md"
 used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
-name = "isurus_protobuf"
+name = "nc_protobuf"
 tier = "stable"
-test = "packages/isurus_protobuf/test_protobuf.nc"
-docs = "packages/isurus_protobuf/README.md"
+test = "packages/nc_protobuf/test_protobuf.nc"
+docs = "packages/nc_protobuf/README.md"
 used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
-name = "isurus_sql_migrate"
+name = "nc_sql_migrate"
 tier = "stable"
-test = "packages/isurus_sql_migrate/test_migrate.nc"
-docs = "packages/isurus_sql_migrate/README.md"
+test = "packages/nc_sql_migrate/test_migrate.nc"
+docs = "packages/nc_sql_migrate/README.md"
 used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
-name = "isurus_sql_query"
+name = "nc_sql_query"
 tier = "stable"
-test = "packages/isurus_sql_query/test_query.nc"
-docs = "packages/isurus_sql_query/README.md"
+test = "packages/nc_sql_query/test_query.nc"
+docs = "packages/nc_sql_query/README.md"
 used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
-name = "isurus_sqlite3"
+name = "nc_sqlite3"
 tier = "experimental"
 
 [[package]]
-name = "isurus_stack_auth"
+name = "nc_stack_auth"
 tier = "stable"
-test = "packages/isurus_stack_auth/src/test_isurus_stack_auth.nc"
-docs = "packages/isurus_stack_auth/README.md"
+test = "packages/nc_stack_auth/src/test_isurus_stack_auth.nc"
+docs = "packages/nc_stack_auth/README.md"
 used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
-name = "isurus_stack_kv"
+name = "nc_stack_kv"
 tier = "stable"
-test = "packages/isurus_stack_kv/src/test_isurus_stack_kv.nc"
-docs = "packages/isurus_stack_kv/README.md"
+test = "packages/nc_stack_kv/src/test_isurus_stack_kv.nc"
+docs = "packages/nc_stack_kv/README.md"
 used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
-name = "isurus_stack_web"
+name = "nc_stack_web"
 tier = "stable"
-test = "packages/isurus_stack_web/src/test_isurus_stack_web.nc"
-docs = "packages/isurus_stack_web/README.md"
+test = "packages/nc_stack_web/src/test_isurus_stack_web.nc"
+docs = "packages/nc_stack_web/README.md"
 used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
-name = "isurus_std_stack"
+name = "nc_std_stack"
 tier = "stable"
-test = "packages/isurus_std_stack/src/test_isurus_std_stack.nc"
-docs = "packages/isurus_std_stack/README.md"
+test = "packages/nc_std_stack/src/test_isurus_std_stack.nc"
+docs = "packages/nc_std_stack/README.md"
 used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
-name = "isurus_zlib"
+name = "nc_zlib"
 tier = "stable"
-test = "packages/isurus_zlib/src/test_isurus_zlib.nc"
-docs = "packages/isurus_zlib/README.md"
+test = "packages/nc_zlib/src/test_isurus_zlib.nc"
+docs = "packages/nc_zlib/README.md"
 used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
@@ -903,42 +903,42 @@ defects = "none-known"
 
 [[surface]]
 name = "Raft"
-path = "runtime/isurus_raft_core.h"
+path = "runtime/nc_raft_core.h"
 tier = "experimental"
 
 [[surface]]
 name = "Kafka"
-path = "runtime/isurus_kafka_wire.h"
+path = "runtime/nc_kafka_wire.h"
 tier = "experimental"
 
 [[surface]]
 name = "QUIC/HTTP3"
-path = "runtime/isurus_quic_h3.h"
+path = "runtime/nc_quic_h3.h"
 tier = "experimental"
 
 [[surface]]
 name = "AMQP"
-path = "runtime/isurus_amqp_wire.h"
+path = "runtime/nc_amqp_wire.h"
 tier = "experimental"
 
 [[surface]]
 name = "MQTT"
-path = "runtime/isurus_mqtt_wire.h"
+path = "runtime/nc_mqtt_wire.h"
 tier = "experimental"
 
 [[surface]]
 name = "NATS"
-path = "runtime/isurus_nats_wire.h"
+path = "runtime/nc_nats_wire.h"
 tier = "experimental"
 
 [[surface]]
 name = "CRDT"
-path = "runtime/isurus_crdt.h"
+path = "runtime/nc_crdt.h"
 tier = "experimental"
 
 [[surface]]
 name = "LSM"
-path = "runtime/isurus_lsm_kv.h"
+path = "runtime/nc_lsm_kv.h"
 tier = "experimental"
 
 [[surface]]
@@ -978,15 +978,15 @@ tier = "experimental"
 
 [[surface]]
 name = "Rate limiter and circuit breaker runtime"
-path = "runtime/isurus_ratelimit_cb.h"
+path = "runtime/nc_ratelimit_cb.h"
 tier = "experimental"
 
 [[surface]]
 name = "Worker scheduler runtime"
-path = "runtime/isurus_scheduler.h"
+path = "runtime/nc_scheduler.h"
 tier = "experimental"
 
 [[surface]]
 name = "Background jobs runtime"
-path = "runtime/isurus_jobs.h"
+path = "runtime/nc_jobs.h"
 tier = "experimental"

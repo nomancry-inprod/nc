@@ -14,7 +14,7 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 
-#include "isurus_c10k_reactor.h"
+#include "nc_c10k_reactor.h"
 
 static int g_asserts = 0;
 #define CHECK(cond) do { assert(cond); g_asserts++; } while (0)

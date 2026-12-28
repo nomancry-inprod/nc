@@ -4,15 +4,15 @@
  * Exercises a realistic multi-subsystem commerce/storage/security workflow in
  * ONE strict ISO C99 binary under ASan+UBSan (NO -lm) across all 9 Wave 7
  * runtime headers:
- *   1. isurus_x509_der.h          - X.509 v3 DER/PEM client cert + SAN wildcard match
- *   2. isurus_json_schema_patch.h - JSON Schema validate, RFC 6902 Patch & RFC 9457 Problem Details
- *   3. isurus_feature_flags.h     - Deterministic A/B fee tier evaluation & rollout
- *   4. isurus_consistent_hash.h   - Ketama ring & Jump consistent hashing shard routing
- *   5. isurus_geo.h               - Geohash encode & Haversine radius search for nearest hub
- *   6. isurus_ledger.h            - Multi-leg double-entry ledger, banker's rounding & trial balance
- *   7. isurus_compress.h          - LZ4 & Gzip receipt compression round-trip + integrity
- *   8. isurus_lsm_kv.h            - CRC32C WAL recovery, LSM-Tree SSTable flush & compaction
- *   9. isurus_tsdb.h              - Gorilla-compressed telemetry samples, query & rollups
+ *   1. nc_x509_der.h          - X.509 v3 DER/PEM client cert + SAN wildcard match
+ *   2. nc_json_schema_patch.h - JSON Schema validate, RFC 6902 Patch & RFC 9457 Problem Details
+ *   3. nc_feature_flags.h     - Deterministic A/B fee tier evaluation & rollout
+ *   4. nc_consistent_hash.h   - Ketama ring & Jump consistent hashing shard routing
+ *   5. nc_geo.h               - Geohash encode & Haversine radius search for nearest hub
+ *   6. nc_ledger.h            - Multi-leg double-entry ledger, banker's rounding & trial balance
+ *   7. nc_compress.h          - LZ4 & Gzip receipt compression round-trip + integrity
+ *   8. nc_lsm_kv.h            - CRC32C WAL recovery, LSM-Tree SSTable flush & compaction
+ *   9. nc_tsdb.h              - Gorilla-compressed telemetry samples, query & rollups
  *
  * Compile & run:
  *   cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
@@ -33,15 +33,15 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "isurus_x509_der.h"
-#include "isurus_json_schema_patch.h"
-#include "isurus_feature_flags.h"
-#include "isurus_consistent_hash.h"
-#include "isurus_geo.h"
-#include "isurus_ledger.h"
-#include "isurus_compress.h"
-#include "isurus_lsm_kv.h"
-#include "isurus_tsdb.h"
+#include "nc_x509_der.h"
+#include "nc_json_schema_patch.h"
+#include "nc_feature_flags.h"
+#include "nc_consistent_hash.h"
+#include "nc_geo.h"
+#include "nc_ledger.h"
+#include "nc_compress.h"
+#include "nc_lsm_kv.h"
+#include "nc_tsdb.h"
 
 /* ---- Shared helpers ---- */
 

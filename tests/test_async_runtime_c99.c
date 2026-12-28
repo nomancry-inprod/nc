@@ -1,5 +1,5 @@
 /*
- * Strict ISO C99 Test Suite for runtime/isurus_async_runtime.h
+ * Strict ISO C99 Test Suite for runtime/nc_async_runtime.h
  *
  * Tests:
  *   1. 1,200 concurrent tasks across 4 workers (exact sum, join_all, work-stealing stats, benchmark)
@@ -11,7 +11,7 @@
  *   7. Multi-fd poller init/add/del/destroy smoke test
  */
 
-#include "../runtime/isurus_async_runtime.h"
+#include "../runtime/nc_async_runtime.h"
 
 #include <assert.h>
 #include <stdint.h>

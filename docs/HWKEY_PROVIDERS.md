@@ -1,7 +1,7 @@
 # Hardware Key Providers (`Crypto.HardwareKey`)
 
 Isurus gates all hardware-key operations behind the `Crypto.HardwareKey` capability
-and enforces compile-time and runtime fail-closed guards in `runtime/isurus_rt.h`.
+and enforces compile-time and runtime fail-closed guards in `runtime/nc_rt.h`.
 
 ## Security Contract
 
@@ -9,8 +9,8 @@ and enforces compile-time and runtime fail-closed guards in `runtime/isurus_rt.h
 | --- | --- | --- |
 | `E244_HWKEY_EXPORT_FORBIDDEN` | Static (`checker.rs`) | `hwkey_export` is unconditionally forbidden; use `hwkey_sign` / `hwkey_pubkey` |
 | `E246_HWKEY_RAW_ENV_ORIGIN` | Static (`checker.rs`) | Raw `Env` values may not flow directly into `hwkey_open` |
-| `E245_HWKEY_BACKEND_UNAVAILABLE` | Runtime (`isurus_rt.h`) | No hardware provider backend is linked or the requested operation is unsupported |
-| `ISURUS_HWKEY_REQUIRE_HARDWARE=1` | Compile-time (`isurus_rt.h`) | Sets `ISURUS_HWKEY_STRICT_HW=1`; disables the Unix software AEAD fallback so `hwkey_seal` / `hwkey_unseal` fail closed with `E245_HWKEY_BACKEND_UNAVAILABLE` |
+| `E245_HWKEY_BACKEND_UNAVAILABLE` | Runtime (`nc_rt.h`) | No hardware provider backend is linked or the requested operation is unsupported |
+| `ISURUS_HWKEY_REQUIRE_HARDWARE=1` | Compile-time (`nc_rt.h`) | Sets `ISURUS_HWKEY_STRICT_HW=1`; disables the Unix software AEAD fallback so `hwkey_seal` / `hwkey_unseal` fail closed with `E245_HWKEY_BACKEND_UNAVAILABLE` |
 
 When `ISURUS_HWKEY_REQUIRE_HARDWARE` is unset or `0` (`ISURUS_HWKEY_STRICT_HW=0`),
 Unix builds fall back to a portable host-keyed XChaCha20-Poly1305 AEAD implementation

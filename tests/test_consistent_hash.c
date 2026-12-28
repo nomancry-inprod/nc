@@ -1,5 +1,5 @@
-#include "isurus_rt.h"
-#include "isurus_consistent_hash.h"
+#include "nc_rt.h"
+#include "nc_consistent_hash.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -406,7 +406,7 @@ static int test_hrw_rendezvous(void) {
 }
 
 int main(void) {
-    printf("Running isurus_consistent_hash.h tests (co-included with isurus_rt.h)...\n");
+    printf("Running nc_consistent_hash.h tests (co-included with nc_rt.h)...\n");
     if (test_jump_hash() != 0) return 1;
     if (test_ketama_errors() != 0) return 1;
     if (test_ketama_uniformity_and_replicas() != 0) return 1;

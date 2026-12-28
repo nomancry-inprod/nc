@@ -3,7 +3,7 @@
  * Wave 16 Track 08 E2E test suite for `isurus build --target wasm32-wasi|wasm32-browser`.
  *
  * Compiles all 4 programs in ./programs/, validates every binary with
- * WebAssembly.validate(), executes via isurus_wasi_host.mjs, and asserts exact outputs.
+ * WebAssembly.validate(), executes via nc_wasi_host.mjs, and asserts exact outputs.
  */
 
 import assert from "node:assert/strict";
@@ -13,7 +13,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { runWasmBytes } from "../runtime/isurus_wasi_host.mjs";
+import { runWasmBytes } from "../runtime/nc_wasi_host.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROGRAMS_DIR = path.join(__dirname, "wave16_wasm_programs");

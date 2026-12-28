@@ -205,7 +205,7 @@ pub fn main() uses [IO] {
 #[test]
 fn malformed_json_and_oversized_depth_return_err() {
     let case = TempCase::new("malformed_and_depth");
-    // ISURUS_MAX_JSON_DEPTH is 64 in runtime/isurus_rt.h; nesting 70 levels exceeds it.
+    // ISURUS_MAX_JSON_DEPTH is 64 in runtime/nc_rt.h; nesting 70 levels exceeds it.
     let deep = format!("{}{}{}", "{\"a\":".repeat(70), "1", "}".repeat(70)).replace('"', "\\\"");
     let src = format!(
         r#"mod derive_bad_json

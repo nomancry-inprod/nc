@@ -16,12 +16,12 @@ done
 
 if [ -x "$ISURUS_BIN" ]; then
   for f in \
-    packages/isurus_std_stack/src/lib.nc \
-    packages/isurus_concurrency/src/lib.nc \
-    packages/isurus_orm/src/lib.nc \
-    packages/isurus_http_resilient/src/lib.nc \
-    packages/isurus_config_12factor/src/lib.nc \
-    packages/isurus_observability/src/lib.nc \
+    packages/nc_std_stack/src/lib.nc \
+    packages/nc_concurrency/src/lib.nc \
+    packages/nc_orm/src/lib.nc \
+    packages/nc_http_resilient/src/lib.nc \
+    packages/nc_config_12factor/src/lib.nc \
+    packages/nc_observability/src/lib.nc \
     examples/isurus_concurrent_api/src/main.nc \
     examples/isurus_saas_api/src/main.nc \
     examples/isurus_modular_app/src/main.nc; do

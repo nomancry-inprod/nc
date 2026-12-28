@@ -1,5 +1,5 @@
 /*
- * test_tls_transport.c - Tests for runtime/isurus_tls_transport.h
+ * test_tls_transport.c - Tests for runtime/nc_tls_transport.h
  *
  * Dual-mode:
  *   - Default (zero-dep): context init, cert/key config, error handling,
@@ -23,7 +23,7 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
-#include "isurus_tls_transport.h"
+#include "nc_tls_transport.h"
 
 static int g_tests_passed = 0;
 static int g_tests_failed = 0;

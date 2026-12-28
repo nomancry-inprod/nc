@@ -1,12 +1,12 @@
 /* isurus-telemetryd: Gorilla Time-Series & Observability Collector Core (strict ISO C99).
  *
  * Composes existing Isurus runtime headers with zero external dependencies and NO -lm:
- *   - runtime/isurus_tsdb.h     : Gorilla delta-of-delta + IEEE-754 XOR TSDB & rollups
- *   - runtime/isurus_sketches.h : 1KB HyperLogLog (p=10), Bloom filter, reservoir quantiles
- *   - runtime/isurus_metrics.h  : Thread-safe Prometheus/OpenMetrics self-observability
- *   - runtime/isurus_compress.h : RFC 1951/1952 Gzip snapshot compression
+ *   - runtime/nc_tsdb.h     : Gorilla delta-of-delta + IEEE-754 XOR TSDB & rollups
+ *   - runtime/nc_sketches.h : 1KB HyperLogLog (p=10), Bloom filter, reservoir quantiles
+ *   - runtime/nc_metrics.h  : Thread-safe Prometheus/OpenMetrics self-observability
+ *   - runtime/nc_compress.h : RFC 1951/1952 Gzip snapshot compression
  *
- * Note: The Prometheus registry header in this repository is runtime/isurus_metrics.h.
+ * Note: The Prometheus registry header in this repository is runtime/nc_metrics.h.
  *
  * All functions are static inline; compiles cleanly under:
  *   cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread
@@ -21,10 +21,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "isurus_tsdb.h"
-#include "isurus_sketches.h"
-#include "isurus_metrics.h"
-#include "isurus_compress.h"
+#include "nc_tsdb.h"
+#include "nc_sketches.h"
+#include "nc_metrics.h"
+#include "nc_compress.h"
 
 #ifdef __cplusplus
 extern "C" {

@@ -3,16 +3,16 @@
  *
  * Exercises a realistic multi-service enterprise backend flow in a single
  * strict ISO C99 binary across all 10 Wave 5 runtime headers:
- *   1. isurus_raft_core.h    - 3-node Raft leader election & cluster config commit
- *   2. isurus_dns_wire.h     - DNS SRV query/response codec, priority sort & TTL cache
- *   3. isurus_oauth2_oidc.h  - OAuth2 PKCE S256, TOTP MFA (replay guard) & CSRF token
- *   4. isurus_rbac_abac.h    - Multi-tenant RBAC/ABAC allow vs cross-tenant deny
- *   5. isurus_pg_wire.h      - PostgreSQL v3 simple query framing & verification
- *   6. isurus_mysql_wire.h   - MySQL v10 COM_QUERY framing & verification
- *   7. isurus_nats_wire.h    - NATS HPUB encode & HMSG parse with headers/payload
- *   8. isurus_kafka_wire.h   - Kafka RecordBatch v2 build/parse & CRC32C tamper check
- *   9. isurus_webhook_sec.h  - Stripe-style webhook sign/verify + SSRF 169.254.169.254 block
- *  10. isurus_smtp_mime.h    - Dot-stuffed RFC 5322/MIME notification email & round-trip
+ *   1. nc_raft_core.h    - 3-node Raft leader election & cluster config commit
+ *   2. nc_dns_wire.h     - DNS SRV query/response codec, priority sort & TTL cache
+ *   3. nc_oauth2_oidc.h  - OAuth2 PKCE S256, TOTP MFA (replay guard) & CSRF token
+ *   4. nc_rbac_abac.h    - Multi-tenant RBAC/ABAC allow vs cross-tenant deny
+ *   5. nc_pg_wire.h      - PostgreSQL v3 simple query framing & verification
+ *   6. nc_mysql_wire.h   - MySQL v10 COM_QUERY framing & verification
+ *   7. nc_nats_wire.h    - NATS HPUB encode & HMSG parse with headers/payload
+ *   8. nc_kafka_wire.h   - Kafka RecordBatch v2 build/parse & CRC32C tamper check
+ *   9. nc_webhook_sec.h  - Stripe-style webhook sign/verify + SSRF 169.254.169.254 block
+ *  10. nc_smtp_mime.h    - Dot-stuffed RFC 5322/MIME notification email & round-trip
  *
  * Compile & run:
  *   cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
@@ -33,16 +33,16 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "isurus_raft_core.h"
-#include "isurus_dns_wire.h"
-#include "isurus_oauth2_oidc.h"
-#include "isurus_rbac_abac.h"
-#include "isurus_pg_wire.h"
-#include "isurus_mysql_wire.h"
-#include "isurus_nats_wire.h"
-#include "isurus_kafka_wire.h"
-#include "isurus_webhook_sec.h"
-#include "isurus_smtp_mime.h"
+#include "nc_raft_core.h"
+#include "nc_dns_wire.h"
+#include "nc_oauth2_oidc.h"
+#include "nc_rbac_abac.h"
+#include "nc_pg_wire.h"
+#include "nc_mysql_wire.h"
+#include "nc_nats_wire.h"
+#include "nc_kafka_wire.h"
+#include "nc_webhook_sec.h"
+#include "nc_smtp_mime.h"
 
 /* ---- Helpers ---- */
 

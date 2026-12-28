@@ -5,7 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "isurus_rt.h"
+#include "nc_rt.h"
 
 static void check_rfc4648_vector(const char* plain, const char* expected_b64url) {
     size_t plen = strlen(plain);

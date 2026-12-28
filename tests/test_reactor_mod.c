@@ -5,7 +5,7 @@
  *   gcc -std=c99 -Wall -Wextra -fsanitize=address,undefined -Iruntime \
  *       tests/test_reactor_mod.c -o /tmp/test_reactor_mod && /tmp/test_reactor_mod
  */
-#include "isurus_rt.h"
+#include "nc_rt.h"
 
 #include <errno.h>
 #include <limits.h>

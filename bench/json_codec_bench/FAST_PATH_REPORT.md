@@ -2,11 +2,11 @@
 
 ## Summary
 - **Repo**: `/tmp/nc_320` (kept strictly **READ-ONLY**; zero files modified)
-- **Patch**: `/tmp/phase_d_agents/d01/json_fast_path.patch` (224 lines, unified diff against `runtime/isurus_rt.h`)
-- **Dry-run status**: `patch --dry-run -p1 -d /tmp/nc_320 < /tmp/phase_d_agents/d01/json_fast_path.patch` -> **PASS** (`checking file runtime/isurus_rt.h`, exit 0)
+- **Patch**: `/tmp/phase_d_agents/d01/json_fast_path.patch` (224 lines, unified diff against `runtime/nc_rt.h`)
+- **Dry-run status**: `patch --dry-run -p1 -d /tmp/nc_320 < /tmp/phase_d_agents/d01/json_fast_path.patch` -> **PASS** (`checking file runtime/nc_rt.h`, exit 0)
 - **Benchmark data**: `/tmp/phase_d_agents/d01/results_n50k.json` (1 warmup + 5 timed runs, `N = 50,000`, `os.fork` + `os.execv` + `os.wait4`, identical checksum `3663890`)
 
-## Root Causes Fixed in `runtime/isurus_rt.h`
+## Root Causes Fixed in `runtime/nc_rt.h`
 1. **`isurus_json_escape()` arena leak (400,000 leaked heap allocs per `N = 50,000`)**:
    - Previously called `isurus_arena_track(malloc(cap))`, which performed **two** heap allocations (escaped buffer + `isurus_arena_node_t`) per call and never freed them (`isurus_arena_reset()` is not called anywhere in `/tmp/nc_320`).
    - Fix: return `""` for `NULL`/empty input, single-pass scan with `memcpy` fast path when no characters require escaping, and return `isurus_str_own_cap(out, len, cap)` so Perceus RC (`isurus_str_dec`) frees escaped strings immediately.
@@ -26,7 +26,7 @@
 | Variant | Median Wall (ms) | Min / Max (ms) | Median Ops/sec | Speedup vs Orig | User (ms) | Sys (ms) | Peak RSS Median / Max (KiB) | Checksum |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | `isurus_orig` | 145.024 | 143.349 / 154.801 | 344,771 | 1.00x | 111.277 | 35.120 | 33,844 / 33,864 | `3663890` |
-| `isurus_v3` (patched `isurus_rt.h`) | **38.039** | 37.642 / 39.059 | **1,314,441** | **3.81x** | 36.673 | **0.991** | **4,632 / 4,636** | `3663890` |
+| `isurus_v3` (patched `nc_rt.h`) | **38.039** | 37.642 / 39.059 | **1,314,441** | **3.81x** | 36.673 | **0.991** | **4,632 / 4,636** | `3663890` |
 | `c99_alloc` | 6.114 | 6.092 / 6.264 | 8,178,329 | 23.72x | 4.924 | 0.984 | 4,636 / 4,636 | `3663890` |
 | `c99_buf` | 4.329 | 4.226 / 4.397 | 11,548,680 | 33.50x | 3.154 | 1.006 | 4,636 / 4,636 | `3663890` |
 | `rust_alloc` | 5.320 | 5.251 / 5.551 | 9,397,927 | 27.26x | 4.098 | 1.029 | 4,644 / 4,648 | `3663890` |

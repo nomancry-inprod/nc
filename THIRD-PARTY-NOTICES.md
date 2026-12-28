@@ -28,5 +28,5 @@ Upstream revisions, licence files and the changes made are listed in
 - **Monocypher** (`LoupVaillant/Monocypher`): X25519, BLAKE2b, Argon2id and
   XChaCha20-Poly1305. Terms in `runtime/vendor/monocypher.LICENCE`.
 - **SipHash** (`veorq/SipHash`), MIT, Copyright 2012-2024 JP Aumasson: hashing of
-  `str` keys in `map[K, V]`, adapted in `runtime/isurus_rt.h`. Terms in
+  `str` keys in `map[K, V]`, adapted in `runtime/nc_rt.h`. Terms in
   `runtime/vendor/siphash.LICENSE`.

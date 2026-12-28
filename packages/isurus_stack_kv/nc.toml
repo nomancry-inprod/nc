@@ -1,7 +1,0 @@
-[package]
-name = "isurus_stack_kv"
-version = "0.1.0"
-entry = "src/lib.nc"
-
-[policy]
-allow = []
