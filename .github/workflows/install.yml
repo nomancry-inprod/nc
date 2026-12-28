@@ -25,13 +25,13 @@ jobs:
       - name: Install (Linux, macOS)
         if: runner.os != 'Windows'
         run: |
-          curl -fsSL https://raw.githubusercontent.com/benthica/setup-isurus/main/install.sh | sh
+          curl -fsSL https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.sh | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Install (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          irm https://raw.githubusercontent.com/benthica/setup-isurus/main/install.ps1 | iex
+          irm https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.ps1 | iex
           "$env:LOCALAPPDATA\Programs\isurus" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Create and run a project
         shell: bash
