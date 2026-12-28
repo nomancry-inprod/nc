@@ -28,7 +28,7 @@ mapfile -d '' ALL_FILES < <(find tests -maxdepth 1 -type f -print0 | sort -z)
 DISCOVERED=()
 for file in "${ALL_FILES[@]}"; do
   case "${file##*.}" in
-    c|isr|py|mjs|rs|sh) DISCOVERED+=("$file") ;;
+    c|nc|py|mjs|rs|sh) DISCOVERED+=("$file") ;;
     txt) ;; # ACVP and X-Wing vector data, consumed by Rust conformance tests.
     *) echo "Unclassified file under tests/: $file" >&2; exit 2 ;;
   esac
