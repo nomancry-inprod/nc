@@ -1,6 +1,6 @@
 # `nc_saas_api`
 
-Production-style multi-tenant SaaS Order API written in pure Isurus (`.nc`).
+Production-style multi-tenant SaaS Order API written in pure Nomancry (`.nc`).
 
 ## Features
 
@@ -18,7 +18,7 @@ Production-style multi-tenant SaaS Order API written in pure Isurus (`.nc`).
 ## Usage
 
 ```bash
-isurus check examples/nc_saas_api/src/main.nc
-isurus test examples/nc_saas_api/src/main.nc
-isurus build examples/nc_saas_api/src/main.nc
+nc check examples/nc_saas_api/src/main.nc
+nc test examples/nc_saas_api/src/main.nc
+nc build examples/nc_saas_api/src/main.nc
 ```

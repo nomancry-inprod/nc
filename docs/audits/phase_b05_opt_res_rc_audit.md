@@ -8,7 +8,7 @@
 
 ## 1. Ground-Truth C Representations
 
-| Isurus Type | `Type::is_rc()` (`src/ast.rs:123`) | C Definition (`runtime/nc_rt.h`) | Representation | `NAME_inc` / `NAME_dec` Emitted? |
+| Nomancry Type | `Type::is_rc()` (`src/ast.rs:123`) | C Definition (`runtime/nc_rt.h`) | Representation | `NAME_inc` / `NAME_dec` Emitted? |
 |---|---|---|---|---|
 | `opt[T]` | `false` | `ISURUS_DEFINE_OPT` (lines 1898–1908) | **Value struct**: `typedef struct { bool is_some; T value; } NAME;` | **No** (only `NAME_some`, `NAME_none`) |
 | `res[T, E]` | `false` | `ISURUS_DEFINE_RES` (lines 1911–1924) | **Value struct w/ tagged union**: `typedef struct { bool is_ok; union { T ok; E err; } data; } NAME;` | **No** (only `NAME_ok`, `NAME_err`) |

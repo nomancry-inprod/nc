@@ -1,6 +1,6 @@
 # `isurus_stack_web`
 
-Pure Isurus (`.nc`) zero-capability web framework primitives.
+Pure Nomancry (`.nc`) zero-capability web framework primitives.
 
 ## Features
 
@@ -16,7 +16,7 @@ Pure Isurus (`.nc`) zero-capability web framework primitives.
   - `ok_json`, `created_json` (`application/json; charset=utf-8`)
   - `bad_request` (400), `unauthorized` (401), `not_found` (404), `method_not_allowed` (405), `too_many_requests` (429 with `Retry-After` header) using RFC 9457 `application/problem+json`
 - **Formally Verified Token-Bucket Rate Limiting**:
-  - `bucket_new`, `bucket_refill_tokens`, `bucket_retry_after_sec`, and `rate_limit_decide` with `pre`/`post` contracts verified by `isurus prove`
+  - `bucket_new`, `bucket_refill_tokens`, `bucket_retry_after_sec`, and `rate_limit_decide` with `pre`/`post` contracts verified by `nc prove`
 - **Built-in Unit Tests**:
   - `test_route_matching_and_params`
   - `test_request_parsing_and_safety`
@@ -28,9 +28,9 @@ Pure Isurus (`.nc`) zero-capability web framework primitives.
 ## Usage
 
 ```bash
-isurus check packages/nc_stack_web/src/lib.nc
-isurus prove packages/nc_stack_web/src/lib.nc
-isurus test packages/nc_stack_web/src/lib.nc
+nc check packages/nc_stack_web/src/lib.nc
+nc prove packages/nc_stack_web/src/lib.nc
+nc test packages/nc_stack_web/src/lib.nc
 ```
 
 ## API

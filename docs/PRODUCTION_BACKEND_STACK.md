@@ -1,6 +1,6 @@
 # Production Backend Stack Reference (Waves 1–11)
 
-Authoritative engineering index of all 110 production backend tracks (runtime headers, pure `.nc` packages, CLI/workspace/supply-chain features, dogfooding gateway, turnkey products, SDK, and full-stack E2E suites) built across Waves 1–8 on `benthica/isurus` (zero external Rust crate dependencies; strict ISO C99 runtime).
+Authoritative engineering index of all 110 production backend tracks (runtime headers, pure `.nc` packages, CLI/workspace/supply-chain features, dogfooding gateway, turnkey products, SDK, and full-stack E2E suites) built across Waves 1–8 on `nomancry-inprod/nc` (zero external Rust crate dependencies; strict ISO C99 runtime).
 
 ## 1. Strict C99 Compile Baseline
 
@@ -16,7 +16,7 @@ Common optional feature flags:
 - `-DISURUS_HEAP_PROF_THREADSAFE` (mutex-protected tracking in `runtime/nc_heap_prof.h`)
 - `-DISURUS_TLS_ENABLE_OPENSSL -lssl -lcrypto` (OpenSSL backend for `runtime/nc_tls_server.h`)
 - `-DISURUS_USE_AUDITED_CRYPTO runtime/vendor/monocypher.c` (audited crypto bridge in `runtime/nc_rt.h`)
-- `-DISURUS_HARDENED=1` (enabled via `isurus build --hardened`)
+- `-DISURUS_HARDENED=1` (enabled via `nc build --hardened`)
 - ASan/UBSan baseline (from `.github/workflows/ci.yml`):
   `-fsanitize=address,undefined -fno-omit-frame-pointer -Wall -Wextra -Werror`
 
@@ -98,13 +98,13 @@ Common optional feature flags:
 
 | Track | Artifact | Responsibility |
 | --- | --- | --- |
-| #71 | `isurus-gateway` | Turnkey edge API gateway (HTTP/2, QUIC/HTTP/3, WebSocket, X.509/SAN mTLS, rate-limit/CB, JWT/JWKS, JSON Schema/RFC 9457, W3C redacted logs) |
-| #72 | `isurus-kv` | Turnkey sharded LSM-tree KV daemon (CRC32C WAL, SSTable compaction, RESP2/RESP3, Ketama/Jump consistent hash, LZ4/Gzip, Raft, leases) |
-| #73 | `isurus-ledgerd` | Turnkey FinTech double-entry ledger daemon (fixed-point `i64`, banker's rounding, idempotency keys, overdraft guards, trial balance, Saga/outbox) |
-| #74 | `isurus-telemetryd` | Turnkey observability & TSDB daemon (Gorilla/DoD compression, range queries, rollups, Prometheus metrics, sketches, SSE) |
-| #75 | `isurus-searchd` | Turnkey full-text & geospatial search daemon (Okapi BM25, Geohash, Haversine K-NN radius search, deterministic feature flags) |
-| #76 | `isurus-authd` | Turnkey identity & policy daemon (OAuth 2.0/OIDC PKCE/TOTP, WebAuthn/FIDO2 Ed25519, JWT/JWKS, X.509 DER/PEM, RBAC/ABAC) |
-| #77 | `isurus-mq` | Turnkey multi-protocol broker (NATS, Kafka RecordBatch v2, MQTT 3.1.1/5.0, AMQP 0-9-1, priority jobs/DLQ/cron, CRDTs) |
+| #71 | `nc-gateway` | Turnkey edge API gateway (HTTP/2, QUIC/HTTP/3, WebSocket, X.509/SAN mTLS, rate-limit/CB, JWT/JWKS, JSON Schema/RFC 9457, W3C redacted logs) |
+| #72 | `nc-kv` | Turnkey sharded LSM-tree KV daemon (CRC32C WAL, SSTable compaction, RESP2/RESP3, Ketama/Jump consistent hash, LZ4/Gzip, Raft, leases) |
+| #73 | `nc-ledgerd` | Turnkey FinTech double-entry ledger daemon (fixed-point `i64`, banker's rounding, idempotency keys, overdraft guards, trial balance, Saga/outbox) |
+| #74 | `nc-telemetryd` | Turnkey observability & TSDB daemon (Gorilla/DoD compression, range queries, rollups, Prometheus metrics, sketches, SSE) |
+| #75 | `nc-searchd` | Turnkey full-text & geospatial search daemon (Okapi BM25, Geohash, Haversine K-NN radius search, deterministic feature flags) |
+| #76 | `nc-authd` | Turnkey identity & policy daemon (OAuth 2.0/OIDC PKCE/TOTP, WebAuthn/FIDO2 Ed25519, JWT/JWKS, X.509 DER/PEM, RBAC/ABAC) |
+| #77 | `nc-mq` | Turnkey multi-protocol broker (NATS, Kafka RecordBatch v2, MQTT 3.1.1/5.0, AMQP 0-9-1, priority jobs/DLQ/cron, CRDTs) |
 | #78 | `runtime/nc_stack.h` | Single-include umbrella SDK exposing the Waves 1–7 production backend runtime headers |
 | #79 | `Makefile.products` / packaging | Turnkey product build targets, Docker & systemd hardening templates (see `docs/PRODUCTS.md`) |
 | #80 | `tests/test_wave7_storage_fintech_e2e.c` + `docs/PRODUCTS.md` | Wave 7 storage/security/FinTech C99 E2E test exercising X.509 v3 DER/PEM + SAN wildcard, JSON Schema/Patch/RFC 9457, Feature Flags, Ketama/Jump consistent hashing, Geohash + Haversine, double-entry ledger + banker's rounding, LZ4/Gzip, CRC32C WAL/LSM-KV & Gorilla TSDB rollups; plus full product suite catalog |
@@ -127,17 +127,17 @@ Supporting backend/security `.nc` packages already in `packages/` include `db_po
 
 | Feature | Module(s) | CLI Usage | Verification Test(s) |
 | --- | --- | --- | --- |
-| Workspace check | `src/workspace.rs`, `src/main.rs` | `isurus check --workspace [--manifest <root_nc.toml>] [--ai]` | `tests/workspace_cli.rs` |
-| Workspace test | `src/workspace.rs`, `src/main.rs` | `isurus test --workspace [--manifest <root_nc.toml>] [--ai] [--seeds N] [--seed <seed>]` | `tests/workspace_test_cli.rs` |
-| SPDX SBOM generation | `src/sbom_spdx.rs`, `src/main.rs` | `isurus sbom --format <cyclonedx\|spdx> [--manifest <nc.toml>] [--out <file>]` | `tests/supply_chain_cli.rs` |
-| Capability diff gate | `src/cap_diff.rs`, `src/main.rs` | `isurus cap-diff --old <caps> --new <caps> [--json] [--fail-on-escalation]` | `tests/supply_chain_cli.rs` |
-| Formal proof axioms | `src/prove.rs` | `isurus prove [--emit-smt2] [--ai] [--fn <name>] <file.nc>` | `tests/prove_axioms.rs` |
+| Workspace check | `src/workspace.rs`, `src/main.rs` | `nc check --workspace [--manifest <root_nc.toml>] [--ai]` | `tests/workspace_cli.rs` |
+| Workspace test | `src/workspace.rs`, `src/main.rs` | `nc test --workspace [--manifest <root_nc.toml>] [--ai] [--seeds N] [--seed <seed>]` | `tests/workspace_test_cli.rs` |
+| SPDX SBOM generation | `src/sbom_spdx.rs`, `src/main.rs` | `nc sbom --format <cyclonedx\|spdx> [--manifest <nc.toml>] [--out <file>]` | `tests/supply_chain_cli.rs` |
+| Capability diff gate | `src/cap_diff.rs`, `src/main.rs` | `nc cap-diff --old <caps> --new <caps> [--json] [--fail-on-escalation]` | `tests/supply_chain_cli.rs` |
+| Formal proof axioms | `src/prove.rs` | `nc prove [--emit-smt2] [--ai] [--fn <name>] <file.nc>` | `tests/prove_axioms.rs` |
 | Supply-chain docs | `docs/supply_chain_key_rotation.md`, `docs/audits/crypto_audit_package.md` | Operational key rotation & crypto audit checklist | `docs/RELEASE_CHECKLIST_v3.3.0.md` |
 | Debuggers & Soak | `tools/debug/nc_gdb.py`, `tools/debug/nc_lldb.py`, `bench/soak/` | GDB/LLDB pretty-printers & long-running TLS/server soak suite | `bench/soak/run_soak.py` |
 
 ## 5. Dogfooding Service (`examples/prod_mcp_gateway`)
 
-End-to-end reference gateway combining Isurus capabilities, HS256 JWT auth, SQLite audit logging, container packaging, and smoke testing:
+End-to-end reference gateway combining Nomancry capabilities, HS256 JWT auth, SQLite audit logging, container packaging, and smoke testing:
 
 - `examples/prod_mcp_gateway/src/main.nc` — gateway entrypoint & HS256 JWT request handling
 - `examples/prod_mcp_gateway/src/audit_sqlite.nc` — SQLite audit sink
@@ -176,7 +176,7 @@ cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread -I runti
 cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread -I runtime tests/test_wave7_storage_fintech_e2e.c -o /tmp/test_wave7_storage_fintech_e2e && /tmp/test_wave7_storage_fintech_e2e && rm -f /tmp/test_wave7_storage_fintech_e2e
 
 # Workspace test CLI on a root manifest
-isurus test --workspace --manifest nc.toml
+nc test --workspace --manifest nc.toml
 ```
 
 ### Wave 9 Tracks (#81–#90 — Deep Production Core & Language Parity)
@@ -190,24 +190,24 @@ isurus test --workspace --manifest nc.toml
 | #85 | `products/nc-searchd/thai_fuzzy_index.h`, `searchd_core.h`, `main.c`, `test_searchd.c` | UTF-8 Thai maximal-matching word segmenter, CJK bigrams, Damerau-Levenshtein fuzzy search, facets, CRC32 disk snapshots | 10/10 tests PASS (Thai unspaced + typo + corruption detection) |
 | #86 | `products/nc-authd/auth_store.h`, `authd_core.h`, `main.c`, `test_authd.c` | Crash-safe WAL + atomic snapshot, RFC 9700 refresh token rotation & reuse family revocation, OIDC Discovery, brute-force lockout | 118/118 checks PASS (`-O2` + ASan/UBSan) |
 | #87 | `products/nc-telemetryd/promql_alert.h`, `main.c`, `test_telemetryd.c` | PromQL subset (`rate`, `increase`, `sum`/`avg`/`min`/`max`/`count` `by`), alert state machine, CRC32 disk TSDB blocks + retention | 7/7 tests PASS (`-O2` + ASan/UBSan) |
-| #88 | `examples/nc_fullstack_app/` | Idiomatic compiled Isurus (`.nc`) microservice with `@derive(Json)`, capabilities, contracts & unit tests | `isurus check` + `isurus test` (3/3) + `isurus build` (82 KB native binary) PASS |
+| #88 | `examples/nc_fullstack_app/` | Idiomatic compiled Nomancry (`.nc`) microservice with `@derive(Json)`, capabilities, contracts & unit tests | `nc check` + `nc test` (3/3) + `nc build` (82 KB native binary) PASS |
 | #89 | `tests/fuzz/fuzz_all_parsers.c`, `scripts/run_fuzz.sh` | 400,000-exec mutation fuzzer across 8 parsers + 111 constant-time crypto checks | 400,000 execs + static & runtime CT audit PASS (0 crashes/leaks) |
-| #90 | `bench/tcp_loadgen.c`, `bench/run_product_benchmarks.sh`, `docs/PRODUCTION_PARITY_REPORT.md` | Multi-threaded C99 HTTP/RESP3 live TCP load generator, RSS/cold-start harness & parity report | Measured `isurus-gateway` 20.4k–23.4k RPS, `isurus-kv` 79.2k–104.1k RPS |
+| #90 | `bench/tcp_loadgen.c`, `bench/run_product_benchmarks.sh`, `docs/PRODUCTION_PARITY_REPORT.md` | Multi-threaded C99 HTTP/RESP3 live TCP load generator, RSS/cold-start harness & parity report | Measured `nc-gateway` 20.4k–23.4k RPS, `nc-kv` 79.2k–104.1k RPS |
 
 ### Wave 10 Tracks (#91–#100) — 100-Track Milestone: Live TLS 1.3/mTLS, Native `.nc` Ecosystem & Full-Stack E2E
 
 | Track | Artifact(s) | Capabilities & Verification |
 | :--- | :--- | :--- |
 | **#91** | `runtime/nc_tls_transport.h`, `tests/test_tls_transport.c` | Live TLS 1.2/1.3 + mTLS transport (`-DISURUS_TLS_OPENSSL`: ALPN `h2`, SNI, client-cert verification, atomic hot cert reload — 3/3 PASS) + zero-dep loopback mode (3/3 PASS ASan+UBSan) |
-| **#92** | `packages/nc_stack_web/` | Pure Isurus (`.nc`) zero-capability web framework (`HttpRequest`/`HttpResponse`/`ProblemDetails`, path-traversal-safe routing, token-bucket rate limiter — 6/6 `isurus test` PASS) |
-| **#93** | `packages/nc_stack_kv/` | Pure Isurus (`.nc`) zero-capability KV & ledger library (RESP3 builder/parser, banker's rounding, double-entry invariants, overflow-safe Jump Consistent Hash — 5/5 `isurus test` PASS) |
-| **#94** | `packages/nc_stack_auth/` | Pure Isurus (`.nc`) zero-capability Zero-Trust Auth library (multi-tenant RBAC/ABAC, `ct_eq` constant-time equality, SSRF IPv4/IPv6 blocker, exponential backoff lockout — 6/6 `isurus test` PASS) |
+| **#92** | `packages/nc_stack_web/` | Pure Nomancry (`.nc`) zero-capability web framework (`HttpRequest`/`HttpResponse`/`ProblemDetails`, path-traversal-safe routing, token-bucket rate limiter — 6/6 `nc test` PASS) |
+| **#93** | `packages/nc_stack_kv/` | Pure Nomancry (`.nc`) zero-capability KV & ledger library (RESP3 builder/parser, banker's rounding, double-entry invariants, overflow-safe Jump Consistent Hash — 5/5 `nc test` PASS) |
+| **#94** | `packages/nc_stack_auth/` | Pure Nomancry (`.nc`) zero-capability Zero-Trust Auth library (multi-tenant RBAC/ABAC, `ct_eq` constant-time equality, SSRF IPv4/IPv6 blocker, exponential backoff lockout — 6/6 `nc test` PASS) |
 | **#95** | `products/nc-ledgerd/ledger_disk.h`, `main.c`, `test_ledgerd.c` | Crash-safe CRC32C `fsync` disk WAL (`ledger.wal`), atomic checkpoint, immutable JSONL audit log, exact integer multi-currency FX (`USD`/`THB`/`EUR`/`JPY`), non-blocking `poll()`, `fork`+`SIGKILL` recovery (8/8 PASS ASan+UBSan) |
 | **#96** | `products/nc-gateway/ws_sse_ext.h`, `main.c`, `test_gateway_e2e.c` | RFC 6455 WebSocket `/ws` upgrade & masked frame echo/ping-pong/close, SSE `/v1/events` with `Last-Event-ID` replay, `--tls-cert`/`--tls-key` PEM validation (11/11 self-test + 52/52 E2E PASS ASan+UBSan) |
 | **#97** | `tests/test_fullstack_products_e2e.c` | Single-TU 7-product full-stack commerce E2E (`authd` -> `gateway` -> `searchd` Thai/fuzzy/geo -> `ledgerd` -> `kv` -> `mq` -> `telemetryd` PromQL+alerts, 87/87 PASS `-O2` & ASan+UBSan) |
-| **#98** | `docs/LANGUAGE_PARITY.md`, `docs/MIGRATION_FROM_GO_RUST_PYTHON_PHP.md` | Feature parity matrix & side-by-side migration guides from Go, Rust, Python, and PHP to Isurus |
+| **#98** | `docs/LANGUAGE_PARITY.md`, `docs/MIGRATION_FROM_GO_RUST_PYTHON_PHP.md` | Feature parity matrix & side-by-side migration guides from Go, Rust, Python, and PHP to Nomancry |
 | **#99** | `scripts/verify_all_100.sh`, `docs/WAVE10_100_TRACK_AUDIT.md` | Master local zero-CI 100-track verification runner (ALL CHECKS PASSED) + 100-track architecture audit report |
-| **#100** | `runtime/nc_stack.h`, `tests/test_wave10_stack_coinclusion.c`, `examples/nc_c_interop_kit/` | Unified 54-module `isurus-stack-1.1.0` SDK co-inclusion (52/52 PASS `-O2` & ASan+UBSan) + native `.nc` C-Interop Kit (3/3 `isurus test` PASS) |
+| **#100** | `runtime/nc_stack.h`, `tests/test_wave10_stack_coinclusion.c`, `examples/nc_c_interop_kit/` | Unified 54-module `nc-stack-1.1.0` SDK co-inclusion (52/52 PASS `-O2` & ASan+UBSan) + native `.nc` C-Interop Kit (3/3 `nc test` PASS) |
 
 ### Wave 11 Tracks (#101–#110) — Live TCP Drivers, Compiler Ergonomics, IDE Debugging & Modular `.nc` Packages
 
@@ -216,7 +216,7 @@ isurus test --workspace --manifest nc.toml
 | **#101** | `runtime/nc_pg_client.h`, `tests/test_pg_client_live.c` | Live loopback TCP PostgreSQL v3.0 wire client (Startup, Auth, SimpleQuery, Extended Parse/Bind/Execute/Sync, RowDescription/DataRow) — PASS `-O2` & ASan+UBSan |
 | **#102** | `runtime/nc_redis_client.h`, `tests/test_redis_client_live.c` | Live loopback TCP Redis/RESP3 client (`PING`/`SET`/`GET`/`INCR`/`HSET`/`HGET`) — PASS `-O2` & ASan+UBSan |
 | **#103** | `runtime/nc_http_client_live.h`, `tests/test_http_client_live.c` | Live loopback TCP HTTP/1.1 client (POST JSON, chunked transfer-encoding decoder, SSRF private-IP block, CRLF injection block) — PASS `-O2` & ASan+UBSan |
-| **#104** | `tools/debug/nc_debug_launch.json`, `docs/IDE_DEBUGGING_GUIDE.md` | VS Code LLDB/GDB DWARF launch config & complete `isurus lsp` + native debugging guide |
+| **#104** | `tools/debug/nc_debug_launch.json`, `docs/IDE_DEBUGGING_GUIDE.md` | VS Code LLDB/GDB DWARF launch config & complete `nc lsp` + native debugging guide |
 | **#105** | `src/checker.rs`, `src/codegen_c.rs`, `tests/vec_str_ergonomics_e2e.rs` | `vec.is_empty()`/`.first()`/`.last()`, `map.is_empty()`, `str.is_empty()`/`.starts_with()`/`.ends_with()`/`.contains()` + Perceus RC fix for borrowed container `.unwrap_or()` — 2/2 E2E + 252/252 unit tests PASS |
 | **#106** | `examples/nc_modular_app/` | Multi-file `.nc` project (`src/models.nc` + `src/main.nc`) with `import`, `?` propagation, and `#[derive(Json)]` — `check`/`test`/`build` PASS |
 | **#107** | `packages/nc_http_resilient/` | Pure `.nc` zero-cap resilient HTTP client policy (exponential backoff, circuit breaker, retryable status, idempotency key guard) — 4/4 PASS |

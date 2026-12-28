@@ -4,7 +4,7 @@
 > [`http_baselines/windows_msvc_results.json`](./http_baselines/windows_msvc_results.json).
 > Every unrun, missing, or failed target cell is reported as `N/A` with a reason.
 
-This document defines the standardized methodology, equivalent target matrix, metrics schema, and honesty policy for comparing HTTP server performance across **Isurus**, **C99 (POSIX sockets)**, **Rust (`std::net`, plus optional Axum)**, and **Go (`net/http`)**, complementing the compute-focused harness in [`CROSS_LANG.md`](./CROSS_LANG.md) and [`cross_lang_bench.py`](./cross_lang_bench.py).
+This document defines the standardized methodology, equivalent target matrix, metrics schema, and honesty policy for comparing HTTP server performance across **Nomancry**, **C99 (POSIX sockets)**, **Rust (`std::net`, plus optional Axum)**, and **Go (`net/http`)**, complementing the compute-focused harness in [`CROSS_LANG.md`](./CROSS_LANG.md) and [`cross_lang_bench.py`](./cross_lang_bench.py).
 
 ---
 
@@ -93,7 +93,7 @@ All targets MUST implement the same HTTP/1.1 route(s), status code, `Content-Typ
 
 | Target ID | Language / Stack | Reference Build Command | Concurrency Model | Notes |
 | --- | --- | --- | --- | --- |
-| `isurus` | Isurus (stdlib / runtime HTTP server) | `isurus build --no-manifest --no-cache <src>.nc -o <bin>` | As implemented by Isurus runtime | Clean build flags match `CROSS_LANG.md`. |
+| `nc` | Nomancry (stdlib / runtime HTTP server) | `nc build --no-manifest --no-cache <src>.nc -o <bin>` | As implemented by Nomancry runtime | Clean build flags match `CROSS_LANG.md`. |
 | `c99` | C99 (POSIX sockets: `socket`/`bind`/`listen`/`accept`) | `cc -std=c99 -O2 -Wall -Wextra <src>.c -o <bin>` | Minimal POSIX baseline (note single-threaded vs pool/threads explicitly) | Zero third-party deps; matches `CROSS_LANG.md` C99 flags. |
 | `rust-std` | Rust (`std::net::TcpListener`) | `rustc -O <src>.rs -o <bin>` | Minimal stdlib baseline (note thread-per-conn vs single-threaded explicitly) | Zero-dependency baseline; matches `CROSS_LANG.md` Rust flags. |
 | `go-nethttp` | Go (`net/http`) | `go build -o <bin> <src>.go` | Goroutine-per-connection (`net/http` default); record `GOMAXPROCS` | Standard library HTTP server. |
@@ -117,12 +117,12 @@ Source artifact: [`http_baselines/windows_msvc_results.json`](./http_baselines/w
 
 | Target | Mode | `c` | Req/s | p50 (ms) | p95 (ms) | p99 (ms) | Max (ms) | Errors | RSS Peak (KiB) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `isurus` | `keep-alive` | 1 | 7333.2 | 0.10 | 0.27 | 0.35 | 0.77 | 0 | 4932 |
-| `isurus` | `keep-alive` | 16 | 6402.8 | 1.91 | 5.91 | 7.87 | 26.32 | 0 | 5012 |
-| `isurus` | `keep-alive` | 64 | 4281.6 | 5.46 | 20.99 | 32.20 | 57.74 | 0 | 5028 |
-| `isurus` | `close` | 1 | 74.0 | 15.35 | 16.40 | 24.92 | 27.64 | 0 | 5028 |
-| `isurus` | `close` | 16 | 2725.2 | 5.37 | 9.48 | 13.61 | 21.21 | 0 | 5028 |
-| `isurus` | `close` | 64 | 1443.3 | 34.32 | 73.96 | 100.50 | 146.27 | 0 | 5028 |
+| `nc` | `keep-alive` | 1 | 7333.2 | 0.10 | 0.27 | 0.35 | 0.77 | 0 | 4932 |
+| `nc` | `keep-alive` | 16 | 6402.8 | 1.91 | 5.91 | 7.87 | 26.32 | 0 | 5012 |
+| `nc` | `keep-alive` | 64 | 4281.6 | 5.46 | 20.99 | 32.20 | 57.74 | 0 | 5028 |
+| `nc` | `close` | 1 | 74.0 | 15.35 | 16.40 | 24.92 | 27.64 | 0 | 5028 |
+| `nc` | `close` | 16 | 2725.2 | 5.37 | 9.48 | 13.61 | 21.21 | 0 | 5028 |
+| `nc` | `close` | 64 | 1443.3 | 34.32 | 73.96 | 100.50 | 146.27 | 0 | 5028 |
 | `c99` | `keep-alive` | 1 | N/A | N/A | N/A | N/A | N/A | N/A | N/A |
 | `c99` | `keep-alive` | 16 | N/A | N/A | N/A | N/A | N/A | N/A | N/A |
 | `c99` | `keep-alive` | 64 | N/A | N/A | N/A | N/A | N/A | N/A | N/A |
@@ -150,26 +150,26 @@ Caveats (per section 4.7): single host, no CPU governor control, Python-thread l
 1. **Zero fabricated numbers:** Never invent, estimate, interpolate, extrapolate, or copy forward benchmark numbers from prior versions or other machines.
 2. **Explicit `N/A` for unrun targets:** Any target or cell that was not executed, lacked a toolchain (e.g., `go` or `rustc` missing), failed to compile, crashed, or exceeded timeout MUST be rendered as `N/A` with a short machine-readable reason (`not_run`, `missing_toolchain`, `compile_error`, `runtime_error`, `timeout`).
 3. **No mixed-mode comparisons:** Never compute ratios across different connection modes (`keep-alive` vs. `close`), different payload sizes, different concurrency levels, or different run hosts/timestamps.
-4. **No error-tainted ratios:** Comparative throughput/latency ratios (e.g., `Isurus / C99`, `Isurus / Rust`, `Isurus / Go`) may be computed **only** when both targets completed the cell with `0` errors and `100%` expected status/body match.
+4. **No error-tainted ratios:** Comparative throughput/latency ratios (e.g., `Nomancry / C99`, `Nomancry / Rust`, `Nomancry / Go`) may be computed **only** when both targets completed the cell with `0` errors and `100%` expected status/body match.
 5. **No hidden framework conflation:** Keep bare standard-library baselines (`c99`, `rust-std`) distinct from async/framework templates (`rust-axum`) and GC/goroutine runtimes (`go-nethttp`).
 6. **Artifact traceability:** Every published Markdown report MUST be generated directly from an archived JSON results artifact emitted by `bench/http_load_bench.py`, preserving the exact UTC timestamp, host info, compiler versions, and compile flags.
 7. **Report shared-runner variance:** On virtualized CI runners where CPU governor and noisy-neighbor isolation cannot be guaranteed, state that caveat prominently and avoid claiming statistically significant micro-differences from a single run.
 
 ---
 
-## 5. Multi-Worker Isurus vs. Go (`net/http`) & Rust (`std::net` / `axum`) Run (2026-12-25)
+## 5. Multi-Worker Nomancry vs. Go (`net/http`) & Rust (`std::net` / `axum`) Run (2026-12-25)
 
-Source artifact: [`http_baselines/backend_stack_results.json`](./http_baselines/backend_stack_results.json), generated by `bench/http_load_bench.py --bin-dir target/http_bench_bins --isurus target/release/nc.exe --rustc rustc --go go --mode both --concurrency 1,16,64 --requests 2000 --warmup 200 --include-axum --json bench/http_baselines/backend_stack_results.json` (timestamp `2026-12-25T11:26:02Z`).
+Source artifact: [`http_baselines/backend_stack_results.json`](./http_baselines/backend_stack_results.json), generated by `bench/http_load_bench.py --bin-dir target/http_bench_bins --nc target/release/nc.exe --rustc rustc --go go --mode both --concurrency 1,16,64 --requests 2000 --warmup 200 --include-axum --json bench/http_baselines/backend_stack_results.json` (timestamp `2026-12-25T11:26:02Z`).
 
 - Host: `Windows-11-10.0.26300-SP0`, `Intel64 Family 6 Model 186 Stepping 3, GenuineIntel`, 12 logical CPUs, governor `unavailable`, affinity `none`
 - Versions:
-  - `isurus`: `isurus 3.2.0 (e9a8140 2026-12-25)` (`isurus build --no-manifest --no-cache`)
+  - `nc`: `nc 3.2.0 (e9a8140 2026-12-25)` (`nc build --no-manifest --no-cache`)
   - `go`: `go version go1.24.1 windows/amd64` (`go build`)
   - `rustc`: `rustc 1.96.1 (31fca3adb 2026-06-26)` (`rustc -O` for `rust-std`; `cargo build --release` for `rust-axum`)
   - `cc`: `unavailable` (`c99_server.c` uses POSIX sockets; marked `N/A`)
 - Modes: `keep-alive` + `close`; concurrency: `1`, `16`, `64`; requests/warmup: `2000` / `200`; timeout `5.0s`
 - Servers:
-  - `isurus`: `bench/http_baselines/nc_server_workers.nc` (8 worker threads via `scope { spawn ... }`, each running its own `reactor_*` loop over the shared non-blocking listener fd, supporting both `keep-alive` and `close`)
+  - `nc`: `bench/http_baselines/nc_server_workers.nc` (8 worker threads via `scope { spawn ... }`, each running its own `reactor_*` loop over the shared non-blocking listener fd, supporting both `keep-alive` and `close`)
   - `go-nethttp`: `bench/http_baselines/go_server.go` (goroutine-per-connection `net/http` with standard HTTP/1.1 `keep-alive` and `close` support)
   - `rust-std`: `bench/http_baselines/rust_server.rs` (single-threaded `std::net::TcpListener`, always sends `Connection: close`)
   - `rust-axum`: `bench/http_baselines/rust_axum/` (`axum 0.7` + `tokio 1` `rt-multi-thread`, supporting both `keep-alive` and `close`)
@@ -177,12 +177,12 @@ Source artifact: [`http_baselines/backend_stack_results.json`](./http_baselines/
 
 | Target | Mode | `c` | Req/s | p50 (ms) | p95 (ms) | p99 (ms) | Max (ms) | Errors | RSS Peak (KiB) | Note |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| `isurus` | `keep-alive` | 1 | 2475.6 | 0.34 | 0.67 | 0.81 | 1.96 | 0 | 5084 | |
-| `isurus` | `keep-alive` | 16 | 4129.8 | 3.24 | 8.20 | 10.53 | 17.45 | 0 | 5116 | |
-| `isurus` | `keep-alive` | 64 | 3834.2 | 9.92 | 28.89 | 38.13 | 61.96 | 0 | 5336 | |
-| `isurus` | `close` | 1 | 299.4 | 2.29 | 6.11 | 22.95 | 32.19 | 0 | 5372 | |
-| `isurus` | `close` | 16 | 1814.7 | 8.21 | 12.92 | 16.21 | 19.44 | 0 | 5376 | |
-| `isurus` | `close` | 64 | 1659.0 | 31.18 | 55.12 | 65.35 | 77.98 | 0 | 5412 | |
+| `nc` | `keep-alive` | 1 | 2475.6 | 0.34 | 0.67 | 0.81 | 1.96 | 0 | 5084 | |
+| `nc` | `keep-alive` | 16 | 4129.8 | 3.24 | 8.20 | 10.53 | 17.45 | 0 | 5116 | |
+| `nc` | `keep-alive` | 64 | 3834.2 | 9.92 | 28.89 | 38.13 | 61.96 | 0 | 5336 | |
+| `nc` | `close` | 1 | 299.4 | 2.29 | 6.11 | 22.95 | 32.19 | 0 | 5372 | |
+| `nc` | `close` | 16 | 1814.7 | 8.21 | 12.92 | 16.21 | 19.44 | 0 | 5376 | |
+| `nc` | `close` | 64 | 1659.0 | 31.18 | 55.12 | 65.35 | 77.98 | 0 | 5412 | |
 | `c99` | `keep-alive` | 1 | N/A | N/A | N/A | N/A | N/A | N/A | N/A | not_run (binary missing) |
 | `c99` | `keep-alive` | 16 | N/A | N/A | N/A | N/A | N/A | N/A | N/A | not_run (binary missing) |
 | `c99` | `keep-alive` | 64 | N/A | N/A | N/A | N/A | N/A | N/A | N/A | not_run (binary missing) |

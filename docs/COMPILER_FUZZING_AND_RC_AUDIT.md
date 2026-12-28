@@ -1,7 +1,7 @@
 # Compiler Fuzzing & Perceus RC Memory-Safety Audit (Wave 13 Track 5)
 
 **Scope:** Zero-dependency deterministic fuzzing, grammar-aware C99 codegen verification, and Perceus RC memory-safety auditing with AddressSanitizer (`-fsanitize=address`), UndefinedBehaviorSanitizer (`-fsanitize=undefined`), and LeakSanitizer (`detect_leaks=1`).  
-**Repository:** `benthica/isurus` (v3.2.0)  
+**Repository:** `nomancry-inprod/nc` (v3.2.0)  
 **Test Suite:** `tests/compiler_fuzz_and_rc_audit.rs`  
 **Runner:** `scripts/run_compiler_fuzz_audit.sh`
 
@@ -10,7 +10,7 @@
 | Suite | Seed | Cases | Result | Runtime |
 | --- | --- | ---: | --- | ---: |
 | `fuzz_lexer_parser_checker_mutation_2000` | `0x51a7e0f39c2b4d11` | 2,048 | **PASS** (100 ok, 1,948 cleanly rejected, **0 panics/crashes**) | 2.43s |
-| `fuzz_grammar_aware_codegen_120` | `0xf402baa98e1f1b69` | 120 | **PASS** (120/120 passed `isurus check`, `emit-c`, and `cc -std=c99 -Wall -Wextra -Werror`) | 18.22s |
+| `fuzz_grammar_aware_codegen_120` | `0xf402baa98e1f1b69` | 120 | **PASS** (120/120 passed `nc check`, `emit-c`, and `cc -std=c99 -Wall -Wextra -Werror`) | 18.22s |
 | `perceus_rc_asan_ubsan_stress_suite` | deterministic | 12 | **6 PASS / 6 FAIL** (2 real compiler bugs discovered in `src/codegen_c.rs`) | 5.74s |
 
 ## 1. Fuzzing Methodology
@@ -30,7 +30,7 @@ All randomness uses an in-file deterministic `xorshift64*` PRNG (zero external c
   8. Random truncation
   9. Keyword/symbol soup
   10. Duplicated modules / malformed `?` returns
-- **Execution:** 8 parallel worker threads invoking `isurus check --no-manifest`.
+- **Execution:** 8 parallel worker threads invoking `nc check --no-manifest`.
 - **Oracle:** Zero Rust panics (`panicked at`, `RUST_BACKTRACE`), zero stack overflows, zero abnormal signal exits (`SIGSEGV`/`SIGABRT`).
 
 ### Suite 2 — Structured Grammar-Aware Codegen Fuzzer (`120` programs)
@@ -40,11 +40,11 @@ All randomness uses an in-file deterministic `xorshift64*` PRNG (zero external c
   - `res[str, str]` (`Ok`/`Err`) + `?` early returns / `.unwrap_or()`
   - `while` loops exercising `vec[str]` (`push`, `len`, `is_empty`, `get`, `first`, `last`) and `map[str, str]` (`set`, `get`, `is_empty`)
   - dynamic `str` operations (`str_concat`, `i64_to_str`, `str_len`, `str_starts_with`)
-- **Oracle:** Every program must pass `isurus check --no-manifest`, `isurus emit-c`, and compile with `cc -std=c99 -Wall -Wextra -Werror -c`.
+- **Oracle:** Every program must pass `nc check --no-manifest`, `nc emit-c`, and compile with `cc -std=c99 -Wall -Wextra -Werror -c`.
 - **Result:** 120/120 passed cleanly.
 
 ### Suite 3 — Perceus RC ASan + UBSan + LSan Stress Suite (`12` adversarial programs)
-Each program is checked with `isurus check --no-manifest`, emitted with `isurus emit-c`, compiled with:
+Each program is checked with `nc check --no-manifest`, emitted with `nc emit-c`, compiled with:
 ```sh
 cc -std=c99 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined <file.c> -lm -lpthread -o <bin>
 ```
@@ -76,7 +76,7 @@ Per Track 5 isolation rules, `src/codegen_c.rs` was **not** modified in this bra
 - **Affected locations:** `src/codegen_c.rs` lines 6983–7017 (`(Type::Opt(elem), "unwrap_or")`) and lines 7018–7052 (`(Type::Res(ok_ty, _), "unwrap_or")`).
 - **Triggered by:** Cases `01`, `02`, `08`, `09`, `11` (whenever `args[0]` creates a temporary dynamic `str`, such as `str_concat("miss_", i64_to_str(i))`).
 - **Minimal reproducer:**
-  ```isurus
+  ```nc
   mod repro_bug1
   pub fn main() uses [IO] {
       let mut xs: vec[str] = vec[str]()
@@ -102,7 +102,7 @@ Per Track 5 isolation rules, `src/codegen_c.rs` was **not** modified in this bra
 - **Affected locations:** `src/codegen_c.rs` lines 6818–6825 (`(Type::Vec(_), "first")` and `(Type::Vec(_), "last")`).
 - **Triggered by:** Case `07_temp_vec_first_last_unwrap_or` (LSan detected **20,480 bytes leaked in 640 allocations** across 80 iterations).
 - **Minimal reproducer:**
-  ```isurus
+  ```nc
   mod repro_bug2
   fn make_vec(i: i64) -> vec[str] {
       let mut v: vec[str] = vec[str]()

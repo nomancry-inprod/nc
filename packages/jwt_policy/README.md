@@ -1,6 +1,6 @@
 # jwt_policy
 
-Zero-capability (`allow = []`) strict JWT header, token syntax, and claims policy validator for Isurus. Pure policy checks only — no cryptographic signing or signature verification.
+Zero-capability (`allow = []`) strict JWT header, token syntax, and claims policy validator for Nomancry. Pure policy checks only — no cryptographic signing or signature verification.
 
 ## Capabilities (`nc.toml`)
 

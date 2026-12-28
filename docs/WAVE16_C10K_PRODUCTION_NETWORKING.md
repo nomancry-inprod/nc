@@ -1,14 +1,14 @@
 # Wave 16: C10K Production Networking Architecture & Operations Guide
 
-This guide documents the architecture, memory budgets, protocol engines, graceful shutdown choreography, and Linux kernel tuning required to operate **`benthica/isurus`** services at **C10K–C100K** concurrency. Every Isurus runtime struct, macro, and invariant referenced below corresponds directly to the strict ISO C99 header-only modules in `runtime/` (`-std=c99 -O2 -Wall -Wextra -Werror -pthread`, zero `-lm`).
+This guide documents the architecture, memory budgets, protocol engines, graceful shutdown choreography, and Linux kernel tuning required to operate **`nomancry-inprod/nc`** services at **C10K–C100K** concurrency. Every Nomancry runtime struct, macro, and invariant referenced below corresponds directly to the strict ISO C99 header-only modules in `runtime/` (`-std=c99 -O2 -Wall -Wextra -Werror -pthread`, zero `-lm`).
 
-See [`examples/nc_c10k_prod_server/`](../examples/nc_c10k_prod_server/) for a runnable Isurus v3.2.0 + Wave 15 example combining `dyn Trait` middleware dispatch, zero-alloc `vec.iter()` telemetry pipelines, `Result`/`Option` combinators + `backtrace_capture()`, structured `async` fan-out, and a `/healthz` + `/readyz` graceful shutdown state machine.
+See [`examples/nc_c10k_prod_server/`](../examples/nc_c10k_prod_server/) for a runnable Nomancry v3.2.0 + Wave 15 example combining `dyn Trait` middleware dispatch, zero-alloc `vec.iter()` telemetry pipelines, `Result`/`Option` combinators + `backtrace_capture()`, structured `async` fan-out, and a `/healthz` + `/readyz` graceful shutdown state machine.
 
 ---
 
 ## Executive Architecture Comparison
 
-| Dimension | **Isurus C10K Reactor** (`runtime/*.h`) | **Go `netpoller`** (`net/http`, runtime goroutines) | **Rust `Tokio` / `Hyper`** (multi-thread work-stealing) |
+| Dimension | **Nomancry C10K Reactor** (`runtime/*.h`) | **Go `netpoller`** (`net/http`, runtime goroutines) | **Rust `Tokio` / `Hyper`** (multi-thread work-stealing) |
 |---|---|---|---|
 | **Concurrency model** | Shared-nothing per-core reactors (`SO_REUSEPORT` shards) + optional work-stealing pool (`isurus_async_runtime_t`) | M:N green-thread scheduler with global/local runqueues & STW GC safepoints | M:N poll-based futures with work-stealing executor & `Arc`/mutex task handoff |
 | **Multiplexer** | Linux `epoll`, macOS/BSD `kqueue`, POSIX `poll`, Win32 `WSAPoll` | Linux `epoll`, macOS/BSD `kqueue`, Windows IOCP (`netpoll`) | `mio` -> Linux `epoll`, macOS/BSD `kqueue`, Windows IOCP/AFD |
@@ -76,7 +76,7 @@ In `runtime/nc_reactor_net.h`, each connection slot is `isurus_rnet_conn_t`:
 - **Flow Control Windows**: Tracks both connection-level and per-stream send/receive windows (RFC 9113 initial window `65,535 B`). Enforcing a minimum window floor (`>= 16,384 B`, validated in `examples/nc_c10k_prod_server/src/main.nc`) prevents pathological frame amplification.
 - **`GOAWAY` Graceful Draining**: On `SIGTERM`, emit `GOAWAY` with `last_stream_id = highest_started_stream` and error code `NO_ERROR (0x0)`. Existing streams complete normally while new streams above `last_stream_id` are cleanly refused for transparent client retry on another replica.
 - **Comparison**:
-  - **Isurus**: Strict ISO C99 framing & Huffman table, explicit zero-dep `nc_h2_mux.h` coexisting with `nc_rt.h`.
+  - **Nomancry**: Strict ISO C99 framing & Huffman table, explicit zero-dep `nc_h2_mux.h` coexisting with `nc_rt.h`.
   - **Go**: Mature `x/net/http2`, but per-stream goroutines amplify memory on abusive `MAX_CONCURRENT_STREAMS`.
   - **Rust**: `h2` crate powers `hyper`/`tonic` with battle-tested RST_STREAM flood protection (CVE-2023-44487 Rapid Reset mitigations).
 
@@ -139,7 +139,7 @@ When a subscriber's write ring buffer exceeds its high-water mark (e.g., `80%` f
 spec:
   terminationGracePeriodSeconds: 45
   containers:
-    - name: isurus-edge
+    - name: nc-edge
       readinessProbe:
         httpGet: { path: /readyz, port: 8080 }
         periodSeconds: 2
@@ -162,7 +162,7 @@ spec:
 
 ## 6. Linux Kernel Tuning Guide (C10K / C100K)
 
-Apply via `/etc/sysctl.d/99-isurus-c10k.conf` (`sysctl --system`) and verify `limits.conf` / systemd `LimitNOFILE`:
+Apply via `/etc/sysctl.d/99-nc-c10k.conf` (`sysctl --system`) and verify `limits.conf` / systemd `LimitNOFILE`:
 
 ```ini
 # Maximum queued incoming TCP connections (match reactor listen_backlog)
@@ -194,7 +194,7 @@ fs.file-max = 2097152
 # Interactive shell
 ulimit -n 200000
 
-# systemd unit (/etc/systemd/system/isurus-edge.service)
+# systemd unit (/etc/systemd/system/nc-edge.service)
 # [Service]
 # LimitNOFILE=200000
 ```
@@ -208,18 +208,18 @@ ss -s
 ss -tan | awk '{print $1}' | sort | uniq -c | sort -rn
 
 # Confirm open fd headroom vs max_conns
-cat /proc/$(pidof isurus-edge)/limits | grep "Max open files"
-ls /proc/$(pidof isurus-edge)/fd | wc -l
+cat /proc/$(pidof nc-edge)/limits | grep "Max open files"
+ls /proc/$(pidof nc-edge)/fd | wc -l
 ```
 
 ---
 
-## 7. Jekyll / Liquid Safety Note for Isurus F-Strings
+## 7. Jekyll / Liquid Safety Note for Nomancry F-Strings
 
 When embedding literal double-brace snippets in docs published with GitHub Pages Jekyll, wrap them in `raw`/`endraw` Liquid tags so template rendering never strips braces:
 
 {% raw %}
-```isurus
+```nc
 fn format_metric_json(route: str, status: i64) -> str {
     return f"{{\"route\":\"{route}\",\"status\":{status}}}"
 }

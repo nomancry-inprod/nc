@@ -1,6 +1,6 @@
 # `isurus_pqc_fips`
 
-Zero-capability (`allow = []`) pure Isurus (`.nc`) helper package for FIPS 203
+Zero-capability (`allow = []`) pure Nomancry (`.nc`) helper package for FIPS 203
 (`ML-KEM-768`), FIPS 204 (`ML-DSA-65`), X-Wing (`draft-connolly-cfrg-xwing-kem-11`),
 and Hybrid `Ed25519 + ML-DSA-65` envelopes.
 
@@ -57,8 +57,8 @@ let hok = crypto_hybrid_sig_verify(hkp.public_key, message, hsig)
 ## Testing
 
 ```bash
-isurus check packages/nc_pqc_fips/src/lib.nc
-isurus test packages/nc_pqc_fips/src/lib.nc
+nc check packages/nc_pqc_fips/src/lib.nc
+nc test packages/nc_pqc_fips/src/lib.nc
 ```
 
 ## API

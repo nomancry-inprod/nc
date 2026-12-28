@@ -1,4 +1,4 @@
-# Phase D Agent d03 — Isurus Reactor HTTP Server Benchmark Report
+# Phase D Agent d03 — Nomancry Reactor HTTP Server Benchmark Report
 
 ## Benchmark Configuration
 - Harness: `/tmp/nc_320/bench/http_load_bench.py` (Python 3 stdlib `http.client`, `Connection: close`)
@@ -6,8 +6,8 @@
 - Parameters: `concurrency=8`, `requests=500`, `warmup=50`, `keep_alive=false`
 - Repo (read-only): `/tmp/nc_320` (unmodified)
 - Compiler commands:
-  - Isurus reactor: `/tmp/nc_320/target/release/nc build --no-manifest /tmp/phase_d_agents/d03/nc_server_reactor.nc -o /tmp/phase_d_agents/d03/isurus_server_reactor`
-  - Isurus baseline (port-adjusted copy): `/tmp/nc_320/target/release/nc build --no-manifest /tmp/phase_d_agents/d03/isurus_server_baseline.nc -o /tmp/phase_d_agents/d03/isurus_server_baseline`
+  - Nomancry reactor: `/tmp/nc_320/target/release/nc build --no-manifest /tmp/phase_d_agents/d03/nc_server_reactor.nc -o /tmp/phase_d_agents/d03/isurus_server_reactor`
+  - Nomancry baseline (port-adjusted copy): `/tmp/nc_320/target/release/nc build --no-manifest /tmp/phase_d_agents/d03/isurus_server_baseline.nc -o /tmp/phase_d_agents/d03/isurus_server_baseline`
   - C99 baseline: `gcc -O3 -std=c99 -D_POSIX_C_SOURCE=200809L -Wall -Wextra /tmp/nc_320/bench/http_baselines/c99_server.c -o /tmp/phase_d_agents/d03/c99_server`
   - Rust baseline: `rustc -O /tmp/nc_320/bench/http_baselines/rust_server.rs -o /tmp/phase_d_agents/d03/rust_server`
 - Port note: Port `18080` was already in use in this environment (`Errno 98`), so dedicated free loopback ports `18180`–`18183` were used and each server PID was asserted alive before and after the benchmark (`proc.poll() is None`).

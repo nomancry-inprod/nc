@@ -1,6 +1,6 @@
 # oauth_scope
 
-Zero-capability (`allow = []`) OAuth 2.0 scope string parser, RFC 6749 `scope-token` validator, deduplicator, and hierarchical authorization checker for Isurus. Pure policy evaluation only — no I/O, network, or ambient state.
+Zero-capability (`allow = []`) OAuth 2.0 scope string parser, RFC 6749 `scope-token` validator, deduplicator, and hierarchical authorization checker for Nomancry. Pure policy evaluation only — no I/O, network, or ambient state.
 
 ## Types
 

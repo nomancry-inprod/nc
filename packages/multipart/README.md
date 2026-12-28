@@ -1,6 +1,6 @@
 # multipart
 
-Zero-capability (`allow = []`) `multipart/form-data` (RFC 7578 / RFC 2046) upload parser for Isurus.
+Zero-capability (`allow = []`) `multipart/form-data` (RFC 7578 / RFC 2046) upload parser for Nomancry.
 
 ## Types
 
@@ -25,7 +25,7 @@ Zero-capability (`allow = []`) `multipart/form-data` (RFC 7578 / RFC 2046) uploa
 
 ## Limitation
 
-Isurus `str` is NUL-terminated, so part bodies are text (UTF-8, or base64-encoded binary) and cannot contain literal NUL bytes.
+Nomancry `str` is NUL-terminated, so part bodies are text (UTF-8, or base64-encoded binary) and cannot contain literal NUL bytes.
 
 ## Capabilities
 

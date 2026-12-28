@@ -1,6 +1,6 @@
 # `isurus_orm`
 
-Zero-capability (`allow = []`) pure Isurus (`.nc`) type-safe SQL query builder and schema migration ledger.
+Zero-capability (`allow = []`) pure Nomancry (`.nc`) type-safe SQL query builder and schema migration ledger.
 
 ## Features
 
@@ -29,8 +29,8 @@ Zero-capability (`allow = []`) pure Isurus (`.nc`) type-safe SQL query builder a
 ## Usage
 
 ```bash
-isurus check packages/nc_orm/src/lib.nc
-isurus test packages/nc_orm/src/lib.nc
+nc check packages/nc_orm/src/lib.nc
+nc test packages/nc_orm/src/lib.nc
 ```
 
 ## API

@@ -1,6 +1,6 @@
 # `circuit_breaker`
 
-Pure 0-cap resilience circuit breaker state machine (`Closed`, `Open`, `HalfOpen`) for Isurus.
+Pure 0-cap resilience circuit breaker state machine (`Closed`, `Open`, `HalfOpen`) for Nomancry.
 
 ## Capabilities (`nc.toml`)
 

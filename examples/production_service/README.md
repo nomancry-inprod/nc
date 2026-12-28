@@ -1,6 +1,6 @@
 # Production Service Template & 24h Soak Harness
 
-A production-ready REST/HTTP JSON service template in Isurus combining:
+A production-ready REST/HTTP JSON service template in Nomancry combining:
 
 - **Concurrent HTTP Server** (`import http_server`): multi-worker keep-alive server with bounded connections, request body caps, and graceful shutdown (`SIGINT`/`SIGTERM`).
 - **PostgreSQL Pool & Transactions** (`pg_pool`, `pg_exec`, `pg_begin`, `pg_commit`, `pg_acquire`, `pg_release`): parameterized SQL (`$1..$4`) with `SELECT ... FOR UPDATE` transactions on `PATCH /tasks/:id`. Automatically falls back to a thread-safe in-memory channel store when `PGHOST` is unset so the soak harness runs anywhere without external dependencies.
@@ -13,7 +13,7 @@ A production-ready REST/HTTP JSON service template in Isurus combining:
   - `Eq` — no-op write elision inside PostgreSQL `PATCH` transactions (`WorkItem_eq`)
   - `Hash` — deterministic `X-Content-Hash` response header (`WorkItem_hash`)
 - **Compile-Time Declarative Macros**: fixed-parameter macros (`api_error_helper!`, `define_list_envelope!`) and variadic repetition macros (`route_table!($($entry),*)`).
-- **Design-by-Contract & Unit Tests**: `pre`/`post` contracts verified by `isurus fuzz` and unit tests run via `isurus test`.
+- **Design-by-Contract & Unit Tests**: `pre`/`post` contracts verified by `nc fuzz` and unit tests run via `nc test`.
 
 ## Endpoints
 
@@ -32,10 +32,10 @@ A production-ready REST/HTTP JSON service template in Isurus combining:
 ### 1. Check, Test, Fuzz & Build (`--os-sandbox-strict`)
 
 ```bash
-isurus check examples/production_service/server.nc
-isurus test examples/production_service/server.nc
-isurus fuzz examples/production_service/server.nc
-isurus build --release --os-sandbox-strict examples/production_service/server.nc -o prod_service
+nc check examples/production_service/server.nc
+nc test examples/production_service/server.nc
+nc fuzz examples/production_service/server.nc
+nc build --release --os-sandbox-strict examples/production_service/server.nc -o prod_service
 ```
 
 ### 2. Run in In-Memory Mode (Zero External Dependencies)
@@ -48,7 +48,7 @@ PORT=8080 WORKERS=4 ./prod_service
 
 ```bash
 docker compose -f examples/production_service/docker-compose.yml up -d
-PGHOST=127.0.0.1 PGPORT=5432 PGUSER=isurus PGDATABASE=prod_service PGPASSWORD=isurus_dev_password \
+PGHOST=127.0.0.1 PGPORT=5432 PGUSER=nc PGDATABASE=prod_service PGPASSWORD=isurus_dev_password \
   PORT=8080 WORKERS=4 DB_POOL_SIZE=16 ./prod_service
 ```
 
@@ -72,7 +72,7 @@ examples/production_service/run_soak.sh \
   --report-csv soak_24h.csv --report-json soak_24h.json
 
 # Against PostgreSQL 16:
-PGHOST=127.0.0.1 PGPORT=5432 PGUSER=isurus PGDATABASE=prod_service PGPASSWORD=isurus_dev_password \
+PGHOST=127.0.0.1 PGPORT=5432 PGUSER=nc PGDATABASE=prod_service PGPASSWORD=isurus_dev_password \
   examples/production_service/run_soak.sh \
   --duration 86400 --warmup 60 --sample-interval 60 --concurrency 16 \
   --report-csv soak_pg_24h.csv --report-json soak_pg_24h.json
@@ -86,10 +86,10 @@ Run from a host with network access to the Service over HTTP, the staging Promet
 
 ```bash
 python3 examples/production_service/staging_soak.py \
-  --context staging --namespace isurus-staging --selector app=prod-service \
+  --context staging --namespace nc-staging --selector app=prod-service \
   --container prod-service --replicas 3 \
   --image "$STAGING_IMAGE_REF" --commit "$STAGING_BUILD_COMMIT" \
-  --host prod-service.isurus-staging.svc.cluster.local --port 8080 \
+  --host prod-service.nc-staging.svc.cluster.local --port 8080 \
   --prometheus http://prometheus.monitoring.svc.cluster.local:9090 \
   --report-dir soak-staging-24h
 ```

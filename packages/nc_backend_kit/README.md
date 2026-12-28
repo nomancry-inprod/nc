@@ -1,6 +1,6 @@
 # isurus_backend_kit
 
-Production backend starter kit for Isurus (`v3.5.0+`), combining:
+Production backend starter kit for Nomancry (`v3.5.0+`), combining:
 
 - **Lifecycle & Graceful Shutdown (`src/lifecycle.nc`)**: `STARTING -> READY -> DRAINING -> STOPPED` state machine with in-flight request tracking, overload backpressure (`429`), and drain rejection (`503`).
 - **Database Pool, SQLi Guard & Migrations (`src/db.nc`)**: Bounded connection checkout/release pool, fail-closed parameterized SQL guard, and idempotent BLAKE2b hash-chained migration ledger.
@@ -10,8 +10,8 @@ Production backend starter kit for Isurus (`v3.5.0+`), combining:
 ## Verification
 
 ```bash
-isurus check packages/nc_backend_kit/src/main.nc
-isurus test packages/nc_backend_kit/src/main.nc
-isurus audit --sarif packages/nc_backend_kit/src/main.nc
-isurus run packages/nc_backend_kit/src/main.nc
+nc check packages/nc_backend_kit/src/main.nc
+nc test packages/nc_backend_kit/src/main.nc
+nc audit --sarif packages/nc_backend_kit/src/main.nc
+nc run packages/nc_backend_kit/src/main.nc
 ```

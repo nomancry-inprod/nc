@@ -1,6 +1,6 @@
 # http_cache_control
 
-Zero-capability (`allow = []`) pure RFC 9111 `Cache-Control` builder, parser, and safety validator for Isurus.
+Zero-capability (`allow = []`) pure RFC 9111 `Cache-Control` builder, parser, and safety validator for Nomancry.
 
 ## Types
 

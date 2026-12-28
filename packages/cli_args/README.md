@@ -1,6 +1,6 @@
 # `cli_args`
 
-Pure 0-cap POSIX/GNU CLI argument, flag, option, and subcommand parser for Isurus services and CLI tools.
+Pure 0-cap POSIX/GNU CLI argument, flag, option, and subcommand parser for Nomancry services and CLI tools.
 
 ## Capabilities (`nc.toml`)
 
@@ -32,7 +32,7 @@ All functions in `cli_args` are **pure** (`uses []`) and require zero capabiliti
 ## Verification
 
 ```sh
-isurus check --manifest packages/cli_args/nc.toml
-isurus audit --manifest packages/cli_args/nc.toml
-isurus test packages/cli_args/test_cli_args.nc
+nc check --manifest packages/cli_args/nc.toml
+nc audit --manifest packages/cli_args/nc.toml
+nc test packages/cli_args/test_cli_args.nc
 ```

@@ -1,6 +1,6 @@
 # http_security_headers
 
-Zero-capability (`allow = []`) HTTP security response header builder and CRLF-safe validator for Isurus.
+Zero-capability (`allow = []`) HTTP security response header builder and CRLF-safe validator for Nomancry.
 
 ## Types
 

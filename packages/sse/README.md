@@ -1,6 +1,6 @@
 # sse
 
-Zero-capability (`allow = []`) Server-Sent Events (`text/event-stream`) formatter and parser for Isurus.
+Zero-capability (`allow = []`) Server-Sent Events (`text/event-stream`) formatter and parser for Nomancry.
 
 ## Types
 
@@ -23,7 +23,7 @@ Zero-capability (`allow = []`) Server-Sent Events (`text/event-stream`) formatte
 
 ## Notes
 
-- Isurus `str` is NUL-terminated; literal NUL bytes cannot appear in source or parsed text.
+- Nomancry `str` is NUL-terminated; literal NUL bytes cannot appear in source or parsed text.
 - Limits bound input size, line length, event count, accumulated data size, and ID/event field lengths.
 - Marker strings in data that are not at line start do not start fields.
 

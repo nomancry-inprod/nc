@@ -1,15 +1,15 @@
 # Wave 16: First-Class `extern "C"` C FFI Interop
 
-Isurus Wave 16 replaces ad-hoc C shim bridges with direct `extern "C"` declarations, `#[link(...)]` attributes, C-layout structs, opaque handle types, and typed raw pointers—all gated by Isurus's static capability system (`uses [FFI("...")]`).
+Nomancry Wave 16 replaces ad-hoc C shim bridges with direct `extern "C"` declarations, `#[link(...)]` attributes, C-layout structs, opaque handle types, and typed raw pointers—all gated by Nomancry's static capability system (`uses [FFI("...")]`).
 
 ---
 
-## Comparison: Isurus vs Zig vs Rust
+## Comparison: Nomancry vs Zig vs Rust
 
-| Feature | Isurus (Wave 16) | Zig | Rust |
+| Feature | Nomancry (Wave 16) | Zig | Rust |
 |---|---|---|---|
 | Foreign block syntax | `#[link(lib = "z")] extern "C" { fn ...; }` | `extern "c" fn ...;` / `@cImport(@cInclude("zlib.h"))` | `#[link(name = "z")] extern "C" { fn ...; }` |
-| Header ingestion | `isurus bindgen` v2 (emits `.nc` + optional `header = "..."` hint) | Built-in `translate-c` via `@cImport` | External `bindgen` crate |
+| Header ingestion | `nc bindgen` v2 (emits `.nc` + optional `header = "..."` hint) | Built-in `translate-c` via `@cImport` | External `bindgen` crate |
 | C struct layout | `#[repr(C)] pub struct Foo { ... }` | `extern struct { ... }` | `#[repr(C)] pub struct Foo { ... }` |
 | Opaque handle | `pub opaque type Sqlite3Db;` | `opaque {}` | Zero-sized `#[repr(C)] struct Db { _p: [u8; 0] }` |
 | Pointers | `Ptr[T]` / `MutPtr[T]` (or `*const T` / `*mut T`) | `[*c]T`, `*const T`, `*T` | `*const T`, `*mut T` |
@@ -22,7 +22,7 @@ Isurus Wave 16 replaces ad-hoc C shim bridges with direct `extern "C"` declarati
 ## Core Language Constructs
 
 ### 1. `#[link(...)]` and `extern "C"` Blocks
-```isurus
+```nc
 #[link(lib = "z", header = "zlib.h")]
 extern "C" {
     pub fn zlibVersion() -> *const c_char uses [FFI("z")];
@@ -34,7 +34,7 @@ extern "C" {
 
 ### 2. `opaque type` Handle Safety
 C APIs frequently expose pointers to incomplete structs (`typedef struct sqlite3 sqlite3;`). Declare them as opaque types so callers cannot forge, dereference, or mix handle types:
-```isurus
+```nc
 pub opaque type Sqlite3Db;
 pub opaque type Sqlite3Stmt;
 
@@ -49,7 +49,7 @@ Passing a `*mut Sqlite3Stmt` where `*mut Sqlite3Db` is expected is a compile-tim
 ### 3. `Ptr[T]` / `MutPtr[T]` and `#[repr(C)]`
 - Use `Ptr[T]` / `*const T` for read-only borrowed buffers and `MutPtr[T]` / `*mut T` for out-parameters or mutable buffers.
 - Mark any struct passed by value or pointer across the C boundary with `#[repr(C)]` so field ordering, alignment, and padding match the target C ABI (SysV AMD64 on Linux x86_64):
-  ```isurus
+  ```nc
   #[repr(C)]
   pub struct Vec2 {
       x: f64,
@@ -69,9 +69,9 @@ Disallowed libraries fail compilation with `E210_POLICY_DENIED_CAPABILITY`. This
 
 ---
 
-## `isurus bindgen` v2
+## `nc bindgen` v2
 
-`isurus bindgen` parses C headers (`struct`, `enum`, `typedef`, `extern "C"` prototypes) and emits a clean `.nc` module using Wave 16 syntax:
+`nc bindgen` parses C headers (`struct`, `enum`, `typedef`, `extern "C"` prototypes) and emits a clean `.nc` module using Wave 16 syntax:
 - Maps incomplete structs to `pub opaque type Name;`.
 - Annotates concrete C structs with `#[repr(C)]`.
 - Wraps prototypes in a single `#[link(lib = "<lib>", header = "<hdr>")] extern "C" { ... }` block with `uses [FFI("<lib>")]` on every function.

@@ -1,6 +1,6 @@
 # rate_limit
 
-Zero-capability (`allow = []`) pure integer-safe rate limiting primitives for Isurus: token bucket, fixed window counter, and `Retry-After` / `RateLimit-*` / `X-RateLimit-*` header formatters.
+Zero-capability (`allow = []`) pure integer-safe rate limiting primitives for Nomancry: token bucket, fixed window counter, and `Retry-After` / `RateLimit-*` / `X-RateLimit-*` header formatters.
 
 ## Capabilities (`nc.toml`)
 

@@ -7,7 +7,7 @@ Production-style full-stack API server example in pure `.nc` demonstrating Wave 
 - **Typed routing & security guards**: `enum Route` exhaustive dispatch with path-traversal (`..`, `\`, `%2e`, `%2f`, `%5c`, `%00`) and CRLF header-injection rejection.
 - **Typed JSON serialization**: `#[derive(Json)]` on `ApiItem`, `HealthPayload`, `CatalogSummary`, and `ErrorPayload` with round-trip verification.
 - **Least-privilege capabilities**: explicit `uses [IO, Net]` boundary at the entrypoint, `uses [Net]` only on functions that invoke `http_live_request`, and pure `uses []` domain logic.
-- **Built-in unit tests**: `test_*` functions runnable via `isurus test`.
+- **Built-in unit tests**: `test_*` functions runnable via `nc test`.
 
 ## Routes
 
@@ -21,6 +21,6 @@ Production-style full-stack API server example in pure `.nc` demonstrating Wave 
 ## Commands
 
 ```bash
-isurus check --manifest examples/nc_live_api_server/nc.toml
-isurus test --manifest examples/nc_live_api_server/nc.toml
+nc check --manifest examples/nc_live_api_server/nc.toml
+nc test --manifest examples/nc_live_api_server/nc.toml
 ```

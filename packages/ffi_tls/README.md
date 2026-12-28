@@ -1,6 +1,6 @@
 # `ffi_tls` — Curated TLS FFI Wrapper
 
-Capability-gated Isurus wrapper for TLS using scoped `FFI("tls")`.
+Capability-gated Nomancry wrapper for TLS using scoped `FFI("tls")`.
 
 ## Runtime Backing
 
@@ -25,7 +25,7 @@ See `tests/http2_tls_pool.rs` for C99 unit tests covering fail-closed and loopba
 ## Capabilities
 
 - Primary: `FFI("tls")`
-- Secondary: `Net.Https` (mapped from the spec's `Net.Outbound` to Isurus's current `VALID_CAPS` registry)
+- Secondary: `Net.Https` (mapped from the spec's `Net.Outbound` to Nomancry's current `VALID_CAPS` registry)
 
 ## Policy Example
 
@@ -38,6 +38,6 @@ allow_ffi = ["tls"]
 ## Verification
 
 ```sh
-isurus test --manifest packages/ffi_tls/nc.toml packages/ffi_tls/test_ffi_tls.nc
+nc test --manifest packages/ffi_tls/nc.toml packages/ffi_tls/test_ffi_tls.nc
 cargo test --test http2_tls_pool
 ```

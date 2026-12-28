@@ -2,7 +2,7 @@
 title: ภาษาและไลบรารีมาตรฐาน
 lang: th
 alt_url: /language
-description: คู่มือไวยากรณ์ ชนิดข้อมูล Generics Perceus RC Concurrency Stdlib และรหัส Diagnostic ของภาษา Isurus
+description: คู่มือไวยากรณ์ ชนิดข้อมูล Generics Perceus RC Concurrency Stdlib และรหัส Diagnostic ของภาษา Nomancry
 ---
 
 # ภาษาและไลบรารีมาตรฐาน (Stdlib)
@@ -15,7 +15,7 @@ description: คู่มือไวยากรณ์ ชนิดข้อม
 - ชนิดข้อมูลแบบเรียกซ้ำ: `struct` หรือ `enum` อ้างถึงตัวเองได้ เช่น ต้นไม้และลิงก์ลิสต์ (ดูหัวข้อด้านล่าง)
 - `match` แบบครบทุกกรณี (Exhaustive): รองรับทั้งแบบ statement และ expression (`E207_NON_EXHAUSTIVE_MATCH`)
 - การจัดการ Error: `opt[T]` (`Some`/`None`), `res[T, E]` (`Ok`/`Err`) และตัวดำเนินการ `?` (`E208_INVALID_TRY_OP`)
-- สัญญาเงื่อนไข (Contracts): `pre <cond>` และ `post (r) => <cond>` ตรวจสอบทั้งตอนรันและผ่าน `isurus fuzz`
+- สัญญาเงื่อนไข (Contracts): `pre <cond>` และ `post (r) => <cond>` ตรวจสอบทั้งตอนรันและผ่าน `nc fuzz`
 - เลขคณิต `i64` แบบตรวจสอบ: `+`, `-`, `*`, `/`, `%` และ `-` หนึ่งตัวจะหยุดด้วย exit code `106` เมื่อล้นหรือหารด้วยศูนย์ ใช้ `wrapping_add`, `wrapping_sub`, `wrapping_mul`, `wrapping_neg` เมื่อต้องการ wrap แบบสองส่วนเติมเต็ม
 - เลขคณิตจำนวนเต็มไม่มีเครื่องหมายตรวจสอบช่วงค่าเช่นกัน ใช้ `&`, `|`, `^`, `~`, `<<`, `>>` สำหรับการทำงานระดับบิต และ `rotl`/`rotr` สำหรับหมุนบิตตามความกว้างของชนิดข้อมูล ถ้าจำนวนบิตที่เลื่อนหรือหมุนอยู่นอกช่วง ค่าที่เขียนตรง ๆ จะถูกปฏิเสธตอนคอมไพล์ ส่วนค่าที่คำนวณตอนรันจะหยุดด้วย exit code `102`
 - `bytes[N]` คัดลอกทั้งค่าตอนกำหนดให้ตัวแปรใหม่ เช่น `let mut buffer: bytes[4] = bytes_zero()` สร้างข้อมูล 4 ไบต์ที่เริ่มต้นด้วยศูนย์ อ่านด้วย `buffer[0]` หรือ `buffer.get(0)` เขียนด้วย `buffer.set(0, 255)` และอ่านความยาวด้วย `buffer.len()`
@@ -26,7 +26,7 @@ description: คู่มือไวยากรณ์ ชนิดข้อม
 
 ## ระบบโมดูลหลายไฟล์แบบ DAG
 
-```isurus
+```nc
 mod app
 import v06_math
 ```
@@ -78,7 +78,7 @@ enum Expr { Num(i64), Neg(Expr) }
 
 ## Structured Concurrency และความปลอดภัยจาก Data Race
 
-```isurus
+```nc
 scope {
   spawn worker("a")
   spawn worker("b")
@@ -89,9 +89,9 @@ scope {
 
 ทั้งสองรูปแบบรับ `vec`, `map`, `str` รวมถึง struct, enum, `opt`, `res` และ channel ที่บรรจุค่าเหล่านี้ เธรดจะได้ค่าเป็นของตัวเอง การเขียนของฝั่งใดหลัง `spawn` อีกฝั่งจะไม่เห็น และจะไม่มีการคัดลอกข้อมูลจนกว่าจะมีฝั่งหนึ่งเขียน
 
-task หนึ่งตัว `await` ได้ครั้งเดียว `await t` ครั้งแรกจะได้ผลลัพธ์ ครั้งที่สองไม่ว่าผ่าน `t` หรือสำเนาของมัน โปรแกรมจะหยุดพร้อมข้อความ `ISURUS CONCURRENCY FAILURE: task was already awaited` (exit `104`) กรณีสองเธรด await task เดียวกันก็เช่นกัน รวมถึงการ `await t` หลัง `async_timeout_task(t, ms)` หรือ `async_race_2(t, u)` เก็บ task ไว้ใน `vec[Task[T]]` หรือฟิลด์ของ struct ได้ ควร await ทุก task เพราะ task ที่ไม่ถูก await จะเก็บผลลัพธ์ไว้จนโปรแกรมจบ
+task หนึ่งตัว `await` ได้ครั้งเดียว `await t` ครั้งแรกจะได้ผลลัพธ์ ครั้งที่สองไม่ว่าผ่าน `t` หรือสำเนาของมัน โปรแกรมจะหยุดพร้อมข้อความ `NC CONCURRENCY FAILURE: task was already awaited` (exit `104`) กรณีสองเธรด await task เดียวกันก็เช่นกัน รวมถึงการ `await t` หลัง `async_timeout_task(t, ms)` หรือ `async_race_2(t, u)` เก็บ task ไว้ใน `vec[Task[T]]` หรือฟิลด์ของ struct ได้ ควร await ทุก task เพราะ task ที่ไม่ถูก await จะเก็บผลลัพธ์ไว้จนโปรแกรมจบ
 
-```isurus
+```nc
 let mut v: vec[i64] = [1, 2, 3]
 let t = spawn total(v)
 v.push(4)              // total ยังเห็น 3 ตัว
@@ -183,9 +183,9 @@ struct PgRows  { columns: vec[str], rows: vec[PgRow], affected: i64 }
 
 ## เซิร์ฟเวอร์ HTTP
 
-`httpd_serve` รัน handler ที่เขียนด้วย Isurus บนหลาย worker thread พร้อมกัน
+`httpd_serve` รัน handler ที่เขียนด้วย Nomancry บนหลาย worker thread พร้อมกัน
 
-```isurus
+```nc
 import http_server
 
 fn api(req: Request) -> Response {
@@ -253,6 +253,6 @@ fn main() uses [IO, Net.Listen] {
 
 ## การเชื่อมต่อ C FFI (`extern "C"`) และ WebAssembly (`v3.3.0`)
 
-Isurus รองรับการเรียกไลบรารี C โดยตรงผ่านบล็อก `extern "C" { ... }`, `pub extern "C" fn`, `opaque type`, `#[repr(C)]`, `#[link(lib = "...", header = "...")]` และ typed pointers (`Ptr[T]`, `MutPtr[T]`, `c_str`) ภายใต้สิทธิ์ `uses [FFI("<lib>")]` พร้อมคำสั่งสร้าง binding อัตโนมัติ `isurus bindgen`
+Nomancry รองรับการเรียกไลบรารี C โดยตรงผ่านบล็อก `extern "C" { ... }`, `pub extern "C" fn`, `opaque type`, `#[repr(C)]`, `#[link(lib = "...", header = "...")]` และ typed pointers (`Ptr[T]`, `MutPtr[T]`, `c_str`) ภายใต้สิทธิ์ `uses [FFI("<lib>")]` พร้อมคำสั่งสร้าง binding อัตโนมัติ `nc bindgen`
 
-สำหรับเบราว์เซอร์และ Edge runtime สามารถคอมไพล์เป็น WebAssembly 1.0 ได้โดยตรงด้วย `isurus build app.nc --target wasm32-wasi` หรือ `--target wasm32-browser`
+สำหรับเบราว์เซอร์และ Edge runtime สามารถคอมไพล์เป็น WebAssembly 1.0 ได้โดยตรงด้วย `nc build app.nc --target wasm32-wasi` หรือ `--target wasm32-browser`

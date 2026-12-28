@@ -6,11 +6,11 @@ title: Quick start
 
 # Quick start
 
-[Download Isurus](./download.md) and put the executable on your PATH. To compile the compiler from source, install Rust and a C compiler and run the following commands. They build the 3.5.0 release.
+[Download Nomancry](./download.md) and put the executable on your PATH. To compile the compiler from source, install Rust and a C compiler and run the following commands. They build the 3.5.0 release.
 
 ```bash
-git clone --branch v3.5.0 https://github.com/benthica/isurus.git
-cd isurus
+git clone --branch v3.5.0 https://github.com/nomancry-inprod/nc.git
+cd nc
 cargo test --locked --release
 cargo install --locked --path .
 ```
@@ -20,7 +20,7 @@ cargo install --locked --path .
 Create a project directory containing `nc.toml` and `src/main.nc`:
 
 ```bash
-isurus init my_app
+nc init my_app
 cd my_app
 ```
 
@@ -40,46 +40,46 @@ deny = ["Proc", "Net.Http", "FFI"]
 iters = 500
 ```
 
-When no `.nc` file is passed, `isurus` loads `./nc.toml` automatically (or pass `--manifest <path>`):
+When no `.nc` file is passed, `nc` loads `./nc.toml` automatically (or pass `--manifest <path>`):
 
 ```bash
-isurus check
-isurus run
-isurus build
-isurus audit
-isurus fuzz --ai
+nc check
+nc run
+nc build
+nc audit
+nc fuzz --ai
 ```
 
 ## Command reference
 
 | Command | Action |
 | --- | --- |
-| `isurus init [dir]` | Scaffold `nc.toml` and `src/main.nc` |
-| `isurus check [--ai] [--manifest <nc.toml>] [--allow <caps>] [--deny <caps>] [<file.nc>]` | Check types, capabilities, and policy |
-| `isurus run [--release] [--manifest <nc.toml>] [<file.nc>] [-- <args...>]` | Compile to ISO C99 native binary and execute with optional CLI args |
-| `isurus build [--release] [--manifest <nc.toml>] [<file.nc>] [-o <out>]` | Build a native binary (`--release` enables `-O3 -DNDEBUG`) |
-| `isurus audit [--sarif] [--manifest <nc.toml>] [<file.nc>]` | Print the 10% human audit surface (or SARIF 2.1.0 JSON) |
-| `isurus audit --diff [--ai] <old.nc> <new.nc>` | Compare capability and contract changes between revisions |
-| `isurus attest <file.nc> [--key <file>] [--out <file>] [--ai]` | Emit a deterministic, optionally ML-DSA-65-signed `isurus.attest/v1` attestation |
-| `isurus attest --verify <file.attest> [<file.nc>] [--allow-unsigned] [--ai]` | Verify an attestation signature and optional source digest |
-| `isurus test [--ai] [--seeds N] [--seed <token>] [<file.nc>]` | Run `test_*` unit tests and seeded `prop_*` property tests |
-| `isurus fuzz [--ai] [--iters N] [--seed <token>] [<file.nc>]` | Fuzz pure contracted functions for counterexamples with a reproducible `isr1_` seed |
-| `isurus lock [--ai] [--manifest <nc.toml>]` | Generate `nc.lock` and verify `[dep_caps]` budgets |
-| `isurus lsp` | Start the built-in Language Server over stdio |
-| `isurus fmt [--check \| --stdout] <file.nc>` | Format source to canonical layout |
-| `isurus mcp` | Start the 16-tool JSON-RPC 2.0 MCP stdio server |
+| `nc init [dir]` | Scaffold `nc.toml` and `src/main.nc` |
+| `nc check [--ai] [--manifest <nc.toml>] [--allow <caps>] [--deny <caps>] [<file.nc>]` | Check types, capabilities, and policy |
+| `nc run [--release] [--manifest <nc.toml>] [<file.nc>] [-- <args...>]` | Compile to ISO C99 native binary and execute with optional CLI args |
+| `nc build [--release] [--manifest <nc.toml>] [<file.nc>] [-o <out>]` | Build a native binary (`--release` enables `-O3 -DNDEBUG`) |
+| `nc audit [--sarif] [--manifest <nc.toml>] [<file.nc>]` | Print the 10% human audit surface (or SARIF 2.1.0 JSON) |
+| `nc audit --diff [--ai] <old.nc> <new.nc>` | Compare capability and contract changes between revisions |
+| `nc attest <file.nc> [--key <file>] [--out <file>] [--ai]` | Emit a deterministic, optionally ML-DSA-65-signed `nc.attest/v1` attestation |
+| `nc attest --verify <file.attest> [<file.nc>] [--allow-unsigned] [--ai]` | Verify an attestation signature and optional source digest |
+| `nc test [--ai] [--seeds N] [--seed <token>] [<file.nc>]` | Run `test_*` unit tests and seeded `prop_*` property tests |
+| `nc fuzz [--ai] [--iters N] [--seed <token>] [<file.nc>]` | Fuzz pure contracted functions for counterexamples with a reproducible `isr1_` seed |
+| `nc lock [--ai] [--manifest <nc.toml>]` | Generate `nc.lock` and verify `[dep_caps]` budgets |
+| `nc lsp` | Start the built-in Language Server over stdio |
+| `nc fmt [--check \| --stdout] <file.nc>` | Format source to canonical layout |
+| `nc mcp` | Start the 16-tool JSON-RPC 2.0 MCP stdio server |
 
 ## Connect an agent over MCP
 
 ```json
 {
   "mcpServers": {
-    "isurus": {
-      "command": "/path/to/isurus",
+    "nc": {
+      "command": "/path/to/nc",
       "args": ["mcp"]
     }
   }
 }
 ```
 
-Tools exposed by `isurus mcp`: `isurus_check`, `isurus_audit`, `isurus_audit_diff`, `isurus_fuzz`, `isurus_test`, `isurus_attest`, `isurus_fmt`, `isurus_emit_c`, `isurus_run`, `isurus_context_pack`, `isurus_prove`, `isurus_replay`, `isurus_trace_diff`, `isurus_bindgen_preview`, `isurus_audit_capabilities`, and `isurus_wgsl_preview`.
+Tools exposed by `nc mcp`: `isurus_check`, `isurus_audit`, `isurus_audit_diff`, `isurus_fuzz`, `isurus_test`, `isurus_attest`, `isurus_fmt`, `isurus_emit_c`, `isurus_run`, `isurus_context_pack`, `isurus_prove`, `isurus_replay`, `isurus_trace_diff`, `isurus_bindgen_preview`, `isurus_audit_capabilities`, and `isurus_wgsl_preview`.

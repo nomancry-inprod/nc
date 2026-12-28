@@ -1,12 +1,12 @@
-# Isurus Compile-Time Declarative Macros
+# Nomancry Compile-Time Declarative Macros
 
-Isurus supports zero-dependency compile-time declarative macros expanded over the token stream before parsing (working uniformly across C99, WebAssembly, Cranelift/YDIR, SMT `prove`, and LSP), including **cross-module `pub macro` exports** and **automatic hygienic local bindings**.
+Nomancry supports zero-dependency compile-time declarative macros expanded over the token stream before parsing (working uniformly across C99, WebAssembly, Cranelift/YDIR, SMT `prove`, and LSP), including **cross-module `pub macro` exports** and **automatic hygienic local bindings**.
 
 ## Syntax
 
 ### Fixed-Parameter Macros (Expressions, Statements, or Top-Level Items)
 
-```isurus
+```nc
 macro define_pair!($name, $ty) {
     #[derive(Default, Hash, Ord, Eq)]
     struct $name {
@@ -27,7 +27,7 @@ make_adder!(add10, 10)
 
 ### Variadic Repetition Macros (`$($x),*`)
 
-```isurus
+```nc
 macro sum_all!($($x),*) {
     (0 $(+ $x)*)
 }
@@ -39,9 +39,9 @@ macro make_vec!($($x),*) {
 
 ### Cross-Module Macros (`pub macro ...`)
 
-Prefix a top-level macro definition with `pub` to export it to any module that imports it (via local sibling `import my_macros` or a `benthica/registry` / `nc.toml` dependency alias):
+Prefix a top-level macro definition with `pub` to export it to any module that imports it (via local sibling `import my_macros` or a `nomancry-inprod/registry` / `nc.toml` dependency alias):
 
-```isurus
+```nc
 // macro_lib.nc
 mod macro_lib
 
@@ -54,7 +54,7 @@ pub macro inc_twice!($x) {
 }
 ```
 
-```isurus
+```nc
 // main.nc
 mod app
 import macro_lib
@@ -71,7 +71,7 @@ pub fn main() uses [IO] {
 
 Local bindings introduced directly by a macro body (`let [mut] x`, `for i in ...`, `for (k, v) in ...`, and `Some(v) =>` / `Ok(v) =>` / `Err(v) =>` match arm bindings) are automatically renamed per invocation (`isr_hyg_<id>_<name>`) while caller-supplied `$param` arguments remain untouched:
 
-```isurus
+```nc
 pub macro swap!($a, $b) {
     let tmp = $a
     $a = $b

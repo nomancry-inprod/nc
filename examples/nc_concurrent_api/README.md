@@ -1,6 +1,6 @@
 # nc_concurrent_api
 
-Example concurrent request pipeline written in pure Isurus (`.nc`) demonstrating:
+Example concurrent request pipeline written in pure Nomancry (`.nc`) demonstrating:
 
 - **Deadline budgets & child clamping** (`clamp_deadline_ms`, `remaining_ms` with `pre`/`post` contracts)
 - **Cancellation propagation** (`CancelToken` parent-child hierarchy)
@@ -11,7 +11,7 @@ Example concurrent request pipeline written in pure Isurus (`.nc`) demonstrating
 ## Run
 
 ```bash
-isurus check examples/nc_concurrent_api/src/main.nc
-isurus test examples/nc_concurrent_api/src/main.nc
-isurus build examples/nc_concurrent_api/src/main.nc
+nc check examples/nc_concurrent_api/src/main.nc
+nc test examples/nc_concurrent_api/src/main.nc
+nc build examples/nc_concurrent_api/src/main.nc
 ```

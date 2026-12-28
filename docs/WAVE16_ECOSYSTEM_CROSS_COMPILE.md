@@ -1,6 +1,6 @@
 # Wave 16 — Ecosystem & Single-Command Cross-Compilation
 
-Wave 16 brings zero-setup cross-compilation (`go build` / `zig build --target` ergonomics) to the `isurus` CLI and expands the ML-DSA-65 signed `benthica/registry` core package ecosystem from 7 to 13 production packages.
+Wave 16 brings zero-setup cross-compilation (`go build` / `zig build --target` ergonomics) to the `nc` CLI and expands the ML-DSA-65 signed `nomancry-inprod/registry` core package ecosystem from 7 to 13 production packages.
 
 ## 1. Single-Command Cross-Compilation
 
@@ -8,21 +8,21 @@ Switch targets across Linux (glibc & musl), macOS, Windows, and ARM64 with frien
 
 ```sh
 # List all supported targets, aliases, and active compiler backends
-isurus targets
-isurus targets --json
+nc targets
+nc targets --json
 
 # Inspect or install the pinned, SHA-256-verified managed Zig CC toolchain (~/.nc/toolchains/zig/0.13.0)
-isurus toolchain status --json
-isurus toolchain install zig --dry-run
-isurus toolchain install zig
+nc toolchain status --json
+nc toolchain install zig --dry-run
+nc toolchain install zig
 
 # Single-target cross-compile (or pass --auto-toolchain to bootstrap Zig automatically)
-isurus build --target linux-arm64 src/main.nc -o app-arm64
-isurus build --target macos-arm64 src/main.nc -o app-macos
-isurus build --target windows-amd64 src/main.nc -o app-win
+nc build --target linux-arm64 src/main.nc -o app-arm64
+nc build --target macos-arm64 src/main.nc -o app-macos
+nc build --target windows-amd64 src/main.nc -o app-win
 
 # Multi-target release matrix with SHA256SUMS + summary table
-isurus build --targets linux-amd64,linux-arm64,macos-arm64,windows-amd64 src/main.nc -o dist
+nc build --targets linux-amd64,linux-arm64,macos-arm64,windows-amd64 src/main.nc -o dist
 ```
 
 ### Supported Target Aliases
@@ -45,7 +45,7 @@ isurus build --targets linux-amd64,linux-arm64,macos-arm64,windows-amd64 src/mai
 
 ## 2. Six New Production Core Packages (Pure `.nc`, `uses []`, ML-DSA-65 Signed)
 
-All six packages are zero-capability (`allow = []`), tested locally with `isurus 3.2.0`, and published with `schema = 2` FIPS-204 ML-DSA-65 signatures and `[provenance] proved = true` in `benthica/registry`:
+All six packages are zero-capability (`allow = []`), tested locally with `nc 3.2.0`, and published with `schema = 2` FIPS-204 ML-DSA-65 signatures and `[provenance] proved = true` in `nomancry-inprod/registry`:
 
 1. **`isurus_sql_migrate`** (`packages/nc_sql_migrate/lib.nc`) — SQLite & Postgres versioned schema migrations, deterministic checksum drift detection, advisory locks / `BEGIN IMMEDIATE` wrappers, up/down planning, and idempotent SQL script generation (10/10 tests).
 2. **`isurus_sql_query`** (`packages/nc_sql_query/lib.nc`) — Dialect-aware (`$1..$N` Postgres vs `?1..?N` SQLite) typed query builder supporting `SELECT`, `JOIN`, `WHERE`, `INSERT ... ON CONFLICT DO UPDATE ... RETURNING`, `UPDATE`, `DELETE`, `WITH` CTEs, and strict SQL-injection identifier validation (14/14 test groups).

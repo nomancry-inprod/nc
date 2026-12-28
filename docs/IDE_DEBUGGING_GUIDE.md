@@ -1,8 +1,8 @@
-# Isurus IDE, LSP & Native Debugging Guide
+# Nomancry IDE, LSP & Native Debugging Guide
 
-## 1. Language Server (`isurus lsp`)
+## 1. Language Server (`nc lsp`)
 
-`isurus lsp` ships inside the single `isurus` binary with zero external runtime dependencies.
+`nc lsp` ships inside the single `nc` binary with zero external runtime dependencies.
 
 Supported LSP capabilities:
 - **Diagnostics (`publishDiagnostics`)**: real-time parse, type, capability (`uses [...]`), and contract checks.
@@ -15,14 +15,14 @@ Supported LSP capabilities:
 ## 2. VS Code Setup
 
 1. Open `editors/vscode/` and install or run the extension (`F5` in VS Code Extension Development Host).
-2. Ensure `isurus` is on your `PATH` (or configure `isurus.path` in VS Code settings).
+2. Ensure `nc` is on your `PATH` (or configure `nc.path` in VS Code settings).
 
 ## 3. Native Debugging with LLDB / GDB (DWARF)
 
-Isurus compiles `.nc` directly to ISO C99 with `#line` source mappings (`src/line_map.rs`) so standard native debuggers map breakpoints back to `.nc` lines:
+Nomancry compiles `.nc` directly to ISO C99 with `#line` source mappings (`src/line_map.rs`) so standard native debuggers map breakpoints back to `.nc` lines:
 
 ```sh
-isurus build examples/nc_saas_api/src/main.nc -o ./saas_api
+nc build examples/nc_saas_api/src/main.nc -o ./saas_api
 lldb ./saas_api
 # or
 gdb ./saas_api

@@ -1,7 +1,7 @@
 # Notes API baselines
 
 Go and Rust implementations of `examples/backend_api/SPEC.md`. They give the
-Isurus server something to be compared with. They are not part of the root Cargo
+Nomancry server something to be compared with. They are not part of the root Cargo
 package, and root `[dependencies]` stays empty.
 
 - `go/`: `net/http` and `pgx/v5` with `pgxpool`.
@@ -13,7 +13,7 @@ package, and root `[dependencies]` stays empty.
 ```sh
 examples/backend_api/run.sh go
 examples/backend_api/run.sh rust
-examples/backend_api/run.sh isurus
+examples/backend_api/run.sh nc
 examples/backend_api/run.sh cmd ./my-server  # any program that follows the spec
 ```
 
@@ -53,7 +53,7 @@ Go 1.27.5, rustc 1.100.1, gcc 13. Server, Postgres and generator on the same
 machine over loopback. 32 connections, pool of 16, 2 s warm-up, 5 s measured, the
 three servers in turn. No errors in any run. Requests per second (p99 in ms):
 
-| Mix | Run | Isurus | Go | Rust |
+| Mix | Run | Nomancry | Go | Rust |
 | --- | --- | ---: | ---: | ---: |
 | read | 1 | 13114 (4.95) | 13528 (6.58) | 16000 (4.99) |
 | read | 2 | 13673 (4.78) | 13829 (6.37) | 17553 (3.81) |

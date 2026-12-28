@@ -1,6 +1,6 @@
 # csrf_policy
 
-Zero-capability (`allow = []`) strict CSRF protection policy for Isurus.
+Zero-capability (`allow = []`) strict CSRF protection policy for Nomancry.
 
 ## Types
 

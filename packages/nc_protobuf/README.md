@@ -1,6 +1,6 @@
 # `isurus_protobuf`
 
-Pure zero-capability Protobuf (proto3) wire codec implemented in Isurus.
+Pure zero-capability Protobuf (proto3) wire codec implemented in Nomancry.
 
 ## API
 
@@ -16,5 +16,5 @@ Zero-capability pure package (`allow = []`, all public functions `uses []`). Den
 ## Tests
 
 ```sh
-isurus test --no-manifest packages/nc_protobuf/test_protobuf.nc
+nc test --no-manifest packages/nc_protobuf/test_protobuf.nc
 ```

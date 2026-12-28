@@ -1,6 +1,6 @@
 # content_negotiation
 
-Zero-capability (`allow = []`) RFC 9110 `Accept` and `Accept-Language` parser, matcher, and `Vary` header helper for Isurus.
+Zero-capability (`allow = []`) RFC 9110 `Accept` and `Accept-Language` parser, matcher, and `Vary` header helper for Nomancry.
 
 ## Types
 

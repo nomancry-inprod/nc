@@ -1,6 +1,6 @@
 # `isurus_ffi` — Core C ABI Helpers
 
-Pure-Isurus libc FFI wrapper using first-class `extern "C"` declarations gated by `FFI("c")`.
+Pure-Nomancry libc FFI wrapper using first-class `extern "C"` declarations gated by `FFI("c")`.
 
 ## API
 
@@ -16,7 +16,7 @@ Pure-Isurus libc FFI wrapper using first-class `extern "C"` declarations gated b
 
 ### Safe helpers
 
-- `c_strlen(s: str) -> i64`: converts an Isurus `str` via `cstr_from_str` and returns its C string length.
+- `c_strlen(s: str) -> i64`: converts an Nomancry `str` via `cstr_from_str` and returns its C string length.
 - `c_streq(a: str, b: str) -> bool`: compares two strings via libc `strcmp`.
 
 ## Capabilities
@@ -26,5 +26,5 @@ Pure-Isurus libc FFI wrapper using first-class `extern "C"` declarations gated b
 ## Verification
 
 ```sh
-isurus test --manifest packages/nc_ffi/nc.toml packages/nc_ffi/src/test_nc_ffi.nc
+nc test --manifest packages/nc_ffi/nc.toml packages/nc_ffi/src/test_nc_ffi.nc
 ```

@@ -7,7 +7,7 @@ Related: `2026-12-21-async-tcp-design.md`, `2026-12-21-filesystem-time-shutdown-
 
 ## Goal
 
-Turn Isurus's single-response HTTP helpers into a real server surface for
+Turn Nomancry's single-response HTTP helpers into a real server surface for
 backend work: exact method/path routing with correct status codes and
 keep-alive, then RFC 6455 WebSocket support on the same connection machinery —
 without breaking the existing `http_serve_once` / `http_serve_n` contracts and
@@ -38,7 +38,7 @@ single-connection behavior remains only in `http_serve_*`.
 
 ### A1 — API
 
-```isurus
+```nc
 http_server_new(port: i64) -> res[i64, str]
 http_server_free(server: i64) -> unit
 http_route(server: i64, method: str, path: str, status: i64, body: str) -> res[unit, str]
@@ -91,10 +91,10 @@ http_serve(server: i64, max_requests: i64, timeout_ms: i64) -> res[i64, str]
 ### A3 — Dynamic handlers (stage 2)
 
 Static route tables are enough for health checks, redirects, and fixed
-payloads. Per-request logic needs a callable. Isurus already ships function
+payloads. Per-request logic needs a callable. Nomancry already ships function
 pointers and closures, so stage 2 adds:
 
-```isurus
+```nc
 http_route_fn(server: i64, method: str, path: str, handler: fn(str) -> str) -> res[unit, str]
 ```
 
@@ -149,7 +149,7 @@ WebSocket is a protocol layer over the async completion API. It does not use
 
 ### B2 — Session API
 
-```isurus
+```nc
 ws_accept(loop: i64, stream: i64, origin_allowlist: str) -> res[i64, str]
 ws_poll(session: i64, timeout_ms: i64) -> res[opt[i64], str]
 ws_msg_kind(msg: i64) -> i64          # 1 text, 2 binary, 8 close, 9 ping, 10 pong

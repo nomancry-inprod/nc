@@ -5,7 +5,7 @@ Local Docker Compose stack and bash runner for live database end-to-end tests ma
 ## Files
 
 - `docker-compose.db.yml` — `postgres:16-alpine` (CI creds/DB/healthcheck) and `redis:7-alpine` (local parity), both bound strictly to `127.0.0.1`.
-- `run_db_e2e.sh` — `set -euo pipefail` runner that checks `isurus`, `libsqlite3`, `libpq`, `sqlite3`, `psql`, and optional `redis-cli`, prints clear `INFO`/`RUN`/`PASS`/`SKIP`/`FAIL` statuses, and compiles & executes `test_sqlite_e2e.nc` and `test_postgres_e2e.nc`.
+- `run_db_e2e.sh` — `set -euo pipefail` runner that checks `nc`, `libsqlite3`, `libpq`, `sqlite3`, `psql`, and optional `redis-cli`, prints clear `INFO`/`RUN`/`PASS`/`SKIP`/`FAIL` statuses, and compiles & executes `test_sqlite_e2e.nc` and `test_postgres_e2e.nc`.
 
 ## CI Credentials & Versions
 
@@ -14,12 +14,12 @@ Extracted from `/tmp/nc_320/.github/workflows/ci.yml` (`db-integration` job):
 | Variable / Setting | Value |
 | --- | --- |
 | Postgres image | `postgres:16-alpine` |
-| `POSTGRES_USER` | `isurus` |
+| `POSTGRES_USER` | `nc` |
 | `POSTGRES_PASSWORD` / `PGPASSWORD` | `isurus_ci_password` |
 | `POSTGRES_DB` | `isurus_ci` |
 | Host / Port | `127.0.0.1:5432` (localhost-only) |
-| Healthcheck | `pg_isready -U isurus -d isurus_ci` (`5s` interval, `5s` timeout, `10` retries) |
-| `DATABASE_URL` | `postgresql://isurus:isurus_ci_password@127.0.0.1:5432/isurus_ci?sslmode=disable` |
+| Healthcheck | `pg_isready -U nc -d isurus_ci` (`5s` interval, `5s` timeout, `10` retries) |
+| `DATABASE_URL` | `postgresql://nc:isurus_ci_password@127.0.0.1:5432/isurus_ci?sslmode=disable` |
 | CI apt packages | `libsqlite3-dev libpq-dev postgresql-client sqlite3` |
 | Redis image (local addition) | `redis:7-alpine` on `127.0.0.1:6379`, healthcheck `redis-cli ping` |
 
@@ -54,7 +54,7 @@ docker compose -f /tmp/phase_a_agents/a19/docker-compose.db.yml down -v
 ## Environment Overrides
 
 - `ISURUS_REPO` (default: `/tmp/nc_320`)
-- `ISURUS_BIN` (default: `$ISURUS_REPO/target/release/nc`, or `isurus` on `PATH`)
+- `ISURUS_BIN` (default: `$ISURUS_REPO/target/release/nc`, or `nc` on `PATH`)
 - `SQLITE_E2E_TEST` (default: `/tmp/phase_a_agents/a07/test_sqlite_e2e.nc`)
 - `POSTGRES_E2E_TEST` (default: `/tmp/phase_a_agents/a08/test_postgres_e2e.nc`)
 - `PGHOST` / `PGPORT` / `PGUSER` / `PGPASSWORD` / `PGDATABASE` / `DATABASE_URL`

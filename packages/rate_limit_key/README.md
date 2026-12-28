@@ -1,6 +1,6 @@
 # rate_limit_key
 
-Zero-capability (`allow = []`) canonical rate-limit key builder and pure token-bucket quota evaluator for Isurus. Pure functions only — no I/O, network, clock, or ambient state.
+Zero-capability (`allow = []`) canonical rate-limit key builder and pure token-bucket quota evaluator for Nomancry. Pure functions only — no I/O, network, clock, or ambient state.
 
 ## Types
 

@@ -4,7 +4,7 @@ This guide covers migrating downstream repositories (`sonar`, `veil`, `seabox`)
 from legacy transitional `isurus_pqc_*` / `pqc_*` helpers in `runtime/nc_rt.h`
 (custom domain-separated BLAKE2b-256 placeholders, **not** lattice PQC) to the
 real vendored FIPS 203, FIPS 204, X-Wing, and Hybrid Ed25519+ML-DSA-65
-primitives in Isurus.
+primitives in Nomancry.
 
 ## API & Byte-Length Mapping
 
@@ -27,7 +27,7 @@ primitives in Isurus.
 ### 1. `sonar` (artifact signing & attestation)
 - Replace `pqc_sign` / `pqc_verify` with `crypto_mldsa65_sign` / `crypto_mldsa65_verify`
   (or `crypto_hybrid_sig_*` for dual RFC 8032 + FIPS 204 attestation envelopes).
-- Tag serialized signatures with `ISURUS-PQC-V1|ML-DSA-65|<domain>|...` via
+- Tag serialized signatures with `NC-PQC-V1|ML-DSA-65|<domain>|...` via
   `packages/nc_pqc_fips` so verifiers reject cross-domain or legacy payloads.
 - Ensure signing functions declare `uses [Crypto.Rng]` and never pass
   `private_key` to logging/I/O without explicit declassification (`E220_MISSING_DECLASSIFY`).
@@ -63,8 +63,8 @@ primitives in Isurus.
    ```
 2. Verify pure `.nc` envelope helpers:
    ```bash
-   isurus check packages/nc_pqc_fips/src/lib.nc
-   isurus test packages/nc_pqc_fips/src/lib.nc
+   nc check packages/nc_pqc_fips/src/lib.nc
+   nc test packages/nc_pqc_fips/src/lib.nc
    ```
 3. Run compiler PQC capability/secret-leak tests:
    ```bash

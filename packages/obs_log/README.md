@@ -1,6 +1,6 @@
 # obs_log
 
-Zero-capability (`allow = []`) structured JSON logging and Prometheus text exposition helpers for Isurus backend services.
+Zero-capability (`allow = []`) structured JSON logging and Prometheus text exposition helpers for Nomancry backend services.
 
 ## Capabilities (`nc.toml`)
 
@@ -21,7 +21,7 @@ All functions in this package are **pure** (`uses []`) and require zero capabili
 - `log_http_request(ts_ms: i64, service: str, method: str, path: str, status: i64, latency_ms: i64) -> str`
   (derives `level` from `status`: `>= 500` -> `"ERROR"`, `>= 400` -> `"WARN"`, else `"INFO"`).
 
-All string fields are escaped via the Isurus `json_escape` builtin.
+All string fields are escaped via the Nomancry `json_escape` builtin.
 
 ### Prometheus Text Exposition
 - `prom_help_type(name: str, help_text: str, metric_type: str) -> str`
@@ -36,7 +36,7 @@ If `labels` is empty, sample lines omit `{}`.
 ## Verification
 
 ```sh
-isurus check
-isurus audit
-isurus test
+nc check
+nc audit
+nc test
 ```

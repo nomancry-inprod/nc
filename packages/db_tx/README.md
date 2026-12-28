@@ -1,6 +1,6 @@
 # db_tx
 
-Zero-capability (`allow = []`) pure transaction state machine, invalid-transition guard helpers, and SQL statement builders for Isurus database backends.
+Zero-capability (`allow = []`) pure transaction state machine, invalid-transition guard helpers, and SQL statement builders for Nomancry database backends.
 
 ## Capabilities (`nc.toml`)
 

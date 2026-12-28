@@ -1,6 +1,6 @@
 # csp_headers
 
-Zero-capability (`allow = []`) pure security response headers and strict Content-Security-Policy (CSP) builder for Isurus.
+Zero-capability (`allow = []`) pure security response headers and strict Content-Security-Policy (CSP) builder for Nomancry.
 
 ## Types
 

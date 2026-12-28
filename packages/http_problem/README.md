@@ -1,6 +1,6 @@
 # http_problem
 
-Zero-capability (`allow = []`) pure RFC 9457 (`application/problem+json`) structured error builder, status helpers, and safe JSON serializer for Isurus.
+Zero-capability (`allow = []`) pure RFC 9457 (`application/problem+json`) structured error builder, status helpers, and safe JSON serializer for Nomancry.
 
 ## Capabilities (`nc.toml`)
 

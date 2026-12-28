@@ -1,4 +1,4 @@
-# Isurus API Gateway & Edge Proxy (`products/nc-gateway`)
+# Nomancry API Gateway & Edge Proxy (`products/nc-gateway`)
 
 Zero-dependency, strict ISO C99 production API Gateway wiring together:
 
@@ -15,7 +15,7 @@ Zero-dependency, strict ISO C99 production API Gateway wiring together:
 ```sh
 cc -std=c99 -Wall -Wextra -Werror -pthread \
    -I runtime -I products/nc-gateway \
-   products/nc-gateway/main.c -o isurus-gateway
+   products/nc-gateway/main.c -o nc-gateway
 ```
 
 With AddressSanitizer + UndefinedBehaviorSanitizer:
@@ -23,20 +23,20 @@ With AddressSanitizer + UndefinedBehaviorSanitizer:
 ```sh
 cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
    -I runtime -I products/nc-gateway \
-   products/nc-gateway/main.c -o isurus-gateway
+   products/nc-gateway/main.c -o nc-gateway
 ```
 
 ## Run
 
 ```sh
 # Built-in self-test (exits 0 on pass)
-./isurus-gateway --self-test
+./nc-gateway --self-test
 
 # Print OpenAPI 3.1.0 spec
-./isurus-gateway --openapi
+./nc-gateway --openapi
 
 # Start loopback HTTP/1.1 server
-./isurus-gateway --port 8080
+./nc-gateway --port 8080
 ```
 
 ## Routes & `curl` examples

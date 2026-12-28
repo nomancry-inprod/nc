@@ -1,6 +1,6 @@
 # session_manage
 
-Cookie session management for Isurus with signed stateless session tokens, strict claim validation, rotation, and `__Host-` cookie helpers. The only capability used is `Crypto.Rng` (for `session_generate_id`).
+Cookie session management for Nomancry with signed stateless session tokens, strict claim validation, rotation, and `__Host-` cookie helpers. The only capability used is `Crypto.Rng` (for `session_generate_id`).
 
 ## Types
 
@@ -30,7 +30,7 @@ Cookie session management for Isurus with signed stateless session tokens, stric
 
 - Callers must supply a high-entropy HMAC key (at least 32 bytes) as `secret[str]`; this package cannot inspect or enforce key provisioning. Rotate keys at the application layer.
 - Signing authenticates integrity only; serve tokens over HTTPS.
-- The runtime HMAC is part of Isurus's runtime and has not undergone an independent cryptographic audit.
+- The runtime HMAC is part of Nomancry's runtime and has not undergone an independent cryptographic audit.
 - Error codes are returned in the result structs (for example `invalid_signature`, `session_expired`, `session_not_yet_valid`, `malformed_token`, `token_too_long`).
 
 ## Capabilities

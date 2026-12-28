@@ -1,12 +1,12 @@
 # Generics, Inline Lambdas & Higher-Order Collection Methods
 
-Isurus supports monomorphized generics, traits, first-class closures (including capturing closures), named function references, and higher-order methods on `vec[T]`.
+Nomancry supports monomorphized generics, traits, first-class closures (including capturing closures), named function references, and higher-order methods on `vec[T]`.
 
 ## 1. Inline Lambda Syntax
 
-In addition to explicit `fn(x: T) -> U { ... }` closures, Isurus supports concise inline lambdas in primary expression position:
+In addition to explicit `fn(x: T) -> U { ... }` closures, Nomancry supports concise inline lambdas in primary expression position:
 
-```isurus
+```nc
 |x| x * 2
 |a, b| a + b
 |x: i64| -> i64 { return x + 1 }
@@ -15,7 +15,7 @@ In addition to explicit `fn(x: T) -> U { ... }` closures, Isurus supports concis
 ```
 
 - Single-expression bodies are desugared to `{ return <expr>; }`.
-- Block bodies (`{ ... }`) use standard Isurus statements and explicit `return`.
+- Block bodies (`{ ... }`) use standard Nomancry statements and explicit `return`.
 - Omitted parameter or return type annotations are represented by `Type::infer()` (`Type::Named("_")`) internally and resolved during typechecking from the expected `Type::Fn` context and body `return` statements.
 - Unambiguously coexists with bitwise OR (`|`), which only appears in infix position.
 - Zero-parameter lambdas accept `|| <expr|block>`.
@@ -39,7 +39,7 @@ Inline lambdas desugar to `ExprKind::Closure` and obey all existing closure safe
 
 Both **inline lambdas** and **named function references** (plus closure variables) are accepted:
 
-```isurus
+```nc
 fn double_it(x: i64) -> i64 {
     return x * 2
 }

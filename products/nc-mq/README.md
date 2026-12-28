@@ -1,6 +1,6 @@
-# isurus-mq
+# nc-mq
 
-Multi-protocol edge message broker built as a strict ISO C99, zero-dependency turnkey product on top of the Isurus runtime headers (`runtime/nc_mqtt_wire.h`, `runtime/nc_nats_wire.h`, `runtime/nc_amqp_wire.h`, `runtime/nc_kafka_wire.h`, `runtime/nc_crdt.h`, `runtime/nc_raft_core.h`).
+Multi-protocol edge message broker built as a strict ISO C99, zero-dependency turnkey product on top of the Nomancry runtime headers (`runtime/nc_mqtt_wire.h`, `runtime/nc_nats_wire.h`, `runtime/nc_amqp_wire.h`, `runtime/nc_kafka_wire.h`, `runtime/nc_crdt.h`, `runtime/nc_raft_core.h`).
 
 ## Features
 

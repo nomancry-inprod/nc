@@ -6,7 +6,7 @@ Target path: `docs/superpowers/specs/2026-12-23-ffi-registry-wrappers-and-tiny-c
 
 ## Outcome
 
-A Isurus project can install curated, ML-DSA-65-signed C99 wrapper packages from `benthica/registry` (`sqlite`, `tls`, `http2`, `zstd`, `blas`) under explicit `FFI("<lib>")` capability scopes, lock their source and native link metadata in `nc.lock` with SHA-256 verification, and compile offline via `isurus build` / `isurus run`. Optionally, `setup-isurus` can provision a SHA-256-verified prebuilt tiny C toolchain (`zig` / `tcc`).
+A Nomancry project can install curated, ML-DSA-65-signed C99 wrapper packages from `nomancry-inprod/registry` (`sqlite`, `tls`, `http2`, `zstd`, `blas`) under explicit `FFI("<lib>")` capability scopes, lock their source and native link metadata in `nc.lock` with SHA-256 verification, and compile offline via `nc build` / `nc run`. Optionally, `setup-nc` can provision a SHA-256-verified prebuilt tiny C toolchain (`zig` / `tcc`).
 
 ## Scoped `FFI("<id>")` Enforcement
 
@@ -31,7 +31,7 @@ A Isurus project can install curated, ML-DSA-65-signed C99 wrapper packages from
 | `zstd` | `FFI("zstd")` | Mandatory max decompressed output cap (zip-bomb guard) | *(none)* |
 | `blas` | `FFI("blas")` | Bounds-check matrix dims before C call; pure-C99 fallback kernel | *(none)* |
 
-## Optional Tiny C Toolchain in `setup-isurus`
+## Optional Tiny C Toolchain in `setup-nc`
 
 - Add inputs `cc: none | auto | zig | tcc` (default `none`) and pinned `cc-version`, outputs `cc-path` and `cc-kind`.
 - Fail closed on SHA-256 verification mismatch; export `CC=<cc-path>` when installed.

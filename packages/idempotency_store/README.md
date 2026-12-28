@@ -1,6 +1,6 @@
 # idempotency_store
 
-Zero-capability (`allow = []`) pure API idempotency key state machine, replay/conflict guard, and TTL expiry/eviction helpers for Isurus.
+Zero-capability (`allow = []`) pure API idempotency key state machine, replay/conflict guard, and TTL expiry/eviction helpers for Nomancry.
 
 ## States
 

@@ -1,6 +1,6 @@
 # `retry_budget`
 
-Pure 0-cap outbound HTTP/RPC retry budget and retry-storm prevention guard for Isurus.
+Pure 0-cap outbound HTTP/RPC retry budget and retry-storm prevention guard for Nomancry.
 
 ## Capabilities (`nc.toml`)
 

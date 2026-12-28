@@ -1,6 +1,6 @@
 # tree-sitter-nc
 
-Starter [Tree-sitter](https://tree-sitter.github.io/) grammar for the **Isurus** programming language (`.nc`), grounded strictly in:
+Starter [Tree-sitter](https://tree-sitter.github.io/) grammar for the **Nomancry** programming language (`.nc`), grounded strictly in:
 
 - `src/lexer.rs`
 - `src/parser.rs`
@@ -9,9 +9,9 @@ Starter [Tree-sitter](https://tree-sitter.github.io/) grammar for the **Isurus**
 
 ## Files
 
-- `grammar.js` — Tree-sitter grammar covering Isurus modules, imports, attributes (`#[...]`, `@...`), `pub`, `linear struct`, `enum`, `trait`, `impl`, `extern fn`, generics with trait bounds, `uses [...]` capabilities (including sub-capabilities and string scopes), `pre`/`post` contracts, `while`/`for` `invariant`, `scope`/`spawn`, `match` statements and expressions, `opt`/`res`/`vec`/`map`/`bytes`/`tensor`/`secret`/`untrusted`/`canary`/`uncertain` types, closures, and full operator precedence.
+- `grammar.js` — Tree-sitter grammar covering Nomancry modules, imports, attributes (`#[...]`, `@...`), `pub`, `linear struct`, `enum`, `trait`, `impl`, `extern fn`, generics with trait bounds, `uses [...]` capabilities (including sub-capabilities and string scopes), `pre`/`post` contracts, `while`/`for` `invariant`, `scope`/`spawn`, `match` statements and expressions, `opt`/`res`/`vec`/`map`/`bytes`/`tensor`/`secret`/`untrusted`/`canary`/`uncertain` types, closures, and full operator precedence.
 - `package.json` — Node package metadata with `generate`, `test`, and `check:js` scripts.
-- `corpus/basics.txt` — Realistic Isurus grammar test cases.
+- `corpus/basics.txt` — Realistic Nomancry grammar test cases.
 - `queries/highlights.scm` — Syntax highlighting queries.
 
 ## Usage (with `tree-sitter` CLI)

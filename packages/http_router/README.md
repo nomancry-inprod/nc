@@ -1,6 +1,6 @@
 # `http_router`
 
-Minimal HTTP/1.1 request routing, response formatting, middleware, WebSocket upgrade/echo, and reactor tarpit helpers for Isurus packages.
+Minimal HTTP/1.1 request routing, response formatting, middleware, WebSocket upgrade/echo, and reactor tarpit helpers for Nomancry packages.
 
 ## Capabilities (`nc.toml`)
 
@@ -23,7 +23,7 @@ All parsing, routing, response formatting, middleware, header, and WebSocket hel
 
 ## Routing & Middleware Usage
 
-```isurus
+```nc
 import lib
 
 let get_user = fn(req: HttpRequest) -> HttpResponse {
@@ -103,8 +103,8 @@ let wrapped = apply_middleware(mw, get_user, req)
 ## Verification
 
 ```sh
-isurus check --manifest nc.toml lib.nc
-isurus fmt --check lib.nc test_http_router.nc
-isurus audit --manifest nc.toml lib.nc
-isurus test --manifest nc.toml test_http_router.nc
+nc check --manifest nc.toml lib.nc
+nc fmt --check lib.nc test_http_router.nc
+nc audit --manifest nc.toml lib.nc
+nc test --manifest nc.toml test_http_router.nc
 ```

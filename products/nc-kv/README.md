@@ -1,6 +1,6 @@
-# `isurus-kv` — Durable LSM-KV & RESP3 Cache Server
+# `nc-kv` — Durable LSM-KV & RESP3 Cache Server
 
-Single-binary, zero-dependency ISO C99 key-value cache and durable storage server built directly on the Isurus runtime headers (`nc_lsm_kv.h`, `nc_cache_resp.h`, `nc_compress.h`, `nc_consistent_hash.h`, and `nc_metrics.h`).
+Single-binary, zero-dependency ISO C99 key-value cache and durable storage server built directly on the Nomancry runtime headers (`nc_lsm_kv.h`, `nc_cache_resp.h`, `nc_compress.h`, `nc_consistent_hash.h`, and `nc_metrics.h`).
 
 ## Features
 

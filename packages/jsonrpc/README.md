@@ -11,7 +11,7 @@ allow = []
 
 ## Example
 
-```isurus
+```nc
 match rpc_parse_request(line) {
     Ok(request) => print(rpc_result(request.id, "{\"ok\":true}")),
     Err(failure) => print(rpc_failure_json(failure)),

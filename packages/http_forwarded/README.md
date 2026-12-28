@@ -1,6 +1,6 @@
 # http_forwarded
 
-Zero-capability (`allow = []`) RFC 7239 `Forwarded` and `X-Forwarded-For` header parser with trusted-proxy right-to-left hop peeling for Isurus.
+Zero-capability (`allow = []`) RFC 7239 `Forwarded` and `X-Forwarded-For` header parser with trusted-proxy right-to-left hop peeling for Nomancry.
 
 ## Types
 

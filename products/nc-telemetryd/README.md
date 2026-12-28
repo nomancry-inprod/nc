@@ -1,6 +1,6 @@
-# `isurus-telemetryd` — Gorilla Time-Series & Observability Collector
+# `nc-telemetryd` — Gorilla Time-Series & Observability Collector
 
-Turnkey, zero-dependency ISO C99 time-series collector and HTTP server built on top of Isurus runtime headers (no `-lm`, no external libraries).
+Turnkey, zero-dependency ISO C99 time-series collector and HTTP server built on top of Nomancry runtime headers (no `-lm`, no external libraries).
 
 ## Architecture & Reused Runtime Headers
 

@@ -1,6 +1,6 @@
 # ip_cidr
 
-Zero-capability (`allow = []`) IPv4 CIDR block parser, overflow-safe containment matcher, allowlist/denylist evaluator, and private/metadata SSRF-guard classifier for Isurus.
+Zero-capability (`allow = []`) IPv4 CIDR block parser, overflow-safe containment matcher, allowlist/denylist evaluator, and private/metadata SSRF-guard classifier for Nomancry.
 
 ## Types
 

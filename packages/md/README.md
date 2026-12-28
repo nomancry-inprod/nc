@@ -11,7 +11,7 @@ allow = []
 
 ## Example
 
-```isurus
+```nc
 print(md_to_html("Hello **you** <script>x</script>"))
 ```
 

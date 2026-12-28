@@ -6,9 +6,9 @@ Branch: `feat/package-registry-ecosystem`
 
 ## Outcome
 
-A clean Isurus project can declare a registry dependency with a SemVer requirement,
-run `isurus lock` to resolve a transitive dependency graph, then `isurus run` or
-`isurus build` offline from verified cache entries. Imports resolve against the
+A clean Nomancry project can declare a registry dependency with a SemVer requirement,
+run `nc lock` to resolve a transitive dependency graph, then `nc run` or
+`nc build` offline from verified cache entries. Imports resolve against the
 declared dependency aliases, not only sibling files. Capability budgets apply to
 every module in a package.
 
@@ -28,9 +28,9 @@ every module in a package.
 - Registry records pin Git source URL, full 40-hex commit, entry file, SHA-256
   source tree checksum, and registry dependency requirements. Records are
   immutable; yank markers are deferred.
-- `isurus lock` resolves/fetches and writes the graph; `isurus fetch` restores locked
-  packages from the lock without consulting the registry; `isurus lock --check`,
-  `isurus check`, and `isurus build` are offline.
+- `nc lock` resolves/fetches and writes the graph; `nc fetch` restores locked
+  packages from the lock without consulting the registry; `nc lock --check`,
+  `nc check`, and `nc build` are offline.
 - Loader receives verified alias-to-entry bindings per package. Local sibling
   imports keep priority; a local file colliding with a package alias is an error
   (`E250_PKG_IMPORT_AMBIGUOUS`).
@@ -42,7 +42,7 @@ every module in a package.
 
 - Hosted publish API, package ownership service, signed provenance, yank flow.
 - Multiple simultaneous versions of one package or namespaced packages.
-- Executable/global installs, `isurus add`, incremental build cache redesign.
+- Executable/global installs, `nc add`, incremental build cache redesign.
 - SQLite/native library package support.
 
 ## Safety and offline invariants
@@ -63,4 +63,4 @@ every module in a package.
   transitive `import` + `run` offline, lock `--check`, `fetch` restore, tamper
   detection, over-budget leaf capability rejection, conflict/cycle diagnostics,
   deterministic re-lock and cross-OS path handling.
-- Verify seed packages with `isurus check --ai`.
+- Verify seed packages with `nc check --ai`.

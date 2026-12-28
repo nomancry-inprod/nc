@@ -1,4 +1,4 @@
-# Isurus Precompiled `isurus_rt` Static Object Cache Spec (Phase D #13, Opt #2)
+# Nomancry Precompiled `isurus_rt` Static Object Cache Spec (Phase D #13, Opt #2)
 
 **Repo inspected (read-only):** `/tmp/nc_320` (`HEAD ef4b624`, Wave N merged)  
 **Source audit:** `docs/audits/phase_d13_compile_latency.md`  
@@ -59,10 +59,10 @@ Reuse `crate::sha256` (`src/sha256.rs:15-141`, already used by `src/cache.rs:10`
 
 Resolution order for cache root:
 1. If `ISURUS_CACHE_DIR` is set and non-empty: `<ISURUS_CACHE_DIR>/rt/`
-2. Else if `XDG_CACHE_HOME` is set and non-empty (Unix): `<XDG_CACHE_HOME>/isurus/rt/`
+2. Else if `XDG_CACHE_HOME` is set and non-empty (Unix): `<XDG_CACHE_HOME>/nc/rt/`
 3. Else if `HOME` is set (Unix) or `LOCALAPPDATA` is set (Windows):
-   - Unix: `~/.cache/isurus/rt/`
-   - Windows: `%LOCALAPPDATA%\isurus\cache\rt\`
+   - Unix: `~/.cache/nc/rt/`
+   - Windows: `%LOCALAPPDATA%\nc\cache\rt\`
 4. Fallback: `<std::env::temp_dir()>/isurus_cache/rt/`
 
 Disable cache when `ISURUS_NO_CACHE` is set to any non-empty value other than `"0"` (matching `src/main.rs:173-174`).
@@ -98,7 +98,7 @@ Feed every field using length-prefixed domain separation (mirroring `feed()` in 
 
 ### 2.3 Atomic Write & Race Safety
 
-Multiple concurrent `isurus build` / `cargo test` processes may miss the same `<key_hex>.o` simultaneously:
+Multiple concurrent `nc build` / `cargo test` processes may miss the same `<key_hex>.o` simultaneously:
 
 1. Fast hit check: if `cache_obj.is_file()`, return `Ok(cache_obj)` immediately (no lock needed on cache hit).
 2. On miss:
@@ -110,7 +110,7 @@ Multiple concurrent `isurus build` / `cargo test` processes may miss the same `<
    - On success: `fs::rename(&tmp_obj, &cache_obj)`:
      - On POSIX (`rename(2)`): atomically replaces or creates `cache_obj`. Readers either see no file (and compile their own temp `.o`) or see the complete, finished `.o` — never a truncated object.
      - On Windows: `fs::rename` fails if destination already exists; if `cache_obj.is_file()` after a failed rename, remove `tmp_obj` and return `Ok(cache_obj)` (another writer won the race).
-3. **Hardening note:** Check that the `.o` is non-empty before rename, and do **not** run `gc` while holding a `.o` path without checking `mtime`/lease (follow the tombstone pattern in `src/cache.rs:157-172` if GC is added for `~/.cache/isurus/rt/` later).
+3. **Hardening note:** Check that the `.o` is non-empty before rename, and do **not** run `gc` while holding a `.o` path without checking `mtime`/lease (follow the tombstone pattern in `src/cache.rs:157-172` if GC is added for `~/.cache/nc/rt/` later).
 
 ---
 
@@ -165,7 +165,7 @@ Keep the 4 core policy functions (around lines 2118–2240) and 2 AI policy func
 - **`ISURUS_ENABLE_CFI` on Clang/Zig (`src/cc.rs:498-515`):** Requires `-flto -fvisibility=hidden -fsanitize=cfi`. A normal ELF `.o` cannot be mixed with `-fsanitize=cfi`; either bypass the `.o` cache when `ISURUS_ENABLE_CFI` is enabled, or emit a bitcode `.o` with those exact flags in the cache key.
 - **`-fPIE` / `-pie` (`src/cc.rs:444-445`):** On Linux `Hardened` builds, `isurus_rt.o` MUST be compiled with `-fPIE` (handled automatically because `HardeningFlags.compile` is both passed to the `.o` compile and hashed into the key).
 - **`tcc` (`CompilerKind::Tcc`):** Does not benefit meaningfully from precompilation and has limited `-c`/object workflows; bypass the `.o` cache when `kind == CompilerKind::Tcc` and keep single-TU compilation.
-- **Standalone `isurus emit-c` (`src/main.rs:72`):** Must continue emitting self-contained single-TU C99 (default mode, neither `ISURUS_RT_DECL_ONLY` nor `ISURUS_RT_IMPL`) so users can copy/compile the emitted `.c` file directly without needing `isurus_rt.o`.
+- **Standalone `nc emit-c` (`src/main.rs:72`):** Must continue emitting self-contained single-TU C99 (default mode, neither `ISURUS_RT_DECL_ONLY` nor `ISURUS_RT_IMPL`) so users can copy/compile the emitted `.c` file directly without needing `isurus_rt.o`.
 
 ---
 
@@ -193,13 +193,13 @@ Run on the exact same machine/compiler (`gcc --version`, `target/release/nc`) wi
 
 | Benchmark Case | Command / Mode | What It Measures |
 |---|---|---|
-| `minimal_num` | `isurus build --no-cache` (default `-O1`) and `--release` (`-O3`) | Floor latency saved by removing `CORE` header parse |
-| `str_basic` | `isurus build --no-cache` (`-O1`, `-O2`, `--release`) | Opt/codegen time saved by out-of-line string RC/hash functions |
-| `multi_mod_app` | `isurus build --no-cache` (`-O1`, `--release`) | Realistic multi-module dev build latency |
-| `str_heavy` | `isurus build --no-cache` (`-O1`, `--release`) | Combined benefit of Wave M wrapper gating + cached `CORE` `.o` |
-| `hardened_app` | `isurus build --no-cache --hardened` | Verifies `-fPIE` / `-D_FORTIFY_SOURCE=3` / `-fcf-protection=full` cache key & link correctness |
-| Cold cache penalty | Remove `$ISURUS_CACHE_DIR/rt/`, run 1st `isurus build --no-cache` | One-time cost to compile & rename `isurus_rt_<key>.o` |
-| Concurrent miss race | Spawn 4 parallel `isurus build --no-cache` after clearing `$ISURUS_CACHE_DIR/rt/` | Verifies atomic `tmp + rename` leaves zero corrupt `.o` files and zero leftover `.tmp.*` |
+| `minimal_num` | `nc build --no-cache` (default `-O1`) and `--release` (`-O3`) | Floor latency saved by removing `CORE` header parse |
+| `str_basic` | `nc build --no-cache` (`-O1`, `-O2`, `--release`) | Opt/codegen time saved by out-of-line string RC/hash functions |
+| `multi_mod_app` | `nc build --no-cache` (`-O1`, `--release`) | Realistic multi-module dev build latency |
+| `str_heavy` | `nc build --no-cache` (`-O1`, `--release`) | Combined benefit of Wave M wrapper gating + cached `CORE` `.o` |
+| `hardened_app` | `nc build --no-cache --hardened` | Verifies `-fPIE` / `-D_FORTIFY_SOURCE=3` / `-fcf-protection=full` cache key & link correctness |
+| Cold cache penalty | Remove `$ISURUS_CACHE_DIR/rt/`, run 1st `nc build --no-cache` | One-time cost to compile & rename `isurus_rt_<key>.o` |
+| Concurrent miss race | Spawn 4 parallel `nc build --no-cache` after clearing `$ISURUS_CACHE_DIR/rt/` | Verifies atomic `tmp + rename` leaves zero corrupt `.o` files and zero leftover `.tmp.*` |
 | Runtime regression check | Run compiled `str_basic` / `str_heavy` tight loop (`100k` iterations) | Verifies out-of-line string RC calls do not regress runtime throughput unacceptably |
 
 Also capture per-case:
@@ -208,7 +208,7 @@ Also capture per-case:
 - Cache hit vs. miss count (`ISURUS_CACHE_TRACE=1` or test harness stat)
 
 **Correctness gates before merging:**
-- `isurus emit-c` output still compiles standalone with `cc -std=c99 -pthread` without `isurus_rt.o`.
+- `nc emit-c` output still compiles standalone with `cc -std=c99 -pthread` without `isurus_rt.o`.
 - `cargo test` passes including all policy (`ISURUS_POLICY_ALLOW_*`), hardened, and `str_rc` leak tests.
 - All 4 policy allowlist tests fail-closed when compiled with a shared `isurus_rt_<key>.o` (proving no cross-project policy bleed).
 

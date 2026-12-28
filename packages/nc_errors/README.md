@@ -1,6 +1,6 @@
 # isurus_errors
 
-Zero-capability structured error handling for Isurus (strict ISO C99 backend, no heap-leak risk, pure functional API).
+Zero-capability structured error handling for Nomancry (strict ISO C99 backend, no heap-leak risk, pure functional API).
 
 ## Types
 
@@ -17,8 +17,8 @@ Zero-capability structured error handling for Isurus (strict ISO C99 backend, no
 ## Verification
 
 ```sh
-isurus check --manifest packages/nc_errors/nc.toml
-isurus test --manifest packages/nc_errors/nc.toml
+nc check --manifest packages/nc_errors/nc.toml
+nc test --manifest packages/nc_errors/nc.toml
 ```
 
 ## API

@@ -2,7 +2,7 @@
 
 > **Authoritative Source:** The machine-checked tier index lives in [`packages/TIERS.toml`](../packages/TIERS.toml) (`102 stable, 13 experimental; 18 runtime/product surfaces`), verified by `python3 scripts/check_package_tiers.py` and rendered in [`STABILITY.md`](../STABILITY.md).: Stable vs Experimental
 
-> **Status:** Scope-reduction policy aligned with `isurus 3.5.0` (`main`).
+> **Status:** Scope-reduction policy aligned with `nc 3.5.0` (`main`).
 > Anchors: [`STABILITY.md`](../STABILITY.md) (Tier 1/2/3 definitions),
 > [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) (package CI loops).
 >
@@ -29,18 +29,18 @@ or added to default dependency sets until **all** of the following hold:
 
 1. At least one real downstream consumer outside this repository (documented
    `nc.toml` + link or issue).
-2. `isurus check --manifest`, `isurus audit --manifest`, and `isurus test` green
+2. `nc check --manifest`, `nc audit --manifest`, and `nc test` green
    on Linux, macOS, and Windows in CI.
-3. Capability set reviewed with `isurus cap-diff` and bounded by `[dep_caps]`.
+3. Capability set reviewed with `nc cap-diff` and bounded by `[dep_caps]`.
 4. `README.md`, `STABILITY.md`, and this inventory updated in the same PR.
 
 ## 2. Promotion gates (Stable)
 
-- `isurus check --manifest`, `isurus audit --manifest`, `isurus test` in CI on
+- `nc check --manifest`, `nc audit --manifest`, `nc test` in CI on
   Linux, macOS, and Windows (`ci.yml` `build-and-test` matrix).
 - Capability footprint is `allow = []` (pure) or explicitly documented and
   pinned via `[dep_caps]` in dependent manifests.
-- SemVer 2.0.0 manifest with checksums verified by `isurus lock`.
+- SemVer 2.0.0 manifest with checksums verified by `nc lock`.
 - Boundary/negative tests where the package handles untrusted input.
 
 ## 3. Stable inventory (95 pure packages)

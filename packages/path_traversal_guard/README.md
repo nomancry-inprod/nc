@@ -1,6 +1,6 @@
 # path_traversal_guard
 
-Zero-capability (`allow = []`) relative file/asset path validator and normalizer for Isurus.
+Zero-capability (`allow = []`) relative file/asset path validator and normalizer for Nomancry.
 
 ## Types
 

@@ -1,13 +1,13 @@
-# Isurus Distribution & IDE Setup Guide
+# Nomancry Distribution & IDE Setup Guide
 
-This guide covers installing Isurus with one command, verifying release checksums, packaging and installing the zero-dependency VS Code extension (`editors/vscode-nc/`), and configuring native LLDB/GDB debugging.
+This guide covers installing Nomancry with one command, verifying release checksums, packaging and installing the zero-dependency VS Code extension (`editors/vscode-nc/`), and configuring native LLDB/GDB debugging.
 
 ## 1. One-Command Install
 
 ### Linux (`x86_64` / `aarch64`) & macOS (`x86_64` / `arm64`)
 
 ```sh
-curl -fsSL https://github.com/benthica/isurus/releases/latest/download/install.sh | bash
+curl -fsSL https://github.com/nomancry-inprod/nc/releases/latest/download/install.sh | bash
 ```
 
 Options supported by `scripts/install.sh`:
@@ -21,19 +21,19 @@ bash scripts/install.sh --help
 
 - Automatically detects OS/architecture (`linux`/`macos`, `x86_64`/`arm64`).
 - Verifies SHA-256 checksums via `sha256sum` or `shasum -a 256` before extraction.
-- Checks C compiler (`cc`/`gcc`/`clang`) availability because Isurus compiles `.nc` to ISO C99.
+- Checks C compiler (`cc`/`gcc`/`clang`) availability because Nomancry compiles `.nc` to ISO C99.
 - Prints `PATH` setup instructions if `<prefix>/bin` is not already in `$PATH`.
 
 ### Windows PowerShell (`x86_64` / `arm64`)
 
 ```powershell
-irm https://github.com/benthica/isurus/releases/latest/download/install.ps1 | iex
+irm https://github.com/nomancry-inprod/nc/releases/latest/download/install.ps1 | iex
 ```
 
 Options supported by `scripts/install.ps1`:
 
 ```powershell
-.\scripts\install.ps1 -Version v3.3.0 -Prefix "$env:LOCALAPPDATA\Isurus"
+.\scripts\install.ps1 -Version v3.3.0 -Prefix "$env:LOCALAPPDATA\Nomancry"
 .\scripts\install.ps1 -DryRun
 ```
 
@@ -59,7 +59,7 @@ Get-FileHash .\nc-windows-x86_64.zip -Algorithm SHA256
 
 ## 3. VS Code Extension (`editors/vscode-nc/`)
 
-The `vscode-nc` extension is zero-dependency: it talks to `isurus lsp` directly over stdio using Node.js built-in `child_process` and `Content-Length` JSON-RPC 2.0 framing.
+The `vscode-nc` extension is zero-dependency: it talks to `nc lsp` directly over stdio using Node.js built-in `child_process` and `Content-Length` JSON-RPC 2.0 framing.
 
 ### Build & Install `.vsix` Locally
 
@@ -74,13 +74,13 @@ code --install-extension vscode-nc-3.3.0.vsix
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
-| `isurus.lsp.enable` | `true` | Enable/disable `isurus lsp` integration. |
-| `isurus.lsp.path` | `"isurus"` | Path to the `isurus` compiler binary. |
-| `isurus.formatOnSave` | `false` | Run `textDocument/formatting` on `.nc` save. |
+| `nc.lsp.enable` | `true` | Enable/disable `nc lsp` integration. |
+| `nc.lsp.path` | `"nc"` | Path to the `nc` compiler binary. |
+| `nc.formatOnSave` | `false` | Run `textDocument/formatting` on `.nc` save. |
 
 ## 4. LSP & Native Debugging (LLDB / GDB)
 
-The built-in `isurus lsp` server supports:
+The built-in `nc lsp` server supports:
 - `textDocument/publishDiagnostics` (real-time parse, type, capability, and contract errors)
 - `textDocument/hover` (signatures, `uses [...]`, `#[no_heap]`, `pre`/`post` clauses)
 - `textDocument/definition` (functions, structs, enums, traits, `impl` methods, variants)
@@ -91,7 +91,7 @@ The built-in `isurus lsp` server supports:
 For native DWARF debugging back to `.nc` lines:
 
 ```sh
-isurus build examples/nc_saas_api/src/main.nc -o ./saas_api
+nc build examples/nc_saas_api/src/main.nc -o ./saas_api
 lldb ./saas_api
 # or
 gdb ./saas_api

@@ -1,14 +1,14 @@
-# Isurus Performance Benchmark Baseline (Before)
+# Nomancry Performance Benchmark Baseline (Before)
 
 - **Workload**: Deterministic 2D entity/physics simulation (`192` entities, `5` campaigns x `240` steps = `1200` steps) + offscreen software framebuffer (`160x120`, `1200` frames)
-- **Verified Checksum (Isurus == Rust == C99)**: `1338917343`
+- **Verified Checksum (Nomancry == Rust == C99)**: `1338917343`
 - **Runs**: Median of `5` runs per metric (1 warmup run for runtime)
 - **Host**: `Linux-6.12.105+-x86_64-with-glibc2.36` (`x86_64`, `2` CPUs)
-- **Toolchains**: `isurus 3.5.0 (cb990fc 2026-12-28)` | `rustc 1.100.1 (20ddd0171 2026-11-25)` | `cc (Debian 12.2.0-14+deb12u1) 12.2.0`
+- **Toolchains**: `nc 3.5.0 (cb990fc 2026-12-28)` | `rustc 1.100.1 (20ddd0171 2026-11-25)` | `cc (Debian 12.2.0-14+deb12u1) 12.2.0`
 
 ## Runtime Performance (Release)
 
-| Metric | Isurus | Rust | C99 |
+| Metric | Nomancry | Rust | C99 |
 | --- | ---: | ---: | ---: |
 | Uncapped offscreen FPS | 5668.0 | 10531.8 | 10116.5 |
 | Simulation steps/sec | 5668.0 | 10531.8 | 10116.5 |
@@ -18,7 +18,7 @@
 
 ## Compilation Latency (ms, Median of 5 Runs)
 
-| Build Scenario | Isurus (ms) | Rust (ms) | C99 (ms) |
+| Build Scenario | Nomancry (ms) | Rust (ms) | C99 (ms) |
 | --- | ---: | ---: | ---: |
 | Fresh dev | 367.6 | 184.9 | 110.5 |
 | Incremental dev (1-line body edit) | 370.0 | 93.4 | 38.7 |

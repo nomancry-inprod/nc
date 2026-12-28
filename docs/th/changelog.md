@@ -2,12 +2,12 @@
 title: บันทึกการเปลี่ยนแปลง
 lang: th
 alt_url: /changelog
-description: ประวัติการพัฒนาและเวอร์ชันทั้งหมดของภาษา Isurus ตั้งแต่ v0.1.0 จนถึง v2.7.0
+description: ประวัติการพัฒนาและเวอร์ชันทั้งหมดของภาษา Nomancry ตั้งแต่ v0.1.0 จนถึง v2.7.0
 ---
 
 # บันทึกการเปลี่ยนแปลง (Changelog)
 
-สามารถดูแท็กและไฟล์ดาวน์โหลดของทุกเวอร์ชันได้ที่ [GitHub Releases](https://github.com/benthica/isurus/releases)
+สามารถดูแท็กและไฟล์ดาวน์โหลดของทุกเวอร์ชันได้ที่ [GitHub Releases](https://github.com/nomancry-inprod/nc/releases)
 
 ## ยังไม่ปล่อย (หลัง v2.7.0)
 
@@ -18,7 +18,7 @@ description: ประวัติการพัฒนาและเวอร�
 - Deception runtime (`d698a47`, `#18` `[~]`): adaptive FIPS 180-4 SHA-256 PoW (`isurus_deception_pow_difficulty`, `isurus_deception_pow_issue`, `isurus_deception_pow_verify_sha256`, 1.16M H/s) และตัวช่วย tarpit แบบมีขอบเขตและไม่บล็อก (non-blocking)
 - Perceus RC (`02f0ad3`, `#20` `[~]`): immortal static string RC elision (803M ops/s) และ empty-table atomic fast path (`isurus_str_rc_live_fast` ใน `runtime/nc_rt.h`)
 - Cranelift companion (`77aad63` `[~]`): ตัวตรวจสอบ YDIR v1 แบบ standalone ที่ `tools/nc-cranelift/` (ไม่มี dependency เพิ่มใน root crate, ผ่าน 15/15 CLI cases, exit `75` เพื่อ fallback ไปยัง C99; ส่วน live JIT lowering ยังเป็นงานถัดไป)
-- Benchmark ของเครื่องมือ (debug): `isurus check` — `1.54 ms` เล็ก / `2.63 ms` กลาง / `23.55 ms` ใหญ่; `isurus mcp` `isurus_check` (p50) — `0.35 ms` เล็ก / `1.52 ms` กลาง / `7.99 ms` ใหญ่
+- Benchmark ของเครื่องมือ (debug): `nc check` — `1.54 ms` เล็ก / `2.63 ms` กลาง / `23.55 ms` ใหญ่; `nc mcp` `isurus_check` (p50) — `0.35 ms` เล็ก / `1.52 ms` กลาง / `7.99 ms` ใหญ่
 
 ### `75e094b` — แพตช์เอนจินและเอกสารออกแบบ
 - Lexer: รองรับ hex escape แบบ ASCII `\xNN` (`0x01`..=`0x7f`) พร้อมปฏิเสธ NUL, non-ASCII, รูปแบบไม่ครบ และอักขระที่ไม่ใช่เลขฐานสิบหกด้วย `E101_LEX_ERROR`
@@ -50,15 +50,15 @@ description: ประวัติการพัฒนาและเวอร�
 - เพิ่มการตรวจ SHA-256 ของ dependencies, Git dependencies และ incremental build cache
 
 ## v2.5.0
-ปิดครบทั้ง registry `E228`–`E246` (19/19 diagnostics) ภายใต้ `benthica/isurus`
+ปิดครบทั้ง registry `E228`–`E246` (19/19 diagnostics) ภายใต้ `nomancry-inprod/nc`
 - เพิ่ม First-class Closures (`fn(params...) -> Ret [uses [...]] { body }`) พร้อมการตรวจ static capture safety (`E237_CLOSURE_CAPTURE_MOVE`, `E238_CLOSURE_NON_SEND_CAPTURE`, `E239_CLOSURE_CAP_ESCAPE`) และ hoist เป็น `static` C99 function สำหรับ non-capturing closures
 - เพิ่ม Static Contract Prover บนฐาน `Interval` analysis (`E234_PRECONDITION_VIOLATED`, `E235_POSTCONDITION_VIOLATED`, `E236_CONTRADICTORY_PRE`)
-- เพิ่ม Cross-Compile `--target <triple>` ใน `isurus build` พร้อมเลือก linker flags และ cache key ตาม target OS
-- เพิ่ม `isurus lock --check` / `--verify` พร้อมตรวจ `E240_PKG_FETCH_FAILED`, `E241_PKG_CHECKSUM_MISMATCH`, `E242_PKG_VERSION_CONFLICT` และ `E243_PKG_INVALID_LOCKFILE`
+- เพิ่ม Cross-Compile `--target <triple>` ใน `nc build` พร้อมเลือก linker flags และ cache key ตาม target OS
+- เพิ่ม `nc lock --check` / `--verify` พร้อมตรวจ `E240_PKG_FETCH_FAILED`, `E241_PKG_CHECKSUM_MISMATCH`, `E242_PKG_VERSION_CONFLICT` และ `E243_PKG_INVALID_LOCKFILE`
 - เพิ่ม `Crypto.HardwareKey` builtins และ fail-closed guards (`E244_HWKEY_EXPORT_FORBIDDEN`, `E245_HWKEY_BACKEND_UNAVAILABLE`, `E246_HWKEY_RAW_ENV_ORIGIN`)
 
 ## v2.4.0
-release แรกอย่างเป็นทางการภายใต้ชื่อ **Isurus** (เปลี่ยนชื่อจาก Ur แบบเต็มรูปแบบไม่มี fallback alias: `isurus`, CLI `isurus`, นามสกุล `.nc`, `nc.toml`, `nc.lock`, `runtime/nc_rt.h`, repo `dek1billiontoken/isurus`)
+release แรกอย่างเป็นทางการภายใต้ชื่อ **Nomancry** (เปลี่ยนชื่อจาก Ur แบบเต็มรูปแบบไม่มี fallback alias: `nc`, CLI `nc`, นามสกุล `.nc`, `nc.toml`, `nc.lock`, `runtime/nc_rt.h`, repo `dek1billiontoken/nc`)
 - เพิ่ม Static Traits & Interfaces แบบ zero-cost static dispatch (`E229_MISSING_TRAIT_IMPL`, `E230_TRAIT_SIG_MISMATCH`, `E231_DUPLICATE_TRAIT_IMPL`)
 - เพิ่ม Static Interval Analysis ตรวจหารด้วยศูนย์และ shift เกินช่วงตอนคอมไพล์ (`E232_DIV_BY_ZERO`, `E233_SHIFT_OUT_OF_RANGE`)
 - เพิ่ม Cross-OS Async I/O Reactor (`epoll` บน Linux, `kqueue` บน macOS/FreeBSD, `WSAPoll` บน Windows)
@@ -69,52 +69,52 @@ release แรกอย่างเป็นทางการภายใต้
 
 ## v1.3.1
 - ฝัง C runtime (`nc_rt.h`) ในตัวคอมไพเลอร์สำหรับการใช้งานแบบ standalone
-- เพิ่ม `isurus --version` และรองรับ `zig cc`
+- เพิ่ม `nc --version` และรองรับ `zig cc`
 - เพิ่ม [สนามทดลอง (Playground) บนเบราว์เซอร์ผ่าน WebAssembly](./playground) และรองรับเว็บไซต์ภาษาไทย
 
-## [v1.3.0](https://github.com/benthica/isurus/releases/tag/v1.3.0)
+## [v1.3.0](https://github.com/nomancry-inprod/nc/releases/tag/v1.3.0)
 - รองรับทุกระบบปฏิบัติการอย่างสมบูรณ์: Linux (`x86_64`, `arm64`), macOS (`arm64`, `x86_64`) และ Windows (`x86_64`)
 - ตัวขับเคลื่อน C99 ข้ามระบบปฏิบัติการ (`src/cc.rs`) รองรับ `cc`, `clang`, `gcc` และ MSVC `cl`
 - อัปเกรด `runtime/nc_rt.h` รองรับทั้ง POSIX และ Win32 (Winsock2, Win32 threads, `CreateProcessA` สำหรับ `curl.exe`)
 
-## [v1.2.0](https://github.com/benthica/isurus/releases/tag/v1.2.0)
+## [v1.2.0](https://github.com/nomancry-inprod/nc/releases/tag/v1.2.0)
 - เพิ่มชนิดเลขทศนิยม `f64` และฟังก์ชันคณิตศาสตร์/การแปลงชนิด
 - เพิ่มฟังก์ชัน Generic แบบ compile-time monomorphization (`src/mono.rs`)
 - เพิ่มการตรวจความปลอดภัย data race ตอนคอมไพล์ (`E215_NON_SEND_SPAWN_ARG`)
 - รองรับ `https://` TLS ใน `http_get`/`http_post` และเซิร์ฟเวอร์หลายรีเควสต์ `http_serve_n`
 
-## [v1.1.0](https://github.com/benthica/isurus/releases/tag/v1.1.0)
+## [v1.1.0](https://github.com/nomancry-inprod/nc/releases/tag/v1.1.0)
 - เพิ่ม CLI args (`args_len`, `args_get`), ระบบไฟล์ (`fs_exists`, `fs_remove`) และสตริง (`str_starts_with`, `str_slice`)
 - เพิ่ม Sandbox 4 ด้าน (`allow_cmds`, `allow_env` ร่วมกับ `allow_hosts`, `allow_paths`)
-- เพิ่ม `isurus audit --sarif` (SARIF 2.1.0), `isurus lsp` definition/formatting และ `isurus build --release`
+- เพิ่ม `nc audit --sarif` (SARIF 2.1.0), `nc lsp` definition/formatting และ `nc build --release`
 
-## [v1.0.0](https://github.com/benthica/isurus/releases/tag/v1.0.0)
+## [v1.0.0](https://github.com/nomancry-inprod/nc/releases/tag/v1.0.0)
 - ล็อกสเปก `SPEC.md` 1.0 พร้อมรับประกันความเข้ากันได้ตลอดสาย `1.x`
 - เพิ่มตัวอย่าง CLI self-hosted (`examples/nc_healthcheck.nc`) และชุดทดสอบ AI self-repair 10 โจทย์
 
-## [v0.9.0](https://github.com/benthica/isurus/releases/tag/v0.9.0)
-- เพิ่ม scoped policy (`allow_hosts`, `allow_paths`), `isurus lock` (`nc.lock` + `[dep_caps]`) และ `isurus lsp`
+## [v0.9.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.9.0)
+- เพิ่ม scoped policy (`allow_hosts`, `allow_paths`), `nc lock` (`nc.lock` + `[dep_caps]`) และ `nc lsp`
 
-## [v0.8.0](https://github.com/benthica/isurus/releases/tag/v0.8.0)
-- เพิ่ม stdlib สตริงและ JSON, ยูนิตเทสต์ `isurus test` + MCP tool ที่ 8 (`isurus_test`) และ `Net.Listen` (`http_serve_once`)
+## [v0.8.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.8.0)
+- เพิ่ม stdlib สตริงและ JSON, ยูนิตเทสต์ `nc test` + MCP tool ที่ 8 (`isurus_test`) และ `Net.Listen` (`http_serve_once`)
 
-## [v0.7.0](https://github.com/benthica/isurus/releases/tag/v0.7.0)
-- เพิ่ม `Net.Http` (`http_get`, `http_post`), `Proc` (`proc_run`, `proc_status`), `nc.toml` และ `isurus init`
+## [v0.7.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.7.0)
+- เพิ่ม `Net.Http` (`http_get`, `http_post`), `Proc` (`proc_run`, `proc_status`), `nc.toml` และ `nc init`
 
-## [v0.6.0](https://github.com/benthica/isurus/releases/tag/v0.6.0)
+## [v0.6.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.6.0)
 - เพิ่มระบบโมดูลหลายไฟล์แบบ DAG (`import`) และ `map[K, V]` แบบ Perceus RC
 
-## [v0.5.0](https://github.com/benthica/isurus/releases/tag/v0.5.0)
-- เพิ่มนโยบาย Capability (`--allow`/`--deny`), `isurus audit --diff` และ `isurus fuzz`
+## [v0.5.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.5.0)
+- เพิ่มนโยบาย Capability (`--allow`/`--deny`), `nc audit --diff` และ `nc fuzz`
 
-## [v0.4.0](https://github.com/benthica/isurus/releases/tag/v0.4.0)
-- เพิ่ม MCP server (`isurus mcp`), stdlib พื้นฐาน (`fs_read`, `fs_write`, `env_get`, `clock_now_ms`) และ `scope { spawn ... }`
+## [v0.4.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.4.0)
+- เพิ่ม MCP server (`nc mcp`), stdlib พื้นฐาน (`fs_read`, `fs_write`, `env_get`, `clock_now_ms`) และ `scope { spawn ... }`
 
-## [v0.3.0](https://github.com/benthica/isurus/releases/tag/v0.3.0)
-- เพิ่ม `opt[T]`, `res[T, E]`, `?`, Perceus RC `vec[T]` และตัวจัดรูปแบบ `isurus fmt`
+## [v0.3.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.3.0)
+- เพิ่ม `opt[T]`, `res[T, E]`, `?`, Perceus RC `vec[T]` และตัวจัดรูปแบบ `nc fmt`
 
-## [v0.2.0](https://github.com/benthica/isurus/releases/tag/v0.2.0)
+## [v0.2.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.2.0)
 - เพิ่ม `struct`, tagged `enum` และ exhaustive `match`
 
-## [v0.1.0](https://github.com/benthica/isurus/releases/tag/v0.1.0)
-- คอมไพเลอร์ Pure Rust รุ่นแรกพร้อมระบบตรวจสอบ Type/Capability, `pre`/`post` contracts, `isurus audit` และ backend ISO C99
+## [v0.1.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.1.0)
+- คอมไพเลอร์ Pure Rust รุ่นแรกพร้อมระบบตรวจสอบ Type/Capability, `pre`/`post` contracts, `nc audit` และ backend ISO C99

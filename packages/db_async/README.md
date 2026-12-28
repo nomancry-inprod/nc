@@ -1,6 +1,6 @@
 # `db_async`
 
-Pure, zero-capability (`allow = []`) async database query and transaction protocol abstraction for Isurus backends paired with a concrete driver such as `ffi_postgres` or `ffi_sqlite`.
+Pure, zero-capability (`allow = []`) async database query and transaction protocol abstraction for Nomancry backends paired with a concrete driver such as `ffi_postgres` or `ffi_sqlite`.
 
 ## Capabilities
 
@@ -19,9 +19,9 @@ Pure, zero-capability (`allow = []`) async database query and transaction protoc
 ## Verification
 
 ```sh
-isurus check
-isurus audit
-isurus test
+nc check
+nc audit
+nc test
 ```
 
 ## API

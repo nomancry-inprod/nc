@@ -1,6 +1,6 @@
 # http_redirect_guard
 
-Zero-capability (`allow = []`) open-redirect prevention and safe redirect target validator for Isurus.
+Zero-capability (`allow = []`) open-redirect prevention and safe redirect target validator for Nomancry.
 
 ## Types
 

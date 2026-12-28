@@ -14,7 +14,7 @@ title: Language and stdlib
 - Recursive types: a `struct` or `enum` can refer to itself, as in trees and linked lists (see below)
 - Exhaustive `match`: statement and expression forms (`E207_NON_EXHAUSTIVE_MATCH`)
 - Error propagation: `opt[T]` (`Some`/`None`), `res[T, E]` (`Ok`/`Err`), and postfix `?` (`E208_INVALID_TRY_OP`)
-- Contracts: runtime `pre <cond>` and `post (r) => <cond>` verified at execution and via `isurus fuzz`
+- Contracts: runtime `pre <cond>` and `post (r) => <cond>` verified at execution and via `nc fuzz`
 
 - `if` is also an expression: `let x = if a { 1 } else { 2 }`, with `else if`. `else` is required, each branch is one expression of the same type, and only the chosen branch runs
 - Compound assignment: `+=`, `-=`, `*=`, `/=`, `%=` on variables, fields and elements (`grid[r][c] += 1`), with the same checks as `a = a + b`
@@ -24,7 +24,7 @@ title: Language and stdlib
 
 Any pure function named `prop_*` (or `test_prop_*`) with scalar parameters and a `pre`/`post` contract becomes a property test:
 
-```isurus
+```nc
 pub fn prop_small(x: i64) -> i64
     pre x >= 0 && x <= 100000
     post (r) => r <= 10
@@ -33,22 +33,22 @@ pub fn prop_small(x: i64) -> i64
 }
 ```
 
-`isurus test` runs `test_*` unit tests plus every `prop_*` function with `--seeds N` deterministic inputs (default 64). A failure is shrunk to a minimal counterexample and prints a portable `isr1_<hex>` replay token:
+`nc test` runs `test_*` unit tests plus every `prop_*` function with `--seeds N` deterministic inputs (default 64). A failure is shrunk to a minimal counterexample and prints a portable `isr1_<hex>` replay token:
 
 ```console
-$ isurus test --seed isr1_9e3779b97f4a7c15 --seeds 64 props.nc
-  [FAIL] prop_small: property counterexample (...): violated post 'r <= 10' on (x=11); replay: isurus test --seed isr1_9e3779b97f4a7c15
+$ nc test --seed isr1_9e3779b97f4a7c15 --seeds 64 props.nc
+  [FAIL] prop_small: property counterexample (...): violated post 'r <= 10' on (x=11); replay: nc test --seed isr1_9e3779b97f4a7c15
 ```
 
-The same token works with `isurus fuzz --seed <token>`; decimal and `0x` hex seeds are also accepted. Defaults are deterministic across Linux, macOS, and Windows.
+The same token works with `nc fuzz --seed <token>`; decimal and `0x` hex seeds are also accepted. Defaults are deterministic across Linux, macOS, and Windows.
 
 ## Attestations
 
-`isurus attest <file.nc>` emits a deterministic `isurus.attest/v1` document recording the source SHA-256, compiler version, capabilities, `ffi_scopes`, and counts of functions, contracts, properties, invariants, secret boundaries and `declassify` sites.
+`nc attest <file.nc>` emits a deterministic `nc.attest/v1` document recording the source SHA-256, compiler version, capabilities, `ffi_scopes`, and counts of functions, contracts, properties, invariants, secret boundaries and `declassify` sites.
 
 ```console
-$ isurus attest pages.nc --out pages.attest
-$ isurus attest --verify pages.attest pages.nc --allow-unsigned
+$ nc attest pages.nc --out pages.attest
+$ nc attest --verify pages.attest pages.nc --allow-unsigned
 attestation: ok (module pages, source digest verified, unsigned (allowed))
 ```
 
@@ -60,7 +60,7 @@ Add `--key <file>` (or `ISURUS_SIGNING_KEY`) to append an ML-DSA-65 signature; v
 
 ## DAG multi-file modules
 
-```isurus
+```nc
 mod app
 import v06_math
 ```
@@ -112,7 +112,7 @@ enum Expr { Num(i64), Neg(Expr) }
 
 ## Structured concurrency
 
-```isurus
+```nc
 scope {
   spawn worker("a")
   spawn worker("b")
@@ -123,9 +123,9 @@ The `spawn f(x)` statement is valid only inside a lexical `scope { ... }` (`E209
 
 Both forms accept `vec`, `map`, `str`, and structs, enums, `opt`, `res` and channels of them. The thread gets its own value: a write on either side after `spawn` is not seen by the other. No data is copied until one side writes.
 
-A task can be awaited once. The first `await t` gets the result. A second one, through `t` or any copy of it, stops the program with `ISURUS CONCURRENCY FAILURE: task was already awaited` (exit `104`). The same holds when two threads await one task, and for `t` after `async_timeout_task(t, ms)` or `async_race_2(t, u)`. Tasks can be kept in a `vec[Task[T]]` or a struct field. Await every task: one that is never awaited keeps its result until the program ends.
+A task can be awaited once. The first `await t` gets the result. A second one, through `t` or any copy of it, stops the program with `NC CONCURRENCY FAILURE: task was already awaited` (exit `104`). The same holds when two threads await one task, and for `t` after `async_timeout_task(t, ms)` or `async_race_2(t, u)`. Tasks can be kept in a `vec[Task[T]]` or a struct field. Await every task: one that is never awaited keeps its result until the program ends.
 
-```isurus
+```nc
 let mut v: vec[i64] = [1, 2, 3]
 let t = spawn total(v)
 v.push(4)              // total still sees 3 elements
@@ -141,11 +141,11 @@ Channels (`chan[T]`) support timeout and cancel-aware operations in addition to 
 
 Cancellation triggers do not directly wake a channel wait; the runtime polls with bounded timed waits (up to 50 ms) and re-checks cancellation. A zero handle means no cancellation.
 
-## Loop invariants and `isurus prove`
+## Loop invariants and `nc prove`
 
 Loops accept one or more `invariant <expr>` clauses, either repeated or comma-separated:
 
-```isurus
+```nc
 for x in 0..n
     invariant acc >= 0
     invariant x >= 0, x <= n
@@ -154,7 +154,7 @@ for x in 0..n
 }
 ```
 
-Every invariant must have type `bool` (`E202_TYPE_MISMATCH`) and must not depend on `secret[T]` (`E217_SECRET_IN_CONTROL_FLOW`). `isurus prove` emits inductive SMT-LIB2 obligations (`base_case`, `inductive_step`, `exit_condition`) for a single top-level `while` loop or integer range `for` loop (`a..b` / `a..=b`) with invariants; `--emit-smt2` prints them without needing Z3. Nested loops, non-range `for` loops, and unannotated loops are not inductively proved, and inductive proofs establish partial correctness only (no termination check).
+Every invariant must have type `bool` (`E202_TYPE_MISMATCH`) and must not depend on `secret[T]` (`E217_SECRET_IN_CONTROL_FLOW`). `nc prove` emits inductive SMT-LIB2 obligations (`base_case`, `inductive_step`, `exit_condition`) for a single top-level `while` loop or integer range `for` loop (`a..b` / `a..=b`) with invariants; `--emit-smt2` prints them without needing Z3. Nested loops, non-range `for` loops, and unannotated loops are not inductively proved, and inductive proofs establish partial correctness only (no termination check).
 
 ## Capability-gated standard library
 
@@ -242,9 +242,9 @@ struct PgRows  { columns: vec[str], rows: vec[PgRow], affected: i64 }
 
 ## HTTP server
 
-`httpd_serve` runs a handler written in Isurus on several worker threads.
+`httpd_serve` runs a handler written in Nomancry on several worker threads.
 
-```isurus
+```nc
 import http_server
 
 fn api(req: Request) -> Response {
@@ -312,6 +312,6 @@ See `examples/v34_http_json_api.nc` and `SPEC.md` for limits and defaults.
 
 ## C FFI (`extern "C"`) and WebAssembly (`v3.3.0`)
 
-Isurus supports first-class C interop via `extern "C" { ... }` blocks, `pub extern "C" fn`, nominal `opaque type`, `#[repr(C)]`, `#[link(lib = "...", header = "...")]`, and typed pointers (`Ptr[T]`, `MutPtr[T]`, `c_str`), gated by `uses [FFI("<lib>")]`. Generate bindings automatically with `isurus bindgen`.
+Nomancry supports first-class C interop via `extern "C" { ... }` blocks, `pub extern "C" fn`, nominal `opaque type`, `#[repr(C)]`, `#[link(lib = "...", header = "...")]`, and typed pointers (`Ptr[T]`, `MutPtr[T]`, `c_str`), gated by `uses [FFI("<lib>")]`. Generate bindings automatically with `nc bindgen`.
 
-For browser and edge runtimes, compile directly to WebAssembly 1.0 without external toolchains using `isurus build app.nc --target wasm32-wasi` or `--target wasm32-browser`.
+For browser and edge runtimes, compile directly to WebAssembly 1.0 without external toolchains using `nc build app.nc --target wasm32-wasi` or `--target wasm32-browser`.

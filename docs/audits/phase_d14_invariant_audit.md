@@ -16,7 +16,7 @@
 | Formatter | `src/fmt.rs:154-195` | Pretty-prints `invariant` for both `while` and `for`. |
 | C Codegen | `src/codegen_c.rs:441-460`, `2348` | Marks loops with `invariant.is_some()` as non-pure-leaf; erases invariants (`invariant: _`) with no runtime assertion. |
 | WGSL Codegen | `src/codegen_wgsl.rs:328` | Ignores `invariant: _`. |
-| CLI Wiring (`isurus prove`) | `src/main.rs:1577-1671` | Calls `prove::prove_module_with_options(&m, fn_opt.as_deref(), emit_smt2, opts)`. |
+| CLI Wiring (`nc prove`) | `src/main.rs:1577-1671` | Calls `prove::prove_module_with_options(&m, fn_opt.as_deref(), emit_smt2, opts)`. |
 | SMT Sort Mapping | `src/prove.rs:23-30` | `I64`/`U8`/`U32`/`U64` -> `Int`; `F64` -> `Real` or `(_ FloatingPoint 11 53)`; `Bool` -> `Bool`. All other types return `None`. |
 | Integer Range Axioms | `src/prove.rs:32-45` | `U8`/`U32`/`U64` bounds only (not `I64`). Applied only to function params (`766-768`, `937-939`). |
 | Callee UF & Contract Axioms | `src/prove.rs:171-284` | `ensure_callee_declared` declares `fn_<name>` and emits `(assert (forall (...) ...))` only when `uses.is_empty() && !post.is_empty() && !params.is_empty()`. |
@@ -47,7 +47,7 @@
 ## 3. Untested Edge Cases & Soundness Bugs Found
 
 ### A. Untested Edge Cases for `while ... invariant`
-1. **End-to-end `isurus prove` CLI integration test** for `while ... invariant` (`--emit-smt2` and `--ai` JSON output).
+1. **End-to-end `nc prove` CLI integration test** for `while ... invariant` (`--emit-smt2` and `--ai` JSON output).
 2. **Exit-condition failure case** (valid base case and valid inductive step, but invariant + `!guard` too weak to prove `post`).
 3. **Branching (`if`/`else`) inside loop prefix and loop body** in `exec_block_env` (`src/prove.rs:649-674`).
 4. **Sequential `while` loops** in the same function (second loop is currently havoced by `eval_block_return` at `src/prove.rs:1061` / `562-579`).
@@ -95,7 +95,7 @@
    - Branching `if`/`else` inside loop body and prefix.
    - `u8`/`u32`/`u64` loop variables.
    - `E217_SECRET_IN_CONTROL_FLOW` test for loop invariants in `src/checker.rs`.
-   - CLI integration test in `tests/integration.rs` for `isurus prove --emit-smt2` and `--ai` on a `while ... invariant` file.
+   - CLI integration test in `tests/integration.rs` for `nc prove --emit-smt2` and `--ai` on a `while ... invariant` file.
 
 ### P1 — Core Feature Completeness
 6. **Multiple `invariant` clauses in AST/parser:** Change `Stmt::While.invariant` / `Stmt::For.invariant` to `Vec<Expr>` (or allow repeated `invariant <expr>` clauses) and wire directly into `LoopInvariantSpec.invariants`.

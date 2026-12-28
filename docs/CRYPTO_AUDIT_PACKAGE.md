@@ -1,6 +1,6 @@
-# Isurus Cryptography Audit Package
+# Nomancry Cryptography Audit Package
 
-**Target Repository:** `benthica/isurus`
+**Target Repository:** `nomancry-inprod/nc`
 **Scope:** C99 runtime cryptography, Post-Quantum Cryptography (PQC) built-ins, TLS 1.3 termination boundary, and ML-DSA-65 package registry signing.
 
 ## 1. Primitive & Provenance Inventory
@@ -10,7 +10,7 @@
 | **BLAKE2b (256 / 512 / keyed)** | RFC 7693 | Vendored Monocypher `4.0.2` (`runtime/vendor/monocypher.{h,c}`, commit `0d85f98c9d9b0227e42cf795cb527dff372b40a4`) via `runtime/nc_crypto_audited.h` | `crypto_wipe` on internal state |
 | **XChaCha20-Poly1305 AEAD** | `draft-irtf-cfrg-xchacha` | Vendored Monocypher `4.0.2` via `runtime/nc_crypto_audited.h` | Tag verified constant-time; plaintext buffer wiped on auth failure (`ISURUS_CRYPTO_ERR_AUTH`) |
 | **Argon2id (default) / Argon2i / Argon2d** | RFC 9106 / OWASP | Vendored Monocypher `4.0.2` (`ISURUS_ARGON2_DEFAULT_ALG = ISURUS_ARGON2_ID`, `65536 KiB`, `3 passes`, `1 lane`); optional `-DISURUS_USE_LIBSODIUM=1` fast path | Work area wiped via `crypto_wipe` before `free()`; constant-time verify |
-| **ML-DSA-65 (Dilithium3)** | FIPS 204 | Pure-Rust host signer (`src/mldsa_host.rs`) + C99 runtime bridge (`runtime/nc_pqc_bridge.h`) | Used for `benthica/registry` package signing (`isurus registry sign-body` / `verify --require-signature`) |
+| **ML-DSA-65 (Dilithium3)** | FIPS 204 | Pure-Rust host signer (`src/mldsa_host.rs`) + C99 runtime bridge (`runtime/nc_pqc_bridge.h`) | Used for `nomancry-inprod/registry` package signing (`nc registry sign-body` / `verify --require-signature`) |
 | **ML-KEM-768 & X-Wing Hybrid KEM** | FIPS 203 / `draft-connolly-cfrg-xwing-kem` | C99 runtime bridge (`runtime/nc_pqc_bridge.h`) | Explicit key/shared-secret zeroization |
 | **TLS 1.3 Server & Client** | RFC 8446 | Optional OpenSSL 3.0+ under `-DISURUS_TLS_OPENSSL` (`runtime/nc_tls_server_live.h`, `runtime/nc_tls_transport.h`) | Fail-closed stub when compiled without `-DISURUS_TLS_OPENSSL`; TLS 1.3 minimum enforced; mTLS, ALPN, SNI, atomic cert hot-reload |
 | **Constant-Time Compare & Wipe** | — | `isurus_audited_ct_eq` (`crypto_verify16`/`32`/`64` + volatile accumulator) and `isurus_audited_zeroize` (`crypto_wipe`) | Compiler dead-store elimination prevented |

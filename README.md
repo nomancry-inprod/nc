@@ -193,7 +193,7 @@ Give your agent the [NC skill](.agents/skills/nc/SKILL.md), or connect the MCP s
 }
 ```
 
-`nc check --ai` and `nc test --ai` print JSON. `nc context <file> <function>` prints only the signatures and contracts an agent needs to work on one function. `nc attest <file.nc>` records the source SHA-256, capability surface, contracts, properties and secret-boundary metrics in a deterministic `isurus.attest/v1` document; pass `--key <file>` to sign it with ML-DSA-65 and `nc attest --verify <file.attest> <file.nc>` to verify both the signature and the source digest.
+`nc check --ai` and `nc test --ai` print JSON. `nc context <file> <function>` prints only the signatures and contracts an agent needs to work on one function. `nc attest <file.nc>` records the source SHA-256, capability surface, contracts, properties and secret-boundary metrics in a deterministic `nc.attest/v1` document; pass `--key <file>` to sign it with ML-DSA-65 and `nc attest --verify <file.attest> <file.nc>` to verify both the signature and the source digest.
 
 ## Commands
 
@@ -273,7 +273,7 @@ First-class `extern "C"` FFI runs at **0.92x–0.97x native C99** ([report](benc
 
 ### Incremental C99 builds and simulation benchmark
 
-Multi-module builds emit per-module `<module>.h` / `<module>.c` units, hash signatures (`sig_hash`) and bodies (`body_hash`) with SHA-256, cache `.o` files under `.isurus-cache/obj/<profile>/`, compile dirty modules in parallel, and auto-detect fast linkers (`mold`, `lld`). Release builds emit `static inline` for small pure leaf helpers, `restrict` on provably non-aliasing parameters, cold trap/clone slow paths, and `-O3 -fno-semantic-interposition` (plus optional Clang `-flto=thin` via `ISURUS_LTO=thin`).
+Multi-module builds emit per-module `<module>.h` / `<module>.c` units, hash signatures (`sig_hash`) and bodies (`body_hash`) with SHA-256, cache `.o` files under `.nc-cache/obj/<profile>/`, compile dirty modules in parallel, and auto-detect fast linkers (`mold`, `lld`). Release builds emit `static inline` for small pure leaf helpers, `restrict` on provably non-aliasing parameters, cold trap/clone slow paths, and `-O3 -fno-semantic-interposition` (plus optional Clang `-flto=thin` via `ISURUS_LTO=thin`).
 
 On the deterministic 2D physics + offscreen framebuffer suite ([`bench/run_bench.sh`](bench/run_bench.sh), 5 campaigns, verified checksum `1338917343`, median of 5 runs on Linux x86_64; full tables in [RESULTS.md](bench/RESULTS.md) and [BASELINE.md](bench/BASELINE.md)):
 
@@ -294,7 +294,7 @@ On the deterministic 2D physics + offscreen framebuffer suite ([`bench/run_bench
 - [v3.5.0 Release Notes](docs/RELEASE_NOTES_v3.5.0.md), [Changelog](CHANGELOG.md), and [roadmap](ROADMAP.md)
 - Deployment and integration guides: [C FFI Interop](docs/WAVE16_C_FFI_INTEROP.md) · [C10K / HTTP/2 / TLS 1.3](docs/WAVE16_C10K_PRODUCTION_NETWORKING.md) · [DX, DAP & WASM/WASI](docs/WAVE16_DX_TOOLING_DAP_WASM.md) · [Cross-Compilation](docs/CROSS_COMPILATION.md) · [Crypto Audit Package](docs/CRYPTO_AUDIT_PACKAGE.md)
 - [Guide for agents working on the compiler](AGENTS.md)
-- [Other Benthica projects](https://github.com/nomancry-inprod), including apps written in NC
+- [Other nomancry-inprod projects](https://github.com/nomancry-inprod), including apps written in NC
 
 To work on the compiler, run `cargo build --release` and `cargo test --release`.
 

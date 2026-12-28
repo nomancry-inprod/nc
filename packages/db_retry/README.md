@@ -1,6 +1,6 @@
 # `db_retry`
 
-Pure 0-cap database error classifier, bounded exponential backoff with deterministic jitter, retry decision policy, and idempotency key validator for Isurus packages.
+Pure 0-cap database error classifier, bounded exponential backoff with deterministic jitter, retry decision policy, and idempotency key validator for Nomancry packages.
 
 ## Capabilities (`nc.toml`)
 

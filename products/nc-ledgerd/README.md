@@ -1,6 +1,6 @@
-# isurus-ledgerd — FinTech Double-Entry Ledger & Webhook Engine
+# nc-ledgerd — FinTech Double-Entry Ledger & Webhook Engine
 
-Turnkey Product 3 for `benthica/isurus` Wave 8 (#73). Strict ISO C99, zero external dependencies, no `-lm`.
+Turnkey Product 3 for `nomancry-inprod/nc` Wave 8 (#73). Strict ISO C99, zero external dependencies, no `-lm`.
 
 ## Architecture
 

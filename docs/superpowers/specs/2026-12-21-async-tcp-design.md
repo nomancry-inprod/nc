@@ -7,7 +7,7 @@ Related: `2026-12-21-http-websocket-design.md`, `2026-12-21-filesystem-time-shut
 
 ## Goal
 
-Give Isurus a real async I/O foundation for long-lived servers: server-side TCP
+Give Nomancry a real async I/O foundation for long-lived servers: server-side TCP
 accept/recv/send/close driven by native `epoll` (Linux), `kqueue`
 (macOS/FreeBSD), and `IOCP` (Windows), with explicit operation completion,
 deadlines, cancellation, and bounded shutdown — without adding a Rust
@@ -60,7 +60,7 @@ Defects that block scaling:
 - **Runtime owns buffers until release.** No borrowed pointers cross a wait.
 - **Self-contained strict C99.** Everything ships inside `nc_rt.h`; the
   embedded-runtime test (`tests/installed.rs`) must keep passing and
-  `isurus emit-c` must not require external headers.
+  `nc emit-c` must not require external headers.
 
 ## API surface
 
@@ -69,7 +69,7 @@ New builtins are capability-gated and return `res` so failures are explicit.
 
 ### Loop
 
-```isurus
+```nc
 async_loop_new() -> res[i64, str]
 async_loop_close(loop: i64) -> unit
 async_stop(loop: i64) -> unit
@@ -90,7 +90,7 @@ async_listener_port(listener: i64) -> res[i64, str]
 
 ### Operations
 
-```isurus
+```nc
 async_tcp_listen(loop: i64, port: i64) -> res[i64, str]
 async_accept(loop: i64, listener: i64) -> res[i64, str]
 async_recv(loop: i64, stream: i64, max_bytes: i64, timeout_ms: i64) -> res[i64, str]
@@ -114,7 +114,7 @@ async_cancel(loop: i64, op: i64) -> res[unit, str]
 
 ### Result accessors
 
-```isurus
+```nc
 async_op_status(op: i64) -> i64        # 0 pending, 1 ok, 2 cancelled, 3 failed
 async_op_count(op: i64) -> i64         # bytes transferred
 async_op_fd(op: i64) -> i64            # accepted stream for accept ops, else -1

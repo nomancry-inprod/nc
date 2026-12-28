@@ -12,7 +12,7 @@
 - **Runtime API** (`runtime/nc_rt.h:2011–2112`):
   - `isurus_scope` (dynamic array of `HANDLE` on `_WIN32` / `pthread_t` on POSIX, growth factor 2× starting at cap 4).
   - `isurus_scope_new(void)` — zero-initialized scope handle.
-  - `isurus_scope_spawn(isurus_scope* s, void* (*fn)(void*), void* arg)` — spawns a 1:1 OS thread (`_beginthreadex` via `isurus_win_thread_trampoline` on Win32; `pthread_create` on POSIX). On failure prints `ISURUS CONCURRENCY FAILURE` and calls `exit(104)`. Sets `isurus_str_rc_mt = 1` before `pthread_create` on POSIX (`runtime/nc_rt.h:2095`).
+  - `isurus_scope_spawn(isurus_scope* s, void* (*fn)(void*), void* arg)` — spawns a 1:1 OS thread (`_beginthreadex` via `isurus_win_thread_trampoline` on Win32; `pthread_create` on POSIX). On failure prints `NC CONCURRENCY FAILURE` and calls `exit(104)`. Sets `isurus_str_rc_mt = 1` before `pthread_create` on POSIX (`runtime/nc_rt.h:2095`).
   - `isurus_scope_join(isurus_scope* s)` — sequentially joins all threads (`WaitForSingleObject(..., INFINITE)` + `CloseHandle` on Win32; `pthread_join` on POSIX) and frees `s->threads`.
 - **C Codegen** (`src/codegen_c.rs:2477–2585`):
   - `Stmt::Scope` emits `isurus_scope scope_N = isurus_scope_new();`, pushes onto `self.scope_stack`, emits body with its own `rc_scopes` / `zeroize_scopes`, drops top RC scope, and emits `isurus_scope_join(&scope_N);`.

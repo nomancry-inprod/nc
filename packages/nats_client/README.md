@@ -1,6 +1,6 @@
 # nats_client
 
-Pure-Isurus NATS Core wire protocol codec, subject validator, wildcard matcher, and server-frame parser (aligned with `runtime/nc_nats_wire.h`).
+Pure-Nomancry NATS Core wire protocol codec, subject validator, wildcard matcher, and server-frame parser (aligned with `runtime/nc_nats_wire.h`).
 
 ## API
 

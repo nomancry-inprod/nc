@@ -1,6 +1,6 @@
 # mime_sniff
 
-Zero-capability (`allow = []`) safe upload MIME allowlist, `X-Content-Type-Options: nosniff` policy validator, and `Content-Disposition` filename sanitizer for Isurus.
+Zero-capability (`allow = []`) safe upload MIME allowlist, `X-Content-Type-Options: nosniff` policy validator, and `Content-Disposition` filename sanitizer for Nomancry.
 
 ## Types
 

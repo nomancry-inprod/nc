@@ -1,6 +1,6 @@
 # otel_trace
 
-Zero-capability (`allow = []`) pure W3C Trace Context (`traceparent` and `tracestate`) parser, validator, formatter, and span ID helper package for Isurus.
+Zero-capability (`allow = []`) pure W3C Trace Context (`traceparent` and `tracestate`) parser, validator, formatter, and span ID helper package for Nomancry.
 
 ## Capabilities (`nc.toml`)
 

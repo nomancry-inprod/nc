@@ -1,6 +1,6 @@
 # `worker_scheduler`
 
-Pure 0-capability (`uses []`, `[policy] allow = []`) Isurus package mirroring the admission-control, backpressure, load-shedding, deadline-propagation, and graceful-drain contract of `runtime/nc_scheduler.h`.
+Pure 0-capability (`uses []`, `[policy] allow = []`) Nomancry package mirroring the admission-control, backpressure, load-shedding, deadline-propagation, and graceful-drain contract of `runtime/nc_scheduler.h`.
 
 ## Status Codes
 

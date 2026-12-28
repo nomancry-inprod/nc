@@ -1,6 +1,6 @@
 # webhook_hmac_policy
 
-Zero-capability (`allow = []`) webhook HMAC signature header parser, strict lowercase 64-hex digest validator, symmetric timestamp skew guard, replay-window nonce/id deduplication check, and constant-time comparator for Isurus. Pure policy evaluation only — no I/O, network, or ambient state.
+Zero-capability (`allow = []`) webhook HMAC signature header parser, strict lowercase 64-hex digest validator, symmetric timestamp skew guard, replay-window nonce/id deduplication check, and constant-time comparator for Nomancry. Pure policy evaluation only — no I/O, network, or ambient state.
 
 ## Types
 

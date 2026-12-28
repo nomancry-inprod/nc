@@ -11,7 +11,7 @@ allow = []
 
 ## Example
 
-```isurus
+```nc
 match yaml_to_json("name: agent\ntools: [read, diff]\n") {
     Ok(json) => print(json),
     Err(e) => print(yaml_error_text(e)),

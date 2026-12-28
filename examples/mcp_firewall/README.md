@@ -1,6 +1,6 @@
 # Zero-Trust MCP Firewall / Tool Proxy (`examples/mcp_firewall`)
 
-A reference Zero-Trust proxy sitting between an AI Agent and the host machine, built with **Isurus v2.7.0** primitives:
+A reference Zero-Trust proxy sitting between an AI Agent and the host machine, built with **Nomancry v2.7.0** primitives:
 
 - **Compile-time `untrusted[T]` isolation** (`E223_UNTRUSTED_SINK`): raw WebSocket payloads cannot reach `proc_run` without passing `validate_mcp_request` + explicit `trust(...)`.
 - **Compile-time `secret[T]` protection** (`E216_SECRET_LEAK` / `E220_MISSING_DECLASSIFY`): HardwareKey-unsealed tokens are wrapped in `secret[str]` and compared via constant-time `ct_eq`.

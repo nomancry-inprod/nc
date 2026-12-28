@@ -1,6 +1,6 @@
-# isurus-authd — Zero-Trust Identity Provider
+# nc-authd — Zero-Trust Identity Provider
 
-Turnkey, zero-dependency ISO C99 identity provider daemon composing Isurus runtime primitives:
+Turnkey, zero-dependency ISO C99 identity provider daemon composing Nomancry runtime primitives:
 
 - **Passkeys (`nc_webauthn.h`)**: Ed25519 WebAuthn assertion verification with anti-cloning `signCount` persistence and rollback rejection.
 - **OAuth2 PKCE + MFA + CSRF (`nc_oauth2_oidc.h`)**: Authorization Code + PKCE S256 verification, strict `redirect_uri` allowlisting, HMAC-SHA256 CSRF `state` validation, single-use codes, and RFC 6238 TOTP MFA with replay protection.

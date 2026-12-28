@@ -1,6 +1,6 @@
 # `feature_flags`
 
-Pure 0-cap deterministic feature-flag and percentage rollout evaluator for Isurus.
+Pure 0-cap deterministic feature-flag and percentage rollout evaluator for Nomancry.
 
 ## Capabilities (`nc.toml`)
 

@@ -1,4 +1,4 @@
-# Isurus Wave 16 — Live C10K+, HTTP/1.1 & TLS 1.3 Benchmark Report
+# Nomancry Wave 16 — Live C10K+, HTTP/1.1 & TLS 1.3 Benchmark Report
 
 Measured live on Linux loopback (`127.0.0.1`–`127.0.0.3`) with zero fabricated numbers.
 
@@ -20,10 +20,10 @@ Measured live on Linux loopback (`127.0.0.1`–`127.0.0.3`) with zero fabricated
 ## Benchmark B — Head-to-Head Multi-Concurrency HTTP/1.1 Keep-Alive
 | Server | Concurrency | Requests | Throughput (req/s) | p50 (µs) | p99 (µs) |
 |---|---:|---:|---:|---:|---:|
-| Isurus C99 `epoll` | `64` | `20,000` | **`199,786.2`** | `315` | `483` |
+| Nomancry C99 `epoll` | `64` | `20,000` | **`199,786.2`** | `315` | `483` |
 | Node.js `http` | `64` | `20,000` | **`30,124.5`** | `1340` | `10489` |
 | Python `asyncio` | `64` | `10,000` | **`34,687.2`** | `1744` | `5669` |
-| Isurus C99 `epoll` | `512` | `20,000` | **`135,025.7`** | `3061` | `11485` |
+| Nomancry C99 `epoll` | `512` | `20,000` | **`135,025.7`** | `3061` | `11485` |
 | Node.js `http` | `512` | `20,000` | **`25,448.2`** | `13263` | `98687` |
 | Python `asyncio` | `512` | `10,000` | **`4,216.4`** | `15672` | `2050896` |
 

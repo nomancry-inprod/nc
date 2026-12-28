@@ -1,6 +1,6 @@
-# Isurus Wave 15 Showcase — Order Processing & Telemetry Pipeline
+# Nomancry Wave 15 Showcase — Order Processing & Telemetry Pipeline
 
-End-to-end runnable showcase demonstrating Isurus's type system, pattern matching, closures, error propagation, and structured async concurrency compiled to strict ISO C99 (`-std=c99 -O2 -Wall -Wextra -Werror -pthread`).
+End-to-end runnable showcase demonstrating Nomancry's type system, pattern matching, closures, error propagation, and structured async concurrency compiled to strict ISO C99 (`-std=c99 -O2 -Wall -Wextra -Werror -pthread`).
 
 ## Files
 
@@ -19,13 +19,13 @@ End-to-end runnable showcase demonstrating Isurus's type system, pattern matchin
 
 ```bash
 # Typecheck and capability check
-isurus check examples/nc_wave15_showcase/src/main.nc
+nc check examples/nc_wave15_showcase/src/main.nc
 
 # Run all 5 automated test functions
-isurus test examples/nc_wave15_showcase/src/main.nc
+nc test examples/nc_wave15_showcase/src/main.nc
 
 # Emit strict ISO C99, compile with ASan + UBSan, and execute
-isurus emit-c examples/nc_wave15_showcase/src/main.nc > /tmp/wave15_showcase.c
+nc emit-c examples/nc_wave15_showcase/src/main.nc > /tmp/wave15_showcase.c
 gcc -std=c99 -O2 -Wall -Wextra -Werror -pthread -fsanitize=address,undefined /tmp/wave15_showcase.c -o /tmp/wave15_showcase
 /tmp/wave15_showcase
 ```

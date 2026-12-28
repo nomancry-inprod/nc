@@ -1,6 +1,6 @@
 # sql_builder
 
-Zero-capability (`allow = []`, `uses []`) pure parameterized SQL builder for Isurus backends using `ffi_postgres` (`$1..$N`) or `ffi_sqlite` (`?`).
+Zero-capability (`allow = []`, `uses []`) pure parameterized SQL builder for Nomancry backends using `ffi_postgres` (`$1..$N`) or `ffi_sqlite` (`?`).
 
 ## Capabilities (`nc.toml`)
 
@@ -37,7 +37,7 @@ All functions in this package are **pure** (`uses []`) and require zero capabili
 ## Verification
 
 ```sh
-isurus check
-isurus audit
-isurus test test_sql_builder.nc
+nc check
+nc audit
+nc test test_sql_builder.nc
 ```

@@ -1,6 +1,6 @@
 # db_migrate
 
-Zero-capability (`allow = []`) pure-Isurus package providing versioned SQL migration filename parsing, monotonic version validation, SHA-256 checksum drift verification, and deterministic plan step formatting. Pairs with the strict ISO C99 transactional executor in `runtime/nc_migrate.h`.
+Zero-capability (`allow = []`) pure-Nomancry package providing versioned SQL migration filename parsing, monotonic version validation, SHA-256 checksum drift verification, and deterministic plan step formatting. Pairs with the strict ISO C99 transactional executor in `runtime/nc_migrate.h`.
 
 ## Capabilities (`nc.toml`)
 
@@ -37,9 +37,9 @@ All functions in this package are **pure** (`uses []`) and require zero capabili
 cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -I runtime tests/test_db_migrate.c -o /tmp/test_db_migrate
 /tmp/test_db_migrate
 
-# Isurus package tests
+# Nomancry package tests
 cd packages/db_migrate
-isurus check
-isurus audit
-isurus test
+nc check
+nc audit
+nc test
 ```

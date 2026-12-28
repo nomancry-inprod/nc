@@ -1,7 +1,7 @@
-# Isurus Package Registry
+# Nomancry Package Registry
 
-The central registry for Isurus packages is the Git repository
-[`github.com/benthica/registry`](https://github.com/benthica/registry). It is an
+The central registry for Nomancry packages is the Git repository
+[`github.com/nomancry-inprod/registry`](https://github.com/nomancry-inprod/registry). It is an
 index, not a package store: package sources stay in their own Git repositories
 and every published record pins an exact commit and content checksum. The
 compiler defaults to that URL (`DEFAULT_REGISTRY_URL`); `ISURUS_REGISTRY` or a
@@ -28,7 +28,7 @@ Each record is immutable and declares `schema = 1` (legacy, unsigned) or
 | `[dependencies]` | Map of dependency alias to SemVer requirement range; alias must equal the dependency package name |
 | `[signature]` | ML-DSA-65 signature over the record body (required for schema 2) |
 
-The `checksum` covers the deterministic source tree used by `isurus lock` (sorted
+The `checksum` covers the deterministic source tree used by `nc lock` (sorted
 relative paths and file bytes, excluding `.git` and any symlinks). Registry
 trees must not contain symlinks or entry paths that escape the package root.
 A package may expose a library entry (`lib.nc`) that differs from the
@@ -52,24 +52,24 @@ line containing only `[signature]` (including the blank line that precedes it).
 Records are immutable, so the signature covers the exact published bytes.
 
 Signing keys live in `~/.nc/keys/mldsa65.key` by default (override with
-`ISURUS_SIGNING_KEY` or `--key`). Create one with `isurus keygen`.
+`ISURUS_SIGNING_KEY` or `--key`). Create one with `nc keygen`.
 
 ## Publishing
 
 ```sh
 # in a clean checkout of the package repository (root == repository root)
-isurus publish --registry ../registry --entry lib.nc
+nc publish --registry ../registry --entry lib.nc
 # commit packages/<name>/<version>.toml in the registry checkout and open a PR
 ```
 
-`isurus publish` requires a clean worktree, pins `origin` + `HEAD`, checksums the
+`nc publish` requires a clean worktree, pins `origin` + `HEAD`, checksums the
 tree exactly as a consumer will check it out, signs the record with ML-DSA-65,
 verifies the signature, and refuses to overwrite an existing record.
 
 CI validates the index with:
 
 ```sh
-isurus registry verify --registry . --require-signature --check-sources
+nc registry verify --registry . --require-signature --check-sources
 ```
 
 ## Local registries
@@ -77,7 +77,7 @@ isurus registry verify --registry . --require-signature --check-sources
 For offline development, fixtures, and CI, a registry can also be a local
 directory with the same `packages/<name>/<version>.toml` tree, either passed as
 `registry = "<dir>"` per dependency or via `ISURUS_REGISTRY`. Resolution, fetch,
-and offline `isurus fetch`/`isurus lock --check` verify every tree against both the
+and offline `nc fetch`/`nc lock --check` verify every tree against both the
 index record checksum and the lockfile checksum before acceptance or use.
 
 ## Seed packages

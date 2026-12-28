@@ -1,6 +1,6 @@
 # `isurus_std_stack`
 
-Unified pure Isurus (`.nc`) standard-stack ergonomic facade mirroring the
+Unified pure Nomancry (`.nc`) standard-stack ergonomic facade mirroring the
 54-module C99 runtime bridge (`runtime/nc_isr_bridge.h`).
 
 ## Capabilities
@@ -19,8 +19,8 @@ sandboxed or verified contexts.
 ## Testing
 
 ```bash
-isurus check packages/nc_std_stack/src/lib.nc
-isurus test packages/nc_std_stack/src/lib.nc
+nc check packages/nc_std_stack/src/lib.nc
+nc test packages/nc_std_stack/src/lib.nc
 ```
 
 ## API

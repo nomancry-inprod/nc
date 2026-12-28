@@ -1,4 +1,4 @@
-# Isurus Compile Latency Verification — Wave R (`e59fa2f`) (Phase D #13)
+# Nomancry Compile Latency Verification — Wave R (`e59fa2f`) (Phase D #13)
 
 - **Repo (read-only):** `/tmp/nc_320` (HEAD `e59fa2f30ef9262f1bfb1e7e27fdb3d23f6be4a6`, Wave R merged)
 - **Compiler:** `cc (Debian 12.2.0-14+deb12u1) 12.2.0`
@@ -26,7 +26,7 @@
 
 *(All times in milliseconds: `median [min..max]`, 1 warmup + 5 timed runs. Dev builds use `--no-manifest --no-cache` default `-O1`; release builds add `--release` `-O3 -DNDEBUG`.)*
 
-| Program | `check` (ms) | `emit-c` (ms) | `gcc -O1` (ms) | `gcc -O2` (ms) | `gcc -O3` (ms) | `isurus build` dev `-O1` (ms) | dev Delta vs Wave O | `isurus build --release` `-O3` (ms) | release Delta vs Wave O | Bin Bytes (dev / rel) |
+| Program | `check` (ms) | `emit-c` (ms) | `gcc -O1` (ms) | `gcc -O2` (ms) | `gcc -O3` (ms) | `nc build` dev `-O1` (ms) | dev Delta vs Wave O | `nc build --release` `-O3` (ms) | release Delta vs Wave O | Bin Bytes (dev / rel) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `minimal_num` | 1.09 [1.06..1.39] *(O: 1.07)* | 2.09 [2.06..2.22] *(O: 1.99)* | 71.60 [70.56..85.96] *(O: 68.42)* | 83.43 [81.35..85.01] *(O: 75.97)* | 86.88 [82.69..97.19] *(O: 77.62)* | **74.39 [71.63..75.44]** *(O: 70.60)* | **+3.79 ms (+5.4%)** | **85.16 [84.28..94.29]** *(O: 80.54)* | **+4.62 ms (+5.7%)** | 16,352 / 16,440 |
 | `str_heavy` | 1.07 [1.04..1.12] *(O: 1.16)* | 2.22 [2.21..2.29] *(O: 2.10)* | 151.84 [150.28..154.98] *(O: 139.51)* | 224.12 [221.23..228.58] *(O: 202.27)* | 494.47 [485.28..512.31] *(O: 450.60)* | **158.20 [155.85..159.97]** *(O: 139.92)* | **+18.28 ms (+13.1%)** | **475.86 [468.22..494.66]** *(O: 447.36)* | **+28.50 ms (+6.4%)** | 21,488 / 29,640 |

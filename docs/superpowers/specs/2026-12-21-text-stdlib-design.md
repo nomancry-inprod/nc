@@ -72,7 +72,7 @@ mode and are explicitly out of scope.
 
 New builtin:
 
-```isurus
+```nc
 csv_encode_row(fields: vec[str]) -> opt[str]
 ```
 
@@ -99,7 +99,7 @@ round-trip through `toml_get` yet.
 
 ### Stage 1 (this spec): single string entry
 
-```isurus
+```nc
 toml_encode_string_entry(key: str, value: str) -> opt[str]
 ```
 
@@ -132,13 +132,13 @@ tests in `tests/integration.rs`:
   with >64 exits returns `false` without crashing; dot vs newline; `$` at end;
   literal `[` and `{`; pattern at 512/513 bytes; depth 32/33.
 - CSV: zero fields → `None`; `[""]` → `""`; comma/quote/CR/LF fields; embedded
-  newline preserved with explicit escapes inside Isurus source; per-column
+  newline preserved with explicit escapes inside Nomancry source; per-column
   round-trip through `csv_parse_field`.
 - TOML: valid bare keys; empty/invalid keys → `None`; all escapes above;
   control byte escaping; UTF-8 passthrough; simple `toml_get` lookup after
   encoding; round-trip of `""` and backslash-heavy strings.
 - Keep `cargo test --release --locked` green on Linux/macOS/Windows; check
-  schema and `isurus fmt --check` on examples touched.
+  schema and `nc fmt --check` on examples touched.
 
 ## Files touched (implementation)
 

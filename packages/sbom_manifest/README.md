@@ -1,6 +1,6 @@
 # sbom_manifest
 
-Zero-capability (`allow = []`, no capabilities/FFI) CycloneDX 1.5 and SPDX-lite 2.3 deterministic JSON SBOM metadata validator and builder for Isurus packages.
+Zero-capability (`allow = []`, no capabilities/FFI) CycloneDX 1.5 and SPDX-lite 2.3 deterministic JSON SBOM metadata validator and builder for Nomancry packages.
 
 ## API
 

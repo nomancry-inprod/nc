@@ -1,18 +1,18 @@
-# Migration Guide: Coming to Isurus from Go, Rust, Python, and PHP
+# Migration Guide: Coming to Nomancry from Go, Rust, Python, and PHP
 
-Practical side-by-side translation recipes using **verified Isurus `.nc` syntax** from `examples/nc_fullstack_app/src/main.nc` and `SPEC.md`.
+Practical side-by-side translation recipes using **verified Nomancry `.nc` syntax** from `examples/nc_fullstack_app/src/main.nc` and `SPEC.md`.
 
 ## Quick Syntax Rosetta Stone
 
-| Concept | Go | Rust | Python | PHP | Isurus (`.nc`) |
+| Concept | Go | Rust | Python | PHP | Nomancry (`.nc`) |
 | --- | --- | --- | --- | --- | --- |
 | Error return | `(T, error)` | `Result<T, E>` | `raise` / `try..except` | `throw` / `try..catch` | `res[T, E]` (`Ok(v)` / `Err(e)`) |
 | Optional value | `*T` / `(T, bool)` | `Option<T>` | `Optional[T]` / `None` | `?T` / `null` | `opt[T]` (`Some(v)` / `None`) |
 | String interp. | `fmt.Sprintf(...)` | `format!(...)` | `f"{x}"` | `"$x"` | `f"{x}"` (rejects `secret[T]`) |
 | JSON codec | `encoding/json` | `#[derive(Serialize, Deserialize)]` | `dataclasses` / `pydantic` | `json_encode` / DTOs | `#[derive(Json)]` -> `<T>_to_json` / `<T>_from_json` |
 | Side effects | Implicit | Implicit | Implicit | Implicit | Explicit `uses [Env, IO, Net.Listen]` |
-| Contracts | Runtime `if` | External crates | Decorators / asserts | `phpstan` / `assert` | `pre ...` / `post (r) => ...` (`isurus prove`) |
-| Unit tests | `func TestX(t *testing.T)` | `#[test] fn x()` | `def test_x():` (`pytest`) | PHPUnit `testX()` | `pub fn test_x()` (`isurus test`) |
+| Contracts | Runtime `if` | External crates | Decorators / asserts | `phpstan` / `assert` | `pre ...` / `post (r) => ...` (`nc prove`) |
+| Unit tests | `func TestX(t *testing.T)` | `#[test] fn x()` | `def test_x():` (`pytest`) | PHPUnit `testX()` | `pub fn test_x()` (`nc test`) |
 | Manifest | `go.mod` | `Cargo.toml` | `pyproject.toml` | `composer.json` | `nc.toml` + `nc.lock` |
 
 ---
@@ -36,8 +36,8 @@ func envPort(key string, fallback int64) int64 {
 }
 ```
 
-**Isurus (`.nc`):**
-```isurus
+**Nomancry (`.nc`):**
+```nc
 pub fn env_i64_or(key: str, default_val: i64, min_val: i64, max_val: i64) -> i64
     uses [Env]
 {
@@ -75,9 +75,9 @@ http.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
 })
 ```
 
-**Isurus (`.nc`):**
+**Nomancry (`.nc`):**
 {% raw %}
-```isurus
+```nc
 pub fn http_json(status: i64, body: str) -> str {
     return http_format_response(status, "application/json; charset=utf-8", body)
 }
@@ -125,8 +125,8 @@ pub struct OrderRecord {
 }
 ```
 
-**Isurus (`.nc`):**
-```isurus
+**Nomancry (`.nc`):**
+```nc
 #[derive(Json)]
 pub enum OrderStatus {
     Pending,
@@ -164,8 +164,8 @@ match OrderRecord::from_json(&encoded) {
 }
 ```
 
-**Isurus (`.nc`):**
-```isurus
+**Nomancry (`.nc`):**
+```nc
 match OrderRecord_from_json(encoded) {
     Ok(decoded) => {
         assert_str_eq(decoded.id, "ord-1001")
@@ -195,8 +195,8 @@ def compute_order_total(qty: int, unit_price_cents: int, discount_cents: int) ->
     return 0 if discount_cents >= gross else gross - discount_cents
 ```
 
-**Isurus (`.nc`):**
-```isurus
+**Nomancry (`.nc`):**
+```nc
 #[no_heap]
 pub fn compute_order_total(qty: i64, unit_price_cents: i64, discount_cents: i64) -> i64
     pre qty >= 1 && qty <= 10000
@@ -211,7 +211,7 @@ pub fn compute_order_total(qty: i64, unit_price_cents: i64, discount_cents: i64)
     return gross - discount_cents
 }
 ```
-*Key difference:* `#[no_heap]` rejects heap allocation inside the function (`E262_NO_HEAP_VIOLATION`), and `isurus prove` can discharge `pre`/`post` integer contracts via SMT-LIB2 / `z3`.
+*Key difference:* `#[no_heap]` rejects heap allocation inside the function (`E262_NO_HEAP_VIOLATION`), and `nc prove` can discharge `pre`/`post` integer contracts via SMT-LIB2 / `z3`.
 
 ### 3.2 `FastAPI` Path Params & `pytest`
 
@@ -222,8 +222,8 @@ def test_contract_math():
     assert compute_order_total(1, 500, 999) == 0
 ```
 
-**Isurus (`isurus test`):**
-```isurus
+**Nomancry (`nc test`):**
+```nc
 pub fn test_contract_math() {
     assert(is_valid_port(18080))
     assert(!is_valid_port(80))
@@ -232,7 +232,7 @@ pub fn test_contract_math() {
 }
 ```
 Path parameters are matched explicitly without decorators:
-```isurus
+```nc
 if http_route_match("/api/v1/orders/:id", path) {
     match http_route_param("/api/v1/orders/:id", path, "id") {
         Some(id) => {
@@ -243,7 +243,7 @@ if http_route_match("/api/v1/orders/:id", path) {
     }
 }
 ```
-Run tests with `isurus test examples/nc_fullstack_app/src/main.nc` (pass `--ai` for JSON output or `--seeds N` for property tests).
+Run tests with `nc test examples/nc_fullstack_app/src/main.nc` (pass `--ai` for JSON output or `--seeds N` for property tests).
 
 ---
 
@@ -261,7 +261,7 @@ Run tests with `isurus test examples/nc_fullstack_app/src/main.nc` (pass `--ai` 
 }
 ```
 
-**Isurus (`nc.toml`, from `examples/nc_fullstack_app/nc.toml`):**
+**Nomancry (`nc.toml`, from `examples/nc_fullstack_app/nc.toml`):**
 ```toml
 [package]
 name = "nc_fullstack_app"
@@ -282,7 +282,7 @@ max_steps = 16
 [fuzz]
 iters = 200
 ```
-Dependencies in `[dependencies]` are locked with SHA-256 tree checksums in `nc.lock` (`isurus lock` / `isurus lock --check`) and bounded by `[dep_caps]` (`E214_DEPENDENCY_CAP_EXCEEDED`).
+Dependencies in `[dependencies]` are locked with SHA-256 tree checksums in `nc.lock` (`nc lock` / `nc lock --check`) and bounded by `[dep_caps]` (`E214_DEPENDENCY_CAP_EXCEEDED`).
 
 ### 4.2 Laravel DTO & Validation -> Explicit `res[T, str]`
 
@@ -293,8 +293,8 @@ function validateQty(int $qty): bool {
 }
 ```
 
-**Isurus (`.nc`):**
-```isurus
+**Nomancry (`.nc`):**
+```nc
 #[no_heap]
 pub fn is_valid_qty(qty: i64) -> bool
     pre qty >= 0
@@ -311,17 +311,17 @@ And JSON request validation returns `res[OrderRecord, str]` instead of throwing 
 
 ```sh
 # 1. Type-, capability-, and policy-check the module
-isurus check --manifest examples/nc_fullstack_app/nc.toml
+nc check --manifest examples/nc_fullstack_app/nc.toml
 
 # 2. Run built-in unit & seeded property tests
-isurus test examples/nc_fullstack_app/src/main.nc
+nc test examples/nc_fullstack_app/src/main.nc
 
 # 3. Discharge pre/post contracts via SMT-LIB2 (optional z3)
-isurus prove --emit-smt2 examples/nc_fullstack_app/src/main.nc
+nc prove --emit-smt2 examples/nc_fullstack_app/src/main.nc
 
 # 4. Build standalone native binary (zero external runtime dependencies)
-isurus build --release examples/nc_fullstack_app/src/main.nc -o /tmp/order_service
+nc build --release examples/nc_fullstack_app/src/main.nc -o /tmp/order_service
 
 # 5. Security audit (SARIF 2.1.0 available with --sarif)
-isurus audit examples/nc_fullstack_app/src/main.nc
+nc audit examples/nc_fullstack_app/src/main.nc
 ```

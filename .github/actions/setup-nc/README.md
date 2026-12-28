@@ -1,10 +1,10 @@
-# setup-isurus
+# setup-nc
 
-Composite GitHub Action to install the [Isurus](https://github.com/benthica/isurus) compiler from official GitHub Releases with strict HTTPS and `SHA256SUMS` verification.
+Composite GitHub Action to install the [Nomancry](https://github.com/nomancry-inprod/nc) compiler from official GitHub Releases with strict HTTPS and `SHA256SUMS` verification.
 
 ## Features
 
-- Aligned with `install.sh` asset naming and checksum conventions from `benthica/isurus`:
+- Aligned with `install.sh` asset naming and checksum conventions from `nomancry-inprod/nc`:
   - `nc-linux-x86_64.tar.gz` (`x86_64-unknown-linux-gnu`)
   - `nc-linux-arm64.tar.gz` (`aarch64-unknown-linux-gnu`)
   - `nc-macos-arm64.tar.gz` (`aarch64-apple-darwin`)
@@ -20,7 +20,7 @@ Composite GitHub Action to install the [Isurus](https://github.com/benthica/isur
 | Input | Default | Description |
 | --- | --- | --- |
 | `version` | `'latest'` | Release version to install (e.g. `3.2.0`, `v3.2.0`, or `latest`). |
-| `prefix` | `''` (`$HOME/.local`) | Installation prefix; installs binary to `<prefix>/bin/isurus`. |
+| `prefix` | `''` (`$HOME/.local`) | Installation prefix; installs binary to `<prefix>/bin/nc`. |
 | `allow-insecure` | `'false'` | Allow installation if SHA-256 verification cannot be performed (not recommended). |
 
 ## Outputs
@@ -28,13 +28,13 @@ Composite GitHub Action to install the [Isurus](https://github.com/benthica/isur
 | Output | Description |
 | --- | --- |
 | `version` | Normalized version requested (`latest` or `vX.Y.Z`). |
-| `binary-path` | Full path to the installed `isurus` binary. |
+| `binary-path` | Full path to the installed `nc` binary. |
 | `sha256-verified` | Whether `SHA256SUMS` verification succeeded (`true` or `false`). |
 
 ## Example Workflow
 
 ```yaml
-name: Isurus Check
+name: Nomancry Check
 
 on:
   push:
@@ -55,20 +55,20 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: benthica/setup-isurus@v1 # or local path ./.github/actions/setup-nc
-        id: isurus
+      - uses: nomancry-inprod/setup-nc@v1 # or local path ./.github/actions/setup-nc
+        id: nc
         with:
           version: v3.2.0
-      - name: Verify Isurus project
+      - name: Verify Nomancry project
         run: |
-          isurus --version
-          isurus fmt --check src/main.nc
-          isurus check --manifest nc.toml
-          isurus audit --manifest nc.toml
+          nc --version
+          nc fmt --check src/main.nc
+          nc check --manifest nc.toml
+          nc audit --manifest nc.toml
 ```
 
 ## Notes & Limitations
 
 - **Windows runners:** `install.sh` currently targets Linux and macOS (`.tar.gz`). Windows release archives (`nc-windows-x86_64.zip`) are produced by `.github/workflows/release.yml`, so a future revision can add a `pwsh` step for `windows-latest`.
-- **Self-contained vs `install.sh`:** `.github/workflows/release.yml` currently publishes `isurus-*` archives and `SHA256SUMS` (not `install.sh`). This action performs the download and verification logic directly rather than assuming `install.sh` is attached to every release tag.
-- **Pinning:** For maximum supply-chain safety in production workflows, pin third-party actions (including `actions/checkout` and `setup-isurus`) to full commit SHAs.
+- **Self-contained vs `install.sh`:** `.github/workflows/release.yml` currently publishes `nc-*` archives and `SHA256SUMS` (not `install.sh`). This action performs the download and verification logic directly rather than assuming `install.sh` is attached to every release tag.
+- **Pinning:** For maximum supply-chain safety in production workflows, pin third-party actions (including `actions/checkout` and `setup-nc`) to full commit SHAs.

@@ -1,6 +1,6 @@
 # `ffi_zstd` — Curated Zstd FFI Wrapper
 
-Capability-gated Isurus wrapper for Zstandard compression using scoped `FFI("zstd")`.
+Capability-gated Nomancry wrapper for Zstandard compression using scoped `FFI("zstd")`.
 
 ## Capabilities
 

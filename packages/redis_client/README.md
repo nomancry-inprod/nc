@@ -1,6 +1,6 @@
 # `redis_client` — Pure 0-cap RESP2 Wire Protocol Package
 
-A self-contained, zero-capability (`allow = []`) Isurus package implementing the Redis Serialization Protocol (RESP2) encoder, parser, strict CRLF-injection defense, and common Redis command builders.
+A self-contained, zero-capability (`allow = []`) Nomancry package implementing the Redis Serialization Protocol (RESP2) encoder, parser, strict CRLF-injection defense, and common Redis command builders.
 
 ## Capabilities
 
@@ -55,7 +55,7 @@ All command builders reject empty required identifiers (keys, fields, channels) 
 ## Verification
 
 ```sh
-isurus check redis_client.nc
-isurus audit redis_client.nc
-isurus test test_redis_client.nc
+nc check redis_client.nc
+nc audit redis_client.nc
+nc test test_redis_client.nc
 ```

@@ -1,6 +1,6 @@
 # url_ssrf_guard
 
-Zero-capability (`allow = []`) outbound HTTP URL SSRF safety validator for Isurus.
+Zero-capability (`allow = []`) outbound HTTP URL SSRF safety validator for Nomancry.
 
 ## Types
 
@@ -36,7 +36,7 @@ Zero-capability (`allow = []`) outbound HTTP URL SSRF safety validator for Isuru
 
 ## Notes
 
-- Pure syntactic/static validation matching zero-capability Isurus (`uses []`). Callers should additionally validate DNS-resolved IPs at connect time to defend against DNS rebinding.
+- Pure syntactic/static validation matching zero-capability Nomancry (`uses []`). Callers should additionally validate DNS-resolved IPs at connect time to defend against DNS rebinding.
 
 ## Verification
 
