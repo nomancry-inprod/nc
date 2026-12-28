@@ -795,6 +795,22 @@ pub fn check_module(file: &str, module: &Module) -> CheckResult {
         },
     );
     fns.insert(
+        "tcp_read_exact_hex".to_string(),
+        FnSig {
+            params: vec![Type::I64, Type::I64, Type::I64],
+            ret: Type::Str,
+            uses: vec!["Net.Listen".to_string()],
+        },
+    );
+    fns.insert(
+        "tcp_write_hex".to_string(),
+        FnSig {
+            params: vec![Type::I64, Type::Str, Type::I64],
+            ret: Type::Res(Box::new(Type::I64), Box::new(Type::Str)),
+            uses: vec!["Net.Listen".to_string()],
+        },
+    );
+    fns.insert(
         "reactor_new".to_string(),
         FnSig {
             params: vec![],

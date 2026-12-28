@@ -5890,6 +5890,164 @@ static inline int64_t isurus_raw_tcp_write_all_timeout(int64_t fd, const char* d
     return (int64_t)sent;
 }
 
+/* Exact binary read encoded as lowercase hex (preserves 0x00).
+ * Returns "" on EOF, timeout, invalid args, or socket error. */
+static inline isurus_str isurus_tcp_read_exact_hex(int64_t fd, int64_t n, int64_t timeout_ms) {
+    if (fd < 0 || n < 0 || timeout_ms < 0 || n > 16777216) {
+        char* empty = (char*)isurus_arena_track(malloc(1U));
+        if (!empty) isurus_oom();
+        empty[0] = '\0';
+        return (isurus_str)empty;
+    }
+    if (timeout_ms > 300000) timeout_ms = 300000;
+    if (n == 0) {
+        char* empty = (char*)isurus_arena_track(malloc(1U));
+        if (!empty) isurus_oom();
+        empty[0] = '\0';
+        return (isurus_str)empty;
+    }
+    size_t want = (size_t)n;
+    uint8_t* buf = (uint8_t*)malloc(want);
+    if (!buf) isurus_oom();
+    size_t got = 0U;
+    while (got < want) {
+        if (isurus_signal_interrupted()) {
+            free(buf);
+            char* empty = (char*)isurus_arena_track(malloc(1U));
+            if (!empty) isurus_oom();
+            empty[0] = '\0';
+            return (isurus_str)empty;
+        }
+        fd_set rfds;
+        FD_ZERO(&rfds);
+#ifdef _WIN32
+        SOCKET sock = (SOCKET)fd;
+        FD_SET(sock, &rfds);
+        struct timeval tv;
+        tv.tv_sec = (long)(timeout_ms / 1000);
+        tv.tv_usec = (long)((timeout_ms % 1000) * 1000);
+        int r = select(0, &rfds, NULL, NULL, &tv);
+#else
+        int sock = (int)fd;
+        if (sock >= FD_SETSIZE) {
+            free(buf);
+            char* empty = (char*)isurus_arena_track(malloc(1U));
+            if (!empty) isurus_oom();
+            empty[0] = '\0';
+            return (isurus_str)empty;
+        }
+        FD_SET(sock, &rfds);
+        struct timeval tv;
+        tv.tv_sec = (time_t)(timeout_ms / 1000);
+        tv.tv_usec = (suseconds_t)((timeout_ms % 1000) * 1000);
+        int r = select(sock + 1, &rfds, NULL, NULL, &tv);
+#endif
+        if (r < 0) {
+#ifndef _WIN32
+            if (errno == EINTR) continue;
+#endif
+            free(buf);
+            char* empty = (char*)isurus_arena_track(malloc(1U));
+            if (!empty) isurus_oom();
+            empty[0] = '\0';
+            return (isurus_str)empty;
+        }
+        if (r == 0 || !FD_ISSET(sock, &rfds)) {
+            free(buf);
+            char* empty = (char*)isurus_arena_track(malloc(1U));
+            if (!empty) isurus_oom();
+            empty[0] = '\0';
+            return (isurus_str)empty;
+        }
+#ifdef _WIN32
+        int k = recv(sock, (char*)(buf + got), (int)(want - got), 0);
+        if (k < 0 && WSAGetLastError() == WSAEINTR) continue;
+#else
+        ssize_t k = recv(sock, buf + got, want - got, 0);
+        if (k < 0 && errno == EINTR) continue;
+#endif
+        if (k <= 0) {
+            free(buf);
+            char* empty = (char*)isurus_arena_track(malloc(1U));
+            if (!empty) isurus_oom();
+            empty[0] = '\0';
+            return (isurus_str)empty;
+        }
+        got += (size_t)k;
+    }
+    char* hex = (char*)isurus_bytes_to_hex(buf, want);
+    free(buf);
+    return (isurus_str)isurus_arena_track(hex);
+}
+
+/* Decode hex string to raw bytes (preserving 0x00) and write all bytes with timeout.
+ * Returns bytes written (>= 0) or -1 on invalid hex, odd length, cap exceeded, EOF/error. */
+static inline int64_t isurus_raw_tcp_write_hex(int64_t fd, isurus_str hex_data, int64_t timeout_ms) {
+    if (fd < 0 || !hex_data || timeout_ms < 0) return -1;
+    if (timeout_ms > 300000) timeout_ms = 300000;
+    size_t hlen = strlen(hex_data);
+    if (hlen > 33554432U) return -1;
+    uint8_t* raw = NULL;
+    size_t len = 0U;
+    if (!isurus_hex_decode(hex_data, &raw, &len)) return -1;
+    size_t sent = 0U;
+    while (sent < len) {
+        if (isurus_signal_interrupted()) {
+            free(raw);
+            return -1;
+        }
+        fd_set wfds;
+        FD_ZERO(&wfds);
+#ifdef _WIN32
+        SOCKET sock = (SOCKET)fd;
+        FD_SET(sock, &wfds);
+        struct timeval tv;
+        tv.tv_sec = (long)(timeout_ms / 1000);
+        tv.tv_usec = (long)((timeout_ms % 1000) * 1000);
+        int r = select(0, NULL, &wfds, NULL, &tv);
+#else
+        int sock = (int)fd;
+        if (sock >= FD_SETSIZE) {
+            free(raw);
+            return -1;
+        }
+        FD_SET(sock, &wfds);
+        struct timeval tv;
+        tv.tv_sec = (time_t)(timeout_ms / 1000);
+        tv.tv_usec = (suseconds_t)((timeout_ms % 1000) * 1000);
+        int r = select(sock + 1, NULL, &wfds, NULL, &tv);
+#endif
+        if (r < 0) {
+#ifndef _WIN32
+            if (errno == EINTR) continue;
+#endif
+            free(raw);
+            return -1;
+        }
+        if (r == 0 || !FD_ISSET(sock, &wfds)) {
+            free(raw);
+            return -1;
+        }
+#ifdef _WIN32
+        int k = send(sock, (const char*)(raw + sent), (int)(len - sent), 0);
+        if (k < 0 && WSAGetLastError() == WSAEINTR) continue;
+#elif defined(MSG_NOSIGNAL)
+        ssize_t k = send(sock, raw + sent, len - sent, MSG_NOSIGNAL);
+        if (k < 0 && errno == EINTR) continue;
+#else
+        ssize_t k = send(sock, raw + sent, len - sent, 0);
+        if (k < 0 && errno == EINTR) continue;
+#endif
+        if (k <= 0) {
+            free(raw);
+            return -1;
+        }
+        sent += (size_t)k;
+    }
+    free(raw);
+    return (int64_t)sent;
+}
+
 #endif /* ISURUS_RT_NEED_TCP_V22 */
 /* === ISURUS_RT_SEC:TCP_V22_END === */
 /* === ISURUS_RT_SEC:REGEX_TIME_V24_BEGIN === */

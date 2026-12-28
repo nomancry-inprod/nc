@@ -57,6 +57,8 @@ const KNOWN_HEAP_BUILTINS: &[&str] = &[
     "ws_upgrade_response",
     "tcp_read_timeout",
     "tcp_write_all_timeout",
+    "tcp_read_exact_hex",
+    "tcp_write_hex",
     "reactor_recv_nb",
     "hwkey_sign",
     "hwkey_pubkey",
