@@ -1432,7 +1432,7 @@ fn cmd_dev(args: &[String]) -> i32 {
         Err(code) => return code,
     };
 
-    let dev_dir = ctx.project_root.join(".isr").join("dev");
+    let dev_dir = ctx.project_root.join(".nc").join("dev");
     if let Err(e) = fs::create_dir_all(&dev_dir) {
         eprintln!(
             "isurus dev: failed to create dev build directory '{}': {}",
@@ -2412,7 +2412,7 @@ fn cmd_doctor(args: &[String]) -> i32 {
                     });
                 }
 
-                let pkg_dir = base.join(".isr").join("packages");
+                let pkg_dir = base.join(".nc").join("packages");
                 if pkg_dir.is_dir() {
                     let count = fs::read_dir(&pkg_dir)
                         .map(|rd| rd.filter_map(Result::ok).count())
@@ -3514,7 +3514,7 @@ fn collect_isr_files_recursive(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(),
     for path in paths {
         if path.is_dir() {
             collect_isr_files_recursive(&path, out)?;
-        } else if matches!(path.extension().and_then(|e| e.to_str()), Some("isr") | Some("nc")) {
+        } else if path.extension().and_then(|e| e.to_str()) == Some("nc") {
             out.push(path);
         }
     }
@@ -5130,7 +5130,7 @@ fn main() {
                                 continue;
                             };
                             if name.starts_with("test_")
-                                && (name.ends_with(".isr") || name.ends_with(".nc"))
+                                && name.ends_with(".nc")
                                 && normalize_path_lexical(&p) != entry_norm
                             {
                                 extra.push(p);
@@ -5262,7 +5262,7 @@ fn main() {
                             let Some(name) = p.file_name().and_then(|n| n.to_str()) else {
                                 continue;
                             };
-                            if name.starts_with("test_") && (name.ends_with(".isr") || name.ends_with(".nc")) {
+                            if name.starts_with("test_") && name.ends_with(".nc") {
                                 if normalize_path_lexical(&p) != entry_norm {
                                     extra.push(p);
                                 }
