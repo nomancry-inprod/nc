@@ -28,7 +28,7 @@ def recv_msg(proc):
 
 
 def main():
-    bin_path = sys.argv[1] if len(sys.argv) > 1 else "target/debug/isurus"
+    bin_path = sys.argv[1] if len(sys.argv) > 1 else "target/debug/nc"
     proc = subprocess.Popen(
         [bin_path, "lsp"],
         stdin=subprocess.PIPE,

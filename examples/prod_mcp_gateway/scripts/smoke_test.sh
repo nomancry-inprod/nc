@@ -9,7 +9,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 REPO_ROOT="$(cd "${APP_DIR}/../.." && pwd)"
 
-ISURUS_BIN="${1:-${REPO_ROOT}/target/release/isurus}"
+ISURUS_BIN="${1:-${REPO_ROOT}/target/release/nc}"
 SOAK_REQUESTS="${2:-30}"
 PORT="${GATEWAY_PORT:-18091}"
 JWT_SECRET="${GATEWAY_JWT_SECRET:-smoke-test-hs256-secret-key-0123456789abcdef}"

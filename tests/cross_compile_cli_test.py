@@ -47,8 +47,8 @@ def resolve_isurus_bin(explicit: str | None) -> str:
     if env_bin:
         return env_bin
     for candidate in (
-        "/tmp/wave16/isurus/target/release/isurus",
-        "/tmp/wave16/isurus/target/debug/isurus",
+        "/tmp/wave16/isurus/target/release/nc",
+        "/tmp/wave16/isurus/target/debug/nc",
         shutil.which("isurus") or "",
     ):
         if candidate and os.path.isfile(candidate) and os.access(candidate, os.X_OK):

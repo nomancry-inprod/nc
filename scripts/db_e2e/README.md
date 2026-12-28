@@ -9,7 +9,7 @@ Local Docker Compose stack and bash runner for live database end-to-end tests ma
 
 ## CI Credentials & Versions
 
-Extracted from `/tmp/isurus_320/.github/workflows/ci.yml` (`db-integration` job):
+Extracted from `/tmp/nc_320/.github/workflows/ci.yml` (`db-integration` job):
 
 | Variable / Setting | Value |
 | --- | --- |
@@ -53,8 +53,8 @@ docker compose -f /tmp/phase_a_agents/a19/docker-compose.db.yml down -v
 
 ## Environment Overrides
 
-- `ISURUS_REPO` (default: `/tmp/isurus_320`)
-- `ISURUS_BIN` (default: `$ISURUS_REPO/target/release/isurus`, or `isurus` on `PATH`)
+- `ISURUS_REPO` (default: `/tmp/nc_320`)
+- `ISURUS_BIN` (default: `$ISURUS_REPO/target/release/nc`, or `isurus` on `PATH`)
 - `SQLITE_E2E_TEST` (default: `/tmp/phase_a_agents/a07/test_sqlite_e2e.nc`)
 - `POSTGRES_E2E_TEST` (default: `/tmp/phase_a_agents/a08/test_postgres_e2e.nc`)
 - `PGHOST` / `PGPORT` / `PGUSER` / `PGPASSWORD` / `PGDATABASE` / `DATABASE_URL`

@@ -193,7 +193,7 @@ static int run_self_test(void) {
     {
         promql_result_t pq;
         alert_engine_t eng;
-        char bdir[] = "/tmp/isurus_telemetryd_st_blocks";
+        char bdir[] = "/tmp/nc_telemetryd_st_blocks";
         char bpath[512];
         size_t loaded = 0, pruned = 0;
         telemetryd_t td2;

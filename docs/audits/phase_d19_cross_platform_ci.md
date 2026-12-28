@@ -1,6 +1,6 @@
 # Cross-Platform CI Parity Audit & Minimal Plan (Phase D #19)
 
-- **Repo (read-only):** `/tmp/isurus_320`
+- **Repo (read-only):** `/tmp/nc_320`
 - **Primary file audited:** `.github/workflows/ci.yml` (256 lines)
 - **Related files inspected:** `ROADMAP.md` (lines 602–633), `packages/ffi_sqlite/verify.sh` (61 lines), `packages/ffi_sqlite/isurus.toml`, `packages/ffi_sqlite/isurus_sqlite3_shim.c`, `packages/ffi_postgres/verify.sh` (65 lines), `packages/ffi_postgres/isurus.toml`, `packages/ffi_postgres/isurus_pq_shim.c`, `src/line_map.rs` (lines 425–601), `runtime/isurus_rt.h` (lines 5308–5534), `tests/integration.rs:2802`, `tests/track2_generics_reactor.rs:313`
 - **Security invariant:** Preserve workflow-level `permissions: contents: read` (`.github/workflows/ci.yml:9-10`).
@@ -37,7 +37,7 @@ Note: `runner.os` is currently used only in cache keys (`.github/workflows/ci.ym
 | 200–255 | `db-integration` | `runs-on: ubuntu-latest` | Entire job is Linux-only. Neither `ffi_sqlite` nor `ffi_postgres` C shims or E2E tests are compiled or executed on macOS or Windows. |
 | 203–216 | `services.postgres` | `postgres:16-alpine` container | GitHub-hosted macOS and Windows runners do not support Linux Docker `services:` containers directly. |
 | 220–221 | `Install SQLite and PostgreSQL dev libraries` | `sudo apt-get install -y libsqlite3-dev libpq-dev postgresql-client sqlite3` | Linux-only package manager command. |
-| 230–234 | Live CLI smoke test (`sqlite3`, `psql`) | Uses `/tmp/isurus_ci.db` and `127.0.0.1:5432` | Linux-only (`$ISURUS_BIN` lacks `.exe` handling, `/tmp` assumes POSIX path). |
+| 230–234 | Live CLI smoke test (`sqlite3`, `psql`) | Uses `/tmp/nc_ci.db` and `127.0.0.1:5432` | Linux-only (`$ISURUS_BIN` lacks `.exe` handling, `/tmp` assumes POSIX path). |
 | 244 | SQLite C shim compile/link | `cc -std=c99 -O2 -fPIC -shared ... -lsqlite3 -o /tmp/libisurus_sqlite3_shim.so` | Hardcoded `-fPIC` and `.so` extension; macOS uses `.dylib`, Windows uses `.dll` (and MSVC/MinGW flags). |
 | 246 | PostgreSQL C shim compile/link | `cc ... -I/usr/include/postgresql ... -lpq -o /tmp/libisurus_pq_shim.so` | Hardcoded `/usr/include/postgresql` and `.so` extension. |
 | 248–255 | E2E build & run (`test_sqlite_e2e.nc`, `test_postgres_e2e.nc`) | Outputs `/tmp/test_sqlite_e2e` and `/tmp/test_postgres_e2e` | Not executed on macOS or Windows. |

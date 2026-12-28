@@ -35,11 +35,11 @@ Across the 7 imported packages, the following flat-namespace symbol collisions e
 
 ## Verification
 
-Run from a scratch mirror linking `packages -> /tmp/isurus_320/packages`:
+Run from a scratch mirror linking `packages -> /tmp/nc_320/packages`:
 
 ```sh
-/tmp/isurus_320/target/release/isurus lock
-/tmp/isurus_320/target/release/isurus check
-/tmp/isurus_320/target/release/isurus audit
-/tmp/isurus_320/target/release/isurus test
+/tmp/nc_320/target/release/nc lock
+/tmp/nc_320/target/release/nc check
+/tmp/nc_320/target/release/nc audit
+/tmp/nc_320/target/release/nc test
 ```

@@ -112,7 +112,7 @@ echo "==> Binary sizes (bytes, unstripped -O2): isurus-gateway=$GW_SIZE isurus-k
 echo ""
 
 # --- Benchmark isurus-gateway ---
-"$GW_BIN" --port "$GW_PORT" >/tmp/isurus_gw_bench.log 2>&1 &
+"$GW_BIN" --port "$GW_PORT" >/tmp/nc_gw_bench.log 2>&1 &
 GW_PID=$!
 GW_COLD_MS=$(wait_port_ready "$GW_PORT")
 GW_RSS_IDLE=$(read_peak_rss_kb "$GW_PID")
@@ -124,7 +124,7 @@ stop_daemon "$GW_PID"
 GW_PID=""
 
 # --- Benchmark isurus-kv ---
-"$KV_BIN" --port "$KV_PORT" >/tmp/isurus_kv_bench.log 2>&1 &
+"$KV_BIN" --port "$KV_PORT" >/tmp/nc_kv_bench.log 2>&1 &
 KV_PID=$!
 KV_COLD_MS=$(wait_port_ready "$KV_PORT")
 KV_RSS_IDLE=$(read_peak_rss_kb "$KV_PID")
@@ -137,7 +137,7 @@ KV_RSS_PEAK=$(read_peak_rss_kb "$KV_PID")
 stop_daemon "$KV_PID"
 KV_PID=""
 
-rm -f /tmp/isurus_gw_bench.log /tmp/isurus_kv_bench.log
+rm -f /tmp/nc_gw_bench.log /tmp/nc_kv_bench.log
 
 echo "## Live TCP Benchmark Results"
 echo ""

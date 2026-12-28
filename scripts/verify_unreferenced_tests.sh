@@ -3,7 +3,7 @@ set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
-ISURUS_BIN="${ISURUS_BIN:-$ROOT/target/debug/isurus}"
+ISURUS_BIN="${ISURUS_BIN:-$ROOT/target/debug/nc}"
 CC="${CC:-cc}"
 NODE="${NODE:-node}"
 PYTHON="${PYTHON:-python3}"

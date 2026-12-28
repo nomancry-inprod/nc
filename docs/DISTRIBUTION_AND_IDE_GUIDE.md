@@ -54,7 +54,7 @@ shasum -a 256 -c SHA256SUMS
 
 ```powershell
 # Windows
-Get-FileHash .\isurus-windows-x86_64.zip -Algorithm SHA256
+Get-FileHash .\nc-windows-x86_64.zip -Algorithm SHA256
 ```
 
 ## 3. VS Code Extension (`editors/vscode-isurus/`)

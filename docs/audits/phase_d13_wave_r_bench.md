@@ -1,13 +1,13 @@
 # Isurus Compile Latency Verification — Wave R (`e59fa2f`) (Phase D #13)
 
-- **Repo (read-only):** `/tmp/isurus_320` (HEAD `e59fa2f30ef9262f1bfb1e7e27fdb3d23f6be4a6`, Wave R merged)
+- **Repo (read-only):** `/tmp/nc_320` (HEAD `e59fa2f30ef9262f1bfb1e7e27fdb3d23f6be4a6`, Wave R merged)
 - **Compiler:** `cc (Debian 12.2.0-14+deb12u1) 12.2.0`
-- **Binary:** `/tmp/isurus_320/target/release/isurus` (6,312,048 bytes)
+- **Binary:** `/tmp/nc_320/target/release/nc` (6,312,048 bytes)
 - **Baseline:** `docs/audits/phase_d13_wave_o_bench.md` (Wave O `628b1b5`)
 - **Fixtures (copied read-only to `/tmp/phase_s_agents/s05/progs/`):**
   - `minimal_num.nc` (from `/tmp/phase_p_agents/p07/progs/minimal_num.nc`)
   - `str_heavy.nc` (from `/tmp/phase_p_agents/p07/progs/str_heavy.nc`)
-  - `v32_rest_api.nc` (from `/tmp/isurus_320/examples/v32_rest_api.nc`)
+  - `v32_rest_api.nc` (from `/tmp/nc_320/examples/v32_rest_api.nc`)
 - **Method:** 1 warmup + 5 timed runs per command (`time.perf_counter()`, wall-clock ms). Script & raw JSON saved under `/tmp/phase_s_agents/s05/bench.py` and `/tmp/phase_s_agents/s05/bench_results.json`.
 
 ---
@@ -78,4 +78,4 @@
 2. **End-to-end compile latency on `v32_rest_api` is flat vs Wave O:** dev `-O1` is `288.05 → 287.90 ms` (`-0.15 ms`, `-0.1%`), release `-O3` is `995.50 → 1,024.77 ms` (`+29.27 ms`, `+2.9%`, within run variance vs `gcc -O3` `1,008.73 → 999.83 ms`, `-0.9%`).
 3. **Why `-17.4%` C size didn't cut wall-clock meaningfully:** `-ftime-report` shows `v32_rest_api -O1` parsing dropped `0.12s → 0.10s` (`-20 ms`), but `phase opt and generate` stayed `0.25s` (71% of `-O1`, 91% of `-O3`) because the 3 dropped optional sections were mostly uncalled `static inline` functions. The remaining bottleneck is still header-only `static inline` runtime helpers re-optimized on every build (precompiling core runtime to a cached `.o`/`.a` remains the lever for material wall-clock gains).
 4. **Slight regression on `minimal_num` / `str_heavy`:** Both emit `+10` more `static inline` functions (`+57/+59` lines, `+2.4%` bytes) in `ISURUS_RT_SLIM` compared to Wave O, adding `+3.79..+4.62 ms` on `minimal_num` and `+18.28..+28.50 ms` on `str_heavy`.
-5. **Note on `isurus_320`:** Read-only verified; no files under `/tmp/isurus_320` were modified.
+5. **Note on `isurus_320`:** Read-only verified; no files under `/tmp/nc_320` were modified.

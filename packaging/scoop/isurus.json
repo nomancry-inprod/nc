@@ -5,7 +5,7 @@
   "license": "MIT",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/benthica/isurus/releases/download/v3.5.0/isurus-windows-x86_64.zip",
+      "url": "https://github.com/benthica/isurus/releases/download/v3.5.0/nc-windows-x86_64.zip",
       "hash": "b6a5b15eb229f652b2bd701b70d7403fff2ac16d2d0729598e7409508b8bc4a4"
     }
   },
@@ -22,7 +22,7 @@
   "autoupdate": {
     "architecture": {
       "64bit": {
-        "url": "https://github.com/benthica/isurus/releases/download/v$version/isurus-windows-x86_64.zip"
+        "url": "https://github.com/benthica/isurus/releases/download/v$version/nc-windows-x86_64.zip"
       }
     },
     "hash": {

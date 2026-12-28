@@ -17,13 +17,13 @@ SRC="$HERE/server.nc"
 
 ISURUS="${ISURUS:-}"
 if [ -z "$ISURUS" ]; then
-  if [ -x "$ROOT/target/release/isurus" ]; then
-    ISURUS="$ROOT/target/release/isurus"
+  if [ -x "$ROOT/target/release/nc" ]; then
+    ISURUS="$ROOT/target/release/nc"
   elif command -v isurus >/dev/null 2>&1; then
     ISURUS="$(command -v isurus)"
   else
-    (cd "$ROOT" && cargo build --release --bin isurus)
-    ISURUS="$ROOT/target/release/isurus"
+    (cd "$ROOT" && cargo build --release --bin nc)
+    ISURUS="$ROOT/target/release/nc"
   fi
 fi
 

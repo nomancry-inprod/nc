@@ -15,7 +15,7 @@ use std::thread;
 use std::time::Duration;
 
 fn isurus_bin() -> &'static str {
-    env!("CARGO_BIN_EXE_isurus")
+    env!("CARGO_BIN_EXE_nc")
 }
 
 static COUNTER: AtomicUsize = AtomicUsize::new(0);

@@ -96,9 +96,9 @@ echo "$DRY_OUT" | grep -q "asset url:"
 echo "$DRY_OUT" | grep -q "checksum url:"
 echo "  OK install.sh --dry-run"
 
-SRC_DRY_OUT="$(bash "$ROOT/scripts/install.sh" --from-source --prefix /tmp/isurus-test-prefix --dry-run)"
+SRC_DRY_OUT="$(bash "$ROOT/scripts/install.sh" --from-source --prefix /tmp/nc-test-prefix --dry-run)"
 echo "$SRC_DRY_OUT" | grep -q "mode: from-source"
-echo "$SRC_DRY_OUT" | grep -q "/tmp/isurus-test-prefix/bin/isurus"
+echo "$SRC_DRY_OUT" | grep -q "/tmp/nc-test-prefix/bin/isurus"
 echo "  OK install.sh --from-source --dry-run"
 
 echo "==> Checking scripts/install.ps1 and docs/DISTRIBUTION_AND_IDE_GUIDE.md exist"

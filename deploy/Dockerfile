@@ -17,10 +17,10 @@ ARG APP_SRC=examples/production_service/server.nc
 ARG APP_NAME=app
 
 # Build the Isurus compiler (zero external Rust crate dependencies)
-RUN cargo build --release --bin isurus
+RUN cargo build --release --bin nc
 
 # Compile the target Isurus application into a single hardened static musl ELF binary
-RUN ./target/release/isurus build "${APP_SRC}" \
+RUN ./target/release/nc build "${APP_SRC}" \
     --hardened \
     --os-sandbox-strict \
     --static \

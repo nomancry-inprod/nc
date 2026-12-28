@@ -25,7 +25,7 @@ We are seeking an independent white-box security and cryptographic audit coverin
 ## 3. Reproducible Baseline Checks
 
 ```sh
-cargo test --bin isurus
+cargo test --bin nc
 cargo test --test combinator_capability_soundness
 cargo test --test derive_default_hash_ord_and_os_sandbox
 sh scripts/run_sanitizers.sh

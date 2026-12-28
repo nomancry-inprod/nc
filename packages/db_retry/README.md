@@ -39,7 +39,7 @@ All functions in `db_retry` are **pure** (`uses []`) and require zero capabiliti
 ## Verification
 
 ```sh
-/tmp/isurus_320/target/release/isurus check --manifest isurus.toml db_retry.nc
-/tmp/isurus_320/target/release/isurus audit --manifest isurus.toml db_retry.nc
-/tmp/isurus_320/target/release/isurus test --manifest isurus.toml test_db_retry.nc
+/tmp/nc_320/target/release/nc check --manifest isurus.toml db_retry.nc
+/tmp/nc_320/target/release/nc audit --manifest isurus.toml db_retry.nc
+/tmp/nc_320/target/release/nc test --manifest isurus.toml test_db_retry.nc
 ```

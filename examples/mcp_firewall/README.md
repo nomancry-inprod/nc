@@ -16,17 +16,17 @@ A reference Zero-Trust proxy sitting between an AI Agent and the host machine, b
 cargo build --release
 
 # 1. Static check & policy audit
-./target/release/isurus check --manifest examples/mcp_firewall/isurus.toml
-./target/release/isurus audit examples/mcp_firewall/src/firewall.nc
-./target/release/isurus audit examples/mcp_firewall/src/main.nc
+./target/release/nc check --manifest examples/mcp_firewall/isurus.toml
+./target/release/nc audit examples/mcp_firewall/src/firewall.nc
+./target/release/nc audit examples/mcp_firewall/src/main.nc
 
 # 2. Run unit tests (WS decode, injection block, redaction, budget, HardwareKey)
-./target/release/isurus test examples/mcp_firewall/src/firewall.nc
+./target/release/nc test examples/mcp_firewall/src/firewall.nc
 
 # 3. Run the proxy demo (streams 4 RFC 6455 WebSocket response frames)
-./target/release/isurus run --manifest examples/mcp_firewall/isurus.toml
+./target/release/nc run --manifest examples/mcp_firewall/isurus.toml
 
 # 4. Verify compile-time blocks (both MUST fail to compile)
-./target/release/isurus check examples/mcp_firewall/bad_untrusted_shell.nc
-./target/release/isurus check examples/mcp_firewall/bad_secret_leak.nc
+./target/release/nc check examples/mcp_firewall/bad_untrusted_shell.nc
+./target/release/nc check examples/mcp_firewall/bad_secret_leak.nc
 ```

@@ -3,8 +3,8 @@ set -eu
 
 REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 CC="${CC:-cc}"
-ISURUS_BIN="${ISURUS_BIN:-$REPO_ROOT/target/debug/isurus}"
-TMP_DIR="/tmp/isurus_verify_all_110_$$"
+ISURUS_BIN="${ISURUS_BIN:-$REPO_ROOT/target/debug/nc}"
+TMP_DIR="/tmp/nc_verify_all_110_$$"
 mkdir -p "$TMP_DIR"
 trap 'rm -rf "$TMP_DIR" "$REPO_ROOT"/packages/*/.nc "$REPO_ROOT"/examples/*/.nc' EXIT
 

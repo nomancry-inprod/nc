@@ -11,7 +11,7 @@ fn mldsa65_round_trip_capabilities_and_coexistence() {
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let source = dir.join("dsa.nc");
-    let compiler = PathBuf::from(env!("CARGO_BIN_EXE_isurus"));
+    let compiler = PathBuf::from(env!("CARGO_BIN_EXE_nc"));
 
     let program = r#"
 mod dsa

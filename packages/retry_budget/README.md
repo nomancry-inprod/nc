@@ -49,7 +49,7 @@ All functions in `retry_budget` are **pure** (`uses []`) and require zero capabi
 
 ```sh
 cd /tmp/phase_f_agents/f09/retry_budget
-/tmp/isurus_320/target/release/isurus check --manifest isurus.toml lib.nc
-/tmp/isurus_320/target/release/isurus audit --manifest isurus.toml lib.nc
-/tmp/isurus_320/target/release/isurus test
+/tmp/nc_320/target/release/nc check --manifest isurus.toml lib.nc
+/tmp/nc_320/target/release/nc audit --manifest isurus.toml lib.nc
+/tmp/nc_320/target/release/nc test
 ```

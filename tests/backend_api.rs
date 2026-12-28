@@ -13,7 +13,7 @@ fn example_backend_passes_its_conformance_test() {
     let out = Command::new("bash")
         .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/examples/backend_api/run.sh"))
         .arg("isurus")
-        .env("ISURUS", env!("CARGO_BIN_EXE_isurus"))
+        .env("ISURUS", env!("CARGO_BIN_EXE_nc"))
         .env("SKIP_LOAD", "1")
         .output()
         .unwrap();

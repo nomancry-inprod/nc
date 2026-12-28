@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 fn isurus_bin() -> PathBuf {
-    PathBuf::from(env!("CARGO_BIN_EXE_isurus"))
+    PathBuf::from(env!("CARGO_BIN_EXE_nc"))
 }
 
 struct TempDir(PathBuf);

@@ -3,7 +3,7 @@ set -eu
 
 DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 MANIFEST="$DIR/isurus.toml"
-ISURUS="${1:-/tmp/v31_base/isurus/target/release/isurus}"
+ISURUS="${1:-/tmp/v31_base/isurus/target/release/nc}"
 
 if [ ! -x "$ISURUS" ]; then
     echo "ERROR: isurus binary not found or not executable: $ISURUS" >&2

@@ -13,7 +13,7 @@ if [ "${1:-}" = "--smoke" ]; then
   DURATION_SECS=3
 fi
 
-TMPDIR_SOAK="$(mktemp -d /tmp/isurus_soak.XXXXXX)"
+TMPDIR_SOAK="$(mktemp -d /tmp/nc_soak.XXXXXX)"
 trap 'rm -rf "$TMPDIR_SOAK"' EXIT
 
 "$CC_BIN" -std=c99 -D_GNU_SOURCE -O2 -Wall -Wextra -Werror -Iruntime \

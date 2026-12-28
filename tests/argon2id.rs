@@ -18,7 +18,7 @@ fn run(name: &str, main: &str) -> Output {
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("argon.nc");
     std::fs::write(&file, format!("{PRELUDE}{main}")).unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_isurus")).arg("run").arg(&file).output().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_nc")).arg("run").arg(&file).output().unwrap();
     let _ = std::fs::remove_dir_all(&dir);
     out
 }

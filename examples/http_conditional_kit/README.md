@@ -15,11 +15,11 @@ Zero-capability (`[policy] allow = []`) integration example composing the 5 Wave
 
 ## Verification
 
-Run from a scratch mirror where `../../packages/<pkg>/lib.nc` resolves (linking `packages -> /tmp/isurus_320/packages`):
+Run from a scratch mirror where `../../packages/<pkg>/lib.nc` resolves (linking `packages -> /tmp/nc_320/packages`):
 
 ```sh
-/tmp/isurus_320/target/release/isurus lock
-/tmp/isurus_320/target/release/isurus check
-/tmp/isurus_320/target/release/isurus audit
-/tmp/isurus_320/target/release/isurus test
+/tmp/nc_320/target/release/nc lock
+/tmp/nc_320/target/release/nc check
+/tmp/nc_320/target/release/nc audit
+/tmp/nc_320/target/release/nc test
 ```

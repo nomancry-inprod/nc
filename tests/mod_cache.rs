@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 static COUNTER: AtomicUsize = AtomicUsize::new(0);
 
 fn isurus_bin() -> &'static str {
-    env!("CARGO_BIN_EXE_isurus")
+    env!("CARGO_BIN_EXE_nc")
 }
 
 fn temp_project(label: &str) -> PathBuf {

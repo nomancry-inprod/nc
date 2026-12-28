@@ -211,7 +211,7 @@ fn isurus_files(name: &str, args: &[&str], files: &[(&str, &str)]) -> Output {
     for (file, src) in files {
         fs::write(dir.join(file), src).unwrap();
     }
-    let out = Command::new(env!("CARGO_BIN_EXE_isurus"))
+    let out = Command::new(env!("CARGO_BIN_EXE_nc"))
         .args(args)
         .arg(dir.join("main.nc"))
         .current_dir(&dir)

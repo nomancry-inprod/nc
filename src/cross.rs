@@ -1152,12 +1152,12 @@ mod tests {
     #[test]
     fn toolchain_paths_respect_env_override() {
         let prev = env::var_os("ISURUS_TOOLCHAIN_DIR");
-        env::set_var("ISURUS_TOOLCHAIN_DIR", "/tmp/isurus_tc_test");
-        assert_eq!(toolchain_root_dir(), PathBuf::from("/tmp/isurus_tc_test"));
+        env::set_var("ISURUS_TOOLCHAIN_DIR", "/tmp/nc_tc_test");
+        assert_eq!(toolchain_root_dir(), PathBuf::from("/tmp/nc_tc_test"));
         let expected_bin = if cfg!(windows) { "zig.exe" } else { "zig" };
         assert_eq!(
             managed_zig_path(),
-            PathBuf::from("/tmp/isurus_tc_test")
+            PathBuf::from("/tmp/nc_tc_test")
                 .join("zig")
                 .join(ZIG_PINNED_VERSION)
                 .join(expected_bin)

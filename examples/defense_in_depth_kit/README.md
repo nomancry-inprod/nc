@@ -15,7 +15,7 @@ All 8 packages are wired directly with zero symbol conflicts (`sbom_manifest` ex
 
 ## Verification
 
-In a scratch mirror with `packages -> /tmp/isurus_320/packages` and `examples/defense_in_depth_kit`:
+In a scratch mirror with `packages -> /tmp/nc_320/packages` and `examples/defense_in_depth_kit`:
 
 ```bash
 isurus lock

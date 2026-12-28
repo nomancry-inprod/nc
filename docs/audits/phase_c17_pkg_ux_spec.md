@@ -1,6 +1,6 @@
 # Implementation Spec: `isurus add`, `isurus update`, and `isurus remove` (Phase C #17)
 
-**Repo audited (read-only):** `/tmp/isurus_320` (`isurus` v3.2.0, zero external crates in `Cargo.toml`)  
+**Repo audited (read-only):** `/tmp/nc_320` (`isurus` v3.2.0, zero external crates in `Cargo.toml`)  
 **Scope:** Package manager UX commands reusing existing `manifest`, `lockfile`, `cap_diff`, `pkg`, `registry`, `resolver`, and `semver` internals.
 
 ---

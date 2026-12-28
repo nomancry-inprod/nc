@@ -1,8 +1,8 @@
 # Phase B #7: Real Cryptographic JWT Verification Plan (`HS256` / `Ed25519` / `EdDSA`)
 
-**Repo / Snapshot:** `/tmp/isurus_320` at HEAD `cdd0c84` (Wave P merged, read-only audit).  
+**Repo / Snapshot:** `/tmp/nc_320` at HEAD `cdd0c84` (Wave P merged, read-only audit).  
 **Scope:** `packages/http_guard`, `packages/jwt_policy`, `runtime/isurus_rt.h`, vendored `runtime/vendor/monocypher.{h,c}`, `runtime/isurus_hybrid_sig_core.h`, and compiler wiring in `src/codegen_c.rs` / `src/checker.rs`.  
-**Constraint:** Do not modify `/tmp/isurus_320` during this audit; plan lists only verified existing symbols and explicitly marks missing APIs.
+**Constraint:** Do not modify `/tmp/nc_320` during this audit; plan lists only verified existing symbols and explicitly marks missing APIs.
 
 ---
 
@@ -69,7 +69,7 @@
 
 ### C. `runtime/isurus_rt.h` & Vendored Crypto
 
-| Primitive | Status in `/tmp/isurus_320` (`cdd0c84`) | Location / Notes |
+| Primitive | Status in `/tmp/nc_320` (`cdd0c84`) | Location / Notes |
 | --- | --- | --- |
 | Constant-time memory compare | **Exists** | `isurus_ct_eq_mem(a, b, len)` (`runtime/isurus_rt.h:1752`) |
 | Constant-time string compare | **Exists (builtin `ct_eq`)** | `isurus_ct_eq_str(a, b)` (`runtime/isurus_rt.h:1762`), wired in `src/checker.rs:3908` & `src/codegen_c.rs:1129,3449` |
@@ -192,5 +192,5 @@ Recommendation: Keep `packages/jwt_policy` strictly zero-dependency / policy-onl
 
 ## 5. `UNVERIFIED / GAPS`
 - Did not inspect the body of `isurus_jx_obj_find` (`runtime/isurus_rt.h:6438`) line-by-line to confirm whether it detects duplicate JSON keys or returns the first match; assumed duplicate-key rejection needs to be verified/added before trusting JWT JSON header/payload parsing.
-- Did not execute compiler builds or tests (strictly read-only task on `/tmp/isurus_320`).
+- Did not execute compiler builds or tests (strictly read-only task on `/tmp/nc_320`).
 - Did not inspect `src/checker.rs` / `src/codegen_c.rs` for the exact Isurus capability enum variant for crypto (`Crypto`), which should be confirmed when deciding whether `hmac_sha256_verify_b64url` / `ed25519_verify_b64url` are pure (`uses []`) or capability-gated.

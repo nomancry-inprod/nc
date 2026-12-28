@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 static COUNTER: AtomicU64 = AtomicU64::new(0);
 
 fn isurus_bin() -> &'static str {
-    env!("CARGO_BIN_EXE_isurus")
+    env!("CARGO_BIN_EXE_nc")
 }
 
 fn repo_root() -> PathBuf {

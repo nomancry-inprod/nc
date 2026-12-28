@@ -41,7 +41,7 @@ The merged capability policy in `isurus.toml` allows `IO`, `Net.Listen`, and
 Using the `isurus` CLI (adjust path if `isurus` is in `$PATH`):
 
 ```bash
-ISURUS=/tmp/isurus_320/target/release/isurus
+ISURUS=/tmp/nc_320/target/release/nc
 
 # Type-check & capability-check (manifest resolves the package imports)
 $ISURUS check --manifest examples/api_service_kit/isurus.toml

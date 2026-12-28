@@ -22,11 +22,11 @@ Single-binary, zero-dependency ISO C99 key-value cache and durable storage serve
 # Self-test (no -lm required)
 cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
    -I runtime -I products/isurus-kv \
-   products/isurus-kv/main.c -o /tmp/isurus_kv_bin
-/tmp/isurus_kv_bin --self-test
+   products/isurus-kv/main.c -o /tmp/nc_kv_bin
+/tmp/nc_kv_bin --self-test
 
 # Standalone TCP server
-/tmp/isurus_kv_bin --port 6379
+/tmp/nc_kv_bin --port 6379
 
 # Product test suite
 cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \

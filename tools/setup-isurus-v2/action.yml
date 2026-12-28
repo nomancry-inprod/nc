@@ -164,9 +164,9 @@ runs:
 
         if [ "$os_name" = "windows" ]; then
           if [ "$arch_name" != "x86_64" ]; then
-            die "unsupported Windows architecture: $arch (only isurus-windows-x86_64.zip is published)"
+            die "unsupported Windows architecture: $arch (only nc-windows-x86_64.zip is published)"
           fi
-          asset="isurus-windows-x86_64.zip"
+          asset="nc-windows-x86_64.zip"
           if [ -n "$raw_prefix" ]; then
             bin_dir="$raw_prefix/bin"
           else

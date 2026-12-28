@@ -374,7 +374,7 @@ static void *tls_srv_fn(void *arg) {
 
 static int run_tls_bench(void) {
     char dir[128];
-    snprintf(dir, sizeof(dir), "/tmp/isurus_tls_bench_%ld", (long)getpid());
+    snprintf(dir, sizeof(dir), "/tmp/nc_tls_bench_%ld", (long)getpid());
     char cmd[512];
     snprintf(cmd, sizeof(cmd),
         "mkdir -p %s && openssl req -x509 -newkey rsa:2048 -nodes -days 1 "

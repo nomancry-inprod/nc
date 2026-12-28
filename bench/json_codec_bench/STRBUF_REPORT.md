@@ -1,9 +1,9 @@
 # JSON Serialization `isurus_strbuf` & Fused Fast-Path Report (e01)
 
 ## Summary
-- **Repo**: `/tmp/isurus_320` (kept strictly **READ-ONLY**; zero files modified)
+- **Repo**: `/tmp/nc_320` (kept strictly **READ-ONLY**; zero files modified)
 - **Patch**: `/tmp/phase_e_agents/e01/json_strbuf.patch` (347 lines, unified diff against `runtime/isurus_rt.h` and `packages/json_codec/lib.nc`)
-- **Dry-run status**: `patch --dry-run -p1 -d /tmp/isurus_320 < /tmp/phase_e_agents/e01/json_strbuf.patch` -> **PASS** (`checking file runtime/isurus_rt.h`, `checking file packages/json_codec/lib.nc`, exit 0)
+- **Dry-run status**: `patch --dry-run -p1 -d /tmp/nc_320 < /tmp/phase_e_agents/e01/json_strbuf.patch` -> **PASS** (`checking file runtime/isurus_rt.h`, `checking file packages/json_codec/lib.nc`, exit 0)
 - **Benchmark data**: `/tmp/phase_e_agents/e01/results_n50k_e01.json` (`N = 50,000`, 1 warmup + 5 timed runs, `os.fork` + `os.execv` + `os.wait4`, identical checksum `3663890`)
 
 ## Root Causes & Changes in `json_strbuf.patch`
@@ -48,7 +48,7 @@
   - `isurus_strbuf_reset`, `isurus_strbuf_reserve` overflow rejection (`SIZE_MAX`), `isurus_strbuf_push_i64` (`0`, `INT64_MAX`), `isurus_strbuf_push_json_str`, `isurus_strbuf_finish_own` verified.
   - 10,000 sequential cycles: constant buffer capacity after first growth, zero RC leaks:
     `ALL E01 JSON STRBUF SAFETY CHECKS PASSED (cap=64, used=0, live=0)`.
-- `/tmp/isurus_320/tests/test_rt_safety.c` compiled against patched `isurus_rt_e01.h`:
+- `/tmp/nc_320/tests/test_rt_safety.c` compiled against patched `isurus_rt_e01.h`:
   - `SUMMARY: 23 passed, 0 failed, 23 total` (all overflow/div-by-zero exit 106 and bounds exit 102 traps preserved).
 
 ## Outputs

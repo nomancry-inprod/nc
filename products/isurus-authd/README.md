@@ -20,8 +20,8 @@ Turnkey, zero-dependency ISO C99 identity provider daemon composing Isurus runti
 # Self-test (ASan + UBSan)
 cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
    -I runtime -I products/isurus-authd \
-   products/isurus-authd/main.c -o /tmp/isurus-authd
-/tmp/isurus-authd --self-test
+   products/isurus-authd/main.c -o /tmp/nc-authd
+/tmp/nc-authd --self-test
 
 # Unit test suite (ASan + UBSan)
 cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
@@ -30,7 +30,7 @@ cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
 /tmp/test_authd
 
 # Run HTTP daemon
-/tmp/isurus-authd --port 8080
+/tmp/nc-authd --port 8080
 ```
 
 ## HTTP Endpoints

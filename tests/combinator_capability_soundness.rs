@@ -2,7 +2,7 @@ use std::fs;
 use std::process::Command;
 
 fn isurus_bin() -> &'static str {
-    env!("CARGO_BIN_EXE_isurus")
+    env!("CARGO_BIN_EXE_nc")
 }
 
 fn check_source(name: &str, src: &str) -> (bool, String) {

@@ -28,7 +28,7 @@ def find_isurus_bin(pkg_dir: Path) -> str:
     if which_bin:
         return which_bin
     repo_root = pkg_dir.parent.parent
-    for rel in ("target/release/isurus", "target/debug/isurus"):
+    for rel in ("target/release/nc", "target/debug/nc"):
         candidate = repo_root / rel
         if candidate.is_file() and os.access(candidate, os.X_OK):
             return str(candidate)

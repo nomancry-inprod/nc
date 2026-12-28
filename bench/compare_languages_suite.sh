@@ -2,8 +2,8 @@
 set -eu
 
 REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
-ISURUS_BIN="${ISURUS_BIN:-$REPO_ROOT/target/debug/isurus}"
-TMP_OUT="/tmp/isurus_saas_api_bench_$$"
+ISURUS_BIN="${ISURUS_BIN:-$REPO_ROOT/target/debug/nc}"
+TMP_OUT="/tmp/nc_saas_api_bench_$$"
 trap 'rm -f "$TMP_OUT" "$TMP_OUT.isurus_hash"; rm -rf "$REPO_ROOT/examples/isurus_saas_api/.nc"' EXIT
 
 if [ ! -x "$ISURUS_BIN" ]; then

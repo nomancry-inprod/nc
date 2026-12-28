@@ -18,7 +18,7 @@ fn isurus(name: &str, args: &[&str], src: &str) -> Output {
     let dir = temp_dir(name);
     let file = dir.join("main.nc");
     fs::write(&file, src).unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_isurus"))
+    let out = Command::new(env!("CARGO_BIN_EXE_nc"))
         .args(args)
         .arg(&file)
         .output()

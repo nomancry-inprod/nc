@@ -432,7 +432,7 @@ static void test_disk_journal_torn_tail_and_checkpoint(void) {
     const uint8_t garbage[19] = { 0xDE, 0xAD, 0xBE, 0xEF, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 };
     struct stat st;
 
-    snprintf(dir, sizeof(dir), "/tmp/isurus_ledgerd_test_%ld_wal", (long)getpid());
+    snprintf(dir, sizeof(dir), "/tmp/nc_ledgerd_test_%ld_wal", (long)getpid());
     cleanup_test_dir(dir);
 
     /* Phase 1: Write accounts + seed + transfer + audit export */
@@ -531,7 +531,7 @@ static void test_fork_sigkill_crash_recovery(void) {
     isurus_ledger_trial_balance_t tb;
     char audit_json[1024];
 
-    snprintf(dir, sizeof(dir), "/tmp/isurus_ledgerd_kill9_%ld", (long)getpid());
+    snprintf(dir, sizeof(dir), "/tmp/nc_ledgerd_kill9_%ld", (long)getpid());
     cleanup_test_dir(dir);
 
     assert(pipe(pipefd) == 0);

@@ -11,7 +11,7 @@ fn xwing_round_trip_and_secret_boundaries() {
     let dir = std::env::temp_dir().join(format!("isurus_xwing_{}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();
     let source = dir.join("xwing.nc");
-    let compiler = std::path::PathBuf::from(env!("CARGO_BIN_EXE_isurus"));
+    let compiler = std::path::PathBuf::from(env!("CARGO_BIN_EXE_nc"));
     let program = r#"
 mod xwing
 fn receive(key: secret[bytes[32]], ct: bytes[1120]) -> secret[bytes[32]] {
@@ -173,7 +173,7 @@ fn mlkem768_round_trip_and_declared_capabilities() {
     let dir = std::env::temp_dir().join(format!("isurus_mlkem_{}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();
     let source = dir.join("kem.nc");
-    let compiler = std::path::PathBuf::from(env!("CARGO_BIN_EXE_isurus"));
+    let compiler = std::path::PathBuf::from(env!("CARGO_BIN_EXE_nc"));
     let program = r#"
 mod kem
 fn receive(key: secret[bytes[2400]], ciphertext: bytes[1088]) -> res[secret[bytes[32]], str] {

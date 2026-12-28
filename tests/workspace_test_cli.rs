@@ -131,7 +131,7 @@ pub fn test_always_fails() -> bool {
     )
     .expect("write ignored test_ignored.nc");
 
-    let bin = env!("CARGO_BIN_EXE_isurus");
+    let bin = env!("CARGO_BIN_EXE_nc");
     let output = Command::new(bin)
         .args(["test", "--workspace", "--manifest"])
         .arg(&root_manifest)
@@ -245,7 +245,7 @@ pub fn test_boom() -> bool {
     )
     .expect("write bad test_bad.nc");
 
-    let bin = env!("CARGO_BIN_EXE_isurus");
+    let bin = env!("CARGO_BIN_EXE_nc");
     let output = Command::new(bin)
         .args(["test", "--workspace", "--manifest"])
         .arg(&root_manifest)

@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 fn isurus_bin() -> &'static str {
-    env!("CARGO_BIN_EXE_isurus")
+    env!("CARGO_BIN_EXE_nc")
 }
 
 fn stdout_norm(out: &std::process::Output) -> String {
@@ -765,7 +765,7 @@ pub fn main() uses [IO] {
         let bad: [&[u8]; 6] = [b"\xff", b"\xc0\xaf", b"\xe0\x80\x80", b"\xed\xa0\x80", b"\xf4\x90\x80\x80", b"\xe2\x82"];
         for bytes in bad {
             let raw = [b"{\"name\":\"".as_slice(), bytes, b"\"}"].concat();
-            let out = std::process::Command::new(env!("CARGO_BIN_EXE_isurus"))
+            let out = std::process::Command::new(env!("CARGO_BIN_EXE_nc"))
                 .arg("run")
                 .arg(&file)
                 .env("BAD_JSON", std::ffi::OsStr::from_bytes(&raw))

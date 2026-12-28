@@ -20,7 +20,7 @@ Zero-capability (`allow = []`) pure integration package composing the 4 Phase E 
 
 ## Dependencies & Layout
 
-`isurus.toml` uses relative paths matching `/tmp/isurus_320/examples/security_gateway_kit/`:
+`isurus.toml` uses relative paths matching `/tmp/nc_320/examples/security_gateway_kit/`:
 
 ```toml
 [dependencies]
@@ -31,13 +31,13 @@ idempotency_store = "../../packages/idempotency_store/lib.nc"
 http_problem = "../../packages/http_problem/lib.nc"
 ```
 
-When verifying outside `/tmp/isurus_320/examples/`, mirror the layout with a symlinked `packages` directory (e.g., `<scratch>/packages -> /tmp/isurus_320/packages` and `<scratch>/examples/security_gateway_kit/`).
+When verifying outside `/tmp/nc_320/examples/`, mirror the layout with a symlinked `packages` directory (e.g., `<scratch>/packages -> /tmp/nc_320/packages` and `<scratch>/examples/security_gateway_kit/`).
 
 ## Verification
 
 ```sh
-/tmp/isurus_320/target/release/isurus lock
-/tmp/isurus_320/target/release/isurus check
-/tmp/isurus_320/target/release/isurus audit
-/tmp/isurus_320/target/release/isurus test
+/tmp/nc_320/target/release/nc lock
+/tmp/nc_320/target/release/nc check
+/tmp/nc_320/target/release/nc audit
+/tmp/nc_320/target/release/nc test
 ```

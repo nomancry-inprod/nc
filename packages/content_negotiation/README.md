@@ -30,9 +30,9 @@ Zero-capability (`allow = []`) RFC 9110 `Accept` and `Accept-Language` parser, m
 ## Verification
 
 ```sh
-/tmp/isurus_320/target/release/isurus check
-/tmp/isurus_320/target/release/isurus audit
-/tmp/isurus_320/target/release/isurus test
+/tmp/nc_320/target/release/nc check
+/tmp/nc_320/target/release/nc audit
+/tmp/nc_320/target/release/nc test
 ```
 
 ## Capabilities
