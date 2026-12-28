@@ -38,7 +38,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/benthica/isurus
+          images: ghcr.io/nomancry-inprod/nc
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
@@ -63,11 +63,11 @@ jobs:
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
         run: |
-          cosign sign --yes "ghcr.io/benthica/isurus@${DIGEST}"
+          cosign sign --yes "ghcr.io/nomancry-inprod/nc@${DIGEST}"
 
       - name: Generate SLSA Build Provenance Attestation
         uses: actions/attest-build-provenance@v2
         with:
-          subject-name: ghcr.io/benthica/isurus
+          subject-name: ghcr.io/nomancry-inprod/nc
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
