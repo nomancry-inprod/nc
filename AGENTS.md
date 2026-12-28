@@ -51,7 +51,7 @@ cargo test --release
 ./target/release/nc fmt --check examples/v04_stdlib_concurrency.nc
 ./target/release/nc fmt --check examples/v06_app_map.nc
 ./target/release/nc fmt --check examples/v07_proc_http.nc
-./target/release/nc check --manifest examples/isurus_project/nc.toml
+./target/release/nc check --manifest examples/nc_project/nc.toml
 ./target/release/nc audit examples/v07_proc_http.nc
 
 # 3. Verify strict C99 runtime cleanliness (Unix)

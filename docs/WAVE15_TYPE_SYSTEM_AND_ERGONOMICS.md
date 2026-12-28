@@ -2,7 +2,7 @@
 
 Deep engineering specification and cross-language comparison (Isurus Wave 15 vs Rust, Go, and TypeScript) covering four pillars of the Isurus compiler (`src/`) and zero-dependency ISO C99 runtime (`runtime/`).
 
-> **Implementation status at base commit `c31337d`:** This document distinguishes features **shipped** in `src/`/`runtime/` today from **Wave 15 target specifications** that build directly on those foundations. Every runnable example in [`examples/isurus_wave15_showcase/`](../examples/isurus_wave15_showcase/) is verified with `isurus check`, `isurus test`, and `gcc -std=c99 -O2 -Wall -Wextra -Werror -pthread -fsanitize=address,undefined`.
+> **Implementation status at base commit `c31337d`:** This document distinguishes features **shipped** in `src/`/`runtime/` today from **Wave 15 target specifications** that build directly on those foundations. Every runnable example in [`examples/nc_wave15_showcase/`](../examples/nc_wave15_showcase/) is verified with `isurus check`, `isurus test`, and `gcc -std=c99 -O2 -Wall -Wextra -Werror -pthread -fsanitize=address,undefined`.
 
 | Pillar | Shipped at `c31337d` | Wave 15 Specification / Extension |
 |---|---|---|
@@ -267,12 +267,12 @@ let summary: str = f"{{order={id}, status=ok}}"
 
 ## 5. Runnable Verification
 
-The companion showcase [`examples/isurus_wave15_showcase/src/main.nc`](../examples/isurus_wave15_showcase/src/main.nc) exercises traits, generic bounds, nested enum destructuring, match guards, or-patterns, capturing closures, `vec` HOF pipelines, `?` error propagation, `opt`/`res` helpers, and `async fn` / `spawn` / `await` fan-out/fan-in scoring:
+The companion showcase [`examples/nc_wave15_showcase/src/main.nc`](../examples/nc_wave15_showcase/src/main.nc) exercises traits, generic bounds, nested enum destructuring, match guards, or-patterns, capturing closures, `vec` HOF pipelines, `?` error propagation, `opt`/`res` helpers, and `async fn` / `spawn` / `await` fan-out/fan-in scoring:
 
 ```bash
-isurus check examples/isurus_wave15_showcase/src/main.nc
-isurus test examples/isurus_wave15_showcase/src/main.nc
-isurus emit-c examples/isurus_wave15_showcase/src/main.nc > /tmp/wave15_showcase.c
+isurus check examples/nc_wave15_showcase/src/main.nc
+isurus test examples/nc_wave15_showcase/src/main.nc
+isurus emit-c examples/nc_wave15_showcase/src/main.nc > /tmp/wave15_showcase.c
 gcc -std=c99 -O2 -Wall -Wextra -Werror -pthread -fsanitize=address,undefined /tmp/wave15_showcase.c -o /tmp/wave15_showcase
 /tmp/wave15_showcase
 ```

@@ -90,7 +90,7 @@ release แรกอย่างเป็นทางการภายใต้
 
 ## [v1.0.0](https://github.com/benthica/isurus/releases/tag/v1.0.0)
 - ล็อกสเปก `SPEC.md` 1.0 พร้อมรับประกันความเข้ากันได้ตลอดสาย `1.x`
-- เพิ่มตัวอย่าง CLI self-hosted (`examples/isurus_healthcheck.nc`) และชุดทดสอบ AI self-repair 10 โจทย์
+- เพิ่มตัวอย่าง CLI self-hosted (`examples/nc_healthcheck.nc`) และชุดทดสอบ AI self-repair 10 โจทย์
 
 ## [v0.9.0](https://github.com/benthica/isurus/releases/tag/v0.9.0)
 - เพิ่ม scoped policy (`allow_hosts`, `allow_paths`), `isurus lock` (`nc.lock` + `[dep_caps]`) และ `isurus lsp`

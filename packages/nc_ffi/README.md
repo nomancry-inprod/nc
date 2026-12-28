@@ -26,5 +26,5 @@ Pure-Isurus libc FFI wrapper using first-class `extern "C"` declarations gated b
 ## Verification
 
 ```sh
-isurus test --manifest packages/nc_ffi/nc.toml packages/nc_ffi/src/test_isurus_ffi.nc
+isurus test --manifest packages/nc_ffi/nc.toml packages/nc_ffi/src/test_nc_ffi.nc
 ```

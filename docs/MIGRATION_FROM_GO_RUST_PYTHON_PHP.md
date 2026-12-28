@@ -1,6 +1,6 @@
 # Migration Guide: Coming to Isurus from Go, Rust, Python, and PHP
 
-Practical side-by-side translation recipes using **verified Isurus `.nc` syntax** from `examples/isurus_fullstack_app/src/main.nc` and `SPEC.md`.
+Practical side-by-side translation recipes using **verified Isurus `.nc` syntax** from `examples/nc_fullstack_app/src/main.nc` and `SPEC.md`.
 
 ## Quick Syntax Rosetta Stone
 
@@ -96,7 +96,7 @@ pub fn dispatch_request(raw_req: str, service_name: str) -> str {
 }
 ```
 {% endraw %}
-To accept a real TCP connection, declare `uses [Net.Listen]` and bind with `tcp_listen_addr(host, port)` (see `serve_once` in `examples/isurus_fullstack_app/src/main.nc`).
+To accept a real TCP connection, declare `uses [Net.Listen]` and bind with `tcp_listen_addr(host, port)` (see `serve_once` in `examples/nc_fullstack_app/src/main.nc`).
 
 ---
 
@@ -243,7 +243,7 @@ if http_route_match("/api/v1/orders/:id", path) {
     }
 }
 ```
-Run tests with `isurus test examples/isurus_fullstack_app/src/main.nc` (pass `--ai` for JSON output or `--seeds N` for property tests).
+Run tests with `isurus test examples/nc_fullstack_app/src/main.nc` (pass `--ai` for JSON output or `--seeds N` for property tests).
 
 ---
 
@@ -261,10 +261,10 @@ Run tests with `isurus test examples/isurus_fullstack_app/src/main.nc` (pass `--
 }
 ```
 
-**Isurus (`nc.toml`, from `examples/isurus_fullstack_app/nc.toml`):**
+**Isurus (`nc.toml`, from `examples/nc_fullstack_app/nc.toml`):**
 ```toml
 [package]
-name = "isurus_fullstack_app"
+name = "nc_fullstack_app"
 version = "0.1.0"
 entry = "src/main.nc"
 
@@ -311,17 +311,17 @@ And JSON request validation returns `res[OrderRecord, str]` instead of throwing 
 
 ```sh
 # 1. Type-, capability-, and policy-check the module
-isurus check --manifest examples/isurus_fullstack_app/nc.toml
+isurus check --manifest examples/nc_fullstack_app/nc.toml
 
 # 2. Run built-in unit & seeded property tests
-isurus test examples/isurus_fullstack_app/src/main.nc
+isurus test examples/nc_fullstack_app/src/main.nc
 
 # 3. Discharge pre/post contracts via SMT-LIB2 (optional z3)
-isurus prove --emit-smt2 examples/isurus_fullstack_app/src/main.nc
+isurus prove --emit-smt2 examples/nc_fullstack_app/src/main.nc
 
 # 4. Build standalone native binary (zero external runtime dependencies)
-isurus build --release examples/isurus_fullstack_app/src/main.nc -o /tmp/order_service
+isurus build --release examples/nc_fullstack_app/src/main.nc -o /tmp/order_service
 
 # 5. Security audit (SARIF 2.1.0 available with --sarif)
-isurus audit examples/isurus_fullstack_app/src/main.nc
+isurus audit examples/nc_fullstack_app/src/main.nc
 ```

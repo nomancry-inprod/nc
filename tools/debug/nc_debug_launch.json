@@ -50,7 +50,7 @@
     {
       "id": "isurusBinary",
       "type": "promptString",
-      "description": "Path to compiled Isurus native binary (e.g. examples/isurus_saas_api/isurus_saas_api)",
+      "description": "Path to compiled Isurus native binary (e.g. examples/nc_saas_api/nc_saas_api)",
       "default": "app"
     }
   ]

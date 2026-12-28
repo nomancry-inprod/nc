@@ -22,7 +22,7 @@ Supported LSP capabilities:
 Isurus compiles `.nc` directly to ISO C99 with `#line` source mappings (`src/line_map.rs`) so standard native debuggers map breakpoints back to `.nc` lines:
 
 ```sh
-isurus build examples/isurus_saas_api/src/main.nc -o ./saas_api
+isurus build examples/nc_saas_api/src/main.nc -o ./saas_api
 lldb ./saas_api
 # or
 gdb ./saas_api

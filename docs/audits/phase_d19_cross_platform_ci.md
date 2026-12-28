@@ -2,7 +2,7 @@
 
 - **Repo (read-only):** `/tmp/nc_320`
 - **Primary file audited:** `.github/workflows/ci.yml` (256 lines)
-- **Related files inspected:** `ROADMAP.md` (lines 602–633), `packages/ffi_sqlite/verify.sh` (61 lines), `packages/ffi_sqlite/nc.toml`, `packages/ffi_sqlite/isurus_sqlite3_shim.c`, `packages/ffi_postgres/verify.sh` (65 lines), `packages/ffi_postgres/nc.toml`, `packages/ffi_postgres/isurus_pq_shim.c`, `src/line_map.rs` (lines 425–601), `runtime/nc_rt.h` (lines 5308–5534), `tests/integration.rs:2802`, `tests/track2_generics_reactor.rs:313`
+- **Related files inspected:** `ROADMAP.md` (lines 602–633), `packages/ffi_sqlite/verify.sh` (61 lines), `packages/ffi_sqlite/nc.toml`, `packages/ffi_sqlite/nc_sqlite3_shim.c`, `packages/ffi_postgres/verify.sh` (65 lines), `packages/ffi_postgres/nc.toml`, `packages/ffi_postgres/nc_pq_shim.c`, `src/line_map.rs` (lines 425–601), `runtime/nc_rt.h` (lines 5308–5534), `tests/integration.rs:2802`, `tests/track2_generics_reactor.rs:313`
 - **Security invariant:** Preserve workflow-level `permissions: contents: read` (`.github/workflows/ci.yml:9-10`).
 
 ---
@@ -46,12 +46,12 @@ Note: `runner.os` is currently used only in cache keys (`.github/workflows/ci.ym
 
 1. **`ffi_sqlite` (`packages/ffi_sqlite/`)**
    - `verify.sh:47-58` checks only `/usr/include/sqlite3.h` and `ldconfig -p | grep 'libsqlite3\.so'`. On macOS, SQLite headers/libs ship with the SDK or Homebrew (`$(brew --prefix sqlite)/include`). On Windows, `sqlite3.h` / `sqlite3.dll` come from `vcpkg` or MSYS2/Chocolatey.
-   - `isurus_sqlite3_shim.c` uses strict ISO C99 (`<limits.h>`, `<stdint.h>`, `<string.h>`, `<sqlite3.h>`) with no POSIX-only headers, so it is portable once include/link flags are parameterized.
+   - `nc_sqlite3_shim.c` uses strict ISO C99 (`<limits.h>`, `<stdint.h>`, `<string.h>`, `<sqlite3.h>`) with no POSIX-only headers, so it is portable once include/link flags are parameterized.
 
 2. **`ffi_postgres` (`packages/ffi_postgres/`)**
    - `verify.sh:51-62` checks only `/usr/include/postgresql/libpq-fe.h` and `ldconfig -p | grep 'libpq\.so'`.
    - `ci.yml:246` hardcodes `-I/usr/include/postgresql` and `-o /tmp/libisurus_pq_shim.so`. On macOS (`brew install libpq`), headers are at `$(brew --prefix libpq)/include` and libs at `$(brew --prefix libpq)/lib` (keg-only). On Windows, `libpq` is installed via `vcpkg` or PostgreSQL installer / Chocolatey.
-   - `isurus_pq_shim.c` uses standard C headers (`<ctype.h>`, `<inttypes.h>`, `<limits.h>`, `<stdint.h>`, `<stdio.h>`, `<stdlib.h>`, `<libpq-fe.h>`) — portable once include/link flags are parameterized.
+   - `nc_pq_shim.c` uses standard C headers (`<ctype.h>`, `<inttypes.h>`, `<limits.h>`, `<stdint.h>`, `<stdio.h>`, `<stdlib.h>`, `<libpq-fe.h>`) — portable once include/link flags are parameterized.
 
 3. **Reactor (`runtime/nc_rt.h`, `tests/`)**
    - `runtime/nc_rt.h` implements all three OS backends:
@@ -85,7 +85,7 @@ Keep top-level `permissions: contents: read` unchanged. All changes below are ad
 
 ### P2 — Medium Effort (`ffi_postgres` & Line Maps)
 3. **Cross-platform `ffi_postgres` shim compile + live E2E:**
-   - **Step 3a (Immediate, no DB service needed):** Compile/link `packages/ffi_postgres/isurus_pq_shim.c` against `libpq` on `macos-15-intel` (`brew install libpq`, `-I$(brew --prefix libpq)/include -L$(brew --prefix libpq)/lib -lpq`, `.dylib`) and `windows-latest` (`vcpkg`/Postgres installer, `.dll`).
+   - **Step 3a (Immediate, no DB service needed):** Compile/link `packages/ffi_postgres/nc_pq_shim.c` against `libpq` on `macos-15-intel` (`brew install libpq`, `-I$(brew --prefix libpq)/include -L$(brew --prefix libpq)/lib -lpq`, `.dylib`) and `windows-latest` (`vcpkg`/Postgres installer, `.dll`).
    - **Step 3b (Live Postgres E2E on macOS/Windows):** Run PostgreSQL natively via `brew services start postgresql@16` on macOS and `choco install postgresql` / bundled service on Windows (since GitHub-hosted macOS/Windows runners lack Linux Docker `services:` containers), then execute `packages/ffi_postgres/test_postgres_e2e.nc`.
 4. **Cross-platform line-map E2E verification:**
    - In `src/line_map.rs`, add `#[cfg(target_os = "macos")]` test using `cc -g` + `dwarfdump --debug-line` (checks `isurus_dwarf_probe.nc` in dSYM/object debug info).
@@ -107,13 +107,13 @@ Keep top-level `permissions: contents: read` unchanged. All changes below are ad
 - Preserve `permissions: contents: read` at lines 9–10.
 - Keep existing `build-and-test` (lines 17–136), adding explicit `line_map` and `reactor` test filter invocations (or keeping them inside `cargo test` once `#[cfg(target_os = "macos"/"windows")]` tests are added to `src/line_map.rs`).
 - Replace single-OS `db-integration` (lines 200–255) with:
-  - `db-sqlite-parity`: matrix `[ubuntu-latest, macos-15-intel, windows-latest]` compiling/linking `isurus_sqlite3_shim.c` (`.so`/`.dylib`/`.dll`) and running `test_sqlite_e2e.nc`.
+  - `db-sqlite-parity`: matrix `[ubuntu-latest, macos-15-intel, windows-latest]` compiling/linking `nc_sqlite3_shim.c` (`.so`/`.dylib`/`.dll`) and running `test_sqlite_e2e.nc`.
   - `db-postgres-linux`: keep existing `postgres:16-alpine` `services:` job on `ubuntu-latest`.
-  - `db-postgres-shim-parity`: matrix `[macos-15-intel, windows-latest]` installing `libpq`, compiling/linking `isurus_pq_shim.c` (`.dylib`/`.dll`), and optionally starting native Postgres for `test_postgres_e2e.nc`.
+  - `db-postgres-shim-parity`: matrix `[macos-15-intel, windows-latest]` installing `libpq`, compiling/linking `nc_pq_shim.c` (`.dylib`/`.dll`), and optionally starting native Postgres for `test_postgres_e2e.nc`.
 
 ---
 
 ## UNVERIFIED / GAPS
 - Did not execute CI workflows or test `brew`/`vcpkg`/`choco` package installations on live macOS/Windows runners (repo is read-only and environment is Linux).
 - Did not verify whether `llvm-pdbutil` or `dwarfdump` are preinstalled on GitHub-hosted `windows-latest` / `macos-15-intel` images.
-- `packages/ffi_sqlite/isurus_sqlite3_shim.c` and `packages/ffi_postgres/isurus_pq_shim.c` were inspected for headers and portability, not compiled on macOS/Windows.
+- `packages/ffi_sqlite/nc_sqlite3_shim.c` and `packages/ffi_postgres/nc_pq_shim.c` were inspected for headers and portability, not compiled on macOS/Windows.

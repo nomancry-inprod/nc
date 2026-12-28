@@ -15,7 +15,7 @@ import rate_limit
 //   - MCP tool guardrail filtering dangerous invocations (shell/exec/traversal)
 //   - Structured JSON logging via packages/structured_log (redaction + CRLF/control sanitization)
 //   - Durable JSONL audit persistence (fs_append within allow_paths)
-//     (See src/audit_sqlite.nc + isurus.sqlite.toml for the scoped FFI("sqlite3") adapter)
+//     (See src/audit_sqlite.nc + nc.sqlite.toml for the scoped FFI("sqlite3") adapter)
 //   - Kubernetes-style /healthz & /readyz probes via packages/health_probe
 //   - Lightweight /metrics JSON endpoint
 //   - Graceful SIGINT shutdown via signal_trap_int() / signal_interrupted() + drain state

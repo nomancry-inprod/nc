@@ -14,7 +14,7 @@ Real HTTP/1.1 **MCP Firewall & API Gateway** written in pure **Isurus** (`.nc`),
 | Structured JSON logging | `src/main.nc` | `packages/structured_log` (redacts `authorization` to `[REDACTED]`, sanitizes CRLF/control chars) |
 | Health & metrics probes | `src/main.nc` | `packages/health_probe` (`/healthz`, `/readyz`, `/metrics`) |
 | Durable JSONL audit log | `src/main.nc` | `fs_append` within `allow_paths` (works without C dev headers) |
-| Scoped SQLite 3 audit adapter | `src/audit_sqlite.nc` + `isurus.sqlite.toml` | `packages/ffi_sqlite` (`FFI("sqlite3")`, `linear struct SqliteConn/SqliteStmt`, parameterized `?` bindings, `SQLITE_OMIT_LOAD_EXTENSION=1`, `SQLITE_DQS=0`) |
+| Scoped SQLite 3 audit adapter | `src/audit_sqlite.nc` + `nc.sqlite.toml` | `packages/ffi_sqlite` (`FFI("sqlite3")`, `linear struct SqliteConn/SqliteStmt`, parameterized `?` bindings, `SQLITE_OMIT_LOAD_EXTENSION=1`, `SQLITE_DQS=0`) |
 | Graceful shutdown | `src/main.nc` | `signal_trap_int()` + `signal_interrupted()` with 500ms accept timeout and drain log |
 
 > **Security note on JWT**: `packages/jwt_policy` performs pure header, syntax, and claims policy validation (no cryptographic signature verification). Production deployments should pair this gateway with an edge/sidecar signature verifier or cryptographic HMAC/EdDSA/ML-DSA verification.
@@ -47,7 +47,7 @@ docker compose -f examples/prod_mcp_gateway/docker-compose.yml up --build
 
 1. **TOML parser rejects multi-line arrays (`E213_INVALID_MANIFEST`)**: Arrays such as `allow_paths = [\n ...\n]` in `nc.toml` fail to parse. Workaround: keep all arrays on a single line.
 2. **`isurus check --manifest` requires `nc.lock` beforehand (`E212_IMPORT_NOT_FOUND`)**: Even for local path dependencies in `[dependencies]`, `isurus check --manifest` does not resolve aliases until `isurus lock --manifest` is run, and the `E212` diagnostic hint does not mention running `isurus lock`.
-3. **No separate lockfile flag for companion manifests**: Because `nc.lock` is always written in the manifest directory, two manifests in the same folder (`nc.toml` and `isurus.sqlite.toml`) share the same `nc.lock` filename.
+3. **No separate lockfile flag for companion manifests**: Because `nc.lock` is always written in the manifest directory, two manifests in the same folder (`nc.toml` and `nc.sqlite.toml`) share the same `nc.lock` filename.
 4. **Module-qualified calls unsupported**: Writing `structured_log.to_lower_ascii(...)` fails with `E201_UNKNOWN_SYMBOL: unknown variable 'structured_log'`. All imported functions must be called unqualified.
 5. **No `if` expressions**: `let x: str = if cond { "a" } else { "b" }` fails to parse (`E102_PARSE_ERROR`). Use a `let mut` variable with an `if` statement instead.
 6. **Doc mismatch in `packages/ffi_sqlite/README.md`**: The usage example writes `use ffi_sqlite` instead of `import ffi_sqlite`, which fails parsing (`E102_PARSE_ERROR`).

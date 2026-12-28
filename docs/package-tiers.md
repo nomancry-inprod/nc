@@ -101,17 +101,17 @@ Stable pure tested kits (7 examples):
 | `examples/agent_tools` | `CLI, FS.Read, IO` | yes |
 | `examples/api_service_kit` | `Deception.Tarpit, IO, Net.Listen` | yes |
 | `examples/backend_stack_kit` | `Deception.Tarpit, IO, Net.Listen` | no |
-| `examples/isurus_c10k_prod_server` | `IO` | no |
-| `examples/isurus_c_interop_kit` | `Env, IO` | no |
-| `examples/isurus_concurrent_api` | `Clock, IO` | no |
-| `examples/isurus_fullstack_app` | `Clock, Env, IO, Net.Listen` | no |
-| `examples/isurus_live_api_server` | `IO, Net` | no |
-| `examples/isurus_live_drivers_demo` | `none` | no |
-| `examples/isurus_modular_app` | `IO` | no |
-| `examples/isurus_project` | `IO` | no |
-| `examples/isurus_saas_api` | `Env, IO` | no |
-| `examples/isurus_wave15_showcase` | `IO` | no |
-| `examples/isurus_wave16_ffi_showcase` | `FFI(\"sodium\"), FFI(\"sqlite3\"), FFI(\"z\"), IO` | no |
+| `examples/nc_c10k_prod_server` | `IO` | no |
+| `examples/nc_c_interop_kit` | `Env, IO` | no |
+| `examples/nc_concurrent_api` | `Clock, IO` | no |
+| `examples/nc_fullstack_app` | `Clock, Env, IO, Net.Listen` | no |
+| `examples/nc_live_api_server` | `IO, Net` | no |
+| `examples/nc_live_drivers_demo` | `none` | no |
+| `examples/nc_modular_app` | `IO` | no |
+| `examples/nc_project` | `IO` | no |
+| `examples/nc_saas_api` | `Env, IO` | no |
+| `examples/nc_wave15_showcase` | `IO` | no |
+| `examples/nc_wave16_ffi_showcase` | `FFI(\"sodium\"), FFI(\"sqlite3\"), FFI(\"z\"), IO` | no |
 | `examples/mcp_firewall` | `Crypto.HardwareKey, IO, Proc` | no |
 | `examples/pq_vault` | `none` | no |
 | `examples/prod_mcp_gateway` | `Clock, Env, FS.Read, FS.Write, IO, Net.Listen` | no |

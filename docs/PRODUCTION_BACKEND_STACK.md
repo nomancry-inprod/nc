@@ -141,7 +141,7 @@ End-to-end reference gateway combining Isurus capabilities, HS256 JWT auth, SQLi
 
 - `examples/prod_mcp_gateway/src/main.nc` — gateway entrypoint & HS256 JWT request handling
 - `examples/prod_mcp_gateway/src/audit_sqlite.nc` — SQLite audit sink
-- `examples/prod_mcp_gateway/nc.toml` / `isurus.sqlite.toml` / `nc.lock` — manifests & locked deps
+- `examples/prod_mcp_gateway/nc.toml` / `nc.sqlite.toml` / `nc.lock` — manifests & locked deps
 - `examples/prod_mcp_gateway/Dockerfile` / `docker-compose.yml` — deployment packaging
 - `examples/prod_mcp_gateway/scripts/smoke_test.sh` — end-to-end smoke test script
 
@@ -190,7 +190,7 @@ isurus test --workspace --manifest nc.toml
 | #85 | `products/nc-searchd/thai_fuzzy_index.h`, `searchd_core.h`, `main.c`, `test_searchd.c` | UTF-8 Thai maximal-matching word segmenter, CJK bigrams, Damerau-Levenshtein fuzzy search, facets, CRC32 disk snapshots | 10/10 tests PASS (Thai unspaced + typo + corruption detection) |
 | #86 | `products/nc-authd/auth_store.h`, `authd_core.h`, `main.c`, `test_authd.c` | Crash-safe WAL + atomic snapshot, RFC 9700 refresh token rotation & reuse family revocation, OIDC Discovery, brute-force lockout | 118/118 checks PASS (`-O2` + ASan/UBSan) |
 | #87 | `products/nc-telemetryd/promql_alert.h`, `main.c`, `test_telemetryd.c` | PromQL subset (`rate`, `increase`, `sum`/`avg`/`min`/`max`/`count` `by`), alert state machine, CRC32 disk TSDB blocks + retention | 7/7 tests PASS (`-O2` + ASan/UBSan) |
-| #88 | `examples/isurus_fullstack_app/` | Idiomatic compiled Isurus (`.nc`) microservice with `@derive(Json)`, capabilities, contracts & unit tests | `isurus check` + `isurus test` (3/3) + `isurus build` (82 KB native binary) PASS |
+| #88 | `examples/nc_fullstack_app/` | Idiomatic compiled Isurus (`.nc`) microservice with `@derive(Json)`, capabilities, contracts & unit tests | `isurus check` + `isurus test` (3/3) + `isurus build` (82 KB native binary) PASS |
 | #89 | `tests/fuzz/fuzz_all_parsers.c`, `scripts/run_fuzz.sh` | 400,000-exec mutation fuzzer across 8 parsers + 111 constant-time crypto checks | 400,000 execs + static & runtime CT audit PASS (0 crashes/leaks) |
 | #90 | `bench/tcp_loadgen.c`, `bench/run_product_benchmarks.sh`, `docs/PRODUCTION_PARITY_REPORT.md` | Multi-threaded C99 HTTP/RESP3 live TCP load generator, RSS/cold-start harness & parity report | Measured `isurus-gateway` 20.4k–23.4k RPS, `isurus-kv` 79.2k–104.1k RPS |
 
@@ -207,7 +207,7 @@ isurus test --workspace --manifest nc.toml
 | **#97** | `tests/test_fullstack_products_e2e.c` | Single-TU 7-product full-stack commerce E2E (`authd` -> `gateway` -> `searchd` Thai/fuzzy/geo -> `ledgerd` -> `kv` -> `mq` -> `telemetryd` PromQL+alerts, 87/87 PASS `-O2` & ASan+UBSan) |
 | **#98** | `docs/LANGUAGE_PARITY.md`, `docs/MIGRATION_FROM_GO_RUST_PYTHON_PHP.md` | Feature parity matrix & side-by-side migration guides from Go, Rust, Python, and PHP to Isurus |
 | **#99** | `scripts/verify_all_100.sh`, `docs/WAVE10_100_TRACK_AUDIT.md` | Master local zero-CI 100-track verification runner (ALL CHECKS PASSED) + 100-track architecture audit report |
-| **#100** | `runtime/nc_stack.h`, `tests/test_wave10_stack_coinclusion.c`, `examples/isurus_c_interop_kit/` | Unified 54-module `isurus-stack-1.1.0` SDK co-inclusion (52/52 PASS `-O2` & ASan+UBSan) + native `.nc` C-Interop Kit (3/3 `isurus test` PASS) |
+| **#100** | `runtime/nc_stack.h`, `tests/test_wave10_stack_coinclusion.c`, `examples/nc_c_interop_kit/` | Unified 54-module `isurus-stack-1.1.0` SDK co-inclusion (52/52 PASS `-O2` & ASan+UBSan) + native `.nc` C-Interop Kit (3/3 `isurus test` PASS) |
 
 ### Wave 11 Tracks (#101–#110) — Live TCP Drivers, Compiler Ergonomics, IDE Debugging & Modular `.nc` Packages
 
@@ -218,7 +218,7 @@ isurus test --workspace --manifest nc.toml
 | **#103** | `runtime/nc_http_client_live.h`, `tests/test_http_client_live.c` | Live loopback TCP HTTP/1.1 client (POST JSON, chunked transfer-encoding decoder, SSRF private-IP block, CRLF injection block) — PASS `-O2` & ASan+UBSan |
 | **#104** | `tools/debug/nc_debug_launch.json`, `docs/IDE_DEBUGGING_GUIDE.md` | VS Code LLDB/GDB DWARF launch config & complete `isurus lsp` + native debugging guide |
 | **#105** | `src/checker.rs`, `src/codegen_c.rs`, `tests/vec_str_ergonomics_e2e.rs` | `vec.is_empty()`/`.first()`/`.last()`, `map.is_empty()`, `str.is_empty()`/`.starts_with()`/`.ends_with()`/`.contains()` + Perceus RC fix for borrowed container `.unwrap_or()` — 2/2 E2E + 252/252 unit tests PASS |
-| **#106** | `examples/isurus_modular_app/` | Multi-file `.nc` project (`src/models.nc` + `src/main.nc`) with `import`, `?` propagation, and `#[derive(Json)]` — `check`/`test`/`build` PASS |
+| **#106** | `examples/nc_modular_app/` | Multi-file `.nc` project (`src/models.nc` + `src/main.nc`) with `import`, `?` propagation, and `#[derive(Json)]` — `check`/`test`/`build` PASS |
 | **#107** | `packages/nc_http_resilient/` | Pure `.nc` zero-cap resilient HTTP client policy (exponential backoff, circuit breaker, retryable status, idempotency key guard) — 4/4 PASS |
 | **#108** | `packages/nc_config_12factor/` | Pure `.nc` zero-cap 12-Factor config parser & secret redaction — 3/3 PASS |
 | **#109** | `packages/nc_observability/` | Pure `.nc` zero-cap W3C `traceparent` parser, PII/JWT redaction & latency histogram buckets — 3/3 PASS |

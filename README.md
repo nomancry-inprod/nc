@@ -183,7 +183,7 @@ More programs are in [`examples/`](examples/), including [agent tools that stay 
 
 ## Use it with an AI agent
 
-Give your agent the [NC skill](.agents/skills/isurus/SKILL.md), or connect the MCP server:
+Give your agent the [NC skill](.agents/skills/nc/SKILL.md), or connect the MCP server:
 
 ```json
 {
