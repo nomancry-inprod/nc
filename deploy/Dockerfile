@@ -22,15 +22,17 @@ RUN cargo build --release --bin isurus
 # Compile the target Isurus application into a single hardened static musl ELF binary
 RUN ./target/release/isurus build "${APP_SRC}" \
     --hardened \
+    --os-sandbox-strict \
     --static \
-    -o "/tmp/${APP_NAME}" \
-    && strip "/tmp/${APP_NAME}" || true
+    -o "/tmp/${APP_NAME}"
+RUN strip "/tmp/${APP_NAME}" || true
 
 FROM gcr.io/distroless/static-debian12:nonroot
 
 ARG APP_NAME=app
 COPY --from=builder "/tmp/${APP_NAME}" /usr/local/bin/app
 
+ENV BIND_HOST=0.0.0.0
 EXPOSE 8080
 USER nonroot:nonroot
 ENTRYPOINT ["/usr/local/bin/app"]
