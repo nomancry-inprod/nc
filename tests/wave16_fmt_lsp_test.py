@@ -252,7 +252,7 @@ def check_lsp_wave16(binary):
 
 
 def check_tm_grammar(repo_root):
-    grammar_path = os.path.join(repo_root, "editors", "vscode", "syntaxes", "isurus.tmLanguage.json")
+    grammar_path = os.path.join(repo_root, "editors", "vscode", "syntaxes", "nc.tmLanguage.json")
     assert os.path.exists(grammar_path), f"missing grammar: {grammar_path}"
     with open(grammar_path, "r", encoding="utf-8") as f:
         text = f.read()
