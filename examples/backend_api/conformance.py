@@ -9,6 +9,7 @@
 --pg-dsn DSN   optional white-box check: read the database with psql and make
                sure no password or token is stored in clear. The password for
                psql comes from PGPASSWORD.
+--notes-idempotency  exercise the NC Idempotency-Key extension to POST /notes.
 
 Standard library only. It creates users with random names, so it can run again
 against the same database.
@@ -592,6 +593,151 @@ def concurrent_writes_none_lost():
 
 
 @test
+def nc_openapi_documents_every_route():
+    if not ARGS.notes_idempotency:
+        raise Skip("needs --notes-idempotency")
+    def unique_keys(pairs):
+        obj = dict(pairs)
+        check(len(obj) == len(pairs), "duplicate OpenAPI keys: %r" % [key for key, _ in pairs])
+        return obj
+
+    client = Client()
+    try:
+        response = client.req("GET", "/openapi.json")
+        expect(response, 200)
+        doc = json.loads(response.raw, object_pairs_hook=unique_keys)
+    finally:
+        client.close()
+
+    check(doc["openapi"] == "3.1.0", "openapi version %r" % doc.get("openapi"))
+    paths = doc["paths"]
+    expected = {
+        ("/healthz", "get"): "200",
+        ("/signup", "post"): "201",
+        ("/login", "post"): "200",
+        ("/notes", "get"): "200",
+        ("/notes", "post"): "201",
+        ("/notes/{id}", "get"): "200",
+        ("/notes/{id}", "delete"): "204",
+    }
+    got = {(path, method) for path, item in paths.items() for method in item}
+    check(got == set(expected), "OpenAPI operations %r, want %r" % (sorted(got), sorted(expected)))
+    for (path, method), status in expected.items():
+        operation = paths[path][method]
+        security = [{"bearerAuth": []}] if path.startswith("/notes") else []
+        check(operation.get("security", []) == security, "wrong security for %s %s" % (method, path))
+        check(status in operation["responses"], "missing %s for %s %s" % (status, method, path))
+    for method in ("get", "delete"):
+        (param,) = paths["/notes/{id}"][method]["parameters"]
+        check(param["name"] == "id" and param["in"] == "path" and param["required"],
+              "missing required id for %s" % method)
+        check(param["schema"]["format"] == "int64" and param["schema"]["minimum"] == 1,
+              "wrong id schema for %s" % method)
+    paging = {p["name"]: p["schema"]["default"] for p in paths["/notes"]["get"]["parameters"]}
+    check(paging == {"limit": 20, "after": 0}, "wrong paging defaults %r" % paging)
+    create_op = paths["/notes"]["post"]
+    (key,) = create_op["parameters"]
+    check(key["name"] == "Idempotency-Key" and key["in"] == "header" and not key.get("required"),
+          "missing optional Idempotency-Key header")
+    check({"404", "409"} <= create_op["responses"].keys(), "missing idempotency errors")
+
+
+@test
+def idempotency_concurrent_same_key_creates_one_note():
+    if not ARGS.notes_idempotency:
+        raise Skip("needs --notes-idempotency")
+    owner = user()
+    headers = {"Idempotency-Key": "same-request"}
+
+    def create_with_key(_):
+        c = Client(owner.token)
+        try:
+            return expect(c.req("POST", "/notes", {"title": "once"}, headers=headers), 201)
+        finally:
+            c.close()
+
+    first, second = parallel(2, create_with_key)
+    check(first == second, "concurrent retries returned different notes")
+    notes, total = list_all(owner)
+    check(notes == [first] and total == 1, "a retry added a note or incremented the count")
+
+
+@test
+def idempotency_replay_conflict_and_owner_scope():
+    if not ARGS.notes_idempotency:
+        raise Skip("needs --notes-idempotency")
+    owner = user()
+    another = user()
+    headers = {"Idempotency-Key": "my-request:1"}
+    first = expect(owner.req("POST", "/notes", {"title": "original"}, headers=headers), 201)
+    replay = expect(owner.req("POST", "/notes", {"body": None, "title": "original"},
+                              headers=headers), 201)
+    check(replay == first, "retry with explicit null did not replay a missing body")
+    expect(owner.req("POST", "/notes", {"title": "original", "body": ""},
+                     headers=headers), 409, "idempotency_conflict")
+    other = expect(another.req("POST", "/notes", {"title": "different"},
+                               headers=headers), 201)
+    check(other["id"] != first["id"], "the key was incorrectly shared between users")
+
+
+@test
+def idempotency_replays_a_committed_request_without_a_read_response():
+    if not ARGS.notes_idempotency:
+        raise Skip("needs --notes-idempotency")
+    owner = user()
+    payload = {"title": "response discarded"}
+    headers = {"Idempotency-Key": "discard-response"}
+    initial = http.client.HTTPConnection(HOST, PORT, timeout=TIMEOUT)
+    original = None
+    try:
+        initial.request("POST", "/notes", body=json.dumps(payload), headers={
+            **headers, "Content-Type": "application/json",
+            "Authorization": "Bearer " + owner.token,
+        })
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            notes, _ = list_all(owner)
+            if notes:
+                original = notes[0]
+                break
+            time.sleep(0.01)
+    finally:
+        initial.close()
+    check(original is not None, "the first request never committed")
+    replay = expect(owner.req("POST", "/notes", payload, headers=headers), 201)
+    check(replay == original and list_all(owner) == ([original], 1),
+          "retry after discarding a response did not replay the committed note")
+
+
+@test
+def idempotency_does_not_recreate_a_deleted_note():
+    if not ARGS.notes_idempotency:
+        raise Skip("needs --notes-idempotency")
+    owner = user()
+    headers = {"Idempotency-Key": "deleted-request"}
+    payload = {"title": "discarded"}
+    note = expect(owner.req("POST", "/notes", payload, headers=headers), 201)
+    expect(owner.req("DELETE", "/notes/%d" % note["id"]), 204)
+    expect(owner.req("POST", "/notes", payload, headers=headers), 404, "not_found")
+    check(list_all(owner) == ([], 0), "replaying the key recreated a deleted note")
+
+
+@test
+def idempotency_malformed_key_does_not_create_a_note():
+    if not ARGS.notes_idempotency:
+        raise Skip("needs --notes-idempotency")
+    owner = user()
+    payload = {"title": "discarded"}
+    for key in ("", "has a space", "x" * 129):
+        expect(owner.req("POST", "/notes", payload, headers={"Idempotency-Key": key}),
+               400, "invalid_input")
+    expect(owner.req("POST", "/notes", payload,
+                     headers={"Idempotency-Key": "one", "idempotency-key": "two"}),
+           400, "invalid_input")
+    check(list_all(owner) == ([], 0), "an invalid key added a note")
+
+
+@test
 def concurrent_users_stay_separate():
     clients = [user() for _ in range(8)]
 
@@ -644,6 +790,7 @@ def main():
     ap.add_argument("base_url")
     ap.add_argument("--token-ttl", type=int)
     ap.add_argument("--pg-dsn")
+    ap.add_argument("--notes-idempotency", action="store_true")
     ap.add_argument("-k", action="append", help="run only tests whose name contains this")
     ARGS = ap.parse_args()
     url = urlsplit(ARGS.base_url)

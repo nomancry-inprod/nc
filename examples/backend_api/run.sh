@@ -65,6 +65,8 @@ free_port() {
     python3 -I -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])'
 }
 
+CONFORMANCE_FLAGS=()
+
 # ---- build the server before anything is started
 case "$IMPL" in
     go)
@@ -84,6 +86,7 @@ case "$IMPL" in
             ISURUS=$ROOT/target/release/nc
         fi
         "$ISURUS" build --release "$SRC" -o "$WORK/server"
+        CONFORMANCE_FLAGS+=(--notes-idempotency)
         SERVER=("$WORK/server") ;;
     cmd)
         [ "$#" -gt 0 ] || { echo "run.sh cmd needs a program" >&2; exit 2; }
@@ -161,7 +164,7 @@ if [ "${CHECK_DB_RECOVERY:-}" = 1 ]; then
     start_postgres
     wait_for_health 200
 fi
-python3 "$HERE/conformance.py" "http://127.0.0.1:$PORT" --token-ttl 3600 --pg-dsn "dbname=notes" || failed=1
+python3 "$HERE/conformance.py" "http://127.0.0.1:$PORT" --token-ttl 3600 --pg-dsn "dbname=notes" "${CONFORMANCE_FLAGS[@]}" || failed=1
 
 if [ "${SKIP_LOAD:-}" != 1 ]; then
     conns=${LOAD_CONNS:-32}
