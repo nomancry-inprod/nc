@@ -178,7 +178,7 @@ name = "isurus_oauth2_oidc"
 path = "../../packages/isurus_oauth2_oidc/lib.nc"
 version = "0.1.0"
 checksum = "sha256:0a65c60f8b4283473afc16ece1d1d242096bf5794928bf4c9219bc997d21b2bf"
-hash = "fnv1a64:ac895880be7fe3da"
+hash = "fnv1a64:ea708c99c530da26"
 capabilities = []
 
 [[dependency]]
@@ -192,14 +192,14 @@ capabilities = []
 name = "isurus_orm"
 path = "../../packages/isurus_orm/src/lib.nc"
 checksum = "sha256:b4c6cfac9dfe8040104f6261cbe22b047a41c8a3d45a886f25a93626a26c6d8f"
-hash = "fnv1a64:2219affe7777542e"
+hash = "fnv1a64:5aae588b173a069b"
 capabilities = []
 
 [[dependency]]
 name = "isurus_pqc_fips"
 path = "../../packages/isurus_pqc_fips/src/lib.nc"
 checksum = "sha256:0f1898bd8ce811379a3832d2d5f8c12c543a3ea3c4cd42645b1d57d6cec2b41e"
-hash = "fnv1a64:2f4db06573ffcdcd"
+hash = "fnv1a64:5d3ccdd11916af95"
 capabilities = []
 
 [[dependency]]
@@ -207,7 +207,7 @@ name = "isurus_protobuf"
 path = "../../packages/isurus_protobuf/lib.nc"
 version = "0.1.0"
 checksum = "sha256:e3427ef65d48d2604134d7e3c7e7ea8f88f9e4dfa6edbf2e574fc8af5473ed9f"
-hash = "fnv1a64:b8ed6e4d03a0bf0a"
+hash = "fnv1a64:ffbc73219d7a55e7"
 capabilities = []
 
 [[dependency]]
@@ -215,7 +215,7 @@ name = "isurus_sql_migrate"
 path = "../../packages/isurus_sql_migrate/lib.nc"
 version = "0.1.0"
 checksum = "sha256:d57205ae5628b538d0ef2b3909063cfb5849534331812240f5eef7530e51a01d"
-hash = "fnv1a64:1a0bdda47ce9180f"
+hash = "fnv1a64:1e07a08b00d06e18"
 capabilities = []
 
 [[dependency]]
@@ -223,7 +223,7 @@ name = "isurus_sql_query"
 path = "../../packages/isurus_sql_query/lib.nc"
 version = "0.1.0"
 checksum = "sha256:62968a3352d517b0ff0a0d3f41d44e24db5c18aa8e53223878f247caa545070e"
-hash = "fnv1a64:23e5858ee6914096"
+hash = "fnv1a64:465c434e6ea12a91"
 capabilities = []
 
 [[dependency]]
@@ -244,7 +244,7 @@ capabilities = []
 name = "isurus_stack_web"
 path = "../../packages/isurus_stack_web/src/lib.nc"
 checksum = "sha256:97ceb5ed8d833a04b6b8a846f83a5dace0a90fa196cd7f579e8175cceb44d151"
-hash = "fnv1a64:f419d53e636b67b9"
+hash = "fnv1a64:6a74eb09564177dc"
 capabilities = []
 
 [[dependency]]
