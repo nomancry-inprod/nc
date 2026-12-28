@@ -39,7 +39,7 @@ fn parse_dec_or(s: str, fallback: i64) -> i64 {
 pub fn main() -> i64 uses [IO, Clock, CLI, Net.Listen] {
     if cli_has_flag("mint-demo-token") {
         let now_s: i64 = clock_now_s()
-        let st0: BackendState = new_backend_state("isurus-api", 16, 4)
+        let st0: BackendState = new_backend_state("nc-api", 16, 4)
         print(mint_bearer_token(st0.auth, "svc-demo", "db:read", now_s + 300))
         let live_rc: i64 = rc_live()
         assert(live_rc == 0)
@@ -63,9 +63,9 @@ pub fn main() -> i64 uses [IO, Clock, CLI, Net.Listen] {
         assert(live_rc == 0)
         return rc
     }
-    print("=== Isurus Backend Kit v0.2.0 ===")
+    print("=== Nomancry Backend Kit v0.3.0 ===")
     let now_s: i64 = clock_now_s()
-    let st0: BackendState = new_backend_state_with_limits("isurus-api", 128, 16, 60, now_s)
+    let st0: BackendState = new_backend_state_with_limits("nc-api", 128, 16, 60, now_s)
     let tok: str = mint_bearer_token(st0.auth, "svc-demo", "db:read", now_s + 300)
 
     let r1: HttpResponse = handle_request(st0, HttpRequest { method: "GET", path: "/readyz", body: "", auth_header: "", client_ip: "127.0.0.1" }, now_s)
@@ -134,7 +134,7 @@ pub fn test_db_pool_sqli_guard_and_idempotent_migrations() {
 
 @test
 pub fn test_jwt_oidc_auth_and_per_ip_rate_limiter() {
-    let pol: AuthPolicy = new_auth_policy("https://auth.benthica.internal", "isurus-api", "db:read", secret("unit-test-signing-key"))
+    let pol: AuthPolicy = new_auth_policy("https://auth.benthica.internal", "nc-api", "db:read", secret("unit-test-signing-key"))
     let tok_ok: str = mint_bearer_token(pol, "alice", "db:read db:write", 1700000500)
     let d_ok: AuthDecision = verify_bearer_header(pol, str_concat("Bearer ", tok_ok), 1700000100)
     assert(d_ok.ok)
@@ -196,7 +196,7 @@ pub fn test_veil_ephemeral_lease_replay_revocation_and_canary() {
 
 @test
 pub fn test_router_security_headers_problem_json_auth_and_redaction() {
-    let st0: BackendState = new_backend_state_with_limits("isurus-api", 16, 4, 10, 1700000000)
+    let st0: BackendState = new_backend_state_with_limits("nc-api", 16, 4, 10, 1700000000)
 
     // Unauthenticated call to /api/v1/secure/query -> 401
     let r_unauth: HttpResponse = handle_request(st0, HttpRequest { method: "POST", path: "/api/v1/secure/query", body: "SELECT 1", auth_header: "", client_ip: "10.0.0.1" }, 1700000000)
@@ -220,8 +220,8 @@ pub fn test_router_security_headers_problem_json_auth_and_redaction() {
 
     let r_metrics: HttpResponse = handle_request(r_sqli.state, HttpRequest { method: "GET", path: "/metrics", body: "", auth_header: "", client_ip: "10.0.0.1" }, 1700000003)
     assert(r_metrics.status == 200)
-    assert(str_contains(r_metrics.body, "isurus_http_auth_denied_total 1"))
-    assert(str_contains(r_metrics.body, "isurus_veil_leases_verified_total 1"))
+    assert(str_contains(r_metrics.body, "nc_http_auth_denied_total 1"))
+    assert(str_contains(r_metrics.body, "nc_veil_leases_verified_total 1"))
 }
 
 @test
@@ -233,4 +233,64 @@ pub fn test_http_request_parser_extracts_headers_and_body() {
     assert(str_eq(req.auth_header, "Bearer v1.abc.def"))
     assert(str_eq(req.client_ip, "203.0.113.10"))
     assert(str_eq(req.body, "SELECT 1"))
+}
+
+
+@test
+pub fn test_openapi_docs_cors_items_dto_sse_ws_and_tx() {
+    let st0: BackendState = new_backend_state_with_limits("nc-api", 16, 4, 20, 1700000000)
+
+    // CORS preflight OPTIONS -> 204
+    let r_opt: HttpResponse = handle_request(st0, HttpRequest { method: "OPTIONS", path: "/api/v1/items", body: "", auth_header: "", client_ip: "10.0.0.1" }, 1700000000)
+    assert(r_opt.status == 204)
+    let wire_opt: str = format_http_response(r_opt)
+    assert(str_contains(wire_opt, "Access-Control-Allow-Origin: *"))
+    assert(str_contains(wire_opt, "X-Request-Id:"))
+
+    // GET /openapi.json -> auto-generated OpenAPI 3.1 schema via #[derive(OpenApi)]
+    let r_oas: HttpResponse = handle_request(r_opt.state, HttpRequest { method: "GET", path: "/openapi.json", body: "", auth_header: "", client_ip: "10.0.0.1" }, 1700000001)
+    assert(r_oas.status == 200)
+    assert(str_contains(r_oas.body, "\"openapi\":\"3.1.0\""))
+    assert(str_contains(r_oas.body, "\"CreateItemInput\":{\"type\":\"object\""))
+    assert(str_contains(r_oas.body, "\"ItemRecord\":{\"type\":\"object\""))
+
+    // GET /docs -> interactive HTML docs
+    let r_docs: HttpResponse = handle_request(r_oas.state, HttpRequest { method: "GET", path: "/docs", body: "", auth_header: "", client_ip: "10.0.0.1" }, 1700000001)
+    assert(r_docs.status == 200)
+    assert(str_contains(r_docs.content_type, "text/html"))
+    assert(str_contains(r_docs.body, "/openapi.json"))
+
+    // POST /api/v1/items -> JSON parse + Validate + atomic Tx -> 201 Created
+    let r_create: HttpResponse = handle_request(r_docs.state, HttpRequest { method: "POST", path: "/api/v1/items", body: "{\"name\":\"Widget\",\"price\":19.99,\"sku\":\"W-01\"}", auth_header: "", client_ip: "10.0.0.1" }, 1700000002)
+    assert(r_create.status == 201)
+    assert(str_contains(r_create.body, "\"name\":\"Widget\""))
+    assert(r_create.state.pool.checked_out == 0)
+
+    // GET /api/v1/items/42?format=compact -> path param + query param + QueryBuilder SQL
+    let r_get: HttpResponse = handle_request(r_create.state, HttpRequest { method: "GET", path: "/api/v1/items/42?format=compact", body: "", auth_header: "", client_ip: "10.0.0.1" }, 1700000003)
+    assert(r_get.status == 200)
+    assert(str_contains(r_get.body, "\"id\":\"42\""))
+    assert(str_contains(r_get.body, "\"format\":\"compact\""))
+    assert(str_contains(r_get.body, "SELECT id, name, price FROM items WHERE id = $1 LIMIT 1"))
+
+    // GET /api/v1/events -> SSE
+    let r_sse: HttpResponse = handle_request(r_get.state, HttpRequest { method: "GET", path: "/api/v1/events", body: "", auth_header: "", client_ip: "10.0.0.1" }, 1700000004)
+    assert(r_sse.status == 200)
+    assert(str_eq(r_sse.content_type, "text/event-stream"))
+    assert(str_contains(r_sse.body, "event: heartbeat"))
+
+    // GET /api/v1/ws -> WebSocket 101 Upgrade
+    let r_ws: HttpResponse = handle_request(r_sse.state, HttpRequest { method: "GET", path: "/api/v1/ws", body: "", auth_header: "", client_ip: "10.0.0.1" }, 1700000005)
+    assert(r_ws.status == 101)
+    let wire_ws: str = format_http_response(r_ws)
+    assert(str_contains(wire_ws, "HTTP/1.1 101 Switching Protocols"))
+    assert(str_contains(wire_ws, "Upgrade: websocket"))
+
+    // Tx rollback releases connection cleanly
+    let tx0: TxState = tx_begin(r_ws.state.pool)
+    assert(tx0.active)
+    assert(tx0.pool.checked_out == 1)
+    let tx_bad: TxState = tx_exec(tx0, "DROP TABLE items;")
+    assert(tx_bad.rolled_back)
+    assert(tx_bad.pool.checked_out == 0)
 }

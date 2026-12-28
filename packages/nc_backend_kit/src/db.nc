@@ -30,7 +30,7 @@ pub struct MigrationResult {
 
 pub fn new_db_pool(driver: str, max_conns: i64) -> DbPool {
     let cap: i64 = if max_conns > 0 { max_conns } else { 16 }
-    let genesis: str = crypto_bytes_to_hex(crypto_blake2b(str_concat("isurus-db-schema|", driver)))
+    let genesis: str = crypto_bytes_to_hex(crypto_blake2b(str_concat("nc-db-schema|", driver)))
     return DbPool {
         driver: driver,
         max_conns: cap,
@@ -181,5 +181,180 @@ pub fn apply_migration(pool: DbPool, version: str, ddl_sql: str) -> MigrationRes
         skipped: false,
         error: "",
         pool: next_pool,
+    }
+}
+
+
+// --- Type-Safe Parameterized Query Builder & Atomic Transaction Helper ---
+
+pub struct QuerySpec {
+    table: str,
+    columns: str,
+    where_clause: str,
+    param_count: i64,
+    limit: i64,
+}
+
+pub fn sql_ident_is_safe(ident: str) -> bool {
+    let n: i64 = str_len(ident)
+    if n == 0 || n > 64 {
+        return false
+    }
+    if str_contains(ident, " ") || str_contains(ident, ";") || str_contains(ident, "'") || str_contains(ident, "\"") || str_contains(ident, "-") || str_contains(ident, "/") {
+        return false
+    }
+    return true
+}
+
+pub fn qb_select(table: str, columns: str) -> res[QuerySpec, str] {
+    if !sql_ident_is_safe(table) {
+        return Err("invalid_table_identifier")
+    }
+    if str_len(str_trim(columns)) == 0 || str_contains(columns, ";") || str_contains(columns, "--") {
+        return Err("invalid_column_list")
+    }
+    return Ok(QuerySpec {
+        table: table,
+        columns: columns,
+        where_clause: "",
+        param_count: 0,
+        limit: 0,
+    })
+}
+
+pub fn qb_where_eq(q: QuerySpec, column: str) -> res[QuerySpec, str] {
+    if !sql_ident_is_safe(column) {
+        return Err("invalid_column_identifier")
+    }
+    let next_idx: i64 = q.param_count + 1
+    let clause_part: str = str_concat(column, str_concat(" = $", i64_to_str(next_idx)))
+    let next_where: str = if str_len(q.where_clause) == 0 {
+        clause_part
+    } else {
+        str_concat(q.where_clause, str_concat(" AND ", clause_part))
+    }
+    return Ok(QuerySpec {
+        table: q.table,
+        columns: q.columns,
+        where_clause: next_where,
+        param_count: next_idx,
+        limit: q.limit,
+    })
+}
+
+pub fn qb_limit(q: QuerySpec, limit: i64) -> QuerySpec {
+    let safe_lim: i64 = if limit > 0 { limit } else { 0 }
+    return QuerySpec {
+        table: q.table,
+        columns: q.columns,
+        where_clause: q.where_clause,
+        param_count: q.param_count,
+        limit: safe_lim,
+    }
+}
+
+pub fn qb_build(q: QuerySpec) -> str {
+    let base: str = str_concat("SELECT ", str_concat(q.columns, str_concat(" FROM ", q.table)))
+    let with_where: str = if str_len(q.where_clause) > 0 {
+        str_concat(base, str_concat(" WHERE ", q.where_clause))
+    } else {
+        base
+    }
+    if q.limit > 0 {
+        return str_concat(with_where, str_concat(" LIMIT ", i64_to_str(q.limit)))
+    }
+    return with_where
+}
+
+pub struct TxState {
+    active: bool,
+    committed: bool,
+    rolled_back: bool,
+    conn_id: i64,
+    statements_exec: i64,
+    error: str,
+    pool: DbPool,
+}
+
+pub fn tx_begin(pool: DbPool) -> TxState {
+    let chk: CheckoutResult = checkout_conn(pool)
+    if !chk.ok {
+        return TxState {
+            active: false,
+            committed: false,
+            rolled_back: true,
+            conn_id: 0,
+            statements_exec: 0,
+            error: chk.error,
+            pool: chk.pool,
+        }
+    }
+    return TxState {
+        active: true,
+        committed: false,
+        rolled_back: false,
+        conn_id: chk.conn_id,
+        statements_exec: 0,
+        error: "",
+        pool: chk.pool,
+    }
+}
+
+pub fn tx_exec(tx: TxState, sql: str) -> TxState {
+    if !tx.active {
+        return tx
+    }
+    if !sql_is_safe_parameterized(sql) {
+        let rel: DbPool = release_conn(tx.pool)
+        return TxState {
+            active: false,
+            committed: false,
+            rolled_back: true,
+            conn_id: tx.conn_id,
+            statements_exec: tx.statements_exec,
+            error: "tx_rejected_unsafe_sql",
+            pool: rel,
+        }
+    }
+    return TxState {
+        active: true,
+        committed: false,
+        rolled_back: false,
+        conn_id: tx.conn_id,
+        statements_exec: tx.statements_exec + 1,
+        error: "",
+        pool: tx.pool,
+    }
+}
+
+pub fn tx_commit(tx: TxState) -> TxState {
+    if !tx.active {
+        return tx
+    }
+    let rel: DbPool = release_conn(tx.pool)
+    return TxState {
+        active: false,
+        committed: true,
+        rolled_back: false,
+        conn_id: tx.conn_id,
+        statements_exec: tx.statements_exec,
+        error: "",
+        pool: rel,
+    }
+}
+
+pub fn tx_rollback(tx: TxState, reason: str) -> TxState {
+    if !tx.active {
+        return tx
+    }
+    let rel: DbPool = release_conn(tx.pool)
+    return TxState {
+        active: false,
+        committed: false,
+        rolled_back: true,
+        conn_id: tx.conn_id,
+        statements_exec: tx.statements_exec,
+        error: reason,
+        pool: rel,
     }
 }

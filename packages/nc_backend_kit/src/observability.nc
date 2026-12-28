@@ -83,26 +83,26 @@ pub fn render_readyz_json(service: str, lc: Lifecycle, pool: DbPool) -> str {
 }
 
 pub fn render_prometheus_metrics(lc: Lifecycle, pool: DbPool, total_5xx: i64, auth_denied: i64, rate_limited: i64, veil_verified: i64, veil_canaries: i64) -> str {
-    let l1: str = "# HELP isurus_http_requests_total Total accepted HTTP requests\n# TYPE isurus_http_requests_total counter\n"
-    let m1: str = str_concat("isurus_http_requests_total ", str_concat(i64_to_str(lc.total_accepted), "\n"))
-    let l2: str = "# HELP isurus_http_requests_in_flight Current in-flight HTTP requests\n# TYPE isurus_http_requests_in_flight gauge\n"
-    let m2: str = str_concat("isurus_http_requests_in_flight ", str_concat(i64_to_str(lc.in_flight), "\n"))
-    let l3: str = "# HELP isurus_http_rejected_drain_total Requests rejected while draining\n# TYPE isurus_http_rejected_drain_total counter\n"
-    let m3: str = str_concat("isurus_http_rejected_drain_total ", str_concat(i64_to_str(lc.total_rejected_drain), "\n"))
-    let l4: str = "# HELP isurus_http_errors_5xx_total Total 5xx responses\n# TYPE isurus_http_errors_5xx_total counter\n"
-    let m4: str = str_concat("isurus_http_errors_5xx_total ", str_concat(i64_to_str(total_5xx), "\n"))
-    let l5: str = "# HELP isurus_db_pool_checked_out Active checked-out database connections\n# TYPE isurus_db_pool_checked_out gauge\n"
-    let m5: str = str_concat("isurus_db_pool_checked_out ", str_concat(i64_to_str(pool.checked_out), "\n"))
-    let l6: str = "# HELP isurus_db_pool_max_conns Configured maximum database pool connections\n# TYPE isurus_db_pool_max_conns gauge\n"
-    let m6: str = str_concat("isurus_db_pool_max_conns ", str_concat(i64_to_str(pool.max_conns), "\n"))
-    let l7: str = "# HELP isurus_http_auth_denied_total Requests denied by JWT/OIDC auth middleware\n# TYPE isurus_http_auth_denied_total counter\n"
-    let m7: str = str_concat("isurus_http_auth_denied_total ", str_concat(i64_to_str(auth_denied), "\n"))
-    let l8: str = "# HELP isurus_http_rate_limited_total Requests rejected by per-IP rate limiter\n# TYPE isurus_http_rate_limited_total counter\n"
-    let m8: str = str_concat("isurus_http_rate_limited_total ", str_concat(i64_to_str(rate_limited), "\n"))
-    let l9: str = "# HELP isurus_veil_leases_verified_total Ephemeral Veil leases verified\n# TYPE isurus_veil_leases_verified_total counter\n"
-    let m9: str = str_concat("isurus_veil_leases_verified_total ", str_concat(i64_to_str(veil_verified), "\n"))
-    let l10: str = "# HELP isurus_veil_canary_alerts_total Veil canary tripwire alerts triggered\n# TYPE isurus_veil_canary_alerts_total counter\n"
-    let m10: str = str_concat("isurus_veil_canary_alerts_total ", str_concat(i64_to_str(veil_canaries), "\n"))
+    let l1: str = "# HELP nc_http_requests_total Total accepted HTTP requests\n# TYPE nc_http_requests_total counter\n"
+    let m1: str = str_concat("nc_http_requests_total ", str_concat(i64_to_str(lc.total_accepted), "\n"))
+    let l2: str = "# HELP nc_http_requests_in_flight Current in-flight HTTP requests\n# TYPE nc_http_requests_in_flight gauge\n"
+    let m2: str = str_concat("nc_http_requests_in_flight ", str_concat(i64_to_str(lc.in_flight), "\n"))
+    let l3: str = "# HELP nc_http_rejected_drain_total Requests rejected while draining\n# TYPE nc_http_rejected_drain_total counter\n"
+    let m3: str = str_concat("nc_http_rejected_drain_total ", str_concat(i64_to_str(lc.total_rejected_drain), "\n"))
+    let l4: str = "# HELP nc_http_errors_5xx_total Total 5xx responses\n# TYPE nc_http_errors_5xx_total counter\n"
+    let m4: str = str_concat("nc_http_errors_5xx_total ", str_concat(i64_to_str(total_5xx), "\n"))
+    let l5: str = "# HELP nc_db_pool_checked_out Active checked-out database connections\n# TYPE nc_db_pool_checked_out gauge\n"
+    let m5: str = str_concat("nc_db_pool_checked_out ", str_concat(i64_to_str(pool.checked_out), "\n"))
+    let l6: str = "# HELP nc_db_pool_max_conns Configured maximum database pool connections\n# TYPE nc_db_pool_max_conns gauge\n"
+    let m6: str = str_concat("nc_db_pool_max_conns ", str_concat(i64_to_str(pool.max_conns), "\n"))
+    let l7: str = "# HELP nc_http_auth_denied_total Requests denied by JWT/OIDC auth middleware\n# TYPE nc_http_auth_denied_total counter\n"
+    let m7: str = str_concat("nc_http_auth_denied_total ", str_concat(i64_to_str(auth_denied), "\n"))
+    let l8: str = "# HELP nc_http_rate_limited_total Requests rejected by per-IP rate limiter\n# TYPE nc_http_rate_limited_total counter\n"
+    let m8: str = str_concat("nc_http_rate_limited_total ", str_concat(i64_to_str(rate_limited), "\n"))
+    let l9: str = "# HELP nc_veil_leases_verified_total Ephemeral Veil leases verified\n# TYPE nc_veil_leases_verified_total counter\n"
+    let m9: str = str_concat("nc_veil_leases_verified_total ", str_concat(i64_to_str(veil_verified), "\n"))
+    let l10: str = "# HELP nc_veil_canary_alerts_total Veil canary tripwire alerts triggered\n# TYPE nc_veil_canary_alerts_total counter\n"
+    let m10: str = str_concat("nc_veil_canary_alerts_total ", str_concat(i64_to_str(veil_canaries), "\n"))
     let base: str = str_concat(
         str_concat(str_concat(l1, m1), str_concat(l2, m2)),
         str_concat(str_concat(str_concat(l3, m3), str_concat(l4, m4)), str_concat(str_concat(l5, m5), str_concat(l6, m6))),

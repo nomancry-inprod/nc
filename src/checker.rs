@@ -3098,7 +3098,7 @@ fn check_and_register_derives(
         let (mut has_json, mut has_eq, mut has_clone, mut has_debug) =
             (false, false, false, false);
         let (mut has_default, mut has_hash, mut has_ord) = (false, false, false);
-        let mut has_row = false;
+        let (mut has_row, mut has_openapi, mut has_validate) = (false, false, false);
         for d in &s.derives {
             match d.as_str() {
                 "Json" => has_json = true,
@@ -3109,6 +3109,8 @@ fn check_and_register_derives(
                 "Hash" => has_hash = true,
                 "Ord" => has_ord = true,
                 "Row" => has_row = true,
+                "OpenApi" => has_openapi = true,
+                "Validate" => has_validate = true,
                 _ => {
                     diags.push(
                         Diagnostic::new(
@@ -3118,7 +3120,7 @@ fn check_and_register_derives(
                             s.span.col,
                             format!("unknown derive '{}' on struct '{}'", d, s.name),
                         )
-                        .with_patch("supported derives: Json, Eq, Clone, Debug, Default, Hash, Ord, Row"),
+                        .with_patch("supported derives: Json, Eq, Clone, Debug, Default, Hash, Ord, Row, OpenApi, Validate"),
                     );
                 }
             }
@@ -3244,6 +3246,97 @@ fn check_and_register_derives(
                             Box::new(Type::Named(s.name.clone())),
                             Box::new(Type::Str),
                         ),
+                        uses: vec![],
+                    },
+                    fns,
+                    diags,
+                );
+            }
+        }
+
+        if has_openapi {
+            let mut valid = true;
+            if s.is_linear {
+                valid = false;
+                diags.push(Diagnostic::new(
+                    "E202_TYPE_MISMATCH",
+                    file,
+                    s.span.line,
+                    s.span.col,
+                    format!("#[derive(OpenApi)] is not supported on linear struct '{}'", s.name),
+                ));
+            }
+            if !s.type_params.is_empty() {
+                valid = false;
+                diags.push(Diagnostic::new(
+                    "E202_TYPE_MISMATCH",
+                    file,
+                    s.span.line,
+                    s.span.col,
+                    format!("#[derive(OpenApi)] is not supported on generic struct '{}'", s.name),
+                ));
+            }
+            for f in &s.fields {
+                if contains_secret_deep(&f.ty) {
+                    valid = false;
+                    diags.push(Diagnostic::new(
+                        "E202_TYPE_MISMATCH",
+                        file,
+                        f.span.line,
+                        f.span.col,
+                        format!(
+                            "#[derive(OpenApi)] field '{}.{}' has forbidden type '{}' (secret[T] cannot appear in OpenAPI schema)",
+                            s.name, f.name, f.ty.display()
+                        ),
+                    ));
+                }
+            }
+            if valid {
+                register_derived_fn(
+                    file,
+                    s.span,
+                    format!("{}_openapi_schema", s.name),
+                    FnSig {
+                        params: vec![],
+                        ret: Type::Str,
+                        uses: vec![],
+                    },
+                    fns,
+                    diags,
+                );
+            }
+        }
+
+        if has_validate {
+            let mut valid = true;
+            if s.is_linear {
+                valid = false;
+                diags.push(Diagnostic::new(
+                    "E202_TYPE_MISMATCH",
+                    file,
+                    s.span.line,
+                    s.span.col,
+                    format!("#[derive(Validate)] is not supported on linear struct '{}'", s.name),
+                ));
+            }
+            if !s.type_params.is_empty() {
+                valid = false;
+                diags.push(Diagnostic::new(
+                    "E202_TYPE_MISMATCH",
+                    file,
+                    s.span.line,
+                    s.span.col,
+                    format!("#[derive(Validate)] is not supported on generic struct '{}'", s.name),
+                ));
+            }
+            if valid {
+                register_derived_fn(
+                    file,
+                    s.span,
+                    format!("{}_validate", s.name),
+                    FnSig {
+                        params: vec![Type::Named(s.name.clone())],
+                        ret: Type::Res(Box::new(Type::Bool), Box::new(Type::Str)),
                         uses: vec![],
                     },
                     fns,
