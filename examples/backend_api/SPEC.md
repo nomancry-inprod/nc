@@ -1,6 +1,6 @@
 # Notes API
 
-A small HTTP + Postgres API. It exists to prove that an Nomancry server can do a
+A small HTTP + Postgres API. It exists to prove that an NC server can do a
 real backend job. Any implementation that follows this page must pass
 `conformance.py`. MUST, SHOULD and "unspecified" are used in the usual sense.
 
@@ -22,9 +22,30 @@ The schema (`schema.sql`) is loaded before the server starts.
 
 ## NC endpoint contract and checks
 
-The NC implementation additionally serves `GET /openapi.json`, an OpenAPI 3.1
-document for the typed `GET /notes/:id` operation. It is available without
-authentication or a database query; other implementations need not serve it.
+The NC implementation serves `GET /openapi.json` without authentication or a
+database query. The OpenAPI 3.1 document is generated from the dispatch table
+and covers all seven operations, including bearer authentication, typed note
+IDs, paging, and `Idempotency-Key`. Other implementations need not serve it.
+
+NC also accepts one optional `Idempotency-Key` header on authenticated
+`POST /notes` requests. The key is case-sensitive, has 1–128 ASCII characters,
+and may contain letters, digits, `-`, `_`, `.`, `:`, and `~`. Repeated or
+malformed headers get `400 invalid_input` after authentication and body validation.
+
+- Keys are scoped to the authenticated user and saved atomically with the
+  note. Concurrent requests with the same key and validated note content
+  return `201` with the same note, including after a process or DB restart.
+  Omitted `body` and explicit `null` are equivalent; an empty string differs.
+- A valid request with the same key and different content gets
+  `409 idempotency_conflict`. Requests without a key still create a new note.
+- Keys are retained for the lifetime of the user account. After the note is
+  deleted, a matching retry gets `404 not_found`; it can't recreate the note.
+  The retained key does not keep a copy of the deleted note.
+
+For an existing database, apply
+[`migrations/001_note_creation_keys.sql`](migrations/001_note_creation_keys.sql)
+before starting the updated server. Fresh databases get the table from
+`schema.sql`.
 
 ```sh
 nc test examples/backend_api/server.nc
@@ -174,7 +195,7 @@ argon2id$<memory KiB>$<passes>$<salt: 32 hex>$<hash: 64 hex>
 One lane and a 32-byte hash. The salt is 16 bytes from the operating system
 CSPRNG, new for each user. Checking a password uses the cost stored with it, so
 the settings can be raised without breaking old accounts. Hashes are
-interchangeable between implementations. In Nomancry the built-in is
+interchangeable between implementations. In NC the built-in is
 `crypto_argon2id(password, salt, memory_kib, passes)`.
 
 Compare hashes in constant time.
@@ -187,7 +208,7 @@ workers bounds the total: 16 workers need about 300 MiB at the default.
 - 32 bytes from the operating system CSPRNG, sent as 64 lowercase hex
   characters.
 - The database stores only `hex(BLAKE2b-256(token text))`, which is
-  `crypto_bytes_to_hex(crypto_blake2b(token))` in Nomancry, with `expires_at`.
+  `crypto_bytes_to_hex(crypto_blake2b(token))` in NC, with `expires_at`.
   A fast hash is enough here because the token is random.
 - A request authenticates with `Authorization: Bearer <token>`, exactly that
   form. A token is valid while `expires_at > now()`. Use the database clock.
