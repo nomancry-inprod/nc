@@ -1,5 +1,5 @@
 /*
- * products/isurus-ledgerd/main.c
+ * products/nc-ledgerd/main.c
  *
  * Runnable CLI & HTTP/1.1 daemon for isurus-ledgerd
  * (FinTech Double-Entry Ledger & Webhook Engine).

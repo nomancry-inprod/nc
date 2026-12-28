@@ -1,10 +1,10 @@
 # `setup-isurus` v2 Blueprint
 
-Ready-to-apply upgrade blueprint for the external [`benthica/setup-isurus`](https://github.com/benthica/setup-isurus) GitHub Action (`v2`). This replaces the legacy `v1` composite action (`.github/actions/setup-isurus/action.yml`) with full cross-OS support, fail-closed `SHA256SUMS` verification, and built-in toolchain caching.
+Ready-to-apply upgrade blueprint for the external [`benthica/setup-isurus`](https://github.com/benthica/setup-isurus) GitHub Action (`v2`). This replaces the legacy `v1` composite action (`.github/actions/setup-nc/action.yml`) with full cross-OS support, fail-closed `SHA256SUMS` verification, and built-in toolchain caching.
 
 ## What Changed vs. v1
 
-| Area | v1 (`.github/actions/setup-isurus/`) | v2 (`tools/setup-isurus-v2/`) |
+| Area | v1 (`.github/actions/setup-nc/`) | v2 (`tools/setup-nc-v2/`) |
 | --- | --- | --- |
 | **Windows support** | README still listed Windows as a limitation; relied on `install -m 0755` even for `.exe` | First-class `windows-latest` support (`nc-windows-x86_64.zip`, `%LOCALAPPDATA%\Programs\isurus`, `pwsh` `Get-FileHash` & `Expand-Archive` fallback) |
 | **Toolchain caching** | None (re-downloads on every CI run) | Opt-in/default-on `actions/cache@v4` keyed by `os-name`, `arch-name`, resolved version tag, and optional `cache-key-suffix` |
@@ -85,7 +85,7 @@ jobs:
 
 ## Rollout Checklist (External Repo `benthica/setup-isurus`)
 
-1. Copy `tools/setup-isurus-v2/action.yml` and `tools/setup-isurus-v2/README.md` into `benthica/setup-isurus` on a branch (`feat/v2`).
+1. Copy `tools/setup-nc-v2/action.yml` and `tools/setup-nc-v2/README.md` into `benthica/setup-isurus` on a branch (`feat/v2`).
 2. Add a workflow matrix test in `benthica/setup-isurus` running on `ubuntu-latest`, `ubuntu-24.04-arm`, `macos-15-intel`, and `windows-latest` (cold install + warm cache hit + invalid checksum negative test).
 3. Tag `v2.0.0` and move the `v2` major tag to the verified commit SHA.
 4. Update `.github/workflows/install.yml` and docs in `benthica/isurus` to reference `benthica/setup-isurus@v2` (pinned to full commit SHA in production workflows).

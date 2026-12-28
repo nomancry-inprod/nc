@@ -2,7 +2,7 @@
 #define ISURUS_LEDGERD_CORE_H
 
 /*
- * products/isurus-ledgerd/ledgerd_core.h
+ * products/nc-ledgerd/ledgerd_core.h
  *
  * Turnkey Product 3: FinTech Double-Entry Ledger & Webhook Engine.
  * Strict ISO C99, header-only (all static inline), zero external deps, NO -lm.

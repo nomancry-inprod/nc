@@ -22,8 +22,8 @@ Composes existing `runtime/` headers directly:
 ```sh
 # Build and run daemon self-test (strict ISO C99 + ASan + UBSan, NO -lm)
 cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
-  -I runtime -I products/isurus-ledgerd \
-  products/isurus-ledgerd/main.c -o /tmp/nc_ledgerd
+  -I runtime -I products/nc-ledgerd \
+  products/nc-ledgerd/main.c -o /tmp/nc_ledgerd
 /tmp/nc_ledgerd --self-test
 
 # Run HTTP daemon on localhost:8080
@@ -31,8 +31,8 @@ cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
 
 # Build and run standalone test suite
 cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
-  -I runtime -I products/isurus-ledgerd \
-  products/isurus-ledgerd/test_ledgerd.c -o /tmp/test_ledgerd
+  -I runtime -I products/nc-ledgerd \
+  products/nc-ledgerd/test_ledgerd.c -o /tmp/test_ledgerd
 /tmp/test_ledgerd
 ```
 

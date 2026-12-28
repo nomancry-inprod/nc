@@ -20,14 +20,14 @@ Turnkey, zero-dependency ISO C99 time-series collector and HTTP server built on 
 ```sh
 # Run self-test (strict ISO C99 + ASan/UBSan, NO -lm)
 cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
-   -I runtime -I products/isurus-telemetryd \
-   products/isurus-telemetryd/main.c -o /tmp/nc-telemetryd
+   -I runtime -I products/nc-telemetryd \
+   products/nc-telemetryd/main.c -o /tmp/nc-telemetryd
 /tmp/nc-telemetryd --self-test
 
 # Run unit tests
 cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
-   -I runtime -I products/isurus-telemetryd \
-   products/isurus-telemetryd/test_telemetryd.c -o /tmp/test_telemetryd
+   -I runtime -I products/nc-telemetryd \
+   products/nc-telemetryd/test_telemetryd.c -o /tmp/test_telemetryd
 /tmp/test_telemetryd
 
 # Start HTTP collector

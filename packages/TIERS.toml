@@ -943,37 +943,37 @@ tier = "experimental"
 
 [[surface]]
 name = "isurus-authd"
-path = "products/isurus-authd"
+path = "products/nc-authd"
 tier = "experimental"
 
 [[surface]]
 name = "isurus-gateway"
-path = "products/isurus-gateway"
+path = "products/nc-gateway"
 tier = "experimental"
 
 [[surface]]
 name = "isurus-kv"
-path = "products/isurus-kv"
+path = "products/nc-kv"
 tier = "experimental"
 
 [[surface]]
 name = "isurus-ledgerd"
-path = "products/isurus-ledgerd"
+path = "products/nc-ledgerd"
 tier = "experimental"
 
 [[surface]]
 name = "isurus-mq"
-path = "products/isurus-mq"
+path = "products/nc-mq"
 tier = "experimental"
 
 [[surface]]
 name = "isurus-searchd"
-path = "products/isurus-searchd"
+path = "products/nc-searchd"
 tier = "experimental"
 
 [[surface]]
 name = "isurus-telemetryd"
-path = "products/isurus-telemetryd"
+path = "products/nc-telemetryd"
 tier = "experimental"
 
 [[surface]]

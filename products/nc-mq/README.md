@@ -24,7 +24,7 @@ No external libraries and no `-lm` required.
 ```sh
 # Self-test
 cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
-   -I runtime -I products/isurus-mq products/isurus-mq/main.c -o /tmp/nc_mq
+   -I runtime -I products/nc-mq products/nc-mq/main.c -o /tmp/nc_mq
 /tmp/nc_mq --self-test
 
 # Run broker daemon on localhost:1883
@@ -32,6 +32,6 @@ cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
 
 # Run test suite
 cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
-   -I runtime -I products/isurus-mq products/isurus-mq/test_mq.c -o /tmp/test_mq
+   -I runtime -I products/nc-mq products/nc-mq/test_mq.c -o /tmp/test_mq
 /tmp/test_mq
 ```

@@ -2,7 +2,7 @@
 #define ISURUS_GATEWAY_CORE_H
 
 /*
- * Turnkey Product 1: Isurus API Gateway & Edge Proxy (products/isurus-gateway)
+ * Turnkey Product 1: Isurus API Gateway & Edge Proxy (products/nc-gateway)
  *
  * Strict ISO C99, header-only core, all static inline, zero external deps,
  * NO -lm required. Wires together:

@@ -55,7 +55,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: benthica/setup-isurus@v1 # or local path ./.github/actions/setup-isurus
+      - uses: benthica/setup-isurus@v1 # or local path ./.github/actions/setup-nc
         id: isurus
         with:
           version: v3.2.0

@@ -19,14 +19,14 @@ Turnkey, zero-dependency ISO C99 identity provider daemon composing Isurus runti
 ```sh
 # Self-test (ASan + UBSan)
 cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
-   -I runtime -I products/isurus-authd \
-   products/isurus-authd/main.c -o /tmp/nc-authd
+   -I runtime -I products/nc-authd \
+   products/nc-authd/main.c -o /tmp/nc-authd
 /tmp/nc-authd --self-test
 
 # Unit test suite (ASan + UBSan)
 cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
-   -I runtime -I products/isurus-authd \
-   products/isurus-authd/test_authd.c -o /tmp/test_authd
+   -I runtime -I products/nc-authd \
+   products/nc-authd/test_authd.c -o /tmp/test_authd
 /tmp/test_authd
 
 # Run HTTP daemon

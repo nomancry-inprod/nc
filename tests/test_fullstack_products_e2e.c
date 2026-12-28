@@ -33,14 +33,14 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "products/isurus-authd/authd_core.h"
-#include "products/isurus-gateway/gateway_core.h"
-#include "products/isurus-searchd/searchd_core.h"
-#include "products/isurus-ledgerd/ledgerd_core.h"
-#include "products/isurus-kv/kv_server.h"
-#include "products/isurus-mq/mq_broker.h"
-#include "products/isurus-telemetryd/telemetryd_core.h"
-#include "products/isurus-telemetryd/promql_alert.h"
+#include "products/nc-authd/authd_core.h"
+#include "products/nc-gateway/gateway_core.h"
+#include "products/nc-searchd/searchd_core.h"
+#include "products/nc-ledgerd/ledgerd_core.h"
+#include "products/nc-kv/kv_server.h"
+#include "products/nc-mq/mq_broker.h"
+#include "products/nc-telemetryd/telemetryd_core.h"
+#include "products/nc-telemetryd/promql_alert.h"
 
 static int g_checks_passed = 0;
 static int g_checks_failed = 0;

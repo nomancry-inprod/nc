@@ -1,5 +1,5 @@
 /*
- * products/isurus-ledgerd/test_ledgerd.c
+ * products/nc-ledgerd/test_ledgerd.c
  *
  * Comprehensive test suite for isurus-ledgerd under strict ISO C99 + ASan/UBSan.
  */

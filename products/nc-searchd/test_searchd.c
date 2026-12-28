@@ -3,8 +3,8 @@
  * Strict ISO C99, zero external deps, NO -lm.
  * Compile & run:
  *   cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
- *      -I runtime -I products/isurus-searchd \
- *      products/isurus-searchd/test_searchd.c -o /tmp/test_searchd && /tmp/test_searchd
+ *      -I runtime -I products/nc-searchd \
+ *      products/nc-searchd/test_searchd.c -o /tmp/test_searchd && /tmp/test_searchd
  */
 
 #ifndef _POSIX_C_SOURCE

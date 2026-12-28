@@ -95,7 +95,7 @@ python3 tools/update_packaging.py 3.3.0 SHA256SUMS
   - Run `editors/vscode/test/smoke.js` against the `v3.3.0` binary (checks `E204_MISSING_CAPABILITY` diagnostic, hover, go-to-def, document formatting, `isurus.check`, and `isurus.audit` tasks).
   - Verify Marketplace / OpenVSX publish logs (if `VSCE_PAT` / `OVSX_PAT` secrets are configured).
 - [ ] **`benthica/setup-isurus` v2 Rollout (`ROADMAP.md` #10):**
-  - Apply `tools/setup-isurus-v2/action.yml` + `README.md` to `benthica/setup-isurus`.
+  - Apply `tools/setup-nc-v2/action.yml` + `README.md` to `benthica/setup-isurus`.
   - Confirm Linux/macOS/Windows matrix passes cold install, cache hit, and SHA-256 verification.
   - Tag `v2.0.0` and update the `v2` major tag.
 - [ ] **Install Script Smoke Test (`.github/workflows/install.yml`):**

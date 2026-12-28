@@ -1,4 +1,4 @@
-# Isurus API Gateway & Edge Proxy (`products/isurus-gateway`)
+# Isurus API Gateway & Edge Proxy (`products/nc-gateway`)
 
 Zero-dependency, strict ISO C99 production API Gateway wiring together:
 
@@ -14,16 +14,16 @@ Zero-dependency, strict ISO C99 production API Gateway wiring together:
 
 ```sh
 cc -std=c99 -Wall -Wextra -Werror -pthread \
-   -I runtime -I products/isurus-gateway \
-   products/isurus-gateway/main.c -o isurus-gateway
+   -I runtime -I products/nc-gateway \
+   products/nc-gateway/main.c -o isurus-gateway
 ```
 
 With AddressSanitizer + UndefinedBehaviorSanitizer:
 
 ```sh
 cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
-   -I runtime -I products/isurus-gateway \
-   products/isurus-gateway/main.c -o isurus-gateway
+   -I runtime -I products/nc-gateway \
+   products/nc-gateway/main.c -o isurus-gateway
 ```
 
 ## Run

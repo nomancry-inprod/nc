@@ -2,8 +2,8 @@
  *
  * Build & run:
  *   cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
- *      -I runtime -I products/isurus-telemetryd \
- *      products/isurus-telemetryd/test_telemetryd.c -o /tmp/test_telemetryd
+ *      -I runtime -I products/nc-telemetryd \
+ *      products/nc-telemetryd/test_telemetryd.c -o /tmp/test_telemetryd
  *   /tmp/test_telemetryd
  */
 
