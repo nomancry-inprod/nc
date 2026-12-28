@@ -20,7 +20,7 @@ redis_cache = "../../packages/redis_cache/lib.nc"
 redis_client = "../../packages/redis_client/redis_client.nc"
 redis_resp3 = "../../packages/redis_resp3/redis_resp3.nc"
 otel_exporter = "../../packages/otel_exporter/lib.nc"
-isurus_otel_otlp = "../../packages/nc_otel_otlp/lib.nc"
+nc_otel_otlp = "../../packages/nc_otel_otlp/lib.nc"
 
 [policy]
 allow = []
