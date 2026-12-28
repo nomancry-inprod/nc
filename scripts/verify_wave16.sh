@@ -49,8 +49,8 @@ if [[ -f "$ROOT/playground/test.cjs" ]]; then
 fi
 
 echo "--- Track 10: Edge worker syntax check ---"
-if [[ -f "$ROOT/examples/isurus_wasm_edge/worker.mjs" ]]; then
-  node --check "$ROOT/examples/isurus_wasm_edge/worker.mjs"
+if [[ -f "$ROOT/examples/nc_wasm_edge/worker.mjs" ]]; then
+  node --check "$ROOT/examples/nc_wasm_edge/worker.mjs"
 fi
 
 echo "=== PASS: Wave 16 verification complete ==="

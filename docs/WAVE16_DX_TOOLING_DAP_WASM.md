@@ -79,11 +79,11 @@ Updated manifests and handlers for both `editors/vscode/` and `editors/vscode-nc
 
 - Targets: `--target wasm32-wasi` and `--target wasm32-freestanding` / browser runtime.
 - **Offline Playground (`playground/index.html`)**: embeds a pure vanilla-JS Isurus-to-WebAssembly 1.0 binary compiler, executes real bytecode with `WebAssembly.instantiate()`, validates with `WebAssembly.validate()`, and offers **Run (WASM)**, **WAT**, **Format (fmt)**, **Docs (doc)**, and **Bench (bench)** tabs plus 6 built-in examples, `.wasm` download, and shareable `#code=...` URLs.
-- **Edge Worker Example (`examples/isurus_wasm_edge/`)**: Cloudflare Workers / WinterCG ES module (`worker.mjs`) with local Node.js verification:
+- **Edge Worker Example (`examples/nc_wasm_edge/`)**: Cloudflare Workers / WinterCG ES module (`worker.mjs`) with local Node.js verification:
 
 ```bash
-isurus build examples/isurus_wasm_edge/edge_handler.nc --target wasm32-wasi -o edge_handler.wasm
-node examples/isurus_wasm_edge/worker.mjs --self-test ./edge_handler.wasm
+isurus build examples/nc_wasm_edge/edge_handler.nc --target wasm32-wasi -o edge_handler.wasm
+node examples/nc_wasm_edge/worker.mjs --self-test ./edge_handler.wasm
 ```
 
 ## 8. Unified Verification

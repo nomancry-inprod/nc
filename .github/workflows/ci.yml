@@ -200,7 +200,7 @@ jobs:
           "$ISURUS_BIN" fmt --check examples/v04_stdlib_concurrency.nc
           "$ISURUS_BIN" fmt --check examples/v06_app_map.nc
           "$ISURUS_BIN" fmt --check examples/v07_proc_http.nc
-          "$ISURUS_BIN" check --manifest examples/isurus_project/nc.toml
+          "$ISURUS_BIN" check --manifest examples/nc_project/nc.toml
           "$ISURUS_BIN" audit examples/v07_proc_http.nc
           "$ISURUS_BIN" check examples/v32_rest_api.nc
           "$ISURUS_BIN" audit examples/v32_rest_api.nc
@@ -251,29 +251,29 @@ jobs:
           "$ISURUS_BIN" test --manifest "packages/daemon_lifecycle/nc.toml" # packages/daemon_lifecycle/src/main.nc
           "$ISURUS_BIN" test --manifest "packages/ops_telemetry/nc.toml" # packages/ops_telemetry/src/main.nc
           "$ISURUS_BIN" test --manifest "packages/stream_guard/nc.toml" # packages/stream_guard/src/main.nc
-          "$ISURUS_BIN" test --link-lib z "packages/nc_zlib/src/test_isurus_zlib.nc"
+          "$ISURUS_BIN" test --link-lib z "packages/nc_zlib/src/test_nc_zlib.nc"
           "$ISURUS_BIN" test --manifest "packages/ffi_tls/nc.toml" "packages/ffi_tls/test_ffi_tls.nc"
-          "$ISURUS_BIN" test --manifest "packages/nc_ffi/nc.toml" "packages/nc_ffi/src/test_isurus_ffi.nc"
+          "$ISURUS_BIN" test --manifest "packages/nc_ffi/nc.toml" "packages/nc_ffi/src/test_nc_ffi.nc"
           "$ISURUS_BIN" test "packages/http_server/test_http_server.nc"
-          "$ISURUS_BIN" test "packages/nc_async_structured/src/test_isurus_async_structured.nc"
-          "$ISURUS_BIN" test "packages/nc_concurrency/src/test_isurus_concurrency.nc"
-          "$ISURUS_BIN" test "packages/nc_config_12factor/src/test_isurus_config_12factor.nc"
-          "$ISURUS_BIN" test "packages/nc_errors/src/test_isurus_errors.nc"
+          "$ISURUS_BIN" test "packages/nc_async_structured/src/test_nc_async_structured.nc"
+          "$ISURUS_BIN" test "packages/nc_concurrency/src/test_nc_concurrency.nc"
+          "$ISURUS_BIN" test "packages/nc_config_12factor/src/test_nc_config_12factor.nc"
+          "$ISURUS_BIN" test "packages/nc_errors/src/test_nc_errors.nc"
           "$ISURUS_BIN" test "packages/nc_grpc/test_grpc.nc"
-          "$ISURUS_BIN" test "packages/nc_h2_tls/src/test_isurus_h2_tls.nc"
-          "$ISURUS_BIN" test "packages/nc_http_resilient/src/test_isurus_http_resilient.nc"
-          "$ISURUS_BIN" test "packages/nc_iter/src/test_isurus_iter.nc"
-          "$ISURUS_BIN" test "packages/nc_net_server/src/test_isurus_net_server.nc"
+          "$ISURUS_BIN" test "packages/nc_h2_tls/src/test_nc_h2_tls.nc"
+          "$ISURUS_BIN" test "packages/nc_http_resilient/src/test_nc_http_resilient.nc"
+          "$ISURUS_BIN" test "packages/nc_iter/src/test_nc_iter.nc"
+          "$ISURUS_BIN" test "packages/nc_net_server/src/test_nc_net_server.nc"
           "$ISURUS_BIN" test "packages/nc_oauth2_oidc/test_oauth2_oidc.nc"
-          "$ISURUS_BIN" test "packages/nc_observability/src/test_isurus_observability.nc"
-          "$ISURUS_BIN" test "packages/nc_orm/src/test_isurus_orm.nc"
-          "$ISURUS_BIN" test "packages/nc_pqc_fips/src/test_isurus_pqc_fips.nc"
+          "$ISURUS_BIN" test "packages/nc_observability/src/test_nc_observability.nc"
+          "$ISURUS_BIN" test "packages/nc_orm/src/test_nc_orm.nc"
+          "$ISURUS_BIN" test "packages/nc_pqc_fips/src/test_nc_pqc_fips.nc"
           "$ISURUS_BIN" test "packages/nc_sql_migrate/test_migrate.nc"
           "$ISURUS_BIN" test "packages/nc_sql_query/test_query.nc"
-          "$ISURUS_BIN" test "packages/nc_stack_auth/src/test_isurus_stack_auth.nc"
-          "$ISURUS_BIN" test "packages/nc_stack_kv/src/test_isurus_stack_kv.nc"
-          "$ISURUS_BIN" test "packages/nc_stack_web/src/test_isurus_stack_web.nc"
-          "$ISURUS_BIN" test "packages/nc_std_stack/src/test_isurus_std_stack.nc"
+          "$ISURUS_BIN" test "packages/nc_stack_auth/src/test_nc_stack_auth.nc"
+          "$ISURUS_BIN" test "packages/nc_stack_kv/src/test_nc_stack_kv.nc"
+          "$ISURUS_BIN" test "packages/nc_stack_web/src/test_nc_stack_web.nc"
+          "$ISURUS_BIN" test "packages/nc_std_stack/src/test_nc_std_stack.nc"
           "$ISURUS_BIN" test "packages/kv_wal/test_kv_wal.nc"
           "$ISURUS_BIN" test "packages/micro_mind/test_micro_mind.nc"
           "$ISURUS_BIN" test "packages/openapi_spec/test_openapi_spec.nc"
@@ -416,8 +416,8 @@ jobs:
           sqlite3 /tmp/nc_ci.db "CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT); INSERT INTO items (name) VALUES ('ok'); SELECT name FROM items;" | grep -qx "ok"
           psql -h 127.0.0.1 -U isurus -d isurus_ci -v ON_ERROR_STOP=1 -c "CREATE TABLE IF NOT EXISTS items (id SERIAL PRIMARY KEY, name TEXT); INSERT INTO items (name) VALUES ('ok'); SELECT name FROM items LIMIT 1;" | grep -q "ok"
 
-          cc -std=c99 -O2 -fPIC -shared -Wall -Wextra -Wpedantic -Werror -DSQLITE_OMIT_LOAD_EXTENSION=1 -DSQLITE_DQS=0 packages/ffi_sqlite/isurus_sqlite3_shim.c -lsqlite3 -o /tmp/libisurus_sqlite3_shim.so
-          cc -std=c99 -O2 -fPIC -shared -Wall -Wextra -Wpedantic -Werror -DISURUS_PG_SSLMODE_VERIFY_DEFAULT=1 -I/usr/include/postgresql packages/ffi_postgres/isurus_pq_shim.c -lpq -o /tmp/libisurus_pq_shim.so
+          cc -std=c99 -O2 -fPIC -shared -Wall -Wextra -Wpedantic -Werror -DSQLITE_OMIT_LOAD_EXTENSION=1 -DSQLITE_DQS=0 packages/ffi_sqlite/nc_sqlite3_shim.c -lsqlite3 -o /tmp/libisurus_sqlite3_shim.so
+          cc -std=c99 -O2 -fPIC -shared -Wall -Wextra -Wpedantic -Werror -DISURUS_PG_SSLMODE_VERIFY_DEFAULT=1 -I/usr/include/postgresql packages/ffi_postgres/nc_pq_shim.c -lpq -o /tmp/libisurus_pq_shim.so
 
           ISURUS_CC_LINK_FLAGS="-L/tmp -lisurus_sqlite3_shim -Wl,-rpath,/tmp" \
             "$ISURUS_BIN" build --manifest packages/ffi_sqlite/nc.toml packages/ffi_sqlite/test_sqlite_e2e.nc -o /tmp/test_sqlite_e2e

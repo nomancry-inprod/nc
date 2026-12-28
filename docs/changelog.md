@@ -96,7 +96,7 @@ First official release under the **Isurus** name (renamed cleanly from Ur with z
 
 ## [v1.0.0](https://github.com/benthica/isurus/releases/tag/v1.0.0)
 - Frozen `SPEC.md` 1.0 specification and compatibility guarantee for the `1.x` series
-- Self-hosted Isurus CLI demo (`examples/isurus_healthcheck.nc`) with built-in unit tests and JSON HTTP health checking
+- Self-hosted Isurus CLI demo (`examples/nc_healthcheck.nc`) with built-in unit tests and JSON HTTP health checking
 - Expanded 10-task AI self-repair benchmark (`10/10` caught and repaired in 1 round, `213.7 ms` vs `rustc` `818.4 ms`)
 - Automated cross-platform release binary workflow (`.github/workflows/release.yml` for Linux x86_64 and macOS arm64)
 

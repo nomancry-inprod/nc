@@ -22,9 +22,9 @@ if [ -x "$ISURUS_BIN" ]; then
     packages/nc_http_resilient/src/lib.nc \
     packages/nc_config_12factor/src/lib.nc \
     packages/nc_observability/src/lib.nc \
-    examples/isurus_concurrent_api/src/main.nc \
-    examples/isurus_saas_api/src/main.nc \
-    examples/isurus_modular_app/src/main.nc; do
+    examples/nc_concurrent_api/src/main.nc \
+    examples/nc_saas_api/src/main.nc \
+    examples/nc_modular_app/src/main.nc; do
     "$ISURUS_BIN" check "$REPO_ROOT/$f"
     "$ISURUS_BIN" test "$REPO_ROOT/$f"
   done

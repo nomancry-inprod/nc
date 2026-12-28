@@ -61,7 +61,7 @@ jobs:
           cc -std=c99 -O2 -fPIC -dynamiclib -Wall -Wextra -Werror \
             -DSQLITE_OMIT_LOAD_EXTENSION=1 -DSQLITE_DQS=0 \
             -install_name @rpath/libisurus_sqlite3_shim.dylib \
-            packages/ffi_sqlite/isurus_sqlite3_shim.c -lsqlite3 \
+            packages/ffi_sqlite/nc_sqlite3_shim.c -lsqlite3 \
             -o "$RUNNER_TEMP/libisurus_sqlite3_shim.dylib"
           ISURUS_CC_LINK_FLAGS="-L$RUNNER_TEMP -lisurus_sqlite3_shim -Wl,-rpath,$RUNNER_TEMP" \
             "$ISURUS_BIN" build --manifest packages/ffi_sqlite/nc.toml \
@@ -73,7 +73,7 @@ jobs:
             -DISURUS_PG_SSLMODE_VERIFY_DEFAULT=1 \
             -I"$LIBPQ_PREFIX/include" \
             -install_name @rpath/libisurus_pq_shim.dylib \
-            packages/ffi_postgres/isurus_pq_shim.c \
+            packages/ffi_postgres/nc_pq_shim.c \
             -L"$LIBPQ_PREFIX/lib" -lpq \
             -o "$RUNNER_TEMP/libisurus_pq_shim.dylib"
           PGDATA="$RUNNER_TEMP/pgdata"
@@ -116,7 +116,7 @@ jobs:
           cc -std=c99 -O2 -Wall -Wextra -Werror -pthread -Iruntime tests/c10k_reactor_test.c -o "$RUNNER_TEMP/c10k_test" && "$RUNNER_TEMP/c10k_test"
           cc -std=c99 -O2 -Wall -Wextra -Werror -pthread -Iruntime tests/test_crypto_audited.c runtime/vendor/monocypher.c -o "$RUNNER_TEMP/crypto_kat" && "$RUNNER_TEMP/crypto_kat"
           "$ISURUS_BIN" targets --json > /dev/null
-          "$ISURUS_BIN" build examples/isurus_wasm_edge/edge_handler.nc --target wasm32-browser -o "$RUNNER_TEMP/edge_handler.wasm"
+          "$ISURUS_BIN" build examples/nc_wasm_edge/edge_handler.nc --target wasm32-browser -o "$RUNNER_TEMP/edge_handler.wasm"
 
   windows-parity:
     name: Windows Parity (DB shims + Z3 + PDB line-map)
@@ -186,4 +186,4 @@ jobs:
           $ErrorActionPreference = "Stop"
           $isurusBin = Join-Path (Get-Location) "target\debug\nc.exe"
           & $isurusBin targets --json | Out-Null
-          & $isurusBin build examples/isurus_wasm_edge/edge_handler.nc --target wasm32-browser -o (Join-Path $env:RUNNER_TEMP "edge_handler.wasm")
+          & $isurusBin build examples/nc_wasm_edge/edge_handler.nc --target wasm32-browser -o (Join-Path $env:RUNNER_TEMP "edge_handler.wasm")

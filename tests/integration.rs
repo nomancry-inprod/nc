@@ -93,7 +93,7 @@ fn ai_diagnostics_errors() {
 
 #[test]
 fn fmt_check_and_idempotency() {
-    for file in ["examples/v02_modeling.nc", "examples/v03_opt_res_vec.nc", "examples/v04_stdlib_concurrency.nc", "examples/v06_math.nc", "examples/v06_app_map.nc", "examples/v07_proc_http.nc", "examples/isurus_project/src/main.nc", "examples/v08_str_json_test.nc", "examples/v08_http_server.nc", "examples/isurus_healthcheck.nc"] {
+    for file in ["examples/v02_modeling.nc", "examples/v03_opt_res_vec.nc", "examples/v04_stdlib_concurrency.nc", "examples/v06_math.nc", "examples/v06_app_map.nc", "examples/v07_proc_http.nc", "examples/nc_project/src/main.nc", "examples/v08_str_json_test.nc", "examples/v08_http_server.nc", "examples/nc_healthcheck.nc"] {
         let out = Command::new(isurus_bin())
             .args(["fmt", "--check", file])
             .output()
@@ -378,20 +378,20 @@ fn run_v07_proc_and_live_local_http_and_policy_deny() {
 #[test]
 fn manifest_ur_toml_check_run_fuzz_policy_and_init() {
     let chk = Command::new(isurus_bin())
-        .args(["check", "--manifest", "examples/isurus_project/nc.toml"])
+        .args(["check", "--manifest", "examples/nc_project/nc.toml"])
         .output()
         .expect("check --manifest");
     assert!(chk.status.success(), "stderr: {}", String::from_utf8_lossy(&chk.stderr));
 
     let run = Command::new(isurus_bin())
-        .args(["run", "--manifest", "examples/isurus_project/nc.toml"])
+        .args(["run", "--manifest", "examples/nc_project/nc.toml"])
         .output()
         .expect("run --manifest");
     assert!(run.status.success(), "stderr: {}", String::from_utf8_lossy(&run.stderr));
     assert_eq!(stdout_norm(&run).trim(), "0\n42");
 
     let fz = Command::new(isurus_bin())
-        .args(["fuzz", "--ai", "--manifest", "examples/isurus_project/nc.toml"])
+        .args(["fuzz", "--ai", "--manifest", "examples/nc_project/nc.toml"])
         .output()
         .expect("fuzz --manifest");
     assert!(fz.status.success(), "stdout: {}", String::from_utf8_lossy(&fz.stdout));
@@ -399,7 +399,7 @@ fn manifest_ur_toml_check_run_fuzz_policy_and_init() {
 
     // Applying nc.toml policy to v07_proc_http.nc must deny Proc & Net.Http
     let blocked = Command::new(isurus_bin())
-        .args(["check", "--ai", "--manifest", "examples/isurus_project/nc.toml", "examples/v07_proc_http.nc"])
+        .args(["check", "--ai", "--manifest", "examples/nc_project/nc.toml", "examples/v07_proc_http.nc"])
         .output()
         .expect("manifest policy deny");
     assert!(!blocked.status.success());
@@ -460,7 +460,7 @@ fn run_v08_test_runner_str_json_and_net_listen() {
 
     // 2. Policy --deny Net.Listen blocks http_serve_once
     let denied = Command::new(isurus_bin())
-        .args(["check", "--ai", "--deny", "Net.Listen", "examples/v08_http_server.nc", "examples/isurus_healthcheck.nc"])
+        .args(["check", "--ai", "--deny", "Net.Listen", "examples/v08_http_server.nc", "examples/nc_healthcheck.nc"])
         .output()
         .expect("deny Net.Listen");
     assert!(!denied.status.success());
@@ -470,7 +470,7 @@ fn run_v08_test_runner_str_json_and_net_listen() {
 
     // 3. Live Net.Listen HTTP server round-trip
     let srv = Command::new(isurus_bin())
-        .args(["run", "examples/v08_http_server.nc", "examples/isurus_healthcheck.nc"])
+        .args(["run", "examples/v08_http_server.nc", "examples/nc_healthcheck.nc"])
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -583,9 +583,9 @@ fn run_v10_self_hosted_healthcheck() {
 
     // 1. Built-in unit tests inside self-hosted Isurus tool pass
     let t_out = Command::new(isurus_bin())
-        .args(["test", "--ai", "examples/isurus_healthcheck.nc"])
+        .args(["test", "--ai", "examples/nc_healthcheck.nc"])
         .output()
-        .expect("isurus test isurus_healthcheck.nc");
+        .expect("isurus test nc_healthcheck.nc");
     assert!(t_out.status.success(), "stdout: {}", String::from_utf8_lossy(&t_out.stdout));
     assert!(String::from_utf8_lossy(&t_out.stdout).contains("\"passed\":1"));
 
@@ -603,10 +603,10 @@ fn run_v10_self_hosted_healthcheck() {
 
     let url = format!("http://127.0.0.1:{}/health", port);
     let run = Command::new(isurus_bin())
-        .args(["run", "examples/isurus_healthcheck.nc"])
+        .args(["run", "examples/nc_healthcheck.nc"])
         .env("ISURUS_HEALTH_URL", &url)
         .output()
-        .expect("run isurus_healthcheck.nc");
+        .expect("run nc_healthcheck.nc");
     assert!(run.status.success(), "stderr: {}", String::from_utf8_lossy(&run.stderr));
     srv.join().unwrap();
     assert_eq!(stdout_norm(&run).trim(), "HEALTHY: ok");

@@ -2,7 +2,7 @@
 
 An honest, technical engineering comparison of **Isurus** against **Rust**, **Go**, **Python**, and **PHP** based on verified language features in `SPEC.md` and measured Wave 8/9 artifacts in `docs/PRODUCTION_PARITY_REPORT.md` and `docs/PRODUCTION_BACKEND_STACK.md`.
 
-> **Measurement & Syntax Discipline:** Every Isurus syntax detail below is verified against `SPEC.md` and `examples/isurus_fullstack_app/src/main.nc`. Every benchmark number cites its exact repository source. Where Isurus has gaps against mature ecosystems, they are called out directly.
+> **Measurement & Syntax Discipline:** Every Isurus syntax detail below is verified against `SPEC.md` and `examples/nc_fullstack_app/src/main.nc`. Every benchmark number cites its exact repository source. Where Isurus has gaps against mature ecosystems, they are called out directly.
 
 ---
 
@@ -44,7 +44,7 @@ Measured on `Linux 6.12.105+ x86_64` (2 CPU cores), compiled with `cc -std=c99 -
 
 | Artifact | Verified Metric | Source |
 | --- | --- | --- |
-| `examples/isurus_fullstack_app` (native compiled `.nc` binary) | **`82 KB`** binary; `isurus check` + `isurus test` (3/3) + `isurus build` PASS | `docs/PRODUCTION_BACKEND_STACK.md` (#88) |
+| `examples/nc_fullstack_app` (native compiled `.nc` binary) | **`82 KB`** binary; `isurus check` + `isurus test` (3/3) + `isurus build` PASS | `docs/PRODUCTION_BACKEND_STACK.md` (#88) |
 | `bin/isurus-gateway` (C99 unstripped `-O2`) | `129,336 bytes` (`126.3 KiB`), zero external libs | `docs/PRODUCTION_PARITY_REPORT.md` |
 | `bin/isurus-kv` (C99 unstripped `-O2`) | `69,064 bytes` (`67.4 KiB`), zero external libs | `docs/PRODUCTION_PARITY_REPORT.md` |
 | Mutation Fuzzer (`tests/fuzz/fuzz_all_parsers.c`) | **`400,000` execs** across 8 parsers + **111 constant-time crypto checks**, 0 crashes/leaks | `docs/PRODUCTION_BACKEND_STACK.md` (#89) |

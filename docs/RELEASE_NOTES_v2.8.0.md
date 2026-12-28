@@ -52,4 +52,4 @@ After tagging and publishing `v2.8.0` on `benthica/isurus`:
 ## Verification
 
 - Verify with `cargo test --quiet` (zero warnings) before tagging `v2.8.0`.
-- Note: Other versioned docs/packaging paths (`packaging/winget/2.7.0/`, `.github/workflows/winget.yml`, `editors/vscode/package.json`, `.agents/plugins/isurus-plugin.json`, `docs/index.md`, `docs/th/*`, `docs/zh/*`, `playground/README.md`) should be bumped in the release-cut PR once `v2.8.0` release artifacts/hashes are available.
+- Note: Other versioned docs/packaging paths (`packaging/winget/2.7.0/`, `.github/workflows/winget.yml`, `editors/vscode/package.json`, `.agents/plugins/nc-plugin.json`, `docs/index.md`, `docs/th/*`, `docs/zh/*`, `playground/README.md`) should be bumped in the release-cut PR once `v2.8.0` release artifacts/hashes are available.

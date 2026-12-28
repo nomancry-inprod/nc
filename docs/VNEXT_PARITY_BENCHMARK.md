@@ -2,11 +2,11 @@
 
 Measured locally via `bench/compare_languages_suite.sh` on Linux x86_64 (`cc` GCC 12.2.0, zero external Rust crates, zero runtime dependencies).
 
-## Measured Native `.nc` SaaS API (`examples/isurus_saas_api`)
+## Measured Native `.nc` SaaS API (`examples/nc_saas_api`)
 
 | Metric | Isurus Native `.nc` (Measured) |
 | :--- | :--- |
-| Native binary size (`examples/isurus_saas_api`) | **81 KB** (`82,264` bytes) |
+| Native binary size (`examples/nc_saas_api`) | **81 KB** (`82,264` bytes) |
 | End-to-end compile time (`.nc` -> C99 -> ELF) | **915 ms** |
 | Cold-start + end-to-end execution | **2 ms** |
 | Built-in unit tests (`isurus test`) | **4/4 PASS** |

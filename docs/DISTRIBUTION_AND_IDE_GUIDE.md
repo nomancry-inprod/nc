@@ -91,7 +91,7 @@ The built-in `isurus lsp` server supports:
 For native DWARF debugging back to `.nc` lines:
 
 ```sh
-isurus build examples/isurus_saas_api/src/main.nc -o ./saas_api
+isurus build examples/nc_saas_api/src/main.nc -o ./saas_api
 lldb ./saas_api
 # or
 gdb ./saas_api

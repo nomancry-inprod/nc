@@ -2,7 +2,7 @@ mod pg_adapter
 import db
 
 // Scoped FFI("pq") PostgreSQL adapter using linear handles and parameterized queries.
-// Link with deploy/isurus_pq_shim.c and `-lpq` when deploying against live PostgreSQL.
+// Link with deploy/nc_pq_shim.c and `-lpq` when deploying against live PostgreSQL.
 
 pub linear struct PgConn {
     handle: i64,
