@@ -199,7 +199,9 @@ fn main() -> unit uses [IO] {
 const DEEP_BOXED_OUT: &str = "999999\n499999\n100000\n100000\n100000\n100000\n";
 
 fn temp_dir(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("isurus_recursive_{}_{}", name, std::process::id()));
+    static NEXT_ID: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let seq = NEXT_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let dir = std::env::temp_dir().join(format!("nc_recursive_{}_{}_{}", name, std::process::id(), seq));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     dir
