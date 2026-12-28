@@ -213,3 +213,27 @@ pub fn test_parse_response_header_case_insensitive() -> bool {
     }
     return ok
 }
+
+
+@test
+fn test_retry_policy_and_backoff_math() {
+    assert(http_is_retryable_status(429))
+    assert(http_is_retryable_status(502))
+    assert(http_is_retryable_status(503))
+    assert(http_is_retryable_status(504))
+    assert(!http_is_retryable_status(200))
+    assert(!http_is_retryable_status(400))
+    assert(!http_is_retryable_status(404))
+    assert(http_backoff_ms(0, 100) == 100)
+    assert(http_backoff_ms(1, 100) == 200)
+    assert(http_backoff_ms(2, 100) == 400)
+    assert(http_backoff_ms(10, 100) == 5000)
+}
+
+@test
+fn test_http_send_raw_rejects_invalid_port() uses [Net.Listen] {
+    match http_get_live("127.0.0.1", 0, "/healthz", "", 100) {
+        Ok(_) => assert(false),
+        Err(e) => assert(str_contains(e, "invalid host or port")),
+    }
+}

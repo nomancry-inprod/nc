@@ -251,3 +251,117 @@ pub fn parse_response_header(raw_resp: str, header_name: str) -> opt[str] {
     }
     return None
 }
+
+
+// --- Ergonomic Live HTTP Client (fetch-style with timeout & exponential retry) ---
+
+pub fn http_is_retryable_status(status: i64) -> bool {
+    return status == 429 || status == 502 || status == 503 || status == 504
+}
+
+pub fn http_backoff_ms(attempt: i64, base_ms: i64) -> i64 {
+    let b: i64 = if base_ms > 0 { base_ms } else { 50 }
+    let mut delay: i64 = b
+    let mut i: i64 = 0
+    while i < attempt && delay < 5000 {
+        delay = delay * 2
+        i = i + 1
+    }
+    if delay > 5000 {
+        return 5000
+    }
+    return delay
+}
+
+pub fn http_send_raw(host: str, port: i64, raw_req: str, timeout_ms: i64) -> res[HttpClientResponse, str]
+    uses [Net.Listen]
+{
+    if str_len(host) == 0 || port <= 0 || port > 65535 {
+        return Err("http_send_raw: invalid host or port")
+    }
+    let to: i64 = if timeout_ms > 0 { timeout_ms } else { 3000 }
+    let sock: i64 = tcp_connect_timeout(host, port, to)
+    if sock < 0 {
+        return Err("http_send_raw: tcp_connect_timeout failed")
+    }
+    let wr: res[i64, str] = tcp_write_all_timeout(sock, raw_req, to)
+    match wr {
+        Err(e) => {
+            tcp_close(sock)
+            return Err(str_concat("http_send_raw: write failed: ", e))
+        },
+        Ok(_) => {},
+    }
+    let rd: res[untrusted[str], str] = tcp_read_timeout(sock, 65536, to)
+    tcp_close(sock)
+    match rd {
+        Err(e) => return Err(str_concat("http_send_raw: read failed: ", e)),
+        Ok(raw_net) => {
+            let raw_resp: str = trust(raw_net)
+            match parse_response(raw_resp) {
+                Some(resp) => return Ok(resp),
+                None => return Err("http_send_raw: malformed HTTP response"),
+            }
+        },
+    }
+}
+
+pub fn http_get_live(host: str, port: i64, path: str, bearer_token: str, timeout_ms: i64) -> res[HttpClientResponse, str]
+    uses [Net.Listen]
+{
+    match build_get_request(host, path, bearer_token) {
+        Err(e) => return Err(e),
+        Ok(req) => return http_send_raw(host, port, req, timeout_ms),
+    }
+}
+
+pub fn http_post_json_live(host: str, port: i64, path: str, json_body: str, bearer_token: str, timeout_ms: i64) -> res[HttpClientResponse, str]
+    uses [Net.Listen]
+{
+    match build_post_json_request(host, path, json_body, bearer_token) {
+        Err(e) => return Err(e),
+        Ok(req) => return http_send_raw(host, port, req, timeout_ms),
+    }
+}
+
+pub fn http_fetch_with_retry(
+    host: str,
+    port: i64,
+    method: str,
+    path: str,
+    json_body: str,
+    bearer_token: str,
+    max_attempts: i64,
+    timeout_ms: i64,
+) -> res[HttpClientResponse, str]
+    uses [Net.Listen]
+{
+    let limit: i64 = if max_attempts > 0 { max_attempts } else { 1 }
+    let req_res: res[str, str] = if str_eq(method, "POST") {
+        build_post_json_request(host, path, json_body, bearer_token)
+    } else {
+        build_get_request(host, path, bearer_token)
+    }
+    let mut raw_req: str = ""
+    match req_res {
+        Err(e) => return Err(e),
+        Ok(r) => { raw_req = r },
+    }
+    let mut attempt: i64 = 0
+    let mut last_err: str = "http_fetch_with_retry: no attempts executed"
+    while attempt < limit {
+        match http_send_raw(host, port, raw_req, timeout_ms) {
+            Ok(resp) => {
+                if !http_is_retryable_status(resp.status_code) || attempt + 1 >= limit {
+                    return Ok(resp)
+                }
+                last_err = str_concat("retryable status ", i64_to_str(resp.status_code))
+            },
+            Err(e) => {
+                last_err = e
+            },
+        }
+        attempt = attempt + 1
+    }
+    return Err(last_err)
+}

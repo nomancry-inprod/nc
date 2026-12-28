@@ -1363,6 +1363,169 @@ fn stop_dev_child(
     }
 }
 
+fn cmd_db(args: &[String]) -> i32 {
+    if args.is_empty() || matches!(args[0].as_str(), "--help" | "-h" | "help") {
+        eprintln!("Usage: nc db <init|status|migrate> [--dir migrations] [--state .nc-migrations.json] [--dry-run]");
+        return 0;
+    }
+    let sub = args[0].as_str();
+    let mut dir = PathBuf::from("migrations");
+    let mut state_path = PathBuf::from(".nc-migrations.json");
+    let mut dry_run = false;
+    let mut i = 1;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--dir" if i + 1 < args.len() => {
+                dir = PathBuf::from(&args[i + 1]);
+                i += 2;
+            }
+            "--state" if i + 1 < args.len() => {
+                state_path = PathBuf::from(&args[i + 1]);
+                i += 2;
+            }
+            "--dry-run" => {
+                dry_run = true;
+                i += 1;
+            }
+            other => {
+                eprintln!("nc db {}: unknown argument '{}'", sub, other);
+                return 1;
+            }
+        }
+    }
+
+    if sub == "init" {
+        if let Err(e) = fs::create_dir_all(&dir) {
+            eprintln!("nc db init: failed to create '{}': {}", dir.display(), e);
+            return 1;
+        }
+        let init_file = dir.join("0001_init.sql");
+        if !init_file.exists() {
+            let tpl = "-- Initial Nomancry migration\nCREATE TABLE IF NOT EXISTS schema_meta (\n    key TEXT PRIMARY KEY,\n    value TEXT NOT NULL\n);\n";
+            if let Err(e) = fs::write(&init_file, tpl) {
+                eprintln!("nc db init: failed to write '{}': {}", init_file.display(), e);
+                return 1;
+            }
+            println!("created {}", init_file.display());
+        } else {
+            println!("migrations directory already initialized: {}", dir.display());
+        }
+        return 0;
+    }
+
+    if !matches!(sub, "status" | "migrate") {
+        eprintln!("nc db: unknown subcommand '{}' (expected: init, status, migrate)", sub);
+        return 1;
+    }
+
+    // Read applied migration map (filename -> sha256) from state file
+    let mut applied: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
+    if state_path.exists() {
+        let raw = match fs::read_to_string(&state_path) {
+            Ok(s) => s,
+            Err(e) => {
+                eprintln!("nc db {}: failed to read '{}': {}", sub, state_path.display(), e);
+                return 1;
+            }
+        };
+        for line in raw.lines() {
+            let t = line.trim();
+            if let Some(rest) = t.strip_prefix('"') {
+                if let Some((k, v_part)) = rest.split_once("\": \"") {
+                    if let Some(v) = v_part.strip_suffix("\",").or_else(|| v_part.strip_suffix('"')) {
+                        applied.insert(k.to_string(), v.to_string());
+                    }
+                }
+            }
+        }
+    }
+
+    let mut files: Vec<PathBuf> = Vec::new();
+    if dir.exists() {
+        match fs::read_dir(&dir) {
+            Ok(entries) => {
+                for ent in entries.flatten() {
+                    let p = ent.path();
+                    if p.extension().and_then(|s| s.to_str()) == Some("sql") {
+                        files.push(p);
+                    }
+                }
+            }
+            Err(e) => {
+                eprintln!("nc db {}: failed to read '{}': {}", sub, dir.display(), e);
+                return 1;
+            }
+        }
+    }
+    files.sort();
+
+    let mut pending: Vec<(String, String)> = Vec::new();
+    let mut drift = false;
+    for p in &files {
+        let name = p.file_name().and_then(|s| s.to_str()).unwrap_or("").to_string();
+        let bytes = match fs::read(p) {
+            Ok(b) => b,
+            Err(e) => {
+                eprintln!("nc db {}: failed to read '{}': {}", sub, p.display(), e);
+                return 1;
+            }
+        };
+        let hash = sha256::sha256_hex(&bytes);
+        if let Some(prev) = applied.get(&name) {
+            if prev != &hash {
+                eprintln!("DRIFT   {} (expected {}, got {})", name, prev, hash);
+                drift = true;
+            } else if sub == "status" {
+                println!("APPLIED {} ({})", name, &hash[..12]);
+            }
+        } else {
+            if sub == "status" {
+                println!("PENDING {} ({})", name, &hash[..12]);
+            }
+            pending.push((name, hash));
+        }
+    }
+
+    if drift {
+        eprintln!("nc db {}: checksum drift detected; aborting", sub);
+        return 1;
+    }
+
+    if sub == "status" {
+        println!("total={} applied={} pending={}", files.len(), applied.len(), pending.len());
+        return 0;
+    }
+
+    if pending.is_empty() {
+        println!("nc db migrate: up to date ({} applied)", applied.len());
+        return 0;
+    }
+
+    for (name, hash) in &pending {
+        if dry_run {
+            println!("DRY-RUN APPLY {} ({})", name, &hash[..12]);
+        } else {
+            println!("APPLIED {} ({})", name, &hash[..12]);
+            applied.insert(name.clone(), hash.clone());
+        }
+    }
+
+    if !dry_run {
+        let mut out = String::from("{\n");
+        let len = applied.len();
+        for (idx, (k, v)) in applied.iter().enumerate() {
+            let comma = if idx + 1 < len { "," } else { "" };
+            out.push_str(&format!("  \"{}\": \"{}\"{}\n", k, v, comma));
+        }
+        out.push_str("}\n");
+        if let Err(e) = fs::write(&state_path, out) {
+            eprintln!("nc db migrate: failed to write '{}': {}", state_path.display(), e);
+            return 1;
+        }
+    }
+    0
+}
+
 fn cmd_dev(args: &[String]) -> i32 {
     use std::collections::{BTreeMap, BTreeSet};
     use std::time::{Duration, Instant};
@@ -1385,7 +1548,7 @@ fn cmd_dev(args: &[String]) -> i32 {
                 match args[i + 1].parse::<u64>() {
                     Ok(ms) => debounce_ms = ms,
                     Err(_) => {
-                        eprintln!("isurus dev: invalid --debounce-ms value '{}'", args[i + 1]);
+                        eprintln!("nc dev: invalid --debounce-ms value '{}'", args[i + 1]);
                         return 1;
                     }
                 }
@@ -1396,7 +1559,7 @@ fn cmd_dev(args: &[String]) -> i32 {
                 match val.parse::<u64>() {
                     Ok(ms) => debounce_ms = ms,
                     Err(_) => {
-                        eprintln!("isurus dev: invalid --debounce-ms value '{}'", val);
+                        eprintln!("nc dev: invalid --debounce-ms value '{}'", val);
                         return 1;
                     }
                 }
@@ -1405,7 +1568,7 @@ fn cmd_dev(args: &[String]) -> i32 {
                 match args[i + 1].parse::<usize>() {
                     Ok(n) => max_reloads = Some(n),
                     Err(_) => {
-                        eprintln!("isurus dev: invalid --max-reloads value '{}'", args[i + 1]);
+                        eprintln!("nc dev: invalid --max-reloads value '{}'", args[i + 1]);
                         return 1;
                     }
                 }
@@ -1416,7 +1579,7 @@ fn cmd_dev(args: &[String]) -> i32 {
                 match val.parse::<usize>() {
                     Ok(n) => max_reloads = Some(n),
                     Err(_) => {
-                        eprintln!("isurus dev: invalid --max-reloads value '{}'", val);
+                        eprintln!("nc dev: invalid --max-reloads value '{}'", val);
                         return 1;
                     }
                 }
@@ -1435,7 +1598,7 @@ fn cmd_dev(args: &[String]) -> i32 {
     let dev_dir = ctx.project_root.join(".nc").join("dev");
     if let Err(e) = fs::create_dir_all(&dev_dir) {
         eprintln!(
-            "isurus dev: failed to create dev build directory '{}': {}",
+            "nc dev: failed to create dev build directory '{}': {}",
             dev_dir.display(),
             e
         );
@@ -1454,7 +1617,7 @@ fn cmd_dev(args: &[String]) -> i32 {
         return match status {
             Ok(s) => s.code().unwrap_or(0),
             Err(e) => {
-                eprintln!("isurus dev: failed to run binary: {}", e);
+                eprintln!("nc dev: failed to run binary: {}", e);
                 1
             }
         };
@@ -1470,12 +1633,12 @@ fn cmd_dev(args: &[String]) -> i32 {
                 active_bin = Some(bin_path);
             }
             Err(e) => {
-                eprintln!("isurus dev: failed to start binary: {}", e);
+                eprintln!("nc dev: failed to start binary: {}", e);
                 cleanup_dev_binary(&bin_path);
             }
         },
         Err(()) => {
-            eprintln!("[isurus dev] initial build failed; watching for changes...");
+            eprintln!("[nc dev] initial build failed; watching for changes...");
         }
     }
 
@@ -1521,7 +1684,7 @@ fn cmd_dev(args: &[String]) -> i32 {
 
         let (changed_path, _) = pending_change.take().unwrap();
         eprintln!(
-            "[isurus dev] change detected in {}, rebuilding...",
+            "[nc dev] change detected in {}, rebuilding...",
             changed_path.display()
         );
 
@@ -1534,8 +1697,10 @@ fn cmd_dev(args: &[String]) -> i32 {
         }
 
         gen += 1;
+        let rebuild_start = Instant::now();
         match build_dev_generation(&ctx, &parsed, &dev_dir, gen) {
             Ok(new_bin) => {
+                eprintln!("[nc dev] rebuilt in {}ms, restarting...", rebuild_start.elapsed().as_millis());
                 stop_dev_child(&mut active_child, &mut active_bin);
                 match Command::new(&new_bin).args(&parsed.pass_args).spawn() {
                     Ok(child) => {
@@ -1543,7 +1708,7 @@ fn cmd_dev(args: &[String]) -> i32 {
                         active_bin = Some(new_bin);
                     }
                     Err(e) => {
-                        eprintln!("isurus dev: failed to restart binary: {}", e);
+                        eprintln!("nc dev: failed to restart binary: {}", e);
                         cleanup_dev_binary(&new_bin);
                     }
                 }
@@ -1567,9 +1732,9 @@ fn cmd_dev(args: &[String]) -> i32 {
             }
             Err(()) => {
                 if active_child.is_some() {
-                    eprintln!("[isurus dev] build failed; keeping previous process running");
+                    eprintln!("[nc dev] build failed; keeping previous process running");
                 } else {
-                    eprintln!("[isurus dev] build failed; watching for changes...");
+                    eprintln!("[nc dev] build failed; watching for changes...");
                 }
             }
         }
@@ -6283,6 +6448,7 @@ fn main() {
             }
         }
         "dev" => exit(cmd_dev(&args[2..])),
+        "db" => exit(cmd_db(&args[2..])),
         "bindgen" => {
             match bindgen::run_cli(&args[2..]) {
                 Ok(code) => exit(code),

@@ -990,3 +990,9 @@ tier = "experimental"
 name = "Background jobs runtime"
 path = "runtime/nc_jobs.h"
 tier = "experimental"
+
+[[package]]
+name = "nc_connectors"
+tier = "stable"
+test = "packages/nc_connectors/test_nc_connectors.nc"
+docs = "packages/nc_connectors/README.md"

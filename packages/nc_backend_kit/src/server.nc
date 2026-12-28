@@ -79,7 +79,7 @@ pub fn serve_http_loop(bind_addr: str, port: i64, max_requests: i64, rate_limit_
     print(str_concat("{\"level\":\"info\",\"msg\":\"listening\",\"addr\":\"", str_concat(bind_addr, str_concat("\",\"port\":", str_concat(i64_to_str(port), "}")))))
 
     let start_s: i64 = clock_now_s()
-    let mut st: BackendState = new_backend_state_with_limits("isurus-api", 128, 16, rate_limit_per_ip, start_s)
+    let mut st: BackendState = new_backend_state_with_limits("nc-api", 128, 16, rate_limit_per_ip, start_s)
     let mut served: i64 = 0
     let mut running: bool = true
 

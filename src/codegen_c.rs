@@ -3709,6 +3709,191 @@ impl<'a> CGen<'a> {
     }
 
 
+
+    fn openapi_type_schema(&self, ty: &Type, depth: usize) -> String {
+        if depth > 16 {
+            return "{\"type\":\"object\"}".to_string();
+        }
+        match ty {
+            Type::I64 | Type::U64 => "{\"type\":\"integer\",\"format\":\"int64\"}".to_string(),
+            Type::U32 => "{\"type\":\"integer\",\"format\":\"int32\"}".to_string(),
+            Type::U8 => "{\"type\":\"integer\",\"minimum\":0,\"maximum\":255}".to_string(),
+            Type::F32 => "{\"type\":\"number\",\"format\":\"float\"}".to_string(),
+            Type::F64 => "{\"type\":\"number\",\"format\":\"double\"}".to_string(),
+            Type::Bool => "{\"type\":\"boolean\"}".to_string(),
+            Type::Str => "{\"type\":\"string\"}".to_string(),
+            Type::Opt(inner) => self.openapi_type_schema(inner, depth + 1),
+            Type::Vec(inner) => format!(
+                "{{\"type\":\"array\",\"items\":{}}}",
+                self.openapi_type_schema(inner, depth + 1)
+            ),
+            Type::Map(_, val) => format!(
+                "{{\"type\":\"object\",\"additionalProperties\":{}}}",
+                self.openapi_type_schema(val, depth + 1)
+            ),
+            Type::Named(n) => {
+                if let Some(sub) = self.structs.get(n) {
+                    if !sub.is_linear && sub.type_params.is_empty() && sub.derives.iter().any(|d| d == "OpenApi") {
+                        return self.openapi_struct_schema(sub, depth + 1);
+                    }
+                }
+                format!("{{\"$ref\":\"#/components/schemas/{}\"}}", n)
+            }
+            _ => "{\"type\":\"string\"}".to_string(),
+        }
+    }
+
+    fn openapi_struct_schema(&self, s: &StructDecl, depth: usize) -> String {
+        let mut props = Vec::new();
+        let mut reqs = Vec::new();
+        for f in &s.fields {
+            let schema = self.openapi_type_schema(&f.ty, depth + 1);
+            props.push(format!("\"{}\":{}", f.name, schema));
+            if !matches!(f.ty, Type::Opt(_)) {
+                reqs.push(format!("\"{}\"", f.name));
+            }
+        }
+        format!(
+            "{{\"type\":\"object\",\"title\":\"{}\",\"properties\":{{{}}},\"required\":[{}]}}",
+            s.name,
+            props.join(","),
+            reqs.join(",")
+        )
+    }
+
+    fn emit_validate_field_check(&mut self, struct_name: &str, field_label: &str, ty: &Type, expr: &str, depth: usize) {
+        if depth > 8 {
+            return;
+        }
+        match ty {
+            Type::F32 | Type::F64 => {
+                self.out.push_str(&format!(
+                    "    if (!nc_validate_isfinite((double)({expr}))) return isurus_res_bool_str_err(\"{struct_name}.{field_label}: non-finite float\");
+"
+                ));
+            }
+            Type::Str => {
+                self.out.push_str(&format!(
+                    "    if (!nc_validate_str_safe({expr})) return isurus_res_bool_str_err(\"{struct_name}.{field_label}: invalid control character\");
+"
+                ));
+            }
+            Type::Opt(inner) => {
+                self.out.push_str(&format!("    if (({expr}).is_some) {{
+"));
+                let inner_expr = format!("({expr}).value");
+                self.emit_validate_field_check(struct_name, field_label, inner, &inner_expr, depth + 1);
+                self.out.push_str("    }
+");
+            }
+            Type::Vec(inner) => {
+                let idx = format!("_vi_{depth}");
+                self.out.push_str(&format!("    if ({expr}) {{
+"));
+                self.out.push_str(&format!("        for (int64_t {idx} = 0; {idx} < ({expr})->len; {idx}++) {{
+"));
+                let elem_expr = format!("({expr})->data[{idx}]");
+                self.emit_validate_field_check(struct_name, field_label, inner, &elem_expr, depth + 1);
+                self.out.push_str("        }
+    }
+");
+            }
+            Type::Named(sub_name) => {
+                let has_val = self.structs.get(sub_name).is_some_and(|st| {
+                    !st.is_linear && st.type_params.is_empty() && st.derives.iter().any(|d| d == "Validate")
+                });
+                if has_val {
+                    let res_var = format!("_vr_{depth}");
+                    self.out.push_str(&format!(
+                        "    {{ isurus_res_bool_str {res_var} = isurus_fn_{sub_name}_validate({expr}); if (!{res_var}.is_ok) return {res_var}; }}
+"
+                    ));
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn emit_openapi_and_validate_derives(&mut self) {
+        let openapi_structs: Vec<StructDecl> = self
+            .module
+            .structs
+            .iter()
+            .filter(|s| !s.is_linear && s.type_params.is_empty() && s.derives.iter().any(|d| d == "OpenApi"))
+            .cloned()
+            .collect();
+        let validate_structs: Vec<StructDecl> = self
+            .module
+            .structs
+            .iter()
+            .filter(|s| !s.is_linear && s.type_params.is_empty() && s.derives.iter().any(|d| d == "Validate"))
+            .cloned()
+            .collect();
+
+        for s in &openapi_structs {
+            let schema = self.openapi_struct_schema(s, 0);
+            let escaped = schema.replace('\\', "\\\\").replace('"', "\\\"");
+            self.out.push_str(&format!(
+                "static inline isurus_str isurus_fn_{name}_openapi_schema(void) {{
+    return \"{escaped}\";
+}}
+",
+                name = s.name,
+            ));
+        }
+
+        if !validate_structs.is_empty() {
+            self.out.push_str(concat!(
+                "static inline int nc_validate_isfinite(double x) {
+",
+                "    return x == x && (x - x) == 0.0;
+",
+                "}
+",
+                "static inline int nc_validate_str_safe(const char* s) {
+",
+                "    if (!s) return 1;
+",
+                "    for (const unsigned char* p = (const unsigned char*)s; *p; p++) {
+",
+                "        unsigned char c = *p;
+",
+                "        if (c < 0x20u && c != 0x09u && c != 0x0Au && c != 0x0Du) return 0;
+",
+                "    }
+",
+                "    return 1;
+",
+                "}
+",
+            ));
+            for s in &validate_structs {
+                let ct = format!("isurus_struct_{}", s.name);
+                self.out.push_str(&format!(
+                    "static inline isurus_res_bool_str isurus_fn_{name}_validate({ct} v);
+",
+                    name = s.name,
+                ));
+            }
+            for s in &validate_structs {
+                let ct = format!("isurus_struct_{}", s.name);
+                self.out.push_str(&format!(
+                    "static inline isurus_res_bool_str isurus_fn_{name}_validate({ct} v) {{
+    (void)v;
+",
+                    name = s.name,
+                ));
+                for f in &s.fields {
+                    let expr = format!("v.{}", f.name);
+                    self.emit_validate_field_check(&s.name, &f.name, &f.ty, &expr, 0);
+                }
+                self.out.push_str("    return isurus_res_bool_str_ok(true);
+}
+");
+            }
+        }
+    }
+
     fn emit_json_derives(&mut self) {
         let json_structs: Vec<StructDecl> = self
             .module
@@ -4216,6 +4401,10 @@ impl<'a> CGen<'a> {
             }
             if !s.is_linear && s.type_params.is_empty() && s.derives.iter().any(|d| d == "Json") {
                 let res_ty = Type::Res(Box::new(Type::Named(s.name.clone())), Box::new(Type::Str));
+                visit(&res_ty, &mut seen, &mut ordered);
+            }
+            if !s.is_linear && s.type_params.is_empty() && s.derives.iter().any(|d| d == "Validate") {
+                let res_ty = Type::Res(Box::new(Type::Bool), Box::new(Type::Str));
                 visit(&res_ty, &mut seen, &mut ordered);
             }
         }
@@ -5310,6 +5499,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
         self.emit_json_derives();
         self.emit_eq_clone_debug_derives();
         self.emit_default_hash_ord_derives();
+        self.emit_openapi_and_validate_derives();
 
         used_dyn_traits
     }
