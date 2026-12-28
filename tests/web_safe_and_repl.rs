@@ -78,7 +78,7 @@ fn html_safe_rejects_raw_untrusted_sink_and_accepts_escaped() {
     .expect("copy html_safe.nc");
 
     let manifest = "[package]\nname = \"xss_check\"\nversion = \"0.1.0\"\nentry = \"main.nc\"\n\n[policy]\nallow = [\"IO\"]\n";
-    fs::write(tmp.dir.join("isurus.toml"), manifest).expect("write isurus.toml");
+    fs::write(tmp.dir.join("nc.toml"), manifest).expect("write nc.toml");
 
     // 1. Passing untrusted[str] directly to html_tag must be rejected (E223_UNTRUSTED_SINK / E202_TYPE_MISMATCH)
     let bad_src = "\
@@ -95,7 +95,7 @@ pub fn main() uses [IO] {
     fs::write(tmp.dir.join("main.nc"), bad_src).expect("write bad main.nc");
     let bad_out = Command::new(isurus_bin())
         .current_dir(&tmp.dir)
-        .args(["check", "--manifest", "isurus.toml"])
+        .args(["check", "--manifest", "nc.toml"])
         .output()
         .expect("run isurus check on bad main.nc");
     assert!(
@@ -126,7 +126,7 @@ pub fn main() uses [IO] {
     fs::write(tmp.dir.join("main.nc"), good_src).expect("write good main.nc");
     let good_out = Command::new(isurus_bin())
         .current_dir(&tmp.dir)
-        .args(["run", "--manifest", "isurus.toml"])
+        .args(["run", "--manifest", "nc.toml"])
         .output()
         .expect("run isurus run on good main.nc");
     assert!(
@@ -163,7 +163,7 @@ fn web_sql_and_html_end_to_end_integration() {
     .expect("copy sql_builder.nc");
 
     let manifest = "[package]\nname = \"web_sql_e2e\"\nversion = \"0.1.0\"\nentry = \"main.nc\"\n\n[policy]\nallow = [\"IO\"]\n";
-    fs::write(tmp.dir.join("isurus.toml"), manifest).expect("write isurus.toml");
+    fs::write(tmp.dir.join("nc.toml"), manifest).expect("write nc.toml");
 
     let e2e_src = "\
 mod main
@@ -192,7 +192,7 @@ pub fn main() uses [IO] {
     fs::write(tmp.dir.join("main.nc"), e2e_src).expect("write e2e main.nc");
     let out = Command::new(isurus_bin())
         .current_dir(&tmp.dir)
-        .args(["run", "--manifest", "isurus.toml"])
+        .args(["run", "--manifest", "nc.toml"])
         .output()
         .expect("run e2e web+sql app");
     assert!(

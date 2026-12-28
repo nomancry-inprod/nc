@@ -2,7 +2,7 @@
 
 Pure 0-cap POSIX/GNU CLI argument, flag, option, and subcommand parser for Isurus services and CLI tools.
 
-## Capabilities (`isurus.toml`)
+## Capabilities (`nc.toml`)
 
 ```toml
 [policy]
@@ -32,7 +32,7 @@ All functions in `cli_args` are **pure** (`uses []`) and require zero capabiliti
 ## Verification
 
 ```sh
-isurus check --manifest packages/cli_args/isurus.toml
-isurus audit --manifest packages/cli_args/isurus.toml
+isurus check --manifest packages/cli_args/nc.toml
+isurus audit --manifest packages/cli_args/nc.toml
 isurus test packages/cli_args/test_cli_args.nc
 ```

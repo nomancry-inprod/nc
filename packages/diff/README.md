@@ -2,7 +2,7 @@
 
 Compares two texts line by line, and applies a unified diff to a text. `git apply` reads the output.
 
-## Capabilities (`isurus.toml`)
+## Capabilities (`nc.toml`)
 
 ```toml
 [policy]

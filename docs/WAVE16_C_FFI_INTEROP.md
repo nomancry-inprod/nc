@@ -13,7 +13,7 @@ Isurus Wave 16 replaces ad-hoc C shim bridges with direct `extern "C"` declarati
 | C struct layout | `#[repr(C)] pub struct Foo { ... }` | `extern struct { ... }` | `#[repr(C)] pub struct Foo { ... }` |
 | Opaque handle | `pub opaque type Sqlite3Db;` | `opaque {}` | Zero-sized `#[repr(C)] struct Db { _p: [u8; 0] }` |
 | Pointers | `Ptr[T]` / `MutPtr[T]` (or `*const T` / `*mut T`) | `[*c]T`, `*const T`, `*T` | `*const T`, `*mut T` |
-| Call safety / policy | Capability-scoped `uses [FFI("lib")]` + `isurus.toml` `allow_ffi` | Compile-time explicit; no capability sandbox | `unsafe { ... }` block; no per-library policy |
+| Call safety / policy | Capability-scoped `uses [FFI("lib")]` + `nc.toml` `allow_ffi` | Compile-time explicit; no capability sandbox | `unsafe { ... }` block; no per-library policy |
 | C callbacks | `extern "C" fn(...) -> ...` | `fn(...) callconv(.C) ...` | `extern "C" fn(...) -> ...` |
 | Bridge C shims required | None | None | None |
 
@@ -29,7 +29,7 @@ extern "C" {
     pub fn crc32(crc: u64, buf: *const u8, len: u32) -> u64 uses [FFI("z")];
 }
 ```
-- **Security validation:** Library names in `#[link(lib = "...")]` are validated against path traversal (`..`, `/`, `\`), shell metacharacters, and linker flag injection (leading `-`). Only libraries listed in `[policy].allow_ffi` in `isurus.toml` may be linked.
+- **Security validation:** Library names in `#[link(lib = "...")]` are validated against path traversal (`..`, `/`, `\`), shell metacharacters, and linker flag injection (leading `-`). Only libraries listed in `[policy].allow_ffi` in `nc.toml` may be linked.
 - **`header = "..."`** is optional metadata for tooling and diagnostics; linking works purely against the system shared library (`.so`).
 
 ### 2. `opaque type` Handle Safety
@@ -59,7 +59,7 @@ Passing a `*mut Sqlite3Stmt` where `*mut Sqlite3Db` is expected is a compile-tim
 - Always check returned pointers for null (`p == 0`) before dereferencing or casting to `str`.
 
 ### 4. Scoped Capability Tracking (`uses [FFI("...")]`)
-Every `extern "C"` function must declare `uses [FFI("<lib>")]` (omitting it triggers `E204_MISSING_CAPABILITY`). Any caller transitively propagates the capability, and `isurus.toml` enforces an allow-list:
+Every `extern "C"` function must declare `uses [FFI("<lib>")]` (omitting it triggers `E204_MISSING_CAPABILITY`). Any caller transitively propagates the capability, and `nc.toml` enforces an allow-list:
 ```toml
 [policy]
 allow = ["FFI(\"sqlite3\")", "FFI(\"z\")"]

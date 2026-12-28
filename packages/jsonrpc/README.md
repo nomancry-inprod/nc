@@ -2,7 +2,7 @@
 
 Parses and builds JSON-RPC 2.0 messages. It does no I/O, so it works with any transport.
 
-## Capabilities (`isurus.toml`)
+## Capabilities (`nc.toml`)
 
 ```toml
 [policy]

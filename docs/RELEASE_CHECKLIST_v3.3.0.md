@@ -31,7 +31,7 @@
   - [ ] JWT & HMAC RFC vectors pass (`tests/test_hmac_sha256.c`, `tests/test_jwt_hs256.c`, `tests/test_jwt_ed25519.c`).
   - [ ] `isurus attest` / `--verify` (`tests/attest_cli.rs`) verified both signed (ML-DSA-65) and unsigned rejection modes.
   - [ ] `tools/gen_sbom.py` CycloneDX output and tree-hash verification green in CI.
-  - [ ] Verify `isurus.lock` across `examples/` and `packages/` has no unexpected capability escalations (`isurus cap-diff`) or unacknowledged `W252_PKG_YANKED` warnings.
+  - [ ] Verify `nc.lock` across `examples/` and `packages/` has no unexpected capability escalations (`isurus cap-diff`) or unacknowledged `W252_PKG_YANKED` warnings.
 
 ## 2. Docs & Metadata Sync (Release Prep PR)
 

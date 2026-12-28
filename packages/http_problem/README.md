@@ -2,7 +2,7 @@
 
 Zero-capability (`allow = []`) pure RFC 9457 (`application/problem+json`) structured error builder, status helpers, and safe JSON serializer for Isurus.
 
-## Capabilities (`isurus.toml`)
+## Capabilities (`nc.toml`)
 
 ```toml
 [policy]

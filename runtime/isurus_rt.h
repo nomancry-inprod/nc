@@ -2886,7 +2886,7 @@ static inline int isurus_cancel_is_cancelled(const isurus_cancel_token* tok) {
 
 /* Raw stdlib helpers used by capability-gated builtins (fs_read, fs_write, env_get) */
 
-/* Scoped runtime capability guards (compiled from isurus.toml [policy].allow_hosts / allow_paths) */
+/* Scoped runtime capability guards (compiled from nc.toml [policy].allow_hosts / allow_paths) */
 static inline bool isurus_policy_host_allowed(const char* host) {
 #ifdef ISURUS_POLICY_ALLOW_HOSTS
     const char* list = ISURUS_POLICY_ALLOW_HOSTS;

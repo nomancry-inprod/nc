@@ -2,7 +2,7 @@
 
 - **Repo (read-only):** `/tmp/nc_320`
 - **Primary file audited:** `.github/workflows/ci.yml` (256 lines)
-- **Related files inspected:** `ROADMAP.md` (lines 602–633), `packages/ffi_sqlite/verify.sh` (61 lines), `packages/ffi_sqlite/isurus.toml`, `packages/ffi_sqlite/isurus_sqlite3_shim.c`, `packages/ffi_postgres/verify.sh` (65 lines), `packages/ffi_postgres/isurus.toml`, `packages/ffi_postgres/isurus_pq_shim.c`, `src/line_map.rs` (lines 425–601), `runtime/isurus_rt.h` (lines 5308–5534), `tests/integration.rs:2802`, `tests/track2_generics_reactor.rs:313`
+- **Related files inspected:** `ROADMAP.md` (lines 602–633), `packages/ffi_sqlite/verify.sh` (61 lines), `packages/ffi_sqlite/nc.toml`, `packages/ffi_sqlite/isurus_sqlite3_shim.c`, `packages/ffi_postgres/verify.sh` (65 lines), `packages/ffi_postgres/nc.toml`, `packages/ffi_postgres/isurus_pq_shim.c`, `src/line_map.rs` (lines 425–601), `runtime/isurus_rt.h` (lines 5308–5534), `tests/integration.rs:2802`, `tests/track2_generics_reactor.rs:313`
 - **Security invariant:** Preserve workflow-level `permissions: contents: read` (`.github/workflows/ci.yml:9-10`).
 
 ---

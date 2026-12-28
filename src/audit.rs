@@ -392,7 +392,7 @@ pub fn yanked_lock_warnings(manifest_path: &std::path::Path) -> Vec<crate::diag:
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or_else(|| std::path::Path::new("."));
-    let lock_path = base_dir.join("isurus.lock");
+    let lock_path = base_dir.join("nc.lock");
     let Ok(content) = std::fs::read_to_string(&lock_path) else {
         return Vec::new();
     };
@@ -423,7 +423,7 @@ pub fn yanked_lock_warnings(manifest_path: &std::path::Path) -> Vec<crate::diag:
             warnings.push(
                 crate::diag::Diagnostic::new(
                     "W252_PKG_YANKED",
-                    "isurus.lock",
+                    "nc.lock",
                     1,
                     1,
                     format!(
@@ -594,7 +594,7 @@ const CT_SARIF_RULES: &[(&str, &str, &str, &str)] = &[
     (
         "W252_PKG_YANKED",
         "Yanked dependency in lockfile",
-        "Dependency version recorded in isurus.lock has been yanked from the registry.",
+        "Dependency version recorded in nc.lock has been yanked from the registry.",
         "warning",
     ),
     (
@@ -1065,7 +1065,7 @@ mod tests {
         };
         let warn = Diagnostic::new(
             "W252_PKG_YANKED",
-            "isurus.lock",
+            "nc.lock",
             1,
             1,
             "locked dependency 'demo' 0.1.0 has been yanked (reason: security fix)",

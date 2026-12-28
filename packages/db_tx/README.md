@@ -2,7 +2,7 @@
 
 Zero-capability (`allow = []`) pure transaction state machine, invalid-transition guard helpers, and SQL statement builders for Isurus database backends.
 
-## Capabilities (`isurus.toml`)
+## Capabilities (`nc.toml`)
 
 ```toml
 [policy]

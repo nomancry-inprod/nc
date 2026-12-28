@@ -64,7 +64,7 @@ jobs:
             packages/ffi_sqlite/isurus_sqlite3_shim.c -lsqlite3 \
             -o "$RUNNER_TEMP/libisurus_sqlite3_shim.dylib"
           ISURUS_CC_LINK_FLAGS="-L$RUNNER_TEMP -lisurus_sqlite3_shim -Wl,-rpath,$RUNNER_TEMP" \
-            "$ISURUS_BIN" build --manifest packages/ffi_sqlite/isurus.toml \
+            "$ISURUS_BIN" build --manifest packages/ffi_sqlite/nc.toml \
             packages/ffi_sqlite/test_sqlite_e2e.nc -o "$RUNNER_TEMP/test_sqlite_e2e"
           "$RUNNER_TEMP/test_sqlite_e2e"
 
@@ -85,7 +85,7 @@ jobs:
             -c "CREATE TABLE IF NOT EXISTS items (id SERIAL PRIMARY KEY, name TEXT); INSERT INTO items (name) VALUES ('ok');"
           export DATABASE_URL="postgresql://isurus:isurus_ci_password@127.0.0.1:5432/isurus_ci?sslmode=disable"
           ISURUS_CC_LINK_FLAGS="-L$RUNNER_TEMP -lisurus_pq_shim -L$LIBPQ_PREFIX/lib -Wl,-rpath,$RUNNER_TEMP -Wl,-rpath,$LIBPQ_PREFIX/lib" \
-            "$ISURUS_BIN" build --manifest packages/ffi_postgres/isurus.toml \
+            "$ISURUS_BIN" build --manifest packages/ffi_postgres/nc.toml \
             --allow 'IO,Env,FFI("pq")' \
             packages/ffi_postgres/test_postgres_e2e.nc -o "$RUNNER_TEMP/test_postgres_e2e"
           "$RUNNER_TEMP/test_postgres_e2e"

@@ -48,7 +48,7 @@ every module in a package.
 ## Safety and offline invariants
 
 - Registry content is verified against the index record checksum before cache
-  acceptance and verified again from `isurus.lock` on offline commands.
+  acceptance and verified again from `nc.lock` on offline commands.
 - Registry trees must not contain symlinks or out-of-root entry paths.
 - Capability summaries are recomputed from every loaded module in a package, and
   checked against the root manifest `[dep_caps]` budget.

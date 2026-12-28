@@ -62,47 +62,47 @@ fn print_usage() {
     term::eprint_section("Project & Build:");
     term::eprint_usage_cmd("init", "[--template <default|backend>] [dir]");
     term::eprint_usage_cmd("new", "[--template <default|backend>] [dir]");
-    term::eprint_usage_cmd("build", "[--release [--stack-trace] | --hardened | --debug | -g] [--os-sandbox | --os-sandbox-strict] [--sandbox-ro <path>] [--sandbox-rw <path>] [--manifest <isurus.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [--target <triple|wasm32-wasi|wasm32-browser|wgsl> | --targets <a,b,c>] [--emit wat] [--no-cache] [<file.nc>] [-o <out>]");
-    term::eprint_usage_cmd("run", "[--release [--stack-trace] | --hardened | --debug | -g] [--os-sandbox | --os-sandbox-strict] [--sandbox-ro <path>] [--sandbox-rw <path>] [--jit | --backend <auto|cranelift|c99>] [--record <trace.ytrace>] [--manifest <isurus.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [<file.nc>]");
-    term::eprint_usage_cmd("dev", "[--watch | --no-watch | --once] [--manifest <isurus.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [--debounce-ms <N>] [--max-reloads <N>] [<file.nc>] [-- <args...>]");
+    term::eprint_usage_cmd("build", "[--release [--stack-trace] | --hardened | --debug | -g] [--os-sandbox | --os-sandbox-strict] [--sandbox-ro <path>] [--sandbox-rw <path>] [--manifest <nc.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [--target <triple|wasm32-wasi|wasm32-browser|wgsl> | --targets <a,b,c>] [--emit wat] [--no-cache] [<file.nc>] [-o <out>]");
+    term::eprint_usage_cmd("run", "[--release [--stack-trace] | --hardened | --debug | -g] [--os-sandbox | --os-sandbox-strict] [--sandbox-ro <path>] [--sandbox-rw <path>] [--jit | --backend <auto|cranelift|c99>] [--record <trace.ytrace>] [--manifest <nc.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [<file.nc>]");
+    term::eprint_usage_cmd("dev", "[--watch | --no-watch | --once] [--manifest <nc.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [--debounce-ms <N>] [--max-reloads <N>] [<file.nc>] [-- <args...>]");
     term::eprint_usage_cmd("emit-c", "[--debug | -g] [--hardened] [--os-sandbox | --os-sandbox-strict] [--sandbox-ro <path>] [--sandbox-rw <path>] <file.nc>");
     term::eprint_usage_cmd("fmt", "[--check] [--diff] [--stdout] [--stdin] [--config <file>] <file.nc|dir>...");
     term::eprint_usage_cmd("doc", "<file.nc|dir> [--format html|md|json] [--out <path>|--out-dir <dir>] [--title <name>] [--include-private]");
     term::eprint_usage_cmd("bindgen", "<header.h> --cap <cap_name> [--out <file.nc>] [--mod <name>]");
     eprintln!();
     term::eprint_section("Verification & Security:");
-    term::eprint_usage_cmd("check", "[--ai] [--workspace] [--manifest <isurus.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [<file.nc>]");
-    term::eprint_usage_cmd("test", "[--ai] [--workspace] [--manifest <isurus.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [--link-lib <lib>] [--seeds N] [--seed <u64|0xhex|isr1_token>] [<file.nc>]");
-    term::eprint_usage_cmd("fuzz", "[--ai] [--manifest <isurus.toml>] [--no-manifest] [--iters N] [--seed <u64|0xhex|isr1_token>] [<file.nc>]");
-    term::eprint_usage_cmd("prove", "[--emit-smt2] [--ai] [--fn <name>] [--manifest <isurus.toml>] [--no-manifest] <file.nc>");
-    term::eprint_usage_cmd("audit", "[--manifest <isurus.toml>] [--no-manifest] [--sarif] [<file.nc>]");
+    term::eprint_usage_cmd("check", "[--ai] [--workspace] [--manifest <nc.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [<file.nc>]");
+    term::eprint_usage_cmd("test", "[--ai] [--workspace] [--manifest <nc.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [--link-lib <lib>] [--seeds N] [--seed <u64|0xhex|isr1_token>] [<file.nc>]");
+    term::eprint_usage_cmd("fuzz", "[--ai] [--manifest <nc.toml>] [--no-manifest] [--iters N] [--seed <u64|0xhex|isr1_token>] [<file.nc>]");
+    term::eprint_usage_cmd("prove", "[--emit-smt2] [--ai] [--fn <name>] [--manifest <nc.toml>] [--no-manifest] <file.nc>");
+    term::eprint_usage_cmd("audit", "[--manifest <nc.toml>] [--no-manifest] [--sarif] [<file.nc>]");
     term::eprint_usage_cmd("audit", "--diff [--ai | --autonomy-gate] <old.nc> <new.nc>");
     term::eprint_usage_cmd("attest", "<file.nc> [--key <file>] [--out <file>] [--ai]");
     term::eprint_usage_cmd("attest", "--verify <file.attest> [<file.nc>] [--allow-unsigned] [--ai]");
     term::eprint_usage_cmd("cap-diff", "--old <caps> --new <caps> [--json] [--fail-on-escalation]");
-    term::eprint_usage_cmd("sbom", "[--format <cyclonedx|spdx>] [--manifest <isurus.toml>] [--out <file>]");
+    term::eprint_usage_cmd("sbom", "[--format <cyclonedx|spdx>] [--manifest <nc.toml>] [--out <file>]");
     term::eprint_usage_cmd("bench", "[--filter <pat>] [--warmup <N>] [--samples <N>] [--json] [--save-baseline <f>] [--compare <f>] <file.nc|dir>...");
     eprintln!();
     term::eprint_section("Packages & Registry:");
-    term::eprint_usage_cmd("add", "<name> (--path <path> | --git <url> [--tag <t> | --branch <b> | --rev <r>] | --version <ver> [--registry <url-or-dir>]) [--manifest <isurus.toml>] [--dry-run]");
-    term::eprint_usage_cmd("remove", "<name> [--manifest <isurus.toml>] [--dry-run]");
-    term::eprint_usage_cmd("update", "[--manifest <isurus.toml>] [--dry-run] [--fail-on-escalation] [--ai] [<name>...]");
-    term::eprint_usage_cmd("lock", "[--ai] [--manifest <isurus.toml>] [--no-manifest] [--check]");
-    term::eprint_usage_cmd("fetch", "[--ai] [--manifest <isurus.toml>] [--no-manifest]");
+    term::eprint_usage_cmd("add", "<name> (--path <path> | --git <url> [--tag <t> | --branch <b> | --rev <r>] | --version <ver> [--registry <url-or-dir>]) [--manifest <nc.toml>] [--dry-run]");
+    term::eprint_usage_cmd("remove", "<name> [--manifest <nc.toml>] [--dry-run]");
+    term::eprint_usage_cmd("update", "[--manifest <nc.toml>] [--dry-run] [--fail-on-escalation] [--ai] [<name>...]");
+    term::eprint_usage_cmd("lock", "[--ai] [--manifest <nc.toml>] [--no-manifest] [--check]");
+    term::eprint_usage_cmd("fetch", "[--ai] [--manifest <nc.toml>] [--no-manifest]");
     term::eprint_usage_cmd("keygen", "[--out <file>] [--force]");
-    term::eprint_usage_cmd("publish", "[--manifest <isurus.toml>] [--registry <url-or-dir>] [--key <file>] [--dry-run] [--allow-dirty]");
+    term::eprint_usage_cmd("publish", "[--manifest <nc.toml>] [--registry <url-or-dir>] [--key <file>] [--dry-run] [--allow-dirty]");
     term::eprint_usage_cmd("yank", "<name> <version> [--registry <url-or-dir>] [--key <file>] [--reason <text>] [--dry-run]");
     term::eprint_usage_cmd("registry", "verify [--registry <url-or-dir>] [--require-signature] [--check-sources]");
     eprintln!();
     term::eprint_section("Tooling & Runtime:");
     term::eprint_usage_cmd("repl", "[--script <file>] [--jit | --backend <auto|cranelift|c99>]");
-    term::eprint_usage_cmd("replay", "<trace.ytrace> [--manifest <isurus.toml>] [--no-manifest] [<file.nc>]");
+    term::eprint_usage_cmd("replay", "<trace.ytrace> [--manifest <nc.toml>] [--no-manifest] [<file.nc>]");
     term::eprint_usage_cmd("context", "<file.nc> [<fn_name>]");
-    term::eprint_usage_cmd("doctor", "[--ai | --json] [--manifest <isurus.toml>] [--no-manifest]");
+    term::eprint_usage_cmd("doctor", "[--ai | --json] [--manifest <nc.toml>] [--no-manifest]");
     term::eprint_usage_cmd("targets", "[--json]");
     term::eprint_usage_cmd("toolchain", "<status|list|install|clean> [--dry-run] [--json]");
-    term::eprint_usage_cmd("cache", "stats [--manifest <isurus.toml>] [--json]");
-    term::eprint_usage_cmd("cache", "gc [--manifest <isurus.toml>] [--max-mb <N>] [--max-age-days <N>] [--dry-run]");
+    term::eprint_usage_cmd("cache", "stats [--manifest <nc.toml>] [--json]");
+    term::eprint_usage_cmd("cache", "gc [--manifest <nc.toml>] [--max-mb <N>] [--max-age-days <N>] [--dry-run]");
     term::eprint_usage_cmd("lsp", "");
     term::eprint_usage_cmd("dap", "");
     term::eprint_usage_cmd("mcp", "");
@@ -1101,7 +1101,7 @@ fn normalize_path_lexical(path: &Path) -> PathBuf {
     out
 }
 
-/// Walks upward from `start_dir` looking for the nearest `isurus.toml`.
+/// Walks upward from `start_dir` looking for the nearest `nc.toml`.
 fn discover_manifest(start_dir: &Path) -> Option<PathBuf> {
     let abs = if start_dir.is_absolute() {
         start_dir.to_path_buf()
@@ -1112,7 +1112,7 @@ fn discover_manifest(start_dir: &Path) -> Option<PathBuf> {
     };
     let mut dir = normalize_path_lexical(&abs);
     loop {
-        let candidate = dir.join("isurus.toml");
+        let candidate = dir.join("nc.toml");
         if candidate.is_file() {
             return Some(candidate);
         }
@@ -1142,17 +1142,17 @@ fn resolve_target_and_policy(
     } else {
         Err(vec![diag::Diagnostic::new(
             "E213_INVALID_MANIFEST",
-            "isurus.toml",
+            "nc.toml",
             0,
             0,
-            "no input file specified and no isurus.toml found in current or parent directories",
+            "no input file specified and no nc.toml found in current or parent directories",
         )
-        .with_patch("pass a <file.nc> argument or create a isurus.toml with 'isurus init'")])
+        .with_patch("pass a <file.nc> argument or create a nc.toml with 'isurus init'")])
     }
 }
 
 /// Mirrors `resolve_target_and_policy` manifest discovery so build-cache keys
-/// and lockfile preflight checks can locate `isurus.toml`.
+/// and lockfile preflight checks can locate `nc.toml`.
 fn resolve_manifest_path(parsed: &ParsedArgs) -> Option<PathBuf> {
     if parsed.no_manifest {
         return None;
@@ -1174,7 +1174,7 @@ fn resolve_manifest_path(parsed: &ParsedArgs) -> Option<PathBuf> {
     }
 }
 
-/// Verifies `isurus.lock` (when present, or unconditionally when `require_lock`
+/// Verifies `nc.lock` (when present, or unconditionally when `require_lock`
 /// is true via `--locked`) before `isurus build` / `isurus check` and returns
 /// the verified package import bindings for the module loader.
 fn verify_lock_preflight(
@@ -1193,7 +1193,7 @@ fn verify_lock_preflight_mode(
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or_else(|| Path::new("."));
-    let lock_path = base.join("isurus.lock");
+    let lock_path = base.join("nc.lock");
     if !lock_path.exists() {
         if require_lock {
             return Err(vec![diag::Diagnostic::new(
@@ -1201,9 +1201,9 @@ fn verify_lock_preflight_mode(
                 lock_path.to_string_lossy().as_ref(),
                 0,
                 0,
-                "isurus.lock is missing, but --locked requires a verified lockfile",
+                "nc.lock is missing, but --locked requires a verified lockfile",
             )
-            .with_patch("run `isurus lock` to generate isurus.lock")]);
+            .with_patch("run `isurus lock` to generate nc.lock")]);
         }
         return Ok(loader::LoadContext::default());
     }
@@ -1306,7 +1306,7 @@ fn refresh_watched_files(
     if let Some(ref mp) = ctx.manifest_path {
         watched.insert(mp.clone());
     }
-    let lock_path = ctx.project_root.join("isurus.lock");
+    let lock_path = ctx.project_root.join("nc.lock");
     if lock_path.is_file() {
         watched.insert(lock_path);
     }
@@ -1620,7 +1620,7 @@ fn cmd_init(args: &[String]) -> i32 {
         eprintln!("failed to create directory {}: {}", src_dir.display(), e);
         return 1;
     }
-    let manifest_path = dir.join("isurus.toml");
+    let manifest_path = dir.join("nc.toml");
     let entry_path = src_dir.join("main.nc");
     if !manifest_path.exists() {
         let tmpl = if template == "backend" {
@@ -1757,7 +1757,7 @@ fn cmd_publish(args: &[String]) -> i32 {
         i += 1;
     }
 
-    let manifest_path = PathBuf::from(manifest_opt.unwrap_or_else(|| "isurus.toml".to_string()));
+    let manifest_path = PathBuf::from(manifest_opt.unwrap_or_else(|| "nc.toml".to_string()));
     let manifest = match manifest::Manifest::load(&manifest_path) {
         Ok(m) => m,
         Err(d) => {
@@ -2366,7 +2366,7 @@ fn cmd_doctor(args: &[String]) -> i32 {
                     .parent()
                     .filter(|p| !p.as_os_str().is_empty())
                     .unwrap_or_else(|| Path::new("."));
-                let lock_path = base.join("isurus.lock");
+                let lock_path = base.join("nc.lock");
                 if lock_path.is_file() {
                     match lockfile::verify_lockfile(&mp, &m) {
                         Ok(deps) => {
@@ -2408,7 +2408,7 @@ fn cmd_doctor(args: &[String]) -> i32 {
                     checks.push(DoctorCheck {
                         name: "lockfile",
                         status: "skip",
-                        detail: "no isurus.lock (no dependencies declared)".to_string(),
+                        detail: "no nc.lock (no dependencies declared)".to_string(),
                     });
                 }
 
@@ -2453,7 +2453,7 @@ fn cmd_doctor(args: &[String]) -> i32 {
         checks.push(DoctorCheck {
             name: "manifest",
             status: "skip",
-            detail: "no isurus.toml found in current or parent directories".to_string(),
+            detail: "no nc.toml found in current or parent directories".to_string(),
         });
         checks.push(DoctorCheck {
             name: "lockfile",
@@ -2779,7 +2779,7 @@ fn resolve_pkg_manifest_path(manifest_opt: Option<&str>) -> PathBuf {
     manifest_opt
         .map(PathBuf::from)
         .or_else(|| env::current_dir().ok().and_then(|d| discover_manifest(&d)))
-        .unwrap_or_else(|| PathBuf::from("isurus.toml"))
+        .unwrap_or_else(|| PathBuf::from("nc.toml"))
 }
 
 fn resolve_path_dep_entry(base_dir: &Path, dep_name: &str, raw_path: &str) -> String {
@@ -2792,7 +2792,7 @@ fn resolve_path_dep_entry(base_dir: &Path, dep_name: &str, raw_path: &str) -> St
     if !full.is_dir() {
         return raw_path.to_string();
     }
-    let dep_manifest = full.join("isurus.toml");
+    let dep_manifest = full.join("nc.toml");
     let chosen_rel = if dep_manifest.is_file() {
         manifest::Manifest::load(&dep_manifest)
             .ok()
@@ -2891,7 +2891,7 @@ fn cmd_add(args: &[String]) -> i32 {
     }
 
     let Some(raw_name) = name else {
-        eprintln!("usage: isurus add <name>[@<ver>] (--path <path> | --git <url> [--tag <t> | --branch <b> | --rev <r>] | --version <ver> [--registry <url-or-dir>]) [--manifest <isurus.toml>] [--dry-run]");
+        eprintln!("usage: isurus add <name>[@<ver>] (--path <path> | --git <url> [--tag <t> | --branch <b> | --rev <r>] | --version <ver> [--registry <url-or-dir>]) [--manifest <nc.toml>] [--dry-run]");
         return 2;
     };
 
@@ -3015,7 +3015,7 @@ fn cmd_add(args: &[String]) -> i32 {
                 println!(
                     "locked {} dependencies in {}",
                     locked.len(),
-                    base_dir.join("isurus.lock").display()
+                    base_dir.join("nc.lock").display()
                 );
             }
             Err(diags) => {
@@ -3026,7 +3026,7 @@ fn cmd_add(args: &[String]) -> i32 {
                     return 1;
                 }
                 eprintln!(
-                    "warning: updated {} but could not refresh isurus.lock ({})",
+                    "warning: updated {} but could not refresh nc.lock ({})",
                     mp.display(),
                     diags.first().map(|d| d.message.as_str()).unwrap_or("lock failed")
                 );
@@ -3063,7 +3063,7 @@ fn cmd_remove(args: &[String]) -> i32 {
     }
 
     let Some(dep_name) = name else {
-        eprintln!("usage: isurus remove <name> [--manifest <isurus.toml>] [--dry-run]");
+        eprintln!("usage: isurus remove <name> [--manifest <nc.toml>] [--dry-run]");
         return 2;
     };
 
@@ -3098,7 +3098,7 @@ fn cmd_remove(args: &[String]) -> i32 {
     }
     println!("removed dependency '{}' from {}", dep_name, mp.display());
 
-    let lock_path = base_dir.join("isurus.lock");
+    let lock_path = base_dir.join("nc.lock");
     if lock_path.exists() {
         if let Ok(m) = manifest::Manifest::load(&mp) {
             match lockfile::generate_lockfile(&mp, &m) {
@@ -3202,7 +3202,7 @@ fn cmd_update(args: &[String]) -> i32 {
         print_diags(
             &[diag::Diagnostic::new(
                 "E213_INVALID_MANIFEST",
-                "isurus.toml",
+                "nc.toml",
                 0,
                 0,
                 "isurus update requires a manifest, but --no-manifest was passed",
@@ -3266,7 +3266,7 @@ fn cmd_update(args: &[String]) -> i32 {
             let lock_path = mp
                 .parent()
                 .unwrap_or_else(|| Path::new("."))
-                .join("isurus.lock");
+                .join("nc.lock");
             if let Err(d) = lockfile::write_lockfile(&lock_path, content) {
                 print_diags(&[d], ai_mode);
                 return 1;
@@ -3283,7 +3283,7 @@ fn cmd_update(args: &[String]) -> i32 {
         );
     } else {
         println!(
-            "updated {} -> {} dependencies in isurus.lock ({} removed)",
+            "updated {} -> {} dependencies in nc.lock ({} removed)",
             res.old_locked.len(),
             res.new_locked.len(),
             removed_count
@@ -3437,7 +3437,7 @@ fn cmd_sbom(args: &[String]) -> i32 {
     let lock_path = mp
         .parent()
         .unwrap_or_else(|| Path::new("."))
-        .join("isurus.lock");
+        .join("nc.lock");
     let locked = if lock_path.is_file() {
         let content = match fs::read_to_string(&lock_path) {
             Ok(c) => c,
@@ -3703,7 +3703,7 @@ fn main() {
                 print_diags(
                     &[diag::Diagnostic::new(
                         "E213_INVALID_MANIFEST",
-                        "isurus.toml",
+                        "nc.toml",
                         0,
                         0,
                         "isurus lock requires a manifest, but --no-manifest was passed",
@@ -3716,7 +3716,7 @@ fn main() {
                     .manifest_opt
                     .map(PathBuf::from)
                     .or_else(|| env::current_dir().ok().and_then(|d| discover_manifest(&d)))
-                    .unwrap_or_else(|| PathBuf::from("isurus.toml"))
+                    .unwrap_or_else(|| PathBuf::from("nc.toml"))
             };
             let m = match manifest::Manifest::load(&mp) {
                 Ok(m) => m,
@@ -3740,12 +3740,12 @@ fn main() {
                     if parsed.ai_mode {
                         println!("{}", diag::format_json_report(&[]));
                     } else if check_only {
-                        let plain = format!("verified {} locked dependencies in isurus.lock", deps.len());
-                        let detail = format!("{} dependencies in isurus.lock ({})", deps.len(), term::format_duration(lock_start.elapsed()));
+                        let plain = format!("verified {} locked dependencies in nc.lock", deps.len());
+                        let detail = format!("{} dependencies in nc.lock ({})", deps.len(), term::format_duration(lock_start.elapsed()));
                         term::print_status_or_plain("Verified", &detail, true, &plain);
                     } else {
-                        let plain = format!("locked {} dependencies in isurus.lock", deps.len());
-                        let detail = format!("{} dependencies in isurus.lock ({})", deps.len(), term::format_duration(lock_start.elapsed()));
+                        let plain = format!("locked {} dependencies in nc.lock", deps.len());
+                        let detail = format!("{} dependencies in nc.lock ({})", deps.len(), term::format_duration(lock_start.elapsed()));
                         term::print_status_or_plain("Locked", &detail, true, &plain);
                     }
                 }
@@ -3767,7 +3767,7 @@ fn main() {
                 print_diags(
                     &[diag::Diagnostic::new(
                         "E213_INVALID_MANIFEST",
-                        "isurus.toml",
+                        "nc.toml",
                         0,
                         0,
                         "isurus fetch requires a manifest, but --no-manifest was passed",
@@ -3780,7 +3780,7 @@ fn main() {
                     .manifest_opt
                     .map(PathBuf::from)
                     .or_else(|| env::current_dir().ok().and_then(|d| discover_manifest(&d)))
-                    .unwrap_or_else(|| PathBuf::from("isurus.toml"))
+                    .unwrap_or_else(|| PathBuf::from("nc.toml"))
             };
             let m = match manifest::Manifest::load(&mp) {
                 Ok(m) => m,
@@ -4590,10 +4590,10 @@ fn main() {
                         None => {
                             let d = diag::Diagnostic::new(
                                 "E213_INVALID_MANIFEST",
-                                "isurus.toml",
+                                "nc.toml",
                                 0,
                                 0,
-                                "no root isurus.toml found in current or parent directories for --workspace",
+                                "no root nc.toml found in current or parent directories for --workspace",
                             );
                             print_diags(&[d], parsed.ai_mode);
                             exit(1);
@@ -4648,7 +4648,7 @@ fn main() {
                 let mut failed = 0usize;
                 let mut all_diags: Vec<diag::Diagnostic> = Vec::new();
                 for member_dir in &members {
-                    let member_manifest = member_dir.join("isurus.toml");
+                    let member_manifest = member_dir.join("nc.toml");
                     let member_rel = member_dir
                         .strip_prefix(ws_root)
                         .unwrap_or(member_dir)
@@ -5013,10 +5013,10 @@ fn main() {
                         None => {
                             let d = diag::Diagnostic::new(
                                 "E213_INVALID_MANIFEST",
-                                "isurus.toml",
+                                "nc.toml",
                                 0,
                                 0,
-                                "no root isurus.toml found in current or parent directories for --workspace",
+                                "no root nc.toml found in current or parent directories for --workspace",
                             );
                             print_diags(&[d], parsed.ai_mode);
                             exit(1);
@@ -5079,7 +5079,7 @@ fn main() {
                     cases: Vec::new(),
                 };
                 for member_dir in &members {
-                    let member_manifest = member_dir.join("isurus.toml");
+                    let member_manifest = member_dir.join("nc.toml");
                     let member_rel = member_dir
                         .strip_prefix(ws_root)
                         .unwrap_or(member_dir)
@@ -5463,8 +5463,8 @@ fn main() {
                 }
             };
             let mut load_ctx = loader::LoadContext::default();
-            if Path::new("isurus.lock").exists() && Path::new("isurus.toml").exists() {
-                let mp = PathBuf::from("isurus.toml");
+            if Path::new("nc.lock").exists() && Path::new("nc.toml").exists() {
+                let mp = PathBuf::from("nc.toml");
                 if let Ok(m) = manifest::Manifest::load(&mp) {
                     match verify_lock_preflight(&mp, &m) {
                         Ok(ctx) => load_ctx = ctx,
@@ -5614,10 +5614,10 @@ fn main() {
                         None => {
                             let d = diag::Diagnostic::new(
                                 "E213_INVALID_MANIFEST",
-                                "isurus.toml",
+                                "nc.toml",
                                 0,
                                 0,
-                                "no root isurus.toml found in current or parent directories for --workspace",
+                                "no root nc.toml found in current or parent directories for --workspace",
                             );
                             print_diags(&[d], parsed.ai_mode);
                             exit(1);
@@ -5680,7 +5680,7 @@ fn main() {
                 let mut passed = 0usize;
                 let mut failed = 0usize;
                 for member_dir in &members {
-                    let member_manifest = member_dir.join("isurus.toml");
+                    let member_manifest = member_dir.join("nc.toml");
                     let member_rel = member_dir
                         .strip_prefix(ws_root)
                         .unwrap_or(member_dir)

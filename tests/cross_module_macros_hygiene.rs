@@ -214,7 +214,7 @@ pub fn pkg_const() -> i64 {
 "#,
     );
     tc.write_file(
-        "isurus.toml",
+        "nc.toml",
         r#"[package]
 name = "macro_consumer"
 version = "0.1.0"

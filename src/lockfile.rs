@@ -45,7 +45,7 @@ pub struct LockedDep {
 
 fn read_dep_version(dep_file: &Path) -> Option<String> {
     let dir = dep_file.parent()?;
-    let mpath = dir.join("isurus.toml");
+    let mpath = dir.join("nc.toml");
     if !mpath.exists() {
         return None;
     }
@@ -55,7 +55,7 @@ fn read_dep_version(dep_file: &Path) -> Option<String> {
 
 /// Locates the entry `.nc` file inside a fetched git dependency checkout.
 fn locate_git_entry(cache_dir: &Path) -> Result<PathBuf, String> {
-    let mpath = cache_dir.join("isurus.toml");
+    let mpath = cache_dir.join("nc.toml");
     if mpath.exists() {
         let m = Manifest::load(&mpath).map_err(|d| d.message)?;
         let entry = m.entry_path(&mpath);
@@ -73,7 +73,7 @@ fn locate_git_entry(cache_dir: &Path) -> Result<PathBuf, String> {
             return Ok(p);
         }
     }
-    Err("fetched git dependency has no isurus.toml and no lib.nc/src/main.nc".to_string())
+    Err("fetched git dependency has no nc.toml and no lib.nc/src/main.nc".to_string())
 }
 
 /// Computes the project-relative lock path for a git dependency entry file.
@@ -153,7 +153,7 @@ fn scan_dep_source(
                     0,
                     format!("dependency '{}' not found at '{}': {}", dep_name, full_str, e),
                 )
-                .with_patch(format!("check [dependencies].{} in isurus.toml", dep_name)),
+                .with_patch(format!("check [dependencies].{} in nc.toml", dep_name)),
             );
             return None;
         }
@@ -247,7 +247,7 @@ impl<'a> PackageProvider for RegistryProvider<'a> {
 }
 
 fn solve_diagnostic(code: &'static str, message: String, patch: &str) -> Diagnostic {
-    Diagnostic::new(code, "isurus.toml", 1, 1, message).with_patch(patch)
+    Diagnostic::new(code, "nc.toml", 1, 1, message).with_patch(patch)
 }
 
 #[derive(Debug, Clone, Default)]
@@ -256,7 +256,7 @@ pub struct UpdateOptions {
     pub update_all: bool,
     /// Specific dependency names whose pins should be ignored (used when `!update_all`).
     pub targets: BTreeSet<String>,
-    /// If true, resolve and compute diff in memory without writing `isurus.lock`.
+    /// If true, resolve and compute diff in memory without writing `nc.lock`.
     pub dry_run: bool,
 }
 
@@ -275,7 +275,7 @@ pub struct LockUpdateResult {
     pub old_locked: Vec<LockedDep>,
     pub new_locked: Vec<LockedDep>,
     pub cap_changes: Vec<DepCapChange>,
-    /// Serialized `isurus.lock` contents, populated when `opts.dry_run` is true
+    /// Serialized `nc.lock` contents, populated when `opts.dry_run` is true
     /// so callers can inspect escalation before committing to disk.
     pub serialized: Option<String>,
 }
@@ -325,7 +325,7 @@ pub fn compute_cap_changes(
     changes
 }
 
-/// Writes serialized `isurus.lock` contents to `lock_path`.
+/// Writes serialized `nc.lock` contents to `lock_path`.
 pub fn write_lockfile(lock_path: &Path, content: &str) -> Result<(), Diagnostic> {
     fs::write(lock_path, content).map_err(|e| {
         Diagnostic::new(
@@ -333,7 +333,7 @@ pub fn write_lockfile(lock_path: &Path, content: &str) -> Result<(), Diagnostic>
             lock_path.to_string_lossy().as_ref(),
             0,
             0,
-            format!("failed to write isurus.lock: {}", e),
+            format!("failed to write nc.lock: {}", e),
         )
     })
 }
@@ -346,7 +346,7 @@ pub fn generate_lockfile(
         .map(|r| r.new_locked)
 }
 
-/// Generates `isurus.lock` using `opts` to control pin reuse and dry-run behavior.
+/// Generates `nc.lock` using `opts` to control pin reuse and dry-run behavior.
 pub fn generate_lockfile_with_options(
     manifest_path: &Path,
     manifest: &Manifest,
@@ -355,7 +355,7 @@ pub fn generate_lockfile_with_options(
     let mut locked: Vec<LockedDep> = Vec::new();
     let mut diags: Vec<Diagnostic> = Vec::new();
     let base_dir = manifest_path.parent().unwrap_or_else(|| Path::new("."));
-    let lock_path = base_dir.join("isurus.lock");
+    let lock_path = base_dir.join("nc.lock");
     let existing: Vec<LockedDep> = fs::read_to_string(&lock_path)
         .ok()
         .and_then(|c| parse_lockfile(&lock_path, &c).ok())
@@ -572,7 +572,7 @@ pub fn generate_lockfile_with_options(
                             diags.push(
                                 Diagnostic::new(
                                     "E240_PKG_FETCH_FAILED",
-                                    "isurus.toml",
+                                    "nc.toml",
                                     1,
                                     1,
                                     format!(
@@ -596,7 +596,7 @@ pub fn generate_lockfile_with_options(
                     diags.push(
                         Diagnostic::new(
                             "E240_PKG_FETCH_FAILED",
-                            "isurus.toml",
+                            "nc.toml",
                             1,
                             1,
                             format!(
@@ -665,7 +665,7 @@ pub fn generate_lockfile_with_options(
         if !seen_names.insert(d.name.clone()) {
             return Err(vec![Diagnostic::new(
                 "E242_PKG_VERSION_CONFLICT",
-                "isurus.toml",
+                "nc.toml",
                 1,
                 1,
                 format!("dependency '{}' is declared from multiple sources", d.name),
@@ -773,7 +773,7 @@ fn parse_toml_string_array(val: &str) -> Option<Vec<String>> {
     Some(out)
 }
 
-/// Parses a `isurus.lock` file into `LockedDep` entries, rejecting malformed entries
+/// Parses a `nc.lock` file into `LockedDep` entries, rejecting malformed entries
 /// with `E243_PKG_INVALID_LOCKFILE`. Legacy lockfiles without `checksum` / git
 /// fields remain readable.
 pub fn parse_lockfile(lock_path: &Path, content: &str) -> Result<Vec<LockedDep>, Vec<Diagnostic>> {
@@ -818,7 +818,7 @@ pub fn parse_lockfile(lock_path: &Path, content: &str) -> Result<Vec<LockedDep>,
                 &lock_str,
                 line,
                 1,
-                "incomplete [[dependency]] entry in isurus.lock (requires name and hash)",
+                "incomplete [[dependency]] entry in nc.lock (requires name and hash)",
             ));
             f.path = None;
             return;
@@ -830,7 +830,7 @@ pub fn parse_lockfile(lock_path: &Path, content: &str) -> Result<Vec<LockedDep>,
                 &lock_str,
                 line,
                 1,
-                format!("invalid checksum format '{}' for dependency '{}' in isurus.lock", h, n),
+                format!("invalid checksum format '{}' for dependency '{}' in nc.lock", h, n),
             ));
             return;
         }
@@ -842,7 +842,7 @@ pub fn parse_lockfile(lock_path: &Path, content: &str) -> Result<Vec<LockedDep>,
                     line,
                     1,
                     format!(
-                        "invalid content checksum format '{}' for dependency '{}' in isurus.lock (expected sha256:<64 hex>)",
+                        "invalid content checksum format '{}' for dependency '{}' in nc.lock (expected sha256:<64 hex>)",
                         c, n
                     ),
                 ));
@@ -858,7 +858,7 @@ pub fn parse_lockfile(lock_path: &Path, content: &str) -> Result<Vec<LockedDep>,
                     line,
                     1,
                     format!(
-                        "git dependency '{}' in isurus.lock requires both 'git' and 'rev' fields",
+                        "git dependency '{}' in nc.lock requires both 'git' and 'rev' fields",
                         n
                     ),
                 ));
@@ -871,7 +871,7 @@ pub fn parse_lockfile(lock_path: &Path, content: &str) -> Result<Vec<LockedDep>,
                     line,
                     1,
                     format!(
-                        "git dependency '{}' in isurus.lock must pin a full 40-hex commit in 'rev'",
+                        "git dependency '{}' in nc.lock must pin a full 40-hex commit in 'rev'",
                         n
                     ),
                 ));
@@ -896,7 +896,7 @@ pub fn parse_lockfile(lock_path: &Path, content: &str) -> Result<Vec<LockedDep>,
                     line,
                     1,
                     format!(
-                        "registry dependency '{}' in isurus.lock requires exact 'version' and 'checksum'",
+                        "registry dependency '{}' in nc.lock requires exact 'version' and 'checksum'",
                         n
                     ),
                 ));
@@ -916,7 +916,7 @@ pub fn parse_lockfile(lock_path: &Path, content: &str) -> Result<Vec<LockedDep>,
                     &lock_str,
                     line,
                     1,
-                    format!("incomplete [[dependency]] entry for '{}' in isurus.lock (missing path)", n),
+                    format!("incomplete [[dependency]] entry for '{}' in nc.lock (missing path)", n),
                 ));
                 return;
             }
@@ -942,7 +942,7 @@ pub fn parse_lockfile(lock_path: &Path, content: &str) -> Result<Vec<LockedDep>,
                             n
                         ),
                     )
-                    .with_patch("keep a single resolved version per dependency in isurus.lock"),
+                    .with_patch("keep a single resolved version per dependency in nc.lock"),
                 );
                 return;
             }
@@ -993,7 +993,7 @@ pub fn parse_lockfile(lock_path: &Path, content: &str) -> Result<Vec<LockedDep>,
                 &lock_str,
                 line_no,
                 1,
-                format!("unexpected content outside [[dependency]] in isurus.lock: '{}'", line),
+                format!("unexpected content outside [[dependency]] in nc.lock: '{}'", line),
             ));
             continue;
         }
@@ -1003,7 +1003,7 @@ pub fn parse_lockfile(lock_path: &Path, content: &str) -> Result<Vec<LockedDep>,
                 &lock_str,
                 line_no,
                 1,
-                format!("malformed key-value line in isurus.lock: '{}'", line),
+                format!("malformed key-value line in nc.lock: '{}'", line),
             ));
             continue;
         };
@@ -1015,7 +1015,7 @@ pub fn parse_lockfile(lock_path: &Path, content: &str) -> Result<Vec<LockedDep>,
                     &lock_str,
                     line_no,
                     1,
-                    "dependency name in isurus.lock must be a quoted string",
+                    "dependency name in nc.lock must be a quoted string",
                 )),
             },
             "path" => match parse_toml_string(v) {
@@ -1025,7 +1025,7 @@ pub fn parse_lockfile(lock_path: &Path, content: &str) -> Result<Vec<LockedDep>,
                     &lock_str,
                     line_no,
                     1,
-                    "dependency path in isurus.lock must be a quoted string",
+                    "dependency path in nc.lock must be a quoted string",
                 )),
             },
             "version" => match parse_toml_string(v) {
@@ -1035,7 +1035,7 @@ pub fn parse_lockfile(lock_path: &Path, content: &str) -> Result<Vec<LockedDep>,
                     &lock_str,
                     line_no,
                     1,
-                    "dependency version in isurus.lock must be a quoted string",
+                    "dependency version in nc.lock must be a quoted string",
                 )),
             },
             "hash" => match parse_toml_string(v) {
@@ -1045,7 +1045,7 @@ pub fn parse_lockfile(lock_path: &Path, content: &str) -> Result<Vec<LockedDep>,
                     &lock_str,
                     line_no,
                     1,
-                    "dependency hash in isurus.lock must be a quoted string",
+                    "dependency hash in nc.lock must be a quoted string",
                 )),
             },
             "checksum" => match parse_toml_string(v) {
@@ -1055,7 +1055,7 @@ pub fn parse_lockfile(lock_path: &Path, content: &str) -> Result<Vec<LockedDep>,
                     &lock_str,
                     line_no,
                     1,
-                    "dependency checksum in isurus.lock must be a quoted string",
+                    "dependency checksum in nc.lock must be a quoted string",
                 )),
             },
             "git" => match parse_toml_string(v) {
@@ -1065,7 +1065,7 @@ pub fn parse_lockfile(lock_path: &Path, content: &str) -> Result<Vec<LockedDep>,
                     &lock_str,
                     line_no,
                     1,
-                    "dependency git URL in isurus.lock must be a quoted string",
+                    "dependency git URL in nc.lock must be a quoted string",
                 )),
             },
             "rev" => match parse_toml_string(v) {
@@ -1075,7 +1075,7 @@ pub fn parse_lockfile(lock_path: &Path, content: &str) -> Result<Vec<LockedDep>,
                     &lock_str,
                     line_no,
                     1,
-                    "dependency rev in isurus.lock must be a quoted string",
+                    "dependency rev in nc.lock must be a quoted string",
                 )),
             },
             "reference" => match parse_toml_string(v) {
@@ -1085,7 +1085,7 @@ pub fn parse_lockfile(lock_path: &Path, content: &str) -> Result<Vec<LockedDep>,
                     &lock_str,
                     line_no,
                     1,
-                    "dependency reference in isurus.lock must be a quoted string",
+                    "dependency reference in nc.lock must be a quoted string",
                 )),
             },
             "registry" => match parse_toml_string(v) {
@@ -1095,7 +1095,7 @@ pub fn parse_lockfile(lock_path: &Path, content: &str) -> Result<Vec<LockedDep>,
                     &lock_str,
                     line_no,
                     1,
-                    "dependency registry URL in isurus.lock must be a quoted string",
+                    "dependency registry URL in nc.lock must be a quoted string",
                 )),
             },
             "dependencies" => match parse_toml_string_array(v) {
@@ -1120,7 +1120,7 @@ pub fn parse_lockfile(lock_path: &Path, content: &str) -> Result<Vec<LockedDep>,
                                 &lock_str,
                                 line_no,
                                 1,
-                                format!("invalid dependency package name '{}' in isurus.lock", dep_name),
+                                format!("invalid dependency package name '{}' in nc.lock", dep_name),
                             ));
                             continue;
                         }
@@ -1131,7 +1131,7 @@ pub fn parse_lockfile(lock_path: &Path, content: &str) -> Result<Vec<LockedDep>,
                                 line_no,
                                 1,
                                 format!(
-                                    "invalid requirement '{}' for dependency '{}' in isurus.lock: {}",
+                                    "invalid requirement '{}' for dependency '{}' in nc.lock: {}",
                                     req, dep_name, e
                                 ),
                             ));
@@ -1147,7 +1147,7 @@ pub fn parse_lockfile(lock_path: &Path, content: &str) -> Result<Vec<LockedDep>,
                                 &lock_str,
                                 line_no,
                                 1,
-                                format!("duplicate dependency edge '{}' in isurus.lock", dep_name),
+                                format!("duplicate dependency edge '{}' in nc.lock", dep_name),
                             ));
                         }
                     }
@@ -1157,7 +1157,7 @@ pub fn parse_lockfile(lock_path: &Path, content: &str) -> Result<Vec<LockedDep>,
                     &lock_str,
                     line_no,
                     1,
-                    "dependency edges in isurus.lock must be a string array",
+                    "dependency edges in nc.lock must be a string array",
                 )),
             },
             "capabilities" => match parse_toml_string_array(v) {
@@ -1167,7 +1167,7 @@ pub fn parse_lockfile(lock_path: &Path, content: &str) -> Result<Vec<LockedDep>,
                     &lock_str,
                     line_no,
                     1,
-                    "dependency capabilities in isurus.lock must be a string array",
+                    "dependency capabilities in nc.lock must be a string array",
                 )),
             },
             other => diags.push(Diagnostic::new(
@@ -1175,7 +1175,7 @@ pub fn parse_lockfile(lock_path: &Path, content: &str) -> Result<Vec<LockedDep>,
                 &lock_str,
                 line_no,
                 1,
-                format!("unknown field '{}' in isurus.lock", other),
+                format!("unknown field '{}' in nc.lock", other),
             )),
         }
     }
@@ -1249,7 +1249,7 @@ fn verify_registry_node(
             1,
             1,
             format!(
-                "registry dependency '{}' in isurus.lock requires git, rev, and checksum",
+                "registry dependency '{}' in nc.lock requires git, rev, and checksum",
                 entry.name
             ),
         ));
@@ -1313,7 +1313,7 @@ fn verify_registry_node(
                 1,
                 1,
                 format!(
-                    "registry package '{}' cache is at {}, but isurus.lock pins {}",
+                    "registry package '{}' cache is at {}, but nc.lock pins {}",
                     entry.name, head, rev
                 ),
             ).with_patch("run `isurus fetch` to restore the pinned commit"));
@@ -1395,7 +1395,7 @@ fn verify_registry_node(
                 1,
                 1,
                 format!(
-                    "dependency '{}' version conflict: isurus.lock pins '{}', dependency declares '{}'",
+                    "dependency '{}' version conflict: nc.lock pins '{}', dependency declares '{}'",
                     entry.name, version_str, actual_ver
                 ),
             ).with_patch("align dependency version or run `isurus lock` to update"));
@@ -1410,7 +1410,7 @@ fn verify_registry_node(
                 1,
                 1,
                 format!(
-                    "registry package '{}' depends on '{}' which is missing from isurus.lock",
+                    "registry package '{}' depends on '{}' which is missing from nc.lock",
                     entry.name, dep_name
                 ),
             ).with_patch("run `isurus lock` to regenerate the dependency graph"));
@@ -1439,7 +1439,7 @@ fn verify_registry_node(
                             1,
                             1,
                             format!(
-                                "registry package '{}' requires '{}' {}, but isurus.lock pins {}",
+                                "registry package '{}' requires '{}' {}, but nc.lock pins {}",
                                 entry.name, dep_name, req_str, dep_ver_str
                             ),
                         ).with_patch("run `isurus lock` to resolve a compatible version"));
@@ -1478,7 +1478,7 @@ fn verify_registry_node(
         diags.append(&mut caps_diags);
     }
     // Ensure the source manifest matches the locked version and dependency edges.
-    let manifest_path = cache_dir.join("isurus.toml");
+    let manifest_path = cache_dir.join("nc.toml");
     match Manifest::load(&manifest_path) {
         Ok(m) => {
             if m.name != entry.name || m.version != version_str {
@@ -1500,7 +1500,7 @@ fn verify_registry_node(
                     1,
                     1,
                     format!(
-                        "registry package '{}' manifest dependencies do not match isurus.lock graph",
+                        "registry package '{}' manifest dependencies do not match nc.lock graph",
                         entry.name
                     ),
                 ));
@@ -1513,7 +1513,7 @@ fn verify_registry_node(
                             1,
                             1,
                             format!(
-                                "registry package '{}' manifest dependency '{}' is missing from isurus.lock",
+                                "registry package '{}' manifest dependency '{}' is missing from nc.lock",
                                 entry.name, alias
                             ),
                         ));
@@ -1528,7 +1528,7 @@ fn verify_registry_node(
                             1,
                             1,
                             format!(
-                                "registry package '{}' dependency '{}' differs from isurus.lock",
+                                "registry package '{}' dependency '{}' differs from nc.lock",
                                 entry.name, alias
                             ),
                         )),
@@ -1593,14 +1593,14 @@ fn registry_graph_has_cycle(locked: &[LockedDep]) -> Option<Vec<String>> {
     None
 }
 
-/// Verifies that `isurus.lock` matches the current manifest and on-disk dependency
+/// Verifies that `nc.lock` matches the current manifest and on-disk dependency
 /// checksums without modifying the lockfile or accessing the network.
 pub fn verify_lockfile(
     manifest_path: &Path,
     manifest: &Manifest,
 ) -> Result<Vec<LockedDep>, Vec<Diagnostic>> {
     let base_dir = manifest_path.parent().unwrap_or_else(|| Path::new("."));
-    let lock_path = base_dir.join("isurus.lock");
+    let lock_path = base_dir.join("nc.lock");
     let lock_str = lock_path.to_string_lossy().to_string();
     let content = fs::read_to_string(&lock_path).map_err(|e| {
         vec![Diagnostic::new(
@@ -1608,9 +1608,9 @@ pub fn verify_lockfile(
             &lock_str,
             0,
             0,
-            format!("failed to read isurus.lock: {}", e),
+            format!("failed to read nc.lock: {}", e),
         )
-        .with_patch("run `isurus lock` to generate isurus.lock")]
+        .with_patch("run `isurus lock` to generate nc.lock")]
     })?;
     let locked = parse_lockfile(&lock_path, &content)?;
     let mut diags = Vec::new();
@@ -1623,9 +1623,9 @@ pub fn verify_lockfile(
                     &lock_str,
                     1,
                     1,
-                    format!("dependency '{}' in isurus.toml is missing from isurus.lock", dep_name),
+                    format!("dependency '{}' in nc.toml is missing from nc.lock", dep_name),
                 )
-                .with_patch("run `isurus lock` to update isurus.lock"),
+                .with_patch("run `isurus lock` to update nc.lock"),
             );
             continue;
         };
@@ -1662,7 +1662,7 @@ pub fn verify_lockfile(
                             1,
                             1,
                             format!(
-                                "dependency '{}' source conflict: isurus.toml declares a path dependency, isurus.lock pins a git dependency",
+                                "dependency '{}' source conflict: nc.toml declares a path dependency, nc.lock pins a git dependency",
                                 dep_name
                             ),
                         )
@@ -1678,7 +1678,7 @@ pub fn verify_lockfile(
                             1,
                             1,
                             format!(
-                                "dependency '{}' path conflict: isurus.toml specifies '{}', isurus.lock pins '{}'",
+                                "dependency '{}' path conflict: nc.toml specifies '{}', nc.lock pins '{}'",
                                 dep_name, rel_path, entry.path
                             ),
                         )
@@ -1696,7 +1696,7 @@ pub fn verify_lockfile(
                                 1,
                                 1,
                                 format!(
-                                    "dependency '{}' version conflict: isurus.lock pins '{}', dependency declares '{}'",
+                                    "dependency '{}' version conflict: nc.lock pins '{}', dependency declares '{}'",
                                     dep_name, locked_ver, actual_ver
                                 ),
                             )
@@ -1757,7 +1757,7 @@ pub fn verify_lockfile(
                             1,
                             1,
                             format!(
-                                "dependency '{}' source conflict: isurus.toml specifies git '{}', isurus.lock pins {:?}",
+                                "dependency '{}' source conflict: nc.toml specifies git '{}', nc.lock pins {:?}",
                                 dep_name, url, entry.git
                             ),
                         )
@@ -1773,7 +1773,7 @@ pub fn verify_lockfile(
                             1,
                             1,
                             format!(
-                                "dependency '{}' reference conflict: isurus.toml requests '{}', isurus.lock pins {:?}",
+                                "dependency '{}' reference conflict: nc.toml requests '{}', nc.lock pins {:?}",
                                 dep_name, requested, entry.reference
                             ),
                         )
@@ -1786,7 +1786,7 @@ pub fn verify_lockfile(
                         &lock_str,
                         1,
                         1,
-                        format!("git dependency '{}' in isurus.lock is missing pinned 'rev'", dep_name),
+                        format!("git dependency '{}' in nc.lock is missing pinned 'rev'", dep_name),
                     ));
                     continue;
                 };
@@ -1817,7 +1817,7 @@ pub fn verify_lockfile(
                                 1,
                                 1,
                                 format!(
-                                    "git dependency '{}' cache is at {}, but isurus.lock pins {}",
+                                    "git dependency '{}' cache is at {}, but nc.lock pins {}",
                                     dep_name, head, rev
                                 ),
                             )
@@ -1879,11 +1879,11 @@ pub fn verify_lockfile(
                                 1,
                                 1,
                                 format!(
-                                    "git dependency '{}' in isurus.lock is missing a content checksum",
+                                    "git dependency '{}' in nc.lock is missing a content checksum",
                                     dep_name
                                 ),
                             )
-                            .with_patch("run `isurus lock` to regenerate isurus.lock with SHA-256 checksums"),
+                            .with_patch("run `isurus lock` to regenerate nc.lock with SHA-256 checksums"),
                         );
                     }
                     Some(expected) => match pkg::checksum_git_checkout(&cache_dir) {
@@ -1920,7 +1920,7 @@ pub fn verify_lockfile(
                                 1,
                                 1,
                                 format!(
-                                    "dependency '{}' version conflict: isurus.lock pins '{}', dependency declares '{}'",
+                                    "dependency '{}' version conflict: nc.lock pins '{}', dependency declares '{}'",
                                     dep_name, locked_ver, actual_ver
                                 ),
                             )
@@ -1942,7 +1942,7 @@ pub fn verify_lockfile(
                             1,
                             1,
                             format!(
-                                "dependency '{}' registry conflict: isurus.toml resolves via '{}', isurus.lock pins {:?}",
+                                "dependency '{}' registry conflict: nc.toml resolves via '{}', nc.lock pins {:?}",
                                 dep_name, url, entry.registry
                             ),
                         )
@@ -1956,7 +1956,7 @@ pub fn verify_lockfile(
                         1,
                         1,
                         format!(
-                            "registry dependency '{}' in isurus.lock must use reference = \"registry\"",
+                            "registry dependency '{}' in nc.lock must use reference = \"registry\"",
                             dep_name
                         ),
                     ));
@@ -1971,7 +1971,7 @@ pub fn verify_lockfile(
                                     1,
                                     1,
                                     format!(
-                                        "dependency '{}' version conflict: isurus.toml requires '{}', isurus.lock pins '{}'",
+                                        "dependency '{}' version conflict: nc.toml requires '{}', nc.lock pins '{}'",
                                         dep_name, requirement, ver_str
                                     ),
                                 ).with_patch("run `isurus lock` to resolve a compatible version"));
@@ -2051,7 +2051,7 @@ pub fn verify_lockfile(
             &lock_str,
             1,
             1,
-            format!("dependency cycle in isurus.lock: {}", cycle.join(" -> ")),
+            format!("dependency cycle in nc.lock: {}", cycle.join(" -> ")),
         ).with_patch("break the package dependency cycle and re-lock"));
     }
 
@@ -2062,14 +2062,14 @@ pub fn verify_lockfile(
     }
 }
 
-/// Restores missing cached packages from pinned sources recorded in `isurus.lock`
+/// Restores missing cached packages from pinned sources recorded in `nc.lock`
 /// without consulting the registry index or rewriting the lockfile.
 pub fn fetch_locked(
     manifest_path: &Path,
     manifest: &Manifest,
 ) -> Result<Vec<LockedDep>, Vec<Diagnostic>> {
     let base_dir = manifest_path.parent().unwrap_or_else(|| Path::new("."));
-    let lock_path = base_dir.join("isurus.lock");
+    let lock_path = base_dir.join("nc.lock");
     let lock_str = lock_path.to_string_lossy().to_string();
     let content = fs::read_to_string(&lock_path).map_err(|e| {
         vec![Diagnostic::new(
@@ -2077,9 +2077,9 @@ pub fn fetch_locked(
             &lock_str,
             0,
             0,
-            format!("failed to read isurus.lock: {}", e),
+            format!("failed to read nc.lock: {}", e),
         )
-        .with_patch("run `isurus lock` to generate isurus.lock")]
+        .with_patch("run `isurus lock` to generate nc.lock")]
     })?;
     let locked = parse_lockfile(&lock_path, &content)?;
     let mut diags = Vec::new();
@@ -2174,7 +2174,7 @@ pub fn fetch_locked(
                 if let Err(e) = pkg::ensure_git_checkout(&cache_dir, git, rev) {
                     diags.push(Diagnostic::new(
                         "E240_PKG_FETCH_FAILED",
-                        "isurus.lock",
+                        "nc.lock",
                         1,
                         1,
                         format!(
@@ -2203,7 +2203,7 @@ mod tests {
             caps_toml.len()
         ));
         let _ = fs::create_dir_all(&dir);
-        let path = dir.join("isurus.toml");
+        let path = dir.join("nc.toml");
         fs::write(
             &path,
             format!(
@@ -2381,9 +2381,9 @@ mod tests {
     #[test]
     fn generate_lockfile_with_options_dry_run_does_not_create_lockfile() {
         let dir = temp_project_dir("dry_run_create");
-        let manifest_path = dir.join("isurus.toml");
+        let manifest_path = dir.join("nc.toml");
         let dep_path = dir.join("deps/helper.nc");
-        let lock_path = dir.join("isurus.lock");
+        let lock_path = dir.join("nc.lock");
 
         fs::write(&dep_path, "mod helper
 pub fn read_it() -> i64 uses [FS.Read] { return 1 }
@@ -2409,7 +2409,7 @@ helper = "deps/helper.nc"
         let res = generate_lockfile_with_options(&manifest_path, &manifest, &opts)
             .expect("dry_run lockfile generation");
 
-        assert!(!lock_path.exists(), "dry_run must not create isurus.lock");
+        assert!(!lock_path.exists(), "dry_run must not create nc.lock");
         assert!(res.old_locked.is_empty());
         assert_eq!(res.new_locked.len(), 1);
         assert_eq!(res.new_locked[0].name, "helper");
@@ -2424,9 +2424,9 @@ helper = "deps/helper.nc"
     #[test]
     fn generate_lockfile_with_options_dry_run_preserves_existing_lockfile() {
         let dir = temp_project_dir("dry_run_preserve");
-        let manifest_path = dir.join("isurus.toml");
+        let manifest_path = dir.join("nc.toml");
         let dep_path = dir.join("deps/helper.nc");
-        let lock_path = dir.join("isurus.lock");
+        let lock_path = dir.join("nc.lock");
 
         fs::write(&dep_path, "mod helper
 pub fn read_it() -> i64 uses [FS.Read] { return 1 }
@@ -2467,7 +2467,7 @@ pub fn read_it() -> i64 uses [FS.Read, Net.Connect] { return 1 }
         let after_lock = fs::read_to_string(&lock_path).expect("read lockfile after dry_run");
         assert_eq!(
             after_lock, original_lock,
-            "dry_run must not modify existing isurus.lock"
+            "dry_run must not modify existing nc.lock"
         );
         assert_eq!(res.old_locked.len(), 1);
         assert_eq!(res.old_locked[0].capabilities, vec!["FS.Read"]);

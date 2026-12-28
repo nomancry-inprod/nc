@@ -26,7 +26,7 @@ Covers ML-DSA-65 signing key lifecycle for Isurus package registry records (`sch
      ```
 4. **Verify all new publishes** with the new key:
    ```sh
-   isurus publish --manifest isurus.toml --registry ../registry --key ~/.nc/keys/mldsa65-2027.key --dry-run
+   isurus publish --manifest nc.toml --registry ../registry --key ~/.nc/keys/mldsa65-2027.key --dry-run
    isurus registry verify --registry ../registry --require-signature --check-sources
    ```
 5. **Retire the old private key** once no new releases require it (move to offline archive or securely erase). Keep the old public key only as a historical verifier for previously published immutable versions.
@@ -69,12 +69,12 @@ git clone https://github.com/benthica/registry.git ../registry
 
 # 3. For each package (shoal and sonar) in a clean checkout pinned to the v0.3.0 release commit:
 cd ../shoal
-isurus publish --manifest isurus.toml --registry ../registry --key "$ISURUS_SIGNING_KEY" --dry-run
-isurus publish --manifest isurus.toml --registry ../registry --key "$ISURUS_SIGNING_KEY"
+isurus publish --manifest nc.toml --registry ../registry --key "$ISURUS_SIGNING_KEY" --dry-run
+isurus publish --manifest nc.toml --registry ../registry --key "$ISURUS_SIGNING_KEY"
 
 cd ../sonar
-isurus publish --manifest isurus.toml --registry ../registry --key "$ISURUS_SIGNING_KEY" --dry-run
-isurus publish --manifest isurus.toml --registry ../registry --key "$ISURUS_SIGNING_KEY"
+isurus publish --manifest nc.toml --registry ../registry --key "$ISURUS_SIGNING_KEY" --dry-run
+isurus publish --manifest nc.toml --registry ../registry --key "$ISURUS_SIGNING_KEY"
 
 # 4. Verify the signed 0.3.0.toml records and their source trees/checksums
 isurus registry verify --registry ../registry --require-signature --check-sources

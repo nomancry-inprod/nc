@@ -24,8 +24,8 @@ Legend: `[x]` shipped · `[~]` partially shipped · `[ ]` planned
 - [x] Structured concurrency: `scope { spawn fn(...) }`, non-`Send` argument
   check `E215_NON_SEND_SPAWN_ARG`. `vec` and `map` may cross threads.
 - [x] Generics (monomorphized generic functions), `f64` + math stdlib.
-- [x] Project manifest `isurus.toml`, runtime policies `allow_hosts`, `allow_paths`,
-  `allow_cmds`, `allow_env`, and `isurus.lock` dependency capability budgets
+- [x] Project manifest `nc.toml`, runtime policies `allow_hosts`, `allow_paths`,
+  `allow_cmds`, `allow_env`, and `nc.lock` dependency capability budgets
   (`E214_DEPENDENCY_CAP_EXCEEDED`).
 - [x] Tooling: `nc fmt`, `nc test`, `nc fuzz`, `nc audit --diff` / `--sarif`,
   `nc mcp` (8 tools), `nc lsp`, `nc --version`, HTTP/HTTPS client, HTTP server.
@@ -95,7 +95,7 @@ fixed-size byte arrays, and arithmetic that C compilers cannot optimize away.
 
 - [x] **11. Scoped (attenuated) capabilities** (shipped: static scopes + `E221_CAPABILITY_SCOPE_EXCEEDED`)
   - Runtime policies `allow_hosts`, `allow_paths`, `allow_cmds`, `allow_env`
-    already exist in `isurus.toml` / `isurus.lock`.
+    already exist in `nc.toml` / `nc.lock`.
   - Remaining: static target scopes in the language, e.g.
     `Net.Https("api.service.internal")`, `FS.Read("./public/*")`, verified by
     the checker and printed by `nc audit --diff`.
@@ -239,24 +239,24 @@ already tracked under v1.4 item 2.)
   - Explicit `extern fn` declarations with safe type marshaling across the C99
     boundary (SQLite, zlib, TLS/crypto libraries, OS/GPU APIs), strictly gated
     by `uses [FFI]`.
-  - Keep FFI boundaries visible in `nc audit` and `isurus.lock` capability budgets.
+  - Keep FFI boundaries visible in `nc audit` and `nc.lock` capability budgets.
   - Proposed (`75e094b`): [`docs/superpowers/specs/2026-12-23-ffi-registry-wrappers-and-tiny-cc-design.md`](docs/superpowers/specs/2026-12-23-ffi-registry-wrappers-and-tiny-cc-design.md)
     (scoped `FFI("<id>")`, `[native]` registry `schema = 3`, curated wrappers
     `sqlite`/`tls`/`http2`/`zstd`/`blas`, optional tiny C toolchain `zig`/`tcc`,
     `E254`/`E255`).
 - [~] **25. Package management and incremental builds**
   - Git/registry dependency fetching, semver resolution, and content checksums in
-    `isurus.lock` alongside existing capability budgets.
+    `nc.lock` alongside existing capability budgets.
     - Shipped (v2.5.1): declarative git dependencies
-      `dep = { git = "<url>", tag|branch|rev = "<ref>" }` in `isurus.toml`
+      `dep = { git = "<url>", tag|branch|rev = "<ref>" }` in `nc.toml`
       (`tag`/`branch`/`rev` resolve to a pinned 40-hex commit `rev`; annotated and
       lightweight tags supported); fetch into project-local `.nc/deps/<name>`
       using `git` argument vectors (no shell); pin `git`/`rev`/`reference` plus
       deterministic SHA-256 content `checksum = "sha256:..."` (sorted relative
-      paths + bytes, pure-Rust SHA-256) in `isurus.lock`; offline `nc lock` /
+      paths + bytes, pure-Rust SHA-256) in `nc.lock`; offline `nc lock` /
       `nc lock --check` reuse and verify the cached checkout; tampering reports
       `E249_PKG_CHECKSUM_MISMATCH` (legacy lockfiles without `checksum` remain
-      readable); `nc build` / `nc check` preflight-verify `isurus.lock` when
+      readable); `nc build` / `nc check` preflight-verify `nc.lock` when
       present; `[dep_caps]` budgets (`E214`) apply to fetched git deps too.
     - Shipped (v2.7): Git-backed package registry with immutable reviewed
       per-version records (`packages/<name>/<version>.toml`), local-directory
@@ -264,7 +264,7 @@ already tracked under v1.4 item 2.)
       registry dependencies (optional `registry = "<url-or-dir>"`), SemVer 2.0
       parsing/precedence/ranges (`^`, `~`, wildcards, comparators, AND,
       prerelease opt-in), deterministic backtracking resolution with lock-pin
-      preference, transitive package graph persisted in `isurus.lock`, verified
+      preference, transitive package graph persisted in `nc.lock`, verified
       `.nc/packages/<name>/<version>` cache, offline `nc fetch` restore,
       scoped package import injection into the loader (`E250_PKG_IMPORT_AMBIGUOUS`),
       solver diagnostics (`E251_PKG_SOLVE_FAILED`), `[dep_caps]` enforcement on
@@ -282,7 +282,7 @@ already tracked under v1.4 item 2.)
     cross-compilation targets.
     - Shipped: project-local `.nc/cache/` build cache keyed by SHA-256 over
       compiler version, root + imported module sources, path dependency trees,
-      `isurus.toml`/`isurus.lock` content, effective policy, build flags
+      `nc.toml`/`nc.lock` content, effective policy, build flags
       (`--release`/`--hardened`/`--debug`), target triple, and output path;
       cache hits copy the cached binary atomically and skip C compilation
       (`nc: cached build -> <out>` on stderr); temp-then-rename writes; disable
@@ -306,11 +306,11 @@ escalations rather than constant manual approvals.
     hallucinated data cannot reach privileged sinks (`Proc`, `FS.Write`, `Net.*`)
     without passing a contract-verified validator; `secret[T]` values cannot flow
     into external prompts without explicit `declassify`.
-- [x] **27. AI capabilities, model allowlists, and cost/token budgets** (shipped: `AI.Infer`, `AI.Embed`, `AI.Tool`, `isurus.toml` `[ai]`, `E227_AI_POLICY_EXCEEDED`)
+- [x] **27. AI capabilities, model allowlists, and cost/token budgets** (shipped: `AI.Infer`, `AI.Embed`, `AI.Tool`, `nc.toml` `[ai]`, `E227_AI_POLICY_EXCEEDED`)
   - Add `AI.Infer`, `AI.Embed`, and `AI.Tool` capabilities separate from raw
     `Net.Http`/`Net.Https`.
   - Enforce `allow_models`, `local_only`, `max_tokens`, and `max_cost` policies
-    in `isurus.toml` and `isurus.lock` (proposed `E227_AI_POLICY_EXCEEDED`).
+    in `nc.toml` and `nc.lock` (proposed `E227_AI_POLICY_EXCEEDED`).
 - [x] **28. Native ML tensors & local inference bridge** (shipped: `f32`, shaped `tensor[T, ...]` with static shape checks, tensor/matmul ops, `ai_embed`, `ml_dot`, `ml_cosine_sim`, and `extern fn` C99 bridge)
   - Add numeric/tensor primitives (`f32`, shaped `tensor[T]` with static/checked
     dimensions) and safe C99 FFI bindings for local ML runtimes (e.g. ONNX
@@ -319,7 +319,7 @@ escalations rather than constant manual approvals.
   - **Level 0 (Full Auto)**: pure logic, scoped reads, bounded `AI.Infer`, and
     automated `nc check --ai` / `nc test` / `nc fuzz` self-repair run to
     completion without interrupting humans.
-  - **Level 1 (Guarded Auto)**: side-effecting actions within `isurus.toml` quotas
+  - **Level 1 (Guarded Auto)**: side-effecting actions within `nc.toml` quotas
     and `pre`/`post` bounds (e.g. scoped file edits, allowlisted APIs, spend
     caps) execute autonomously with structured audit logging and automatic
     rollback on contract/runtime failure.
@@ -422,7 +422,7 @@ v3.1 parity.
 #### 2.1 `nc bindgen` (Safe C Header → `.nc` Extern Bindings)
 - [ ] Pure-Rust C99 header subset parser (structs, enums, typedefs, function
   prototypes) emitting capability-gated `extern fn ... uses [FFI("<id>")]`
-  bindings with `isurus.toml` `[native]` metadata.
+  bindings with `nc.toml` `[native]` metadata.
 - [ ] Reject unsafe variadic/raw-pointer signatures without explicit wrapper
   annotation (`E264_BINDGEN_UNSAFE_SIG`).
 - [ ] Deterministic output formatting (`nc fmt`-clean) verified by snapshot
@@ -664,7 +664,7 @@ Synced against `main` after Waves A–S (`f13342a`). All 20 roadmap bullets abov
 | 3 | Live `.nc` → SQLite / Postgres E2E CI | `[x]` | `.github/workflows/ci.yml:227-281` (`db-integration` w/ `postgres:16-alpine` + SQLite), `packages/ffi_{sqlite,postgres}/verify.sh` OS-aware (`#148`, `#150`, `#162`) | Linux-only in `db-integration`; macOS/Windows parity tracked in #19 |
 | 4 | DB pool, async DB driver & Redis client | `[~]` | Pure 0-cap packages: `packages/db_{pool,async,retry,tx,health}`, `packages/sql_builder`, `packages/redis_{client,resp3,cache}` (`#150`); live Redis TCP E2E `packages/redis_client/test_redis_live_e2e.nc` (PING/SET/GET/DEL, verified locally against a RESP stub) wired to a `redis:7-alpine` service in the `db-integration` CI job | Live networked async DB driver E2E against Postgres in CI |
 | 5 | Typed JSON serde | `[x]` | `docs/audits/phase_b05_{json_derive_spec,opt_res_rc_audit,opt_res_rc_plan}.md`, `#[derive(Json)]` E2E (`src/ast.rs`, `src/parser.rs`, `src/checker.rs`, `src/codegen_c.rs`, `#163`–`#165`, `5965cd1`), `tests/derive_json.rs` (scalars incl. `u8`/`u32`/`u64`/`f32`, nested structs, `enum` unit & payload variants, `opt[T]`, `vec[T]`, `vec[vec[T]]`, `vec[opt[T]]`, `opt[Named]`, `map[str, V]`, null handling and error paths), `tests/test_derive_json_fuzz.c` (173/173 checks, 1,000 PRNG fuzz inputs), `ISURUS_DEFINE_OPT_RC`/`ISURUS_DEFINE_RES_RC` emit (`runtime/isurus_rt.h`, `src/codegen_c.rs`), `examples/v33_ergonomics_serde.nc`, `packages/json_codec` (`#151`, `#152`) | Done |
-| 6 | Seamless cross-package imports | `[x]` | `src/loader.rs` `E263_SYMBOL_CONFLICT` + `SPEC.md:302` (`#156`, `#157`); `examples/appsec_pipeline_kit/` wired to `sbom_manifest` & `password_policy` (`#159`, `#160`); `examples/api_service_kit/` now imports `http_router`, `http_guard`, `obs_log`, `openapi` and `env_config` directly via `isurus.toml` + `isurus.lock` | None |
+| 6 | Seamless cross-package imports | `[x]` | `src/loader.rs` `E263_SYMBOL_CONFLICT` + `SPEC.md:302` (`#156`, `#157`); `examples/appsec_pipeline_kit/` wired to `sbom_manifest` & `password_policy` (`#159`, `#160`); `examples/api_service_kit/` now imports `http_router`, `http_guard`, `obs_log`, `openapi` and `env_config` directly via `nc.toml` + `nc.lock` | None |
 | 7 | JWT verification | `[x]` | `docs/audits/phase_b07_jwt_crypto_plan.md` (`#164`), `isurus_hmac_sha256` (`runtime/isurus_rt.h:3078`, `tests/test_hmac_sha256.c` 5/5 RFC 4231 vectors, `#165`), strict `isurus_base64url_{encode,decode}` (`#165`), `isurus_jwt_verify_hs256` (`tests/test_jwt_hs256.c` 26/26, `#166`), Ed25519 JWT verifier test on vendored `monocypher` (`tests/test_jwt_ed25519.c` 17/17, `#166`), `packages/{jwt_policy,auth_claims,http_guard}`, `.nc` builtins `hmac_sha256` / `hmac_sha256_b64url` / `base64url_encode` (`tests/integration.rs::v32_hmac_sha256_and_base64url_builtins`, RFC 4231 case 2), `base64url_decode` / `hmac_sha256_verify_b64url` / `ed25519_verify_b64url` (`tests/integration.rs::v32_base64url_decode_and_jwt_signature_verify`, RFC 8032 vector 1), shared `runtime/isurus_ed25519.h`, `http_guard::{verify_jwt_hs256,verify_jwt_ed25519,verify_bearer_jwt_*}` (8/8 package tests) | Done |
 | 8 | HTTP/1.1 keep-alive/chunked, HTTP/2 & TLS | `[~]` | Keep-alive (`#151`, `#152`), 9 HTTP/JSON bug fixes + `%25` (`#160`), `tests/test_http_parse_fuzz.c` in CI (`.github/workflows/ci.yml:205-206`, `#161`), `docs/audits/phase_b08_http2_tls_plan.md` (`#164`), `MSG_NOSIGNAL` send guards (`runtime/isurus_rt.h:4601,8107,8195`, `#165`), `isurus_reactor_mod` (`#165`, `tests/test_reactor_mod.c` 31/31 `#166`), `ISURUS_HTTP_MAX_HEADERS` + `isurus_http_has_cl_te_conflict` (`tests/test_http_cl_te.c`, `#166`), `packages/ffi_tls` | HTTP/2, chunked load testing, and load-tested native TLS (`ffi_tls`) |
 | 9 | Re-sign `nomancry-inprod/registry` `0.3.0.toml` | `[ ]` | Not in this repo (external `nomancry-inprod/registry`) | Maintainer `ML-DSA-65` private key signing in external registry repo |

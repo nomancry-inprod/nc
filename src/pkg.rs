@@ -191,7 +191,7 @@ pub fn checksum_path_dep(entry_file: &Path) -> Result<String, Diagnostic> {
 }
 
 /// Content checksum for a path dependency relative to a consuming project
-/// directory. Includes the dependency's own `isurus.toml` when present and
+/// directory. Includes the dependency's own `nc.toml` when present and
 /// distinct from `consumer_base_dir` (so single-file deps placed inside the
 /// consumer project directory are not invalidated by edits to the consumer's
 /// manifest).
@@ -208,10 +208,10 @@ pub fn checksum_path_dep_in_project(
     let canon_consumer =
         fs::canonicalize(consumer_base_dir).unwrap_or_else(|_| consumer_base_dir.to_path_buf());
     if canon_entry != canon_consumer {
-        let dep_manifest = entry_dir.join("isurus.toml");
+        let dep_manifest = entry_dir.join("nc.toml");
         if dep_manifest.is_file() {
             if let Ok(bytes) = fs::read(&dep_manifest) {
-                tree.insert("isurus.toml".to_string(), bytes);
+                tree.insert("nc.toml".to_string(), bytes);
             }
         }
     }

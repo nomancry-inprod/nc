@@ -2,7 +2,7 @@
 
 Zero-capability (`allow = []`) RFC 3986 percent-encoding/decoding and safe URL query-string parser/builder for Isurus.
 
-## Capabilities (`isurus.toml`)
+## Capabilities (`nc.toml`)
 
 ```toml
 [policy]

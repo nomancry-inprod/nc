@@ -12,7 +12,7 @@ fn unique_temp_dir(prefix: &str) -> PathBuf {
 #[test]
 fn workspace_check_passes_valid_members_and_skips_excluded() {
     let root = unique_temp_dir("isurus_workspace_cli");
-    let root_manifest = root.join("isurus.toml");
+    let root_manifest = root.join("nc.toml");
     fs::write(
         &root_manifest,
         r#"[workspace]
@@ -26,7 +26,7 @@ exclude = ["crates/ignored"]
     let alpha = root.join("crates/alpha");
     fs::create_dir_all(&alpha).expect("create alpha dir");
     fs::write(
-        alpha.join("isurus.toml"),
+        alpha.join("nc.toml"),
         r#"[package]
 name = "alpha"
 version = "0.1.0"
@@ -49,7 +49,7 @@ fn main() -> i64 {
     let beta = root.join("crates/beta");
     fs::create_dir_all(&beta).expect("create beta dir");
     fs::write(
-        beta.join("isurus.toml"),
+        beta.join("nc.toml"),
         r#"[package]
 name = "beta"
 version = "0.1.0"
@@ -76,7 +76,7 @@ fn main() -> i64 {
     let ignored = root.join("crates/ignored");
     fs::create_dir_all(&ignored).expect("create ignored dir");
     fs::write(
-        ignored.join("isurus.toml"),
+        ignored.join("nc.toml"),
         r#"[package]
 name = "ignored"
 version = "0.1.0"

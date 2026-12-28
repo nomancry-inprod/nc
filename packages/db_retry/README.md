@@ -2,7 +2,7 @@
 
 Pure 0-cap database error classifier, bounded exponential backoff with deterministic jitter, retry decision policy, and idempotency key validator for Isurus packages.
 
-## Capabilities (`isurus.toml`)
+## Capabilities (`nc.toml`)
 
 ```toml
 [policy]
@@ -39,7 +39,7 @@ All functions in `db_retry` are **pure** (`uses []`) and require zero capabiliti
 ## Verification
 
 ```sh
-/tmp/nc_320/target/release/nc check --manifest isurus.toml db_retry.nc
-/tmp/nc_320/target/release/nc audit --manifest isurus.toml db_retry.nc
-/tmp/nc_320/target/release/nc test --manifest isurus.toml test_db_retry.nc
+/tmp/nc_320/target/release/nc check --manifest nc.toml db_retry.nc
+/tmp/nc_320/target/release/nc audit --manifest nc.toml db_retry.nc
+/tmp/nc_320/target/release/nc test --manifest nc.toml test_db_retry.nc
 ```

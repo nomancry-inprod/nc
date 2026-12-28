@@ -4,7 +4,7 @@
 name = "api_key_policy"
 path = "../../packages/api_key_policy/lib.nc"
 version = "0.1.0"
-checksum = "sha256:d238f0a15104eb8b4ff42a0b981ad3f976adcbefc7e96b6e03553c1f65b101af"
+checksum = "sha256:a1ffe690e3e2be63085cf720feea0c6989c27564744840a6de2e212c30d8b8a7"
 hash = "fnv1a64:45f3d4aadf365349"
 capabilities = []
 
@@ -19,7 +19,7 @@ capabilities = []
 name = "email_header_guard"
 path = "../../packages/email_header_guard/lib.nc"
 version = "0.1.0"
-checksum = "sha256:d6b3408016c5fef3c324acbc52f8c2e0938b4740d0a768d4ae0cb6d219ceb059"
+checksum = "sha256:c4f5e5bd4abd3d4b829ed02313ac972776b1c34205cae753cb89031549b359cf"
 hash = "fnv1a64:52461a8081581485"
 capabilities = []
 
@@ -27,7 +27,7 @@ capabilities = []
 name = "feature_flags"
 path = "../../packages/feature_flags/lib.nc"
 version = "0.1.0"
-checksum = "sha256:f1afbef01b8fc552b94a46bc3f64180b71d78255755447ecb9249b4769bf5735"
+checksum = "sha256:2ca27ef578ef7113ee1d6d9cc4c102ebc3c44b7d3fad512766a1920eefbb53fb"
 hash = "fnv1a64:59034aedaecbbd5d"
 capabilities = []
 
@@ -35,7 +35,7 @@ capabilities = []
 name = "ffi_postgres"
 path = "../../packages/ffi_postgres/lib.nc"
 version = "0.1.0"
-checksum = "sha256:a5eef83f2a3c783751383a0de071f36ddc415064a7154b9c0c81a9ea3ac20bba"
+checksum = "sha256:5cd69ce30236b5363766b5352cd807aa8de84f1da99abbde75646eec569bd59e"
 hash = "fnv1a64:760f4aa25f1f18a8"
 capabilities = ["FFI("pq")"]
 
@@ -43,7 +43,7 @@ capabilities = ["FFI("pq")"]
 name = "ffi_sqlite"
 path = "../../packages/ffi_sqlite/lib.nc"
 version = "0.1.0"
-checksum = "sha256:cb34f7b36bc1323f6cf357bbf630de3826d685eb7e12e4aa14ec3d24fa580a2a"
+checksum = "sha256:deca55675272d00bfa13ef0b38a58f32cf920b5e1efe0b23f56c6890bea7769b"
 hash = "fnv1a64:5e6dcc9701787acc"
 capabilities = ["FFI("sqlite3")", "FS.Read", "FS.Write"]
 
@@ -51,7 +51,7 @@ capabilities = ["FFI("sqlite3")", "FS.Read", "FS.Write"]
 name = "ffi_tls"
 path = "../../packages/ffi_tls/lib.nc"
 version = "0.1.0"
-checksum = "sha256:4db1c68336a4cef5d425218bd09766888fe4d2fec81cbc2c51b2171312707bd3"
+checksum = "sha256:9f33fba9c25a2325c435bee5a683384ef45853f8394eed9d50b40d7a8d431a3b"
 hash = "fnv1a64:1c4401f9b1313883"
 capabilities = ["FFI("tls")", "Net.Https"]
 
@@ -59,7 +59,7 @@ capabilities = ["FFI("tls")", "Net.Https"]
 name = "html_safe"
 path = "../../packages/html_safe/lib.nc"
 version = "0.1.0"
-checksum = "sha256:448d1a0ec909552b875ccf61fc61c208d9ab374e5f0f9f0613607004f2fed8c5"
+checksum = "sha256:8ba5b52171f025931f50adb0cdd3cdd4f20b23326d57038cebe32e8264069f11"
 hash = "fnv1a64:b18f84c3dd162a1f"
 capabilities = []
 
@@ -67,7 +67,7 @@ capabilities = []
 name = "http_basic_auth"
 path = "../../packages/http_basic_auth/lib.nc"
 version = "0.1.0"
-checksum = "sha256:9527ecdc1a25ce69404a049cb04423b9737631ae074d8877cc238c6acdb2ad38"
+checksum = "sha256:ae8eb1b4c539a9d7b926fac5c203bf1b8cfa1b6eb4295574129d25124bff5bae"
 hash = "fnv1a64:f4f33273dc1ceb48"
 capabilities = []
 
@@ -75,7 +75,7 @@ capabilities = []
 name = "http_problem"
 path = "../../packages/http_problem/lib.nc"
 version = "0.1.0"
-checksum = "sha256:38d6fc6dc1073668e0c3bd715ba32c12fa8ccc68ade72407b69b5cffc9a9e62e"
+checksum = "sha256:3a34d46738bb7e0e4ab5c21213143ec2272089f0a9d72166bd000c4c4f0107df"
 hash = "fnv1a64:d770beee52cc10e5"
 capabilities = []
 
@@ -83,7 +83,7 @@ capabilities = []
 name = "http_redirect_guard"
 path = "../../packages/http_redirect_guard/lib.nc"
 version = "0.1.0"
-checksum = "sha256:5dcbb48b039d2061c7e09fed9d4c159c914c5be2086a3a26a8e4fdc766644abb"
+checksum = "sha256:9efc284b168585afe1178ebb0b26ab66375f21a4bfff8d9ba33fb746bc409391"
 hash = "fnv1a64:170c08bc214fe034"
 capabilities = []
 
@@ -91,7 +91,7 @@ capabilities = []
 name = "http_server"
 path = "../../packages/http_server/lib.nc"
 version = "0.1.0"
-checksum = "sha256:78720326de760868f54c0295096e39c7288aa4d2d44cf12d968a06f5934d587a"
+checksum = "sha256:e2080284f4f565b4c5f5fe0164b50751f40bea5d4378cfff6e7577f8c8da5ded"
 hash = "fnv1a64:9065c361d36c718a"
 capabilities = []
 
@@ -141,7 +141,7 @@ capabilities = ["FFI("c")"]
 name = "isurus_grpc"
 path = "../../packages/isurus_grpc/lib.nc"
 version = "0.1.0"
-checksum = "sha256:d05776524c584bb425b53cd637217de77953b660b3ae7b7476d8993b962e9ded"
+checksum = "sha256:8ac66f69652062ea5b4f2aaddfb781c8e9126bd62ad3ca51770755957fde657a"
 hash = "fnv1a64:ba74bd87b0b9543c"
 capabilities = []
 
@@ -177,7 +177,7 @@ capabilities = []
 name = "isurus_oauth2_oidc"
 path = "../../packages/isurus_oauth2_oidc/lib.nc"
 version = "0.1.0"
-checksum = "sha256:0a65c60f8b4283473afc16ece1d1d242096bf5794928bf4c9219bc997d21b2bf"
+checksum = "sha256:3025be251092cc60f39be75c88693524a2af2940cea119a685e259d11d08fae9"
 hash = "fnv1a64:ea708c99c530da26"
 capabilities = []
 
@@ -206,7 +206,7 @@ capabilities = []
 name = "isurus_protobuf"
 path = "../../packages/isurus_protobuf/lib.nc"
 version = "0.1.0"
-checksum = "sha256:e3427ef65d48d2604134d7e3c7e7ea8f88f9e4dfa6edbf2e574fc8af5473ed9f"
+checksum = "sha256:398d30c335475c4fd3579953ef8f01f5a4fa75a0365e0ac758cae3849e849363"
 hash = "fnv1a64:ffbc73219d7a55e7"
 capabilities = []
 
@@ -214,7 +214,7 @@ capabilities = []
 name = "isurus_sql_migrate"
 path = "../../packages/isurus_sql_migrate/lib.nc"
 version = "0.1.0"
-checksum = "sha256:d57205ae5628b538d0ef2b3909063cfb5849534331812240f5eef7530e51a01d"
+checksum = "sha256:a0f71c0d4d1814d3c5a4ceeef5f100fb0943705fac4f90ddf488aff8896da509"
 hash = "fnv1a64:1e07a08b00d06e18"
 capabilities = []
 
@@ -222,7 +222,7 @@ capabilities = []
 name = "isurus_sql_query"
 path = "../../packages/isurus_sql_query/lib.nc"
 version = "0.1.0"
-checksum = "sha256:62968a3352d517b0ff0a0d3f41d44e24db5c18aa8e53223878f247caa545070e"
+checksum = "sha256:afe5cc05a5b5d725055c6cebdb0c2cdb8c7a5505490855a6b9193e09b599bfec"
 hash = "fnv1a64:465c434e6ea12a91"
 capabilities = []
 
@@ -265,7 +265,7 @@ capabilities = ["FFI("z")"]
 name = "json_codec"
 path = "../../packages/json_codec/lib.nc"
 version = "0.1.0"
-checksum = "sha256:e04c0135db781a999b79e17b1b17fa32feaea3c6c4f94758ea43309ebb940ac8"
+checksum = "sha256:23a1bda701bd767ea6f9a84bd995607b3b101e8bcab2fc55e69dee633dbc7761"
 hash = "fnv1a64:76d245ce1337044c"
 capabilities = []
 
@@ -273,7 +273,7 @@ capabilities = []
 name = "json_snapshot"
 path = "../../packages/json_snapshot/lib.nc"
 version = "0.1.0"
-checksum = "sha256:7aff6f4dec5a27690532e6e2a28127ed127d15fc8aa1799a2b03cb396e800fb5"
+checksum = "sha256:852d08c13ad51abaf6dcf08a24592669c28d06a9f7a09fd1edd6c3804157e9be"
 hash = "fnv1a64:c68a52a54af30a07"
 capabilities = ["FS.Read", "FS.Write"]
 
@@ -281,7 +281,7 @@ capabilities = ["FS.Read", "FS.Write"]
 name = "kv_wal"
 path = "../../packages/kv_wal/lib.nc"
 version = "0.1.0"
-checksum = "sha256:49075e7d398b96e1edf2d083b9515398e36744fe933319c4b1b8b775e025bec6"
+checksum = "sha256:ce51dd9b3834ece441059179253df15bc17a7ab3afa556214252532bb1ee93c4"
 hash = "fnv1a64:3cca17278d46edf9"
 capabilities = ["FS.Read", "FS.Write"]
 
@@ -289,7 +289,7 @@ capabilities = ["FS.Read", "FS.Write"]
 name = "micro_mind"
 path = "../../packages/micro_mind/lib.nc"
 version = "0.1.0"
-checksum = "sha256:65c9f145a1195d320c99eb792520be75ed588b491bcd22b4a8d7993e860c8261"
+checksum = "sha256:f2488cafbb6cf6842944cccfa49670cf5195cabcf48b1faa592bbdaabfa0b781"
 hash = "fnv1a64:fa6e79a9984ff6d6"
 capabilities = ["AI.Infer"]
 
@@ -297,7 +297,7 @@ capabilities = ["AI.Infer"]
 name = "openapi"
 path = "../../packages/openapi/lib.nc"
 version = "0.1.0"
-checksum = "sha256:9543da23032a28336fb82c0cc0321421a4c5bec91ca05bbb852d6fcd66a5df8c"
+checksum = "sha256:34aa77c25607e401daaf3cf9bed785369963079cecacf13e8d715c2eaf5f85b3"
 hash = "fnv1a64:a0c494cd7967c042"
 capabilities = []
 
@@ -305,7 +305,7 @@ capabilities = []
 name = "openapi_spec"
 path = "../../packages/openapi_spec/lib.nc"
 version = "0.1.0"
-checksum = "sha256:e31b478911bcbda52df1bff03274adf9fb97b121946e1d88d5dcb756dc8e8ff7"
+checksum = "sha256:febe126b0ad404ec5ac9da0962b55cf07f352dcfd71c74c9fff93083fc3ab7e4"
 hash = "fnv1a64:b3a00e794031df81"
 capabilities = []
 
@@ -320,7 +320,7 @@ capabilities = []
 name = "password_policy"
 path = "../../packages/password_policy/lib.nc"
 version = "0.1.0"
-checksum = "sha256:f2922b51843b5c0a5b026a6d88b4694ac9f22f14f2416c1b04da47883c1ae2ef"
+checksum = "sha256:988ffab8600c19fc2085e3e3a99ab7770a010ac17b1777914cfc73a51fcd1f19"
 hash = "fnv1a64:15a60e4f890f66f1"
 capabilities = []
 
@@ -328,7 +328,7 @@ capabilities = []
 name = "path_traversal_guard"
 path = "../../packages/path_traversal_guard/lib.nc"
 version = "0.1.0"
-checksum = "sha256:40d77218cec431a7be109e4f60e2fee5070981579e604c83ee73bdce28036505"
+checksum = "sha256:5b7685b27e83721d586c393f5c42a40fe03818bb01c378e9104a77b5adcb42ca"
 hash = "fnv1a64:25af8f0c16eedc7a"
 capabilities = []
 
@@ -336,7 +336,7 @@ capabilities = []
 name = "s3_client"
 path = "../../packages/s3_client/s3_client.nc"
 version = "0.1.0"
-checksum = "sha256:372caa2c0aed2f23ebb3ad4ab4d2d3b39de88662a4c366517861c528970233c5"
+checksum = "sha256:60cca8377638b83e8707c8c85ccf92ce74fa8535911590a4676cedbaf47ed966"
 hash = "fnv1a64:f4b02ea1d80e6aeb"
 capabilities = []
 
@@ -344,7 +344,7 @@ capabilities = []
 name = "sbom_manifest"
 path = "../../packages/sbom_manifest/lib.nc"
 version = "0.1.0"
-checksum = "sha256:d85ba4e463d31520c829b5e3a5b4f579b6d423b16b61c75f769b196ea6533699"
+checksum = "sha256:602a260086f99ef60a96adc8b4e9f218ba17e85adcc4c4abf14aa8571636e3f8"
 hash = "fnv1a64:90aa28719ca26c90"
 capabilities = []
 
@@ -352,7 +352,7 @@ capabilities = []
 name = "secrets_env_guard"
 path = "../../packages/secrets_env_guard/lib.nc"
 version = "0.1.0"
-checksum = "sha256:7c079241ffb6145bfede8ca0d8b56b740e80af34dd9d1a1cf893bcc1b1676cb6"
+checksum = "sha256:0175d8010308c3f96ffd4af7ddeb18a866a02efd7093d77462b2d32c2b43b6c6"
 hash = "fnv1a64:7e186ecc30a217f2"
 capabilities = []
 
@@ -360,7 +360,7 @@ capabilities = []
 name = "sql_guard"
 path = "../../packages/sql_guard/lib.nc"
 version = "0.1.0"
-checksum = "sha256:3cc0a6225bad6aa7a179d0f575582d656bf2aea3e4c80acb54d46996e750eb4a"
+checksum = "sha256:9eeb30cc52ab851db99c9a267ed3ef496b80544314e670ae8dd7946e5ac00fc2"
 hash = "fnv1a64:d2685e5ddeb3d1a6"
 capabilities = []
 
@@ -368,7 +368,7 @@ capabilities = []
 name = "sse"
 path = "../../packages/sse/lib.nc"
 version = "0.1.0"
-checksum = "sha256:abf82f9efad55c373a0293fcd26cef289e1cc0e65ae0f1d30fe6d7c2b8263ff7"
+checksum = "sha256:faa18bab19297d1f61ef9638babf8c5ad3ed47463fd0427f195e3407073b3100"
 hash = "fnv1a64:8d5ed6a6b1c2c8d5"
 capabilities = []
 
@@ -383,7 +383,7 @@ capabilities = []
 name = "tenant_isolation"
 path = "../../packages/tenant_isolation/lib.nc"
 version = "0.1.0"
-checksum = "sha256:ac75ebf514b79024ca3d73aa365feff4dc95993efa0cda53d410948184406092"
+checksum = "sha256:4dfb26f1ec425913b13df309755d06b94a323ae12da1e60e9a9297e283129403"
 hash = "fnv1a64:883385d4de0dadc4"
 capabilities = []
 
@@ -391,7 +391,7 @@ capabilities = []
 name = "web_health"
 path = "../../packages/web_health/lib.nc"
 version = "0.1.0"
-checksum = "sha256:8d94ab81a42db74cdf0c2dd47445fecfe01a8df982e842777fce55a8a80f9ef4"
+checksum = "sha256:8e879f2f89becf9f6392507f4f06116771c79850ac111560eb70c44955b586c5"
 hash = "fnv1a64:27180a586ce1e6a3"
 capabilities = ["Net.Listen"]
 
@@ -399,7 +399,7 @@ capabilities = ["Net.Listen"]
 name = "webhook_hmac_policy"
 path = "../../packages/webhook_hmac_policy/lib.nc"
 version = "0.1.0"
-checksum = "sha256:94a0e0d3c51e576fa56ebb2b5bbe78026ad4ae140874faff64f30a5485176510"
+checksum = "sha256:f342c166bc25cadabd9121472db5260e6058f32c8bc8b04b2ed0d54ad1a18888"
 hash = "fnv1a64:9ee61d553f11777f"
 capabilities = []
 
@@ -407,6 +407,6 @@ capabilities = []
 name = "worker_scheduler"
 path = "../../packages/worker_scheduler/lib.nc"
 version = "0.1.0"
-checksum = "sha256:dd1dbb8dd8e828dd0930c461e6809fa23f8d5c6432fe62a1f30d61482c37637d"
+checksum = "sha256:696ab0dd372dd5209e28531258ec6e123e8b295f5b7e8d65c1b74fb96d4c1ab9"
 hash = "fnv1a64:225afbc55e0f5edb"
 capabilities = []

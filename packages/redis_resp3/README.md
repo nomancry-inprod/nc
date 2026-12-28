@@ -2,7 +2,7 @@
 
 Pure 0-capability Isurus package providing RESP3 frame classification, encode/decode helpers, Pub/Sub command builders with CRLF-injection defense, and an immutable subscription state machine.
 
-## Capabilities (`isurus.toml`)
+## Capabilities (`nc.toml`)
 
 ```toml
 [policy]
@@ -31,7 +31,7 @@ All functions are **pure** and require **zero** capabilities (no filesystem, net
 ## Verification
 
 ```sh
-isurus check --manifest isurus.toml redis_resp3.nc
-isurus audit --manifest isurus.toml redis_resp3.nc
-isurus test --manifest isurus.toml test_redis_resp3.nc
+isurus check --manifest nc.toml redis_resp3.nc
+isurus audit --manifest nc.toml redis_resp3.nc
+isurus test --manifest nc.toml test_redis_resp3.nc
 ```

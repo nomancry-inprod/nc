@@ -2,7 +2,7 @@
 
 Converts a safe subset of YAML 1.2 to JSON. Read the result with the `json_*` builtins. Anything outside the subset is an error with a line number.
 
-## Capabilities (`isurus.toml`)
+## Capabilities (`nc.toml`)
 
 ```toml
 [policy]

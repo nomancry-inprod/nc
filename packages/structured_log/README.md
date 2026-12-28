@@ -2,7 +2,7 @@
 
 Zero-capability (`allow = []`, no capabilities/FFI) structured JSON log formatter for Isurus services with threshold-based level filtering, case-insensitive sensitive-key redaction, control-character/CRLF sanitization, and safe RFC 8259 JSON escaping.
 
-## Capabilities (`isurus.toml`)
+## Capabilities (`nc.toml`)
 
 ```toml
 [policy]

@@ -89,8 +89,8 @@ def main() -> int:
             errors.append(f"{name}: stable package must record defects = \"none-known\"")
         used_by = item.get("used_by", "")
         if used_by:
-            if pathlib.PurePosixPath(used_by).name != "isurus.toml":
-                errors.append(f"{name}: used_by must be a package or example isurus.toml")
+            if pathlib.PurePosixPath(used_by).name != "nc.toml":
+                errors.append(f"{name}: used_by must be a package or example nc.toml")
             else:
                 try:
                     used_manifest = tomllib.loads((ROOT / used_by).read_text(encoding="utf-8"))

@@ -159,7 +159,7 @@ fn unquote_key(k: &str) -> String {
 }
 
 /// Parses optional `[workspace]` and `[workspace.registry_mirrors]` sections
-/// from an `isurus.toml` string. Returns `Ok(None)` if neither section is present.
+/// from an `nc.toml` string. Returns `Ok(None)` if neither section is present.
 pub fn parse_workspace_section(
     path_str: &str,
     src: &str,
@@ -269,7 +269,7 @@ fn expand_member_pattern(workspace_root: &Path, pattern: &str) -> Vec<PathBuf> {
         let mut out = Vec::new();
         for entry in rd.flatten() {
             let p = entry.path();
-            if p.is_dir() && p.join("isurus.toml").is_file() {
+            if p.is_dir() && p.join("nc.toml").is_file() {
                 out.push(p);
             }
         }
@@ -280,7 +280,7 @@ fn expand_member_pattern(workspace_root: &Path, pattern: &str) -> Vec<PathBuf> {
 }
 
 /// Resolves concrete workspace member directories (sorted, deduplicated,
-/// with `exclude` patterns removed) and verifies each contains `isurus.toml`.
+/// with `exclude` patterns removed) and verifies each contains `nc.toml`.
 pub fn resolve_workspace_members(
     workspace_root: &Path,
     config: &WorkspaceConfig,
@@ -293,14 +293,14 @@ pub fn resolve_workspace_members(
         let expanded = expand_member_pattern(workspace_root, &norm_pat);
         if !norm_pat.contains('*') && expanded.len() == 1 {
             let candidate = &expanded[0];
-            if !candidate.join("isurus.toml").is_file() {
+            if !candidate.join("nc.toml").is_file() {
                 return Err(Diagnostic::new(
                     "E213_INVALID_MANIFEST",
                     &root_str,
                     1,
                     1,
                     format!(
-                        "workspace member '{}' does not contain isurus.toml",
+                        "workspace member '{}' does not contain nc.toml",
                         pattern
                     ),
                 ));
@@ -319,7 +319,7 @@ pub fn resolve_workspace_members(
             {
                 continue;
             }
-            if path.join("isurus.toml").is_file() {
+            if path.join("nc.toml").is_file() {
                 selected.insert(rel);
             }
         }
@@ -419,7 +419,7 @@ registry = "https://registry.internal.example/isurus.git"
 "https://github.com/benthica/registry.git" = "https://mirror.corp.local/isurus/registry.git"
 "https://github.com/benthica" = "https://mirror.corp.local/gh"
 "#;
-        let cfg = parse_workspace_section("isurus.toml", src)
+        let cfg = parse_workspace_section("nc.toml", src)
             .expect("parse")
             .expect("workspace present");
         assert_eq!(cfg.members, vec!["packages/*", "tools/cli"]);
@@ -439,7 +439,7 @@ registry = "https://registry.internal.example/isurus.git"
     #[test]
     fn returns_none_when_no_workspace_section() {
         let src = "[package]\nname = \"solo\"\nentry = \"main.nc\"\n";
-        assert_eq!(parse_workspace_section("isurus.toml", src).unwrap(), None);
+        assert_eq!(parse_workspace_section("nc.toml", src).unwrap(), None);
     }
 
     #[test]
@@ -450,12 +450,12 @@ registry = "https://registry.internal.example/isurus.git"
             let dir = tmp.join(rel);
             fs::create_dir_all(&dir).unwrap();
             fs::write(
-                dir.join("isurus.toml"),
+                dir.join("nc.toml"),
                 format!("[package]\nname = \"{}\"\nentry = \"lib.nc\"\n", rel.replace('/', "_")),
             )
             .unwrap();
         }
-        // Directory without isurus.toml should be ignored by glob expansion.
+        // Directory without nc.toml should be ignored by glob expansion.
         fs::create_dir_all(tmp.join("packages/docs_only")).unwrap();
 
         let cfg = WorkspaceConfig {

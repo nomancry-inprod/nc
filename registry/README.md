@@ -19,7 +19,7 @@ Each record is immutable and declares `schema = 1` (legacy, unsigned) or
 | Field | Meaning |
 | --- | --- |
 | `schema` | Record schema version: `1` (legacy) or `2` (signed) |
-| `name` | Package name; must match the directory name and the package's `isurus.toml` `[package].name` |
+| `name` | Package name; must match the directory name and the package's `nc.toml` `[package].name` |
 | `version` | Exact SemVer 2.0.0 version; must match `<version>.toml` and the package manifest |
 | `git` | Clone URL of the package's Git repository |
 | `rev` | Full 40-character lowercase hexadecimal commit SHA |
@@ -32,7 +32,7 @@ The `checksum` covers the deterministic source tree used by `isurus lock` (sorte
 relative paths and file bytes, excluding `.git` and any symlinks). Registry
 trees must not contain symlinks or entry paths that escape the package root.
 A package may expose a library entry (`lib.nc`) that differs from the
-executable entry in its `isurus.toml`; both are covered by the same checksum.
+executable entry in its `nc.toml`; both are covered by the same checksum.
 
 `^`, `~`, exact versions, wildcards, and comparison ranges follow SemVer 2.0.0.
 One version of a package name is selected per dependency graph; prereleases are

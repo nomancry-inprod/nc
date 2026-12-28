@@ -57,8 +57,8 @@ PY
 echo "[1/5] Building prod_mcp_gateway..."
 (
     cd "${APP_DIR}"
-    "${ISURUS_BIN}" lock --manifest isurus.toml
-    "${ISURUS_BIN}" build --manifest isurus.toml -o "${GW_BIN}"
+    "${ISURUS_BIN}" lock --manifest nc.toml
+    "${ISURUS_BIN}" build --manifest nc.toml -o "${GW_BIN}"
 )
 
 echo "[2/5] Starting gateway on 127.0.0.1:${PORT}..."

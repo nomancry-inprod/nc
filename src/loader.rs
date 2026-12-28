@@ -18,7 +18,7 @@ pub struct PackageBinding {
     pub aliases: BTreeMap<String, PathBuf>,
 }
 
-/// Verified package/import context derived from `isurus.lock`.
+/// Verified package/import context derived from `nc.lock`.
 #[derive(Debug, Clone, Default)]
 pub struct LoadContext {
     pub bindings: Vec<PackageBinding>,
@@ -498,8 +498,8 @@ fn canonical_or_raw(p: &Path) -> PathBuf {
 }
 
 fn find_unlocked_manifest_with_deps(base_dir: &Path) -> Option<PathBuf> {
-    let manifest_path = base_dir.join("isurus.toml");
-    let lock_path = base_dir.join("isurus.lock");
+    let manifest_path = base_dir.join("nc.toml");
+    let lock_path = base_dir.join("nc.lock");
     if !manifest_path.exists() || lock_path.exists() {
         return None;
     }
@@ -1369,7 +1369,7 @@ mod tests {
     #[test]
     fn e212_hints_isurus_lock_when_manifest_has_deps_and_lock_missing() {
         let dir = make_temp_dir("e212_lock_hint");
-        let manifest_path = dir.join("isurus.toml");
+        let manifest_path = dir.join("nc.toml");
         fs::write(
             &manifest_path,
             "[package]\nname = \"demo\"\nentry = \"main.nc\"\n\n[dependencies]\nhelper = \"../helper/lib.nc\"\n",

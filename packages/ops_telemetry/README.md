@@ -22,10 +22,10 @@ Pure Isurus package providing:
 
 ```bash
 ISURUS=isurus
-$ISURUS check --manifest isurus.toml
-$ISURUS audit --manifest isurus.toml
-$ISURUS test --manifest isurus.toml
-$ISURUS run --manifest isurus.toml
+$ISURUS check --manifest nc.toml
+$ISURUS audit --manifest nc.toml
+$ISURUS test --manifest nc.toml
+$ISURUS run --manifest nc.toml
 bash scripts/soak_test.sh
 ```
 

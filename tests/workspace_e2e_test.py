@@ -23,14 +23,14 @@ def main():
     assert ISURUS.exists(), f"missing release binary: {ISURUS}"
     with tempfile.TemporaryDirectory(prefix="isurus_ws_e2e_") as tmp:
         root = Path(tmp)
-        (root / "isurus.toml").write_text(
+        (root / "nc.toml").write_text(
             '[package]\nname = "ws_root"\nversion = "0.1.0"\n\n'
             '[workspace]\nmembers = ["crates/alpha", "crates/beta"]\n'
         )
         for name, val in [("alpha", 41), ("beta", 99)]:
             pkg_dir = root / "crates" / name
             (pkg_dir / "src").mkdir(parents=True)
-            (pkg_dir / "isurus.toml").write_text(
+            (pkg_dir / "nc.toml").write_text(
                 f'[package]\nname = "{name}"\nversion = "0.1.0"\nentry = "src/main.nc"\n\n'
                 '[capabilities]\nallow = ["IO"]\n'
             )

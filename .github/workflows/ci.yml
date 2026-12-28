@@ -200,7 +200,7 @@ jobs:
           "$ISURUS_BIN" fmt --check examples/v04_stdlib_concurrency.nc
           "$ISURUS_BIN" fmt --check examples/v06_app_map.nc
           "$ISURUS_BIN" fmt --check examples/v07_proc_http.nc
-          "$ISURUS_BIN" check --manifest examples/isurus_project/isurus.toml
+          "$ISURUS_BIN" check --manifest examples/isurus_project/nc.toml
           "$ISURUS_BIN" audit examples/v07_proc_http.nc
           "$ISURUS_BIN" check examples/v32_rest_api.nc
           "$ISURUS_BIN" audit examples/v32_rest_api.nc
@@ -232,9 +232,9 @@ jobs:
           # Run manifest packages (check + audit + test) in parallel
           run_pkg() {
             local pkg="$1"
-            if [ -f "packages/$pkg/isurus.toml" ]; then
-              "$ISURUS_BIN" check --manifest "packages/$pkg/isurus.toml"
-              "$ISURUS_BIN" audit --manifest "packages/$pkg/isurus.toml"
+            if [ -f "packages/$pkg/nc.toml" ]; then
+              "$ISURUS_BIN" check --manifest "packages/$pkg/nc.toml"
+              "$ISURUS_BIN" audit --manifest "packages/$pkg/nc.toml"
               "$ISURUS_BIN" test "packages/$pkg/test_${pkg}.nc"
             fi
           }
@@ -248,12 +248,12 @@ jobs:
           "$ISURUS_BIN" test --no-manifest "packages/isurus_protobuf/test_protobuf.nc"
           "$ISURUS_BIN" test "packages/worker_scheduler/test_worker_scheduler.nc"
           "$ISURUS_BIN" test --no-manifest "packages/isurus_async_std/tests/async_std_test.nc"
-          "$ISURUS_BIN" test --manifest "packages/daemon_lifecycle/isurus.toml" # packages/daemon_lifecycle/src/main.nc
-          "$ISURUS_BIN" test --manifest "packages/ops_telemetry/isurus.toml" # packages/ops_telemetry/src/main.nc
-          "$ISURUS_BIN" test --manifest "packages/stream_guard/isurus.toml" # packages/stream_guard/src/main.nc
+          "$ISURUS_BIN" test --manifest "packages/daemon_lifecycle/nc.toml" # packages/daemon_lifecycle/src/main.nc
+          "$ISURUS_BIN" test --manifest "packages/ops_telemetry/nc.toml" # packages/ops_telemetry/src/main.nc
+          "$ISURUS_BIN" test --manifest "packages/stream_guard/nc.toml" # packages/stream_guard/src/main.nc
           "$ISURUS_BIN" test --link-lib z "packages/isurus_zlib/src/test_isurus_zlib.nc"
-          "$ISURUS_BIN" test --manifest "packages/ffi_tls/isurus.toml" "packages/ffi_tls/test_ffi_tls.nc"
-          "$ISURUS_BIN" test --manifest "packages/isurus_ffi/isurus.toml" "packages/isurus_ffi/src/test_isurus_ffi.nc"
+          "$ISURUS_BIN" test --manifest "packages/ffi_tls/nc.toml" "packages/ffi_tls/test_ffi_tls.nc"
+          "$ISURUS_BIN" test --manifest "packages/isurus_ffi/nc.toml" "packages/isurus_ffi/src/test_isurus_ffi.nc"
           "$ISURUS_BIN" test "packages/http_server/test_http_server.nc"
           "$ISURUS_BIN" test "packages/isurus_async_structured/src/test_isurus_async_structured.nc"
           "$ISURUS_BIN" test "packages/isurus_concurrency/src/test_isurus_concurrency.nc"
@@ -286,9 +286,9 @@ jobs:
           # Run example kits in parallel
           run_kit() {
             local kit="$1"
-            if [ -f "examples/$kit/isurus.toml" ]; then
-              "$ISURUS_BIN" check --manifest "examples/$kit/isurus.toml"
-              "$ISURUS_BIN" audit --manifest "examples/$kit/isurus.toml"
+            if [ -f "examples/$kit/nc.toml" ]; then
+              "$ISURUS_BIN" check --manifest "examples/$kit/nc.toml"
+              "$ISURUS_BIN" audit --manifest "examples/$kit/nc.toml"
               "$ISURUS_BIN" test "examples/$kit/test_${kit}.nc"
             fi
           }
@@ -297,9 +297,9 @@ jobs:
             security_gateway_kit api_web_edge_kit http_conditional_kit zero_trust_edge_kit defense_in_depth_kit appsec_pipeline_kit \
             | xargs -P "$(nproc)" -I {} bash -c 'run_kit "$@"' _ {}
 
-          "$ISURUS_BIN" check --manifest examples/agent_tools/isurus.toml
-          "$ISURUS_BIN" audit --manifest examples/agent_tools/isurus.toml
-          "$ISURUS_BIN" test --manifest examples/agent_tools/isurus.toml examples/agent_tools/test_agent_tools.nc
+          "$ISURUS_BIN" check --manifest examples/agent_tools/nc.toml
+          "$ISURUS_BIN" audit --manifest examples/agent_tools/nc.toml
+          "$ISURUS_BIN" test --manifest examples/agent_tools/nc.toml examples/agent_tools/test_agent_tools.nc
 
       - name: Run Perceus RC & C99 ASan/UBSan/LSan suites in parallel
         shell: bash
@@ -420,11 +420,11 @@ jobs:
           cc -std=c99 -O2 -fPIC -shared -Wall -Wextra -Wpedantic -Werror -DISURUS_PG_SSLMODE_VERIFY_DEFAULT=1 -I/usr/include/postgresql packages/ffi_postgres/isurus_pq_shim.c -lpq -o /tmp/libisurus_pq_shim.so
 
           ISURUS_CC_LINK_FLAGS="-L/tmp -lisurus_sqlite3_shim -Wl,-rpath,/tmp" \
-            "$ISURUS_BIN" build --manifest packages/ffi_sqlite/isurus.toml packages/ffi_sqlite/test_sqlite_e2e.nc -o /tmp/test_sqlite_e2e
+            "$ISURUS_BIN" build --manifest packages/ffi_sqlite/nc.toml packages/ffi_sqlite/test_sqlite_e2e.nc -o /tmp/test_sqlite_e2e
           /tmp/test_sqlite_e2e
 
           ISURUS_CC_LINK_FLAGS="-L/tmp -lisurus_pq_shim -Wl,-rpath,/tmp" \
-            "$ISURUS_BIN" build --manifest packages/ffi_postgres/isurus.toml --allow 'IO,Env,FFI("pq")' packages/ffi_postgres/test_postgres_e2e.nc -o /tmp/test_postgres_e2e
+            "$ISURUS_BIN" build --manifest packages/ffi_postgres/nc.toml --allow 'IO,Env,FFI("pq")' packages/ffi_postgres/test_postgres_e2e.nc -o /tmp/test_postgres_e2e
           /tmp/test_postgres_e2e
 
           "$ISURUS_BIN" test --allow Net.Listen packages/redis_client/test_redis_live_e2e.nc

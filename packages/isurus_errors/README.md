@@ -17,8 +17,8 @@ Zero-capability structured error handling for Isurus (strict ISO C99 backend, no
 ## Verification
 
 ```sh
-isurus check --manifest packages/isurus_errors/isurus.toml
-isurus test --manifest packages/isurus_errors/isurus.toml
+isurus check --manifest packages/isurus_errors/nc.toml
+isurus test --manifest packages/isurus_errors/nc.toml
 ```
 
 ## API

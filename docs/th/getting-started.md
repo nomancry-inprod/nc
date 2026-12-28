@@ -18,14 +18,14 @@ cargo install --locked --path .
 
 ## สร้างโปรเจกต์ใหม่
 
-สร้างโฟลเดอร์โปรเจกต์พร้อมไฟล์ `isurus.toml` และ `src/main.nc`:
+สร้างโฟลเดอร์โปรเจกต์พร้อมไฟล์ `nc.toml` และ `src/main.nc`:
 
 ```bash
 isurus init my_app
 cd my_app
 ```
 
-ตัวอย่าง `isurus.toml` เริ่มต้น:
+ตัวอย่าง `nc.toml` เริ่มต้น:
 
 ```toml
 [package]
@@ -41,7 +41,7 @@ deny = ["Proc", "Net.Http", "FFI"]
 iters = 500
 ```
 
-เมื่อไม่ได้ระบุชื่อไฟล์ `.nc` ตัว `isurus` จะโหลด `./isurus.toml` อัตโนมัติ (หรือระบุผ่าน `--manifest <path>`):
+เมื่อไม่ได้ระบุชื่อไฟล์ `.nc` ตัว `isurus` จะโหลด `./nc.toml` อัตโนมัติ (หรือระบุผ่าน `--manifest <path>`):
 
 ```bash
 isurus check
@@ -55,15 +55,15 @@ isurus fuzz --ai
 
 | คำสั่ง | การทำงาน |
 | --- | --- |
-| `isurus init [dir]` | สร้างโครงสร้างโปรเจกต์ `isurus.toml` และ `src/main.nc` |
-| `isurus check [--ai] [--manifest <isurus.toml>] [--allow <caps>] [--deny <caps>] [<file.nc>]` | ตรวจสอบ Type, Capability และ Policy |
-| `isurus run [--release] [--manifest <isurus.toml>] [<file.nc>] [-- <args...>]` | คอมไพล์เป็น ISO C99 native binary แล้วรันทันที |
-| `isurus build [--release] [--manifest <isurus.toml>] [<file.nc>] [-o <out>]` | สร้างไฟล์ native binary (`--release` เปิด `-O3 -DNDEBUG`) |
-| `isurus audit [--sarif] [--manifest <isurus.toml>] [<file.nc>]` | แสดงสรุปส่วนที่มนุษย์ต้องตรวจสอบ 10% (หรือส่งออก SARIF 2.1.0 JSON) |
+| `isurus init [dir]` | สร้างโครงสร้างโปรเจกต์ `nc.toml` และ `src/main.nc` |
+| `isurus check [--ai] [--manifest <nc.toml>] [--allow <caps>] [--deny <caps>] [<file.nc>]` | ตรวจสอบ Type, Capability และ Policy |
+| `isurus run [--release] [--manifest <nc.toml>] [<file.nc>] [-- <args...>]` | คอมไพล์เป็น ISO C99 native binary แล้วรันทันที |
+| `isurus build [--release] [--manifest <nc.toml>] [<file.nc>] [-o <out>]` | สร้างไฟล์ native binary (`--release` เปิด `-O3 -DNDEBUG`) |
+| `isurus audit [--sarif] [--manifest <nc.toml>] [<file.nc>]` | แสดงสรุปส่วนที่มนุษย์ต้องตรวจสอบ 10% (หรือส่งออก SARIF 2.1.0 JSON) |
 | `isurus audit --diff [--ai] <old.nc> <new.nc>` | เปรียบเทียบการเปลี่ยนแปลงของ Capability และ Contract ระหว่างสองเวอร์ชัน |
-| `isurus test [--ai] [--manifest <isurus.toml>] [<file.nc>]` | รันยูนิตเทสต์ `test_*` ในตัว |
+| `isurus test [--ai] [--manifest <nc.toml>] [<file.nc>]` | รันยูนิตเทสต์ `test_*` ในตัว |
 | `isurus fuzz [--ai] [--iters N] [<file.nc>]` | รัน Fuzzer อัตโนมัติบนฟังก์ชันที่มี Contract เพื่อหา counterexample |
-| `isurus lock [--ai] [--manifest <isurus.toml>]` | สร้าง `isurus.lock` และตรวจสอบโควต้า `[dep_caps]` |
+| `isurus lock [--ai] [--manifest <nc.toml>]` | สร้าง `nc.lock` และตรวจสอบโควต้า `[dep_caps]` |
 | `isurus lsp` | เปิด Language Server (LSP) ผ่าน stdio |
 | `isurus fmt [--check \| --stdout] <file.nc>` | จัดรูปแบบโค้ดให้เป็นมาตรฐานเดียว |
 | `isurus mcp` | เปิด MCP stdio server (8 เครื่องมือ JSON-RPC 2.0) |

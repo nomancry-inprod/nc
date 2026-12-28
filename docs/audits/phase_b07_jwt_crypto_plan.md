@@ -32,7 +32,7 @@
 
 ## 2. Detailed Inventory: Exists vs. Missing
 
-### A. `packages/http_guard` (`isurus.toml`: `allow = []`)
+### A. `packages/http_guard` (`nc.toml`: `allow = []`)
 - `lib.nc` (164 lines), `test_http_guard.nc` (140 lines), `README.md` (79 lines).
 - **Existing APIs:**
   - `extract_bearer_token(auth_header: str) -> opt[str]` (L19): exact `"Bearer "` case-sensitive prefix; rejects empty tokens and ASCII whitespace (` `, `\t`, `\r`, `\n`).
@@ -44,7 +44,7 @@
   - No JWT verification hook or `Authorization: Bearer <jwt>` middleware helper (integration belongs in a thin caller or new helper after crypto builtins land).
   - Note: `token_matches` uses `isurus_ct_eq_str` which loops over `max(la, lb)`—acceptable for fixed/high-entropy tokens, and fine for comparing fixed-length 32-byte digests, though `isurus_ct_eq_mem(..., 32)` is strictly better for HMAC-SHA256 tag verification in C.
 
-### B. `packages/jwt_policy` (`isurus.toml`: `allow = []`)
+### B. `packages/jwt_policy` (`nc.toml`: `allow = []`)
 - `lib.nc` (616 lines), `test_jwt_policy.nc` (355 lines), `README.md` (45 lines).
 - **Existing APIs:**
   - Structs: `JwtHeader` (`alg`, `typ`, `kid`), `JwtClaims` (`iss`, `aud`, `sub`, `jti`, `exp`, `nbf`, `iat`, `has_exp`, `has_nbf`, `has_iat`), `JwtPolicy`, `ValidationResult` (`ok`, `err`).

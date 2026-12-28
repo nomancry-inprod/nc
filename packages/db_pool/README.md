@@ -2,7 +2,7 @@
 
 Zero-capability (`allow = []`, `uses []`) deterministic connection pool state machine for Isurus backends.
 
-## Capabilities (`isurus.toml`)
+## Capabilities (`nc.toml`)
 
 ```toml
 [policy]
@@ -39,7 +39,7 @@ All functions in `db_pool` are **pure** and declare `uses []`.
 ## Verification
 
 ```sh
-/tmp/nc_320/target/release/nc check --manifest isurus.toml lib.nc
-/tmp/nc_320/target/release/nc audit --manifest isurus.toml lib.nc
-/tmp/nc_320/target/release/nc test --manifest isurus.toml test_db_pool.nc
+/tmp/nc_320/target/release/nc check --manifest nc.toml lib.nc
+/tmp/nc_320/target/release/nc audit --manifest nc.toml lib.nc
+/tmp/nc_320/target/release/nc test --manifest nc.toml test_db_pool.nc
 ```

@@ -2,7 +2,7 @@
 
 Finds headings, sections, code blocks and front matter in Markdown, and renders Markdown from untrusted sources to HTML.
 
-## Capabilities (`isurus.toml`)
+## Capabilities (`nc.toml`)
 
 ```toml
 [policy]

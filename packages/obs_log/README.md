@@ -2,7 +2,7 @@
 
 Zero-capability (`allow = []`) structured JSON logging and Prometheus text exposition helpers for Isurus backend services.
 
-## Capabilities (`isurus.toml`)
+## Capabilities (`nc.toml`)
 
 ```toml
 [policy]

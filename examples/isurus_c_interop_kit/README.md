@@ -7,7 +7,7 @@ subsystem.
 
 ## Contents
 
-- `isurus.toml` — strict least-privilege policy (`allow = ["IO", "Env"]`, no `FFI` or network calls needed for the schema/contract example).
+- `nc.toml` — strict least-privilege policy (`allow = ["IO", "Env"]`, no `FFI` or network calls needed for the schema/contract example).
 - `src/main.nc` — `#[derive(Json)]` mirror of `isurus_stack_capabilities_json()`, `#[no_heap]` contract-checked SDK module counts (`54` full / `43` with `ISURUS_STACK_NO_NETWORK`), power-of-two ring buffer checks matching `isurus_rnet_ring_t`, and built-in unit tests.
 
 ## Quickstart

@@ -14,8 +14,8 @@ Zero-capability structured concurrency & resilience primitives for Isurus (stric
 ## Verification
 
 ```sh
-isurus check --manifest packages/isurus_async_structured/isurus.toml
-isurus test --manifest packages/isurus_async_structured/isurus.toml
+isurus check --manifest packages/isurus_async_structured/nc.toml
+isurus test --manifest packages/isurus_async_structured/nc.toml
 ```
 
 ## API

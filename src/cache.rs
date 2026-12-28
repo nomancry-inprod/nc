@@ -1,8 +1,8 @@
 //! Project-local incremental build cache (`.nc/cache/`).
 //!
 //! The cache key is a SHA-256 fingerprint over: compiler version, all involved
-//! source files (root + imported modules + path dependencies), `isurus.toml`
-//! content, `isurus.lock` content, effective policy, build flags, target triple,
+//! source files (root + imported modules + path dependencies), `nc.toml`
+//! content, `nc.lock` content, effective policy, build flags, target triple,
 //! and output path. Any change invalidates the entry.
 
 use crate::manifest::{DependencySpec, Manifest};
@@ -817,7 +817,7 @@ pub fn compute_fingerprint(
         let mcontent = fs::read_to_string(mp).unwrap_or_default();
         feed(&mut h, "manifest", mcontent.as_bytes());
         let base_dir = mp.parent().unwrap_or_else(|| Path::new("."));
-        let lock_path = base_dir.join("isurus.lock");
+        let lock_path = base_dir.join("nc.lock");
         let lcontent = fs::read_to_string(&lock_path).unwrap_or_default();
         feed(&mut h, "lock", lcontent.as_bytes());
         if let Some(m) = manifest {
@@ -842,7 +842,7 @@ pub fn compute_fingerprint(
                         let canon_base =
                             fs::canonicalize(base_dir).unwrap_or_else(|_| base_dir.to_path_buf());
                         if canon_dep != canon_base {
-                            let dep_manifest = dep_dir.join("isurus.toml");
+                            let dep_manifest = dep_dir.join("nc.toml");
                             if dep_manifest.is_file() {
                                 let dm = fs::read(&dep_manifest).unwrap_or_default();
                                 feed(&mut h, "dep-manifest", &dm);

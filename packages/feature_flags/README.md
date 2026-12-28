@@ -2,7 +2,7 @@
 
 Pure 0-cap deterministic feature-flag and percentage rollout evaluator for Isurus.
 
-## Capabilities (`isurus.toml`)
+## Capabilities (`nc.toml`)
 
 ```toml
 [policy]
@@ -42,7 +42,7 @@ All functions in `feature_flags` are **pure** (`uses []`) and require zero capab
 
 ```sh
 cd /tmp/phase_j_agents/j08/feature_flags
-/tmp/nc_320/target/release/nc check --manifest isurus.toml lib.nc
-/tmp/nc_320/target/release/nc audit --manifest isurus.toml lib.nc
+/tmp/nc_320/target/release/nc check --manifest nc.toml lib.nc
+/tmp/nc_320/target/release/nc audit --manifest nc.toml lib.nc
 /tmp/nc_320/target/release/nc test
 ```

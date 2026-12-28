@@ -193,7 +193,7 @@ Common layer translates one deadline + one resource into a backend request.
 - `async_tcp_listen`, `async_accept`, `async_recv`, `async_send`,
   `async_close` — `Net.Listen`, matching the existing `tcp_*` family. No new
   capability name is introduced, so existing capability budgets and
-  `isurus.lock` files stay valid.
+  `nc.lock` files stay valid.
 - Network input is `untrusted[str]`. The checker must reject feeding
   `async_op_bytes` output into `Proc`/`FS.*`/`Net.*` sinks without
   validation (`E223`), exactly like `tcp_read_timeout`.

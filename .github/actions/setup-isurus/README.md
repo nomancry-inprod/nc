@@ -63,8 +63,8 @@ jobs:
         run: |
           isurus --version
           isurus fmt --check src/main.nc
-          isurus check --manifest isurus.toml
-          isurus audit --manifest isurus.toml
+          isurus check --manifest nc.toml
+          isurus audit --manifest nc.toml
 ```
 
 ## Notes & Limitations

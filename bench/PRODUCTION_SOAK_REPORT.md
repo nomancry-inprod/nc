@@ -37,5 +37,5 @@ python3 bench/soak/run_soak.py --target isurus-c99 --tls --duration 10 --concurr
 
 ## 3. Dogfooding Lockfile Fix
 
-- Re-locked `examples/prod_mcp_gateway/isurus.lock` (4 stale dependency checksums: `health_probe`, `jwt_policy`, `rate_limit`, `structured_log` failed `E249_PKG_CHECKSUM_MISMATCH`).
+- Re-locked `examples/prod_mcp_gateway/nc.lock` (4 stale dependency checksums: `health_probe`, `jwt_policy`, `rate_limit`, `structured_log` failed `E249_PKG_CHECKSUM_MISMATCH`).
 - Verified `isurus check src/main.nc` now passes cleanly (`ok: src/main.nc`).

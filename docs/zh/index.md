@@ -51,7 +51,7 @@ pub fn main() uses [IO] {
 
 ## 核心保障（`v3.5.0`）
 
-- **编译器级权限隔离**：所有副作用（`IO`、`FS.Read`、`FS.Write`、`Net.Http`、`Net.Https`、`Net.Listen`、`Env`、`Clock`、`Proc`、`FFI`、`Crypto.Rng`、`Crypto.HardwareKey` 等）均通过 `uses [...]` 静态验证，并可在 `isurus.toml` 中按策略拒绝。
+- **编译器级权限隔离**：所有副作用（`IO`、`FS.Read`、`FS.Write`、`Net.Http`、`Net.Https`、`Net.Listen`、`Env`、`Clock`、`Proc`、`FFI`、`Crypto.Rng`、`Crypto.HardwareKey` 等）均通过 `uses [...]` 静态验证，并可在 `nc.toml` 中按策略拒绝。
 - **Perceus 引用计数**：`vec[T]`、`map[K, V]` 与动态 `str` 在唯一引用时原地复用，共享时写时复制，无内存泄漏。
 - **后量子密码学与安全加固**：内置 NIST FIPS-203 ML-KEM-768 / X-Wing 混合 KEM 与 FIPS-204 ML-DSA-65 签名、`secret[T]` 污点追踪、`isurus_secret_barrier` 以及 `--hardened` MTD 防御模式。
 - **形式化契约证明与自动模糊测试**：通过 `isurus prove --emit-smt2` / Z3 验证契约，并用 `isurus fuzz` 自动生成反例。

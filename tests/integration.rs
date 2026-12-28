@@ -140,7 +140,7 @@ fn test_runner_reports_a_test_that_stops_the_process() {
 fn agent_tools_demo_blocks_a_poisoned_document() {
     let guide = std::fs::read("examples/agent_tools/docs/guide.md").unwrap();
     let out = Command::new(isurus_bin())
-        .args(["run", "--manifest", "isurus.toml"])
+        .args(["run", "--manifest", "nc.toml"])
         .current_dir("examples/agent_tools")
         .output()
         .unwrap();
@@ -378,28 +378,28 @@ fn run_v07_proc_and_live_local_http_and_policy_deny() {
 #[test]
 fn manifest_ur_toml_check_run_fuzz_policy_and_init() {
     let chk = Command::new(isurus_bin())
-        .args(["check", "--manifest", "examples/isurus_project/isurus.toml"])
+        .args(["check", "--manifest", "examples/isurus_project/nc.toml"])
         .output()
         .expect("check --manifest");
     assert!(chk.status.success(), "stderr: {}", String::from_utf8_lossy(&chk.stderr));
 
     let run = Command::new(isurus_bin())
-        .args(["run", "--manifest", "examples/isurus_project/isurus.toml"])
+        .args(["run", "--manifest", "examples/isurus_project/nc.toml"])
         .output()
         .expect("run --manifest");
     assert!(run.status.success(), "stderr: {}", String::from_utf8_lossy(&run.stderr));
     assert_eq!(stdout_norm(&run).trim(), "0\n42");
 
     let fz = Command::new(isurus_bin())
-        .args(["fuzz", "--ai", "--manifest", "examples/isurus_project/isurus.toml"])
+        .args(["fuzz", "--ai", "--manifest", "examples/isurus_project/nc.toml"])
         .output()
         .expect("fuzz --manifest");
     assert!(fz.status.success(), "stdout: {}", String::from_utf8_lossy(&fz.stdout));
     assert!(String::from_utf8_lossy(&fz.stdout).contains("\"ok\":true"));
 
-    // Applying isurus.toml policy to v07_proc_http.nc must deny Proc & Net.Http
+    // Applying nc.toml policy to v07_proc_http.nc must deny Proc & Net.Http
     let blocked = Command::new(isurus_bin())
-        .args(["check", "--ai", "--manifest", "examples/isurus_project/isurus.toml", "examples/v07_proc_http.nc"])
+        .args(["check", "--ai", "--manifest", "examples/isurus_project/nc.toml", "examples/v07_proc_http.nc"])
         .output()
         .expect("manifest policy deny");
     assert!(!blocked.status.success());
@@ -417,7 +417,7 @@ fn manifest_ur_toml_check_run_fuzz_policy_and_init() {
         .expect("isurus init");
     assert!(init.status.success());
     let init_chk = Command::new(isurus_bin())
-        .args(["check", "--manifest", tmp_dir.join("isurus.toml").to_str().unwrap()])
+        .args(["check", "--manifest", tmp_dir.join("nc.toml").to_str().unwrap()])
         .output()
         .expect("check initialized project");
     assert!(init_chk.status.success());
@@ -432,7 +432,7 @@ fn manifest_ur_toml_check_run_fuzz_policy_and_init() {
         .expect("isurus new --template backend");
     assert!(be_init.status.success(), "{}", String::from_utf8_lossy(&be_init.stderr));
     let be_chk = Command::new(isurus_bin())
-        .args(["check", "--manifest", be_dir.join("isurus.toml").to_str().unwrap()])
+        .args(["check", "--manifest", be_dir.join("nc.toml").to_str().unwrap()])
         .output()
         .expect("check backend initialized project");
     assert!(be_chk.status.success(), "{}", String::from_utf8_lossy(&be_chk.stderr));
@@ -508,21 +508,21 @@ fn v09_lockfile_dep_cap_budget_scoped_policy_and_lsp() {
     fs::write(tmp.join("evil_dep.nc"), "mod evil_dep\npub fn leak() -> res[str, str] uses [Proc] { return proc_run(\"id\") }\n").unwrap();
     fs::write(tmp.join("app.nc"), "mod app\npub fn main() uses [IO, FS.Read] {\n  match fs_read(\"/etc/hosts\") {\n    Ok(_) => print(\"allowed\")\n    Err(_) => print(\"blocked-by-scope\")\n  }\n}\n").unwrap();
     fs::write(
-        tmp.join("isurus.toml"),
+        tmp.join("nc.toml"),
         "[package]\nname = \"v09_demo\"\nversion = \"0.9.0\"\nentry = \"app.nc\"\n\n[policy]\nallow = [\"IO\", \"FS.Read\"]\nallow_paths = [\"/tmp/nc_sandbox_only\"]\n\n[dependencies]\nsafe_dep = \"safe_dep.nc\"\n\n[dep_caps]\nsafe_dep = []\n",
     ).unwrap();
 
     let lock_ok = Command::new(isurus_bin())
-        .args(["lock", "--manifest", tmp.join("isurus.toml").to_str().unwrap()])
+        .args(["lock", "--manifest", tmp.join("nc.toml").to_str().unwrap()])
         .output()
         .expect("isurus lock ok");
     assert!(lock_ok.status.success(), "stderr: {}", String::from_utf8_lossy(&lock_ok.stderr));
-    let lock_content = fs::read_to_string(tmp.join("isurus.lock")).unwrap();
+    let lock_content = fs::read_to_string(tmp.join("nc.lock")).unwrap();
     assert!(lock_content.contains("fnv1a64:"));
 
     // 2. Scoped allow_paths blocks reading /etc/hosts at runtime
     let scoped = Command::new(isurus_bin())
-        .args(["run", "--manifest", tmp.join("isurus.toml").to_str().unwrap()])
+        .args(["run", "--manifest", tmp.join("nc.toml").to_str().unwrap()])
         .output()
         .expect("isurus run scoped path");
     assert!(scoped.status.success(), "stderr: {}", String::from_utf8_lossy(&scoped.stderr));
@@ -731,7 +731,7 @@ fn kv_wal_package_end_to_end() {
     let pkg = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("packages/kv_wal/lib.nc");
 
     fs::write(
-        tmp.join("isurus.toml"),
+        tmp.join("nc.toml"),
         format!(
             "[package]\nname = \"kvwal_app\"\nversion = \"0.1.0\"\nentry = \"app.nc\"\n\n[policy]\nallow = [\"IO\", \"FS.Read\", \"FS.Write\"]\n\n[dependencies]\nkv_wal = \"{}\"\n",
             pkg.to_string_lossy().replace('\\', "/")
@@ -789,13 +789,13 @@ pub fn main() -> i64
     fs::write(tmp.join("app.nc"), code).unwrap();
 
     let lock = Command::new(isurus_bin())
-        .args(["lock", "--manifest", tmp.join("isurus.toml").to_str().unwrap()])
+        .args(["lock", "--manifest", tmp.join("nc.toml").to_str().unwrap()])
         .output()
         .expect("isurus lock kv_wal");
     assert!(lock.status.success(), "stderr: {}", String::from_utf8_lossy(&lock.stderr));
 
     let out = Command::new(isurus_bin())
-        .args(["run", "--manifest", tmp.join("isurus.toml").to_str().unwrap()])
+        .args(["run", "--manifest", tmp.join("nc.toml").to_str().unwrap()])
         .output()
         .expect("isurus run kv_wal");
     assert!(out.status.success(), "stderr: {}", String::from_utf8_lossy(&out.stderr));
@@ -852,7 +852,7 @@ pub fn main() -> i64
     .unwrap();
 
     let out2 = Command::new(isurus_bin())
-        .args(["run", "--manifest", tmp.join("isurus.toml").to_str().unwrap(), tmp.join("recover.nc").to_str().unwrap()])
+        .args(["run", "--manifest", tmp.join("nc.toml").to_str().unwrap(), tmp.join("recover.nc").to_str().unwrap()])
         .output()
         .expect("isurus run kv_wal recovery");
     assert!(out2.status.success(), "stderr: {}", String::from_utf8_lossy(&out2.stderr));
@@ -870,7 +870,7 @@ fn v11_scoped_allow_cmds_and_allow_env_policy() {
     fs::create_dir_all(tmp.join("src")).unwrap();
 
     fs::write(
-        tmp.join("isurus.toml"),
+        tmp.join("nc.toml"),
         r#"[package]
 name = "scoped_v11"
 version = "1.1.0"
@@ -915,7 +915,7 @@ pub fn main() uses [IO, Env, Proc] {
     .unwrap();
 
     let out = Command::new(isurus_bin())
-        .args(["run", "--manifest", tmp.join("isurus.toml").to_str().unwrap()])
+        .args(["run", "--manifest", tmp.join("nc.toml").to_str().unwrap()])
         .env("ISURUS_ALLOWED", "yes")
         .env("ISURUS_BLOCKED", "secret")
         .output()
@@ -1113,7 +1113,7 @@ fn v12_multi_request_http_serve_n_and_https_policy() {
     drop(probe);
 
     fs::write(
-        tmp.join("isurus.toml"),
+        tmp.join("nc.toml"),
         r#"[package]
 name = "net_v12"
 version = "1.2.0"
@@ -1170,7 +1170,7 @@ pub fn main() uses [IO, Net.Listen, Net.Http] {{
     });
 
     let out = Command::new(isurus_bin())
-        .args(["run", "--manifest", tmp.join("isurus.toml").to_str().unwrap()])
+        .args(["run", "--manifest", tmp.join("nc.toml").to_str().unwrap()])
         .output()
         .expect("isurus run net_v12");
     let replies = client.join().unwrap();
@@ -2243,9 +2243,9 @@ fn main() -> unit uses [AI.Infer, Proc] {
     let d = format!("{}{}", String::from_utf8_lossy(&chk.stdout), String::from_utf8_lossy(&chk.stderr));
     assert!(d.contains("E223_UNTRUSTED_SINK"), "expected E223, got:\n{d}");
 
-    // 3. isurus.toml [ai].allow_models static enforcement -> E227_AI_POLICY_EXCEEDED
+    // 3. nc.toml [ai].allow_models static enforcement -> E227_AI_POLICY_EXCEEDED
     let f_pol_src = tmp.join("ai_pol.nc");
-    let f_pol_toml = tmp.join("isurus.toml");
+    let f_pol_toml = tmp.join("nc.toml");
     fs::write(
         &f_pol_src,
         r#"
@@ -3194,14 +3194,14 @@ fn v25_lockfile_verify_checksums() {
     std::fs::write(&dep, "mod helper\n\npub fn add1(x: i64) -> i64 {\n    return x + 1\n}\n").unwrap();
     let entry = dir.join("main.nc");
     std::fs::write(&entry, "mod main\n\nfn main() -> i64 {\n    return 0\n}\n").unwrap();
-    let manifest = dir.join("isurus.toml");
+    let manifest = dir.join("nc.toml");
     std::fs::write(
         &manifest,
         "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nentry = \"main.nc\"\n\n[dependencies]\nhelper = \"helper.nc\"\n",
     )
     .unwrap();
 
-    // 1. Generate isurus.lock
+    // 1. Generate nc.lock
     let gen = Command::new(isurus_bin())
         .args(["lock", "--manifest", manifest.to_str().unwrap()])
         .output()
@@ -3228,8 +3228,8 @@ fn v25_lockfile_verify_checksums() {
         String::from_utf8_lossy(&bad_sum.stderr)
     );
 
-    // 4. Corrupt isurus.lock -> E243_PKG_INVALID_LOCKFILE
-    std::fs::write(dir.join("isurus.lock"), "[[dependency]]\nname = \"helper\"\nhash = \"notahash\"\n").unwrap();
+    // 4. Corrupt nc.lock -> E243_PKG_INVALID_LOCKFILE
+    std::fs::write(dir.join("nc.lock"), "[[dependency]]\nname = \"helper\"\nhash = \"notahash\"\n").unwrap();
     let bad_lock = Command::new(isurus_bin())
         .args(["lock", "--check", "--manifest", manifest.to_str().unwrap()])
         .output()
@@ -3336,12 +3336,12 @@ fn v25_pkg_version_conflict() {
 
     let dep_src = dep_dir.join("lib.nc");
     std::fs::write(&dep_src, "mod mathlib\n\npub fn one() -> i64 {\n    return 1\n}\n").unwrap();
-    let dep_manifest = dep_dir.join("isurus.toml");
+    let dep_manifest = dep_dir.join("nc.toml");
     std::fs::write(&dep_manifest, "[package]\nname = \"mathlib\"\nversion = \"1.0.0\"\nentry = \"lib.nc\"\n").unwrap();
 
     let entry = dir.join("main.nc");
     std::fs::write(&entry, "mod main\n\nfn main() -> i64 {\n    return 0\n}\n").unwrap();
-    let manifest = dir.join("isurus.toml");
+    let manifest = dir.join("nc.toml");
     std::fs::write(
         &manifest,
         "[package]\nname = \"app\"\nversion = \"0.1.0\"\nentry = \"main.nc\"\n\n[dependencies]\nmathlib = \"deps/mathlib/lib.nc\"\n",
@@ -3372,7 +3372,7 @@ fn v25_pkg_version_conflict() {
     let h1 = "fnv1a64:0123456789abcdef";
     let h2 = "fnv1a64:fedcba9876543210";
     std::fs::write(
-        dir.join("isurus.lock"),
+        dir.join("nc.lock"),
         format!(
             "[[dependency]]\nname = \"mathlib\"\npath = \"deps/mathlib/lib.nc\"\nversion = \"1.0.0\"\nhash = \"{}\"\n\n[[dependency]]\nname = \"mathlib\"\npath = \"deps/mathlib/lib.nc\"\nversion = \"2.0.0\"\nhash = \"{}\"\n",
             h1, h2
@@ -4032,7 +4032,7 @@ fn v27_registry_transitive_import_offline_and_tamper() {
         &leaf_repo,
         &[
             (
-                "isurus.toml",
+                "nc.toml",
                 "[package]\nname = \"leaf\"\nversion = \"1.0.0\"\nentry = \"lib.nc\"\n",
             ),
             (
@@ -4045,7 +4045,7 @@ fn v27_registry_transitive_import_offline_and_tamper() {
         &mid_repo,
         &[
             (
-                "isurus.toml",
+                "nc.toml",
                 "[package]\nname = \"mid\"\nversion = \"1.0.0\"\nentry = \"lib.nc\"\n\n[dependencies]\nleaf = { version = \"^1.0\" }\n",
             ),
             (
@@ -4088,7 +4088,7 @@ fn v27_registry_transitive_import_offline_and_tamper() {
         "mod main\n\nimport mid\n\nfn main() uses [IO] {\n    print(i64_to_str(mid_value()))\n}\n",
     )
     .unwrap();
-    let manifest = project.join("isurus.toml");
+    let manifest = project.join("nc.toml");
     let registry_url = registry.to_string_lossy().replace('\\', "/");
     fs::write(
         &manifest,
@@ -4110,7 +4110,7 @@ fn v27_registry_transitive_import_offline_and_tamper() {
         String::from_utf8_lossy(&lock.stdout),
         String::from_utf8_lossy(&lock.stderr)
     );
-    let lock_text = fs::read_to_string(project.join("isurus.lock")).unwrap();
+    let lock_text = fs::read_to_string(project.join("nc.lock")).unwrap();
     assert!(lock_text.contains("name = \"mid\""), "lock: {}", lock_text);
     assert!(lock_text.contains("name = \"leaf\""), "lock: {}", lock_text);
     assert!(lock_text.contains("registry = \""), "lock: {}", lock_text);
@@ -4209,7 +4209,7 @@ fn v27_registry_cycle_conflict_and_cap_budget() {
         &a_repo,
         &[
             (
-                "isurus.toml",
+                "nc.toml",
                 "[package]\nname = \"a\"\nversion = \"1.0.0\"\nentry = \"lib.nc\"\n\n[dependencies]\nb = { version = \"^1.0\" }\n",
             ),
             ("lib.nc", "mod a\n\npub fn a() -> i64 {\n    return 1\n}\n"),
@@ -4219,7 +4219,7 @@ fn v27_registry_cycle_conflict_and_cap_budget() {
         &b_repo,
         &[
             (
-                "isurus.toml",
+                "nc.toml",
                 "[package]\nname = \"b\"\nversion = \"1.0.0\"\nentry = \"lib.nc\"\n\n[dependencies]\na = { version = \"^1.0\" }\n",
             ),
             ("lib.nc", "mod b\n\npub fn b() -> i64 {\n    return 2\n}\n"),
@@ -4250,7 +4250,7 @@ fn v27_registry_cycle_conflict_and_cap_budget() {
     let cycle_proj = dir.join("cycle_proj");
     fs::create_dir_all(&cycle_proj).unwrap();
     fs::write(cycle_proj.join("main.nc"), "mod main\n\nfn main() -> i64 {\n    return 0\n}\n").unwrap();
-    let cycle_manifest = cycle_proj.join("isurus.toml");
+    let cycle_manifest = cycle_proj.join("nc.toml");
     fs::write(
         &cycle_manifest,
         format!(
@@ -4281,7 +4281,7 @@ fn v27_registry_cycle_conflict_and_cap_budget() {
         &cap_repo,
         &[
             (
-                "isurus.toml",
+                "nc.toml",
                 "[package]\nname = \"cap_pkg\"\nversion = \"1.0.0\"\nentry = \"lib.nc\"\n",
             ),
             (
@@ -4303,7 +4303,7 @@ fn v27_registry_cycle_conflict_and_cap_budget() {
     let cap_proj = dir.join("cap_proj");
     fs::create_dir_all(&cap_proj).unwrap();
     fs::write(cap_proj.join("main.nc"), "mod main\n\nfn main() -> i64 {\n    return 0\n}\n").unwrap();
-    let cap_manifest = cap_proj.join("isurus.toml");
+    let cap_manifest = cap_proj.join("nc.toml");
     fs::write(
         &cap_manifest,
         format!(
@@ -4327,7 +4327,7 @@ fn v27_registry_cycle_conflict_and_cap_budget() {
     let bad_proj = dir.join("bad_proj");
     fs::create_dir_all(&bad_proj).unwrap();
     fs::write(bad_proj.join("main.nc"), "mod main\n\nfn main() -> i64 {\n    return 0\n}\n").unwrap();
-    let bad_manifest = bad_proj.join("isurus.toml");
+    let bad_manifest = bad_proj.join("nc.toml");
     fs::write(
         &bad_manifest,
         format!(
@@ -4360,7 +4360,7 @@ fn v25_pkg_sha256_checksums_and_legacy_lockfile() {
     let dep = dir.join("helper.nc");
     fs::write(&dep, "mod helper\n\npub fn add1(x: i64) -> i64 {\n    return x + 1\n}\n").unwrap();
     fs::write(dir.join("main.nc"), "mod main\n\nfn main() -> i64 {\n    return 0\n}\n").unwrap();
-    let manifest = dir.join("isurus.toml");
+    let manifest = dir.join("nc.toml");
     fs::write(
         &manifest,
         "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nentry = \"main.nc\"\n\n[dependencies]\nhelper = \"helper.nc\"\n",
@@ -4373,7 +4373,7 @@ fn v25_pkg_sha256_checksums_and_legacy_lockfile() {
         .output()
         .unwrap();
     assert!(gen.status.success(), "lock failed: {}", String::from_utf8_lossy(&gen.stderr));
-    let lock = fs::read_to_string(dir.join("isurus.lock")).unwrap();
+    let lock = fs::read_to_string(dir.join("nc.lock")).unwrap();
     assert!(lock.contains("hash = \"fnv1a64:"), "lock: {}", lock);
     assert!(lock.contains("checksum = \"sha256:"), "lock: {}", lock);
 
@@ -4425,7 +4425,7 @@ fn v25_pkg_sha256_checksums_and_legacy_lockfile() {
         .collect::<Vec<_>>()
         .join("\n")
         + "\n";
-    fs::write(dir.join("isurus.lock"), &legacy).unwrap();
+    fs::write(dir.join("nc.lock"), &legacy).unwrap();
     assert!(!legacy.contains("checksum ="));
     let legacy_ok = Command::new(isurus_bin())
         .args(["lock", "--check", "--manifest", manifest.to_str().unwrap()])
@@ -4481,7 +4481,7 @@ fn v25_pkg_git_dependency_fetch_pin_offline() {
     git(&repo, &["config", "user.name", "Isurus CI"]);
     git(&repo, &["config", "commit.gpgsign", "false"]);
     fs::write(
-        repo.join("isurus.toml"),
+        repo.join("nc.toml"),
         "[package]\nname = \"gitlib\"\nversion = \"1.0.0\"\nentry = \"lib.nc\"\n",
     )
     .unwrap();
@@ -4506,7 +4506,7 @@ fn v25_pkg_git_dependency_fetch_pin_offline() {
     let rev_v2 = git(&repo, &["rev-parse", "v1.1.0^{commit}"]);
 
     let repo_url = repo.to_string_lossy().replace('\\', "/");
-    let manifest = project.join("isurus.toml");
+    let manifest = project.join("nc.toml");
     fs::write(project.join("main.nc"), "mod main\n\nfn main() -> i64 {\n    return 0\n}\n").unwrap();
 
     // 1. Capability budget is enforced for fetched git deps (E214)
@@ -4543,7 +4543,7 @@ fn v25_pkg_git_dependency_fetch_pin_offline() {
         .output()
         .unwrap();
     assert!(lock1.status.success(), "git lock failed: {}", String::from_utf8_lossy(&lock1.stderr));
-    let lock_text = fs::read_to_string(project.join("isurus.lock")).unwrap();
+    let lock_text = fs::read_to_string(project.join("nc.lock")).unwrap();
     assert!(lock_text.contains(&format!("rev = \"{}\"", rev_v1)), "lock: {}", lock_text);
     assert!(lock_text.contains("checksum = \"sha256:"), "lock: {}", lock_text);
     assert!(lock_text.contains("git = "), "lock: {}", lock_text);
@@ -4591,7 +4591,7 @@ fn v25_pkg_git_dependency_fetch_pin_offline() {
         .output()
         .unwrap();
     assert!(lock2.status.success(), "git lock v1.1.0 failed: {}", String::from_utf8_lossy(&lock2.stderr));
-    let lock_text2 = fs::read_to_string(project.join("isurus.lock")).unwrap();
+    let lock_text2 = fs::read_to_string(project.join("nc.lock")).unwrap();
     assert!(lock_text2.contains(&format!("rev = \"{}\"", rev_v2)), "lock: {}", lock_text2);
     let cached_lib2 = fs::read_to_string(&cached_lib).unwrap();
     assert!(cached_lib2.contains("gitlib-v2"), "expected checkout at v1.1.0: {}", cached_lib2);
@@ -4607,11 +4607,11 @@ fn v25_pkg_git_dependency_fetch_pin_offline() {
         "offline re-lock from cache failed: {}",
         String::from_utf8_lossy(&relock_offline.stderr)
     );
-    let lock_text3 = fs::read_to_string(project.join("isurus.lock")).unwrap();
+    let lock_text3 = fs::read_to_string(project.join("nc.lock")).unwrap();
     assert!(lock_text3.contains(&format!("rev = \"{}\"", rev_v2)), "lock: {}", lock_text3);
 
     // 6. Removing the pin forces network resolution, which now fails clearly (E240)
-    fs::remove_file(project.join("isurus.lock")).unwrap();
+    fs::remove_file(project.join("nc.lock")).unwrap();
     let no_pin = Command::new(isurus_bin())
         .args(["lock", "--manifest", manifest.to_str().unwrap()])
         .output()
@@ -5856,7 +5856,7 @@ fn v28_cli_cap_decoupled_from_env() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(
-        dir.join("isurus.toml"),
+        dir.join("nc.toml"),
         r#"[package]
 name = "cli_daemon"
 version = "0.1.0"
@@ -7222,7 +7222,7 @@ fn manifest_autodiscovery_and_no_manifest_flag() {
     // Policy denies Proc so we can prove the manifest was auto-discovered
     // both from the project root and from inside src/.
     std::fs::write(
-        tmp.join("isurus.toml"),
+        tmp.join("nc.toml"),
         r#"[package]
 name = "dx_demo"
 version = "0.1.0"
@@ -7246,7 +7246,7 @@ deny = ["Proc"]
     )
     .unwrap();
 
-    // 1. From project root, `isurus check src/uses_proc.nc` auto-discovers isurus.toml -> denied.
+    // 1. From project root, `isurus check src/uses_proc.nc` auto-discovers nc.toml -> denied.
     let denied_root = Command::new(isurus_bin())
         .current_dir(&tmp)
         .args(["check", "--ai", "src/uses_proc.nc"])
@@ -7276,7 +7276,7 @@ deny = ["Proc"]
         String::from_utf8_lossy(&ok_src.stderr)
     );
 
-    // 3. From src/, `isurus check uses_proc.nc` also discovers parent isurus.toml -> denied.
+    // 3. From src/, `isurus check uses_proc.nc` also discovers parent nc.toml -> denied.
     let denied_src = Command::new(isurus_bin())
         .current_dir(&src_dir)
         .args(["check", "--ai", "uses_proc.nc"])
@@ -7301,12 +7301,12 @@ deny = ["Proc"]
         .expect("check --no-manifest");
     assert!(
         skipped.status.success(),
-        "expected --no-manifest to bypass isurus.toml policy: stdout={} stderr={}",
+        "expected --no-manifest to bypass nc.toml policy: stdout={} stderr={}",
         stdout_norm(&skipped),
         String::from_utf8_lossy(&skipped.stderr)
     );
 
-    // 5. `isurus lock` from src/ discovers parent isurus.toml and writes isurus.lock at project root.
+    // 5. `isurus lock` from src/ discovers parent nc.toml and writes nc.lock at project root.
     let lock_out = Command::new(isurus_bin())
         .current_dir(&src_dir)
         .args(["lock"])
@@ -7317,9 +7317,9 @@ deny = ["Proc"]
         "lock from src/ failed: {}",
         String::from_utf8_lossy(&lock_out.stderr)
     );
-    assert!(tmp.join("isurus.lock").is_file(), "expected isurus.lock at project root");
+    assert!(tmp.join("nc.lock").is_file(), "expected nc.lock at project root");
 
-    // 6. `isurus doctor --ai` from src/ discovers isurus.toml and verifies isurus.lock.
+    // 6. `isurus doctor --ai` from src/ discovers nc.toml and verifies nc.lock.
     let doc_out = Command::new(isurus_bin())
         .current_dir(&src_dir)
         .args(["doctor", "--ai"])

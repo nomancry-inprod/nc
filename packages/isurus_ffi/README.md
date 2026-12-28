@@ -21,10 +21,10 @@ Pure-Isurus libc FFI wrapper using first-class `extern "C"` declarations gated b
 
 ## Capabilities
 
-- `FFI("c")` (and `FFI("dl")` permitted in `isurus.toml`)
+- `FFI("c")` (and `FFI("dl")` permitted in `nc.toml`)
 
 ## Verification
 
 ```sh
-isurus test --manifest packages/isurus_ffi/isurus.toml packages/isurus_ffi/src/test_isurus_ffi.nc
+isurus test --manifest packages/isurus_ffi/nc.toml packages/isurus_ffi/src/test_isurus_ffi.nc
 ```

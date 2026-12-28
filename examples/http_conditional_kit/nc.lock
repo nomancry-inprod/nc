@@ -4,7 +4,7 @@
 name = "content_negotiation"
 path = "../../packages/content_negotiation/lib.nc"
 version = "0.1.0"
-checksum = "sha256:1c7a0e0a35960733c3423d2d0dd44ffae21021e87afda74d45ae3c4b84d0aa85"
+checksum = "sha256:27c863cec0179360451f9e9a24a1cad86c63fd3da98d26320cfc1cdd2634aff5"
 hash = "fnv1a64:da978dcb3be9df32"
 capabilities = []
 
@@ -12,7 +12,7 @@ capabilities = []
 name = "health_probe"
 path = "../../packages/health_probe/lib.nc"
 version = "0.1.0"
-checksum = "sha256:54474b70ab66ff52ba4e0ab6c93212825eb3ac68aa1bb412539137c4fac86711"
+checksum = "sha256:90eaf72786a9e07455a6383bc60d112395aa1f44f261a7fa7f61a2cb35ae2345"
 hash = "fnv1a64:23e23079dce0cfe2"
 capabilities = []
 
@@ -20,7 +20,7 @@ capabilities = []
 name = "http_cache_control"
 path = "../../packages/http_cache_control/lib.nc"
 version = "0.1.0"
-checksum = "sha256:f39d1e0de0f3ef8127d840aca31ed082a2874d867f3a5d77766c4318ca431fdd"
+checksum = "sha256:4ef7550a103b9eb8770d2be6aee078deef77f5361f0f5772c9a675b3558fb7aa"
 hash = "fnv1a64:1b62b4596f827edc"
 capabilities = []
 
@@ -28,7 +28,7 @@ capabilities = []
 name = "http_etag"
 path = "../../packages/http_etag/lib.nc"
 version = "0.1.0"
-checksum = "sha256:901d8b2db29120bd48041a020422659403d6da4b5c36883879ddd619ab43a386"
+checksum = "sha256:edc8775b53c9878748433e53ffa455c04f92fedaabf165ac90b7b16537c098ff"
 hash = "fnv1a64:83e0d182b1e96477"
 capabilities = []
 
@@ -36,7 +36,7 @@ capabilities = []
 name = "http_problem"
 path = "../../packages/http_problem/lib.nc"
 version = "0.1.0"
-checksum = "sha256:38d6fc6dc1073668e0c3bd715ba32c12fa8ccc68ade72407b69b5cffc9a9e62e"
+checksum = "sha256:3a34d46738bb7e0e4ab5c21213143ec2272089f0a9d72166bd000c4c4f0107df"
 hash = "fnv1a64:d770beee52cc10e5"
 capabilities = []
 
@@ -44,6 +44,6 @@ capabilities = []
 name = "http_range"
 path = "../../packages/http_range/lib.nc"
 version = "0.1.0"
-checksum = "sha256:1bdf87347e7bc4eed63fb060c65d275d535c1194a5f300200e0b69b4ca2c9e4f"
+checksum = "sha256:e9b72cd4e576b49e8cbf20f82f358fb210d9cbf26d8190760d51efee31b96a62"
 hash = "fnv1a64:8b00d5f7770b70e8"
 capabilities = []

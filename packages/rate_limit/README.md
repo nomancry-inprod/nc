@@ -2,7 +2,7 @@
 
 Zero-capability (`allow = []`) pure integer-safe rate limiting primitives for Isurus: token bucket, fixed window counter, and `Retry-After` / `RateLimit-*` / `X-RateLimit-*` header formatters.
 
-## Capabilities (`isurus.toml`)
+## Capabilities (`nc.toml`)
 
 ```toml
 [policy]

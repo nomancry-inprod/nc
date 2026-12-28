@@ -163,7 +163,7 @@ pub fn open_db() -> i64 uses [FFI("sqlite")] {
 #[test]
 fn manifest_policy_allow_ffi_and_deny_enforced() {
     let dir = temp_dir("policy");
-    let manifest = dir.join("isurus.toml");
+    let manifest = dir.join("nc.toml");
     let main_isurus = dir.join("main.nc");
 
     fs::write(
@@ -271,7 +271,7 @@ fn curated_ffi_wrapper_packages_check_and_audit_cleanly() {
         ("ffi_zstd", "zstd"),
     ];
     for (pkg, expected_scope) in wrappers {
-        let manifest = root.join("packages").join(pkg).join("isurus.toml");
+        let manifest = root.join("packages").join(pkg).join("nc.toml");
         let check = Command::new(isurus_bin())
             .args(["check", "--manifest", manifest.to_str().unwrap()])
             .output()

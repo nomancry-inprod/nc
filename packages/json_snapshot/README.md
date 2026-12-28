@@ -11,7 +11,7 @@ Minimal Isurus package for reading and writing UTF-8 JSON snapshot files with st
 
 ## Capabilities
 
-Declared in `isurus.toml` under `[policy]`:
+Declared in `nc.toml` under `[policy]`:
 
 ```toml
 allow = ["FS.Read", "FS.Write"]
@@ -52,7 +52,7 @@ let raw = snapshot_load("/tmp/state.json")?
 ## Verification
 
 ```sh
-isurus check --manifest isurus.toml
-isurus audit --manifest isurus.toml
-isurus test --manifest isurus.toml test_json_snapshot.nc
+isurus check --manifest nc.toml
+isurus audit --manifest nc.toml
+isurus test --manifest nc.toml test_json_snapshot.nc
 ```

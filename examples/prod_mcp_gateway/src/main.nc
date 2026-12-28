@@ -7,7 +7,7 @@ import rate_limit
 // Production Dogfooding App: MCP Firewall & API Gateway (ROADMAP #20)
 //
 // Features:
-//   - Strict capability policy (isurus.toml): IO, Net.Listen, FS.Read, FS.Write, Clock, Env
+//   - Strict capability policy (nc.toml): IO, Net.Listen, FS.Read, FS.Write, Clock, Env
 //   - Taint-safe HTTP/1.1 parsing: tcp_read_timeout returns untrusted[str], validated before trust()
 //   - Real cryptographic HS256 JWT verification via hmac_sha256_verify_b64url + jwt_policy
 //   - X-Request-Id propagation/generation in HTTP responses and structured JSON logs

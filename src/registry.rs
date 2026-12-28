@@ -978,10 +978,10 @@ fn validate_package_manifest(
         .nth(record.entry.matches('/').count() + 1)
         .unwrap_or(entry_path)
         .to_path_buf();
-    let manifest_path = cache_dir.join("isurus.toml");
+    let manifest_path = cache_dir.join("nc.toml");
     let manifest = Manifest::load(&manifest_path).map_err(|d| {
         format!(
-            "registry package '{}' {} has an invalid isurus.toml: {}",
+            "registry package '{}' {} has an invalid nc.toml: {}",
             record.name, record.version_str, d.message
         )
     })?;
@@ -1046,7 +1046,7 @@ pub fn ensure_package_source(
         if let Err(e) = pkg::ensure_git_checkout(&cache_dir, &record.git, &record.rev) {
             return Err(Diagnostic::new(
                 "E240_PKG_FETCH_FAILED",
-                "isurus.toml",
+                "nc.toml",
                 1,
                 1,
                 format!(
