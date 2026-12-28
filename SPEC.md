@@ -1,7 +1,7 @@
-# Isurus v0.6 — One-Page Language Specification (AI-Native 90/10)
+# NC v0.6 — One-Page Language Specification (AI-Native 90/10)
 
 ## 1. Design Invariants
-- **90/10 Split:** AI writes 90% of the code (`isurus check --ai`, `isurus fmt`, `isurus fuzz`, `isurus mcp`); humans audit 10% (`isurus audit`, `isurus audit --diff`, `--allow`/`--deny` policies).
+- **90/10 Split:** AI writes 90% of the code (`nc check --ai`, `nc fmt`, `nc fuzz`, `nc mcp`); humans audit 10% (`nc audit`, `nc audit --diff`, `--allow`/`--deny` policies).
 - **DAG Modules:** Multi-file `import <mod>` resolves `<mod>.isr` in strict topological DAG order; circular imports fail at compile time (`E211_CIRCULAR_IMPORT`). Only `pub` declarations are exported.
 - **Perceus Reference Counting:** Value semantics by default; `vec[T]` and `map[K, V]` use deterministic RC with unique in-place reuse (`rc == 1`) and copy-on-write on shared aliases (`rc > 1`).
 - **Structured Concurrency:** `spawn fn(args...)` is only valid inside `scope { ... }` (`E209_SPAWN_OUTSIDE_SCOPE`), with automatic lexical thread join.
@@ -18,50 +18,50 @@
 
 ## 3. CLI & MCP Commands
 ```text
-isurus mcp                                              # JSON-RPC 2.0 stdio MCP server (16 tools)
-isurus fmt [--check | --stdout] <file.isr>   # keeps comments; refuses only if the output would change the program or drop a comment
-isurus check [--ai] [--allow <caps>] [--deny <caps>] <file.isr>
-isurus audit <file.isr>
-isurus audit --diff [--ai] <old.isr> <new.isr>
-isurus attest <file.isr> [--key <file>] [--out <file>] [--ai]
-isurus attest --verify <file.attest> [<file.isr>] [--allow-unsigned] [--ai]
-isurus fuzz [--ai] [--iters N] [--seed <u64|0xhex|isr1_token>] <file.isr>
-isurus test [--ai] [--seeds N] [--seed <u64|0xhex|isr1_token>] <file.isr>
-isurus emit-c <file.isr>
-isurus build [--allow <caps>] [--deny <caps>] <file.isr> [-o <out>]
-isurus run [--allow <caps>] [--deny <caps>] <file.isr>
+nc mcp                                              # JSON-RPC 2.0 stdio MCP server (16 tools)
+nc fmt [--check | --stdout] <file.isr>   # keeps comments; refuses only if the output would change the program or drop a comment
+nc check [--ai] [--allow <caps>] [--deny <caps>] <file.isr>
+nc audit <file.isr>
+nc audit --diff [--ai] <old.isr> <new.isr>
+nc attest <file.isr> [--key <file>] [--out <file>] [--ai]
+nc attest --verify <file.attest> [<file.isr>] [--allow-unsigned] [--ai]
+nc fuzz [--ai] [--iters N] [--seed <u64|0xhex|isr1_token>] <file.isr>
+nc test [--ai] [--seeds N] [--seed <u64|0xhex|isr1_token>] <file.isr>
+nc emit-c <file.isr>
+nc build [--allow <caps>] [--deny <caps>] <file.isr> [-o <out>]
+nc run [--allow <caps>] [--deny <caps>] <file.isr>
 ```
 
-- **Seeded property tests & replay tokens**: `isurus test` runs `test_*` unit tests and also exercises every pure `prop_*` (or `test_prop_*`) function with fuzzable scalar parameters and a `pre`/`post` contract using `--seeds N` deterministic inputs (default 64). Failures are shrunk to a smaller input and the report prints an `isr1_<16 hex>` replay token; pass the token to `isurus test --seed <token>` or `isurus fuzz --seed <token>` to reproduce the exact run. `isurus fuzz` reports its seed as an `isr1_` token in human and `--ai` JSON output, and accepts decimal, `0x` hex, or `isr1_` values for `--seed`. Default seeds are stable across Linux, macOS, and Windows.
-- **Attestations (`isurus.attest/v1`)**: `isurus attest <file.isr>` checks the module and emits a deterministic key/value document containing `module`, `source_sha256` (exact file bytes), `compiler`, function/contract/property/invariant/secret-boundary counts, `capabilities`, and `ffi_scopes`. `--key <file>` or `ISURUS_SIGNING_KEY` appends an `[signature]` section with an ML-DSA-65 signature over the exact body bytes; `--out <file>` writes the document and `--ai` prints the equivalent JSON. `isurus attest --verify <file.attest> [<file.isr>]` validates the schema and signature, rejects unsigned documents unless `--allow-unsigned` is passed, and checks the source digest when a source file is given (exit `1` on failure; `--ai` prints `{"ok":...}`). The MCP tool `isurus_attest` returns the unsigned JSON attestation for a module.
+- **Seeded property tests & replay tokens**: `nc test` runs `test_*` unit tests and also exercises every pure `prop_*` (or `test_prop_*`) function with fuzzable scalar parameters and a `pre`/`post` contract using `--seeds N` deterministic inputs (default 64). Failures are shrunk to a smaller input and the report prints an `isr1_<16 hex>` replay token; pass the token to `nc test --seed <token>` or `nc fuzz --seed <token>` to reproduce the exact run. `nc fuzz` reports its seed as an `isr1_` token in human and `--ai` JSON output, and accepts decimal, `0x` hex, or `isr1_` values for `--seed`. Default seeds are stable across Linux, macOS, and Windows.
+- **Attestations (`isurus.attest/v1`)**: `nc attest <file.isr>` checks the module and emits a deterministic key/value document containing `module`, `source_sha256` (exact file bytes), `compiler`, function/contract/property/invariant/secret-boundary counts, `capabilities`, and `ffi_scopes`. `--key <file>` or `ISURUS_SIGNING_KEY` appends an `[signature]` section with an ML-DSA-65 signature over the exact body bytes; `--out <file>` writes the document and `--ai` prints the equivalent JSON. `nc attest --verify <file.attest> [<file.isr>]` validates the schema and signature, rejects unsigned documents unless `--allow-unsigned` is passed, and checks the source digest when a source file is given (exit `1` on failure; `--ai` prints `{"ok":...}`). The MCP tool `isurus_attest` returns the unsigned JSON attestation for a module.
 
 ## v0.7 Additions
 - **Network & Process Stdlib**:
   - `http_get(url: str) -> res[str, str]` and `http_post(url: str, body: str) -> res[str, str]` (require `uses [Net.Http]`; pure POSIX TCP HTTP/1.0 client in `runtime/isurus_rt.h`)
   - `proc_run(cmd: str) -> res[str, str]` and `proc_status(cmd: str) -> res[i64, str]` (require `uses [Proc]`)
 - **Project Manifest (`isurus.toml`)**:
-  - Zero-dependency TOML manifest (`[package]`, `[policy]`, `[fuzz]`) auto-discovered when no `<file.isr>` is passed or via `--manifest <path>`, plus `isurus init [dir]` (`E213_INVALID_MANIFEST`)
+  - Zero-dependency TOML manifest (`[package]`, `[policy]`, `[fuzz]`) auto-discovered when no `<file.isr>` is passed or via `--manifest <path>`, plus `nc init [dir]` (`E213_INVALID_MANIFEST`)
 - **AI Self-Repair Benchmark**:
-  - Reproducible live harness in `bench/self_repair_bench.py` comparing `isurus mcp` JSON-RPC self-repair loops against `rustc --error-format=json`
+  - Reproducible live harness in `bench/self_repair_bench.py` comparing `nc mcp` JSON-RPC self-repair loops against `rustc --error-format=json`
 
 
 ## v0.8 – v1.0.0 Frozen Specification
-- **v0.8**: Pure `str_*` (`str_len`, `str_concat`, `str_contains`, `str_trim`, `str_eq`, `i64_to_str`) & `json_get` stdlib; built-in `isurus test [--ai]` + `assert`/`assert_eq`/`assert_str_eq` + 8th MCP tool `isurus_test`; `Net.Listen` (`http_serve_once`).
-- **v0.9**: Scoped runtime capability guards (`allow_hosts`, `allow_paths` in `isurus.toml`); deterministic `isurus.lock` lockfiles (`isurus lock`) enforcing `[dep_caps]` budgets (`E214_DEPENDENCY_CAP_EXCEEDED`); zero-dependency `isurus lsp` Language Server (`publishDiagnostics`, `hover`).
-- **v1.0.0 Stability Guarantee**: Grammar, capability identifiers, `--ai` JSON diagnostic schema (`E204`–`E214`), `isurus.toml` / `isurus.lock` schemas, and the 8-tool `isurus mcp` JSON-RPC 2.0 interface are frozen for the `1.x` series.
+- **v0.8**: Pure `str_*` (`str_len`, `str_concat`, `str_contains`, `str_trim`, `str_eq`, `i64_to_str`) & `json_get` stdlib; built-in `nc test [--ai]` + `assert`/`assert_eq`/`assert_str_eq` + 8th MCP tool `isurus_test`; `Net.Listen` (`http_serve_once`).
+- **v0.9**: Scoped runtime capability guards (`allow_hosts`, `allow_paths` in `isurus.toml`); deterministic `isurus.lock` lockfiles (`nc lock`) enforcing `[dep_caps]` budgets (`E214_DEPENDENCY_CAP_EXCEEDED`); zero-dependency `nc lsp` Language Server (`publishDiagnostics`, `hover`).
+- **v1.0.0 Stability Guarantee**: Grammar, capability identifiers, `--ai` JSON diagnostic schema (`E204`–`E214`), `isurus.toml` / `isurus.lock` schemas, and the 8-tool `nc mcp` JSON-RPC 2.0 interface are frozen for the `1.x` series.
 
 
 ## v1.1.0 Additions (Backward-Compatible `1.x`)
 - **CLI Args, FS & String Stdlib**:
-  - `args_len() -> i64` and `args_get(idx: i64) -> opt[str]` (requires `uses [CLI]`; `isurus run <file.isr> -- <args...>` forwards CLI arguments)
+  - `args_len() -> i64` and `args_get(idx: i64) -> opt[str]` (requires `uses [CLI]`; `nc run <file.isr> -- <args...>` forwards CLI arguments)
   - `fs_exists(path: str) -> bool` (`FS.Read`) and `fs_remove(path: str) -> res[i64, str]` (`FS.Write`), both enforced by `allow_paths`
   - Pure `str_starts_with(s: str, prefix: str) -> bool` and `str_slice(s: str, start: i64, end: i64) -> str`
 - **4-Pillar Scoped Runtime Capability Sandbox**:
   - `isurus.toml` `[policy]` now enforces `allow_cmds` (`Proc` command prefix allowlist with shell-metacharacter rejection) and `allow_env` (`Env` exact key allowlist) alongside `allow_hosts` and `allow_paths`
 - **Security & Editor Tooling**:
-  - `isurus audit --sarif <file.isr>`: SARIF 2.1.0 JSON export for GitHub Code Scanning
-  - `isurus lsp`: adds `textDocument/definition` (jump to `fn`/`struct`/`enum`) and `textDocument/formatting`
-  - `isurus build --release`: compiles C99 output with `-O3 -DNDEBUG` and leaves out the `.isr` call stack; `--stack-trace` keeps it
+  - `nc audit --sarif <file.isr>`: SARIF 2.1.0 JSON export for GitHub Code Scanning
+  - `nc lsp`: adds `textDocument/definition` (jump to `fn`/`struct`/`enum`) and `textDocument/formatting`
+  - `nc build --release`: compiles C99 output with `-O3 -DNDEBUG` and leaves out the `.isr` call stack; `--stack-trace` keeps it
 
 
 ## v1.2.0 Additions (Backward-Compatible `1.x`)
@@ -85,10 +85,10 @@ isurus run [--allow <caps>] [--deny <caps>] <file.isr>
 
 The language syntax is unchanged. Native execution uses Windows threads and Winsock on Windows, and pthreads and POSIX sockets on macOS and Linux.
 
-- `isurus --version` and `isurus -V` print the installed compiler version.
-- `isurus emit-c` includes the runtime source. Compiling the generated C no longer requires a separate `isurus_rt.h`.
-- `isurus build`, `isurus run`, `isurus test` and `isurus fuzz` use a host C compiler. Set `CC` to an executable path or name such as `zig`. Isurus adds the `cc` subcommand for Zig.
-- `isurus check`, `isurus audit` and `isurus lsp` work without a C compiler. The browser playground checks a single file without executing it.
+- `nc --version` and `nc -V` print the installed compiler version.
+- `nc emit-c` includes the runtime source. Compiling the generated C no longer requires a separate `isurus_rt.h`.
+- `nc build`, `nc run`, `nc test` and `nc fuzz` use a host C compiler. Set `CC` to an executable path or name such as `zig`. NC adds the `cc` subcommand for Zig.
+- `nc check`, `nc audit` and `nc lsp` work without a C compiler. The browser playground checks a single file without executing it.
 
 ## v1.4.0 Additions (Backward-Compatible `1.x`)
 
@@ -114,7 +114,7 @@ Existing integer literals in the `i64` range still default to `i64` without an u
   - `push`, `pop`, `set` and `remove` on a recursive value require a `let mut` variable that owns it (`E203_IMMUTABLE_ASSIGN` otherwise).
   - Releasing a value uses a work list, not recursion, so depth is limited only by memory.
   - `==` and `debug` stop past 1000 nested values; `to_json` and `from_json` stop past 64 nested objects and arrays. `==`, `debug` and `to_json` exit with `108` and `ISURUS DEPTH FAILURE`; `from_json` returns `Err`.
-  - Only the C99 backend supports them. `isurus prove` reports `UNSUPPORTED` for functions that take them.
+  - Only the C99 backend supports them. `nc prove` reports `UNSUPPORTED` for functions that take them.
 - **Runtime exit codes**: `101` contract, `102` bounds, `103` OOM, `104` concurrency, `105` assertion, `106` arithmetic, `108` value too deep.
 - **Task handles**: `let t = spawn f(x)` gives a `Task[T]`. The first `await` of a task gets its result. A later or concurrent `await` of the same task, through any copy of the handle, prints `ISURUS CONCURRENCY FAILURE: task was already awaited` and exits `104`. This is checked at run time, so one `await` in each branch of an `if` is valid. `async_timeout_task` and `async_race_2` use up the tasks passed to them, also when the timeout expires. A task that cannot be queued runs on the thread that spawned it. A task that is never awaited keeps its result until the program ends.
 
@@ -160,15 +160,15 @@ Existing integer literals in the `i64` range still default to `i64` without an u
 - `untrusted[T]`: wraps external/AI/MCP values (`untrusted(x)` to wrap, `trust(x)` to unwrap after validation).
 - `E222_RAW_ENV_SECRET`: rejects raw `env_get(...)` flowing directly into `secret(...)`.
 - `E223_UNTRUSTED_SINK`: rejects `untrusted[T]` flowing into privileged sinks (`proc_run`, `proc_status`, `fs_read`, `fs_write`, `fs_remove`, `http_get`, `http_post`) without `trust(...)`.
-- `isurus build --hardened`: compiles with `-DUR_HARDENED=1` (zero-oracle contract failure output) plus `-fstack-protector-strong` (Unix) or `/GS` (MSVC).
-- **Static Scoped Capabilities (`E221_CAPABILITY_SCOPE_EXCEEDED`)**: capabilities in `uses [...]` accept an optional string-literal scope pattern such as `Net.Https("api.service.internal")`, `Net.Https("*.service.internal")`, or `FS.Read("./public/*")`. Unscoped capabilities satisfy scoped requirements; scoped callers cannot call out-of-scope targets or wider callees (`E221_CAPABILITY_SCOPE_EXCEEDED`). Exact scopes are preserved by `isurus fmt` and surfaced by `isurus audit` / `isurus audit --diff`.
+- `nc build --hardened`: compiles with `-DUR_HARDENED=1` (zero-oracle contract failure output) plus `-fstack-protector-strong` (Unix) or `/GS` (MSVC).
+- **Static Scoped Capabilities (`E221_CAPABILITY_SCOPE_EXCEEDED`)**: capabilities in `uses [...]` accept an optional string-literal scope pattern such as `Net.Https("api.service.internal")`, `Net.Https("*.service.internal")`, or `FS.Read("./public/*")`. Unscoped capabilities satisfy scoped requirements; scoped callers cannot call out-of-scope targets or wider callees (`E221_CAPABILITY_SCOPE_EXCEEDED`). Exact scopes are preserved by `nc fmt` and surfaced by `nc audit` / `nc audit --diff`.
 
 ## v1.9 General-Purpose Readiness (Practical Stdlib & Debugging)
 
 - `str_replace(s, from, to) -> str` (pure): non-overlapping substring replacement.
 - `path_join(a, b) -> str` (pure): cross-OS path joining handling `/` and `\`.
 - `stdin_read_line() -> opt[str]` (`uses [IO]`): reads one line from stdin, trimming trailing `\r`/`\n`.
-- `isurus build --debug`: compiles with debug symbols (`-g -O0` on Unix, `/Zi /Od` on MSVC) and emits `#line` source-map directives referencing `.isr` lines.
+- `nc build --debug`: compiles with debug symbols (`-g -O0` on Unix, `/Zi /Od` on MSVC) and emits `#line` source-map directives referencing `.isr` lines.
 
 ## Safe C FFI & Runtime Stack Traces (v1.9)
 
@@ -193,15 +193,15 @@ Existing integer literals in the `i64` range still default to `i64` without an u
   - `ai_embed(model: str, text: str) -> vec[f64]` (`uses [AI.Embed]`), pure `ml_dot(a: vec[f64], b: vec[f64]) -> f64`, and pure `ml_cosine_sim(a: vec[f64], b: vec[f64]) -> f64` (bounds-checked vector length matching, exit `102`).
   - `human_approve(action: str, detail: str) -> bool` (`uses [Human.Approve]`) and pure `autonomy_budget_check(step: i64, max_steps: i64) -> bool`.
 - **Autonomy Gate & Context Packing**:
-  - `isurus audit --diff --autonomy-gate <old.isr> <new.isr>`: emits JSON `{"auto_approve":true|false,...}` and exits `0` when no new capabilities or contract regressions are introduced (exit `2` when human escalation is required).
-  - `isurus context <file.isr> [<fn_name>]` and 9th MCP tool `isurus_context_pack`: emit minimal exact signatures, types, capabilities, and contracts for single-pass AI editing.
+  - `nc audit --diff --autonomy-gate <old.isr> <new.isr>`: emits JSON `{"auto_approve":true|false,...}` and exits `0` when no new capabilities or contract regressions are introduced (exit `2` when human escalation is required).
+  - `nc context <file.isr> [<fn_name>]` and 9th MCP tool `isurus_context_pack`: emit minimal exact signatures, types, capabilities, and contracts for single-pass AI editing.
 
 ## v2.5 Deterministic Record & Replay, `uncertain[T]`, Capability Ratchet & Formal Prover
 
-- **Formal Contract Prover (`isurus prove`)**: `isurus prove [--emit-smt2 | --ai] [--fn <name>] <file.isr>` and 10th MCP tool `isurus_prove` translate pure integer/boolean `pre`/`post` contracts into SMT-LIB2 (`QF_NIA`) and optionally discharge them with `z3`. Single top-level `while` loops and integer range `for` loops with one or more `invariant` clauses are reduced to inductive obligations (`base_case`, `inductive_step`, `exit_condition`) instead of loop havoc; non-range `for` loops, nested loops, and unannotated loops remain conservative.
+- **Formal Contract Prover (`nc prove`)**: `nc prove [--emit-smt2 | --ai] [--fn <name>] <file.isr>` and 10th MCP tool `isurus_prove` translate pure integer/boolean `pre`/`post` contracts into SMT-LIB2 (`QF_NIA`) and optionally discharge them with `z3`. Single top-level `while` loops and integer range `for` loops with one or more `invariant` clauses are reduced to inductive obligations (`base_case`, `inductive_step`, `exit_condition`) instead of loop havoc; non-range `for` loops, nested loops, and unannotated loops remain conservative.
 - **Deterministic Capability-Boundary Record & Replay**:
-  - `isurus run --record <trace.ytrace> <file.isr>` records every non-deterministic capability boundary (`Clock` via `clock_now_ms`, `Crypto.Rng` via `csprng_u64`, and `AI.Infer` via `ai_infer`/`ai_infer_retry`) into a line-delimited `.ytrace` file.
-  - `isurus replay <trace.ytrace> <file.isr>` replays the recorded boundary responses offline at zero API cost; sequence or capability mismatches abort with exit code `107`.
+  - `nc run --record <trace.ytrace> <file.isr>` records every non-deterministic capability boundary (`Clock` via `clock_now_ms`, `Crypto.Rng` via `csprng_u64`, and `AI.Infer` via `ai_infer`/`ai_infer_retry`) into a line-delimited `.ytrace` file.
+  - `nc replay <trace.ytrace> <file.isr>` replays the recorded boundary responses offline at zero API cost; sequence or capability mismatches abort with exit code `107`.
 - **Probabilistic Type `uncertain[T]` (`E248_UNCERTAIN_UNHANDLED`)**:
   - `uncertain[T]` wraps a value together with an `f64` confidence score: `uncertain(val, conf) -> uncertain[T]`, `confidence_of(u) -> f64`, and `settle(u, min_conf) -> opt[T]` (returns `Some(val)` iff `confidence >= min_conf`, else `None`).
   - Passing `uncertain[T]` where a deterministic `T` is expected is rejected at compile time with `E248_UNCERTAIN_UNHANDLED`.
@@ -219,29 +219,29 @@ Existing integer literals in the `i64` range still default to `i64` without an u
   - `pqc_sign(sk: secret[str], msg: str) -> str`: produces a hybrid post-quantum signature over `msg` using `sk`.
   - `pqc_verify(pk_hex: str, msg: str, sig_hex: str) -> bool`: verifies a hybrid post-quantum signature in constant time (pure, no capability required).
 - **MCP v2 Server (12 Tools)**:
-  - `isurus_replay` (`trace_path`, `file_path`): invokes `isurus replay <trace_path> <file_path>` and returns JSON `{ "ok": bool, "exit_code": i32, "stdout": "...", "stderr": "..." }`.
+  - `isurus_replay` (`trace_path`, `file_path`): invokes `nc replay <trace_path> <file_path>` and returns JSON `{ "ok": bool, "exit_code": i32, "stdout": "...", "stderr": "..." }`.
   - `isurus_trace_diff` (`old_trace`, `new_trace`): compares two `.ytrace` recordings line-by-line (normalizing `\r\n`, including length mismatches) and returns JSON `{ "identical": bool, "old_events": N, "new_events": M, "diffs": [ { "index": i, "old": "...", "new": "..." } ] }`.
 
 ## v2.7 Package Registry, SemVer Resolution & Transitive Imports
 
 - **Registry Dependencies**: `isurus.toml` `[dependencies]` accepts `{ version = "<semver range>" }` (optional `registry = "<url-or-dir>"`; otherwise `ISURUS_REGISTRY` or the default central registry). Path strings and `{ git = ..., tag|branch|rev = ... }` remain unchanged. Registry aliases must be valid package names and equal the canonical package name in v1.
-- **Git-Backed Registry Index**: the central registry (`github.com/benthica/registry`, override with `ISURUS_REGISTRY`) is a Git repository with immutable records at `packages/<name>/<version>.toml` containing `schema = 1` or `schema = 2`, `name`, `version`, `git`, full 40-hex `rev`, `entry`, `checksum = "sha256:..."`, optional `[dependencies]` SemVer requirements, and for schema 2 a `[signature]` section (`algorithm = "ML-DSA-65"`, `public_key`, `sig`) over the exact record bytes preceding `[signature]`. `isurus keygen` creates the signing key, `isurus publish` writes a signed record, and `isurus registry verify [--require-signature]` validates an index. Publication is reviewed via PR; local directory registries using the same layout are supported. See `registry/README.md`.
+- **Git-Backed Registry Index**: the central registry (`github.com/nomancry-inprod/registry`, override with `ISURUS_REGISTRY`) is a Git repository with immutable records at `packages/<name>/<version>.toml` containing `schema = 1` or `schema = 2`, `name`, `version`, `git`, full 40-hex `rev`, `entry`, `checksum = "sha256:..."`, optional `[dependencies]` SemVer requirements, and for schema 2 a `[signature]` section (`algorithm = "ML-DSA-65"`, `public_key`, `sig`) over the exact record bytes preceding `[signature]`. `nc keygen` creates the signing key, `nc publish` writes a signed record, and `nc registry verify [--require-signature]` validates an index. Publication is reviewed via PR; local directory registries using the same layout are supported. See `registry/README.md`.
 - **SemVer Resolution (`E251_PKG_SOLVE_FAILED`)**: pure-Rust SemVer 2.0.0 parsing and precedence, ranges (`1.2.3`, `=`, `>`, `>=`, `<`, `<=`, `^` incl. `0.x`/`0.0.x`, `~`, `*`/`x` wildcards, comma-separated AND, prerelease opt-in). The resolver selects one version per package, prefers still-valid lock pins, otherwise chooses deterministic highest matching versions with backtracking, and reports conflicts/cycles with chains.
-- **Lock Graph, Cache & Offline Verification**: `isurus lock` resolves the transitive graph, fetches each package into `.isr/packages/<name>/<version>` at its pinned commit (git `core.autocrlf=false` for cross-OS checksum stability), verifies the SHA-256 tree checksum and manifest/name/version/entry/dependency agreement, rejects symlinks/unsafe paths, and records `version`, `checksum`, `git`, `rev`, `registry = "..."`, `dependencies = ["name@range"]`, and `capabilities`. `isurus lock --check`, `isurus check`, `isurus build`, `isurus run`, `isurus test`, `isurus fuzz`, `isurus replay`, and `isurus audit` verify the lock offline (`E249_PKG_CHECKSUM_MISMATCH` on tampering, `E240_PKG_FETCH_FAILED` when the cache is missing). `isurus fetch` restores missing/tampered locked packages from pinned sources without consulting the registry index. `[dep_caps]` budgets (`E214_DEPENDENCY_CAP_EXCEEDED`) apply to every loaded module of direct and transitive registry packages.
+- **Lock Graph, Cache & Offline Verification**: `nc lock` resolves the transitive graph, fetches each package into `.isr/packages/<name>/<version>` at its pinned commit (git `core.autocrlf=false` for cross-OS checksum stability), verifies the SHA-256 tree checksum and manifest/name/version/entry/dependency agreement, rejects symlinks/unsafe paths, and records `version`, `checksum`, `git`, `rev`, `registry = "..."`, `dependencies = ["name@range"]`, and `capabilities`. `nc lock --check`, `nc check`, `nc build`, `nc run`, `nc test`, `nc fuzz`, `nc replay`, and `nc audit` verify the lock offline (`E249_PKG_CHECKSUM_MISMATCH` on tampering, `E240_PKG_FETCH_FAILED` when the cache is missing). `nc fetch` restores missing/tampered locked packages from pinned sources without consulting the registry index. `[dep_caps]` budgets (`E214_DEPENDENCY_CAP_EXCEEDED`) apply to every loaded module of direct and transitive registry packages.
 - **Scoped Import Injection (`E250_PKG_IMPORT_AMBIGUOUS`)**: the loader resolves an `import <name>` first to a sibling `<name>.isr` and otherwise to a declared dependency alias bound to the verified package entry for the importing package; aliases are scoped per package. A local sibling colliding with a different package target reports `E250_PKG_IMPORT_AMBIGUOUS`.
 - **Seed Packages**: `packages/web_health` (loopback HTTP health responder) and `packages/json_snapshot` (whole-file single-writer JSON snapshot helper) are dependency-free community seeds.
 
 ## v2.6 Package Checksums, Git Dependencies & Incremental Build Cache
 
-- **Dependency Content Checksums (`E249_PKG_CHECKSUM_MISMATCH`)**: `isurus lock` records a deterministic `checksum = "sha256:<64 hex>"` per dependency in `isurus.lock`, computed with a pure-Rust SHA-256 over the sorted relative paths and bytes of the dependency source tree (for path dependencies: the entry `.isr` file plus transitively imported modules; for git dependencies: every file in the checkout except `.git`). The legacy `hash = "fnv1a64:..."` field is preserved. `isurus lock --check`, `isurus build`, and `isurus check` (when a `isurus.lock` exists next to the manifest) verify the checksum without network access and report `E249_PKG_CHECKSUM_MISMATCH` on tampering. Lockfiles without `checksum` fields remain readable and verifiable (legacy compatibility); git lock entries require a checksum.
+- **Dependency Content Checksums (`E249_PKG_CHECKSUM_MISMATCH`)**: `nc lock` records a deterministic `checksum = "sha256:<64 hex>"` per dependency in `isurus.lock`, computed with a pure-Rust SHA-256 over the sorted relative paths and bytes of the dependency source tree (for path dependencies: the entry `.isr` file plus transitively imported modules; for git dependencies: every file in the checkout except `.git`). The legacy `hash = "fnv1a64:..."` field is preserved. `nc lock --check`, `nc build`, and `nc check` (when a `isurus.lock` exists next to the manifest) verify the checksum without network access and report `E249_PKG_CHECKSUM_MISMATCH` on tampering. Lockfiles without `checksum` fields remain readable and verifiable (legacy compatibility); git lock entries require a checksum.
 - **Git Dependencies**: `isurus.toml` `[dependencies]` accepts inline tables alongside existing path strings:
   ```toml
   [dependencies]
   mathlib = "deps/mathlib/lib.isr"                      # path dependency (unchanged)
   gitlib = { git = "https://host/repo.git", tag = "v1.2.3" }  # also: branch = "...", rev = "<sha>"
   ```
-  `tag` (annotated or lightweight), `branch`, `rev`, or default `HEAD` resolve to an exact 40-hex commit via `git ls-remote` (all git invocations use argument vectors, never a shell). `isurus lock` fetches the pinned commit into `.isr/deps/<name>` and writes `path`, `git`, `rev`, `reference` (`tag:...`/`branch:...`/`rev:...`/`HEAD`), `version`, `hash`, `checksum`, and `capabilities` into `isurus.lock`. When the existing lockfile pins the same URL + requested reference and the cache already holds that commit, `isurus lock` reuses the pin without network access (offline re-lock). `isurus lock --check` never accesses the network; a missing/moved cache or modified checkout reports `E240_PKG_FETCH_FAILED` / `E242_PKG_VERSION_CONFLICT` / `E249_PKG_CHECKSUM_MISMATCH`. `[dep_caps]` budgets (`E214_DEPENDENCY_CAP_EXCEEDED`) apply to fetched git dependencies.
-- **Incremental Build Cache**: `isurus build` caches compiled binaries in `<project>/.isr/cache/<fingerprint>.bin`, keyed by SHA-256 over compiler version, root + imported module source trees, path dependency trees, `isurus.toml` and `isurus.lock` content, effective policy macros, build flags (`--release`, `--hardened`, `--debug`, `--stack-trace`), `--target`, and the output path. On a hit the cached binary is copied to the output path and C compilation is skipped, printing `isurus: cached build -> <out>` to stderr. Any input or flag change invalidates the entry. Cache writes use temp-file-then-rename. Disable with `isurus build --no-cache` or `ISURUS_NO_CACHE=1`. The `.isr_hash` sidecar is still written for compatibility.
+  `tag` (annotated or lightweight), `branch`, `rev`, or default `HEAD` resolve to an exact 40-hex commit via `git ls-remote` (all git invocations use argument vectors, never a shell). `nc lock` fetches the pinned commit into `.isr/deps/<name>` and writes `path`, `git`, `rev`, `reference` (`tag:...`/`branch:...`/`rev:...`/`HEAD`), `version`, `hash`, `checksum`, and `capabilities` into `isurus.lock`. When the existing lockfile pins the same URL + requested reference and the cache already holds that commit, `nc lock` reuses the pin without network access (offline re-lock). `nc lock --check` never accesses the network; a missing/moved cache or modified checkout reports `E240_PKG_FETCH_FAILED` / `E242_PKG_VERSION_CONFLICT` / `E249_PKG_CHECKSUM_MISMATCH`. `[dep_caps]` budgets (`E214_DEPENDENCY_CAP_EXCEEDED`) apply to fetched git dependencies.
+- **Incremental Build Cache**: `nc build` caches compiled binaries in `<project>/.isr/cache/<fingerprint>.bin`, keyed by SHA-256 over compiler version, root + imported module source trees, path dependency trees, `isurus.toml` and `isurus.lock` content, effective policy macros, build flags (`--release`, `--hardened`, `--debug`, `--stack-trace`), `--target`, and the output path. On a hit the cached binary is copied to the output path and C compilation is skipped, printing `nc: cached build -> <out>` to stderr. Any input or flag change invalidates the entry. Cache writes use temp-file-then-rename. Disable with `nc build --no-cache` or `ISURUS_NO_CACHE=1`. The `.isr_hash` sidecar is still written for compatibility.
 
 ## v2.6 Practical Standard Library: Strict JSON, CLI Flags & UTC Time
 
@@ -262,7 +262,7 @@ Existing integer literals in the `i64` range still default to `i64` without an u
 - **UTC Datetime Formatting & Parsing** (pure, proleptic Gregorian, no OS timezone APIs):
   - `time_format_utc(ms: i64, fmt: str) -> str` formats Unix milliseconds since `1970-01-01T00:00:00Z` with `%Y` (4-digit year), `%y`, `%m`, `%d`, `%H`, `%M`, `%S`, `%s` (Unix seconds, floor), and `%%`; unknown directives are preserved; negative timestamps floor toward the prior second/day.
   - `time_parse_utc(s: str) -> res[i64, str]` parses `YYYY-MM-DD` optionally followed by `T`/`t`/space and `HH:MM:SS`, optional fractional seconds (millisecond precision, truncated), and optional `Z`/`z` or `±HH:MM` offset (no suffix means UTC); validates real calendar dates including Gregorian leap years and returns Unix milliseconds.
-  - `clock_now_s() -> i64` and `clock_now_ns() -> i64` (`uses [Clock]`) read the wall clock at second/nanosecond precision and are trace-recorded for `isurus run --record` / `isurus replay` like `clock_now_ms`.
+  - `clock_now_s() -> i64` and `clock_now_ns() -> i64` (`uses [Clock]`) read the wall clock at second/nanosecond precision and are trace-recorded for `nc run --record` / `nc replay` like `clock_now_ms`.
 - **Embedded FIPS-204 ML-DSA-65 Signatures** (vendored single-file C99 `mldsa-native` v2.1.0):
   - `crypto_mldsa65_keygen() -> MlDsa65KeyPair` (`uses [Crypto.Rng]`): `{ public_key: bytes[1952], private_key: secret[bytes[4032]] }`.
   - `crypto_mldsa65_sign(private_key: secret[bytes[4032]], msg: str) -> res[bytes[3309], str]` (`uses [Crypto.Rng]`).
@@ -290,7 +290,7 @@ Existing integer literals in the `i64` range still default to `i64` without an u
   - **Fixed-Size Byte Iteration**: `for b in buf { ... }` iterates over each `b: u8` element of `buf: bytes[N]` in index order `0..N`.
   - Loop control flow (`break` and `continue`) is supported across all `for .. in` forms; `_` may be used as an unused loop binding.
 - **`f"..."` String Interpolation** (`src/lexer.rs`, `src/parser.rs`, `src/checker.rs`, `src/codegen_c.rs`):
-  - **Syntax**: `f"..."` embeds `{expr}` placeholders evaluated as arbitrary Isurus expressions (including nested quotes and nested `f"..."` strings). Literal braces are escaped as `{{` and `}}`.
+  - **Syntax**: `f"..."` embeds `{expr}` placeholders evaluated as arbitrary NC expressions (including nested quotes and nested `f"..."` strings). Literal braces are escaped as `{{` and `}}`.
   - **Supported Expression Types**: `str`, `i64`, `u8`, `u32`, `u64`, `f32`, `f64`, and `bool`.
   - **Security & Type Diagnostics**:
     - Interpolating a `secret[T]` expression is rejected with `E216_SECRET_LEAK` to prevent accidental secret leakage into formatted strings.
@@ -301,7 +301,7 @@ Existing integer literals in the `i64` range still default to `i64` without an u
 
 - **`+=`, `-=`, `*=`, `/=`, `%=`** work on a local, a field, an element or a nested place (`grid[r][c]`, `s.items[i]`, `v[i].f`). `a op= b` types, checks and traps like `a = a op b`, including the `let mut` rule (`E203_IMMUTABLE_ASSIGN`). Index expressions are evaluated exactly once. They apply to numeric types only.
 - **Constants**: `const NAME: T = expr` and `pub const NAME: T = expr` at the top level, where `T` is an integer type, `f32`, `f64`, `bool` or `str`. The initializer is built from literals, other constants and operators, and is evaluated at compile time. Importers see `pub const` as they see `pub fn`. Overflow, division by zero, an out-of-range shift, a cycle and anything else that isn't a constant expression are rejected (`E270_CONST_EVAL`, or `E202`/`E203`/`E263` for type errors, assignment and name conflicts). A local binding, parameter or pattern can't reuse a constant's name (`E263_SYMBOL_CONFLICT`). `const` is a keyword only where an item starts, so it remains usable as an identifier.
-- **`if` expressions**: `let x = if a { 1 } else if b { 2 } else { 3 }`, usable anywhere a value is. `else` is required, each branch is a single expression, all branches have the same type, and only the chosen branch is evaluated. Secret and untrusted values, linear moves and capabilities are checked as for the `if` statement. `isurus prove` reports functions that use one as `UNSUPPORTED`, and the WebAssembly, WGSL and Cranelift backends don't support it.
+- **`if` expressions**: `let x = if a { 1 } else if b { 2 } else { 3 }`, usable anywhere a value is. `else` is required, each branch is a single expression, all branches have the same type, and only the chosen branch is evaluated. Secret and untrusted values, linear moves and capabilities are checked as for the `if` statement. `nc prove` reports functions that use one as `UNSUPPORTED`, and the WebAssembly, WGSL and Cranelift backends don't support it.
 
 ## `vec[T]` Element Mutation
 
@@ -316,7 +316,7 @@ Existing integer literals in the `i64` range still default to `i64` without an u
 - The variable at the root of the target must be `let mut` (`E203_IMMUTABLE_ASSIGN`). Indices are checked at run time (exit `102`), and a `secret[i64]` index is rejected (`E217_SECRET_IN_CONTROL_FLOW`).
 - Vectors keep value semantics: a write copies the buffer first if another value shares it. The indices and `x` are evaluated before the write.
 - A `for .. in` loop over a vector or map visits the elements it had when the loop started, even if the body changes the variable.
-- `map[K, V]` and `bytes[N]` use `.set(...)` instead. `#[no_heap]` functions can't write elements (`E262_NO_HEAP_VIOLATION`), and `isurus prove` reports functions that do as `UNSUPPORTED`. The WebAssembly, WGSL and Cranelift backends don't support these operations.
+- `map[K, V]` and `bytes[N]` use `.set(...)` instead. `#[no_heap]` functions can't write elements (`E262_NO_HEAP_VIOLATION`), and `nc prove` reports functions that do as `UNSUPPORTED`. The WebAssembly, WGSL and Cranelift backends don't support these operations.
 
 ## Channels, Cancellation & Loop Invariants (v3.2.x Additions)
 
@@ -383,7 +383,7 @@ struct PgRows  { columns: vec[str], rows: vec[PgRow], affected: i64 }
 
 ## Concurrent HTTP server (`httpd_serve`)
 
-An HTTP/1.1 server whose handler is written in Isurus and runs on several worker threads at once. `import http_server` gives the types and helpers. The module is built into the compiler (`packages/http_server/lib.isr`); a local `http_server.isr` or a dependency of that name replaces it.
+An HTTP/1.1 server whose handler is written in NC and runs on several worker threads at once. `import http_server` gives the types and helpers. The module is built into the compiler (`packages/http_server/lib.isr`); a local `http_server.isr` or a dependency of that name replaces it.
 
 Built-ins, all `uses [Net.Listen]`:
 
@@ -413,7 +413,7 @@ Types:
 
 Helpers: `text_response`, `json_response`, `respond(status, content_type, body)`, `error_response(status, message)`, `bad_request(message)`, `with_header(resp, name, value)`, `request_header(req, name)`, `route(req, table)`, `path_param(hit, name)`, `route_error(hit)`.
 
-**The handler.** It must be a top-level function or a closure written in the call, so that what it captures can be checked. A closure that needs capabilities is written `fn(req: Request) -> Response uses [..] { .. }`. The caller of `httpd_serve` must declare every capability of the handler (`E204_MISSING_CAPABILITY`, `E221_CAPABILITY_SCOPE_EXCEEDED`), so `isurus audit` lists them. Captured values are shared by all workers: they must be `Send`, and must not be function values or linear values (`E215_NON_SEND_SPAWN_ARG`). Captured bindings are immutable. A `chan[T]` with one slot works as a lock around shared state.
+**The handler.** It must be a top-level function or a closure written in the call, so that what it captures can be checked. A closure that needs capabilities is written `fn(req: Request) -> Response uses [..] { .. }`. The caller of `httpd_serve` must declare every capability of the handler (`E204_MISSING_CAPABILITY`, `E221_CAPABILITY_SCOPE_EXCEEDED`), so `nc audit` lists them. Captured values are shared by all workers: they must be `Send`, and must not be function values or linear values (`E215_NON_SEND_SPAWN_ARG`). Captured bindings are immutable. A `chan[T]` with one slot works as a lock around shared state.
 
 **Routing.** `route(req, table)` takes entries such as `"GET /users/:id"`. `RouteHit.index` is the matching entry, `-1` for no such path and `-2` for a path that does not take the method. `route_error(hit)` answers 404, or 405 with `Allow`. Paths are compared byte for byte, without percent-decoding. `HEAD` matches `GET` entries.
 
@@ -478,7 +478,7 @@ Implemented `E2xx_*` diagnostic codes present in `src/` that were not yet named 
 - `#[link(lib = "...", header = "...", framework = "...")]` and `#[link_name = "..."]` bind native libraries; calling any `extern "C"` function requires `uses [FFI("<lib>")]` under `[policy].allow_ffi`. See `docs/WAVE16_C_FFI_INTEROP.md`.
 
 ### Pure-Rust WebAssembly 1.0 / WASI Target
-- `isurus build <file.isr> --target wasm32-wasi` and `--target wasm32-browser` compile `.isr` directly to WebAssembly 1.0 binaries (or `--emit wat`) without external C/Emscripten toolchains. See `docs/WAVE16_DX_TOOLING_DAP_WASM.md`.
+- `nc build <file.isr> --target wasm32-wasi` and `--target wasm32-browser` compile `.isr` directly to WebAssembly 1.0 binaries (or `--emit wat`) without external C/Emscripten toolchains. See `docs/WAVE16_DX_TOOLING_DAP_WASM.md`.
 
 ### Multi-Package Workspaces
-- A root `isurus.toml` containing `[workspace]` with `members = [...]` (supporting glob patterns and `exclude`) enables `isurus check --workspace`, `isurus test --workspace`, and `isurus build --workspace`.
+- A root `isurus.toml` containing `[workspace]` with `members = [...]` (supporting glob patterns and `exclude`) enables `nc check --workspace`, `nc test --workspace`, and `nc build --workspace`.
