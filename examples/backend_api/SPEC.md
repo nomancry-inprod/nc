@@ -1,6 +1,6 @@
 # Notes API
 
-A small HTTP + Postgres API. It exists to prove that an Isurus server can do a
+A small HTTP + Postgres API. It exists to prove that an Nomancry server can do a
 real backend job. Any implementation that follows this page must pass
 `conformance.py`. MUST, SHOULD and "unspecified" are used in the usual sense.
 
@@ -156,7 +156,7 @@ argon2id$<memory KiB>$<passes>$<salt: 32 hex>$<hash: 64 hex>
 One lane and a 32-byte hash. The salt is 16 bytes from the operating system
 CSPRNG, new for each user. Checking a password uses the cost stored with it, so
 the settings can be raised without breaking old accounts. Hashes are
-interchangeable between implementations. In Isurus the built-in is
+interchangeable between implementations. In Nomancry the built-in is
 `crypto_argon2id(password, salt, memory_kib, passes)`.
 
 Compare hashes in constant time.
@@ -169,7 +169,7 @@ workers bounds the total: 16 workers need about 300 MiB at the default.
 - 32 bytes from the operating system CSPRNG, sent as 64 lowercase hex
   characters.
 - The database stores only `hex(BLAKE2b-256(token text))`, which is
-  `crypto_bytes_to_hex(crypto_blake2b(token))` in Isurus, with `expires_at`.
+  `crypto_bytes_to_hex(crypto_blake2b(token))` in Nomancry, with `expires_at`.
   A fast hash is enough here because the token is random.
 - A request authenticates with `Authorization: Bearer <token>`, exactly that
   form. A token is valid while `expires_at > now()`. Use the database clock.

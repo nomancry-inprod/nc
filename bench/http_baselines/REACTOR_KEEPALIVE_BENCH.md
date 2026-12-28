@@ -1,4 +1,4 @@
-# Isurus Reactor HTTP/1.1 Keep-Alive Benchmark (`e03`)
+# Nomancry Reactor HTTP/1.1 Keep-Alive Benchmark (`e03`)
 
 ## Summary
 

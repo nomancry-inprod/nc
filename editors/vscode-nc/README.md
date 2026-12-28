@@ -1,6 +1,6 @@
-# Isurus Language Support for VS Code (`vscode-nc`)
+# Nomancry Language Support for VS Code (`vscode-nc`)
 
-Zero-dependency VS Code extension for the [Isurus](https://github.com/benthica/isurus) systems language.
+Zero-dependency VS Code extension for the [Nomancry](https://github.com/nomancry-inprod/nc) systems language.
 
 ## Features
 
@@ -14,7 +14,7 @@ Zero-dependency VS Code extension for the [Isurus](https://github.com/benthica/i
 - **Snippets** (`snippets/nc.json`): `fn`, `fnet`, `fcontract`, `struct`, `test`, `match res`, `match opt`.
 - **Built-in LSP Client** (`src/extension.js`):
   - Pure Node.js stdio bridge (`Content-Length` JSON-RPC 2.0 framing) with **zero npm runtime dependencies**.
-  - Connects to `isurus lsp` for real-time diagnostics, hover (signatures, capabilities, contracts), completion (`.` and `:` triggers), go-to-definition, document symbols, code actions, inlay hints, and formatting.
+  - Connects to `nc lsp` for real-time diagnostics, hover (signatures, capabilities, contracts), completion (`.` and `:` triggers), go-to-definition, document symbols, code actions, inlay hints, and formatting.
 - **Code Actions (`textDocument/codeAction`)**:
   - Advertised via `codeActionProvider: true`.
   - **Add missing capability**: When a diagnostic reports a missing capability (e.g. `IO`, `Net`, `FS`, `Crypto`), offers a `WorkspaceEdit` quick-fix `"Add uses [<Cap>] to function"` that inserts or appends `<Cap>` into the enclosing function's `uses [...]` clause.
@@ -28,9 +28,9 @@ Zero-dependency VS Code extension for the [Isurus](https://github.com/benthica/i
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| `isurus.lsp.enable` | `true` | Enable the built-in `isurus lsp` language server. |
-| `isurus.lsp.path` | `"isurus"` | Path to the `isurus` compiler binary. |
-| `isurus.formatOnSave` | `false` | Format `.nc` files on save via `textDocument/formatting`. |
+| `nc.lsp.enable` | `true` | Enable the built-in `nc lsp` language server. |
+| `nc.lsp.path` | `"nc"` | Path to the `nc` compiler binary. |
+| `nc.formatOnSave` | `false` | Format `.nc` files on save via `textDocument/formatting`. |
 
 ## Packaging a `.vsix` Locally
 

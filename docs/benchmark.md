@@ -6,11 +6,11 @@ title: Self-repair benchmark
 
 # AI self-repair benchmark
 
-[`bench/self_repair_bench.py`](https://github.com/benthica/isurus/blob/main/bench/self_repair_bench.py) runs a deterministic repair loop against `isurus mcp` (JSON-RPC 2.0) and `rustc --error-format=json` on 10 common defects in generated systems code. GitHub Actions runs this harness on every commit to `main`.
+[`bench/self_repair_bench.py`](https://github.com/nomancry-inprod/nc/blob/main/bench/self_repair_bench.py) runs a deterministic repair loop against `nc mcp` (JSON-RPC 2.0) and `rustc --error-format=json` on 10 common defects in generated systems code. GitHub Actions runs this harness on every commit to `main`.
 
 ## Results on v1.0.0
 
-| Task | Isurus caught | Actionable | Isurus rounds | Isurus time (ms) | `rustc` caught | `rustc` outcome | `rustc` time (ms) |
+| Task | Nomancry caught | Actionable | Nomancry rounds | Nomancry time (ms) | `rustc` caught | `rustc` outcome | `rustc` time (ms) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `missing_capability` | Yes | Yes | 1 | 0.3 | No | missed (0 errs) | 111.3 |
 | `non_exhaustive_match` | Yes | Yes | 1 | 0.4 | Yes | 1 (pass) | 100.2 |
@@ -25,9 +25,9 @@ title: Self-repair benchmark
 
 ## Summary
 
-- **Invariants caught automatically**: Isurus `isurus mcp` caught 10 of 10; `rustc` caught 3 of 10.
-- **Deterministic repair**: Isurus resolved 10 of 10 tasks in a single round (100%).
-- **Wall-clock loop time**: Isurus completed all 10 check, test, and fuzz loops in 333.1 ms vs 906.1 ms for `rustc` (`isurus_check` over stdio MCP takes 0.3–0.4 ms per call).
+- **Invariants caught automatically**: Nomancry `nc mcp` caught 10 of 10; `rustc` caught 3 of 10.
+- **Deterministic repair**: Nomancry resolved 10 of 10 tasks in a single round (100%).
+- **Wall-clock loop time**: Nomancry completed all 10 check, test, and fuzz loops in 333.1 ms vs 906.1 ms for `rustc` (`isurus_check` over stdio MCP takes 0.3–0.4 ms per call).
 
 ## Reproduce locally
 

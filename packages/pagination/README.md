@@ -1,6 +1,6 @@
 # pagination
 
-Zero-capability (`allow = []`) pure cursor and offset pagination helpers with an RFC 8288 `Link` header builder for Isurus.
+Zero-capability (`allow = []`) pure cursor and offset pagination helpers with an RFC 8288 `Link` header builder for Nomancry.
 
 ## Safety Guarantees
 

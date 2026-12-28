@@ -1,6 +1,6 @@
 # email_header_guard
 
-Zero-capability (`allow = []`, no capabilities/FFI) CRLF-safe email header validator, single-address checker, and display-name sanitizer for Isurus.
+Zero-capability (`allow = []`, no capabilities/FFI) CRLF-safe email header validator, single-address checker, and display-name sanitizer for Nomancry.
 
 ## API
 

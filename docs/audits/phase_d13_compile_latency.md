@@ -1,4 +1,4 @@
-# Isurus Compile Latency Profile & Bottleneck Analysis (Phase D #13)
+# Nomancry Compile Latency Profile & Bottleneck Analysis (Phase D #13)
 
 **Repo (read-only):** `/tmp/nc_320` (v3.2.0)  
 **Compiler:** `gcc (Debian 12.2.0-14+deb12u1) 12.2.0` (`cc` -> `gcc`)  
@@ -10,14 +10,14 @@
 
 ## 1. End-to-End Compile Latency Breakdown
 
-| Program | Emitted `.c` Lines | Emitted `.c` Bytes | `check` (ms) | `emit-c` (ms) | Approx. `codegen_c` (ms) | `gcc -O0` (ms) | `gcc -O1` (ms) | `gcc -O2` (ms) | `isurus build --no-cache` (ms) | `gcc -O2` Share of Build | Binary Bytes |
+| Program | Emitted `.c` Lines | Emitted `.c` Bytes | `check` (ms) | `emit-c` (ms) | Approx. `codegen_c` (ms) | `gcc -O0` (ms) | `gcc -O1` (ms) | `gcc -O2` (ms) | `nc build --no-cache` (ms) | `gcc -O2` Share of Build | Binary Bytes |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `minimal_num` | 3,088 | 102,643 | 1.06 | 1.91 | 0.85 | 68.04 | 76.11 | 84.82 | 88.59 | 95.7% | 16,440 |
 | `str_basic` | 3,100 | 103,032 | 1.12 | 1.97 | 0.85 | 84.22 | 115.64 | 165.84 | 163.99 | ~100% | 17,112 |
 | `multi_mod_app` | 3,124 | 104,116 | 1.08 | 2.05 | 0.97 | 86.50 | 120.65 | 159.25 | 161.98 | 98.3% | 17,368 |
 | `str_heavy` | 6,852 | 240,184 | 1.04 | 2.03 | 0.99 | 109.78 | 164.91 | 237.08 | 238.50 | 99.4% | 21,544 |
 
-*(Note: `approx_codegen_ms = emit_c_median - check_median`. `isurus build` defaults to `OptLevel::O2` per `src/main.rs:229`. `cc --version` alone costs 1.04 ms median.)*
+*(Note: `approx_codegen_ms = emit_c_median - check_median`. `nc build` defaults to `OptLevel::O2` per `src/main.rs:229`. `cc --version` alone costs 1.04 ms median.)*
 
 **Key takeaway:** Rust-side `check` + C99 `codegen_c` takes **~2.0 ms total** (< 2.5% of build time) across all 4 programs. **95.7%–99.4% of compile latency is `gcc -std=c99 -O2 -pthread`.**
 
@@ -74,7 +74,7 @@ For `str_heavy` (which only uses `str_trim`, `str_split`, `str_join`, `str_conca
 
 ### Secondary Findings in `src/cc.rs`
 - **Redundant compiler probe (`src/cc.rs:544-547, 587`):** `detect_compiler()` spawns `<cc> --version`, and `compile_c_target()` calls `probe_compiler_info(&compiler)` which spawns `<cc> --version` a second time even when `opt != OptLevel::Hardened` (~1.04 ms wasted per build).
-- **Default dev/build optimization (`src/main.rs:229`, `src/cc.rs:603-608`):** `isurus build` defaults to `-O2` (even for iterative builds). `-O1` is 30% faster on `str_basic`/`str_heavy` and `-Og` is ~43–47% faster.
+- **Default dev/build optimization (`src/main.rs:229`, `src/cc.rs:603-608`):** `nc build` defaults to `-O2` (even for iterative builds). `-O1` is 30% faster on `str_basic`/`str_heavy` and `-Og` is ~43–47% faster.
 
 ---
 
@@ -88,7 +88,7 @@ For `str_heavy` (which only uses `str_trim`, `str_split`, `str_join`, `str_conca
    - **Effort:** Medium (half-day to 1 day — split `runtime/nc_rt.h` declarations from definitions and compile once into the build cache).  
    - **Impact:** Very High across **all** programs. Removes the 2,917-line unsectioned `CORE` header parse (~65–85 ms floor on `minimal_num`) **and** eliminates GCC's 2.75× `opt and generate` blowup on `str_basic` (**165.84 ms → expected sub-30 ms** per incremental build).
 
-3. **Default `isurus build` / `run` to faster optimization flag (`-O1` or `-Og` for dev; keep `-O2`/`-O3` for `--release`) + cache `probe_compiler_info` in `src/cc.rs`**  
+3. **Default `nc build` / `run` to faster optimization flag (`-O1` or `-Og` for dev; keep `-O2`/`-O3` for `--release`) + cache `probe_compiler_info` in `src/cc.rs`**  
    - **Effort:** Very Low (< 1 hour — pass `CompilerInfo` from `detect_compiler()` / skip probe unless `OptLevel::Hardened`, add `--opt`/dev default flag).  
    - **Impact:** Moderate (~30–47% faster `gcc` compile on `str_*`: `str_basic` 165.84 ms → 115.64 ms at `-O1` or 94.20 ms at `-Og`; `str_heavy` 237.08 ms → 164.91 ms at `-O1` or 124.56 ms at `-Og`; saves ~1 ms per build from duplicate `--version` probe).
 

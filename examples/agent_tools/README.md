@@ -6,7 +6,7 @@ An AI agent can't always tell instructions from data. A document it reads may sa
 
 ```bash
 cd examples/agent_tools
-isurus run --manifest nc.toml
+nc run --manifest nc.toml
 ```
 
 The demo reads [`docs/poisoned.md`](docs/poisoned.md) and makes every tool call the page asks for. The agent is a script, not a model: it plays the worst case, an agent that obeys everything.
@@ -30,8 +30,8 @@ The checks in the tool code are only the first layer. The compiler adds two more
 Two files show the compiler's side. Both must fail:
 
 ```bash
-isurus check --no-manifest bad_shell_tool.nc         # E204: Proc is not declared
-isurus check --no-manifest bad_untrusted_command.nc  # E223: untrusted text can't become a command
+nc check --no-manifest bad_shell_tool.nc         # E204: Proc is not declared
+nc check --no-manifest bad_untrusted_command.nc  # E223: untrusted text can't become a command
 ```
 
 ## What it doesn't stop
@@ -45,7 +45,7 @@ isurus check --no-manifest bad_untrusted_command.nc  # E223: untrusted text can'
 `--stdio` reads one JSON-RPC message per line and answers `tools/list` and `tools/call`:
 
 ```bash
-echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | isurus run --manifest nc.toml -- --stdio
+echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | nc run --manifest nc.toml -- --stdio
 ```
 
 It is not a full MCP server: it has no `initialize` handshake.

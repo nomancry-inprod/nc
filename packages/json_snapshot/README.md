@@ -1,6 +1,6 @@
 # `json_snapshot` — validated JSON snapshot load/save
 
-Minimal Isurus package for reading and writing UTF-8 JSON snapshot files with strict validation before returning or persisting data.
+Minimal Nomancry package for reading and writing UTF-8 JSON snapshot files with strict validation before returning or persisting data.
 
 ## API
 
@@ -23,13 +23,13 @@ allow = ["FS.Read", "FS.Write"]
 
 ## Safety Guarantees
 
-Validation is enforced by Isurus's C99 runtime helper `isurus_raw_json_is_valid` (`runtime/nc_rt.h`):
+Validation is enforced by Nomancry's C99 runtime helper `isurus_raw_json_is_valid` (`runtime/nc_rt.h`):
 
 - **Strict string escaping**:
   - Unescaped ASCII control characters (`0x00`–`0x1F`) inside strings are rejected.
   - Only standard JSON escapes are accepted: `\"`, `\\`, `\/`, `\b`, `\f`, `\n`, `\r`, `\t`, and `\uXXXX` (four hex digits).
   - Invalid escape sequences and unterminated strings are rejected.
-  - When constructing JSON strings in Isurus code, use `json_escape` (`isurus_jx_escape_into`), which escapes `"`, `\`, `\b`, `\f`, `\n`, `\r`, `\t` and encodes remaining control characters `< 0x20` as lowercase `\u00xx`.
+  - When constructing JSON strings in Nomancry code, use `json_escape` (`isurus_jx_escape_into`), which escapes `"`, `\`, `\b`, `\f`, `\n`, `\r`, `\t` and encodes remaining control characters `< 0x20` as lowercase `\u00xx`.
 - **Bounded nesting depth**:
   - Container nesting (`{...}` and `[...]`) is capped at `ISURUS_MAX_JSON_DEPTH = 64`: up to 64 nested containers are accepted, and depth 65+ is rejected to prevent stack exhaustion.
 - **Bounded input size**:
@@ -42,7 +42,7 @@ Validation is enforced by Isurus's C99 runtime helper `isurus_raw_json_is_valid`
 
 ## Usage
 
-```isurus
+```nc
 import json_snapshot
 
 let _ = snapshot_save("/tmp/state.json", "{\"ok\":true}")?
@@ -52,7 +52,7 @@ let raw = snapshot_load("/tmp/state.json")?
 ## Verification
 
 ```sh
-isurus check --manifest nc.toml
-isurus audit --manifest nc.toml
-isurus test --manifest nc.toml test_json_snapshot.nc
+nc check --manifest nc.toml
+nc audit --manifest nc.toml
+nc test --manifest nc.toml test_json_snapshot.nc
 ```

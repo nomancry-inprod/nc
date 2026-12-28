@@ -1,6 +1,6 @@
 # `prod_mcp_gateway` — Production Dogfooding App (ROADMAP #20)
 
-Real HTTP/1.1 **MCP Firewall & API Gateway** written in pure **Isurus** (`.nc`), reusing the repository's production policy packages (`jwt_policy`, `structured_log`, `health_probe`, `rate_limit`) plus a companion scoped-FFI SQLite 3 audit persistence adapter (`ffi_sqlite`).
+Real HTTP/1.1 **MCP Firewall & API Gateway** written in pure **Nomancry** (`.nc`), reusing the repository's production policy packages (`jwt_policy`, `structured_log`, `health_probe`, `rate_limit`) plus a companion scoped-FFI SQLite 3 audit persistence adapter (`ffi_sqlite`).
 
 ## Architecture & Capabilities
 
@@ -43,22 +43,22 @@ cd examples/prod_mcp_gateway
 docker compose -f examples/prod_mcp_gateway/docker-compose.yml up --build
 ```
 
-## Isurus Dogfooding Edge Cases Discovered
+## Nomancry Dogfooding Edge Cases Discovered
 
 1. **TOML parser rejects multi-line arrays (`E213_INVALID_MANIFEST`)**: Arrays such as `allow_paths = [\n ...\n]` in `nc.toml` fail to parse. Workaround: keep all arrays on a single line.
-2. **`isurus check --manifest` requires `nc.lock` beforehand (`E212_IMPORT_NOT_FOUND`)**: Even for local path dependencies in `[dependencies]`, `isurus check --manifest` does not resolve aliases until `isurus lock --manifest` is run, and the `E212` diagnostic hint does not mention running `isurus lock`.
+2. **`nc check --manifest` requires `nc.lock` beforehand (`E212_IMPORT_NOT_FOUND`)**: Even for local path dependencies in `[dependencies]`, `nc check --manifest` does not resolve aliases until `nc lock --manifest` is run, and the `E212` diagnostic hint does not mention running `nc lock`.
 3. **No separate lockfile flag for companion manifests**: Because `nc.lock` is always written in the manifest directory, two manifests in the same folder (`nc.toml` and `nc.sqlite.toml`) share the same `nc.lock` filename.
 4. **Module-qualified calls unsupported**: Writing `structured_log.to_lower_ascii(...)` fails with `E201_UNKNOWN_SYMBOL: unknown variable 'structured_log'`. All imported functions must be called unqualified.
 5. **No `if` expressions**: `let x: str = if cond { "a" } else { "b" }` fails to parse (`E102_PARSE_ERROR`). Use a `let mut` variable with an `if` statement instead.
 6. **Doc mismatch in `packages/ffi_sqlite/README.md`**: The usage example writes `use ffi_sqlite` instead of `import ffi_sqlite`, which fails parsing (`E102_PARSE_ERROR`).
-7. **Checker/formatter latency with 4 imported packages**: Running `isurus check --manifest nc.toml` and `isurus fmt` on files importing `jwt_policy`, `structured_log`, `health_probe`, and `rate_limit` took minutes in release mode in this environment.
+7. **Checker/formatter latency with 4 imported packages**: Running `nc check --manifest nc.toml` and `nc fmt` on files importing `jwt_policy`, `structured_log`, `health_probe`, and `rate_limit` took minutes in release mode in this environment.
 8. **Runtime `allow_paths` enforcement caught by live E2E smoke test**: `smoke_test.sh` originally passed `GATEWAY_AUDIT_PATH="${TMP_DIR}/audit.jsonl"` (e.g. `/tmp/tmp.XXXXXX/audit.jsonl`), which `isurus_raw_fs_append` rejected via `isurus_policy_path_allowed`, setting `audit_healthy = false` and causing `/readyz` to return `503 Service Unavailable`. Fixed in `smoke_test.sh` by running the gateway with cwd `${TMP_DIR}`, creating `${TMP_DIR}/data`, and passing `GATEWAY_AUDIT_PATH="./data/audit.jsonl"` so the policy stays strict (no `/tmp` added to `nc.toml`).
 
 ## Live E2E Verification Results
 
 Verified live on Linux (branch `prod-wave-preview`, base commit `fdce9c8`, release binary `./target/release/nc`):
 
-- **Build**: `isurus lock --manifest nc.toml` (`locked 4 dependencies in nc.lock`) and `isurus build --manifest nc.toml` compiled cleanly into a native binary.
+- **Build**: `nc lock --manifest nc.toml` (`locked 4 dependencies in nc.lock`) and `nc build --manifest nc.toml` compiled cleanly into a native binary.
 - **Run**: `./examples/prod_mcp_gateway/scripts/smoke_test.sh ./target/release/nc 30` exited `0`:
   - `GET /healthz` -> `200 OK`
   - `GET /readyz` -> `200 OK` (after fixing `smoke_test.sh` audit path to `./data/audit.jsonl`)

@@ -1,4 +1,4 @@
-# Wave 10 — 100-Track Architecture & Verification Audit (`benthica/isurus`)
+# Wave 10 — 100-Track Architecture & Verification Audit (`nomancry-inprod/nc`)
 
 Audit baseline: branch `prod-wave-preview`, commit `15f7e25` (Waves 1–9 complete; Wave 10 #99 verification runner added).
 
@@ -23,7 +23,7 @@ Audit baseline: branch `prod-wave-preview`, commit `15f7e25` (Waves 1–9 comple
 ## 2. Runtime Header & SDK Inventory
 
 - **Total headers in `runtime/isurus_*.h`:** `61` zero-dependency ISO C99 headers (including PQC/crypto headers: `nc_ed25519.h`, `nc_mlkem.h`, `nc_mldsa.h`, `nc_xwing.h`, `nc_xwing_core.h`, `nc_hybrid_sig.h`, `nc_hybrid_sig_core.h`, `nc_simd.h`).
-- **Unified SDK (`runtime/nc_stack.h`):** version `isurus-stack-1.1.0`, exposes **53 modules** across `core`, `network`, `storage`, `auth`, `messaging`, `observability`, and `fintech` subsystems (`tests/test_nc_stack_sdk.c`: **48/48 checks PASS** under ASan+UBSan).
+- **Unified SDK (`runtime/nc_stack.h`):** version `nc-stack-1.1.0`, exposes **53 modules** across `core`, `network`, `storage`, `auth`, `messaging`, `observability`, and `fintech` subsystems (`tests/test_nc_stack_sdk.c`: **48/48 checks PASS** under ASan+UBSan).
 - **Build discipline:** `-std=c99 -Wall -Wextra -Werror -pthread -I runtime` (zero `-lm`, zero external libraries).
 
 ---
@@ -34,13 +34,13 @@ All 7 products live under `products/` and are built via `Makefile.products` unde
 
 | Product | Self-Test Result | ASan+UBSan Suite Result | Key Capabilities |
 | --- | --- | --- | --- |
-| `isurus-gateway` | PASS (`11/11`) | PASS (`test_gateway_e2e.c`) | Reverse proxy pool, active/passive `/healthz`, circuit breaker failover, JWT/Ed25519, JSON Schema, RFC 9457, W3C `traceparent`, redacted access logs |
-| `isurus-kv` | PASS (`replayed=5 max_seq=5 lz4_saved=2013B`) | PASS (`test_kv_product.c`) | RESP3 framing, transparent LZ4, crash-safe `fsync` CRC32C WAL + SSTable compaction, `fork`+`SIGKILL` recovery, TTL & Redis data structures |
-| `isurus-ledgerd` | PASS (`accounts=4 entries=3 balanced=true`) | PASS (`test_ledgerd.c` — 5/5 groups) | Fixed-point `i64` double-entry ledger, banker's rounding, fencing token split-brain rejection, HMAC outbox + SSRF guard, RFC 9457 |
-| `isurus-telemetryd` | PASS (`series=22 ingested=261 ratio=0.161`) | PASS (`test_telemetryd.c` — 7/7) | Gorilla/DoD TSDB compression, HLL/quantile sketches, PromQL subset, alert state machine, Gzip snapshots |
-| `isurus-searchd` | PASS (`docs=8 top_hit=101`) | PASS (`test_searchd.c` — 10/10) | Okapi BM25, Geohash/Haversine radius search, feature-flag A/B ranking, UTF-8 Thai segmenter + CJK bigrams, fuzzy Damerau-Levenshtein, facets, CRC32 snapshots |
-| `isurus-authd` | PASS (passkey/OAuth2/JWT/X.509/RBAC+ABAC) | PASS (`test_authd.c` — 118/118) | Crash-safe WAL + atomic snapshot, RFC 9700 refresh token rotation & reuse detection, WebAuthn Ed25519, OIDC Discovery, X.509 mTLS |
-| `isurus-mq` | PASS (`leader=0 raft_log=1 kafka_recs=4`) | PASS (`test_mq.c` — 7/7 groups) | MQTT 3.1.1/5.0 wildcards, NATS `PUB`/`HPUB`, AMQP 0-9-1 bridge, Kafka CRC32C, CRDTs, 3-node loopback TCP Raft cluster + leader failover, disk-backed offsets |
+| `nc-gateway` | PASS (`11/11`) | PASS (`test_gateway_e2e.c`) | Reverse proxy pool, active/passive `/healthz`, circuit breaker failover, JWT/Ed25519, JSON Schema, RFC 9457, W3C `traceparent`, redacted access logs |
+| `nc-kv` | PASS (`replayed=5 max_seq=5 lz4_saved=2013B`) | PASS (`test_kv_product.c`) | RESP3 framing, transparent LZ4, crash-safe `fsync` CRC32C WAL + SSTable compaction, `fork`+`SIGKILL` recovery, TTL & Redis data structures |
+| `nc-ledgerd` | PASS (`accounts=4 entries=3 balanced=true`) | PASS (`test_ledgerd.c` — 5/5 groups) | Fixed-point `i64` double-entry ledger, banker's rounding, fencing token split-brain rejection, HMAC outbox + SSRF guard, RFC 9457 |
+| `nc-telemetryd` | PASS (`series=22 ingested=261 ratio=0.161`) | PASS (`test_telemetryd.c` — 7/7) | Gorilla/DoD TSDB compression, HLL/quantile sketches, PromQL subset, alert state machine, Gzip snapshots |
+| `nc-searchd` | PASS (`docs=8 top_hit=101`) | PASS (`test_searchd.c` — 10/10) | Okapi BM25, Geohash/Haversine radius search, feature-flag A/B ranking, UTF-8 Thai segmenter + CJK bigrams, fuzzy Damerau-Levenshtein, facets, CRC32 snapshots |
+| `nc-authd` | PASS (passkey/OAuth2/JWT/X.509/RBAC+ABAC) | PASS (`test_authd.c` — 118/118) | Crash-safe WAL + atomic snapshot, RFC 9700 refresh token rotation & reuse detection, WebAuthn Ed25519, OIDC Discovery, X.509 mTLS |
+| `nc-mq` | PASS (`leader=0 raft_log=1 kafka_recs=4`) | PASS (`test_mq.c` — 7/7 groups) | MQTT 3.1.1/5.0 wildcards, NATS `PUB`/`HPUB`, AMQP 0-9-1 bridge, Kafka CRC32C, CRDTs, 3-node loopback TCP Raft cluster + leader failover, disk-backed offsets |
 
 ---
 
@@ -48,7 +48,7 @@ All 7 products live under `products/` and are built via `Makefile.products` unde
 
 - **Pure `.nc` packages (`packages/`):** Covers HTTP routing/security headers/CORS/CSRF/CSP, DB pool/migrations/tx/retry, Redis cache/RESP3, JWT/OAuth/RBAC/tenant isolation, OpenTelemetry/structured logging/log redaction, OpenAPI 3.1.0, JSON Schema/Patch, worker scheduling, SBOM manifest, and FFI wrappers (`ffi_sqlite`, `ffi_postgres`, `ffi_tls`, `ffi_zstd`).
 - **Dogfooding & full-stack apps:**
-  - `examples/prod_mcp_gateway` — end-to-end Isurus MCP gateway with HS256 JWT auth, SQLite audit sink, Dockerfile, docker-compose, and smoke test script.
+  - `examples/prod_mcp_gateway` — end-to-end Nomancry MCP gateway with HS256 JWT auth, SQLite audit sink, Dockerfile, docker-compose, and smoke test script.
   - `examples/nc_fullstack_app` — idiomatic compiled `.nc` microservice using `@derive(Json)`, capability checks, contracts, and unit tests.
   - Supporting kits in `examples/` (`api_gateway_kit`, `api_service_kit`, `api_web_edge_kit`, `appsec_pipeline_kit`, `backend_stack_kit`, `defense_in_depth_kit`, `http_conditional_kit`, `security_gateway_kit`, `zero_trust_edge_kit`, `mcp_firewall`, `pq_vault`).
 
@@ -70,14 +70,14 @@ Measured on `Linux 6.12.105+ x86_64`, `cc 12.2.0`, 2 CPU cores, `-std=c99 -O2`, 
 
 | Service | Workload | Threads | Requests | Errors | Cold Start | Peak RSS | Throughput | p50 | p99 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `isurus-gateway` | HTTP/1.1 `GET /healthz` (`close`) | 1 | 2,000 | 0 | 19 ms | 748 KB | 16,011.14 req/s | 58 µs | 94 µs |
-| `isurus-gateway` | HTTP/1.1 `GET /healthz` (`close`) | 4 | 4,000 | 0 | 19 ms | 748 KB | 23,366.79 req/s | 163 µs | 210 µs |
-| `isurus-kv` | RESP3 `PING` | 1 | 10,000 | 0 | 20 ms | 1,184 KB | 69,013.45 req/s | 14 µs | 21 µs |
-| `isurus-kv` | RESP3 `SET` | 1 | 5,000 | 0 | 20 ms | 1,184 KB | 76,824.28 req/s | 14 µs | 22 µs |
-| `isurus-kv` | RESP3 `GET` | 1 | 5,000 | 0 | 20 ms | 1,184 KB | 104,080.91 req/s | 7 µs | 22 µs |
-| `isurus-kv` | RESP3 `MIX` | 4 | 4,000 | 0 | 20 ms | 1,184 KB | 61,650.08 req/s | 14 µs | 25 µs |
+| `nc-gateway` | HTTP/1.1 `GET /healthz` (`close`) | 1 | 2,000 | 0 | 19 ms | 748 KB | 16,011.14 req/s | 58 µs | 94 µs |
+| `nc-gateway` | HTTP/1.1 `GET /healthz` (`close`) | 4 | 4,000 | 0 | 19 ms | 748 KB | 23,366.79 req/s | 163 µs | 210 µs |
+| `nc-kv` | RESP3 `PING` | 1 | 10,000 | 0 | 20 ms | 1,184 KB | 69,013.45 req/s | 14 µs | 21 µs |
+| `nc-kv` | RESP3 `SET` | 1 | 5,000 | 0 | 20 ms | 1,184 KB | 76,824.28 req/s | 14 µs | 22 µs |
+| `nc-kv` | RESP3 `GET` | 1 | 5,000 | 0 | 20 ms | 1,184 KB | 104,080.91 req/s | 7 µs | 22 µs |
+| `nc-kv` | RESP3 `MIX` | 4 | 4,000 | 0 | 20 ms | 1,184 KB | 61,650.08 req/s | 14 µs | 25 µs |
 
-*Binary footprints (unstripped `-O2`): `isurus-gateway` 126.3 KiB, `isurus-kv` 67.4 KiB, `bench/tcp_loadgen` 21.1 KiB.*
+*Binary footprints (unstripped `-O2`): `nc-gateway` 126.3 KiB, `nc-kv` 67.4 KiB, `bench/tcp_loadgen` 21.1 KiB.*
 
 ---
 
@@ -104,6 +104,6 @@ Cleanup verified: `trap` removes `/tmp/nc_verify_all_100_*` and `bin/` on exit, 
 1. **Non-blocking reactor rollout & keep-alive across all daemons:** Wire `runtime/nc_reactor_net.h` (`epoll`/`kqueue`/`poll`) and persistent HTTP/1.1 keep-alive into every product listener loop to eliminate blocking `accept()` head-of-line stalls.
 2. **Signal-safe shutdown everywhere:** Ensure all daemons install `sigaction()` without `SA_RESTART` on `SIGTERM`/`SIGINT` for deterministic connection draining.
 3. **Integrated TLS 1.3 / mTLS listeners:** Connect `runtime/nc_tls_server.h` and `runtime/nc_x509_der.h` directly to live daemon sockets (with opt-in OpenSSL backend).
-4. **Full 7-product live benchmark coverage:** Extend `bench/run_product_benchmarks.sh` to cover `isurus-ledgerd`, `isurus-telemetryd`, `isurus-searchd`, `isurus-authd`, and `isurus-mq`, and re-run `isurus-gateway`/`isurus-kv` against the post-Wave-9 reactor loops.
+4. **Full 7-product live benchmark coverage:** Extend `bench/run_product_benchmarks.sh` to cover `nc-ledgerd`, `nc-telemetryd`, `nc-searchd`, `nc-authd`, and `nc-mq`, and re-run `nc-gateway`/`nc-kv` against the post-Wave-9 reactor loops.
 5. **External security & crypto audit:** Conduct an independent third-party audit of all cryptographic, parsing, and network boundary code before regulated production deployment.
 6. **Rust compiler & workspace CLI gate:** Run `cargo test --test workspace_cli --test workspace_test_cli --test supply_chain_cli --test prove_axioms` in CI/release builds alongside `./scripts/verify_all_100.sh`.

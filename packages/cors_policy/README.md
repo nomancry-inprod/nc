@@ -1,6 +1,6 @@
 # cors_policy
 
-Zero-capability (`allow = []`) strict CORS policy and preflight (`OPTIONS`) validator for Isurus.
+Zero-capability (`allow = []`) strict CORS policy and preflight (`OPTIONS`) validator for Nomancry.
 
 ## Types
 

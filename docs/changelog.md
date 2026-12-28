@@ -6,22 +6,22 @@ title: Changelog
 
 # Changelog
 
-All releases are tagged on [GitHub Releases](https://github.com/benthica/isurus/releases).
+All releases are tagged on [GitHub Releases](https://github.com/nomancry-inprod/nc/releases).
 
 ## Unreleased
 
 - Channel timeout/cancel-aware operations (`chan_send_timeout`, `chan_recv_timeout`, `chan_send_cancel`, `chan_recv_cancel`) with type-checked `i64` timeout/cancel handles across Linux, macOS, and Windows.
-- Multiple `invariant` clauses per loop and inductive SMT-LIB2 proofs for integer range `for` loops (`a..b` / `a..=b`) in `isurus prove`.
+- Multiple `invariant` clauses per loop and inductive SMT-LIB2 proofs for integer range `for` loops (`a..b` / `a..=b`) in `nc prove`.
 - Zero-capability HTTP packages: `sse` (Server-Sent Events formatter/parser), `multipart` (`multipart/form-data` upload parser), and `session_manage` (HMAC-signed session tokens, rotation, and `__Host-` cookie helpers; only uses `Crypto.Rng` for ID generation).
 
 ## v2.8.0
 
 ### Wave 2 (`68204bb`, PR #111) — Hardening, encoders, backend routing, cache GC, target matrix & signed yank
-- Signed package revocation (`isurus yank`): ML-DSA-65 signed immutable sibling `<version>.yank` records (`src/publish.rs`, `src/registry.rs`, `src/lockfile.rs`, `src/resolver.rs`), rejecting tampered `record_sha256` digests, unsigned schema-1 targets, wrong publisher keys, and overwrites
-- Yanked dependency audit warning: `W252_PKG_YANKED` diagnostic emitted by `isurus audit` for locked yanked dependencies and formatted as `"level":"warning"` in SARIF output (`src/audit.rs`)
-- Cache garbage collection (`isurus cache gc`): deterministic LRU eviction (`--max-mb`, `--max-age-days`, `--dry-run`, `--manifest`) with atomic `.gc.lock`, `.use-<pid>` lease markers, `.atime/` tracking, `*.isr_hash` sidecar protection, and stale marker reaping (`src/cache.rs`)
-- Backend routing (`isurus run --backend <auto|cranelift|c99>`): automatic discovery of `nc-cranelift` with explicit C99 fallback/enforcement and guardrails for C99-only flags (`--hardened`, `--target`, `--record`) (`src/main.rs`, `tools/nc-cranelift/`)
-- Target matrix builds (`isurus build --targets <a,b,c>`): multi-target build orchestration with atomic `SHA256SUMS` output (`src/main.rs`)
+- Signed package revocation (`nc yank`): ML-DSA-65 signed immutable sibling `<version>.yank` records (`src/publish.rs`, `src/registry.rs`, `src/lockfile.rs`, `src/resolver.rs`), rejecting tampered `record_sha256` digests, unsigned schema-1 targets, wrong publisher keys, and overwrites
+- Yanked dependency audit warning: `W252_PKG_YANKED` diagnostic emitted by `nc audit` for locked yanked dependencies and formatted as `"level":"warning"` in SARIF output (`src/audit.rs`)
+- Cache garbage collection (`nc cache gc`): deterministic LRU eviction (`--max-mb`, `--max-age-days`, `--dry-run`, `--manifest`) with atomic `.gc.lock`, `.use-<pid>` lease markers, `.atime/` tracking, `*.isr_hash` sidecar protection, and stale marker reaping (`src/cache.rs`)
+- Backend routing (`nc run --backend <auto|cranelift|c99>`): automatic discovery of `nc-cranelift` with explicit C99 fallback/enforcement and guardrails for C99-only flags (`--hardened`, `--target`, `--record`) (`src/main.rs`, `tools/nc-cranelift/`)
+- Target matrix builds (`nc build --targets <a,b,c>`): multi-target build orchestration with atomic `SHA256SUMS` output (`src/main.rs`)
 - Stdlib & runtime hardening (`runtime/nc_rt.h`, `src/checker.rs`, `src/codegen_c.rs`): added `csv_encode_field`, `csv_encode_row`, `toml_encode_kv`, and `http_route_param`; tightened path traversal checks (`isurus_path_has_parent_segment`, `isurus_http_path_has_traversal`), strict UTF-8 decoding in HTTP route params, `ISURUS_HWKEY_STRICT_HW`, and `isurus_str_format_i64` overflow guards
 
 ### PR #109 (`493105b`, `feat/mega-swarm-all`) — Hardening, hybrid PQC signatures, PoW/tarpit, RC elision & YDIR validator
@@ -31,7 +31,7 @@ All releases are tagged on [GitHub Releases](https://github.com/benthica/isurus/
 - Deception runtime (`d698a47`, `#18` `[~]`): adaptive FIPS 180-4 SHA-256 PoW (`isurus_deception_pow_difficulty`, `isurus_deception_pow_issue`, `isurus_deception_pow_verify_sha256`, 1.16M H/s) and bounded non-blocking tarpit helper
 - Perceus RC (`02f0ad3`, `#20` `[~]`): immortal static string RC elision (803M ops/s) and empty-table atomic fast path (`isurus_str_rc_live_fast` in `runtime/nc_rt.h`)
 - Cranelift companion (`77aad63` `[~]`): standalone `tools/nc-cranelift/` YDIR v1 validator (zero root deps, 15/15 CLI cases, exit `75` fallback to C99; live JIT lowering remains future work)
-- Tooling benchmarks (debug): `isurus check` — `1.54 ms` small / `2.63 ms` medium / `23.55 ms` large; `isurus mcp` `isurus_check` (p50) — `0.35 ms` small / `1.52 ms` medium / `7.99 ms` large
+- Tooling benchmarks (debug): `nc check` — `1.54 ms` small / `2.63 ms` medium / `23.55 ms` large; `nc mcp` `isurus_check` (p50) — `0.35 ms` small / `1.52 ms` medium / `7.99 ms` large
 
 ### `75e094b` — Engine patches & design specs
 - Lexer: `\xNN` ASCII hex escapes (`0x01`..=`0x7f`); rejects NUL, non-ASCII, truncated, and non-hex escapes with `E101_LEX_ERROR`
@@ -63,15 +63,15 @@ All releases are tagged on [GitHub Releases](https://github.com/benthica/isurus/
 - SHA-256 dependency checksums, Git dependencies, and incremental build cache
 
 ## v2.5.0
-Completes the full `E228`–`E246` canonical error code registry (19/19 diagnostics) under `benthica/isurus`.
+Completes the full `E228`–`E246` canonical error code registry (19/19 diagnostics) under `nomancry-inprod/nc`.
 - First-class closures (`fn(params...) -> Ret [uses [...]] { body }`) with static capture safety (`E237_CLOSURE_CAPTURE_MOVE`, `E238_CLOSURE_NON_SEND_CAPTURE`, `E239_CLOSURE_CAP_ESCAPE`) and ISO C99 hoisting for non-capturing closures
 - Static contract prover built on interval analysis (`E234_PRECONDITION_VIOLATED`, `E235_POSTCONDITION_VIOLATED`, `E236_CONTRADICTORY_PRE`)
-- Cross-compile `--target <triple>` support in `isurus build` with target-OS link flags and cache key isolation
-- Non-mutating lockfile verification (`isurus lock --check` / `--verify`) with `E240_PKG_FETCH_FAILED`, `E241_PKG_CHECKSUM_MISMATCH`, `E242_PKG_VERSION_CONFLICT`, and `E243_PKG_INVALID_LOCKFILE`
+- Cross-compile `--target <triple>` support in `nc build` with target-OS link flags and cache key isolation
+- Non-mutating lockfile verification (`nc lock --check` / `--verify`) with `E240_PKG_FETCH_FAILED`, `E241_PKG_CHECKSUM_MISMATCH`, `E242_PKG_VERSION_CONFLICT`, and `E243_PKG_INVALID_LOCKFILE`
 - `Crypto.HardwareKey` builtins and fail-closed guards (`E244_HWKEY_EXPORT_FORBIDDEN`, `E245_HWKEY_BACKEND_UNAVAILABLE`, `E246_HWKEY_RAW_ENV_ORIGIN`)
 
 ## v2.4.0
-First official release under the **Isurus** name (renamed cleanly from Ur with zero fallback aliases: `isurus`, `isurus` CLI, `.nc`, `nc.toml`, `nc.lock`, `runtime/nc_rt.h`, `dek1billiontoken/isurus`).
+First official release under the **Nomancry** name (renamed cleanly from Ur with zero fallback aliases: `nc`, `nc` CLI, `.nc`, `nc.toml`, `nc.lock`, `runtime/nc_rt.h`, `dek1billiontoken/nc`).
 - Static traits & interfaces with zero-cost static dispatch (`E229_MISSING_TRAIT_IMPL`, `E230_TRAIT_SIG_MISMATCH`, `E231_DUPLICATE_TRAIT_IMPL`)
 - Static interval analysis for compile-time division-by-zero and shift bounds (`E232_DIV_BY_ZERO`, `E233_SHIFT_OUT_OF_RANGE`)
 - Cross-OS async I/O reactor (`epoll` on Linux, `kqueue` on macOS/FreeBSD, `WSAPoll` on Windows)
@@ -82,7 +82,7 @@ First official release under the **Isurus** name (renamed cleanly from Ur with z
 
 ## v1.3.1
 - An embedded C runtime for standalone installs
-- Standalone `isurus --version` and support for `zig cc`
+- Standalone `nc --version` and support for `zig cc`
 - [In-browser type and capability checker](./playground)
 
 ## v1.3.0
@@ -94,48 +94,48 @@ First official release under the **Isurus** name (renamed cleanly from Ur with z
 ## v1.1.0
 - Command-line arguments, file operations, scoped policies and SARIF reports
 
-## [v1.0.0](https://github.com/benthica/isurus/releases/tag/v1.0.0)
+## [v1.0.0](https://github.com/nomancry-inprod/nc/releases/tag/v1.0.0)
 - Frozen `SPEC.md` 1.0 specification and compatibility guarantee for the `1.x` series
-- Self-hosted Isurus CLI demo (`examples/nc_healthcheck.nc`) with built-in unit tests and JSON HTTP health checking
+- Self-hosted Nomancry CLI demo (`examples/nc_healthcheck.nc`) with built-in unit tests and JSON HTTP health checking
 - Expanded 10-task AI self-repair benchmark (`10/10` caught and repaired in 1 round, `213.7 ms` vs `rustc` `818.4 ms`)
 - Automated cross-platform release binary workflow (`.github/workflows/release.yml` for Linux x86_64 and macOS arm64)
 
-## [v0.9.0](https://github.com/benthica/isurus/releases/tag/v0.9.0)
+## [v0.9.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.9.0)
 - Scoped runtime capability policies (`allow_hosts`, `allow_paths` in `nc.toml`)
-- Deterministic lockfiles (`isurus lock` -> `nc.lock`) with `[dep_caps]` supply-chain budgets (`E214_DEPENDENCY_CAP_EXCEEDED`)
-- Zero-dependency built-in Language Server (`isurus lsp`) with live diagnostics and hover
+- Deterministic lockfiles (`nc lock` -> `nc.lock`) with `[dep_caps]` supply-chain budgets (`E214_DEPENDENCY_CAP_EXCEEDED`)
+- Zero-dependency built-in Language Server (`nc lsp`) with live diagnostics and hover
 
-## [v0.8.0](https://github.com/benthica/isurus/releases/tag/v0.8.0)
+## [v0.8.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.8.0)
 - Pure string and JSON stdlib (`str_len`, `str_concat`, `str_contains`, `str_trim`, `str_eq`, `i64_to_str`, `json_get`)
-- Built-in unit test runner (`isurus test [--ai]`, `assert`/`assert_eq`/`assert_str_eq`) and 8th MCP tool (`isurus_test`)
+- Built-in unit test runner (`nc test [--ai]`, `assert`/`assert_eq`/`assert_str_eq`) and 8th MCP tool (`isurus_test`)
 - Capability-gated HTTP server (`Net.Listen` / `http_serve_once`)
 
-## [v0.7.0](https://github.com/benthica/isurus/releases/tag/v0.7.0)
+## [v0.7.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.7.0)
 - Capability-gated `Net.Http` (`http_get`, `http_post` on a pure POSIX TCP HTTP/1.0 client) and `Proc` (`proc_run`, `proc_status`) stdlib
-- Zero-dependency `nc.toml` project manifest (`[package]`, `[policy]`, `[fuzz]`), `--manifest <path>`, auto-discovery, and `isurus init [dir]` (`E213_INVALID_MANIFEST`)
+- Zero-dependency `nc.toml` project manifest (`[package]`, `[policy]`, `[fuzz]`), `--manifest <path>`, auto-discovery, and `nc init [dir]` (`E213_INVALID_MANIFEST`)
 - Reproducible AI self-repair benchmark (`bench/self_repair_bench.py`) verified in GitHub Actions CI
 
-## [v0.6.0](https://github.com/benthica/isurus/releases/tag/v0.6.0)
+## [v0.6.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.6.0)
 - Multi-file DAG module loader (`import <mod>`, `pub`-only exports, `E211_CIRCULAR_IMPORT`, `E212_IMPORT_NOT_FOUND`)
 - Built-in `map[K, V]` with Perceus RC in-place reuse (`rc == 1`) and copy-on-write (`rc > 1`)
 
-## [v0.5.0](https://github.com/benthica/isurus/releases/tag/v0.5.0)
+## [v0.5.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.5.0)
 - Compiler-enforced capability policies (`--allow`, `--deny`, `E210_POLICY_DENIED_CAPABILITY`)
-- Semantic security diff (`isurus audit --diff [--ai]`)
-- Contract-driven auto-fuzzer (`isurus fuzz`) and 7-tool `isurus mcp` server
+- Semantic security diff (`nc audit --diff [--ai]`)
+- Contract-driven auto-fuzzer (`nc fuzz`) and 7-tool `nc mcp` server
 
-## [v0.4.0](https://github.com/benthica/isurus/releases/tag/v0.4.0)
-- Zero-dependency JSON-RPC 2.0 MCP stdio server (`isurus mcp`)
+## [v0.4.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.4.0)
+- Zero-dependency JSON-RPC 2.0 MCP stdio server (`nc mcp`)
 - Capability-gated stdlib (`fs_read`, `fs_write`, `env_get`, `clock_now_ms`)
 - Structured concurrency `scope { spawn ... }` on POSIX threads (`E209_SPAWN_OUTSIDE_SCOPE`)
 
-## [v0.3.0](https://github.com/benthica/isurus/releases/tag/v0.3.0)
+## [v0.3.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.3.0)
 - `opt[T]`, `res[T, E]`, and postfix `?` operator (`E208_INVALID_TRY_OP`)
 - Perceus RC `vec[T]` with unique in-place reuse and copy-on-write
-- Canonical formatter `isurus fmt [--check | --stdout]`
+- Canonical formatter `nc fmt [--check | --stdout]`
 
-## [v0.2.0](https://github.com/benthica/isurus/releases/tag/v0.2.0)
+## [v0.2.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.2.0)
 - `struct` with field access, tagged `enum`, and exhaustive `match` (`E207_NON_EXHAUSTIVE_MATCH`)
 
-## [v0.1.0](https://github.com/benthica/isurus/releases/tag/v0.1.0)
-- Initial prototype Pure Rust compiler: lexer, parser, bidirectional type and capability checker, `pre`/`post` contracts, `isurus audit`, `--ai` JSON diagnostics, and ISO C99 backend
+## [v0.1.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.1.0)
+- Initial prototype Pure Rust compiler: lexer, parser, bidirectional type and capability checker, `pre`/`post` contracts, `nc audit`, `--ai` JSON diagnostics, and ISO C99 backend

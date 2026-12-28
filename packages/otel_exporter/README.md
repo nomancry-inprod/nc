@@ -28,9 +28,9 @@ Live OTLP/HTTP JSON span exporter (`uses [Net.Http]`) with bounded batching and 
 ## Verification
 
 ```sh
-isurus check
-isurus audit
-isurus test
+nc check
+nc audit
+nc test
 ```
 
 ## Capabilities

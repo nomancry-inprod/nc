@@ -1,8 +1,8 @@
-# Isurus ownership, callable values, and trait bounds
+# Nomancry ownership, callable values, and trait bounds
 
 ## Goal
 
-Make dynamic text and callback-heavy programs practical for long-running Isurus
+Make dynamic text and callback-heavy programs practical for long-running Nomancry
 processes. Extend the behavior already covered by the v2.2 callback, v2.4
 static-trait, and v2.5 closure integration tests. Preserve existing source
 syntax and behavior, scoped capabilities, taint and linear checks, strict C99
@@ -10,14 +10,14 @@ on Linux/macOS/Windows, and the compiler's zero-dependency Rust build.
 
 This design covers the remaining parts of `ROADMAP.md` items 20 and 21 described
 below. A full HTTP router belongs to item 22. The acceptance case here is
-passing a Isurus request handler across an API boundary, with response strings
+passing a Nomancry request handler across an API boundary, with response strings
 alive through the write and released afterward.
 
 ## Delivery order
 
 | Slice | Outcome | Dependency |
 | --- | --- | --- |
-| Dynamic string and composite ownership | Reclaim managed allocations throughout ordinary Isurus code and keep recursive ownership shapes disallowed | Existing Perceus runtime and C99 emitter |
+| Dynamic string and composite ownership | Reclaim managed allocations throughout ordinary Nomancry code and keep recursive ownership shapes disallowed | Existing Perceus runtime and C99 emitter |
 | Static trait bounds | Invoke a declared contract from one generic body specialized for multiple types | Existing static traits and monomorphization; independent of runtime ownership |
 | Capturing callbacks | Invoke first-class values with captured state, including values returned or stored beyond their creation scope | Ownership rules and managed composite cleanup from the first slice |
 
@@ -34,7 +34,7 @@ Keep an explicit C `const char *` boundary wherever the existing FFI ABI uses
 it. Convert runtime producers and consumers together: concatenation,
 formatting, JSON, arguments and environment, file I/O, and network I/O all need
 an explicit ownership contract. Existing public arena operations must remain
-usable; managed Isurus strings that escape an arena mark remain valid after reset.
+usable; managed Nomancry strings that escape an arena mark remain valid after reset.
 
 Pass inputs as borrows unless an operation explicitly consumes them. Return
 managed values as owned results. Lower owned temporaries explicitly, including
@@ -50,7 +50,7 @@ storage from being wiped; wipe secret backing bytes on final release.
 
 Keep `E228_CYCLIC_TYPE` as the static prevention rule for recursive data
 layouts, including those reachable through collections and wrappers. Do not
-add a heap collector: existing safe Isurus has no demonstrated strong cycle
+add a heap collector: existing safe Nomancry has no demonstrated strong cycle
 construction that requires one. Extend ownership-shape checks when callable
 environments become owners. Sharing an acyclic object must remain legal. If
 a proposed storage operation cannot be shown to preserve acyclic ownership
@@ -95,7 +95,7 @@ existing unbounded generic, callback, and trait tests.
 
 ## Capturing callable values
 
-Preserve Isurus function-type syntax, named callback compatibility, and the
+Preserve Nomancry function-type syntax, named callback compatibility, and the
 direct-call path. Represent a native callable that needs captured state as a
 typed C99 invocation pointer plus an environment. Resolve captures by lexical
 binding identity. Capture immutable snapshots by value; local mutation after

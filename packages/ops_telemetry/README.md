@@ -1,6 +1,6 @@
 # `ops_telemetry` — Production Hardening Pack 3 (Pillars 4 & 5)
 
-Pure Isurus package providing:
+Pure Nomancry package providing:
 
 1. **Safe Telemetry & Replay (`src/safe_telemetry.nc`, pure `uses []`)**
    - Guaranteed auto-redaction of `Bearer`/`bearer`/`BEARER`, `sk-...`, `ghp_...`, `gho_...`, `github_pat_...`, `AKIA...`, and `secret[str]` values before JSON emission.
@@ -16,16 +16,16 @@ Pure Isurus package providing:
 3. **Soak & Sanitizer Harness (`src/soak_workload.nc`, `scripts/soak_test.sh`)**
    - High-churn pure workload (default 2,500 ticks in `src/main.nc`) exercising dynamic string formatting, redaction, JSON emission, replay record generation, metrics, and migration planning.
    - Checks `rc_live()` returns to baseline (`0` leaked Perceus RC allocations) and reports `str_rc_live()`.
-   - `scripts/soak_test.sh` runs `isurus check`, `isurus audit`, `isurus test`, `isurus run`, and probes `isurus emit-c` + `cc -fsanitize=address,leak`.
+   - `scripts/soak_test.sh` runs `nc check`, `nc audit`, `nc test`, `nc run`, and probes `nc emit-c` + `cc -fsanitize=address,leak`.
 
 ## Verification
 
 ```bash
-ISURUS=isurus
-$ISURUS check --manifest nc.toml
-$ISURUS audit --manifest nc.toml
-$ISURUS test --manifest nc.toml
-$ISURUS run --manifest nc.toml
+NC=nc
+$NC check --manifest nc.toml
+$NC audit --manifest nc.toml
+$NC test --manifest nc.toml
+$NC run --manifest nc.toml
 bash scripts/soak_test.sh
 ```
 

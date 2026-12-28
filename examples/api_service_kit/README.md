@@ -1,6 +1,6 @@
-# Isurus API Service Kit
+# Nomancry API Service Kit
 
-A multi-package reference backend starter written in **Isurus v3.2.0** that composes five
+A multi-package reference backend starter written in **Nomancry v3.2.0** that composes five
 workspace packages instead of bundling their code into one file:
 
 - `GET /health` — `200 OK` JSON health check
@@ -32,29 +32,29 @@ The merged capability policy in `nc.toml` allows `IO`, `Net.Listen`, and
 | `service.nc` | API service + pure dispatcher + `serve_once` listener, importing the packages above |
 | `test_service.nc` | Unit/smoke tests covering 200, 400, 401, 404, 429, `/metrics`, `/openapi.json`, and `env_config` wiring |
 | `nc.toml` | Package manifest with the five path dependencies and capability policy |
-| `nc.lock` | Verified dependency lockfile (regenerate with `isurus lock --manifest nc.toml`) |
-| `Dockerfile` | Multi-stage build using `isurus` compiler + non-root `debian:bookworm-slim` runtime |
+| `nc.lock` | Verified dependency lockfile (regenerate with `nc lock --manifest nc.toml`) |
+| `Dockerfile` | Multi-stage build using `nc` compiler + non-root `debian:bookworm-slim` runtime |
 | `Caddyfile` | Automatic-TLS reverse proxy forwarding to `127.0.0.1:8080` |
 
 ## Run, Test, and Audit
 
-Using the `isurus` CLI (adjust path if `isurus` is in `$PATH`):
+Using the `nc` CLI (adjust path if `nc` is in `$PATH`):
 
 ```bash
-ISURUS=/tmp/nc_320/target/release/nc
+NC=/tmp/nc_320/target/release/nc
 
 # Type-check & capability-check (manifest resolves the package imports)
-$ISURUS check --manifest examples/api_service_kit/nc.toml
-$ISURUS check --manifest examples/api_service_kit/nc.toml examples/api_service_kit/test_service.nc
+$NC check --manifest examples/api_service_kit/nc.toml
+$NC check --manifest examples/api_service_kit/nc.toml examples/api_service_kit/test_service.nc
 
 # Security / capability audit
-$ISURUS audit --manifest examples/api_service_kit/nc.toml
+$NC audit --manifest examples/api_service_kit/nc.toml
 
 # Run smoke tests
-$ISURUS test --manifest examples/api_service_kit/nc.toml examples/api_service_kit/test_service.nc
+$NC test --manifest examples/api_service_kit/nc.toml examples/api_service_kit/test_service.nc
 
 # Run startup self-check (prints structured JSON logs)
-$ISURUS run --manifest examples/api_service_kit/nc.toml
+$NC run --manifest examples/api_service_kit/nc.toml
 ```
 
 > **Note on binding a live socket:** `serve_once` declares `uses [Net.Listen]`. To drive a live loop from `main`, call `serve_once(8080, 5000, state, now_ms)` inside `main` and add `Net.Listen` to `main`'s `uses [...]` clause.

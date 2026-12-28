@@ -1,6 +1,6 @@
 # isurus_sql_migrate
 
-Stable Isurus standard-library package.
+Stable Nomancry standard-library package.
 
 ## API
 

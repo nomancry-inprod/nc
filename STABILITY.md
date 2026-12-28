@@ -1,9 +1,9 @@
-# Isurus Stability & Compatibility Policy (`STABILITY.md`)
+# Nomancry Stability & Compatibility Policy (`STABILITY.md`)
 
 > **Status:** Package tier policy for **ROADMAP Phase D #18** (Formal language spec & stability guarantee).
-> **Repository baseline:** `isurus` crate version `3.5.0` (`Cargo.toml`, `102 stable, 13 experimental; 18 runtime/product surfaces`).
+> **Repository baseline:** `nc` crate version `3.5.0` (`Cargo.toml`, `102 stable, 13 experimental; 18 runtime/product surfaces`).
 
-This document defines Isurus's stability tiers, Semantic Versioning (SemVer 2.0.0) rules, breaking-change boundaries, error-code compatibility, and deprecation policy.
+This document defines Nomancry's stability tiers, Semantic Versioning (SemVer 2.0.0) rules, breaking-change boundaries, error-code compatibility, and deprecation policy.
 
 ---
 
@@ -17,7 +17,7 @@ The terms in this section apply to individual packages as well as selected runti
 
 A package is `stable` only when all of these are true:
 
-1. Its named Isurus test file exists and is invoked by the required Linux CI workflow. The test must exercise public behavior and pass in CI.
+1. Its named Nomancry test file exists and is invoked by the required Linux CI workflow. The test must exercise public behavior and pass in CI.
 2. Its `README.md` documents the public API and declared capabilities (including an explicit zero-capability statement where applicable).
 3. The package is used by a checked-in example or another package, with that file recorded in the index.
 4. A maintainer has checked the repository's open defect reports and known failing CI results and recorded `defects = "none-known"`. A newly known defect returns the package to experimental until resolved and the gates are reviewed again.
@@ -25,7 +25,7 @@ A package is `stable` only when all of these are true:
 
 The generated lists below are checked in CI against `packages/TIERS.toml`. To refresh the human-readable list after a deliberate index change, run `python scripts/check_package_tiers.py --write-docs`, then run it without arguments to verify. A new package starts experimental.
 
-An `isurus` CLI warning for experimental dependencies could make these tiers easier to discover; that is a follow-up and is not part of this policy change.
+An `nc` CLI warning for experimental dependencies could make these tiers easier to discover; that is a follow-up and is not part of this policy change.
 
 ### Runtime and product surfaces
 
@@ -163,12 +163,12 @@ This list is generated from [`packages/TIERS.toml`](packages/TIERS.toml).
 
 ## 2. Semantic Versioning (`SemVer 2.0.0`) Policy
 
-Isurus uses **SemVer 2.0.0** for both the compiler crate (`Cargo.toml`) and registry dependency resolution (`src/semver.rs`, `SPEC.md`):
+Nomancry uses **SemVer 2.0.0** for both the compiler crate (`Cargo.toml`) and registry dependency resolution (`src/semver.rs`, `SPEC.md`):
 
 - **`MAJOR` (`X.0.0`)**: Breaking changes to Tier 1 surfaces (core syntax, type/capability semantics, frozen stdlib signatures, CLI/MCP/LSP/manifest schemas, or removal of deprecated features).
 - **`MINOR` (`x.Y.0`)**: Backward-compatible additions (new syntax, builtins, stdlib functions, optional flags, new MCP tools, new diagnostic codes, new additive JSON fields, or experimental Tier 3 updates).
 - **`PATCH` (`x.y.Z`)**: Bug fixes, performance improvements, documentation updates, security fixes, and internal compiler/runtime refactors with no intended breaking change to Tier 1 contracts.
-- **Pre-`1.0.0` packages (`0.y.z`)**: Minor bumps (`0.y.0`) may contain breaking changes; patch bumps (`0.y.z`) should remain compatible. Isurus's SemVer resolver enforces standard `^0.y.z` and `^0.0.z` caret semantics and requires explicit opt-in for prerelease versions (`-alpha`, `-rc`, etc.).
+- **Pre-`1.0.0` packages (`0.y.z`)**: Minor bumps (`0.y.0`) may contain breaking changes; patch bumps (`0.y.z`) should remain compatible. Nomancry's SemVer resolver enforces standard `^0.y.z` and `^0.0.z` caret semantics and requires explicit opt-in for prerelease versions (`-alpha`, `-rc`, etc.).
 
 ---
 
@@ -176,9 +176,9 @@ Isurus uses **SemVer 2.0.0** for both the compiler crate (`Cargo.toml`) and regi
 
 ### Considered Breaking (Require `MAJOR` for Tier 1)
 1. **Language & Grammar**: Rejecting previously valid `.nc` syntax, changing operator precedence, or altering default integer/float literal typing rules.
-2. **Capabilities & Effects**: Requiring a *new* capability in `uses [...]` for an existing builtin or stdlib function, or widening the implicit capability footprint of a package (caught by `isurus cap-diff` / `E214_DEPENDENCY_CAP_EXCEEDED`).
+2. **Capabilities & Effects**: Requiring a *new* capability in `uses [...]` for an existing builtin or stdlib function, or widening the implicit capability footprint of a package (caught by `nc cap-diff` / `E214_DEPENDENCY_CAP_EXCEEDED`).
 3. **Stdlib & Types**: Removing or renaming a public builtin/type, changing parameter/return types, or altering `secret[T]` / `untrusted[T]` / `canary[T]` / `linear` / `uncertain[T]` semantics in a way that breaks valid Tier 1 programs.
-4. **Error Codes & Schemas**: Removing, renaming, or repurposing a documented `E2xx_*` diagnostic code; removing or changing the type of existing fields in `--ai` JSON, SARIF 2.1.0, `nc.toml`, `nc.lock` (legacy lockfiles without `checksum` remain readable per `SPEC.md`), or the 16 `isurus mcp` tool contracts.
+4. **Error Codes & Schemas**: Removing, renaming, or repurposing a documented `E2xx_*` diagnostic code; removing or changing the type of existing fields in `--ai` JSON, SARIF 2.1.0, `nc.toml`, `nc.lock` (legacy lockfiles without `checksum` remain readable per `SPEC.md`), or the 16 `nc mcp` tool contracts.
 5. **Runtime Exit Codes**: Changing the meaning of documented exit codes (`101`ΓÇô`107`).
 6. **Security Weakening**: Relaxing default capability, taint, `Send`, or checked-arithmetic guarantees without an explicit opt-in escape hatch (e.g., `wrapping_*`, `declassify`, `trust`).
 
@@ -186,7 +186,7 @@ Isurus uses **SemVer 2.0.0** for both the compiler crate (`Cargo.toml`) and regi
 1. Adding new optional syntax, keywords (when non-conflicting), builtins, stdlib helpers, or CLI flags.
 2. Adding new `E2xx_*` / `W2xx_*` diagnostic codes for previously undefined or invalid code.
 3. Adding new optional fields to `--ai` JSON, SARIF, `nc.toml`, `nc.lock`, or registry records (preserving existing `schema = 1` / `schema = 2` readers).
-4. Adding new tools to `isurus mcp` without altering the 16 existing tool schemas.
+4. Adding new tools to `nc mcp` without altering the 16 existing tool schemas.
 5. Tightening static analysis to fix a proven compiler soundness or security bug (e.g., a missed `secret[T]` leak, capability bypass, or memory-safety bug). Such fixes are called out explicitly in release notes.
 6. Changes to **Tier 3 (Experimental)** features (`--target wgsl`, Cranelift/YDIR v1).
 
@@ -211,7 +211,7 @@ Per `SPEC.md`, generated binaries reserve the following deterministic trap exit 
 | `104` | Concurrency runtime failure |
 | `105` | Built-in `assert*` failure |
 | `106` | Checked integer arithmetic failure (overflow, underflow, div/mod by zero) |
-| `107` | Deterministic replay mismatch (`isurus replay`) |
+| `107` | Deterministic replay mismatch (`nc replay`) |
 
 In addition, `tools/nc-cranelift/` uses exit code `75` to signal fallback to the C99 backend (`ROADMAP.md`).
 
@@ -219,18 +219,18 @@ In addition, `tools/nc-cranelift/` uses exit code `75` to signal fallback to the
 
 ## 5. Deprecation Policy & Window
 
-> **Policy Status:** The repository currently implements package revocation (`isurus yank` + `W252_PKG_YANKED`) but has no prior written deprecation timeline for language/CLI features. The window below is the **proposed standard policy** for Phase D #18 and requires maintainer sign-off before taking effect as a binding commitment.
+> **Policy Status:** The repository currently implements package revocation (`nc yank` + `W252_PKG_YANKED`) but has no prior written deprecation timeline for language/CLI features. The window below is the **proposed standard policy** for Phase D #18 and requires maintainer sign-off before taking effect as a binding commitment.
 
 ### Lifecycle
 1. **Announce & Warn**: Mark the feature deprecated in `SPEC.md`, `CHANGELOG.md`, and release notes, naming the replacement and earliest removal version. Emit a compiler/audit warning (non-fatal under default checks; surfaced in `--ai` JSON and SARIF `"level":"warning"`).
 2. **Deprecation Window (Proposed)**:
    - **Tier 1 (Core Language, Stdlib, CLI/MCP/Manifest schemas)**: Minimum **2 minor releases** *or* **6 months** (whichever is longer), and removal only in the next **`MAJOR`** release (`X.0.0`).
-   - **Tier 2 (0-cap Packages / FFI Shims)**: Deprecated via release notes and, for published registry versions with critical bugs or security issues, via signed **`isurus yank`** (`<version>.yank`, ML-DSA-65 signed, triggering `W252_PKG_YANKED` in `isurus audit`). Removed only on a package `MAJOR` bump (or `0.x` minor bump).
+   - **Tier 2 (0-cap Packages / FFI Shims)**: Deprecated via release notes and, for published registry versions with critical bugs or security issues, via signed **`nc yank`** (`<version>.yank`, ML-DSA-65 signed, triggering `W252_PKG_YANKED` in `nc audit`). Removed only on a package `MAJOR` bump (or `0.x` minor bump).
    - **Tier 3 (Experimental)**: No mandatory window; best-effort notice of **1 minor release** when practical.
 3. **Security Exceptions**: Active security vulnerabilities, soundness holes, or memory-safety bugs may bypass the standard deprecation window and be fixed or yanked immediately, with migration guidance in the release notes.
 
 ### Package Revocation & Lockfile Stability
 - Registry records (`packages/<name>/<version>.toml`) are **immutable** once published.
-- Deprecated/unsafe versions are marked with a signed sibling `<version>.yank` record (`isurus yank`) bound to `record_sha256` and the original schema-2+ publisher key (`CHANGELOG.md`).
+- Deprecated/unsafe versions are marked with a signed sibling `<version>.yank` record (`nc yank`) bound to `record_sha256` and the original schema-2+ publisher key (`CHANGELOG.md`).
 - Existing `nc.lock` files continue to build offline with warnings (`W252_PKG_YANKED`) unless a checksum fails (`E249_PKG_CHECKSUM_MISMATCH` / legacy `E241_PKG_CHECKSUM_MISMATCH`) or a policy explicitly blocks yanked dependencies.
-- Manifest migrations that alter dependency capabilities are auditable via `isurus cap-diff` (including `--old-record` / `--new-record`).
+- Manifest migrations that alter dependency capabilities are auditable via `nc cap-diff` (including `--old-record` / `--new-record`).

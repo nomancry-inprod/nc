@@ -1,56 +1,56 @@
-# Isurus 5-Minute Quickstart
+# Nomancry 5-Minute Quickstart
 
-Isurus is a systems language that compiles to strict ISO C99, with compile-time capability checks, `pre`/`post` contracts, inline lambdas, and a zero-dependency Rust compiler.
+Nomancry is a systems language that compiles to strict ISO C99, with compile-time capability checks, `pre`/`post` contracts, inline lambdas, and a zero-dependency Rust compiler.
 
-> **Security note:** Isurus's cryptography has not been independently audited. Review the repository [README](../README.md) before using it for sensitive workloads.
+> **Security note:** Nomancry's cryptography has not been independently audited. Review the repository [README](../README.md) before using it for sensitive workloads.
 
 ---
 
-## 1. Install Isurus
+## 1. Install Nomancry
 
 Choose one installer (both `install.sh` and `install.ps1` verify SHA-256 checksums before extracting):
 
 - **Linux & macOS (`install.sh`):**
   ```sh
-  curl -fsSL https://raw.githubusercontent.com/benthica/setup-isurus/main/install.sh | sh
+  curl -fsSL https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.sh | sh
   ```
-  *(Or directly from the repo release: `curl -fsSL https://github.com/benthica/isurus/releases/latest/download/install.sh | bash`)*
+  *(Or directly from the repo release: `curl -fsSL https://github.com/nomancry-inprod/nc/releases/latest/download/install.sh | bash`)*
 
 - **Windows PowerShell (`install.ps1`):**
   ```powershell
-  irm https://raw.githubusercontent.com/benthica/setup-isurus/main/install.ps1 | iex
+  irm https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.ps1 | iex
   ```
 
 - **Homebrew (macOS & Linux):**
   ```sh
-  brew install benthica/tap/isurus
+  brew install nomancry-inprod/tap/nc
   ```
 
 - **Scoop (Windows):**
   ```powershell
-  scoop bucket add benthica https://github.com/benthica/scoop-bucket
-  scoop install isurus
+  scoop bucket add nomancry-inprod https://github.com/nomancry-inprod/scoop-bucket
+  scoop install nc
   ```
 
 Verify your compiler and ensure a C99 compiler (`clang`, `gcc`, MSVC, or `zig`) is on your `PATH` for `run`, `build`, `test`, and `fuzz`:
 
 ```sh
-isurus --version
+nc --version
 ```
 
-> `isurus check`, `isurus audit`, and `isurus fmt` work without a C compiler.
+> `nc check`, `nc audit`, and `nc fmt` work without a C compiler.
 
 ---
 
-## 2. Create a Project (`isurus init`)
+## 2. Create a Project (`nc init`)
 
 ```sh
-isurus init my_app
+nc init my_app
 cd my_app
-isurus run
+nc run
 ```
 
-`isurus init` scaffolds:
+`nc init` scaffolds:
 - `nc.toml` — package metadata, `[policy]` capability allow/deny rules, and `[fuzz]` defaults
 - `src/main.nc` — starter entrypoint with `uses [IO]`
 
@@ -70,23 +70,23 @@ deny = ["Proc", "Net.Http", "FFI"]
 iters = 500
 ```
 
-Run `isurus check`, `isurus run`, or `isurus build` with no file argument and Isurus loads `./nc.toml` automatically.
+Run `nc check`, `nc run`, or `nc build` with no file argument and Nomancry loads `./nc.toml` automatically.
 
 ---
 
-## 3. Dependencies & Locked Builds (`isurus add` / `--locked`)
+## 3. Dependencies & Locked Builds (`nc add` / `--locked`)
 
-Isurus includes a zero-dependency package manager and a content-addressed SHA-256 incremental build cache:
+Nomancry includes a zero-dependency package manager and a content-addressed SHA-256 incremental build cache:
 
 ```sh
 # Add a local path package
-isurus add mathlib --path ../mathlib
+nc add mathlib --path ../mathlib
 
 # Or add a versioned dependency shorthand
-isurus add isurus_http_resilient@^1.0.0
+nc add isurus_http_resilient@^1.0.0
 
 # Remove a dependency and prune nc.lock
-isurus remove mathlib
+nc remove mathlib
 ```
 
 Both `add` commands update `[dependencies]` in `nc.toml` and refresh `nc.lock` with deterministic SHA-256 tree checksums.
@@ -94,8 +94,8 @@ Both `add` commands update `[dependencies]` in `nc.toml` and refresh `nc.lock` w
 In CI and production, enforce lockfile integrity with `--locked`:
 
 ```sh
-isurus check --locked src/main.nc
-isurus build --locked src/main.nc -o my_app
+nc check --locked src/main.nc
+nc build --locked src/main.nc -o my_app
 ```
 
 If `nc.lock` is missing, stale, or tampered with, compilation fails with `E243_PKG_INVALID_LOCKFILE`. To bypass the incremental `.nc/cache/` build cache, pass `--no-cache`. See [PACKAGE_AND_INCREMENTAL_GUIDE.md](PACKAGE_AND_INCREMENTAL_GUIDE.md) for details.
@@ -104,9 +104,9 @@ If `nc.lock` is missing, stale, or tampered with, compilation fails with `E243_P
 
 ## 4. Inline Lambdas & `vec.map` / `filter` / `fold`
 
-Isurus supports concise inline lambdas (`|x| ...`, `|a, b| ...`, `|| ...`), capturing closures, named function references, and higher-order methods on `vec[T]`:
+Nomancry supports concise inline lambdas (`|x| ...`, `|a, b| ...`, `|| ...`), capturing closures, named function references, and higher-order methods on `vec[T]`:
 
-```isurus
+```nc
 mod lambdas_quickstart
 
 pub fn main() uses [IO] {
@@ -135,7 +135,7 @@ See [GENERICS_AND_CLOSURES.md](GENERICS_AND_CLOSURES.md) for full type inference
 
 Every function declares the side effects it can perform via `uses [...]`. Omitting a required capability produces `E204_MISSING_CAPABILITY`:
 
-```isurus
+```nc
 mod caps_quickstart
 
 pub fn fetch_status(host: str, port: i64) -> str uses [Net] {
@@ -154,7 +154,7 @@ pub fn sign_notice(msg: str) -> bool uses [Crypto.Rng] {
 }
 
 pub fn main() uses [IO, Net, Crypto.Rng] {
-    let ok = sign_notice("hello isurus")
+    let ok = sign_notice("hello nc")
     print(f"signed={ok}")
     print(fetch_status("127.0.0.1", 8080))
 }
@@ -165,40 +165,40 @@ Capabilities can also be scoped narrowly:
 - `Net.Https("api.example.com")` — restrict outbound HTTPS to a specific host
 - `FFI("<id>")` — scope native C interop calls
 
-Run `isurus audit` (or `isurus audit --diff`) to inspect capability changes before merging.
+Run `nc audit` (or `nc audit --diff`) to inspect capability changes before merging.
 
 ---
 
 ## 6. VS Code Extension Setup
 
-Isurus ships a zero-dependency VS Code extension at `editors/vscode-nc/` (and release `.vsix` bundles under GitHub Releases):
+Nomancry ships a zero-dependency VS Code extension at `editors/vscode-nc/` (and release `.vsix` bundles under GitHub Releases):
 
 ```sh
 cd editors/vscode-nc
 npm run check      # syntax-check src/extension.js
-npm run package    # build isurus-lang-3.5.0.vsix via @vscode/vsce
-code --install-extension isurus-lang-3.5.0.vsix
+npm run package    # build nc-lang-3.5.0.vsix via @vscode/vsce
+code --install-extension nc-lang-3.5.0.vsix
 ```
 
 Key settings in VS Code `settings.json`:
 
 ```json
 {
-  "isurus.lsp.enable": true,
-  "isurus.lsp.path": "isurus",
-  "isurus.formatOnSave": false
+  "nc.lsp.enable": true,
+  "nc.lsp.path": "nc",
+  "nc.formatOnSave": false
 }
 ```
 
-The built-in `isurus lsp` server provides live diagnostics, hover signatures/contracts, go-to-definition, document outline, completion (`.` and `:` triggers), formatting, and inlay hints. See [DISTRIBUTION_AND_IDE_GUIDE.md](DISTRIBUTION_AND_IDE_GUIDE.md) and [IDE_DEBUGGING_GUIDE.md](IDE_DEBUGGING_GUIDE.md) for LLDB/GDB setup.
+The built-in `nc lsp` server provides live diagnostics, hover signatures/contracts, go-to-definition, document outline, completion (`.` and `:` triggers), formatting, and inlay hints. See [DISTRIBUTION_AND_IDE_GUIDE.md](DISTRIBUTION_AND_IDE_GUIDE.md) and [IDE_DEBUGGING_GUIDE.md](IDE_DEBUGGING_GUIDE.md) for LLDB/GDB setup.
 
 ---
 
-## 7. Testing & Formal Proofs (`isurus test` / `isurus prove`)
+## 7. Testing & Formal Proofs (`nc test` / `nc prove`)
 
 Write unit tests (`test_*`), contracts (`pre`/`post`), and property tests (`prop_*`) right beside your code:
 
-```isurus
+```nc
 mod math_check
 
 pub fn clamp_nonneg(x: i64) -> i64
@@ -218,9 +218,9 @@ fn test_clamp_nonneg() -> bool {
 Run tests, seeded property fuzzing, and SMT-LIB2 proofs:
 
 ```sh
-isurus test math_check.nc                 # run test_* and seeded prop_* tests (--seeds N)
-isurus fuzz math_check.nc --ai            # search for contract counterexamples (prints isr1_ replay seed)
-isurus prove math_check.nc                # emit/verify SMT-LIB2 proof obligations (with z3 if installed)
+nc test math_check.nc                 # run test_* and seeded prop_* tests (--seeds N)
+nc fuzz math_check.nc --ai            # search for contract counterexamples (prints isr1_ replay seed)
+nc prove math_check.nc                # emit/verify SMT-LIB2 proof obligations (with z3 if installed)
 ```
 
 ---

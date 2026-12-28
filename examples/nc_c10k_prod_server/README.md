@@ -1,6 +1,6 @@
 # `nc_c10k_prod_server`
 
-End-to-end production edge gateway and telemetry service example for **Wave 16 Track 10**, written in **Isurus v3.2.0 + Wave 15** features with least-privilege capabilities (`allow = ["IO"]`).
+End-to-end production edge gateway and telemetry service example for **Wave 16 Track 10**, written in **Nomancry v3.2.0 + Wave 15** features with least-privilege capabilities (`allow = ["IO"]`).
 
 For the full C10K reactor, HTTP/2, TLS 1.3, WebSocket/SSE, graceful shutdown, and Linux kernel tuning architecture guide, see [`../../docs/WAVE16_C10K_PRODUCTION_NETWORKING.md`](../../docs/WAVE16_C10K_PRODUCTION_NETWORKING.md).
 

@@ -1,6 +1,6 @@
 # isurus_otel_otlp
 
-OpenTelemetry OTLP/HTTP JSON traces, metrics, and logs encoder with W3C Trace Context (`traceparent` / `tracestate`), W3C Baggage, and head-based sampling in pure Isurus.
+OpenTelemetry OTLP/HTTP JSON traces, metrics, and logs encoder with W3C Trace Context (`traceparent` / `tracestate`), W3C Baggage, and head-based sampling in pure Nomancry.
 
 ## API
 

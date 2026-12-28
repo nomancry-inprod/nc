@@ -1,6 +1,6 @@
 # health_probe
 
-Zero-capability (`allow = []`, no capabilities/FFI) Kubernetes-style `/healthz` (liveness) and `/readyz` (readiness) probe aggregator for Isurus services.
+Zero-capability (`allow = []`, no capabilities/FFI) Kubernetes-style `/healthz` (liveness) and `/readyz` (readiness) probe aggregator for Nomancry services.
 
 ## Capabilities (`nc.toml`)
 
@@ -41,7 +41,7 @@ All functions in this package are **pure** (`uses []`) and require zero capabili
 ## Verification
 
 ```sh
-isurus check
-isurus audit
-isurus test
+nc check
+nc audit
+nc test
 ```

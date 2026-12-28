@@ -1,6 +1,6 @@
 # `env_config`
 
-Pure zero-capability startup configuration validation and redacted summary formatting for Isurus services.
+Pure zero-capability startup configuration validation and redacted summary formatting for Nomancry services.
 
 ## Capabilities (`nc.toml`)
 
@@ -26,7 +26,7 @@ All functions in `env_config` are **pure** and require zero capabilities (`IO`, 
 
 ## Usage
 
-```isurus
+```nc
 import env_config
 
 match validate_config(raw_host, raw_port, raw_db_url, raw_token, raw_log_level) {

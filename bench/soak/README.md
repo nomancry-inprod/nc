@@ -1,4 +1,4 @@
-# Isurus Linux Load & Soak Test Harness (`bench/soak/`)
+# Nomancry Linux Load & Soak Test Harness (`bench/soak/`)
 
 Exercises `runtime/nc_rt.h` networking & security primitives under concurrent Linux load:
 - **HTTP/1.1 `Transfer-Encoding: chunked`** (`isurus_http_decode_chunked`, `GET /chunked`, `POST /echo-chunked`)
@@ -11,10 +11,10 @@ Exercises `runtime/nc_rt.h` networking & security primitives under concurrent Li
 
 ```bash
 # HTTP/1.1 chunked + HTTP/2 framing + native TLS soak (requires OpenSSL headers)
-python3 bench/soak/run_soak.py --target isurus-c99 --tls --duration 3 --concurrency 8 --json-out /tmp/soak_nc.json
+python3 bench/soak/run_soak.py --target nc-c99 --tls --duration 3 --concurrency 8 --json-out /tmp/soak_nc.json
 
 # Fail CI if a monotonic RSS or FD leak exceeds slope thresholds
-python3 bench/soak/run_soak.py --target isurus-c99 --tls --duration 30 --concurrency 16 --fail-on-leak
+python3 bench/soak/run_soak.py --target nc-c99 --tls --duration 30 --concurrency 16 --fail-on-leak
 ```
 
 ## Baseline Comparison Hooks (Linux)
@@ -40,4 +40,4 @@ Missing compilers (e.g., `go` not installed) are reported as `SKIPPED` with exit
 
 1. `runtime/nc_rt.h` implements `isurus_tls_*` **client-side only** (no `TLS_server_method()` or ALPN callback yet), and `isurus_tls_connect` calls `SSL_CTX_set_default_verify_paths` without a custom CA path argument. For self-signed loopback certs, `tls_client_probe.c` uses `--verify 0`.
 2. HTTP/2 in `runtime/nc_rt.h` covers RFC 9113 binary frame headers and connection preface detection only — HPACK dynamic table, stream state machine, and flow-control windows are not yet implemented (`libnghttp2` headers are also absent in environments without `libnghttp2-dev`).
-3. `isurus_tls_recv` tracks allocations in the Isurus arena (`isurus_arena_track`); long-running loops must pair calls with `isurus_arena_mark()` / `isurus_arena_reset()`.
+3. `isurus_tls_recv` tracks allocations in the Nomancry arena (`isurus_arena_track`); long-running loops must pair calls with `isurus_arena_mark()` / `isurus_arena_reset()`.

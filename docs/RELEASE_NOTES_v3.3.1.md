@@ -1,4 +1,4 @@
-# Isurus v3.3.1 Release Notes
+# Nomancry v3.3.1 Release Notes
 
 - **Release Tag:** `v3.3.1`
 - **Date:** 2026-12-27
@@ -13,7 +13,7 @@ Upgrade if you use `let t = spawn f(s)` with a `str`: v3.3.0 can corrupt memory 
 - Out-of-bounds read when a bounds check was dropped after the vector had shrunk.
 - Use-after-free when a loop body changed the collection it was looping over, and when the result of `v.first()` or `v.last()` outlived the vector.
 - Writing through an index (`v[i].push(x)`) no longer changes copies of the vector.
-- `isurus keygen` and `isurus attest` no longer fail when several processes use them for the first time at once.
+- `nc keygen` and `nc attest` no longer fail when several processes use them for the first time at once.
 
 ## New
 
@@ -21,7 +21,7 @@ Upgrade if you use `let t = spawn f(s)` with a `str`: v3.3.0 can corrupt memory 
 - `v[i] = x`, `v.swap`, `v.sort`, `v.sort_by`, `v.insert`, `v.remove` and slices `v[a..b]`.
 - `+=`, `-=`, `*=`, `/=`, `%=`; top-level `const`; `if` as an expression.
 - Diagnostics on a terminal show the source line. Piped output and `--ai` are unchanged.
-- `isurus build --release --stack-trace`.
+- `nc build --release --stack-trace`.
 
 ## Performance
 

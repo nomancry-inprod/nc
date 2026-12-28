@@ -1,6 +1,6 @@
 # log_redaction
 
-Zero-capability (`allow = []`, no capabilities/FFI) deterministic sensitive-field and token redaction helpers for Isurus log pipelines.
+Zero-capability (`allow = []`, no capabilities/FFI) deterministic sensitive-field and token redaction helpers for Nomancry log pipelines.
 
 ## Features
 
@@ -31,9 +31,9 @@ Zero-capability (`allow = []`, no capabilities/FFI) deterministic sensitive-fiel
 ## Verification
 
 ```sh
-isurus check
-isurus audit
-isurus test
+nc check
+nc audit
+nc test
 ```
 
 ## Capabilities

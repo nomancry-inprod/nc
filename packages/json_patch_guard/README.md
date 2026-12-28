@@ -1,6 +1,6 @@
 # json_patch_guard
 
-Zero-capability (`allow = []`) pure RFC 6902 JSON Patch operation and RFC 6901 JSON Pointer validator for Isurus.
+Zero-capability (`allow = []`) pure RFC 6902 JSON Patch operation and RFC 6901 JSON Pointer validator for Nomancry.
 
 ## Types
 

@@ -1,6 +1,6 @@
 # structured_log
 
-Zero-capability (`allow = []`, no capabilities/FFI) structured JSON log formatter for Isurus services with threshold-based level filtering, case-insensitive sensitive-key redaction, control-character/CRLF sanitization, and safe RFC 8259 JSON escaping.
+Zero-capability (`allow = []`, no capabilities/FFI) structured JSON log formatter for Nomancry services with threshold-based level filtering, case-insensitive sensitive-key redaction, control-character/CRLF sanitization, and safe RFC 8259 JSON escaping.
 
 ## Capabilities (`nc.toml`)
 
@@ -37,7 +37,7 @@ All functions in this package are **pure** (`uses []`) and require zero capabili
 ## Verification
 
 ```sh
-isurus check
-isurus audit
-isurus test
+nc check
+nc audit
+nc test
 ```

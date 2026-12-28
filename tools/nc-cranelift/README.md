@@ -1,12 +1,12 @@
 # `nc-cranelift` (Standalone Dev Companion)
 
-Optional out-of-process fast dev backend for Isurus that consumes **YDIR v1** JSON emitted by core `src/codegen_ydir.rs`.
+Optional out-of-process fast dev backend for Nomancry that consumes **YDIR v1** JSON emitted by core `src/codegen_ydir.rs`.
 
 ## Zero-Dependency Boundary
 
 - This crate is **standalone** (`tools/nc-cranelift/Cargo.toml`).
 - Do **not** add `[workspace]` or `cranelift-*` dependencies to the root `Cargo.toml`.
-- Core `isurus` discovers this binary via `ISURUS_CRANELIFT`, as a sibling of `current_exe()`, or on `PATH`.
+- Core `nc` discovers this binary via `ISURUS_CRANELIFT`, as a sibling of `current_exe()`, or on `PATH`.
 
 ## Schema Alignment (`ydir_version`)
 
@@ -28,7 +28,7 @@ cargo run --manifest-path tools/nc-cranelift/Cargo.toml -- path/to/module.ydir.j
 
 Exit codes:
 - `0`: YDIR v1 validated (JIT lowering is a follow-up step once `cranelift-*` deps are enabled).
-- `75`: Unsupported construct, `ydir_version != 1`, invalid JSON, `uses [FFI]`, or non-scalar type (signals core `isurus` to fall back to the C99 backend).
+- `75`: Unsupported construct, `ydir_version != 1`, invalid JSON, `uses [FFI]`, or non-scalar type (signals core `nc` to fall back to the C99 backend).
 - `1`: I/O error reading input.
 
 ## Build & Test

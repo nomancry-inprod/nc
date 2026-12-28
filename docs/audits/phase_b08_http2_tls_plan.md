@@ -94,7 +94,7 @@
 
 ### Phase 2: Server-Side TLS Termination & Load Testing
 1. **TLS Backend Integration (behind `FFI("tls")` / optional compile flag)**:
-   - Choose a single audited C-ABI library: **OpenSSL 3.x** (widely available in CI/Linux) or **rustls C ABI (`rustls-ffi`)** (memory-safe, aligns with Isurus's Rust toolchain).
+   - Choose a single audited C-ABI library: **OpenSSL 3.x** (widely available in CI/Linux) or **rustls C ABI (`rustls-ffi`)** (memory-safe, aligns with Nomancry's Rust toolchain).
    - Extend `runtime/` with a non-blocking memory-BIO / socket-BIO adapter driven by `isurus_reactor_*`:
      - Handle `SSL_ERROR_WANT_READ` / `SSL_ERROR_WANT_WRITE` via `isurus_reactor_mod`.
      - Enforce **TLS 1.2+ (default TLS 1.3)**, strong AEAD cipher suites only, disable compression and renegotiation.

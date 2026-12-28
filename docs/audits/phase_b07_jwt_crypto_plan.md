@@ -11,10 +11,10 @@
 - **`packages/http_guard`** (`allow = []`) provides strict `Bearer ` extraction, constant-time string equality (`ct_eq` -> `isurus_ct_eq_str`), overflow-safe fixed-window rate limiting, and `application/json` `Content-Type` checking. No JWT parsing or cryptography exists here.
 - **`packages/jwt_policy`** (`allow = []`) provides **policy validation only** on caller-supplied, already-parsed `JwtHeader` and `JwtClaims` structs: CRLF rejection, 3-segment unpadded base64url syntax validation, `alg: none`/missing rejection, `expected_key_alg` confusion guard, exact `iss`/`aud` allowlists, `exp`/`nbf`/`iat` temporal checks with bounded clock skew & max TTL, and `jti` format/bounds checks. **It does not decode base64url, parse JSON, or verify any cryptographic signature.**
 - **`runtime/nc_rt.h`** already contains:
-  - Constant-time comparison: `isurus_ct_eq_mem` (L1752) and `isurus_ct_eq_str` (L1762, wired to Isurus intrinsic `ct_eq`).
+  - Constant-time comparison: `isurus_ct_eq_mem` (L1752) and `isurus_ct_eq_str` (L1762, wired to Nomancry intrinsic `ct_eq`).
   - Secret wiping: `isurus_zeroize` (L1777).
   - Self-contained FIPS 180-4 SHA-256: `isurus_sha256_ctx`, `isurus_sha256_init`, `isurus_sha256_update`, `isurus_sha256_final`, `isurus_sha256` (L2882–3029).
-  - JSON parsing/querying primitives exposed to Isurus stdlib: `isurus_raw_json_is_valid` (L6345), `isurus_raw_json_has_key` (L6481), `isurus_raw_json_get_str` (L6487), `isurus_raw_json_get_i64` (L6522), `isurus_raw_json_get_bool` (L6529), `isurus_raw_json_array_len` (L6540), `isurus_raw_json_array_at` (L6560).
+  - JSON parsing/querying primitives exposed to Nomancry stdlib: `isurus_raw_json_is_valid` (L6345), `isurus_raw_json_has_key` (L6481), `isurus_raw_json_get_str` (L6487), `isurus_raw_json_get_i64` (L6522), `isurus_raw_json_get_bool` (L6529), `isurus_raw_json_array_len` (L6540), `isurus_raw_json_array_at` (L6560).
   - Hex helpers: `isurus_bytes_to_hex` (L3319), `isurus_hex_nibble` (L3331), `isurus_hex_decode` (L3338).
   - Wall-clock access (`clock_gettime(CLOCK_REALTIME, &ts)` at L973, L7054).
   - **Other crypto (not JWT):** BLAKE2b-256 (L3209–3271), XChaCha20-Poly1305 AEAD (L3366–3577), and a BLAKE2b-based `isurus_pqc_sign`/`isurus_pqc_verify` envelope (L3626–3792 — *not* Ed25519 or ML-DSA).
@@ -23,7 +23,7 @@
   - `runtime/nc_hybrid_sig_core.h` already defines `isurus_ed25519_keypair` (L204), `isurus_ed25519_sign` (L214), and `isurus_ed25519_verify` (L250).
   - **Caveat:** `src/codegen_c.rs:1779–1783` only embeds `monocypher.c`/`monocypher.h` when `self.emits_xwing || self.emits_hybrid_sig` is true.
 - **What is missing (zero invented APIs):**
-  1. **No RFC 2104 `HMAC-SHA256`** helper in `runtime/nc_rt.h` (or exposed as an Isurus builtin).
+  1. **No RFC 2104 `HMAC-SHA256`** helper in `runtime/nc_rt.h` (or exposed as an Nomancry builtin).
   2. **No Ed25519 (`EdDSA`) verify/sign builtin** wired from `monocypher.c` / `nc_hybrid_sig_core.h` into `src/checker.rs` and `src/codegen_c.rs`.
   3. **No strict unpadded RFC 4648 base64url decoder/encoder** in `runtime/nc_rt.h` (only a local standard Base64 encoder table exists at L7604 for WebSocket handshake).
   4. **No end-to-end JWT verifier** that ties `extract_bearer_token` -> syntax -> base64url decode -> JSON parse -> `alg` / `kid` check -> cryptographic signature verification (`HS256` or `EdDSA`) -> `validate_jwt_policy` (`exp`, `nbf`, `iat`, `iss`, `aud`, `jti`).
@@ -74,7 +74,7 @@
 | Constant-time memory compare | **Exists** | `isurus_ct_eq_mem(a, b, len)` (`runtime/nc_rt.h:1752`) |
 | Constant-time string compare | **Exists (builtin `ct_eq`)** | `isurus_ct_eq_str(a, b)` (`runtime/nc_rt.h:1762`), wired in `src/checker.rs:3908` & `src/codegen_c.rs:1129,3449` |
 | Memory zeroization | **Exists** | `isurus_zeroize(ptr, len)` (`runtime/nc_rt.h:1777`) |
-| SHA-256 (FIPS 180-4) | **Exists (C only, not Isurus builtin)** | `isurus_sha256_init/update/final/isurus_sha256` (`runtime/nc_rt.h:2882–3029`) |
+| SHA-256 (FIPS 180-4) | **Exists (C only, not Nomancry builtin)** | `isurus_sha256_init/update/final/isurus_sha256` (`runtime/nc_rt.h:2882–3029`) |
 | HMAC-SHA256 (RFC 2104) | **Missing** | Must add ~45 lines of strict C99 on top of `isurus_sha256_ctx` |
 | Ed25519 verify (`EdDSA`, RFC 8032 / RFC 8037) | **Exists in vendor (not wired for JWT)** | `crypto_eddsa_check` (`runtime/vendor/monocypher.h:225`); `isurus_ed25519_verify` (`runtime/nc_hybrid_sig_core.h:250`). Codegen only embeds `monocypher.c` when `emits_xwing \|\| emits_hybrid_sig` (`src/codegen_c.rs:1779`). |
 | Strict base64url decode (RFC 4648 §5) | **Missing** | Only std base64 encode table exists (`runtime/nc_rt.h:7604`). Must add canonical unpadded base64url decode (+ optional encode for tests). |
@@ -149,7 +149,7 @@ Add a new guarded section `/* === ISURUS_RT_SEC:JWT_CRYPTO_BEGIN === */` (or pla
 - Add a tiny C wrapper `isurus_ed25519_verify_raw(const uint8_t pk[32], const uint8_t* msg, size_t msg_len, const uint8_t sig[64]) -> bool` calling `crypto_eddsa_check(sig, pk, msg, msg_len) == 0`.
   - Note: Check whether `monocypher.c` compiles cleanly with the same C99 flags when `emits_hybrid_sig` is false (it already does for `emits_xwing`, which also uses it).
 
-### Step 3: Expose Minimal Builtins to Isurus (`src/checker.rs` & `src/codegen_c.rs`)
+### Step 3: Expose Minimal Builtins to Nomancry (`src/checker.rs` & `src/codegen_c.rs`)
 Keep the surface minimal and explicit (using `Crypto` or pure capability per repo policy—note `ct_eq` is currently pure):
 - `base64url_decode(s: str) -> opt[str]` (strict unpadded RFC 4648 §5, rejects embedded `\0` for text segments like JWT header/payload).
 - `hmac_sha256_verify_b64url(key: str, msg: str, sig_b64url: str) -> bool` (uses `isurus_hmac_sha256` + strict decode + `isurus_ct_eq_mem`).
@@ -175,7 +175,7 @@ Recommendation: Keep `packages/jwt_policy` strictly zero-dependency / policy-onl
 - Optionally add a tiny documented example in `packages/http_guard/README.md` showing Bearer JWT verification rather than bloating `http_guard`'s API.
 
 ### Step 6: Verification / Test Vectors
-1. **RFC 4231 / FIPS 198-1 HMAC-SHA256 KATs** (C unit test or Isurus test): verify exact 32-byte digest for keys shorter than 64 bytes, equal to 64 bytes, and longer than 64 bytes.
+1. **RFC 4231 / FIPS 198-1 HMAC-SHA256 KATs** (C unit test or Nomancry test): verify exact 32-byte digest for keys shorter than 64 bytes, equal to 64 bytes, and longer than 64 bytes.
 2. **RFC 7515 Appendix A.1 (`HS256`)** & **RFC 8037 Appendix A.4 (`EdDSA` / Ed25519)** golden JWT vectors (pass on valid token, fail on 1-bit flip in header, payload, or signature).
 3. **Adversarial tests:**
    - `alg: "none"`, `"NONE"`, `"NoNe"`, `""`, and `"none"` inside `allowed_algs`.
@@ -193,4 +193,4 @@ Recommendation: Keep `packages/jwt_policy` strictly zero-dependency / policy-onl
 ## 5. `UNVERIFIED / GAPS`
 - Did not inspect the body of `isurus_jx_obj_find` (`runtime/nc_rt.h:6438`) line-by-line to confirm whether it detects duplicate JSON keys or returns the first match; assumed duplicate-key rejection needs to be verified/added before trusting JWT JSON header/payload parsing.
 - Did not execute compiler builds or tests (strictly read-only task on `/tmp/nc_320`).
-- Did not inspect `src/checker.rs` / `src/codegen_c.rs` for the exact Isurus capability enum variant for crypto (`Crypto`), which should be confirmed when deciding whether `hmac_sha256_verify_b64url` / `ed25519_verify_b64url` are pure (`uses []`) or capability-gated.
+- Did not inspect `src/checker.rs` / `src/codegen_c.rs` for the exact Nomancry capability enum variant for crypto (`Crypto`), which should be confirmed when deciding whether `hmac_sha256_verify_b64url` / `ed25519_verify_b64url` are pure (`uses []`) or capability-gated.

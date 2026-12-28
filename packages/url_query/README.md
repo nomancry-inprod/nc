@@ -1,6 +1,6 @@
 # url_query
 
-Zero-capability (`allow = []`) RFC 3986 percent-encoding/decoding and safe URL query-string parser/builder for Isurus.
+Zero-capability (`allow = []`) RFC 3986 percent-encoding/decoding and safe URL query-string parser/builder for Nomancry.
 
 ## Capabilities (`nc.toml`)
 
@@ -48,7 +48,7 @@ All functions in this package are **pure** (`uses []`) and require zero capabili
 
 ## Notes
 
-- Pure ASCII implementation matching zero-capability Isurus (`uses []`). Non-ASCII percent-encoded bytes (`>= 0x80`) and unmapped control bytes are rejected fail-closed.
+- Pure ASCII implementation matching zero-capability Nomancry (`uses []`). Non-ASCII percent-encoded bytes (`>= 0x80`) and unmapped control bytes are rejected fail-closed.
 
 ## Verification
 

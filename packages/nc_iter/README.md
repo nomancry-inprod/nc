@@ -1,6 +1,6 @@
 # `isurus_iter`
 
-Zero-capability (`allow = []`) pure functional iterator and collection combinators for Isurus v3.2.0.
+Zero-capability (`allow = []`) pure functional iterator and collection combinators for Nomancry v3.2.0.
 
 ## Combinators
 
@@ -23,8 +23,8 @@ Zero-capability (`allow = []`) pure functional iterator and collection combinato
 ## Verification
 
 ```bash
-isurus check packages/nc_iter/src/lib.nc
-isurus test packages/nc_iter/src/lib.nc
+nc check packages/nc_iter/src/lib.nc
+nc test packages/nc_iter/src/lib.nc
 ```
 
 ## Policy

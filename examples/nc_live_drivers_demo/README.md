@@ -1,4 +1,4 @@
-# Isurus Live Drivers Demo
+# Nomancry Live Drivers Demo
 
 Demonstrates the Wave 12 Track 1 live TCP `.nc` built-ins powered by the
 zero-dependency ISO C99 Wave 11 drivers:
@@ -13,6 +13,6 @@ All four require the `uses [Net]` capability.
 ## Build & Check
 
 ```sh
-isurus check src/main.nc
-isurus build src/main.nc -o live_drivers_demo
+nc check src/main.nc
+nc build src/main.nc -o live_drivers_demo
 ```

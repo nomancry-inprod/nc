@@ -1,13 +1,13 @@
 # openapi
 
-Pure zero-capability (`allow = []`) Isurus package for generating lightweight OpenAPI `3.1.0` JSON documents from backend route metadata.
+Pure zero-capability (`allow = []`) Nomancry package for generating lightweight OpenAPI `3.1.0` JSON documents from backend route metadata.
 
 ## API
 
 - `struct OpenApiInfo { title: str, version: str }`
 - `struct OpenApiEndpoint { method: str, path: str, summary: str, status_code: i64, response_desc: str }`
 - `openapi_endpoint(method: str, path: str, summary: str, status_code: i64, response_desc: str) -> OpenApiEndpoint`
-- `openapi_escape_json(s: str) -> str` — delegates directly to Isurus's built-in `json_escape`
+- `openapi_escape_json(s: str) -> str` — delegates directly to Nomancry's built-in `json_escape`
 - `openapi_doc(title: str, version: str, endpoints: vec[OpenApiEndpoint]) -> str` — emits a compact OpenAPI `"3.1.0"` JSON document with `info` and `paths` (grouping multiple HTTP methods under the same path object and lowercasing standard HTTP method names such as `GET` -> `get`)
 - `openapi_doc_from_info(info: OpenApiInfo, endpoints: vec[OpenApiEndpoint]) -> str` — same as `openapi_doc` using an `OpenApiInfo` struct
 
@@ -43,9 +43,9 @@ pub fn dispatch(raw_req: str) -> str {
 ## Verification
 
 ```bash
-isurus check packages/openapi/lib.nc
-isurus audit packages/openapi/lib.nc
-isurus test packages/openapi/test_openapi.nc
+nc check packages/openapi/lib.nc
+nc audit packages/openapi/lib.nc
+nc test packages/openapi/test_openapi.nc
 ```
 
 ## Capabilities

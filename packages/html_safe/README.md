@@ -1,6 +1,6 @@
 # html_safe
 
-Stable Isurus standard-library package.
+Stable Nomancry standard-library package.
 
 ## API
 

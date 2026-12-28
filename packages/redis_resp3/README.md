@@ -1,6 +1,6 @@
 # `redis_resp3` — pure RESP3 codec & Pub/Sub state machine
 
-Pure 0-capability Isurus package providing RESP3 frame classification, encode/decode helpers, Pub/Sub command builders with CRLF-injection defense, and an immutable subscription state machine.
+Pure 0-capability Nomancry package providing RESP3 frame classification, encode/decode helpers, Pub/Sub command builders with CRLF-injection defense, and an immutable subscription state machine.
 
 ## Capabilities (`nc.toml`)
 
@@ -31,7 +31,7 @@ All functions are **pure** and require **zero** capabilities (no filesystem, net
 ## Verification
 
 ```sh
-isurus check --manifest nc.toml redis_resp3.nc
-isurus audit --manifest nc.toml redis_resp3.nc
-isurus test --manifest nc.toml test_redis_resp3.nc
+nc check --manifest nc.toml redis_resp3.nc
+nc audit --manifest nc.toml redis_resp3.nc
+nc test --manifest nc.toml test_redis_resp3.nc
 ```

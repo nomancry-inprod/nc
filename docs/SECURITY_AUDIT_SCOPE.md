@@ -1,11 +1,11 @@
-# Isurus Security Audit Scope Pack
+# Nomancry Security Audit Scope Pack
 
-This document defines the threat model, attack surface map, formal security invariants, and verification harness for a 3rd-party security audit of the Isurus compiler and C99 runtime (baseline `v3.5.0` (including PRs #224–#243)).
+This document defines the threat model, attack surface map, formal security invariants, and verification harness for a 3rd-party security audit of the Nomancry compiler and C99 runtime (baseline `v3.5.0` (including PRs #224–#243)).
 
 ## 1. Threat Model & Trust Boundaries
 
 1. **Untrusted Network / File Inputs -> C99 Runtime (`runtime/isurus_tls_*.h`, `nc_x509_der.h`, `nc_pg_wire.h`, `isurus_http_*`)**: Remote unauthenticated attackers sending malformed TLS handshakes, oversized lengths, X.509 certificates, or crafted wire frames.
-2. **Untrusted Third-Party Isurus Packages / Macros -> Compiler Frontend (`src/checker.rs`, `src/macro_expand.rs`, `src/policy.rs`)**: Supply-chain or malicious modules attempting to escalate `uses [...]` capabilities or bypass policy checks via closures, combinators, traits, or `extern "C"`.
+2. **Untrusted Third-Party Nomancry Packages / Macros -> Compiler Frontend (`src/checker.rs`, `src/macro_expand.rs`, `src/policy.rs`)**: Supply-chain or malicious modules attempting to escalate `uses [...]` capabilities or bypass policy checks via closures, combinators, traits, or `extern "C"`.
 3. **Unverified `extern "C"` Libraries -> OS Sandbox Boundary (`runtime/nc_os_sandbox.h`)**: Compromised or buggy native C libraries linked via `FFI` attempting to open sockets, spawn processes, or access unauthorized filesystem paths despite lacking `Net`/`Proc`/`FS` on `fn main()`.
 4. **Local Side-Channel / Memory Exposure -> Secret & Crypto Layer (`runtime/nc_crypto_audited.h`, `nc_pqc_bridge.h`, `nc_hybrid_sig_core.h`, `nc_rt.h`)**: Timing oracles on MAC/tag comparisons, unzeroized keys on error paths, or downgrade to unencrypted transport.
 
@@ -24,7 +24,7 @@ This document defines the threat model, attack surface map, formal security inva
 ## 3. Formal Security Invariants
 
 ### In-Scope Promises
-- **I-1 (Capability Soundness)**: No Isurus function, closure, combinator callback (`vec.*`, `opt.*`, `res.*`, `iter.*`), or `dyn Trait` dispatch can invoke an operation requiring capability `C` unless its enclosing caller holds a capability satisfying `cap_satisfies(have, C)`. *(Hardened in PR #224.)*
+- **I-1 (Capability Soundness)**: No Nomancry function, closure, combinator callback (`vec.*`, `opt.*`, `res.*`, `iter.*`), or `dyn Trait` dispatch can invoke an operation requiring capability `C` unless its enclosing caller holds a capability satisfying `cap_satisfies(have, C)`. *(Hardened in PR #224.)*
 - **I-2 (FFI Containment)**: An `extern "C"` binary compiled with `--os-sandbox-strict` cannot initiate new network I/O without `Net`, spawn/exec/trace processes without `Proc`, or read/write outside `--sandbox-ro`/`--sandbox-rw` (Linux Landlock / macOS Seatbelt). *(Hardened in PR #225.)*
 - **I-3 (Fail-Closed Transport)**: Production TLS builds (`-DISURUS_TLS_OPENSSL`) must never skip peer hostname/IP verification when `verify_peer == 1` or silently truncate `size_t` lengths across `SSL_read`/`SSL_write`. *(Hardened in PR #225.)*
 - **I-4 (Memory & Crypto Hygiene)**: AEAD auth failures wipe plaintext; Argon2 work buffers are bounded `< 4 GiB` and wiped before `free()`; MAC/tag comparisons execute in constant time.

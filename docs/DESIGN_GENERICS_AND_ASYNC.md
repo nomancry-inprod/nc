@@ -29,7 +29,7 @@ The following table summarizes what already exists on `feat/wave2-hardening-tool
 
 Existing syntax uses square brackets `[...]` for type arguments (`opt[T]`, `vec[T]`, `res[T, E]`, `fn foo[T](...)` in `src/fmt.rs:48–52` and `src/parser.rs:510–516`). We keep `[...]` everywhere:
 
-```isurus
+```nc
 // Bounded generic function
 fn max_of[T: Ord](a: T, b: T) -> T {
     if a.cmp(b) >= 0 { return a; }
@@ -141,15 +141,15 @@ Replace `mono -> check` (`src/main.rs:88–89`) with:
 
 ### 3.1 Design Choice: Stackless ISO C99 State Machines
 
-Isurus targets strict ISO C99 across Linux, macOS, FreeBSD, Windows, and constrained environments without depending on `ucontext.h` (deprecated/removed on POSIX/macOS), inline assembly, or OS thread-per-task stacks. Therefore:
+Nomancry targets strict ISO C99 across Linux, macOS, FreeBSD, Windows, and constrained environments without depending on `ucontext.h` (deprecated/removed on POSIX/macOS), inline assembly, or OS thread-per-task stacks. Therefore:
 
 - Each `async fn` compiles to a **stackless state-machine frame struct** + **poll function** (`int32_t isurus_async_poll_<fn>(isurus_fut_<fn>* f, isurus_reactor_t* rx)`).
-- **Single-threaded cooperative scheduling per reactor** matches Isurus's non-atomic Perceus RC (`vec[T]`, `map[K, V]`) with zero lock overhead and zero data races.
+- **Single-threaded cooperative scheduling per reactor** matches Nomancry's non-atomic Perceus RC (`vec[T]`, `map[K, V]`) with zero lock overhead and zero data races.
 - CPU-parallel work continues to use structured OS-thread `scope { spawn ... }` guarded by `E215_NON_SEND_SPAWN_ARG`.
 
 ### 3.2 Surface Syntax & AST Changes
 
-```isurus
+```nc
 async fn read_greeting(fd: i64) -> res[str, str] uses [Net.Listen] {
     let chunk = await io_read_async(fd, 1024);
     match chunk {
@@ -358,7 +358,7 @@ Following the repo's existing `ISURUS_MAX_*` convention (`runtime/nc_rt.h:71–8
 
 ## 6. Key Design Decisions Summary
 
-1. **Zero vtables in Phase 1:** Reuses Isurus's existing `isurus_trait_{Trait}_{Target}_{Method}` naming and C99 emission — deterministic performance, full MTD hardening compatibility, no indirect-call gadgets.
+1. **Zero vtables in Phase 1:** Reuses Nomancry's existing `isurus_trait_{Trait}_{Target}_{Method}` naming and C99 emission — deterministic performance, full MTD hardening compatibility, no indirect-call gadgets.
 2. **Check-then-mono instead of mono-then-check:** Closes the uninstantiated-generic blind spot, eliminates duplicate partial inference in `src/mono.rs`, and allows accurate bound diagnostics (`E260`–`E265`).
 3. **Stackless ISO C99 state machines over fibers/threads:** Compatible with non-atomic Perceus RC, `secret[T]` zeroization, Windows/POSIX/embedded targets, and existing `epoll`/`kqueue`/`WSAPoll` reactor.
 4. **Hard compile-time guards by default:** Prevents monomorphization blowup and stack-overflowing inline async frames using the same `ISURUS_MAX_*` discipline already established in `runtime/nc_rt.h`.

@@ -2,7 +2,7 @@
 
 ## Environment
 - Host / OS: `Linux ace 6.12.105+ #1 SMP Sat Sep 19 19:37:41 UTC 2026 x86_64 GNU/Linux` (2 vCPU)
-- Isurus: `v3.2.0` (`/tmp/nc_320/target/release/nc`, read-only repo untouched)
+- Nomancry: `v3.2.0` (`/tmp/nc_320/target/release/nc`, read-only repo untouched)
 - C compiler: `gcc (Debian 12.2.0-14+deb12u1) 12.2.0` (`-O2 -std=c99`)
 - Rust compiler: `rustc 1.100.1 (20ddd0171 2026-11-25)` (`-O`)
 - Harness: `Python 3.11.2` using `os.fork()` + `os.execv()` + `os.wait4()` (`time.perf_counter_ns()` wall time, `ru_utime`, `ru_stime`, `ru_maxrss` peak RSS in KiB)
@@ -18,7 +18,7 @@ Each benchmark serializes `N = 50,000` JSON objects with string escaping, intege
 ## Implementations Compared
 | Variant | Source | Build Command | Binary Size | Allocation Strategy |
 |---|---|---|---|---|
-| `isurus_emit_c` | `bench_isurus.nc` + verbatim copy `json_codec.nc` | `isurus emit-c bench_isurus.nc > bench_isurus.c && gcc -O2 -std=c99 bench_isurus.c -o bench_isurus -lpthread -lm` | 51 KiB (`bench_isurus.c`: 232 KiB) | Isurus `json_codec` (`json_object_3`, `json_field_str`, `json_field_i64`, `json_field_bool`) |
+| `isurus_emit_c` | `bench_isurus.nc` + verbatim copy `json_codec.nc` | `nc emit-c bench_isurus.nc > bench_isurus.c && gcc -O2 -std=c99 bench_isurus.c -o bench_isurus -lpthread -lm` | 51 KiB (`bench_isurus.c`: 232 KiB) | Nomancry `json_codec` (`json_object_3`, `json_field_str`, `json_field_i64`, `json_field_bool`) |
 | `c99_alloc` | `bench_c99_alloc.c` | `gcc -O2 -std=c99 -Wall -Wextra bench_c99_alloc.c -o bench_c99_alloc` | 16 KiB | Hand-written C99; 1 `malloc` + `free` per object |
 | `c99_buf` | `bench_c99_buf.c` | `gcc -O2 -std=c99 -Wall -Wextra bench_c99_buf.c -o bench_c99_buf` | 16 KiB | Hand-written C99; caller-provided 256-byte stack buffer (zero alloc) |
 | `rust_alloc` | `bench_rust_alloc.rs` | `rustc -O bench_rust_alloc.rs -o bench_rust_alloc` | 4.3 MiB | Hand-written Rust; `String::with_capacity` per object |
@@ -26,7 +26,7 @@ Each benchmark serializes `N = 50,000` JSON objects with string escaping, intege
 
 ## Measured Results (`N = 50,000` objects, 1 warmup + 5 timed runs)
 
-| Variant | Median Wall (ms) | Mean Wall (ms) | Stdev (ms) | Min / Max (ms) | Median Ops/sec | Speedup vs Isurus | User (ms) | Sys (ms) | Peak RSS Median / Max (KiB) | Checksum |
+| Variant | Median Wall (ms) | Mean Wall (ms) | Stdev (ms) | Min / Max (ms) | Median Ops/sec | Speedup vs Nomancry | User (ms) | Sys (ms) | Peak RSS Median / Max (KiB) | Checksum |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `isurus_emit_c` | 152.480 | 154.453 | 5.901 | 148.770 / 164.052 | 327,911 | 1.00x | 111.953 | 40.506 | 33,848 / 33,852 | `3663890` |
 | `c99_alloc` | 6.239 | 6.234 | 0.066 | 6.151 / 6.329 | 8,014,313 | 24.44x | 5.024 | 0.989 | 4,656 / 4,660 | `3663890` |

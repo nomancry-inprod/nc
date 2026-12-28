@@ -11,7 +11,7 @@ allow = []
 
 ## Example
 
-```isurus
+```nc
 let patch = diff_unified("a\nb\n", "a\nc\n", "a/x.txt", "b/x.txt", 3)
 match diff_apply("a\nb\n", patch) {
     Ok(text) => print(text),

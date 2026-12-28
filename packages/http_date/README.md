@@ -1,6 +1,6 @@
 # http_date
 
-Zero-capability (`allow = []`) pure RFC 9110 IMF-fixdate parser, formatter, epoch converter, and `If-Modified-Since` / `If-Unmodified-Since` conditional request evaluator for Isurus.
+Zero-capability (`allow = []`) pure RFC 9110 IMF-fixdate parser, formatter, epoch converter, and `If-Modified-Since` / `If-Unmodified-Since` conditional request evaluator for Nomancry.
 
 ## Types
 

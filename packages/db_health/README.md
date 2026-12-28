@@ -1,13 +1,13 @@
 # db_health
 
-Zero-capability (`allow = []`, no capabilities/FFI) deterministic database circuit breaker and Prometheus text exposition metrics formatter for Isurus services.
+Zero-capability (`allow = []`, no capabilities/FFI) deterministic database circuit breaker and Prometheus text exposition metrics formatter for Nomancry services.
 
 ## API
 
 ### Types
 - `CircuitState`: `Closed` (`0`), `Open` (`1`), `HalfOpen` (`2`)
 - `DbCircuitConfig`: `failure_threshold`, `cooldown_ms`, `half_open_max_probes`, `half_open_success_threshold`
-- `DbCircuitBreaker`: immutable state struct with `state: i64` (`0`=closed, `1`=open, `2`=half_open; stored as `i64` because the Isurus C backend currently emits struct typedefs before enum typedefs) and overflow-safe counters
+- `DbCircuitBreaker`: immutable state struct with `state: i64` (`0`=closed, `1`=open, `2`=half_open; stored as `i64` because the Nomancry C backend currently emits struct typedefs before enum typedefs) and overflow-safe counters
 - `DbAllowDecision`: `{ breaker: DbCircuitBreaker, allowed: bool }`
 
 ### Circuit Breaker
@@ -36,9 +36,9 @@ Zero-capability (`allow = []`, no capabilities/FFI) deterministic database circu
 ## Verification
 
 ```sh
-isurus check
-isurus audit
-isurus test
+nc check
+nc audit
+nc test
 ```
 
 ## Capabilities

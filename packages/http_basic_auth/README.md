@@ -1,6 +1,6 @@
 # http_basic_auth
 
-Zero-capability (`allow = []`) RFC 7617 HTTP Basic Authentication parser, validator, and constant-time credential matcher for Isurus.
+Zero-capability (`allow = []`) RFC 7617 HTTP Basic Authentication parser, validator, and constant-time credential matcher for Nomancry.
 
 ## Types
 

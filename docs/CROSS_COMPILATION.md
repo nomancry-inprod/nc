@@ -1,23 +1,23 @@
 # Cross-Compilation Guide
 
-Isurus targets strict ISO C99 with zero `-lm` dependency, making cross-compilation across Linux, macOS, Windows, and ARM64 straightforward via a single toolchain driver (such as `zig cc`).
+Nomancry targets strict ISO C99 with zero `-lm` dependency, making cross-compilation across Linux, macOS, Windows, and ARM64 straightforward via a single toolchain driver (such as `zig cc`).
 
-> **Note:** Check your installed CLI with `isurus targets` for the exact target triples supported by your build of Isurus.
+> **Note:** Check your installed CLI with `nc targets` for the exact target triples supported by your build of Nomancry.
 
 ## Quick Start
 
 ```sh
 # 1. Inspect available cross-compilation targets
-isurus targets
+nc targets
 
 # 2. Install the Zig C/C++ cross-compiler toolchain (one-time)
-isurus toolchain install zig
+nc toolchain install zig
 
 # 3. Cross-compile a single target
-isurus build --target linux-arm64
+nc build --target linux-arm64
 
 # 4. Build multiple targets in a single matrix command
-isurus build --targets linux-x86_64-musl,linux-arm64-musl,macos-arm64,windows-x86_64-mingw
+nc build --targets linux-x86_64-musl,linux-arm64-musl,macos-arm64,windows-x86_64-mingw
 ```
 
 ## Target Matrix
@@ -39,8 +39,8 @@ isurus build --targets linux-x86_64-musl,linux-arm64-musl,macos-arm64,windows-x8
 For portable, dependency-free Linux binaries that run on any kernel without matching host glibc versions:
 
 ```sh
-isurus build --target linux-x86_64-musl
-isurus build --target linux-arm64-musl
+nc build --target linux-x86_64-musl
+nc build --target linux-arm64-musl
 ```
 
 Because `musl` intentionally does not define a `__MUSL__` preprocessor macro, `nc_cross_compat.h` detects Linux without `__GLIBC__`, `__ANDROID__`, `__BIONIC__`, or `__UCLIBC__` as `ISURUS_LIBC_MUSL=1`. Override explicitly with `-DISURUS_LIBC_MUSL=1` or `-DISURUS_LIBC_GLIBC=1` if using a custom libc.

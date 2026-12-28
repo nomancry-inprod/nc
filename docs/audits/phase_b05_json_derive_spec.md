@@ -27,8 +27,8 @@
   ```
 
 ### 1.2 Idiomatic Surface Syntax
-Both forms already match Isurus's existing `#[no_heap]` / `@no_heap` convention (`src/parser.rs:212-229`, `src/no_heap.rs:929-931`):
-```isurus
+Both forms already match Nomancry's existing `#[no_heap]` / `@no_heap` convention (`src/parser.rs:212-229`, `src/no_heap.rs:929-931`):
+```nc
 #[derive(Json)]
 struct User {
     id: i64,
@@ -85,7 +85,7 @@ Replace `parse_no_heap_attrs(&mut self) -> bool` with `parse_item_attrs(&mut sel
   4. Register two synthesized top-level functions (or inherent methods in Phase 2):
      - `<Struct>_to_json(v: <Struct>) -> str`
      - `<Struct>_from_json(raw: str) -> res[<Struct>, str]`
-     *(Note: Isurus's built-in option/result types are `opt[T]` and `res[T, E]`, per `src/ast.rs:63-64`.)*
+     *(Note: Nomancry's built-in option/result types are `opt[T]` and `res[T, E]`, per `src/ast.rs:63-64`.)*
 - **Runtime section gating (`src/codegen_c.rs:140-258`)**: When any struct has `derive(Json)`, ensure the emitted C references `isurus_strbuf_`, `isurus_raw_json_is_valid`, and `isurus_jx_` so `filter_runtime_header` keeps both `STRBUF` (`isurus_strbuf_*`, `ISURUS_STRBUF_*`) and `STDLIB_V26` (`isurus_jx_*`, `isurus_raw_json_*`) sections in the generated C99 output.
 
 ---
@@ -206,7 +206,7 @@ Inside `S_from_json_depth(const char* raw, int depth)`:
 
 ## 3. Supported Field Types (MVP vs Phase 2)
 
-| Isurus Type (`src/ast.rs`) | C99 Type | Phase | Encode | Decode |
+| Nomancry Type (`src/ast.rs`) | C99 Type | Phase | Encode | Decode |
 |---|---|---|---|---|
 | `i64` | `int64_t` | **MVP** | `isurus_strbuf_push_i64` | `isurus_jx_range_i64` (strict integer, no float/leading-0) |
 | `f64` | `double` | **MVP** | `snprintf("%.17g")` if `isfinite`, else `null` | JSON number check + `strtod` + `isfinite` |
@@ -218,7 +218,7 @@ Inside `S_from_json_depth(const char* raw, int depth)`:
 | `map[str, V]` | `isurus_map_str_V` | **Out of scope** | Phase 3 | Phase 3 |
 | `enum`, `res[T, E]`, `bytes[N]`, `tensor`, `fn`, `secret[T]` | — | **Out of scope** | Reject in checker (`secret[T]` must never auto-serialize!) | Reject in checker |
 
-**Note on `Option[T]` naming**: In Isurus, optional types are written `opt[T]` (`Type::Opt` in `src/ast.rs:29, 63`). The checker should map `opt[T]` directly.
+**Note on `Option[T]` naming**: In Nomancry, optional types are written `opt[T]` (`Type::Opt` in `src/ast.rs:29, 63`). The checker should map `opt[T]` directly.
 
 ---
 
@@ -248,7 +248,7 @@ Inside `S_from_json_depth(const char* raw, int depth)`:
      - `ISURUS_MAX_JSON_DEPTH = 64`
    - Pass `depth + 1` into every recursive nested struct and `vec[T]` decode call; fail cleanly with `err("json nesting depth exceeded")` when `depth >= ISURUS_MAX_JSON_DEPTH`.
 5. **Security / Information-Leak Policy**:
-   - Forbid `#[derive(Json)]` on any struct containing a `secret[T]` field unless an explicit opt-in is added later (consistent with Isurus's secret-taint discipline).
+   - Forbid `#[derive(Json)]` on any struct containing a `secret[T]` field unless an explicit opt-in is added later (consistent with Nomancry's secret-taint discipline).
 
 ---
 

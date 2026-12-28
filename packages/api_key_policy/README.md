@@ -1,6 +1,6 @@
 # api_key_policy
 
-Zero-capability (`allow = []`) API key format/prefix validator, environment-mismatch guard, constant-time equality comparator, and safe redaction masker for Isurus. Pure policy evaluation only — no I/O, network, or ambient state.
+Zero-capability (`allow = []`) API key format/prefix validator, environment-mismatch guard, constant-time equality comparator, and safe redaction masker for Nomancry. Pure policy evaluation only — no I/O, network, or ambient state.
 
 ## Types
 
@@ -26,7 +26,7 @@ Zero-capability (`allow = []`) API key format/prefix validator, environment-mism
   - `validate_live_key(key) -> ApiKeyDecision`
   - `validate_test_key(key) -> ApiKeyDecision`
 - Constant-time comparison:
-  - `api_key_ct_eq(expected, provided) -> bool` — uses Isurus's built-in `ct_eq` (`isurus_ct_eq_str`); rejects empty and CRLF inputs.
+  - `api_key_ct_eq(expected, provided) -> bool` — uses Nomancry's built-in `ct_eq` (`isurus_ct_eq_str`); rejects empty and CRLF inputs.
   - `verify_api_key(expected, provided, policy) -> ApiKeyDecision` — validates both keys against `policy` before constant-time comparison.
 - Safe masked display:
   - `mask_api_key(key, prefix) -> ApiKeyMaskResult` — returns `<prefix>****<last4>` when body length >= 8, `<prefix>****` for shorter bodies, or `"****"` (`ok: false`) on CRLF, empty input, or unmatched prefix. Auto-detects `sk_live_` / `sk_test_` when `prefix` is empty.

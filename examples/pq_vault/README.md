@@ -1,6 +1,6 @@
-# `pq_vault` — Pure-Isurus Zero-Oracle Post-Quantum Vault & Secret Store
+# `pq_vault` — Pure-Nomancry Zero-Oracle Post-Quantum Vault & Secret Store
 
-A self-contained **pure-Isurus** CLI and local TCP daemon that combines **X-Wing Hybrid KEM (ML-KEM-768 + X25519)**, **FIPS-204 ML-DSA-65 signatures**, **RFC 7693 BLAKE2b-256 forward-secrecy ratchet**, **Honey Encryption** (zero decryption oracle), and **HardwareKey sealing** (Windows DPAPI on Windows / host-keyed XChaCha20-Poly1305 on Unix).
+A self-contained **pure-Nomancry** CLI and local TCP daemon that combines **X-Wing Hybrid KEM (ML-KEM-768 + X25519)**, **FIPS-204 ML-DSA-65 signatures**, **RFC 7693 BLAKE2b-256 forward-secrecy ratchet**, **Honey Encryption** (zero decryption oracle), and **HardwareKey sealing** (Windows DPAPI on Windows / host-keyed XChaCha20-Poly1305 on Unix).
 
 ## Architecture
 
@@ -25,23 +25,23 @@ Policy (`nc.toml`) denies `Proc`, `Net.Http`, `Net.Https`, and `FFI`.
 
 ```sh
 # Check types & deny policy
-isurus check --manifest examples/pq_vault/nc.toml
+nc check --manifest examples/pq_vault/nc.toml
 
 # Exercise the shared storage package
-isurus test packages/kv_wal/lib.nc
-isurus lock --manifest examples/pq_vault/nc.toml   # after changing kv_wal
+nc test packages/kv_wal/lib.nc
+nc lock --manifest examples/pq_vault/nc.toml   # after changing kv_wal
 
 # Audit pure modules (0 capabilities, 0 declassify sites)
-isurus audit examples/pq_vault/src/ratchet.nc
-isurus audit examples/pq_vault/src/envelope.nc
+nc audit examples/pq_vault/src/ratchet.nc
+nc audit examples/pq_vault/src/envelope.nc
 
 # Run unit tests & SMT-LIB2 proof obligation
-isurus test --ai examples/pq_vault/src/ratchet.nc
-isurus test --ai examples/pq_vault/src/envelope.nc
-isurus prove --emit-smt2 examples/pq_vault/src/ratchet.nc
+nc test --ai examples/pq_vault/src/ratchet.nc
+nc test --ai examples/pq_vault/src/envelope.nc
+nc prove --emit-smt2 examples/pq_vault/src/ratchet.nc
 
 # Build hardened zero-oracle native binary
-isurus build --hardened examples/pq_vault/src/main.nc -o examples/pq_vault/pq_vault.exe
+nc build --hardened examples/pq_vault/src/main.nc -o examples/pq_vault/pq_vault.exe
 ```
 
 ## CLI Usage

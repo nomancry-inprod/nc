@@ -20,7 +20,7 @@
    build verified project context from lockfile (bindings per package directory),
    pass to check/build/run/test/fuzz/replay and cache fingerprinting; resolve
    imports by sibling first then package alias, reject ambiguity, scope aliases.
-7. **CLI** (`src/main.rs`): `isurus fetch [--manifest]`, registry-aware `lock`,
+7. **CLI** (`src/main.rs`): `nc fetch [--manifest]`, registry-aware `lock`,
    preflight/fetch behavior for build/run/check.
 8. **Community seeds & registry docs** (delegated): `packages/web_health`,
    `packages/json_snapshot`, `registry/README.md`.

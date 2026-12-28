@@ -6,13 +6,13 @@ Related: `ROADMAP.md`, `Cargo.toml`, `src/cc.rs`, `src/codegen_c.rs`, `src/main.
 
 ## Outcome
 
-A developer running `isurus run`, `isurus test`, or `isurus build` without `--release`, `--hardened`, or `--target` gets fast local compilation via an optional companion binary `tools/nc-cranelift/` with no external C99 compiler required. Core `isurus` (`Cargo.toml` package `isurus`) remains strictly zero-dependency Pure Rust (`[dependencies]` stays empty, no `[workspace]` added). Any program or mode requiring `--hardened`, `FFI` (`extern fn` / `uses [FFI]`), or `secret[T]` automatically falls back to the C99 backend (`src/codegen_c.rs` + `src/cc.rs`) with an explicit notice.
+A developer running `nc run`, `nc test`, or `nc build` without `--release`, `--hardened`, or `--target` gets fast local compilation via an optional companion binary `tools/nc-cranelift/` with no external C99 compiler required. Core `nc` (`Cargo.toml` package `nc`) remains strictly zero-dependency Pure Rust (`[dependencies]` stays empty, no `[workspace]` added). Any program or mode requiring `--hardened`, `FFI` (`extern fn` / `uses [FFI]`), or `secret[T]` automatically falls back to the C99 backend (`src/codegen_c.rs` + `src/cc.rs`) with an explicit notice.
 
 ## Architecture & Zero-Dependency Boundary
 
 - Place the companion crate at `tools/nc-cranelift/` with its own `Cargo.toml` and `Cargo.lock` (do not add `[workspace]` to root `Cargo.toml` or `cranelift-*` deps to root).
-- Core `isurus` invokes `nc-cranelift` out-of-process (`ISURUS_CRANELIFT` env var, sibling of `current_exe()`, or `PATH`).
-- Define a small versioned **Isurus Dev IR (YDIR v1)** emitted by pure-Rust `src/codegen_ydir.rs` after parsing, type-checking, and monomorphization.
+- Core `nc` invokes `nc-cranelift` out-of-process (`ISURUS_CRANELIFT` env var, sibling of `current_exe()`, or `PATH`).
+- Define a small versioned **Nomancry Dev IR (YDIR v1)** emitted by pure-Rust `src/codegen_ydir.rs` after parsing, type-checking, and monomorphization.
 - Anything outside v1 lowering coverage exits with status `75` (`unsupported`), triggering automatic C99 fallback.
 
 ## Backend Selection & Fallback Matrix
@@ -32,6 +32,6 @@ CLI flag: `--backend <auto|cranelift|c99>` (or `ISURUS_BACKEND`; default `auto`)
 
 ## Runtime Shim & Rollout
 
-- `tools/nc-cranelift/src/rt.rs` registers minimal `extern "C"` helpers (RC alloc/dec, I/O, strings, math, contract trap `exit(101)`) with `cranelift-jit` for no-`cc` `isurus run` / `isurus test`.
+- `tools/nc-cranelift/src/rt.rs` registers minimal `extern "C"` helpers (RC alloc/dec, I/O, strings, math, contract trap `exit(101)`) with `cranelift-jit` for no-`cc` `nc run` / `nc test`.
 - Include backend identity (`cranelift` vs `c99`), `ydir_version`, and `nc-cranelift` version in build/test cache fingerprints.
 - Rollout: (1) YDIR v1 + Cranelift JIT skeleton, (2) core `--backend` dispatch & static fallback scan for `FFI`/`secret[T]`, (3) differential parity tests comparing stdout/stderr/exit codes against C99.

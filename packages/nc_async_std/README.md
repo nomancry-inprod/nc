@@ -1,6 +1,6 @@
 # `isurus_async_std`
 
-Pure zero-capability structured concurrency and cancellation-token helpers for Isurus.
+Pure zero-capability structured concurrency and cancellation-token helpers for Nomancry.
 
 ## API
 
@@ -14,5 +14,5 @@ Zero-capability pure package (`allow = []`, all public functions `uses []`).
 ## Tests
 
 ```sh
-isurus test --no-manifest packages/nc_async_std/tests/async_std_test.nc
+nc test --no-manifest packages/nc_async_std/tests/async_std_test.nc
 ```

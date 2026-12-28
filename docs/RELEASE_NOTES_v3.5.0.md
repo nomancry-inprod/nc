@@ -1,14 +1,14 @@
-# Isurus v3.5.0 Release Notes
+# Nomancry v3.5.0 Release Notes
 
 - **Release Tag:** `v3.5.0`
 - **Date:** 2026-12-27
 - **Commit:** `ff022ba` (plus packaging/Dockerfile sync PR #243)
-- **GitHub Release:** https://github.com/benthica/isurus/releases/tag/v3.5.0
-- **Signed OCI Image:** `ghcr.io/benthica/isurus` (keyless Cosign OIDC + SLSA Build Provenance)
+- **GitHub Release:** https://github.com/nomancry-inprod/nc/releases/tag/v3.5.0
+- **Signed OCI Image:** `ghcr.io/nomancry-inprod/nc` (keyless Cosign OIDC + SLSA Build Provenance)
 
 ## Highlights
 
-- **Stdlib Stability Milestone (`102/115` stable packages):** Promoted Waves 1–3 across HTTP/AppSec guards, DB utilities, Redis/OTLP/NATS/S3 infrastructure clients, gRPC, OAuth2/OIDC, OpenAPI, SQL query/migration, and pure-Isurus service stacks (PRs #226, #231–#234, #237). Verified by `scripts/check_package_tiers.py` (`102 stable, 13 experimental; 18 runtime/product surfaces`).
+- **Stdlib Stability Milestone (`102/115` stable packages):** Promoted Waves 1–3 across HTTP/AppSec guards, DB utilities, Redis/OTLP/NATS/S3 infrastructure clients, gRPC, OAuth2/OIDC, OpenAPI, SQL query/migration, and pure-Nomancry service stacks (PRs #226, #231–#234, #237). Verified by `scripts/check_package_tiers.py` (`102 stable, 13 experimental; 18 runtime/product surfaces`).
 - **LSP, DAP, VS Code & Tree-sitter IDE Upgrades:** Added UTF-16 safety, `signatureHelp`, `references`, `rename`, `workspace/symbol`, `semanticTokens/full`, `uses [...]` capability completion, v3.4 snake_case hints, monotonic DAP breakpoints with variable-ref cleanup, VS Code v3.5.0 grammar/formatter gating, and expanded Tree-sitter attribute parsing (PRs #235, #236).
 - **Cross-Platform Parity:** Hardened Win32 Job Object + `SetProcessMitigationPolicy` + cross-OS fail-closed `isurus_sandbox_check_fs_path()`, and added WASI Preview 2 (`wasi@0.2.0`) Component Model `.wit` emitter (`emit_wasi_p2_wit`) (PR #238).
 - **Static Musl Builds, Distroless Containers & Signed OCI:** Added `--static` musl linking (`-static-pie`/`-static`), `--debug`-gated `#line` directives + `--keep-c`, `deploy/Dockerfile` on `gcr.io/distroless/static-debian12:nonroot`, and `.github/workflows/oci-release.yml` (PRs #229, #230, #241, #243).
@@ -27,13 +27,13 @@
 - `nc-macos-arm64.tar.gz` — `f3a925d5a97a5172bbdecbe02938286876d1b6a017cbf7560f5a8056ce26d4f3`
 - `nc-macos-x86_64.tar.gz` — `3ac5f26a5014ecc2822d4822ba5e1a1d68bfc372e7847d13c98a75cf30cc433f`
 - `nc-windows-x86_64.zip` — `b6a5b15eb229f652b2bd701b70d7403fff2ac16d2d0729598e7409508b8bc4a4`
-- `isurus-lang-3.5.0.vsix` + `isurus-lang-3.5.0.vsix.sha256`
+- `nc-lang-3.5.0.vsix` + `nc-lang-3.5.0.vsix.sha256`
 - `SHA256SUMS`
 
 ## Distribution Channels
 
-- Homebrew: `benthica/homebrew-tap` (PR #9, `3.5.0`)
-- Scoop: `benthica/scoop-bucket` (PR #6, `3.5.0`)
+- Homebrew: `nomancry-inprod/homebrew-tap` (PR #9, `3.5.0`)
+- Scoop: `nomancry-inprod/scoop-bucket` (PR #6, `3.5.0`)
 - WinGet: `packaging/winget/3.5.0/` (PR #243)
-- GitHub Action: `benthica/setup-isurus` (PR #7, `3.5.0`)
-- Container Registry: `ghcr.io/benthica/isurus:3.5.0` (signed with keyless Cosign + SLSA Build Provenance)
+- GitHub Action: `nomancry-inprod/setup-nc` (PR #7, `3.5.0`)
+- Container Registry: `ghcr.io/nomancry-inprod/nc:3.5.0` (signed with keyless Cosign + SLSA Build Provenance)

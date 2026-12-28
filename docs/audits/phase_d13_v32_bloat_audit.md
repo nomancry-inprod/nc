@@ -132,7 +132,7 @@ Removing `DECEPTION`, `CRYPTO`, and `REGEX_TIME_V24` from `v32_rest_api.c` and r
   - `FS_PROC_CORE`: `isurus_raw_proc_run` (54 L), `isurus_raw_fs_write_atomic` (52 L), `isurus_raw_fs_append` (32 L)
   - `TRACE_CORE`: `isurus_trace_replay_next` (54 L)
   - `STR_EXTRA`: `isurus_str_replace` (90 L), `isurus_str_concat_take` (63 L)
-- **Why:** Cuts parse/GGC baseline for **every** Isurus program (not just `v32_rest_api`).
+- **Why:** Cuts parse/GGC baseline for **every** Nomancry program (not just `v32_rest_api`).
 
 ### Cut 3: Precompile Cold/Large Runtime Helpers into a Static Object (`libisurus_rt.a`) or Drop `inline` on Big Helpers
 - **Why (from `-ftime-report`):** Even after Cuts 1 & 2 remove dead code, **78% of `-O3` wall time (`0.97s / 1.24s`) is `callgraph functions expansion`** on the **reachable** functions (not just parsing).

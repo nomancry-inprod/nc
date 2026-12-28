@@ -1,12 +1,12 @@
-# `setup-isurus` v2 Blueprint
+# `setup-nc` v2 Blueprint
 
-Ready-to-apply upgrade blueprint for the external [`benthica/setup-isurus`](https://github.com/benthica/setup-isurus) GitHub Action (`v2`). This replaces the legacy `v1` composite action (`.github/actions/setup-nc/action.yml`) with full cross-OS support, fail-closed `SHA256SUMS` verification, and built-in toolchain caching.
+Ready-to-apply upgrade blueprint for the external [`nomancry-inprod/setup-nc`](https://github.com/nomancry-inprod/setup-nc) GitHub Action (`v2`). This replaces the legacy `v1` composite action (`.github/actions/setup-nc/action.yml`) with full cross-OS support, fail-closed `SHA256SUMS` verification, and built-in toolchain caching.
 
 ## What Changed vs. v1
 
 | Area | v1 (`.github/actions/setup-nc/`) | v2 (`tools/setup-nc-v2/`) |
 | --- | --- | --- |
-| **Windows support** | README still listed Windows as a limitation; relied on `install -m 0755` even for `.exe` | First-class `windows-latest` support (`nc-windows-x86_64.zip`, `%LOCALAPPDATA%\Programs\isurus`, `pwsh` `Get-FileHash` & `Expand-Archive` fallback) |
+| **Windows support** | README still listed Windows as a limitation; relied on `install -m 0755` even for `.exe` | First-class `windows-latest` support (`nc-windows-x86_64.zip`, `%LOCALAPPDATA%\Programs\nc`, `pwsh` `Get-FileHash` & `Expand-Archive` fallback) |
 | **Toolchain caching** | None (re-downloads on every CI run) | Opt-in/default-on `actions/cache@v4` keyed by `os-name`, `arch-name`, resolved version tag, and optional `cache-key-suffix` |
 | **Latest version resolution** | Always hits `/releases/latest/download` | Resolves `latest` to an immutable `vX.Y.Z` tag via GitHub API (with optional `github-token`) so cache keys stay accurate |
 | **Download resilience** | Single attempt | `--retry 3 --retry-delay 2` (`curl`) / `--tries=3` (`wget`) over strict HTTPS TLS 1.2+ |
@@ -30,7 +30,7 @@ Matches `.github/workflows/release.yml` exactly:
 | Input | Default | Description |
 | --- | --- | --- |
 | `version` | `'latest'` | Release version to install (e.g. `3.3.0`, `v3.3.0`, `3.2.0`, or `latest`). |
-| `prefix` | `''` | Installation prefix (`<prefix>/bin/isurus(.exe)`). Defaults to `~/.local` (Unix) or `%LOCALAPPDATA%\Programs\isurus` (Windows). |
+| `prefix` | `''` | Installation prefix (`<prefix>/bin/nc(.exe)`). Defaults to `~/.local` (Unix) or `%LOCALAPPDATA%\Programs\nc` (Windows). |
 | `cache` | `'true'` | Restore/save the compiler binary via `actions/cache@v4`. |
 | `cache-key-suffix` | `''` | Optional suffix appended to the cache key. |
 | `add-to-path` | `'true'` | Append the installed binary directory to `GITHUB_PATH`. |
@@ -50,7 +50,7 @@ Matches `.github/workflows/release.yml` exactly:
 ## Usage Example
 
 ```yaml
-name: Isurus CI
+name: Nomancry CI
 
 on:
   push:
@@ -69,23 +69,23 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - uses: benthica/setup-isurus@v2
-        id: isurus
+      - uses: nomancry-inprod/setup-nc@v2
+        id: nc
         with:
           version: v3.3.0
           cache: 'true'
       - name: Verify project
         shell: bash
         run: |
-          isurus --version
-          isurus fmt --check src/main.nc
-          isurus check --manifest nc.toml
-          isurus audit --manifest nc.toml
+          nc --version
+          nc fmt --check src/main.nc
+          nc check --manifest nc.toml
+          nc audit --manifest nc.toml
 ```
 
-## Rollout Checklist (External Repo `benthica/setup-isurus`)
+## Rollout Checklist (External Repo `nomancry-inprod/setup-nc`)
 
-1. Copy `tools/setup-nc-v2/action.yml` and `tools/setup-nc-v2/README.md` into `benthica/setup-isurus` on a branch (`feat/v2`).
-2. Add a workflow matrix test in `benthica/setup-isurus` running on `ubuntu-latest`, `ubuntu-24.04-arm`, `macos-15-intel`, and `windows-latest` (cold install + warm cache hit + invalid checksum negative test).
+1. Copy `tools/setup-nc-v2/action.yml` and `tools/setup-nc-v2/README.md` into `nomancry-inprod/setup-nc` on a branch (`feat/v2`).
+2. Add a workflow matrix test in `nomancry-inprod/setup-nc` running on `ubuntu-latest`, `ubuntu-24.04-arm`, `macos-15-intel`, and `windows-latest` (cold install + warm cache hit + invalid checksum negative test).
 3. Tag `v2.0.0` and move the `v2` major tag to the verified commit SHA.
-4. Update `.github/workflows/install.yml` and docs in `benthica/isurus` to reference `benthica/setup-isurus@v2` (pinned to full commit SHA in production workflows).
+4. Update `.github/workflows/install.yml` and docs in `nomancry-inprod/nc` to reference `nomancry-inprod/setup-nc@v2` (pinned to full commit SHA in production workflows).

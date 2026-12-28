@@ -1,6 +1,6 @@
 # http_range
 
-Zero-capability (`allow = []`) pure RFC 9110 `Range` byte-range parser and `Content-Range` header builder for Isurus.
+Zero-capability (`allow = []`) pure RFC 9110 `Range` byte-range parser and `Content-Range` header builder for Nomancry.
 
 ## Safety Guarantees
 

@@ -14,7 +14,7 @@ Directly imported (8 packages):
 - `http_redirect_guard` — open-redirect prevention (relative paths & allowlisted `https://` hosts)
 - `http_problem` — RFC 9457 `application/problem+json` error payloads and HTTP/1.1 responses
 
-Note: `password_policy` previously collided with `api_key_policy` on `pub fn policy_new` (`E263_SYMBOL_CONFLICT`); this was resolved in Wave L by renaming `password_policy`'s constructor to `password_policy_new`. `pub fn has_crlf(s: str) -> bool` is exported by 4 packages (`api_key_policy`, `password_policy`, `feature_flags`, `secrets_env_guard`) with identical signatures, so Isurus allows it.
+Note: `password_policy` previously collided with `api_key_policy` on `pub fn policy_new` (`E263_SYMBOL_CONFLICT`); this was resolved in Wave L by renaming `password_policy`'s constructor to `password_policy_new`. `pub fn has_crlf(s: str) -> bool` is exported by 4 packages (`api_key_policy`, `password_policy`, `feature_flags`, `secrets_env_guard`) with identical signatures, so Nomancry allows it.
 
 ## Pipeline Stages
 

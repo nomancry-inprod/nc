@@ -1,6 +1,6 @@
 # http_method_override
 
-Zero-capability (`allow = []`) safe HTTP method override and idempotency classifier for Isurus.
+Zero-capability (`allow = []`) safe HTTP method override and idempotency classifier for Nomancry.
 
 ## Types
 

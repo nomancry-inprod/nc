@@ -38,7 +38,7 @@ contract that works with blocked I/O on all three OSes.
 
 Recommend a shallow, explicit API first; recursion is a separate opt-in.
 
-```isurus
+```nc
 fs_list_dir(path: str) -> res[vec[str], str]
 ```
 
@@ -69,7 +69,7 @@ Two stages, because fixed offsets and named zones are different problems.
 
 ### Stage 1 — Fixed offset (portable, hermetic)
 
-```isurus
+```nc
 time_format_offset(ms: i64, offset_minutes: i64, fmt: str) -> str
 ```
 

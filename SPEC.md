@@ -33,7 +33,7 @@ nc run [--allow <caps>] [--deny <caps>] <file.nc>
 ```
 
 - **Seeded property tests & replay tokens**: `nc test` runs `test_*` unit tests and also exercises every pure `prop_*` (or `test_prop_*`) function with fuzzable scalar parameters and a `pre`/`post` contract using `--seeds N` deterministic inputs (default 64). Failures are shrunk to a smaller input and the report prints an `isr1_<16 hex>` replay token; pass the token to `nc test --seed <token>` or `nc fuzz --seed <token>` to reproduce the exact run. `nc fuzz` reports its seed as an `isr1_` token in human and `--ai` JSON output, and accepts decimal, `0x` hex, or `isr1_` values for `--seed`. Default seeds are stable across Linux, macOS, and Windows.
-- **Attestations (`isurus.attest/v1`)**: `nc attest <file.nc>` checks the module and emits a deterministic key/value document containing `module`, `source_sha256` (exact file bytes), `compiler`, function/contract/property/invariant/secret-boundary counts, `capabilities`, and `ffi_scopes`. `--key <file>` or `ISURUS_SIGNING_KEY` appends an `[signature]` section with an ML-DSA-65 signature over the exact body bytes; `--out <file>` writes the document and `--ai` prints the equivalent JSON. `nc attest --verify <file.attest> [<file.nc>]` validates the schema and signature, rejects unsigned documents unless `--allow-unsigned` is passed, and checks the source digest when a source file is given (exit `1` on failure; `--ai` prints `{"ok":...}`). The MCP tool `isurus_attest` returns the unsigned JSON attestation for a module.
+- **Attestations (`nc.attest/v1`)**: `nc attest <file.nc>` checks the module and emits a deterministic key/value document containing `module`, `source_sha256` (exact file bytes), `compiler`, function/contract/property/invariant/secret-boundary counts, `capabilities`, and `ffi_scopes`. `--key <file>` or `ISURUS_SIGNING_KEY` appends an `[signature]` section with an ML-DSA-65 signature over the exact body bytes; `--out <file>` writes the document and `--ai` prints the equivalent JSON. `nc attest --verify <file.attest> [<file.nc>]` validates the schema and signature, rejects unsigned documents unless `--allow-unsigned` is passed, and checks the source digest when a source file is given (exit `1` on failure; `--ai` prints `{"ok":...}`). The MCP tool `isurus_attest` returns the unsigned JSON attestation for a module.
 
 ## v0.7 Additions
 - **Network & Process Stdlib**:
@@ -96,7 +96,7 @@ Existing integer literals in the `i64` range still default to `i64` without an u
 
 - **Checked `i64` arithmetic (no C signed-overflow UB)**:
   - `+`, `-`, `*`, `/`, `%`, and unary `-` on `i64` lower to runtime helpers (`isurus_i64_add`, `isurus_i64_sub`, `isurus_i64_mul`, `isurus_i64_div`, `isurus_i64_mod`, `isurus_i64_neg`) instead of raw C operators.
-  - Overflow, division/modulo by zero, and `INT64_MIN / -1` / `INT64_MIN % -1` / `-INT64_MIN` trap with exit code `106` and `ISURUS ARITHMETIC FAILURE` on stderr.
+  - Overflow, division/modulo by zero, and `INT64_MIN / -1` / `INT64_MIN % -1` / `-INT64_MIN` trap with exit code `106` and `NC ARITHMETIC FAILURE` on stderr.
   - `f64` operators and comparisons are unchanged.
 - **Explicit wrapping builtins (pure, no capability)**:
   - `wrapping_add(a: i64, b: i64) -> i64`, `wrapping_sub(a: i64, b: i64) -> i64`, `wrapping_mul(a: i64, b: i64) -> i64`, `wrapping_neg(a: i64) -> i64`
@@ -113,10 +113,10 @@ Existing integer literals in the `i64` range still default to `i64` without an u
   - Values keep value semantics: storing a value inside itself stores a copy, so reference counts never form a cycle.
   - `push`, `pop`, `set` and `remove` on a recursive value require a `let mut` variable that owns it (`E203_IMMUTABLE_ASSIGN` otherwise).
   - Releasing a value uses a work list, not recursion, so depth is limited only by memory.
-  - `==` and `debug` stop past 1000 nested values; `to_json` and `from_json` stop past 64 nested objects and arrays. `==`, `debug` and `to_json` exit with `108` and `ISURUS DEPTH FAILURE`; `from_json` returns `Err`.
+  - `==` and `debug` stop past 1000 nested values; `to_json` and `from_json` stop past 64 nested objects and arrays. `==`, `debug` and `to_json` exit with `108` and `NC DEPTH FAILURE`; `from_json` returns `Err`.
   - Only the C99 backend supports them. `nc prove` reports `UNSUPPORTED` for functions that take them.
 - **Runtime exit codes**: `101` contract, `102` bounds, `103` OOM, `104` concurrency, `105` assertion, `106` arithmetic, `108` value too deep.
-- **Task handles**: `let t = spawn f(x)` gives a `Task[T]`. The first `await` of a task gets its result. A later or concurrent `await` of the same task, through any copy of the handle, prints `ISURUS CONCURRENCY FAILURE: task was already awaited` and exits `104`. This is checked at run time, so one `await` in each branch of an `if` is valid. `async_timeout_task` and `async_race_2` use up the tasks passed to them, also when the timeout expires. A task that cannot be queued runs on the thread that spawned it. A task that is never awaited keeps its result until the program ends.
+- **Task handles**: `let t = spawn f(x)` gives a `Task[T]`. The first `await` of a task gets its result. A later or concurrent `await` of the same task, through any copy of the handle, prints `NC CONCURRENCY FAILURE: task was already awaited` and exits `104`. This is checked at run time, so one `await` in each branch of an `if` is valid. `async_timeout_task` and `async_race_2` use up the tasks passed to them, also when the timeout expires. A task that cannot be queued runs on the thread that spawned it. A task that is never awaited keeps its result until the program ends.
 
 ## v1.5 Secrets and Memory Hygiene
 

@@ -1,6 +1,6 @@
 # password_policy
 
-Zero-capability (`allow = []`) NIST SP 800-63B-aligned password policy validator for Isurus. Pure deterministic policy evaluation only — no I/O, network, hashing, or ambient state.
+Zero-capability (`allow = []`) NIST SP 800-63B-aligned password policy validator for Nomancry. Pure deterministic policy evaluation only — no I/O, network, hashing, or ambient state.
 
 ## Types
 
@@ -17,7 +17,7 @@ Zero-capability (`allow = []`) NIST SP 800-63B-aligned password policy validator
   - `context_empty() -> PasswordContext`
 - Guards & helpers:
   - `has_crlf(s) -> bool` — detects `\r` or `\n`
-  - `has_control_char(s) -> bool` — detects ASCII control characters `0x01..=0x1F` and `0x7F` (including CR, LF, tab, ESC, DEL; embedded NUL `0x00` is rejected by the Isurus lexer/runtime)
+  - `has_control_char(s) -> bool` — detects ASCII control characters `0x01..=0x1F` and `0x7F` (including CR, LF, tab, ESC, DEL; embedded NUL `0x00` is rejected by the Nomancry lexer/runtime)
   - `is_all_repeated_char(s) -> bool` — returns `true` when `str_len(s) >= 2` and every byte matches the first byte
   - `is_common_password(password) -> bool` — ASCII case-insensitive exact match against the built-in common weak passwords list
   - `email_local_part(email) -> str` — extracts substring before the first `@` (or `""` if absent/empty)

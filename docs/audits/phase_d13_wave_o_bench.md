@@ -1,4 +1,4 @@
-# Isurus Compile Latency Verification — Wave O (`628b1b5`) (Phase D #13)
+# Nomancry Compile Latency Verification — Wave O (`628b1b5`) (Phase D #13)
 
 - **Repo (read-only):** `/tmp/nc_320` (HEAD `628b1b5`, Wave O merged: `M05` wrapper gating + `N06` default dev `-O1` + `M06` deduped `cc.rs` probe)
 - **Compiler:** `gcc (Debian 12.2.0-14+deb12u1) 12.2.0` (`cc` -> `gcc`)
@@ -29,7 +29,7 @@
 
 *(All times in milliseconds: `median [min..max]`. Baseline `build` defaulted to `-O2`; Wave O `build` defaults to `-O1` per `src/main.rs:232` and `build --release` uses `-O3 -DNDEBUG` per `src/cc.rs:605-607`.)*
 
-| Program | `check` (ms) | `emit-c` (ms) | Approx. `codegen_c` (ms) | `gcc -O0` (ms) | `gcc -O1` (ms) | `gcc -O2` (ms) | `gcc -O3` (ms) | `isurus build --no-cache` (Base `-O2` → Wave O `-O1`) | `build` Delta | `isurus build --release --no-cache` (`-O3`) |
+| Program | `check` (ms) | `emit-c` (ms) | Approx. `codegen_c` (ms) | `gcc -O0` (ms) | `gcc -O1` (ms) | `gcc -O2` (ms) | `gcc -O3` (ms) | `nc build --no-cache` (Base `-O2` → Wave O `-O1`) | `build` Delta | `nc build --release --no-cache` (`-O3`) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `minimal_num` | 1.07 [1.04..1.09] *(base 1.06)* | 1.99 [1.94..2.03] *(base 1.91)* | 0.92 *(base 0.85)* | 61.31 [60.54..62.21] *(base 68.04)* | 68.42 [65.64..68.83] *(base 76.11)* | 75.97 [75.44..76.65] *(base 84.82, -10.4%)* | 77.62 [76.16..79.04] | 88.59 → **70.60 [69.20..71.58]** | **-17.99 ms (-20.3%)** | **80.54 [80.00..82.52]** |
 | `str_basic` | 1.10 [1.09..1.16] *(base 1.12)* | 2.02 [2.00..2.14] *(base 1.97)* | 0.92 *(base 0.85)* | 77.22 [74.89..79.03] *(base 84.22)* | 109.17 [107.69..121.11] *(base 115.64)* | 147.87 [143.75..148.69] *(base 165.84, -10.8%)* | 189.96 [186.08..192.32] | 163.99 → **116.24 [113.74..118.74]** | **-47.75 ms (-29.1%)** | **205.87 [193.51..215.88]** |

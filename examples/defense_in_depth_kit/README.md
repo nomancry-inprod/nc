@@ -1,6 +1,6 @@
 # defense_in_depth_kit
 
-Pure 0-capability (`[policy] allow = []`) Isurus integration example composing a defense-in-depth API gate:
+Pure 0-capability (`[policy] allow = []`) Nomancry integration example composing a defense-in-depth API gate:
 
 1. **Source IP allow/denylist** (`ip_cidr`) -> `403 Forbidden`
 2. **OAuth 2.0 scope check** (`oauth_scope`) -> `403 Forbidden`
@@ -18,8 +18,8 @@ All 8 packages are wired directly with zero symbol conflicts (`sbom_manifest` ex
 In a scratch mirror with `packages -> /tmp/nc_320/packages` and `examples/defense_in_depth_kit`:
 
 ```bash
-isurus lock
-isurus check
-isurus audit
-isurus test
+nc lock
+nc check
+nc audit
+nc test
 ```

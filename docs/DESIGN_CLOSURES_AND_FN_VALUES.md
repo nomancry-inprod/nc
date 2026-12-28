@@ -9,7 +9,7 @@
 
 ## 1. Current Baseline Audit (Verified on `68204bb`)
 
-Isurus already contains a partial baseline for function types and non-capturing closures across the compiler pipeline. This design builds directly on it and closes the verified gaps below.
+Nomancry already contains a partial baseline for function types and non-capturing closures across the compiler pipeline. This design builds directly on it and closes the verified gaps below.
 
 | File | What Exists Today | Concrete Gaps / Bugs to Fix |
 | :--- | :--- | :--- |
@@ -26,7 +26,7 @@ Isurus already contains a partial baseline for function types and non-capturing 
 ### 2.1 Function Type Syntax
 Keep the existing `fn` type syntax as canonical and extend it with optional parameter labels for readability and self-documentation:
 
-```isurus
+```nc
 // Existing canonical form (preserved)
 fn(i64, i64) -> i64
 fn(str) -> res[i64, str] uses [IO.Read]
@@ -45,7 +45,7 @@ This keeps existing code 100% valid while matching the `fn(x: i64) -> i64` notat
 
 ### 2.2 Closure Expression Syntax
 - **Phase 1 (Canonical, already parsed):**
-  ```isurus
+  ```nc
   let add = fn(a: i64, b: i64) -> i64 {
       return a + b;
   };
@@ -56,7 +56,7 @@ This keeps existing code 100% valid while matching the `fn(x: i64) -> i64` notat
   Parser change: sort and deduplicate `uses` in `ExprKind::Closure` (matching `parse_type` lines 346–347).
 
 - **Phase 2 (Deferred optional sugar: pipe lambdas):**
-  ```isurus
+  ```nc
   // Expression-body shorthand (inferred or annotated types via bidirectional `expected`)
   let inc = |x: i64| x + 1;
   let dbl = |x| x * 2;               // valid when contextual `expected` is Type::Fn

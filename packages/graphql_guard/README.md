@@ -1,6 +1,6 @@
 # graphql_guard
 
-Zero-capability (`allow = []`) GraphQL query safety guard for Isurus. Protects against oversized payloads, excessive selection-set nesting, alias amplification, field-count abuse, malformed braces/strings, and disallowed introspection queries.
+Zero-capability (`allow = []`) GraphQL query safety guard for Nomancry. Protects against oversized payloads, excessive selection-set nesting, alias amplification, field-count abuse, malformed braces/strings, and disallowed introspection queries.
 
 ## Safety Guarantees
 

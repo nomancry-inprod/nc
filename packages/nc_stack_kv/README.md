@@ -1,6 +1,6 @@
-# `isurus_stack_kv` — Native Isurus KV, Cache & Double-Entry Ledger Library
+# `isurus_stack_kv` — Native Nomancry KV, Cache & Double-Entry Ledger Library
 
-Pure 0-capability Isurus (`.nc`) storage and FinTech library combining a RESP3 wire-protocol codec, contract-verified double-entry ledger validation with banker's rounding fees, and Jump Consistent Hash partitioning.
+Pure 0-capability Nomancry (`.nc`) storage and FinTech library combining a RESP3 wire-protocol codec, contract-verified double-entry ledger validation with banker's rounding fees, and Jump Consistent Hash partitioning.
 
 ## Capabilities (`nc.toml`)
 
@@ -24,16 +24,16 @@ All functions are **pure** and require **zero** capabilities (no filesystem, net
   - `ledger_is_balanced(total_debits, total_credits)` — proves `debit == credit` conservation via `pre`/`post`.
   - `ledger_transfer_conserves(...)` — proves total value conservation across source, destination, and fee accounts.
   - `calculate_fee_breakdown(gross_cents, fee_bps)` and `validate_ledger_entry(entry_id, lines)`.
-  - Note: Isurus uses `pre`/`post` keywords for compile-time contracts (equivalent to `requires`/`ensures`).
+  - Note: Nomancry uses `pre`/`post` keywords for compile-time contracts (equivalent to `requires`/`ensures`).
 - **Jump Consistent Hash Partition Selector**:
-  - `jump_consistent_hash(key, num_buckets)` — pure Isurus implementation of Lamping & Veach (2014) Jump Consistent Hash with `pre`/`post` bounds contracts.
+  - `jump_consistent_hash(key, num_buckets)` — pure Nomancry implementation of Lamping & Veach (2014) Jump Consistent Hash with `pre`/`post` bounds contracts.
   - `fnv1a_hash_str(s)` and `select_partition_for_key(key, num_buckets)`.
 
 ## Verification
 
 ```sh
-isurus check --manifest nc.toml src/lib.nc
-isurus test --manifest nc.toml src/lib.nc
+nc check --manifest nc.toml src/lib.nc
+nc test --manifest nc.toml src/lib.nc
 ```
 
 ## API

@@ -1,6 +1,6 @@
 # http_etag
 
-Zero-capability (`allow = []`) pure RFC 9110 `ETag`, `If-None-Match`, and `If-Match` conditional request evaluator for Isurus.
+Zero-capability (`allow = []`) pure RFC 9110 `ETag`, `If-None-Match`, and `If-Match` conditional request evaluator for Nomancry.
 
 ## Types
 

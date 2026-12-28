@@ -1,4 +1,4 @@
-# isurus-searchd
+# nc-searchd
 
 Turnkey hybrid full-text (Okapi BM25) + WGS-84 geospatial discovery engine and HTTP/1.1 server built in strict ISO C99 with zero external dependencies and no `-lm`.
 

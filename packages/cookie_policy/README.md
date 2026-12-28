@@ -1,6 +1,6 @@
 # cookie_policy
 
-Zero-capability (`allow = []`) pure `Set-Cookie` builder and `Cookie` request header parser for Isurus.
+Zero-capability (`allow = []`) pure `Set-Cookie` builder and `Cookie` request header parser for Nomancry.
 
 ## Types
 

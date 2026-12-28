@@ -1,6 +1,6 @@
 # Hardware Key Providers (`Crypto.HardwareKey`)
 
-Isurus gates all hardware-key operations behind the `Crypto.HardwareKey` capability
+Nomancry gates all hardware-key operations behind the `Crypto.HardwareKey` capability
 and enforces compile-time and runtime fail-closed guards in `runtime/nc_rt.h`.
 
 ## Security Contract

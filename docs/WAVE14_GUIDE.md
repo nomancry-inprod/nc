@@ -1,6 +1,6 @@
-# Isurus Wave 12–14 Developer Guide
+# Nomancry Wave 12–14 Developer Guide
 
-This guide is the consolidated developer reference for Isurus features introduced across Waves 12–13 (shipped at `main` HEAD `43cbfb3`) and planned Wave 14 items. Every `.nc` code block in this document is verified with `isurus check`.
+This guide is the consolidated developer reference for Nomancry features introduced across Waves 12–13 (shipped at `main` HEAD `43cbfb3`) and planned Wave 14 items. Every `.nc` code block in this document is verified with `nc check`.
 
 | Area | Status at `43cbfb3` | Primary Source / Header |
 |---|---|---|
@@ -18,9 +18,9 @@ This guide is the consolidated developer reference for Isurus features introduce
 
 ## 1. Post-Quantum Cryptography (FIPS-203 / FIPS-204 / X-Wing / Hybrid Sig)
 
-> **Audit warning:** Isurus's cryptography has not been independently audited. Do not rely on it for unverified production secrets without external review.
+> **Audit warning:** Nomancry's cryptography has not been independently audited. Do not rely on it for unverified production secrets without external review.
 
-Isurus ships built-in post-quantum primitives backed by vendored C99 implementations (`mlkem-native` and `mldsa-native`). Key generation and encapsulation require `uses [Crypto.Rng]`; private keys and shared secrets are wrapped in `secret[bytes[N]]`, so accidental printing or logging fails at compile time with `E216_SECRET_LEAK`.
+Nomancry ships built-in post-quantum primitives backed by vendored C99 implementations (`mlkem-native` and `mldsa-native`). Key generation and encapsulation require `uses [Crypto.Rng]`; private keys and shared secrets are wrapped in `secret[bytes[N]]`, so accidental printing or logging fails at compile time with `E216_SECRET_LEAK`.
 
 ### Built-In Signatures & Byte Sizes (`src/pqc.rs`)
 
@@ -33,7 +33,7 @@ Isurus ships built-in post-quantum primitives backed by vendored C99 implementat
 
 ### Verified Example: X-Wing Key Encapsulation + ML-DSA-65 Signing
 
-```isurus
+```nc
 mod pqc_envelope
 
 fn receive_secret(key: secret[bytes[32]], ct: bytes[1120]) -> secret[bytes[32]] {
@@ -55,9 +55,9 @@ pub fn main() uses [IO, Crypto.Rng] {
         }
     }
 
-    match crypto_mldsa65_sign(sig_kp.private_key, "isurus-wave14-envelope") {
+    match crypto_mldsa65_sign(sig_kp.private_key, "nc-wave14-envelope") {
         Ok(sig) => {
-            let valid = crypto_mldsa65_verify(sig_kp.public_key, "isurus-wave14-envelope", sig)
+            let valid = crypto_mldsa65_verify(sig_kp.public_key, "nc-wave14-envelope", sig)
             let tampered = crypto_mldsa65_verify(sig_kp.public_key, "tampered-payload", sig)
             print(f"mldsa_valid={valid} tampered={tampered}")
         }
@@ -68,7 +68,7 @@ pub fn main() uses [IO, Crypto.Rng] {
 }
 ```
 
-Use `ct_eq` for constant-time comparison of `secret[bytes[32]]` shared secrets. For signed supply-chain attestations, `isurus attest <file.nc> --key <mldsa65.key>` signs `isurus.attest/v1` manifests with ML-DSA-65.
+Use `ct_eq` for constant-time comparison of `secret[bytes[32]]` shared secrets. For signed supply-chain attestations, `nc attest <file.nc> --key <mldsa65.key>` signs `nc.attest/v1` manifests with ML-DSA-65.
 
 ---
 
@@ -76,12 +76,12 @@ Use `ct_eq` for constant-time comparison of `secret[bytes[32]]` shared secrets. 
 
 ### Current Surface Syntax (Shipped)
 
-Isurus enforces structured concurrency at compile time:
+Nomancry enforces structured concurrency at compile time:
 - Every `spawn` must appear inside a lexical `scope { ... }` block (`E209_SPAWN_OUTSIDE_SCOPE`).
 - Spawned arguments are checked for `Send` safety (`E215_NON_SEND_SPAWN_ARG`).
 - Bounded channels support `chan_new`, `chan_send`, `chan_recv`, `chan_close`, plus timeout and cancellation helpers: `chan_send_timeout`, `chan_recv_timeout`, `chan_send_cancel`, and `chan_recv_cancel`.
 
-```isurus
+```nc
 mod async_spawn_demo
 
 fn worker(ch: chan[i64], count: i64) -> unit {
@@ -125,7 +125,7 @@ Beneath the compiler, `runtime/nc_async_runtime.h` provides a standalone ISO C99
 - **Task handles & combinators**: `isurus_async_spawn`, `isurus_async_await`, `isurus_async_join_all`, `isurus_async_select_first`.
 - **Hierarchical cancellation**: `isurus_cancel_token_t` with parent-to-child propagation and monotonic deadline clamping.
 - **Cross-OS non-blocking I/O poller**: `epoll` (Linux), `kqueue` (macOS/BSD), `poll` (other POSIX), `WSAPoll` (Windows).
-- **Pure Isurus API layer**: `packages/nc_async_std/` (`TimeoutBudget`, `CancelToken`, `TaskGroup`, `BoundedChannel`, `SelectOutcome`) with zero declared capabilities (`uses []`).
+- **Pure Nomancry API layer**: `packages/nc_async_std/` (`TimeoutBudget`, `CancelToken`, `TaskGroup`, `BoundedChannel`, `SelectOutcome`) with zero declared capabilities (`uses []`).
 
 See [ASYNC_RUNTIME_ARCHITECTURE.md](ASYNC_RUNTIME_ARCHITECTURE.md) for measured throughput and thread-safety invariants.
 
@@ -153,7 +153,7 @@ Wave 12–13 exposes live socket and client built-ins gated by `uses [Net]`:
 - `http_live_request(host, port, method, path, body) -> res[str, str]`
 - `http_live_post_json(host, port, path, json_body) -> res[str, str]`
 
-```isurus
+```nc
 mod live_net_quickstart
 
 pub fn main() uses [Net, IO] {
@@ -221,7 +221,7 @@ At `main` HEAD `43cbfb3`, `src/ast.rs` defines `Pattern` and `MatchArm` supporti
 
 Dedicated match guard clauses (`Some(x) if x > 0 => ...`) and nested/tuple deep destructuring are **planned for Wave 14+** and are not yet parsed in `MatchArm`. Today, write guards as `if` branches inside the match arm and destructure nested payloads with an inner `match`:
 
-```isurus
+```nc
 mod match_guards_idiom
 
 enum Packet {
@@ -261,7 +261,7 @@ pub fn main() uses [IO] {
 
 ## 6. LSP Inlay Hints, Code Actions & VS Code Integration
 
-The built-in `isurus lsp` server speaks JSON-RPC 2.0 over stdio and powers `editors/vscode-nc/`.
+The built-in `nc lsp` server speaks JSON-RPC 2.0 over stdio and powers `editors/vscode-nc/`.
 
 ### Advertised Capabilities at `43cbfb3` (`src/lsp.rs`, `src/lsp_v31_hints.rs`)
 
@@ -279,7 +279,7 @@ The built-in `isurus lsp` server speaks JSON-RPC 2.0 over stdio and powers `edit
 ### Launching & Debugging in VS Code
 
 ```sh
-isurus lsp
+nc lsp
 ```
 
-For native DWARF debugging back to `.nc` lines, build with `isurus build <entry.nc> -o ./app` and attach `lldb`/`gdb` (or copy `tools/debug/nc_debug_launch.json` into `.vscode/launch.json`). See [IDE_DEBUGGING_GUIDE.md](IDE_DEBUGGING_GUIDE.md) and [DISTRIBUTION_AND_IDE_GUIDE.md](DISTRIBUTION_AND_IDE_GUIDE.md).
+For native DWARF debugging back to `.nc` lines, build with `nc build <entry.nc> -o ./app` and attach `lldb`/`gdb` (or copy `tools/debug/nc_debug_launch.json` into `.vscode/launch.json`). See [IDE_DEBUGGING_GUIDE.md](IDE_DEBUGGING_GUIDE.md) and [DISTRIBUTION_AND_IDE_GUIDE.md](DISTRIBUTION_AND_IDE_GUIDE.md).

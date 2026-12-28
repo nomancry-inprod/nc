@@ -1,6 +1,6 @@
 # isurus_concurrency
 
-Pure, zero-capability (`allow = []`) structured concurrency and reactor ergonomics library for Isurus (`.nc`).
+Pure, zero-capability (`allow = []`) structured concurrency and reactor ergonomics library for Nomancry (`.nc`).
 
 ## Primitives
 
@@ -15,8 +15,8 @@ All core types derive `#[derive(Json)]` for structured logging and wire serializ
 ## Usage
 
 ```bash
-isurus check packages/nc_concurrency/src/lib.nc
-isurus test packages/nc_concurrency/src/lib.nc
+nc check packages/nc_concurrency/src/lib.nc
+nc test packages/nc_concurrency/src/lib.nc
 ```
 
 ## API

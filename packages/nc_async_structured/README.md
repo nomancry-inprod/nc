@@ -1,6 +1,6 @@
 # isurus_async_structured
 
-Zero-capability structured concurrency & resilience primitives for Isurus (strict ISO C99 backend, pure deterministic state machines).
+Zero-capability structured concurrency & resilience primitives for Nomancry (strict ISO C99 backend, pure deterministic state machines).
 
 ## Components
 
@@ -14,8 +14,8 @@ Zero-capability structured concurrency & resilience primitives for Isurus (stric
 ## Verification
 
 ```sh
-isurus check --manifest packages/nc_async_structured/nc.toml
-isurus test --manifest packages/nc_async_structured/nc.toml
+nc check --manifest packages/nc_async_structured/nc.toml
+nc test --manifest packages/nc_async_structured/nc.toml
 ```
 
 ## API

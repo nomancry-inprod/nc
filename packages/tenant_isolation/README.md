@@ -1,6 +1,6 @@
 # tenant_isolation
 
-Zero-capability (`allow = []`) multi-tenant authorization and cross-tenant isolation guard for Isurus. Pure policy evaluation only — no I/O, network, or ambient state.
+Zero-capability (`allow = []`) multi-tenant authorization and cross-tenant isolation guard for Nomancry. Pure policy evaluation only — no I/O, network, or ambient state.
 
 ## Types
 

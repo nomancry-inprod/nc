@@ -1,6 +1,6 @@
 # `db_pool`
 
-Zero-capability (`allow = []`, `uses []`) deterministic connection pool state machine for Isurus backends.
+Zero-capability (`allow = []`, `uses []`) deterministic connection pool state machine for Nomancry backends.
 
 ## Capabilities (`nc.toml`)
 

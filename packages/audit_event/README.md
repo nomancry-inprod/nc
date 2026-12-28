@@ -1,6 +1,6 @@
 # audit_event
 
-Zero-capability (`allow = []`, no capabilities/FFI) structured security audit event builder and canonical JSON serializer for Isurus.
+Zero-capability (`allow = []`, no capabilities/FFI) structured security audit event builder and canonical JSON serializer for Nomancry.
 
 ## API
 

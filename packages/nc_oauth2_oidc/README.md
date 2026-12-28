@@ -1,6 +1,6 @@
 # isurus_oauth2_oidc
 
-Stable Isurus standard-library package.
+Stable Nomancry standard-library package.
 
 ## API
 

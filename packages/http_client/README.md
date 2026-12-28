@@ -1,6 +1,6 @@
 # `http_client`
 
-Pure, zero-capability HTTP/1.1 request builder and response parser for Isurus backends calling external webhooks, microservices, and auth providers.
+Pure, zero-capability HTTP/1.1 request builder and response parser for Nomancry backends calling external webhooks, microservices, and auth providers.
 
 ## Capabilities
 

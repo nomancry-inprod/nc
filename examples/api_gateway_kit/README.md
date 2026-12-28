@@ -24,8 +24,8 @@ Zero-capability (`allow = []`) pure integration package composing the Phase A + 
 ## Verification
 
 ```sh
-isurus lock
-isurus check
-isurus audit
-isurus test
+nc lock
+nc check
+nc audit
+nc test
 ```

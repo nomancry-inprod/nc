@@ -1,8 +1,8 @@
-# Isurus Wave 15: Type System, Concurrency & Ergonomics Reference
+# Nomancry Wave 15: Type System, Concurrency & Ergonomics Reference
 
-Deep engineering specification and cross-language comparison (Isurus Wave 15 vs Rust, Go, and TypeScript) covering four pillars of the Isurus compiler (`src/`) and zero-dependency ISO C99 runtime (`runtime/`).
+Deep engineering specification and cross-language comparison (Nomancry Wave 15 vs Rust, Go, and TypeScript) covering four pillars of the Nomancry compiler (`src/`) and zero-dependency ISO C99 runtime (`runtime/`).
 
-> **Implementation status at base commit `c31337d`:** This document distinguishes features **shipped** in `src/`/`runtime/` today from **Wave 15 target specifications** that build directly on those foundations. Every runnable example in [`examples/nc_wave15_showcase/`](../examples/nc_wave15_showcase/) is verified with `isurus check`, `isurus test`, and `gcc -std=c99 -O2 -Wall -Wextra -Werror -pthread -fsanitize=address,undefined`.
+> **Implementation status at base commit `c31337d`:** This document distinguishes features **shipped** in `src/`/`runtime/` today from **Wave 15 target specifications** that build directly on those foundations. Every runnable example in [`examples/nc_wave15_showcase/`](../examples/nc_wave15_showcase/) is verified with `nc check`, `nc test`, and `gcc -std=c99 -O2 -Wall -Wextra -Werror -pthread -fsanitize=address,undefined`.
 
 | Pillar | Shipped at `c31337d` | Wave 15 Specification / Extension |
 |---|---|---|
@@ -17,9 +17,9 @@ Deep engineering specification and cross-language comparison (Isurus Wave 15 vs 
 
 ### 1.1 Current Static Dispatch Pipeline (Shipped)
 
-Isurus implements traits via **monomorphization** rather than indirect calls when type parameters are bounded:
+Nomancry implements traits via **monomorphization** rather than indirect calls when type parameters are bounded:
 
-```isurus
+```nc
 trait Scoreable {
     fn base_score(self: Self) -> i64
 }
@@ -47,7 +47,7 @@ Default methods supply fallback bodies directly inside `trait` blocks. When an `
 
 ### 1.3 Wave 15 Design: `dyn Trait` Fat-Pointer Vtables with Perceus RC
 
-Unlike Go interfaces (GC-managed) or Rust `dyn Trait` (ownership-checked drop glue), Isurus uses **Perceus reference counting**. A `dyn Trait` value must carry enough information to increment, decrement, and free the erased concrete payload without knowing its static type at the drop site.
+Unlike Go interfaces (GC-managed) or Rust `dyn Trait` (ownership-checked drop glue), Nomancry uses **Perceus reference counting**. A `dyn Trait` value must carry enough information to increment, decrement, and free the erased concrete payload without knowing its static type at the drop site.
 
 #### Memory Layout (16 bytes on 64-bit targets)
 
@@ -86,7 +86,7 @@ typedef struct {
 
 ### 1.4 Cross-Language Comparison: Traits & Dispatch
 
-| Feature | Isurus Wave 15 | Rust | Go | TypeScript |
+| Feature | Nomancry Wave 15 | Rust | Go | TypeScript |
 |---|---|---|---|---|
 | Conformance | Explicit `impl Trait for T` (nominal) | Explicit `impl Trait for T` (nominal) | Structural (implicit) | Structural (erased at runtime) |
 | Static dispatch | Monomorphization to C99 | Monomorphization to LLVM IR | Generics (GC shape stenciling) | None (type-erased) |
@@ -101,7 +101,7 @@ typedef struct {
 
 At `c31337d`, `src/checker.rs:6356-6365` supports capturing closures (`|x| ...`) across `.map`, `.filter`, `.fold`, `.any`, `.all`, `.find`, `.count`, and `.flat_map` on `vec[T]`. Each stage returns a materialized `vec[U]`:
 
-```isurus
+```nc
 let eligible: vec[i64] = amounts.filter(|a: i64| a >= min_threshold)
 let scaled: vec[i64] = eligible.map(|a: i64| a * multiplier)
 let mut acc: i64 = 0
@@ -116,7 +116,7 @@ In emitted C99, each closure lowers to an explicit environment struct (`isurus_e
 
 With lazy `.iter()`, the compiler recognizes a contiguous chain of iterator adaptors ending in a terminal consumer:
 
-```isurus
+```nc
 let total: i64 = amounts
     .iter()
     .filter(|a: i64| a >= min_threshold)
@@ -151,7 +151,7 @@ for (int64_t __i = 0; __i < __len && __taken < max_items; __i++) {
 
 ### 2.3 Cross-Language Comparison: Iterator Pipelines
 
-| Feature | Isurus Wave 15 | Rust | Go | TypeScript |
+| Feature | Nomancry Wave 15 | Rust | Go | TypeScript |
 |---|---|---|---|---|
 | Fusion mechanism | Compiler AST -> single C99 loop | LLVM inlining of `Iterator` state machines | `iter.Seq` closure yield (runtime calls) | Eager `Array.map/filter` (allocates per stage) |
 | Zero intermediate allocs | Yes (by construction) | Yes (when inlined) | No allocations for `range func`, indirect calls remain | No (unless custom generator/library) |
@@ -186,7 +186,7 @@ for (int64_t __i = 0; __i < __len && __taken < max_items; __i++) {
 
 ### 3.3 Cross-Language Comparison: Structured Concurrency
 
-| Feature | Isurus Wave 15 | Rust (Tokio) | Go | TypeScript (Node/Web) |
+| Feature | Nomancry Wave 15 | Rust (Tokio) | Go | TypeScript (Node/Web) |
 |---|---|---|---|---|
 | Execution model | M:N work-stealing C99 thread pool | M:N work-stealing async executor | M:N goroutines (netpoller) | Single-threaded event loop + Worker threads |
 | Cancellation | Hierarchical `CancelToken` tree | `tokio_util::CancellationToken` (opt-in) | `context.Context` tree | `AbortController` / `AbortSignal` |
@@ -202,7 +202,7 @@ for (int64_t __i = 0; __i < __len && __taken < max_items; __i++) {
 
 Every `res[T, E]` validator composed with `?` lowers to a tagged-union check in ISO C99:
 
-```isurus
+```nc
 fn compute_net_total(raw_subtotal: i64, sku_count: i64, discount_bps: i64) -> res[i64, str] {
     let subtotal: i64 = parse_positive_cents(raw_subtotal)?
     let valid_skus: i64 = validate_sku_count(sku_count)?
@@ -246,17 +246,17 @@ static _Thread_local int isurus_frame_top = 0;
 
 ### 4.4 F-String Formatting Note for Jekyll / GitHub Pages
 
-When embedding Isurus escaped-brace f-strings containing literal {% raw %}`{{`{% endraw %} or {% raw %}`}}`{% endraw %} in Markdown served by GitHub Pages (Jekyll Liquid), wrap those snippets in raw Liquid tags so Liquid does not attempt template substitution:
+When embedding Nomancry escaped-brace f-strings containing literal {% raw %}`{{`{% endraw %} or {% raw %}`}}`{% endraw %} in Markdown served by GitHub Pages (Jekyll Liquid), wrap those snippets in raw Liquid tags so Liquid does not attempt template substitution:
 
 {% raw %}
-```isurus
+```nc
 let summary: str = f"{{order={id}, status=ok}}"
 ```
 {% endraw %}
 
 ### 4.5 Cross-Language Comparison: Errors & Backtraces
 
-| Feature | Isurus Wave 15 | Rust | Go | TypeScript |
+| Feature | Nomancry Wave 15 | Rust | Go | TypeScript |
 |---|---|---|---|---|
 | Error model | `res[T, E]` + `?` operator | `Result<T, E>` + `?` operator | Multiple return `(T, error)` | `throw` / `try-catch` (untyped) |
 | RC/resource cleanup on error | Compiler-inserted `rc_dec` before `return Err` | RAII `Drop` before `return Err` | `defer` stack | `finally` / GC |
@@ -270,9 +270,9 @@ let summary: str = f"{{order={id}, status=ok}}"
 The companion showcase [`examples/nc_wave15_showcase/src/main.nc`](../examples/nc_wave15_showcase/src/main.nc) exercises traits, generic bounds, nested enum destructuring, match guards, or-patterns, capturing closures, `vec` HOF pipelines, `?` error propagation, `opt`/`res` helpers, and `async fn` / `spawn` / `await` fan-out/fan-in scoring:
 
 ```bash
-isurus check examples/nc_wave15_showcase/src/main.nc
-isurus test examples/nc_wave15_showcase/src/main.nc
-isurus emit-c examples/nc_wave15_showcase/src/main.nc > /tmp/wave15_showcase.c
+nc check examples/nc_wave15_showcase/src/main.nc
+nc test examples/nc_wave15_showcase/src/main.nc
+nc emit-c examples/nc_wave15_showcase/src/main.nc > /tmp/wave15_showcase.c
 gcc -std=c99 -O2 -Wall -Wextra -Werror -pthread -fsanitize=address,undefined /tmp/wave15_showcase.c -o /tmp/wave15_showcase
 /tmp/wave15_showcase
 ```

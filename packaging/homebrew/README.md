@@ -15,5 +15,5 @@ Then copy the files to the repositories users install from:
 | `packaging/homebrew/nc.rb` | `nomancry-inprod/homebrew-tap`, `Formula/nc.rb` |
 | `packaging/scoop/nc.json` | `nomancry-inprod/scoop-bucket`, `bucket/nc.json` |
 
-The `Install smoke test` workflow installs from both files. `isurus run` and
-`isurus build` need a C compiler; neither package installs one.
+The `Install smoke test` workflow installs from both files. `nc run` and
+`nc build` need a C compiler; neither package installs one.

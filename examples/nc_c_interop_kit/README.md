@@ -1,8 +1,8 @@
-# Isurus C99 Runtime Interop Kit
+# Nomancry C99 Runtime Interop Kit
 
-Minimal starter showing an Isurus `.nc` application paired with the unified
+Minimal starter showing an Nomancry `.nc` application paired with the unified
 54-header C99 runtime SDK (`runtime/nc_stack.h`, version
-`isurus-stack-1.1.0`), including `nc_reactor_net.h` under the network
+`nc-stack-1.1.0`), including `nc_reactor_net.h` under the network
 subsystem.
 
 ## Contents
@@ -12,13 +12,13 @@ subsystem.
 
 ## Quickstart
 
-From the repository root (after building the `isurus` CLI):
+From the repository root (after building the `nc` CLI):
 
 ```sh
-# 1. Verify the Isurus app
-isurus check examples/nc_c_interop_kit/src/main.nc
-isurus test examples/nc_c_interop_kit/src/main.nc
-isurus build examples/nc_c_interop_kit/src/main.nc
+# 1. Verify the Nomancry app
+nc check examples/nc_c_interop_kit/src/main.nc
+nc test examples/nc_c_interop_kit/src/main.nc
+nc build examples/nc_c_interop_kit/src/main.nc
 
 # 2. Verify the 54-header C99 SDK co-inclusion alongside the app (zero -lm)
 cc -std=c99 -O2 -Wall -Wextra -Werror -Iruntime tests/test_wave10_stack_coinclusion.c -o /tmp/test_w10_coinclusion

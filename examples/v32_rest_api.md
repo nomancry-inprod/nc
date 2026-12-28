@@ -1,13 +1,13 @@
 # v32_rest_api — REST JSON API Starter
 
-A minimal, least-privilege HTTP/1.1 JSON API starter using Isurus's built-in
+A minimal, least-privilege HTTP/1.1 JSON API starter using Nomancry's built-in
 socket, HTTP parsing, route matching, and JSON escaping primitives.
 
 ## Design
 
 - **`#[no_heap]` pure scalar helpers** (`is_valid_port`, `is_error_status`,
-  `status_for_route`) with `pre`/`post` contracts verified by `isurus prove`.
-  Note: Isurus treats `str` as heap/RC-allocated, so string and JSON builders
+  `status_for_route`) with `pre`/`post` contracts verified by `nc prove`.
+  Note: Nomancry treats `str` as heap/RC-allocated, so string and JSON builders
   remain capability-pure functions without `#[no_heap]`.
 - **Least-privilege capabilities**:
   - `serve_once` declares `uses [Net.Listen]` only.
@@ -26,8 +26,8 @@ socket, HTTP parsing, route matching, and JSON escaping primitives.
 
 | Method | Path | Status | Response |
 | --- | --- | --- | --- |
-| `GET` | `/health` | `200` | `{"status":"ok","service":"isurus-rest-api","message":"healthy"}` |
-| `GET` | `/api/v1/info` | `200` | `{"status":"ok","service":"isurus-rest-api","message":"v32 starter"}` |
+| `GET` | `/health` | `200` | `{"status":"ok","service":"nc-rest-api","message":"healthy"}` |
+| `GET` | `/api/v1/info` | `200` | `{"status":"ok","service":"nc-rest-api","message":"v32 starter"}` |
 | `GET` | `/api/v1/items/:id` | `200` | `{"status":"ok","id":"<escaped>"}` |
 | Any | unsafe / traversal path | `400` | `{"status":"error","code":400,"error":"invalid or unsafe path"}` |
 | Non-`GET` | known route | `405` | `{"status":"error","code":405,"error":"method not allowed"}` |
@@ -36,24 +36,24 @@ socket, HTTP parsing, route matching, and JSON escaping primitives.
 ## Commands
 
 ```sh
-ISURUS=/tmp/v31_base/isurus/target/release/nc
+NC=/tmp/v31_base/nc/target/release/nc
 SRC=examples/v32_rest_api.nc
 
 # Type, capability, and #[no_heap] check
-"$ISURUS" check --no-manifest "$SRC"
+"$NC" check --no-manifest "$SRC"
 
 # Formal contract verification (SMT)
-"$ISURUS" prove --no-manifest "$SRC"
+"$NC" prove --no-manifest "$SRC"
 
 # Capability & safety audit
-"$ISURUS" audit --no-manifest "$SRC"
+"$NC" audit --no-manifest "$SRC"
 
 # Build & run (executes route self-checks + ephemeral loopback bind test)
-"$ISURUS" build --no-manifest --no-cache "$SRC" -o /tmp/v32_rest_api
+"$NC" build --no-manifest --no-cache "$SRC" -o /tmp/v32_rest_api
 /tmp/v32_rest_api
 
 # Optional: inspect or strictly compile the emitted C99 code
-"$ISURUS" emit-c "$SRC" > /tmp/v32_rest_api.c
+"$NC" emit-c "$SRC" > /tmp/v32_rest_api.c
 cc -std=c99 -O2 -Wall -Wextra -Werror /tmp/v32_rest_api.c -o /tmp/v32_rest_api_c99
 ```
 

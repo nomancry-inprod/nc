@@ -10,7 +10,7 @@
 `--run` lowers YDIR v1 to native code through `cranelift-jit` /
 `cranelift-frontend`, importing runtime helpers from `src/rt.rs` for
 `vec`/`map`/`str` and I/O. Unsupported constructs fall back to the YDIR
-evaluator or exit `75` so core `isurus` routes to C99.
+evaluator or exit `75` so core `nc` routes to C99.
 
 ## Gate 2 — Zero root-crate dependencies
 
