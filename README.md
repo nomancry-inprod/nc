@@ -60,10 +60,10 @@ It prints `hello from my_app`.
 
 - **Homebrew, on macOS and Linux:** `brew install nomancry-inprod/tap/nc`
 - **Scoop, on Windows:** `scoop bucket add nomancry-inprod https://github.com/nomancry-inprod/scoop-bucket`, then `scoop install nc`
-- **Prebuilt binaries:** [GitHub Releases](https://github.com/nomancry-inprod/nc/releases/latest) has Linux and macOS builds for x86-64 and arm64, and Windows for x86-64.
-- **From source, with Cargo:** `cargo install --locked --git https://github.com/nomancry-inprod/nc --tag v3.5.0 nc`
-- **GitHub Actions:** `uses: nomancry-inprod/setup-nc@2e74ff0d5298aa0c33d4b4d3bab0555cb6389bef`. The [action's](https://github.com/nomancry-inprod/setup-nc) `v1` tag is out of date and can't install NC 3.5.0.
-- **VS Code:** download the `.vsix` from [Releases](https://github.com/nomancry-inprod/nc/releases/latest). See the [extension guide](editors/vscode/README.md).
+- **Prebuilt binaries:** [GitHub Releases](https://github.com/nomancry-inprod/nomancry/releases/latest) has Linux and macOS builds for x86-64 and arm64, and Windows for x86-64.
+- **From source, with Cargo:** `cargo install --locked --git https://github.com/nomancry-inprod/nomancry --tag v3.6.0 nc`
+- **GitHub Actions:** `uses: nomancry-inprod/setup-nc@2e74ff0d5298aa0c33d4b4d3bab0555cb6389bef`. The [action's](https://github.com/nomancry-inprod/setup-nc) `v1` tag is out of date and can't install NC 3.6.0.
+- **VS Code:** download the `.vsix` from [Releases](https://github.com/nomancry-inprod/nomancry/releases/latest). See the [extension guide](editors/vscode/README.md).
 
 </details>
 
@@ -179,7 +179,7 @@ AUDIT DIFF report -> report (risks: 2, total changes: 2)
 
 In CI, add `--autonomy-gate`. It exits with 0 if the change adds no capabilities and weakens no contracts, and 2 if a person should look.
 
-More programs are in [`examples/`](examples/), including [agent tools that stay harmless when the agent is fooled](examples/agent_tools/README.md), an [MCP firewall](examples/mcp_firewall/README.md), an [API service](examples/api_service_kit/README.md), a [production service template with PostgreSQL, `--os-sandbox-strict`, `#[derive(Json, Row, Default, Ord)]`, declarative macros and a 24h soak harness](examples/production_service/README.md), and a [backend with login, PostgreSQL and concurrent requests](examples/backend_api/), [measured against Go and Rust](bench/backend_api/README.md).
+More programs are in [`examples/`](examples/), including [agent tools that stay harmless when the agent is fooled](examples/agent_tools/README.md), an [MCP firewall](examples/mcp_firewall/README.md), an [API service](examples/api_service_kit/README.md), a [production service template with PostgreSQL, `--os-sandbox-strict`, `#[derive(Json, Row, Default, Ord)]`, declarative macros and a 24h soak harness](examples/production_service/README.md), and a [backend with login, PostgreSQL, idempotent note creation, OpenAPI contract verification and concurrent requests](examples/backend_api/), [measured against Go and Rust](bench/backend_api/README.md).
 
 ## Use it with an AI agent
 
@@ -228,7 +228,7 @@ Piped output leaves the excerpt out. Set `ISURUS_DISPLAY=rich` or `plain` to cho
 
 ## Libraries
 
-The [`packages/`](packages/) folder has more than 70 libraries. Most need no capabilities: they parse, check or build values, and your program does the I/O.
+The [`packages/`](packages/) folder has 116 libraries. Most need no capabilities: they parse, check or build values, and your program does the I/O.
 
 | Area | Packages |
 |---|---|
@@ -240,9 +240,9 @@ The [`packages/`](packages/) folder has more than 70 libraries. Most need no cap
 | Safety checks | [`url_ssrf_guard`](packages/url_ssrf_guard/), [`path_traversal_guard`](packages/path_traversal_guard/), [`sql_guard`](packages/sql_guard/), [`graphql_guard`](packages/graphql_guard/), [`cors_policy`](packages/cors_policy/), [`csp_headers`](packages/csp_headers/), [`log_redaction`](packages/log_redaction/) |
 | Reliability | [`rate_limit`](packages/rate_limit/), [`circuit_breaker`](packages/circuit_breaker/), [`retry_budget`](packages/retry_budget/), [`idempotency_store`](packages/idempotency_store/), [`health_probe`](packages/health_probe/) |
 | Logs and tracing | [`structured_log`](packages/structured_log/), [`obs_log`](packages/obs_log/), [`audit_event`](packages/audit_event/), [`otel_trace`](packages/otel_trace/) |
-| C FFI & Native | [`isurus_ffi`](packages/nc_ffi/), [`isurus_zlib`](packages/nc_zlib/), [`isurus_sqlite3`](packages/nc_sqlite3/), [`isurus_libsodium`](packages/nc_libsodium/) |
-| Networking & RPC | [`isurus_net_server`](packages/nc_net_server/), [`isurus_h2_tls`](packages/nc_h2_tls/), [`isurus_protobuf`](packages/nc_protobuf/), [`isurus_grpc`](packages/nc_grpc/) |
-| Cloud & SQL | [`isurus_sql_migrate`](packages/nc_sql_migrate/), [`isurus_sql_query`](packages/nc_sql_query/), [`isurus_oauth2_oidc`](packages/nc_oauth2_oidc/), [`isurus_otel_otlp`](packages/nc_otel_otlp/) |
+| C FFI & Native | [`nc_ffi`](packages/nc_ffi/), [`nc_zlib`](packages/nc_zlib/), [`nc_sqlite3`](packages/nc_sqlite3/), [`nc_libsodium`](packages/nc_libsodium/) |
+| Networking & RPC | [`nc_net_server`](packages/nc_net_server/), [`nc_h2_tls`](packages/nc_h2_tls/), [`nc_protobuf`](packages/nc_protobuf/), [`nc_grpc`](packages/nc_grpc/) |
+| Cloud & SQL | [`nc_sql_migrate`](packages/nc_sql_migrate/), [`nc_sql_query`](packages/nc_sql_query/), [`nc_oauth2_oidc`](packages/nc_oauth2_oidc/), [`nc_otel_otlp`](packages/nc_otel_otlp/) |
 
 The SQLite and PostgreSQL packages call the native C libraries. To publish your own package, see the [registry guide](registry/README.md).
 
@@ -291,7 +291,7 @@ On the deterministic 2D physics + offscreen framebuffer suite ([`bench/run_bench
 
 - [Getting started](https://nomancry-inprod.github.io/nc/getting-started) and [tutorial](https://nomancry-inprod.github.io/nc/tutorial)
 - [Language specification](SPEC.md)
-- [v3.5.0 Release Notes](docs/RELEASE_NOTES_v3.5.0.md), [Changelog](CHANGELOG.md), and [roadmap](ROADMAP.md)
+- Current release: `v3.6.0` ([latest written release notes: v3.5.0](docs/RELEASE_NOTES_v3.5.0.md)), [Changelog](CHANGELOG.md), and [roadmap](ROADMAP.md)
 - Deployment and integration guides: [C FFI Interop](docs/WAVE16_C_FFI_INTEROP.md) · [C10K / HTTP/2 / TLS 1.3](docs/WAVE16_C10K_PRODUCTION_NETWORKING.md) · [DX, DAP & WASM/WASI](docs/WAVE16_DX_TOOLING_DAP_WASM.md) · [Cross-Compilation](docs/CROSS_COMPILATION.md) · [Crypto Audit Package](docs/CRYPTO_AUDIT_PACKAGE.md)
 - [Guide for agents working on the compiler](AGENTS.md)
 - [Other nomancry-inprod projects](https://github.com/nomancry-inprod), including apps written in NC

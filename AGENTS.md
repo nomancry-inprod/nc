@@ -1,6 +1,6 @@
 # AGENTS.md — Working Guide for AI Agents on `nc`
 
-`nc` is an AI-native (90/10) systems programming language (`v3.3.1`, `nc` crate) written in **zero-dependency Pure Rust** that compiles to **strict ISO C99** and **WebAssembly 1.0/WASI** across **Linux, macOS, Windows, Browser, and Edge**.
+`nc` is an AI-native (90/10) systems programming language (`v3.6.0`, `nc` crate) written in **zero-dependency Pure Rust** that compiles to **strict ISO C99** and **WebAssembly 1.0/WASI** across **Linux, macOS, Windows, Browser, and Edge**.
 
 ## Core Architectural Invariants (Never Violate)
 
@@ -28,14 +28,15 @@
 | --- | --- |
 | `src/lexer.rs`, `src/parser.rs`, `src/ast.rs` | Lexer, recursive-descent parser, AST definitions (`u8`/`u32`/`u64`, `f32`/`f64`, `tensor[T, ...]`, `bytes[N]`, `secret[T]`, `untrusted[T]`, `canary[T]`, `linear struct`, closures, `extern fn`) |
 | `src/loader.rs`, `src/manifest.rs`, `src/lockfile.rs`, `src/pkg.rs`, `src/registry.rs`, `src/semver.rs`, `src/cache.rs`, `src/sha256.rs` | DAG module loader, `nc.toml`, `nc.lock`, SHA-256 package checksums, Git deps, and incremental build cache |
-| `src/checker.rs`, `src/policy.rs`, `src/diag.rs`, `src/prove.rs` | Type, capability, `Send`, taint, linear move, lure isolation, FFI, and interval/contract proof checks; `--ai` JSON diagnostics (`E201`–`E263`); `nc prove` (`--emit-smt2` / Z3) |
+| `src/checker.rs`, `src/policy.rs`, `src/diag.rs`, `src/prove.rs`, `src/macro_expand.rs` | Type, capability, `Send`, taint, linear move, lure isolation, FFI, and interval/contract proof checks; declarative macro expansion; `--ai` JSON diagnostics (`E201`–`E267`); `nc prove` (`--emit-smt2` / Z3) |
 | `src/mono.rs`, `src/codegen_c.rs`, `src/cc.rs` | Generic monomorphization, ISO C99 codegen (`#line` source maps, `isurus_zeroize`, `isurus_secret_barrier`, `--debug`, `--hardened`), and cross-OS C compiler driver |
 | `src/pqc.rs` | Embedded post-quantum cryptography bindings (`ML-KEM-768`, `X-Wing` hybrid KEM, `ML-DSA-65`) |
 | `src/fmt.rs`, `src/audit.rs`, `src/tester.rs`, `src/fuzz.rs` | Canonical formatter, human/diff/SARIF auditor, `test_*` runner, contract fuzzer |
-| `src/lsp.rs`, `src/mcp.rs` | LSP server (`nc lsp`) and **16-tool** JSON-RPC MCP server (`nc mcp`) |
-| `runtime/nc_rt.h`, `runtime/nc_mlkem.h`, `runtime/nc_mldsa.h`, `runtime/nc_xwing.h` | Self-contained cross-platform C99 runtime (checked ints, CSPRNG, `ct_eq`, `isurus_zeroize`, `isurus_secret_barrier`, Perceus RC incl. dynamic `str`, WebSocket frames, streaming stdout, native `HardwareKey`, HTTP/TLS, PQC, policy guards) |
+| `src/lsp.rs`, `src/dap.rs`, `src/mcp.rs` | LSP server (`nc lsp`), DAP server (`nc dap`), and **16-tool** JSON-RPC MCP server (`nc mcp`) |
+| `runtime/nc_rt.h`, `runtime/nc_mlkem.h`, `runtime/nc_mldsa.h`, `runtime/nc_xwing.h` | Self-contained cross-platform C99 runtime (checked ints, CSPRNG, `ct_eq`, `isurus_zeroize`, `isurus_secret_barrier`, Perceus RC incl. dynamic `str`, WebSocket frames, streaming stdout, native `HardwareKey`, HTTP/TLS, binary-safe `tcp_read_exact_hex`/`tcp_write_hex`, PQC, policy guards) |
+| `packages/` | **116** standard and ecosystem `.nc` library packages |
 | `tests/` | Integration (`tests/integration.rs`), standalone runtime (`tests/installed.rs`), and PQC conformance suites (`tests/mlkem.rs`, `tests/mldsa.rs`) |
-| `examples/`, `docs/`, `ROADMAP.md`, `SPEC.md` | Canonical `.nc` examples, EN/TH website (`docs/` + `/th/`), roadmap tracking, and language spec |
+| `examples/`, `docs/`, `ROADMAP.md`, `SPEC.md` | Canonical `.nc` examples, EN/TH/ZH website (`docs/`), roadmap tracking, and language spec |
 | `bench/` | AI self-repair benchmark (`bench/self_repair_bench.py`, `bench/RESULTS.md`) |
 
 ## Build, Test & Verification Commands
@@ -62,9 +63,23 @@ rm -f /tmp/nc_strict.c /tmp/nc_strict
 
 ## Using `nc` as an AI Agent
 
-- **CLI**: `nc check --ai`, `nc test --ai`, `nc fuzz --ai`, `nc prove --emit-smt2`, `nc audit --sarif`, `nc fmt --check`, `nc build --debug`, `nc build --hardened`
+- **CLI**: `nc check --ai`, `nc test --ai`, `nc fuzz --ai`, `nc prove --emit-smt2`, `nc audit --sarif`, `nc audit --diff --autonomy-gate`, `nc attest`, `nc cap-diff`, `nc sbom`, `nc fmt --check`, `nc build --debug`, `nc build --hardened`, `nc build --os-sandbox-strict`, `nc doctor --json`, `nc dev`, `nc dap`
 - **MCP Server (`nc mcp`)**: exposes **16 tools** over stdio JSON-RPC:
   `isurus_check`, `isurus_audit`, `isurus_audit_diff`, `isurus_fuzz`, `isurus_test`, `isurus_attest`, `isurus_fmt`, `isurus_emit_c`, `isurus_run`, `isurus_context_pack`, `isurus_prove`, `isurus_replay`, `isurus_trace_diff`, `isurus_bindgen_preview`, `isurus_audit_capabilities`, `isurus_wgsl_preview`
+
+## Versioning
+
+- Strictly follow **`MAJOR.FEATURE.HOTFIX` (`X.Y.Z`)**:
+  - **Major (`X`)**: breaking language, ABI, or architecture changes.
+  - **Feature (`Y`)**: backward-compatible features and enhancements.
+  - **Hotfix (`Z`)**: bug fixes and security fixes.
+- **Never bump versions or cut release tags autonomously** unless the user explicitly requests it.
+
+## Brand & Extension
+
+- Use strictly **`nc`** / **Nomancry**, GitHub org **`nomancry-inprod`**, and the **`.nc`** file extension only.
+- Do not introduce legacy brand names or deprecated extensions (such as `.isr`) in docs or user-facing copy.
+- Preserve existing internal C runtime symbols (e.g., `isurus_print`, `isurus_zeroize`, `isurus_secret_barrier`, `ISURUS_HARDENED`) and MCP tool names (e.g., `isurus_check`, etc.) **only where they genuinely exist in source code** for compatibility.
 
 ## Git & Pull Request Workflow
 
