@@ -431,15 +431,16 @@ jobs:
         with:
           name: nc-linux-bin
           path: bin
-      - name: Install SQLite and PostgreSQL dev libraries
+      - name: Install SQLite and PostgreSQL test dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends -qq libsqlite3-dev libpq-dev postgresql-16 sqlite3
+          sudo apt-get install -y --no-install-recommends -qq libsqlite3-dev libpq-dev postgresql sqlite3
       - name: Verify Notes API conformance and PostgreSQL recovery
         shell: bash
         run: |
           chmod +x bin/nc
-          ISURUS="$PWD/bin/nc" SKIP_LOAD=1 CHECK_DB_RECOVERY=1 bash examples/backend_api/run.sh nc
+          PGBIN="$(pg_config --bindir)"
+          ISURUS="$PWD/bin/nc" PGBIN="$PGBIN" SKIP_LOAD=1 CHECK_DB_RECOVERY=1 bash examples/backend_api/run.sh nc
       - name: Verify SQLite, PostgreSQL, and Redis live E2E
         shell: bash
         env:
