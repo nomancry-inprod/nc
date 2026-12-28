@@ -13,8 +13,8 @@ All functions in this package are **pure** (`uses []`) and require zero capabili
 
 ## Types & Constants
 
-- `content_type_problem_json() -> str` — returns `"application/problem+json"`
-- `default_type_uri() -> str` — returns `"about:blank"`
+- `content_type_problem_json() -> str`, returns `"application/problem+json"`
+- `default_type_uri() -> str`, returns `"about:blank"`
 - `ProblemDetails { type_uri: str, title: str, status: i64, detail: str, instance: str }`
 
 ## API

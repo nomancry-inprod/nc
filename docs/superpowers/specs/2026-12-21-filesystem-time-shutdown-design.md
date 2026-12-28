@@ -1,4 +1,4 @@
-# Filesystem, Time Zone & Shutdown — Design Spec
+# Filesystem, Time Zone & Shutdown: Design Spec
 
 Date: 2026-12-21
 Status: Proposed
@@ -16,7 +16,7 @@ contract that works with blocked I/O on all three OSes.
 - FS builtins: `fs_read(path) -> res[str, str]` (`FS.Read`),
   `fs_write(path, data) -> res[i64, str]` (`FS.Write`),
   `fs_exists(path) -> bool` (`FS.Read`), `fs_remove(path) -> res[i64, str]`
-  (`FS.Write`) — `src/checker.rs:601–632`. `allow_paths` checks are lexical
+  (`FS.Write`), `src/checker.rs:601–632`. `allow_paths` checks are lexical
   (`runtime/nc_rt.h:1366`).
 - Time: `time_format_utc(ms, fmt) -> str` and `time_parse_utc(s)` exist
   (proleptic Gregorian, no OS TZ APIs), supporting `%% %Y %y %m %d %H %M %S %s`
@@ -34,7 +34,7 @@ contract that works with blocked I/O on all three OSes.
   arriving during a blocked wait is not guaranteed to wake the wait. There is
   no test that sends a real signal.
 
-## Design A — Directory traversal
+## Design A: Directory traversal
 
 Recommend a shallow, explicit API first; recursion is a separate opt-in.
 
@@ -63,11 +63,11 @@ fs_list_dir(path: str) -> res[vec[str], str]
 - **Non-goals:** recursive walk (`fs_walk` later, with depth cap and explicit
   cycle/symlink policy), globbing, stat metadata, file contents.
 
-## Design B — Time zone conversion
+## Design B: Time zone conversion
 
 Two stages, because fixed offsets and named zones are different problems.
 
-### Stage 1 — Fixed offset (portable, hermetic)
+### Stage 1, Fixed offset (portable, hermetic)
 
 ```nc
 time_format_offset(ms: i64, offset_minutes: i64, fmt: str) -> str
@@ -86,7 +86,7 @@ time_format_offset(ms: i64, offset_minutes: i64, fmt: str) -> str
 - Avoid `INT64` overflow when `ms + offset*60000` would wrap by clamping /
   returning `""`.
 
-### Stage 2 — Named zones and DST (separate API, separate decision)
+### Stage 2, Named zones and DST (separate API, separate decision)
 
 Do **not** overload `time_format_utc`. Two candidate approaches:
 
@@ -103,16 +103,16 @@ tenant actually needs it; otherwise a re-executable choice belongs to an
 application using `Env`. Full tzdata is out of scope until the roadmap asks
 for it.
 
-## Design C — Graceful shutdown (`SIGINT` / `SIGTERM`)
+## Design C, Graceful shutdown (`SIGINT` / `SIGTERM`)
 
 Keep the existing API unchanged and add observability + wakeup guarantees.
 
-- **C1 — Signal reason.** Add
+- **C1: Signal reason.** Add
   `signal_last() -> i64` returning `0` (none), `2` (SIGINT/CTRL_C), `15`
   (SIGTERM). POSIX handler records the first signal; Windows maps
   `CTRL_C_EVENT`/`CTRL_BREAK_EVENT` to `2` and close/shutdown events to `15`.
   Existing `signal_interrupted()` keeps its boolean meaning.
-- **C2 — Bounded wakeup for blocked waits.** All blocking timeout waits
+- **C2: Bounded wakeup for blocked waits.** All blocking timeout waits
   (`tcp_accept_timeout`, `tcp_read_timeout`, `tcp_write_all_timeout`, and the
   new async loop in the async spec) poll in slices of at most 100 ms and
   re-check `signal_interrupted()` between slices. On interruption they return
@@ -120,7 +120,7 @@ Keep the existing API unchanged and add observability + wakeup guarantees.
   a `res` already carries a string). `http_serve_n` stops accepting after the
   flag is set and closes the listener; see the HTTP spec for exact response
   behavior.
-- **C3 — Document Windows differences.** `SIGTERM` does not exist as a POSIX
+- **C3: Document Windows differences.** `SIGTERM` does not exist as a POSIX
   kill; Windows console handlers cover Ctrl+C/Ctrl+Break/window close with a
   short OS-imposed timeout on close. Windows Services (SCM `SERVICE_CONTROL_STOP`)
   and `TerminateProcess` are separate; do not claim `TerminateProcess` is
@@ -151,20 +151,20 @@ finish in-flight work up to a deadline, and exit with code 0.
 
 ## Files touched (implementation)
 
-- `runtime/nc_rt.h` — `fs_list_dir` backends, `time_format_offset` +
+- `runtime/nc_rt.h`: `fs_list_dir` backends, `time_format_offset` +
   `%z`, signal reason, sliced waits.
-- `src/checker.rs` — `fs_list_dir` signature (`FS.Read`, privileged sink list),
+- `src/checker.rs`, `fs_list_dir` signature (`FS.Read`, privileged sink list),
   `time_format_offset`, `signal_last`.
-- `src/codegen_c.rs` — builtin dispatch entries.
-- `SPEC.md` — new builtins, capability/policy notes, offset ranges.
-- `tests/integration.rs` — cases above.
+- `src/codegen_c.rs`: builtin dispatch entries.
+- `SPEC.md`: new builtins, capability/policy notes, offset ranges.
+- `tests/integration.rs`: cases above.
 
 ## Milestones
 
-1. M1 — `fs_list_dir` + policy/scoped tests + sanitizer cleanup.
-2. M2 — `time_format_offset` + `%z` + round-trip tests.
-3. M3 — `signal_last` + sliced waits + real-signal tests.
-4. M4 — optional host-local `time_format_local` decision (out of scope here).
+1. M1. `fs_list_dir` + policy/scoped tests + sanitizer cleanup.
+2. M2. `time_format_offset` + `%z` + round-trip tests.
+3. M3. `signal_last` + sliced waits + real-signal tests.
+4. M4, optional host-local `time_format_local` decision (out of scope here).
 
 ## Risks
 

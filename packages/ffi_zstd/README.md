@@ -1,4 +1,4 @@
-# `ffi_zstd` — Curated Zstd FFI Wrapper
+# `ffi_zstd`: Curated Zstd FFI Wrapper
 
 Capability-gated Nomancry wrapper for Zstandard compression using scoped `FFI("zstd")`.
 

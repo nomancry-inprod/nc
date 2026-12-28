@@ -69,7 +69,7 @@ Design notes:
        }
    }
    ```
-   Update line 743–748 to `s.fields.iter().any(|f| self.ty_has_rc_inner(&f.ty, visited))`.
+   Update line 743-748 to `s.fields.iter().any(|f| self.ty_has_rc_inner(&f.ty, visited))`.
 
 2. **`is_managed_ty` (`src/codegen_c.rs:756-763`)**
    Delegate to `self.ty_has_rc_inner(ty, &mut HashSet::new())` (or explicitly match `Type::Opt(inner) => self.is_managed_ty(inner)` and `Type::Res(ok, err) => self.is_managed_ty(ok) || self.is_managed_ty(err)`).
@@ -111,7 +111,7 @@ Design notes:
    - Immediately after `if !rc_structs.is_empty() { self.out.push('\n'); }` (`src/codegen_c.rs:1596`), flush `self.pending_opt_res_rc_defs` in emission order.
 
 4. **`emit_match_scrutinee_drop` (`src/codegen_c.rs:1900-1939`)**
-   Replace the hand-rolled single-level `Opt`/`Res` match (lines 1909–1938) with:
+   Replace the hand-rolled single-level `Opt`/`Res` match (lines 1909-1938) with:
    ```rust
    match ty {
        Type::Opt(_) | Type::Res(_, _) if self.is_managed_ty(ty) => {
@@ -136,18 +136,18 @@ Design notes:
    }) {
    ```
 
-6. **CRITICAL — `ExprKind::OptSome` / `ExprKind::ResOk` / `ExprKind::ResErr` (`src/codegen_c.rs:4043-4145`)**
+6. **CRITICAL, `ExprKind::OptSome` / `ExprKind::ResOk` / `ExprKind::ResErr` (`src/codegen_c.rs:4043-4145`)**
    Today these three constructors **only** call `{ict}_inc` when the payload is `Type::Named(n)` with `self.struct_has_rc_fields(n)` (lines 4053, 4094, 4125). They skip `_inc` for `Type::Str`, `Type::Vec`, `Type::Map`, `Type::Fn`, and nested `Opt`/`Res`!
    **Before** enabling `is_managed_ty` for `Opt`/`Res`, generalize all three to check `self.is_managed_ty(payload_ty)`:
    - `needs_inc` must be `true` when:
      - `ExprKind::Ident(v)` (for `Type::Str` skip if `self.is_immortal_str_expr(&inner.kind)`), OR
      - `ExprKind::FieldAccess { .. } | ExprKind::Index { .. }`,
-     - Note: for `Ident(v)`, keeping `v` in `rc_scopes` means `v` will be decref'd at scope end, so wrapping `v` in `Some(v)` / `Ok(v)` / `Err(v)` creates a second owner and **MUST** call `{ict}_inc(v)` regardless of whether `v` is in `rc_scopes`! (Currently line 4061/4102/4133 has `!in_rc_scope(v)` — verify with ASan/LSan whether `Some(s)` on a local `s` in `rc_scopes` leaks or double-frees when `opt[str]` is also dropped at scope end.)
+     - Note: for `Ident(v)`, keeping `v` in `rc_scopes` means `v` will be decref'd at scope end, so wrapping `v` in `Some(v)` / `Ok(v)` / `Err(v)` creates a second owner and **MUST** call `{ict}_inc(v)` regardless of whether `v` is in `rc_scopes`! (Currently line 4061/4102/4133 has `!in_rc_scope(v)`, verify with ASan/LSan whether `Some(s)` on a local `s` in `rc_scopes` leaks or double-frees when `opt[str]` is also dropped at scope end.)
 
 7. **`ExprKind::Try` (`src/codegen_c.rs:4146-4207`)**
    Line 4200 emits `return {ret_c}_err({ttmp}.data.err);` without incrementing `{ttmp}.data.err`.
    - When `inner` is owned (e.g. a call returning `res[T, str]`), moving `ttmp.data.err` out is safe because `ttmp` is not in `rc_scopes` and not decref'd by `dec_lines`.
-   - When `inner` is a borrowed alias (`Self::is_borrowed_alias(&inner.kind)`), returning `ttmp.data.err` aliases the caller's error payload without `_inc` — emit `{err_ct}_inc({ttmp}.data.err)` when `self.is_managed_ty(&err_ty)` and `Self::is_borrowed_alias(&inner.kind)`.
+   - When `inner` is a borrowed alias (`Self::is_borrowed_alias(&inner.kind)`), returning `ttmp.data.err` aliases the caller's error payload without `_inc`, emit `{err_ct}_inc({ttmp}.data.err)` when `self.is_managed_ty(&err_ty)` and `Self::is_borrowed_alias(&inner.kind)`.
 
 ### B. `src/perceus_opt.rs`
 
@@ -163,7 +163,7 @@ From `src/codegen_c.rs:1900-1939` (`emit_match_scrutinee_drop`) and `src/codegen
 1. **Pattern bindings are borrowed views**: `Pattern::OptSome(binding)` emits `T bname = stmp.value;`, `Pattern::ResOk(binding)` emits `T bname = stmp.data.ok;`, and `Pattern::ResErr(binding)` emits `E bname = stmp.data.err;`. None call `_inc` and none push `bname` to `rc_scopes`.
 2. **Borrowed scrutinees are NEVER dropped by `match`**: `emit_match_scrutinee_drop` starts with `if Self::is_borrowed_alias(&scrutinee.kind) { return; }`. Thus `let x: opt[str] = ...; match x { ... }` drops `x` exactly once via `rc_scopes` at scope end, never inside `match`.
 3. **Owned temporary scrutinees are dropped ONCE after the match arms**: When `scrutinee` is a non-borrowed expression (e.g. `match make_opt_str() { Some(s) => ... }`), `emit_match_scrutinee_drop` drops `stmp` after the arms finish using the borrowed view `s`.
-4. **Escaping a pattern binding requires retain (`_inc`)**: Any arm that binds `let y = s` (`Stmt::Let`, line 2130–2142), wraps `Some(s)` / `Ok(s)` / `Err(s)`, or returns `s` (`Stmt::Return`, line 2611) must increment `s` before `stmp` is dropped.
+4. **Escaping a pattern binding requires retain (`_inc`)**: Any arm that binds `let y = s` (`Stmt::Let`, line 2130-2142), wraps `Some(s)` / `Ok(s)` / `Err(s)`, or returns `s` (`Stmt::Return`, line 2611) must increment `s` before `stmp` is dropped.
 
 ---
 

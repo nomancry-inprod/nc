@@ -1,4 +1,4 @@
-# Cranelift Fast Dev Backend (`tools/nc-cranelift/`) — Design Spec
+# Cranelift Fast Dev Backend (`tools/nc-cranelift/`), Design Spec
 
 Date: 2026-12-23
 Status: Proposed

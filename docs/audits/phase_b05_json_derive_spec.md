@@ -1,4 +1,4 @@
-# Phase B #5 — Automatic `struct ↔ JSON` Derive Specification (`#[derive(Json)]` / `@derive(Json)`)
+# Phase B #5, Automatic `struct ↔ JSON` Derive Specification (`#[derive(Json)]` / `@derive(Json)`)
 
 - **Repository**: `/tmp/nc_320` (HEAD `ef4b624`, Wave N merged, read-only audit)
 - **Files inspected**: `src/ast.rs`, `src/lexer.rs`, `src/parser.rs`, `src/no_heap.rs`, `src/codegen_c.rs`, `runtime/nc_rt.h`
@@ -104,7 +104,7 @@ Replace `parse_no_heap_attrs(&mut self) -> bool` with `parse_item_attrs(&mut sel
 | `isurus_raw_json_get_bool(const char* json, const char* key, bool* out)` | `6529` | `bool` | Exact `"true"` / `"false"` match. |
 | `isurus_raw_json_array_len(const char* json, int64_t* out)` | `6540` | `bool` | Validates and counts array elements. |
 | `isurus_raw_json_array_at(const char* json, int64_t idx)` | `6560` | `char*` (**arena-tracked!**) | Returns raw slice copy of element `idx`. |
-| `isurus_raw_json_field_str / _i64 / _bool / _raw` | `6702-6774` | `const char*` (RC-owned) | Good for 1–3 field small structs with `isurus_raw_json_object_{1,2,3}`. |
+| `isurus_raw_json_field_str / _i64 / _bool / _raw` | `6702-6774` | `const char*` (RC-owned) | Good for 1-3 field small structs with `isurus_raw_json_object_{1,2,3}`. |
 | `isurus_raw_json_object_1 / _2 / _3 / _build` | `6655-6827` | `const char*` (RC-owned) | Concatenates pre-formatted field strings. Allocates per-field intermediate strings if used naively. |
 | `isurus_strbuf_new / _push / _push_i64 / _push_json_str / _finish_own / _free` | `8246-8412` | `isurus_str` (RC-owned via `_finish_own`) | Single growable buffer, zero intermediate field-string allocations. |
 | `isurus_f64_to_str(double x)` | `1413` | `isurus_str` (RC-owned) | Uses `snprintf(buf, 48, "%.15g", x)`. **Gap**: `NaN`/`Inf` produce non-JSON tokens; `%.15g` is not always full IEEE-754 round-trip (`%.17g` is). |
@@ -114,7 +114,7 @@ For a struct `S` (C type `S`, or mangled name if scoped):
 ```c
 static inline isurus_str S_to_json(S v);
 ```
-- **Recommended primary path (`isurus_strbuf_*`)** — handles arbitrary field counts, nested structs, and `vec[T]` in a single buffer without leaking per-field RC temporaries:
+- **Recommended primary path (`isurus_strbuf_*`)**, handles arbitrary field counts, nested structs, and `vec[T]` in a single buffer without leaking per-field RC temporaries:
   ```c
   static inline int S_write_json(isurus_strbuf* sb, S v) {
       if (isurus_strbuf_push(sb, "{", 1u) != 0) return -1;
@@ -155,7 +155,7 @@ static inline isurus_str S_to_json(S v);
       return out;
   }
   ```
-- **Alternative fast path for flat 1–3 field structs (`json_raw_field_*` + `json_raw_object_{1,2,3}`)**:
+- **Alternative fast path for flat 1-3 field structs (`json_raw_field_*` + `json_raw_object_{1,2,3}`)**:
   If a caller explicitly prefers the existing `json_raw_field_*` helpers for flat structs with `i64`/`bool`/`str` fields, **every** returned field string MUST be released via `isurus_str_dec()` immediately after `isurus_raw_json_object_{1,2,3}(f1, ...)` returns:
   ```c
   isurus_str f1 = (isurus_str)isurus_raw_json_field_i64("id", v.id);
@@ -200,7 +200,7 @@ Inside `S_from_json_depth(const char* raw, int depth)`:
      - Nested struct `Sub`: require `*vs == '{'`, copy `[vs, ve)` (or pass bounded range in Phase 2), call `Sub_from_json_depth(sub_str, depth + 1)`.
    - Note: using `isurus_jx_obj_find` + `isurus_jx_decode_string` + `isurus_jx_range_i64` avoids re-running `isurus_raw_json_is_valid(raw)` on every single field ($O(F \cdot N)$ instead of $O(F \cdot N)$ full recursive parses).
 
-*(If integrating with the high-level `isurus_raw_json_get` helper instead of `isurus_jx_obj_find`, every call returns an RC-owned raw token that MUST be freed with `isurus_str_dec(tok)` on both success and error paths, and string values must additionally be unescaped.)*
+*(If integrating with the high-level `isurus_raw_json_get` helper instead of `isurus_jx_obj_find`, every call returns an RC-owned raw token that MUST be freed with `isurus_str_dec(tok)` on both success and error paths, and string values must also be unescaped.)*
 
 ---
 
@@ -216,7 +216,7 @@ Inside `S_from_json_depth(const char* raw, int depth)`:
 | `vec[T]` | `isurus_vec_T` | **Phase 2** | `[` + comma-separated elem encoders + `]` | Validate `[...]`, iterate with `isurus_jx_value` (or `isurus_raw_json_array_len`), push RC-owned elements, `isurus_vec_T_dec` on error |
 | `opt[T]` (`Option[T]`) | `isurus_opt_T` | **Phase 2** | `is_some ? encode(v.val) : "null"` | Missing key or literal `null` → `none()`, else decode `T` → `some(x)` |
 | `map[str, V]` | `isurus_map_str_V` | **Out of scope** | Phase 3 | Phase 3 |
-| `enum`, `res[T, E]`, `bytes[N]`, `tensor`, `fn`, `secret[T]` | — | **Out of scope** | Reject in checker (`secret[T]` must never auto-serialize!) | Reject in checker |
+| `enum`, `res[T, E]`, `bytes[N]`, `tensor`, `fn`, `secret[T]` |, | **Out of scope** | Reject in checker (`secret[T]` must never auto-serialize!) | Reject in checker |
 
 **Note on `Option[T]` naming**: In Nomancry, optional types are written `opt[T]` (`Type::Opt` in `src/ast.rs:29, 63`). The checker should map `opt[T]` directly.
 

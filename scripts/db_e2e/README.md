@@ -4,8 +4,8 @@ Local Docker Compose stack and bash runner for live database end-to-end tests ma
 
 ## Files
 
-- `docker-compose.db.yml` — `postgres:16-alpine` (CI creds/DB/healthcheck) and `redis:7-alpine` (local parity), both bound strictly to `127.0.0.1`.
-- `run_db_e2e.sh` — `set -euo pipefail` runner that checks `nc`, `libsqlite3`, `libpq`, `sqlite3`, `psql`, and optional `redis-cli`, prints clear `INFO`/`RUN`/`PASS`/`SKIP`/`FAIL` statuses, and compiles & executes `test_sqlite_e2e.nc` and `test_postgres_e2e.nc`.
+- `docker-compose.db.yml`, `postgres:16-alpine` (CI creds/DB/healthcheck) and `redis:7-alpine` (local parity), both bound strictly to `127.0.0.1`.
+- `run_db_e2e.sh`: `set -euo pipefail` runner that checks `nc`, `libsqlite3`, `libpq`, `sqlite3`, `psql`, and optional `redis-cli`, prints clear `INFO`/`RUN`/`PASS`/`SKIP`/`FAIL` statuses, and compiles & executes `test_sqlite_e2e.nc` and `test_postgres_e2e.nc`.
 
 ## CI Credentials & Versions
 

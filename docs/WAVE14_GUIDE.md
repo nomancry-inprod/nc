@@ -1,6 +1,6 @@
-# Nomancry Wave 12–14 Developer Guide
+# Nomancry Wave 12-14 Developer Guide
 
-This guide is the consolidated developer reference for Nomancry features introduced across Waves 12–13 (shipped at `main` HEAD `43cbfb3`) and planned Wave 14 items. Every `.nc` code block in this document is verified with `nc check`.
+This guide is the consolidated developer reference for Nomancry features introduced across Waves 12-13 (shipped at `main` HEAD `43cbfb3`) and planned Wave 14 items. Every `.nc` code block in this document is verified with `nc check`.
 
 | Area | Status at `43cbfb3` | Primary Source / Header |
 |---|---|---|
@@ -137,7 +137,7 @@ Surface `async fn` and `await` keywords are specified in [DESIGN_GENERICS_AND_AS
 
 ## 3. Live TCP/HTTP Server & Client Built-Ins
 
-Wave 12–13 exposes live socket and client built-ins gated by `uses [Net]`:
+Wave 12-13 exposes live socket and client built-ins gated by `uses [Net]`:
 
 ### Server & Raw TCP Built-Ins
 - `tcp_listen(port: i64)` / `tcp_listen_addr(host: str, port: i64)` / `tcp_listen_port(listener)`
@@ -181,7 +181,7 @@ See [TLS_AND_POOLING_GUIDE.md](TLS_AND_POOLING_GUIDE.md) for configuration field
 
 ## 4. Capturing Closures & Higher-Order `vec[T]` Methods
 
-Wave 12–13 shipped inline lambdas, capturing closures, and higher-order `vec[T]` methods with full Perceus RC cleanup:
+Wave 12-13 shipped inline lambdas, capturing closures, and higher-order `vec[T]` methods with full Perceus RC cleanup:
 
 | Form | Example | Notes |
 |---|---|---|
@@ -193,11 +193,11 @@ Wave 12–13 shipped inline lambdas, capturing closures, and higher-order `vec[T
 
 ### `vec[T]` Higher-Order Methods
 
-- `xs.map(f)` — `fn(T) -> U` → `vec[U]`
-- `xs.filter(pred)` — `fn(T) -> bool` → `vec[T]`
-- `xs.fold(init, f)` — `init: U`, `fn(U, T) -> U` → `U`
-- `xs.any(pred)` — `fn(T) -> bool` → `bool`
-- `xs.all(pred)` — `fn(T) -> bool` → `bool`
+- `xs.map(f)`, `fn(T) -> U` → `vec[U]`
+- `xs.filter(pred)`, `fn(T) -> bool` → `vec[T]`
+- `xs.fold(init, f)`, `init: U`, `fn(U, T) -> U` → `U`
+- `xs.any(pred)`, `fn(T) -> bool` → `bool`
+- `xs.all(pred)`, `fn(T) -> bool` → `bool`
 
 ### Compile-Time Safety Checks
 - `E256_CLOSURE_MUT_CAPTURE`: rejects capturing mutable (`let mut`) bindings.

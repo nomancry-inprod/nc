@@ -13,7 +13,7 @@
 | **ML-DSA-65 (Dilithium3)** | FIPS 204 | Pure-Rust host signer (`src/mldsa_host.rs`) + C99 runtime bridge (`runtime/nc_pqc_bridge.h`) | Used for `nomancry-inprod/registry` package signing (`nc registry sign-body` / `verify --require-signature`) |
 | **ML-KEM-768 & X-Wing Hybrid KEM** | FIPS 203 / `draft-connolly-cfrg-xwing-kem` | C99 runtime bridge (`runtime/nc_pqc_bridge.h`) | Explicit key/shared-secret zeroization |
 | **TLS 1.3 Server & Client** | RFC 8446 | Optional OpenSSL 3.0+ under `-DISURUS_TLS_OPENSSL` (`runtime/nc_tls_server_live.h`, `runtime/nc_tls_transport.h`) | Fail-closed stub when compiled without `-DISURUS_TLS_OPENSSL`; TLS 1.3 minimum enforced; mTLS, ALPN, SNI, atomic cert hot-reload |
-| **Constant-Time Compare & Wipe** | — | `isurus_audited_ct_eq` (`crypto_verify16`/`32`/`64` + volatile accumulator) and `isurus_audited_zeroize` (`crypto_wipe`) | Compiler dead-store elimination prevented |
+| **Constant-Time Compare & Wipe** |, | `isurus_audited_ct_eq` (`crypto_verify16`/`32`/`64` + volatile accumulator) and `isurus_audited_zeroize` (`crypto_wipe`) | Compiler dead-store elimination prevented |
 
 ## 2. Threat Model & Trust Boundaries
 
@@ -48,8 +48,8 @@ scripts/verify_prod_runtime.sh --asan
 
 ## 4. Key Review Files for Auditors
 
-- `runtime/nc_crypto_audited.h` — audited C99 API wrapper and parameter validation
-- `runtime/vendor/monocypher.h`, `runtime/vendor/monocypher.c` — pinned Monocypher `4.0.2`
-- `runtime/nc_pqc_bridge.h`, `src/mldsa_host.rs` — PQC primitives and registry signing
-- `runtime/nc_tls_server_live.h`, `runtime/nc_tls_transport.h` — TLS 1.3 OpenSSL 3.0 boundary
-- `tests/test_crypto_audited.c` — RFC KAT suite (54 assertions)
+- `runtime/nc_crypto_audited.h`: audited C99 API wrapper and parameter validation
+- `runtime/vendor/monocypher.h`, `runtime/vendor/monocypher.c`. Pinned Monocypher `4.0.2`
+- `runtime/nc_pqc_bridge.h`, `src/mldsa_host.rs`. PQC primitives and registry signing
+- `runtime/nc_tls_server_live.h`, `runtime/nc_tls_transport.h`. TLS 1.3 OpenSSL 3.0 boundary
+- `tests/test_crypto_audited.c`, RFC KAT suite (54 assertions)

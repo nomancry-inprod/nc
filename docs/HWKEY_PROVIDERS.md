@@ -26,7 +26,7 @@ Asymmetric handle operations (`hwkey_open`, `hwkey_sign`, `hwkey_pubkey`,
 | macOS Keychain | `ISURUS_HWKEY_PROVIDER_MACOS_KEYCHAIN` | Hook / Probe | `-DISURUS_HWKEY_ENABLE_KEYCHAIN` | `/usr/bin/security` exists (`F_OK`) | Dispatches to `isurus_hwkey_keychain_*` hooks when enabled on `__APPLE__`. |
 | Linux TPM2 | `ISURUS_HWKEY_PROVIDER_TPM2_TSS2` | Hook / Probe | `-DISURUS_HWKEY_ENABLE_TPM2` | `/dev/tpmrm0` (preferred kernel RM) or `/dev/tpm0` (`F_OK`, plus `R_OK \| W_OK` access check) | Dispatches to `isurus_hwkey_tpm2_*` hooks when enabled. Non-root callers typically need `tss` group membership or udev rules for `rw` access. |
 | Linux Secret Service | `ISURUS_HWKEY_PROVIDER_SECRET_TOOL` | Hook / Probe | `-DISURUS_HWKEY_ENABLE_SECRET_TOOL` | `/usr/bin/secret-tool` or `/bin/secret-tool` exists **and** non-empty `DBUS_SESSION_BUS_ADDRESS` | Dispatches to `isurus_hwkey_secret_tool_*` hooks when enabled. Used as desktop fallback when no TPM device node is present. |
-| None | `ISURUS_HWKEY_PROVIDER_NONE` | Fail-closed | — | No provider detected | Returns `E245_HWKEY_BACKEND_UNAVAILABLE` on handle ops and on `seal`/`unseal` when `ISURUS_HWKEY_STRICT_HW=1`. |
+| None | `ISURUS_HWKEY_PROVIDER_NONE` | Fail-closed |: | No provider detected | Returns `E245_HWKEY_BACKEND_UNAVAILABLE` on handle ops and on `seal`/`unseal` when `ISURUS_HWKEY_STRICT_HW=1`. |
 
 ## Runtime Capability Probe & Diagnostics
 

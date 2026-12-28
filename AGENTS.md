@@ -1,4 +1,4 @@
-# AGENTS.md — Working Guide for AI Agents on `nc`
+# AGENTS.md: Working Guide for AI Agents on `nc`
 
 `nc` is an AI-native (90/10) systems programming language (`v3.6.0`, `nc` crate) written in **zero-dependency Pure Rust** that compiles to **strict ISO C99** and **WebAssembly 1.0/WASI** across **Linux, macOS, Windows, Browser, and Edge**.
 
@@ -18,7 +18,7 @@
    - All runtime policy guards (`allow_hosts`, `allow_paths`, `allow_cmds`, `allow_env`) must enforce allowlists without shell injection.
    - `vec[T]`, `map[K, V]`, `str` and composites of them may cross threads: once a thread exists, reference counts are atomic and a write copies any buffer whose count is above one. A new kind of handle must keep both properties. `iter`, `dyn`, raw pointers, `linear` values inside a `vec` or `map`, task handles that yield a `vec` or `map`, and closures that may capture any of these must remain statically rejected across `spawn` (`E215_NON_SEND_SPAWN_ARG`).
    - Checked `i64` arithmetic traps with exit code `106`; use `wrapping_add` / `wrapping_sub` / `wrapping_mul` / `wrapping_neg` only when wrapping is explicit.
-   - Preserve taint and isolation checks: `secret[T]` (`E216`–`E217`, `E220`, constant-time `ct_eq`, auto `isurus_zeroize`, `isurus_secret_barrier`), `untrusted[T]` (`E223`), raw-Env guard (`E222`), `linear struct` (`E219`), `canary[T]` (`E224`), and lure isolation (`E225`, `E226`).
+   - Preserve taint and isolation checks: `secret[T]` (`E216`-`E217`, `E220`, constant-time `ct_eq`, auto `isurus_zeroize`, `isurus_secret_barrier`), `untrusted[T]` (`E223`), raw-Env guard (`E222`), `linear struct` (`E219`), `canary[T]` (`E224`), and lure isolation (`E225`, `E226`).
    - `extern fn` declarations must require `uses [FFI]` (`E204_MISSING_CAPABILITY`).
    - Under `nc build --hardened` (`-DISURUS_HARDENED=1`), strip contract internals, disable `.nc` runtime stack traces (zero-oracle), and enable MTD layout randomization.
 
@@ -28,7 +28,7 @@
 | --- | --- |
 | `src/lexer.rs`, `src/parser.rs`, `src/ast.rs` | Lexer, recursive-descent parser, AST definitions (`u8`/`u32`/`u64`, `f32`/`f64`, `tensor[T, ...]`, `bytes[N]`, `secret[T]`, `untrusted[T]`, `canary[T]`, `linear struct`, closures, `extern fn`) |
 | `src/loader.rs`, `src/manifest.rs`, `src/lockfile.rs`, `src/pkg.rs`, `src/registry.rs`, `src/semver.rs`, `src/cache.rs`, `src/sha256.rs` | DAG module loader, `nc.toml`, `nc.lock`, SHA-256 package checksums, Git deps, and incremental build cache |
-| `src/checker.rs`, `src/policy.rs`, `src/diag.rs`, `src/prove.rs`, `src/macro_expand.rs` | Type, capability, `Send`, taint, linear move, lure isolation, FFI, and interval/contract proof checks; declarative macro expansion; `--ai` JSON diagnostics (`E201`–`E267`); `nc prove` (`--emit-smt2` / Z3) |
+| `src/checker.rs`, `src/policy.rs`, `src/diag.rs`, `src/prove.rs`, `src/macro_expand.rs` | Type, capability, `Send`, taint, linear move, lure isolation, FFI, and interval/contract proof checks; declarative macro expansion; `--ai` JSON diagnostics (`E201`-`E267`); `nc prove` (`--emit-smt2` / Z3) |
 | `src/mono.rs`, `src/codegen_c.rs`, `src/cc.rs` | Generic monomorphization, ISO C99 codegen (`#line` source maps, `isurus_zeroize`, `isurus_secret_barrier`, `--debug`, `--hardened`), and cross-OS C compiler driver |
 | `src/pqc.rs` | Embedded post-quantum cryptography bindings (`ML-KEM-768`, `X-Wing` hybrid KEM, `ML-DSA-65`) |
 | `src/fmt.rs`, `src/audit.rs`, `src/tester.rs`, `src/fuzz.rs` | Canonical formatter, human/diff/SARIF auditor, `test_*` runner, contract fuzzer |

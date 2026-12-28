@@ -2,7 +2,7 @@
 lang: zh
 alt_url: /
 title: 概览
-description: Nomancry v3.5.0 中文概览 — 面向 AI 的 90/10 系统编程语言，零依赖 Pure Rust 编译器直出 ISO C99。
+description: Nomancry v3.5.0 中文概览. 面向 AI 的 90/10 系统编程语言，零依赖 Pure Rust 编译器直出 ISO C99。
 ---
 
 各组件的支持级别不同。只有稳定性政策中明确列为 stable 的包才满足所述晋级条件；其他包和列出的系统组件均为 experimental。

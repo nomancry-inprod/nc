@@ -8,7 +8,7 @@
 
 ## Highlights
 
-### 1. Wave 2 — Hardening, Tooling & Signed Revocation (PR `#111`, `68204bb`)
+### 1. Wave 2, Hardening, Tooling & Signed Revocation (PR `#111`, `68204bb`)
 - **Signed package yank (`nc yank`):**
   - Creates immutable, ML-DSA-65 signed sibling `<version>.yank` revocation records bound to the target package's LF-normalized `record_sha256` and original schema-2+ publisher key (`src/publish.rs`, `src/registry.rs`, `src/lockfile.rs`, `src/resolver.rs`).
   - Refuses unsigned schema-1 targets, mismatched keys, tampered hashes, and overwrites.
@@ -42,10 +42,10 @@
 
 After tagging and publishing `v2.8.0` on `nomancry-inprod/nc`:
 
-1. **`homebrew-tap`** — Update the `nc` formula URL and SHA-256 checksums for `v2.8.0` release archives (macOS/Linux).
-2. **`setup-nc`** — Update default/pinned installer version checks and SHA-256 manifests for `v2.8.0` (`install.sh`, `install.ps1`, GitHub Action metadata).
-3. **`.github`** — Update `.github/workflows/winget.yml` (currently references `packaging/winget/2.7.0` and checks `'nc 2.7.0'`) and add `packaging/winget/2.8.0/` manifests once release zip checksums are published; sync org profile README if it pins `v2.7.0`.
-4. **`sonar#7`** — Sync Sonar against `nc v2.8.0` (CLI flags `--backend`, `--targets`, `nc cache gc`, `nc yank`, and `W252_PKG_YANKED` SARIF warning handling).
+1. **`homebrew-tap`**, Update the `nc` formula URL and SHA-256 checksums for `v2.8.0` release archives (macOS/Linux).
+2. **`setup-nc`**, Update default/pinned installer version checks and SHA-256 manifests for `v2.8.0` (`install.sh`, `install.ps1`, GitHub Action metadata).
+3. **`.github`**, Update `.github/workflows/winget.yml` (currently references `packaging/winget/2.7.0` and checks `'nc 2.7.0'`) and add `packaging/winget/2.8.0/` manifests once release zip checksums are published; sync org profile README if it pins `v2.7.0`.
+4. **`sonar#7`**, Sync Sonar against `nc v2.8.0` (CLI flags `--backend`, `--targets`, `nc cache gc`, `nc yank`, and `W252_PKG_YANKED` SARIF warning handling).
 
 ---
 

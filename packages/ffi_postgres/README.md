@@ -1,4 +1,4 @@
-# `ffi_postgres` — Curated PostgreSQL `libpq` FFI Wrapper
+# `ffi_postgres`: Curated PostgreSQL `libpq` FFI Wrapper
 
 Capability-gated Nomancry wrapper for PostgreSQL `libpq` using strict `FFI("pq")`.
 

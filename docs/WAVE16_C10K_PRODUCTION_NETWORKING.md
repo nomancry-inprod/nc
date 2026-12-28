@@ -1,6 +1,6 @@
 # Wave 16: C10K Production Networking Architecture & Operations Guide
 
-This guide documents the architecture, memory budgets, protocol engines, graceful shutdown choreography, and Linux kernel tuning required to operate **`nomancry-inprod/nc`** services at **C10K–C100K** concurrency. Every Nomancry runtime struct, macro, and invariant referenced below corresponds directly to the strict ISO C99 header-only modules in `runtime/` (`-std=c99 -O2 -Wall -Wextra -Werror -pthread`, zero `-lm`).
+This guide documents the architecture, memory budgets, protocol engines, graceful shutdown choreography, and Linux kernel tuning required to operate **`nomancry-inprod/nc`** services at **C10K-C100K** concurrency. Every Nomancry runtime struct, macro, and invariant referenced below corresponds directly to the strict ISO C99 header-only modules in `runtime/` (`-std=c99 -O2 -Wall -Wextra -Werror -pthread`, zero `-lm`).
 
 See [`examples/nc_c10k_prod_server/`](../examples/nc_c10k_prod_server/) for a runnable Nomancry v3.2.0 + Wave 15 example combining `dyn Trait` middleware dispatch, zero-alloc `vec.iter()` telemetry pipelines, `Result`/`Option` combinators + `backtrace_capture()`, structured `async` fan-out, and a `/healthz` + `/readyz` graceful shutdown state machine.
 
@@ -12,8 +12,8 @@ See [`examples/nc_c10k_prod_server/`](../examples/nc_c10k_prod_server/) for a ru
 |---|---|---|---|
 | **Concurrency model** | Shared-nothing per-core reactors (`SO_REUSEPORT` shards) + optional work-stealing pool (`isurus_async_runtime_t`) | M:N green-thread scheduler with global/local runqueues & STW GC safepoints | M:N poll-based futures with work-stealing executor & `Arc`/mutex task handoff |
 | **Multiplexer** | Linux `epoll`, macOS/BSD `kqueue`, POSIX `poll`, Win32 `WSAPoll` | Linux `epoll`, macOS/BSD `kqueue`, Windows IOCP (`netpoll`) | `mio` -> Linux `epoll`, macOS/BSD `kqueue`, Windows IOCP/AFD |
-| **Memory management** | Perceus deterministic RC + bounded C99 connection tables (`calloc` once at startup) | Tracing GC (2–4 KiB growable goroutine stacks + heap escape objects) | Compile-time ownership + heap-allocated async state machines (`Pin<Box<dyn Future>>`) |
-| **Idle connection footprint (userspace)** | **~160 B struct** + configurable `rbuf`/`wbuf` rings (defaults: `16 KiB` + `16 KiB` in `nc_reactor_net.h`) | **~6–12 KiB** (2 KiB+ goroutine stack ×2 reader/writer + `net.Conn` + `bufio` buffers) | **~4–12 KiB** (socket state + `ReadBuf`/framed buffers + task future) |
+| **Memory management** | Perceus deterministic RC + bounded C99 connection tables (`calloc` once at startup) | Tracing GC (2-4 KiB growable goroutine stacks + heap escape objects) | Compile-time ownership + heap-allocated async state machines (`Pin<Box<dyn Future>>`) |
+| **Idle connection footprint (userspace)** | **~160 B struct** + configurable `rbuf`/`wbuf` rings (defaults: `16 KiB` + `16 KiB` in `nc_reactor_net.h`) | **~6-12 KiB** (2 KiB+ goroutine stack ×2 reader/writer + `net.Conn` + `bufio` buffers) | **~4-12 KiB** (socket state + `ReadBuf`/framed buffers + task future) |
 | **Timer expiration** | Monotonic `CLOCK_MONOTONIC` sweeping (`isurus_rnet_now_ms()`) & O(1) hierarchical hashed timer wheel design | Runtime 4-ary timer heap (per-P since Go 1.14) | `tokio::time` hierarchical hashed timer wheel (64 slots × 6 levels, 1 ms tick) |
 | **HTTP/2 engine** | `runtime/nc_h2_mux.h` + `nc_h2_proto.h` (RFC 9113 + RFC 7541 Appendix B Huffman) | `golang.org/x/net/http2` | `h2` + `hyper` |
 | **TLS 1.3 engine** | `runtime/nc_tls_server.h` + `nc_https_client.h` (`-DISURUS_TLS_ENABLE_OPENSSL` / `-DISURUS_TLS_OPENSSL`) | `crypto/tls` (pure Go) | `rustls` or `native-tls`/`openssl` |
@@ -60,8 +60,8 @@ In `runtime/nc_reactor_net.h`, each connection slot is `isurus_rnet_conn_t`:
 | **Default reactor** (`16 KiB + 16 KiB`) | `32,932 B` (~32.2 KiB) | **~321.6 MiB** | **~3.14 GiB** |
 | **Lean C10K profile** (`4 KiB + 4 KiB`) | `8,356 B` (~8.2 KiB) | **~81.6 MiB** | **~796.9 MiB** |
 | **Ultra-dense idle profile** (`1 KiB + 1 KiB`) | `2,212 B` (~2.2 KiB) | **~21.6 MiB** | **~210.9 MiB** |
-| **Go `net/http` baseline** (2 goroutines + buffers) | `~8–12 KiB` | **~80–120 MiB** | **~800 MiB–1.2 GiB** |
-| **Rust `Tokio`/`Hyper` baseline** | `~4–10 KiB` | **~40–100 MiB** | **~400 MiB–1.0 GiB** |
+| **Go `net/http` baseline** (2 goroutines + buffers) | `~8–12 KiB` | **~80-120 MiB** | **~800 MiB-1.2 GiB** |
+| **Rust `Tokio`/`Hyper` baseline** | `~4–10 KiB` | **~40-100 MiB** | **~400 MiB-1.0 GiB** |
 
 > **Kernel overhead note**: Add Linux kernel TCP socket memory (`~4–8 KiB` minimum `sk_buff`/socket struct + dynamic `rmem`/`wmem` buffers when active) on top of userspace totals. For 100k idle TLS 1.3 sockets, OpenSSL `SSL*` objects add ~`20–40 KiB` per active connection unless read/write BIO buffers are released or tuned (`SSL_MODE_RELEASE_BUFFERS`).
 
@@ -156,7 +156,7 @@ spec:
 ```
 
 - Set `terminationGracePeriodSeconds` > `preStop sleep (5s) + max drain timeout (e.g. 30s) + hook cleanup buffer (10s)`.
-- Never return `503` from `/healthz` during `DRAINING` — doing so causes kubelet to `SIGKILL` in-flight requests prematurely.
+- Never return `503` from `/healthz` during `DRAINING`. Doing so causes kubelet to `SIGKILL` in-flight requests prematurely.
 
 ---
 

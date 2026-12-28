@@ -13,11 +13,11 @@
 - **`runtime/nc_rt.h`** already contains:
   - Constant-time comparison: `isurus_ct_eq_mem` (L1752) and `isurus_ct_eq_str` (L1762, wired to Nomancry intrinsic `ct_eq`).
   - Secret wiping: `isurus_zeroize` (L1777).
-  - Self-contained FIPS 180-4 SHA-256: `isurus_sha256_ctx`, `isurus_sha256_init`, `isurus_sha256_update`, `isurus_sha256_final`, `isurus_sha256` (L2882–3029).
+  - Self-contained FIPS 180-4 SHA-256: `isurus_sha256_ctx`, `isurus_sha256_init`, `isurus_sha256_update`, `isurus_sha256_final`, `isurus_sha256` (L2882-3029).
   - JSON parsing/querying primitives exposed to Nomancry stdlib: `isurus_raw_json_is_valid` (L6345), `isurus_raw_json_has_key` (L6481), `isurus_raw_json_get_str` (L6487), `isurus_raw_json_get_i64` (L6522), `isurus_raw_json_get_bool` (L6529), `isurus_raw_json_array_len` (L6540), `isurus_raw_json_array_at` (L6560).
   - Hex helpers: `isurus_bytes_to_hex` (L3319), `isurus_hex_nibble` (L3331), `isurus_hex_decode` (L3338).
   - Wall-clock access (`clock_gettime(CLOCK_REALTIME, &ts)` at L973, L7054).
-  - **Other crypto (not JWT):** BLAKE2b-256 (L3209–3271), XChaCha20-Poly1305 AEAD (L3366–3577), and a BLAKE2b-based `isurus_pqc_sign`/`isurus_pqc_verify` envelope (L3626–3792 — *not* Ed25519 or ML-DSA).
+  - **Other crypto (not JWT):** BLAKE2b-256 (L3209-3271), XChaCha20-Poly1305 AEAD (L3366-3577), and a BLAKE2b-based `isurus_pqc_sign`/`isurus_pqc_verify` envelope (L3626-3792, *not* Ed25519 or ML-DSA).
 - **Vendored Ed25519 already exists in the repo** (`runtime/vendor/monocypher.{h,c}`):
   - `crypto_eddsa_check(signature[64], public_key[32], message, message_size)` (`monocypher.h:225`) and low-level `crypto_eddsa_check_equation` (`monocypher.h:240`).
   - `runtime/nc_hybrid_sig_core.h` already defines `isurus_ed25519_keypair` (L204), `isurus_ed25519_sign` (L214), and `isurus_ed25519_verify` (L250).
@@ -42,7 +42,7 @@
   - `is_valid_content_type_json(header_val: str) -> bool` (L152): ASCII case-insensitive `application/json` media type check before optional `;`.
 - **Missing:**
   - No JWT verification hook or `Authorization: Bearer <jwt>` middleware helper (integration belongs in a thin caller or new helper after crypto builtins land).
-  - Note: `token_matches` uses `isurus_ct_eq_str` which loops over `max(la, lb)`—acceptable for fixed/high-entropy tokens, and fine for comparing fixed-length 32-byte digests, though `isurus_ct_eq_mem(..., 32)` is strictly better for HMAC-SHA256 tag verification in C.
+  - Note: `token_matches` uses `isurus_ct_eq_str` which loops over `max(la, lb)`, acceptable for fixed/high-entropy tokens, and fine for comparing fixed-length 32-byte digests, though `isurus_ct_eq_mem(..., 32)` is strictly better for HMAC-SHA256 tag verification in C.
 
 ### B. `packages/jwt_policy` (`nc.toml`: `allow = []`)
 - `lib.nc` (616 lines), `test_jwt_policy.nc` (355 lines), `README.md` (45 lines).
@@ -123,7 +123,7 @@
 
 ## 4. Minimal Step-by-Step Implementation Plan
 
-### Step 1: C Runtime Primitives (`runtime/nc_rt.h`) — Pure, Zero External Deps
+### Step 1: C Runtime Primitives (`runtime/nc_rt.h`), Pure, Zero External Deps
 Add a new guarded section `/* === ISURUS_RT_SEC:JWT_CRYPTO_BEGIN === */` (or place inside `CRYPTO_BEGIN`, keeping `isurus_sha256` accessible without requiring `ISURUS_RT_SLIM` breakage):
 1. **`isurus_hmac_sha256(uint8_t out[32], const uint8_t* key, size_t key_len, const uint8_t* msg, size_t msg_len)`**
    - Standard RFC 2104 using existing `isurus_sha256_ctx` / `isurus_sha256_init` / `isurus_sha256_update` / `isurus_sha256_final` (block size 64, digest size 32).
@@ -150,7 +150,7 @@ Add a new guarded section `/* === ISURUS_RT_SEC:JWT_CRYPTO_BEGIN === */` (or pla
   - Note: Check whether `monocypher.c` compiles cleanly with the same C99 flags when `emits_hybrid_sig` is false (it already does for `emits_xwing`, which also uses it).
 
 ### Step 3: Expose Minimal Builtins to Nomancry (`src/checker.rs` & `src/codegen_c.rs`)
-Keep the surface minimal and explicit (using `Crypto` or pure capability per repo policy—note `ct_eq` is currently pure):
+Keep the surface minimal and explicit (using `Crypto` or pure capability per repo policy, note `ct_eq` is currently pure):
 - `base64url_decode(s: str) -> opt[str]` (strict unpadded RFC 4648 §5, rejects embedded `\0` for text segments like JWT header/payload).
 - `hmac_sha256_verify_b64url(key: str, msg: str, sig_b64url: str) -> bool` (uses `isurus_hmac_sha256` + strict decode + `isurus_ct_eq_mem`).
 - `ed25519_verify_b64url(pk_b64url: str, msg: str, sig_b64url: str) -> bool` (decodes 32-byte pk and 64-byte sig strictly, calls `crypto_eddsa_check`).

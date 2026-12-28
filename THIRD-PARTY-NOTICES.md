@@ -6,13 +6,13 @@ no source code is copied into this repository unless explicitly listed.
 
 ## Design and algorithm references
 
-- **proptest** (`proptest-rs/proptest`) — MIT / Apache-2.0. The seeded input
+- **proptest** (`proptest-rs/proptest`), MIT / Apache-2.0. The seeded input
   generation, shrinking workflow, and `isr1_` replay seed exposed by
   `nc test` (`prop_*` functions) and `nc fuzz` were inspired by
   property-testing workflows popularized by proptest and QuickCheck. The
   implementation in `src/fuzz.rs` and `src/tester.rs` is original Rust code
   written for Nomancry.
-- **Blood** (`anomalyco/blood`) — MIT. The reproducible test/witness token
+- **Blood** (`anomalyco/blood`), MIT. The reproducible test/witness token
   workflow and `--seed` ergonomics were inspired by Blood's `std.tape`
   replay-shrink design. Nomancry emits its own `isr1_` token format and shares no
   code with Blood.

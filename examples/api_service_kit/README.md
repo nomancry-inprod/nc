@@ -3,10 +3,10 @@
 A multi-package reference backend starter written in **Nomancry v3.2.0** that composes five
 workspace packages instead of bundling their code into one file:
 
-- `GET /health` — `200 OK` JSON health check
-- `GET /metrics` — Prometheus text exposition (`http_requests_total`)
-- `GET /openapi.json` — OpenAPI 3.1 JSON specification
-- `GET /v1/items` & `GET /v1/items/:id` — Bearer token auth (`ct_eq` constant-time compare), overflow-safe fixed-window rate limiting (`429`), path-traversal guard (`400`), JSON escaping, and structured JSON log output
+- `GET /health`: `200 OK` JSON health check
+- `GET /metrics`, Prometheus text exposition (`http_requests_total`)
+- `GET /openapi.json`: OpenAPI 3.1 JSON specification
+- `GET /v1/items` & `GET /v1/items/:id`, Bearer token auth (`ct_eq` constant-time compare), overflow-safe fixed-window rate limiting (`429`), path-traversal guard (`400`), JSON escaping, and structured JSON log output
 - Pure request dispatcher `handle_request(raw_req, state, now_ms) -> DispatchResult`
 - Least-privilege capabilities: `uses [Net.Listen]` on `serve_once`, `uses [IO]` only on `main`
 

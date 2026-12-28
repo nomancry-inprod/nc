@@ -269,7 +269,7 @@ The [cross-language benchmark](bench/CROSS_LANG.md) compares version 3.3.1 with 
 
 Strings are the weak spot: appending is about 4 times slower than C, and Rust's search is about 11 times faster. For a whole backend with PostgreSQL, see the [comparison with Go and Rust](bench/backend_api/README.md).
 
-First-class `extern "C"` FFI runs at **0.92x–0.97x native C99** ([report](bench/WAVE16_FFI_BENCHMARK.md)), and the C10K `epoll` server sustains **219,555.8 req/s** while holding 10,000 idle sockets and **81,603.3 req/s** over live TLS 1.3 ([C10K report](bench/WAVE16_C10K_BENCHMARK.md), [soak report](bench/PRODUCTION_SOAK_REPORT.md)).
+First-class `extern "C"` FFI runs at **0.92x-0.97x native C99** ([report](bench/WAVE16_FFI_BENCHMARK.md)), and the C10K `epoll` server sustains **219,555.8 req/s** while holding 10,000 idle sockets and **81,603.3 req/s** over live TLS 1.3 ([C10K report](bench/WAVE16_C10K_BENCHMARK.md), [soak report](bench/PRODUCTION_SOAK_REPORT.md)).
 
 ### Incremental C99 builds and simulation benchmark
 

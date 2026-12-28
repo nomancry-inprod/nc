@@ -1,11 +1,11 @@
-# Nomancry Wave 15 Showcase — Order Processing & Telemetry Pipeline
+# Nomancry Wave 15 Showcase: Order Processing & Telemetry Pipeline
 
 End-to-end runnable showcase demonstrating Nomancry's type system, pattern matching, closures, error propagation, and structured async concurrency compiled to strict ISO C99 (`-std=c99 -O2 -Wall -Wextra -Werror -pthread`).
 
 ## Files
 
-- `nc.toml` — package manifest with capability policy (`allow = ["IO"]`).
-- `src/main.nc` — domain models, traits, generic bounds, algebraic enums, higher-order `vec` pipelines, `res`/`opt` `?` propagation, `async fn` / `spawn` / `await` fan-out/fan-in scoring, and 5 built-in `test_*` functions.
+- `nc.toml`, package manifest with capability policy (`allow = ["IO"]`).
+- `src/main.nc`: domain models, traits, generic bounds, algebraic enums, higher-order `vec` pipelines, `res`/`opt` `?` propagation, `async fn` / `spawn` / `await` fan-out/fan-in scoring, and 5 built-in `test_*` functions.
 
 ## Features Exercised
 

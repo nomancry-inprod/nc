@@ -1,4 +1,4 @@
-# v32_rest_api — REST JSON API Starter
+# v32_rest_api: REST JSON API Starter
 
 A minimal, least-privilege HTTP/1.1 JSON API starter using Nomancry's built-in
 socket, HTTP parsing, route matching, and JSON escaping primitives.

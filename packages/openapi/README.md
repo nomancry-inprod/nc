@@ -7,9 +7,9 @@ Pure zero-capability (`allow = []`) Nomancry package for generating lightweight 
 - `struct OpenApiInfo { title: str, version: str }`
 - `struct OpenApiEndpoint { method: str, path: str, summary: str, status_code: i64, response_desc: str }`
 - `openapi_endpoint(method: str, path: str, summary: str, status_code: i64, response_desc: str) -> OpenApiEndpoint`
-- `openapi_escape_json(s: str) -> str` — delegates directly to Nomancry's built-in `json_escape`
-- `openapi_doc(title: str, version: str, endpoints: vec[OpenApiEndpoint]) -> str` — emits a compact OpenAPI `"3.1.0"` JSON document with `info` and `paths` (grouping multiple HTTP methods under the same path object and lowercasing standard HTTP method names such as `GET` -> `get`)
-- `openapi_doc_from_info(info: OpenApiInfo, endpoints: vec[OpenApiEndpoint]) -> str` — same as `openapi_doc` using an `OpenApiInfo` struct
+- `openapi_escape_json(s: str) -> str`, delegates directly to Nomancry's built-in `json_escape`
+- `openapi_doc(title: str, version: str, endpoints: vec[OpenApiEndpoint]) -> str`, emits a compact OpenAPI `"3.1.0"` JSON document with `info` and `paths` (grouping multiple HTTP methods under the same path object and lowercasing standard HTTP method names such as `GET` -> `get`)
+- `openapi_doc_from_info(info: OpenApiInfo, endpoints: vec[OpenApiEndpoint]) -> str`, same as `openapi_doc` using an `OpenApiInfo` struct
 
 ## Serving `/openapi.json` with `http_router`
 

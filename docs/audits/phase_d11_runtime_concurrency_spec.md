@@ -1,6 +1,6 @@
 # Phase D #11: Runtime Concurrency, Reactor, Timers, Cancellation & Bounded Queue Spec
 
-- **Repo:** `/tmp/nc_320` (HEAD `cdd0c84`, Wave P merged) — **READ-ONLY audit**
+- **Repo:** `/tmp/nc_320` (HEAD `cdd0c84`, Wave P merged), **READ-ONLY audit**
 - **Scope:** `runtime/nc_rt.h`, `src/codegen_c.rs`, `src/checker.rs`, `tests/track2_generics_reactor.rs`, `examples/`
 - **Date:** 2026-12-23
 
@@ -11,9 +11,9 @@
 ### 1.1 Structured Concurrency (`scope` / `spawn`)
 - **Runtime API** (`runtime/nc_rt.h:2011–2112`):
   - `isurus_scope` (dynamic array of `HANDLE` on `_WIN32` / `pthread_t` on POSIX, growth factor 2× starting at cap 4).
-  - `isurus_scope_new(void)` — zero-initialized scope handle.
-  - `isurus_scope_spawn(isurus_scope* s, void* (*fn)(void*), void* arg)` — spawns a 1:1 OS thread (`_beginthreadex` via `isurus_win_thread_trampoline` on Win32; `pthread_create` on POSIX). On failure prints `NC CONCURRENCY FAILURE` and calls `exit(104)`. Sets `isurus_str_rc_mt = 1` before `pthread_create` on POSIX (`runtime/nc_rt.h:2095`).
-  - `isurus_scope_join(isurus_scope* s)` — sequentially joins all threads (`WaitForSingleObject(..., INFINITE)` + `CloseHandle` on Win32; `pthread_join` on POSIX) and frees `s->threads`.
+  - `isurus_scope_new(void)`, zero-initialized scope handle.
+  - `isurus_scope_spawn(isurus_scope* s, void* (*fn)(void*), void* arg)`, spawns a 1:1 OS thread (`_beginthreadex` via `isurus_win_thread_trampoline` on Win32; `pthread_create` on POSIX). On failure prints `NC CONCURRENCY FAILURE` and calls `exit(104)`. Sets `isurus_str_rc_mt = 1` before `pthread_create` on POSIX (`runtime/nc_rt.h:2095`).
+  - `isurus_scope_join(isurus_scope* s)`, sequentially joins all threads (`WaitForSingleObject(..., INFINITE)` + `CloseHandle` on Win32; `pthread_join` on POSIX) and frees `s->threads`.
 - **C Codegen** (`src/codegen_c.rs:2477–2585`):
   - `Stmt::Scope` emits `isurus_scope scope_N = isurus_scope_new();`, pushes onto `self.scope_stack`, emits body with its own `rc_scopes` / `zeroize_scopes`, drops top RC scope, and emits `isurus_scope_join(&scope_N);`.
   - `Stmt::Spawn` emits a `typedef struct` (`tramp_N_args`) and a `static void* tramp_N(void* __raw)` function into `self.trampolines`. Heap-allocates args via `malloc` (checked with `isurus_oom()`), calls callee, zeroizes PQC secret return/args when `pqc::contains_secret(...)`, calls `free(__a)`, and returns `NULL`.
@@ -114,11 +114,11 @@ typedef struct {
 } isurus_cancel_t;
 ```
 API:
-- `int64_t isurus_cancel_new(int64_t timeout_ms)` — allocates token (`timeout_ms <= 0` means no deadline; otherwise `deadline_ms = isurus_mono_now_ms() + timeout_ms`).
-- `void isurus_cancel_trigger(int64_t tok)` — atomically sets `cancelled = 1` (release ordering); if `wake_rx >= 0`, writes 1 byte to the reactor's wakeup fd.
-- `int64_t isurus_cancel_is_cancelled(int64_t tok)` — returns `1` if `cancelled != 0` or `(deadline_ms > 0 && isurus_mono_now_ms() >= deadline_ms)`, else `0`.
-- `int64_t isurus_cancel_remaining_ms(int64_t tok)` — returns `0` if cancelled/expired, `-1` if no deadline, else clamped `deadline_ms - now`.
-- `void isurus_cancel_free(int64_t tok)` — frees token (only valid after scope join / owner exit).
+- `int64_t isurus_cancel_new(int64_t timeout_ms)`, allocates token (`timeout_ms <= 0` means no deadline; otherwise `deadline_ms = isurus_mono_now_ms() + timeout_ms`).
+- `void isurus_cancel_trigger(int64_t tok)`, atomically sets `cancelled = 1` (release ordering); if `wake_rx >= 0`, writes 1 byte to the reactor's wakeup fd.
+- `int64_t isurus_cancel_is_cancelled(int64_t tok)`, returns `1` if `cancelled != 0` or `(deadline_ms > 0 && isurus_mono_now_ms() >= deadline_ms)`, else `0`.
+- `int64_t isurus_cancel_remaining_ms(int64_t tok)`, returns `0` if cancelled/expired, `-1` if no deadline, else clamped `deadline_ms - now`.
+- `void isurus_cancel_free(int64_t tok)`, frees token (only valid after scope join / owner exit).
 
 #### 1C. Min-Heap Timer Table (O(log n) Next-Deadline)
 For single-threaded reactor loops (and later executors), replace fixed-interval `reactor_poll(rx, 20)` polling with a compact min-heap of `(deadline_ms, id, cancelled)`:
@@ -138,10 +138,10 @@ typedef struct {
 ```
 API:
 - `int64_t isurus_timer_new(void)` / `void isurus_timer_close(int64_t tw)`
-- `int64_t isurus_timer_schedule(int64_t tw, int64_t delay_ms)` — returns `timer_id >= 1`, caps `len` at `ISURUS_MAX_TIMERS` (e.g., `65536`, returns `-1` on overflow).
-- `int64_t isurus_timer_cancel(int64_t tw, int64_t timer_id)` — marks entry cancelled (lazy pop on root).
-- `int64_t isurus_timer_next_timeout_ms(int64_t tw, int64_t max_ms)` — pops cancelled roots; returns `0` if due now, `min(deadline - now, max_ms)` if pending, or `max_ms` if empty. Passed directly to `isurus_reactor_poll(rx, timeout)`.
-- `int64_t isurus_timer_pop_expired(int64_t tw)` — pops and returns next expired `timer_id`, or `0` if none due.
+- `int64_t isurus_timer_schedule(int64_t tw, int64_t delay_ms)`, returns `timer_id >= 1`, caps `len` at `ISURUS_MAX_TIMERS` (e.g., `65536`, returns `-1` on overflow).
+- `int64_t isurus_timer_cancel(int64_t tw, int64_t timer_id)`, marks entry cancelled (lazy pop on root).
+- `int64_t isurus_timer_next_timeout_ms(int64_t tw, int64_t max_ms)`, pops cancelled roots; returns `0` if due now, `min(deadline - now, max_ms)` if pending, or `max_ms` if empty. Passed directly to `isurus_reactor_poll(rx, timeout)`.
+- `int64_t isurus_timer_pop_expired(int64_t tw)`, pops and returns next expired `timer_id`, or `0` if none due.
 
 #### 1D. Reactor Wakeup & `EINTR` Hardening (Minimal)
 - Retry `epoll_wait` / `kevent` when `n < 0 && errno == EINTR`.
@@ -151,7 +151,7 @@ API:
 
 #### 1E. Acceptance Criteria for Step 1
 1. `isurus_mono_now_ms()` is strictly non-decreasing across 10,000 back-to-back calls on Linux, macOS, and Windows.
-2. `isurus_cancel_new(50)` transitions `is_cancelled` from `0` to `1` within ~50–65 ms without busy-waiting.
+2. `isurus_cancel_new(50)` transitions `is_cancelled` from `0` to `1` within ~50-65 ms without busy-waiting.
 3. `isurus_timer_pop_expired` fires timers in strict deadline order; cancelled timers never fire.
 4. Integration test runs a reactor loop using `isurus_timer_next_timeout_ms` to drive both an HTTP `/health` endpoint and a periodic drip without a hardcoded 20 ms tick.
 5. `isurus_cancel_trigger` from a `spawn`ed thread wakes a blocked `reactor_poll` well before its nominal timeout.
@@ -164,7 +164,7 @@ API:
 Eliminate unbounded 1:1 `pthread_create` / `_beginthreadex` per `spawn` in service loops while keeping the existing `scope { spawn f(...) }` structured-lifetime invariant (all submitted tasks complete before `scope` exits).
 
 #### 2B. Bounded MPMC Ring Buffer (`isurus_task_queue_t`)
-Fixed-capacity ring buffer guarded by mutex + two condition variables (`not_empty`, `not_full`) — matches strict ISO C99 + existing `pthread` / Win32 SRWLock/CONDITION_VARIABLE baseline with zero external dependencies:
+Fixed-capacity ring buffer guarded by mutex + two condition variables (`not_empty`, `not_full`), matches strict ISO C99 + existing `pthread` / Win32 SRWLock/CONDITION_VARIABLE baseline with zero external dependencies:
 ```c
 typedef struct {
     void* (*fn)(void*);
@@ -184,17 +184,17 @@ typedef struct {
 } isurus_task_queue_t;
 ```
 **Backpressure modes** (explicit return codes so callers never silently block or OOM):
-- `ISURUS_QUEUE_OK = 0` — task enqueued.
-- `ISURUS_QUEUE_FULL = 1` — non-blocking `try_push` rejected (caller returns HTTP `503 Service Unavailable` / `Retry-After`).
-- `ISURUS_QUEUE_CLOSED = -1` — shutdown in progress.
-- `ISURUS_QUEUE_TIMEOUT = -2` — bounded `push_timeout` expired without space.
-- `ISURUS_QUEUE_CANCELLED = -3` — caller's cancel token fired while waiting for space.
+- `ISURUS_QUEUE_OK = 0`: task enqueued.
+- `ISURUS_QUEUE_FULL = 1`, non-blocking `try_push` rejected (caller returns HTTP `503 Service Unavailable` / `Retry-After`).
+- `ISURUS_QUEUE_CLOSED = -1`: shutdown in progress.
+- `ISURUS_QUEUE_TIMEOUT = -2`: bounded `push_timeout` expired without space.
+- `ISURUS_QUEUE_CANCELLED = -3`: caller's cancel token fired while waiting for space.
 
 #### 2C. Fixed Worker Pool (`isurus_pool_t`)
-- `isurus_pool_new(int64_t workers, int64_t queue_cap)` — clamps `workers` to `[1, ISURUS_MAX_POOL_WORKERS]` (e.g., `256`) and `queue_cap` to `[1, ISURUS_MAX_QUEUE_CAP]` (e.g., `65536`).
-- `isurus_pool_try_submit(pool, fn, arg, cancel)` — non-blocking; returns `ISURUS_QUEUE_FULL` immediately under overload (preferred for ingress accept loops).
-- `isurus_pool_submit_timeout(pool, fn, arg, cancel, timeout_ms)` — blocks up to `timeout_ms` for queue slot.
-- `isurus_pool_drain(pool, timeout_ms)` — closes queue to new work, waits up to `timeout_ms` for in-flight tasks, triggers cancel token on remaining if timeout elapses, joins workers.
+- `isurus_pool_new(int64_t workers, int64_t queue_cap)`, clamps `workers` to `[1, ISURUS_MAX_POOL_WORKERS]` (e.g., `256`) and `queue_cap` to `[1, ISURUS_MAX_QUEUE_CAP]` (e.g., `65536`).
+- `isurus_pool_try_submit(pool, fn, arg, cancel)`, non-blocking; returns `ISURUS_QUEUE_FULL` immediately under overload (preferred for ingress accept loops).
+- `isurus_pool_submit_timeout(pool, fn, arg, cancel, timeout_ms)`, blocks up to `timeout_ms` for queue slot.
+- `isurus_pool_drain(pool, timeout_ms)`, closes queue to new work, waits up to `timeout_ms` for in-flight tasks, triggers cancel token on remaining if timeout elapses, joins workers.
 - Worker loop pops item, checks `if (item.cancel && isurus_cancel_is_cancelled(item.cancel))` to skip stale queued work (**queue-level load shedding**), otherwise runs `item.fn(item.arg)`.
 - **Observability counters (atomic):** `enqueued`, `completed`, `dropped_full`, `skipped_cancelled`, `queue_depth` (needed for `/metrics` and verifying backpressure under load).
 
@@ -211,18 +211,18 @@ typedef struct {
 
 ---
 
-### Step 3: Work-Stealing Evaluation (Decision Gate — Do Not Implement Prematurely)
+### Step 3: Work-Stealing Evaluation (Decision Gate, Do Not Implement Prematurely)
 
 Do **not** implement Chase-Lev work-stealing deques until Step 1 and Step 2 are benchmarked under real workloads.
 
 #### Evaluation Criteria
 Benchmark the Step 2 single-mutex bounded MPMC pool against a prototype Chase-Lev per-worker deque (1 owner thread `push`/`pop` bottom, thieves `steal` top with atomic CAS) on:
-1. **Ingress-heavy HTTP / echo workload** (short uniform tasks, 1–64 threads): measure p50/p99 latency and `pthread_mutex` contention.
+1. **Ingress-heavy HTTP / echo workload** (short uniform tasks, 1-64 threads): measure p50/p99 latency and `pthread_mutex` contention.
 2. **Fork-join / recursive compute workload** (unbalanced task trees spawning child tasks from workers).
 3. **Tail-latency under overload** (queue saturation + cancellation).
 
 #### Go / No-Go Threshold
-- **Stay on Step 2 bounded MPMC pool** if mutex contention accounts for `< 10%` of CPU time at target concurrency (e.g., 4–16 cores) or if task durations are `>= 10 µs` (typical I/O, JSON parsing, DB queries, PQC ops). The single-mutex ring buffer is ~150 lines of ISO C99, trivially portable across Win32/Linux/macOS, and easy to verify under TSan.
+- **Stay on Step 2 bounded MPMC pool** if mutex contention accounts for `< 10%` of CPU time at target concurrency (e.g., 4-16 cores) or if task durations are `>= 10 µs` (typical I/O, JSON parsing, DB queries, PQC ops). The single-mutex ring buffer is ~150 lines of ISO C99, trivially portable across Win32/Linux/macOS, and easy to verify under TSan.
 - **Adopt work-stealing** only if workloads demonstrate sub-microsecond recursive task spawning where global queue lock contention exceeds `15–20%` CPU time **and** a C11 `_Atomic` / Win32 `Interlocked*` memory-order test suite (TSan + litmus stress test) is added to CI first.
 
 ---

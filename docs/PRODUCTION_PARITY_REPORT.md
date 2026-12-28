@@ -1,4 +1,4 @@
-# Production Parity Report — Wave 9 (#90)
+# Production Parity Report, Wave 9 (#90)
 
 Live TCP loopback benchmark results, measured binary footprints, and an honest engineering parity scorecard for `nomancry-inprod/nc` Wave 8 product daemons (`nc-gateway`, `nc-kv`) built on strict ISO C99 with zero external dependencies.
 
@@ -76,10 +76,10 @@ This scorecard compares the **current** `nomancry-inprod/nc` Wave 8/9 C99 produc
 
 | Dimension | Nomancry (C99 Wave 8/9) | Go | Rust | Python | PHP | Honest Verdict |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Binary / Runtime Footprint** | **67–126 KiB** unstripped; zero external deps | ~8–25 MiB static binary | ~2–15 MiB binary | ~50–150 MiB interpreter + venv | ~30–120 MiB runtime + extensions | **Nomancry leads** by 1–3 orders of magnitude. |
-| **Idle / Peak RSS (Small Service)** | **188–748 KiB idle; 748–1,184 KiB peak** | ~8–25 MiB typical | ~2–10 MiB typical | ~25–80 MiB typical | ~20–60 MiB per worker | **Nomancry leads** sharply for edge/embedded density. |
-| **Cold-Start Readiness** | **≤ 19–20 ms** (probe-bound) | ~10–30 ms | ~5–20 ms | ~150–800 ms | ~50–300 ms (CLI/FPM) | **At parity with Rust/Go**, far ahead of Python/PHP. |
-| **Single-Thread Loopback Throughput** | **16k–23k req/s** HTTP (`close`); **69k–104k req/s** RESP3 | Very high (keep-alive + netpoller) | Very high (Tokio/hyper) | Lower (GIL/event-loop overhead) | Moderate (PHP-FPM / Swoole) | **Strong raw C speed**, but keep-alive is not wired in `nc-gateway` yet. |
+| **Binary / Runtime Footprint** | **67-126 KiB** unstripped; zero external deps | ~8-25 MiB static binary | ~2-15 MiB binary | ~50-150 MiB interpreter + venv | ~30-120 MiB runtime + extensions | **Nomancry leads** by 1-3 orders of magnitude. |
+| **Idle / Peak RSS (Small Service)** | **188-748 KiB idle; 748-1,184 KiB peak** | ~8-25 MiB typical | ~2-10 MiB typical | ~25-80 MiB typical | ~20-60 MiB per worker | **Nomancry leads** sharply for edge/embedded density. |
+| **Cold-Start Readiness** | **≤ 19-20 ms** (probe-bound) | ~10-30 ms | ~5-20 ms | ~150-800 ms | ~50-300 ms (CLI/FPM) | **At parity with Rust/Go**, far ahead of Python/PHP. |
+| **Single-Thread Loopback Throughput** | **16k-23k req/s** HTTP (`close`); **69k-104k req/s** RESP3 | Very high (keep-alive + netpoller) | Very high (Tokio/hyper) | Lower (GIL/event-loop overhead) | Moderate (PHP-FPM / Swoole) | **Strong raw C speed**, but keep-alive is not wired in `nc-gateway` yet. |
 | **Concurrent Multi-Client Networking** | **Blocking single-threaded `accept()` loop** (`listen` backlog 16); HoL blocking on persistent KV connections | Production-grade goroutine netpoller (M:N) | Production-grade `epoll`/`io_uring` (Tokio) | Mature `asyncio`/uvicorn/gunicorn | Mature FPM pool / Swoole | **Gap (Priority 1):** Needs `epoll`/`kqueue`/worker pool + HTTP keep-alive + `sigaction` without `SA_RESTART`. |
 | **TLS / HTTP/2 / HTTP/3 Wire Readiness** | Protocol framing headers exist in `runtime/`; default TCP daemons serve plaintext loopback HTTP/1.1 / RESP3 | Stdlib TLS 1.3 + HTTP/2 built in | Mature `rustls`, `h2`, `quinn` | Mature OpenSSL + ASGI servers | Mature via nginx/Caddy/OpenSSL | **Partial:** Runtime headers exist, but default daemon binaries need wired TLS/ALPN sockets for direct internet exposure. |
 | **Memory & UB Safety** | Manual C99; mitigated with `-Wall -Wextra -Werror`, ASan/UBSan test targets, hardened builds | GC + bounds checks (race detector) | Compile-time ownership + borrow checker | Managed runtime / GC | Managed runtime / GC | **Gap vs Rust/Go:** Higher discipline burden; ASan/UBSan + fuzzing are mandatory gates. |

@@ -1,6 +1,6 @@
 # tenant_isolation
 
-Zero-capability (`allow = []`) multi-tenant authorization and cross-tenant isolation guard for Nomancry. Pure policy evaluation only — no I/O, network, or ambient state.
+Zero-capability (`allow = []`) multi-tenant authorization and cross-tenant isolation guard for Nomancry. Pure policy evaluation only, no I/O, network, or ambient state.
 
 ## Types
 
@@ -15,14 +15,14 @@ Zero-capability (`allow = []`) multi-tenant authorization and cross-tenant isola
   - `policy_strict(allowed_roles, required_scopes, allow_break_glass) -> TenantPolicy` (`min_tenant_len = 2`, `max_tenant_len = 64`, `min_audit_reason_len = 8`, `max_audit_reason_len = 256`)
   - `context_empty() -> TenantContext`
 - Injection guard:
-  - `has_crlf(s) -> bool` — rejects `\r` and `\n` across tenant IDs, roles, scopes, and audit reasons.
+  - `has_crlf(s) -> bool`, rejects `\r` and `\n` across tenant IDs, roles, scopes, and audit reasons.
 - Tenant ID validation:
-  - `validate_tenant_id(tenant_id, min_len, max_len) -> IsolationDecision` — enforces `^[a-z0-9][a-z0-9_-]*$`, inclusive length bounds, and no CRLF.
-  - `validate_tenant_pair(actor_tenant, resource_tenant, min_len, max_len) -> IsolationDecision` — validates both IDs and fails closed with `cross_tenant_denied` unless exact match.
+  - `validate_tenant_id(tenant_id, min_len, max_len) -> IsolationDecision`, enforces `^[a-z0-9][a-z0-9_-]*$`, inclusive length bounds, and no CRLF.
+  - `validate_tenant_pair(actor_tenant, resource_tenant, min_len, max_len) -> IsolationDecision`, validates both IDs and fails closed with `cross_tenant_denied` unless exact match.
 - Role & scope authorization:
-  - `validate_role_and_scopes(actor_role, actor_scopes, allowed_roles, required_scopes) -> IsolationDecision` — exact non-empty role match and exact presence of every required scope.
+  - `validate_role_and_scopes(actor_role, actor_scopes, allowed_roles, required_scopes) -> IsolationDecision`, exact non-empty role match and exact presence of every required scope.
 - Break-glass override:
-  - `validate_break_glass(audit_reason, allow_break_glass, min_reason_len, max_reason_len) -> IsolationDecision` — requires policy opt-in and a CRLF-free trimmed audit reason within length bounds; returns `break_glass_used = true` and the trimmed `audit_reason`.
+  - `validate_break_glass(audit_reason, allow_break_glass, min_reason_len, max_reason_len) -> IsolationDecision`, requires policy opt-in and a CRLF-free trimmed audit reason within length bounds; returns `break_glass_used = true` and the trimmed `audit_reason`.
 - Full authorization check:
   - `authorize_tenant_access(ctx, policy) -> IsolationDecision`
   - `is_tenant_access_allowed(ctx, policy) -> bool`

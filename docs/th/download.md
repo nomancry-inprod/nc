@@ -12,7 +12,7 @@ description: ดาวน์โหลด Nomancry สำหรับ Windows, ma
 | ระบบปฏิบัติการ | ไฟล์ดาวน์โหลด |
 | --- | --- |
 | Windows x64 | `nc-windows-x86_64.zip` |
-| macOS Apple Silicon (M1–M4) | `nc-macos-arm64.tar.gz` |
+| macOS Apple Silicon (M1-M4) | `nc-macos-arm64.tar.gz` |
 | macOS Intel | `nc-macos-x86_64.tar.gz` |
 | Linux x64 (glibc) | `nc-linux-x86_64.tar.gz` |
 | Linux ARM64 (glibc) | `nc-linux-arm64.tar.gz` |
@@ -27,7 +27,7 @@ nc check hello.nc
 nc run hello.nc
 ```
 
-**การคอมไพล์เป็น Native Binary** ต้องมี C compiler ติดตั้งในเครื่อง — เช่น GCC หรือ Clang บน Linux, Xcode Command Line Tools บน macOS และ Clang, GCC, MSVC หรือ Zig (`zig cc`) บน Windows สามารถกำหนดตัวแปร `CC` เพื่อเลือกคอมไพเลอร์ได้ โดย C runtime (`nc_rt.h`) ฝังมากับตัว `nc` เรียบร้อยแล้ว
+**การคอมไพล์เป็น Native Binary** ต้องมี C compiler ติดตั้งในเครื่อง, เช่น GCC หรือ Clang บน Linux, Xcode Command Line Tools บน macOS และ Clang, GCC, MSVC หรือ Zig (`zig cc`) บน Windows สามารถกำหนดตัวแปร `CC` เพื่อเลือกคอมไพเลอร์ได้ โดย C runtime (`nc_rt.h`) ฝังมากับตัว `nc` เรียบร้อยแล้ว
 
 ## ตัวติดตั้งบรรทัดเดียว
 

@@ -10,11 +10,11 @@ Zero-capability (`allow = []`) pure API idempotency key state machine, replay/co
 - `Completed` (`2`)
 
 `BeginAction`:
-- `Execute` (`0`) — new or expired key claimed as `InFlight`
-- `Replay` (`1`) — unexpired `Completed` key with matching `request_hash`
-- `Conflict` (`2`) — unexpired key with mismatched `request_hash`
-- `InFlight` (`3`) — unexpired `InFlight` key with matching `request_hash`
-- `Invalid` (`4`) — invalid key/hash/TTL/clock, clock regression, or capacity reached
+- `Execute` (`0`), new or expired key claimed as `InFlight`
+- `Replay` (`1`), unexpired `Completed` key with matching `request_hash`
+- `Conflict` (`2`), unexpired key with mismatched `request_hash`
+- `InFlight` (`3`), unexpired `InFlight` key with matching `request_hash`
+- `Invalid` (`4`), invalid key/hash/TTL/clock, clock regression, or capacity reached
 
 Unknown state tags fail closed to `IdemState.InFlight` and unknown action tags fail closed to `BeginAction.Invalid`.
 

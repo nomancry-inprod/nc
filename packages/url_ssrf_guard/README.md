@@ -36,7 +36,7 @@ Zero-capability (`allow = []`) outbound HTTP URL SSRF safety validator for Noman
 
 ## Notes
 
-- Pure syntactic/static validation matching zero-capability Nomancry (`uses []`). Callers should additionally validate DNS-resolved IPs at connect time to defend against DNS rebinding.
+- Pure syntactic/static validation matching zero-capability Nomancry (`uses []`). Callers should also validate DNS-resolved IPs at connect time to defend against DNS rebinding.
 
 ## Verification
 

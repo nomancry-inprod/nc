@@ -11,7 +11,7 @@ Zero-capability (`allow = []`) strict CSRF protection policy for Nomancry.
 
 - Policy construction & validation:
   - `csrf_policy_new(expected_origin, min_token_len, max_token_len, require_sec_fetch_site, allow_referer_fallback, require_token)`
-  - `csrf_policy_default(expected_origin)` (32–256 char token, `Sec-Fetch-Site` enforced when present, `Referer` fallback enabled, token required)
+  - `csrf_policy_default(expected_origin)` (32-256 char token, `Sec-Fetch-Site` enforced when present, `Referer` fallback enabled, token required)
   - `is_policy_valid(policy)`
 - Method & token checks:
   - `is_safe_token(s)` (non-empty, rejects CR/LF/space/tab)

@@ -16,8 +16,8 @@ Measured locally via `bench/compare_languages_suite.sh` on Linux x86_64 (`cc` GC
 
 | Dimension | Nomancry (`.nc` + 54-module C99 SDK) | Go (net/http + Gin) | Rust (Tokio + Axum) | Python (FastAPI + Uvicorn) | PHP (Laravel + FrankenPHP) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Typical API binary / runtime footprint | **~81 KB** native `.nc` / ~1 MB RSS | ~10–18 MB binary / ~15 MB RSS | ~4–12 MB binary / ~5 MB RSS | ~50+ MB Python runtime / ~45 MB RSS | ~40+ MB PHP runtime / ~35 MB RSS |
-| Cold start latency | **~2 ms** | ~5–15 ms | ~2–5 ms | ~150–400 ms | ~80–250 ms |
+| Typical API binary / runtime footprint | **~81 KB** native `.nc` / ~1 MB RSS | ~10-18 MB binary / ~15 MB RSS | ~4-12 MB binary / ~5 MB RSS | ~50+ MB Python runtime / ~45 MB RSS | ~40+ MB PHP runtime / ~35 MB RSS |
+| Cold start latency | **~2 ms** | ~5-15 ms | ~2-5 ms | ~150-400 ms | ~80-250 ms |
 | Compile-time capability security (`uses [...]`) | **Built-in** | None | None | None | None |
 | Formal contracts (`pre` / `post` / `invariant`) | **Built-in** | None | External crates | None | None |
 | Error propagation (`?` + `.is_ok()` / `.unwrap_or()`) | **Built-in** | Explicit `if err != nil` | Built-in (`?`) | Exceptions | Exceptions |

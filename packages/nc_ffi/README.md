@@ -1,4 +1,4 @@
-# `isurus_ffi` — Core C ABI Helpers
+# `isurus_ffi`: Core C ABI Helpers
 
 Pure-Nomancry libc FFI wrapper using first-class `extern "C"` declarations gated by `FFI("c")`.
 

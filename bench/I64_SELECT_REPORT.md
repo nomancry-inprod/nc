@@ -18,7 +18,7 @@ static inline int64_t isurus_i64_select(bool cond, int64_t a, int64_t b) {
 ```
 
 Why the **XOR-mask** variant beats both the AND/OR-mask and inline-asm variants:
-1. **GCC 12.2 `-O2` lowers it directly to `cmov` (`cmove` / `cmovne`)** with **zero** inline assembly or compiler extensions — unlike AND/OR-mask (`cmov=0`, 7 bitwise ops) and unlike C99 `if` / ternary (`cmov=0`, conditional jump `je`/`jne`).
+1. **GCC 12.2 `-O2` lowers it directly to `cmov` (`cmove` / `cmovne`)** with **zero** inline assembly or compiler extensions, unlike AND/OR-mask (`cmov=0`, 7 bitwise ops) and unlike C99 `if` / ternary (`cmov=0`, conditional jump `je`/`jne`).
 2. **Matches/beats x86_64 inline `cmovne` asm** on both unchecked (`31.095 ms` vs `31.340 ms`) and checked (`45.714 ms` vs `46.168 ms`) benchmarks, while remaining 100% portable C99 (no arch `#ifdef`).
 3. **Undefined-behavior-free unsigned masking**: uses `uint64_t` negation `(uint64_t)0 - (uint64_t)(cond != 0)`, matching the existing wrapping-arithmetic cast style in `runtime/nc_rt.h:331-345`.
 
@@ -31,7 +31,7 @@ Why the **XOR-mask** variant beats both the AND/OR-mask and inline-asm variants:
 | `c99_select_portable` (AND/OR mask) | 37.559 | 37.814 | 38.132 | 39.758 | 0 | 2 | `sub/neg/and/and/or` (no branch) |
 | `c99_select_xor` (XOR mask, **patched**) | 30.309 | **31.095** | 31.091 | 32.187 | **1** | **2** | `cmove %rcx,%rdx` |
 | `c99_select_asm` (x86_64 inline asm) | 30.918 | 31.340 | 31.251 | 31.476 | 1 | 2 | `test %dl,%dl; cmovne %rcx,%rdi` |
-| `d04_isurus_after_hints` (checked, ref) | 51.293 | 53.773 | 58.037 | 67.458 | 0* | — | `test $0x1,%dil; je` + `jo` (per D04) |
+| `d04_isurus_after_hints` (checked, ref) | 51.293 | 53.773 | 58.037 | 67.458 | 0* |, | `test $0x1,%dil; je` + `jo` (per D04) |
 | `checked_if` (checked exit-106) | 59.375 | 59.640 | 60.359 | 63.489 | 0 | 5 | `test $0x1,%dil; jne` + `jo` |
 | `checked_select_portable` (AND/OR mask) | 47.500 | 47.520 | 48.537 | 51.496 | 0 | 3 | `sub/neg/and/and/or` + `jne .cold` + `jo` |
 | `checked_select_xor` (XOR mask, **patched**) | 45.329 | **45.714** | 45.894 | 46.530 | **1** | **3** | `test %r8,%r8; cmovne %rdx,%rsi` + `jne .cold` + `jo` |

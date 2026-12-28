@@ -1,4 +1,4 @@
-# `json_snapshot` — validated JSON snapshot load/save
+# `json_snapshot`: validated JSON snapshot load/save
 
 Minimal Nomancry package for reading and writing UTF-8 JSON snapshot files with strict validation before returning or persisting data.
 
@@ -26,7 +26,7 @@ allow = ["FS.Read", "FS.Write"]
 Validation is enforced by Nomancry's C99 runtime helper `isurus_raw_json_is_valid` (`runtime/nc_rt.h`):
 
 - **Strict string escaping**:
-  - Unescaped ASCII control characters (`0x00`–`0x1F`) inside strings are rejected.
+  - Unescaped ASCII control characters (`0x00`-`0x1F`) inside strings are rejected.
   - Only standard JSON escapes are accepted: `\"`, `\\`, `\/`, `\b`, `\f`, `\n`, `\r`, `\t`, and `\uXXXX` (four hex digits).
   - Invalid escape sequences and unterminated strings are rejected.
   - When constructing JSON strings in Nomancry code, use `json_escape` (`isurus_jx_escape_into`), which escapes `"`, `\`, `\b`, `\f`, `\n`, `\r`, `\t` and encodes remaining control characters `< 0x20` as lowercase `\u00xx`.

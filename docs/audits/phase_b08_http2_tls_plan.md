@@ -137,4 +137,4 @@
 
 UNVERIFIED / GAPS:
 - `isurus_tls_*` C implementations do not exist anywhere in `/tmp/nc_320` (only `extern fn` declarations in `packages/ffi_tls/lib.nc`).
-- `tests/test_http_parse_fuzz.c` lines 201–407 were not read in full; Wave N commit `ef4b624` notes `HTTP fuzz 101/101 + CI`.
+- `tests/test_http_parse_fuzz.c` lines 201-407 were not read in full; Wave N commit `ef4b624` notes `HTTP fuzz 101/101 + CI`.

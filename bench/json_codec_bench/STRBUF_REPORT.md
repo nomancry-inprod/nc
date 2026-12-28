@@ -18,7 +18,7 @@
    - Enables **1 alloc/obj** (with Perceus RC ownership) or **0 alloc/obj** (reusing buffer capacity in place across iterations).
 4. **Fused single-alloc `isurus_raw_json_field_*` & `isurus_raw_json_object_{1,2,3}` helpers (`runtime/nc_rt.h`)**:
    - Added `isurus_jx_fmt_i64_into()`, `isurus_raw_json_field_{raw,str,i64,bool}()`, and `isurus_raw_json_object_{1,2,3}()`.
-   - Reduces `json_object_3(json_field_str, json_field_i64, json_field_bool)` from **25–26** malloc/free + RC insert/erase pairs per object down to **4** (each returning `isurus_str_own_cap`).
+   - Reduces `json_object_3(json_field_str, json_field_i64, json_field_bool)` from **25-26** malloc/free + RC insert/erase pairs per object down to **4** (each returning `isurus_str_own_cap`).
 
 ## Measured Results (`N = 50,000`, 1 warmup + 5 timed runs)
 

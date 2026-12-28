@@ -11,9 +11,9 @@ Zero-capability (`allow = []`, `uses []`) OpenAPI 3.1.0 JSON specification build
 
 - `openapi_info(title, version, description, server_url) -> OpenApiInfo`
 - `openapi_route(method, path, summary, operation_id, tag, requires_auth, rate_limited, success_status, success_desc) -> OpenApiRoute`
-- `normalize_openapi_path(path: str) -> str` — converts `:param` router segments to `{param}` OpenAPI templates.
-- `extract_path_params(path: str) -> vec[str]` — extracts parameter names from `:param` or `{param}` segments.
-- `encode_openapi_json(info: OpenApiInfo, routes: vec[OpenApiRoute]) -> str` — renders a complete OpenAPI 3.1.0 JSON document using built-in `json_quote` for safe escaping, with:
+- `normalize_openapi_path(path: str) -> str`, converts `:param` router segments to `{param}` OpenAPI templates.
+- `extract_path_params(path: str) -> vec[str]`, extracts parameter names from `:param` or `{param}` segments.
+- `encode_openapi_json(info: OpenApiInfo, routes: vec[OpenApiRoute]) -> str`, renders a complete OpenAPI 3.1.0 JSON document using built-in `json_quote` for safe escaping, with:
   - `servers` array (when `server_url` is non-empty)
   - path grouping and lowercased HTTP methods
   - path `parameters` (`in: "path"`, `required: true`, `schema: { type: "string" }`)

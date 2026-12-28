@@ -1,4 +1,4 @@
-# Phase D #13 — `v32_rest_api` Emitted C Bloat Audit (Q06)
+# Phase D #13, `v32_rest_api` Emitted C Bloat Audit (Q06)
 
 - **Repo (read-only):** `/tmp/nc_320` (HEAD `cdd0c84`, Wave P merged)
 - **Source:** `examples/v32_rest_api.nc` (209 lines, 6,029 bytes)
@@ -28,7 +28,7 @@ Measured via `gcc {-O1,-O3} -ftime-report -c /tmp/phase_q_agents/q06/v32_rest_ap
 
 ## 2. Exact Line & Byte Breakdown per Section
 
-Top `#define ISURUS_RT_*` emitted at lines 1–8:
+Top `#define ISURUS_RT_*` emitted at lines 1-8:
 - `ISURUS_RT_SLIM 1`
 - `ISURUS_RT_NEED_DECEPTION 1`
 - `ISURUS_RT_NEED_CRYPTO 1`
@@ -42,7 +42,7 @@ Measured from exact `/* === ISURUS_RT_SEC:*_BEGIN === */` .. `_END` markers:
 
 | Section | Line Range | Lines | % Lines | Bytes | % Bytes | `static inline` Defs (Reach / Total) | Unreachable `static inline` Lines / Bytes |
 |---|---|---:|---:|---:|---:|---:|---:|
-| `TOP_DEFINES` | `L1-L8` | 8 | 0.1% | 274 | 0.1% | — | — |
+| `TOP_DEFINES` | `L1-L8` | 8 | 0.1% | 274 | 0.1% |: |: |
 | `CORE` (unguarded inside `ISURUS_RT_H`) | `L9-L4643` | **2,915** | **39.8%** | **95,773** | **37.5%** | 29 / 198 | 2,103 L / 72,997 B |
 | `DECEPTION` | `L2874-L3180` | 307 | 4.2% | 10,759 | 4.2% | **0 / 14** | 261 L / 9,784 B |
 | `CRYPTO` | `L3181-L3631` | 451 | 6.2% | 17,815 | 7.0% | **0 / 20** | 414 L / 17,021 B |
@@ -52,14 +52,14 @@ Measured from exact `/* === ISURUS_RT_SEC:*_BEGIN === */` .. `_END` markers:
 | **`STDLIB_V26`** | `L4644-L6213` | **1,570** | **21.4%** | **53,718** | **21.0%** | **7 / 61** | **1,320 L / 46,044 B** |
 | `HTTP_WS_T2` | `L6214-L6666` | 453 | 6.2% | 15,995 | 6.3% | 7 / 23 | 290 L / 10,414 B |
 | `GENERATED_TYPES_BOILERPLATE` | `L6667-L6811` | 145 | 2.0% | 6,463 | 2.5% | 1 / 29 | 84 L / 3,872 B |
-| `USER_FUNCTIONS` (`isurus_fn_*` + `main`) | `L6812-L7326` | 515 | 7.0% | 19,707 | 7.7% | — | — |
+| `USER_FUNCTIONS` (`isurus_fn_*` + `main`) | `L6812-L7326` | 515 | 7.0% | 19,707 | 7.7% |, |, |
 | **TOTAL** | `L1-L7326` | **7,326** | **100.0%** | **255,218** | **100.0%** | **54 / 375** *(358 unique)* | **5,079 L / 183,719 B** |
 
 *Key finding:*
 - Actual user code (`USER_FUNCTIONS`) is only **515 lines (7.0%)**.
 - Out of **375 `static inline` definitions** (358 unique names; 17 platform-variant duplicates from `#ifdef _WIN32`/`#else`), only **54 definitions (789 L, 30,009 B)** are transitively reachable from `USER_FUNCTIONS` (`25` direct call targets).
 - **321 definitions (5,079 L, 183,719 B)** are **unreachable** from `v32_rest_api` user code.
-- **3 entire optional sections** — `DECEPTION` (`307 L / 10,759 B`), `CRYPTO` (`451 L / 17,815 B`), and `REGEX_TIME_V24` (`518 L / 19,246 B`) — have **0 reachable functions** from `v32_rest_api`, totaling **`1,276 lines` (`17.4%` of the file) and `47,820 bytes` (`18.7%` of the file)** of pure dead code!
+- **3 entire optional sections**, `DECEPTION` (`307 L / 10,759 B`), `CRYPTO` (`451 L / 17,815 B`), and `REGEX_TIME_V24` (`518 L / 19,246 B`), have **0 reachable functions** from `v32_rest_api`, totaling **`1,276 lines` (`17.4%` of the file) and `47,820 bytes` (`18.7%` of the file)** of pure dead code!
 
 *(Note: `STDLIB_V26` is split internally by banner comments into: JSON helpers `L4650-L5263` (614 L, 0 used), CLI flag helpers `L5264-L5330` (67 L, 0 used), UTC datetime `L5331-L5501` (171 L, 0 used), and "Remaining Practical Stdlib Helpers" `L5502-L6213` (712 L: `fs_list_dir`, CSV/TOML, TZ, HTTP router, WebSocket).)*
 
@@ -107,7 +107,7 @@ Removing `DECEPTION`, `CRYPTO`, and `REGEX_TIME_V24` from `v32_rest_api.c` and r
 | 19 | `isurus_raw_fs_write_atomic` | 52 | 1,943 | no | `CORE` | `L2363-L2414` |
 | 20 | `isurus_raw_toml_encode_kv` | 51 | 2,054 | no | `STDLIB_V26` | `L5755-L5805` |
 
-*Notable observation:* **19 of the top 20 largest `static inline` functions are completely unreachable** from `v32_rest_api`! Only #10 `isurus_http_route_match_impl` (66 L) is called — alongside medium reachable helpers such as `isurus_tcp_listen_addr` (43 L), `isurus_str_own_cap` (42 L), `isurus_str_own` (39 L), `isurus_raw_tcp_write_all_timeout` (38 L), and `isurus_str_dec` (35 L).
+*Notable observation:* **19 of the top 20 largest `static inline` functions are completely unreachable** from `v32_rest_api`! Only #10 `isurus_http_route_match_impl` (66 L) is called, alongside medium reachable helpers such as `isurus_tcp_listen_addr` (43 L), `isurus_str_own_cap` (42 L), `isurus_str_own` (39 L), `isurus_raw_tcp_write_all_timeout` (38 L), and `isurus_str_dec` (35 L).
 
 ---
 
@@ -122,7 +122,7 @@ Removing `DECEPTION`, `CRYPTO`, and `REGEX_TIME_V24` from `v32_rest_api.c` and r
      - `STDLIB_TIME` (not `STDLIB_V26`) depends on `REGEX_TIME_V24`.
      - `TARPIT_T2` (not `HTTP_WS_T2`) depends on `DECEPTION`.
 - **Expected emitted-C reduction on `v32_rest_api.c` (measured byte/line footprint):**
-  - Drops `DECEPTION` (307 L), `CRYPTO` (451 L), `REGEX_TIME_V24` (518 L), unused `STDLIB_V26` sub-sections (~1,320 L of `static inline` fns), and unused `WS_CODEC`/tarpit parts of `HTTP_WS_T2` (~290 L) — eliminating **~2,886 lines (~39% of the entire emitted file)** cleanly at codegen time with zero runtime behavior change.
+  - Drops `DECEPTION` (307 L), `CRYPTO` (451 L), `REGEX_TIME_V24` (518 L), unused `STDLIB_V26` sub-sections (~1,320 L of `static inline` fns), and unused `WS_CODEC`/tarpit parts of `HTTP_WS_T2` (~290 L), eliminating **~2,886 lines (~39% of the entire emitted file)** cleanly at codegen time with zero runtime behavior change.
 
 ### Cut 2: Move Heavy Unguarded `CORE` Functions Out of `CORE` into Optional `ISURUS_RT_SEC:*` Sections
 - **What:** Gate the large non-essential `static inline` helpers currently sitting unguarded inside `CORE` (`L9-L4643`, `2,915 L / 95,773 B`), where **169 of 198 defs (2,103 L, 72,997 B)** are unreachable by `v32_rest_api`:
@@ -145,4 +145,4 @@ Removing `DECEPTION`, `CRYPTO`, and `REGEX_TIME_V24` from `v32_rest_api.c` and r
 ## 6. Verification & Scope Check
 - `/tmp/nc_320` remained strictly read-only (no files modified).
 - Outputs written solely to `/tmp/phase_q_agents/q06/`: `v32_rest_api.c`, `analyze_v32.py`, `analyze_v32_exact.py`, `gcc_o3_ftime.txt`, `gcc_o1_ftime.txt`, `phase_d13_v32_bloat_audit.md`.
-- Note on unverified/skipped ablation: Stripping `DECEPTION`/`CRYPTO`/`REGEX_TIME_V24` without splitting `STDLIB_V26`/`HTTP_WS_T2` failed compilation (expected — proved the exact 3 coupling edges listed in Section 3), so no fabricated post-cut timing is claimed.
+- Note on unverified/skipped ablation: Stripping `DECEPTION`/`CRYPTO`/`REGEX_TIME_V24` without splitting `STDLIB_V26`/`HTTP_WS_T2` failed compilation (expected, proved the exact 3 coupling edges listed in Section 3), so no fabricated post-cut timing is claimed.

@@ -1,4 +1,4 @@
-# `ffi_tls` — Curated TLS FFI Wrapper
+# `ffi_tls`: Curated TLS FFI Wrapper
 
 Capability-gated Nomancry wrapper for TLS using scoped `FFI("tls")`.
 

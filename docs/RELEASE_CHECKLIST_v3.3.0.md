@@ -1,6 +1,6 @@
-# Release Checklist — `nc` v3.3.0
+# Release Checklist: `nc` v3.3.0
 
-> **Status:** **Released** — `v3.3.0` published on `2026-12-26` at `533c08d` (PR #201). See [`RELEASE_NOTES_v3.3.0.md`](RELEASE_NOTES_v3.3.0.md).
+> **Status:** **Released**, `v3.3.0` published on `2026-12-26` at `533c08d` (PR #201). See [`RELEASE_NOTES_v3.3.0.md`](RELEASE_NOTES_v3.3.0.md).
 > **Reference workflow rules:** See `AGENTS.md` §"Git & Pull Request Workflow" and `.github/workflows/release.yml`.
 
 ---
@@ -19,13 +19,13 @@
   - HTTP/1.1 keep-alive / chunked / header-smuggling soak tests (`tests/test_http_parse_fuzz.c`, `tests/test_http_cl_te.c`, `tests/test_reactor_mod.c`, `tests/test_cancel_token.c`) pass under ASan+UBSan+LSan.
   - JSON/strbuf fuzzers (`tests/test_json_get_fuzz.c`, `tests/test_derive_json_fuzz.c`, `tests/test_strbuf_fuzz.c`) pass with 0 findings.
   - Long-running reactor/soak check confirms bounded RSS and clean shutdown.
-- [ ] **Full OS CI Matrix Green on `main`** (`.github/workflows/ci.yml` — never release from an unverified commit; `release.yml` does not run the test suite):
+- [ ] **Full OS CI Matrix Green on `main`** (`.github/workflows/ci.yml`, never release from an unverified commit; `release.yml` does not run the test suite):
   - [ ] `ubuntu-latest` (`cargo build --release --locked`, `cargo test --release --locked`, `z3`, `nc fmt --check`, `nc audit`, `nc prove`)
   - [ ] `macos-15-intel` (including `kqueue` reactor test `v24_async_io_reactor` and `reactor_nonblocking_http_and_tarpit_drip_concurrently`)
   - [ ] `windows-latest` (including `WSAPoll` reactor test and `\r\n` normalization)
   - [ ] `asan-ubsan-lsan` sanitizer job
   - [ ] `db-integration` job (`postgres:16-alpine` + SQLite + `redis:7-alpine` live E2E)
-  - [ ] Wave N–P artifact lint (`install.sh -n / --dry-run`, `tree-sitter-nc/grammar.js`, `editors/vscode/**/*.json`, `setup-nc/action.yml`)
+  - [ ] Wave N-P artifact lint (`install.sh -n / --dry-run`, `tree-sitter-nc/grammar.js`, `editors/vscode/**/*.json`, `setup-nc/action.yml`)
 - [ ] **Crypto Trust & Verification Gates:**
   - [ ] PQC conformance tests pass (`tests/mlkem.rs`, `tests/mldsa.rs`, `tests/hybrid_sig.rs`).
   - [ ] JWT & HMAC RFC vectors pass (`tests/test_hmac_sha256.c`, `tests/test_jwt_hs256.c`, `tests/test_jwt_ed25519.c`).

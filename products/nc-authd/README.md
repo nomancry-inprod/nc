@@ -1,4 +1,4 @@
-# nc-authd — Zero-Trust Identity Provider
+# nc-authd: Zero-Trust Identity Provider
 
 Turnkey, zero-dependency ISO C99 identity provider daemon composing Nomancry runtime primitives:
 
@@ -10,9 +10,9 @@ Turnkey, zero-dependency ISO C99 identity provider daemon composing Nomancry run
 
 ## Files
 
-- `authd_core.h` — Strict ISO C99 header-only core (all `static inline`, zero external dependencies, no `-lm`).
-- `main.c` — Runnable HTTP/1.1 & CLI daemon (`--self-test`, `--port <N>`).
-- `test_authd.c` — Unit and negative-security test suite.
+- `authd_core.h`, Strict ISO C99 header-only core (all `static inline`, zero external dependencies, no `-lm`).
+- `main.c`, Runnable HTTP/1.1 & CLI daemon (`--self-test`, `--port <N>`).
+- `test_authd.c`: Unit and negative-security test suite.
 
 ## Build & Run
 
@@ -35,10 +35,10 @@ cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
 
 ## HTTP Endpoints
 
-- `GET /` — Service metadata JSON.
-- `GET /health` — Health status and live counters.
-- `GET /.well-known/jwks.json` — Active (non-revoked) Ed25519 JWKS keyring.
-- `GET /.well-known/openid-configuration` — OIDC discovery document.
-- `POST /token/verify[?aud=...]` — Verify an EdDSA JWT in the request body (raw or `Bearer <jwt>`).
-- `POST /mtls/verify[?host=...]` — Verify a PEM-encoded X.509 certificate in the request body.
-- `GET /authz/check?tenant=...&user=...&role=...&dept=...&rtenant=...&resource=...&action=...&env=...&mtls=...` — Evaluate a Multi-Tenant RBAC/ABAC decision.
+- `GET /`: Service metadata JSON.
+- `GET /health`: Health status and live counters.
+- `GET /.well-known/jwks.json`, Active (non-revoked) Ed25519 JWKS keyring.
+- `GET /.well-known/openid-configuration`: OIDC discovery document.
+- `POST /token/verify[?aud=...]`, Verify an EdDSA JWT in the request body (raw or `Bearer <jwt>`).
+- `POST /mtls/verify[?host=...]`: Verify a PEM-encoded X.509 certificate in the request body.
+- `GET /authz/check?tenant=...&user=...&role=...&dept=...&rtenant=...&resource=...&action=...&env=...&mtls=...`. Evaluate a Multi-Tenant RBAC/ABAC decision.

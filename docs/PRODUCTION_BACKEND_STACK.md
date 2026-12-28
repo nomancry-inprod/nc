@@ -1,6 +1,6 @@
-# Production Backend Stack Reference (Waves 1–11)
+# Production Backend Stack Reference (Waves 1-11)
 
-Authoritative engineering index of all 110 production backend tracks (runtime headers, pure `.nc` packages, CLI/workspace/supply-chain features, dogfooding gateway, turnkey products, SDK, and full-stack E2E suites) built across Waves 1–8 on `nomancry-inprod/nc` (zero external Rust crate dependencies; strict ISO C99 runtime).
+Authoritative engineering index of all 110 production backend tracks (runtime headers, pure `.nc` packages, CLI/workspace/supply-chain features, dogfooding gateway, turnkey products, SDK, and full-stack E2E suites) built across Waves 1-8 on `nomancry-inprod/nc` (zero external Rust crate dependencies; strict ISO C99 runtime).
 
 ## 1. Strict C99 Compile Baseline
 
@@ -49,7 +49,7 @@ Common optional feature flags:
 | `runtime/nc_graphql.h` | W4 (#38) | GraphQL lexer/parser & depth/alias/complexity DoS guard | `tests/test_graphql.c` |
 | `runtime/nc_log_otel.h` | W4 (#39) | Structured JSON logger, W3C Trace Context & PII redactor | `tests/test_log_otel.c` |
 
-### Wave 5 Tracks (#41–#50)
+### Wave 5 Tracks (#41-#50)
 
 | Track | Artifact | Responsibility |
 | --- | --- | --- |
@@ -64,7 +64,7 @@ Common optional feature flags:
 | #49 | `runtime/nc_rbac_abac.h` | Policy evaluation engine combining RBAC roles and ABAC attribute predicates |
 | #50 | `tests/test_full_backend_e2e.c` | Full-stack integrated C99 E2E test exercising config, migrate, DB pool, JWT/JWKS, rate-limit/CB/bulkhead, GraphQL, LRU+RESP3, jobs, SSE, metrics, W3C redacted logs & graceful shutdown |
 
-### Wave 6 Tracks (#51–#60)
+### Wave 6 Tracks (#51-#60)
 
 | Track | Artifact | Responsibility |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ Common optional feature flags:
 | #59 | `runtime/nc_saga_outbox.h` | Saga orchestration state machine & transactional outbox helper |
 | #60 | `tests/test_enterprise_mesh_e2e.c` | Enterprise distributed mesh C99 E2E test exercising Raft, DNS SRV+cache, OAuth2 PKCE/TOTP/CSRF, multi-tenant RBAC/ABAC, PostgreSQL v3, MySQL v10, NATS HPUB/HMSG, Kafka RecordBatch v2 (CRC32C), Stripe webhook+SSRF guard & dot-stuffed SMTP/MIME |
 
-### Wave 7 Tracks (#61–#70)
+### Wave 7 Tracks (#61-#70)
 
 | Track | Artifact | Responsibility |
 | --- | --- | --- |
@@ -94,7 +94,7 @@ Common optional feature flags:
 | #69 | `runtime/nc_compress.h` | Pure C99 lossless compression codecs (LZ4-style block, RLE, Varint) |
 | #70 | `tests/test_wave6_distributed_e2e.c` | Wave 6 distributed systems C99 E2E test exercising QUIC v1/HTTP/3/QPACK, WebAuthn Ed25519, distributed lock + fencing tokens, Saga + transactional outbox, MQTT 5.0 + wildcards, AMQP 0-9-1 Basic.Publish, CRDTs + HLC, Bloom/HLL/Latency sketches & Okapi BM25 |
 
-### Wave 8 Tracks (#71–#80)
+### Wave 8 Tracks (#71-#80)
 
 | Track | Artifact | Responsibility |
 | --- | --- | --- |
@@ -105,7 +105,7 @@ Common optional feature flags:
 | #75 | `nc-searchd` | Turnkey full-text & geospatial search daemon (Okapi BM25, Geohash, Haversine K-NN radius search, deterministic feature flags) |
 | #76 | `nc-authd` | Turnkey identity & policy daemon (OAuth 2.0/OIDC PKCE/TOTP, WebAuthn/FIDO2 Ed25519, JWT/JWKS, X.509 DER/PEM, RBAC/ABAC) |
 | #77 | `nc-mq` | Turnkey multi-protocol broker (NATS, Kafka RecordBatch v2, MQTT 3.1.1/5.0, AMQP 0-9-1, priority jobs/DLQ/cron, CRDTs) |
-| #78 | `runtime/nc_stack.h` | Single-include umbrella SDK exposing the Waves 1–7 production backend runtime headers |
+| #78 | `runtime/nc_stack.h` | Single-include umbrella SDK exposing the Waves 1-7 production backend runtime headers |
 | #79 | `Makefile.products` / packaging | Turnkey product build targets, Docker & systemd hardening templates (see `docs/PRODUCTS.md`) |
 | #80 | `tests/test_wave7_storage_fintech_e2e.c` + `docs/PRODUCTS.md` | Wave 7 storage/security/FinTech C99 E2E test exercising X.509 v3 DER/PEM + SAN wildcard, JSON Schema/Patch/RFC 9457, Feature Flags, Ketama/Jump consistent hashing, Geohash + Haversine, double-entry ledger + banker's rounding, LZ4/Gzip, CRC32C WAL/LSM-KV & Gorilla TSDB rollups; plus full product suite catalog |
 
@@ -139,11 +139,11 @@ Supporting backend/security `.nc` packages already in `packages/` include `db_po
 
 End-to-end reference gateway combining Nomancry capabilities, HS256 JWT auth, SQLite audit logging, container packaging, and smoke testing:
 
-- `examples/prod_mcp_gateway/src/main.nc` — gateway entrypoint & HS256 JWT request handling
-- `examples/prod_mcp_gateway/src/audit_sqlite.nc` — SQLite audit sink
-- `examples/prod_mcp_gateway/nc.toml` / `nc.sqlite.toml` / `nc.lock` — manifests & locked deps
-- `examples/prod_mcp_gateway/Dockerfile` / `docker-compose.yml` — deployment packaging
-- `examples/prod_mcp_gateway/scripts/smoke_test.sh` — end-to-end smoke test script
+- `examples/prod_mcp_gateway/src/main.nc`: gateway entrypoint & HS256 JWT request handling
+- `examples/prod_mcp_gateway/src/audit_sqlite.nc`. SQLite audit sink
+- `examples/prod_mcp_gateway/nc.toml` / `nc.sqlite.toml` / `nc.lock`. Manifests & locked deps
+- `examples/prod_mcp_gateway/Dockerfile` / `docker-compose.yml`. Deployment packaging
+- `examples/prod_mcp_gateway/scripts/smoke_test.sh`. End-to-end smoke test script
 
 ## 6. Verification Commands
 
@@ -179,7 +179,7 @@ cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread -I runti
 nc test --workspace --manifest nc.toml
 ```
 
-### Wave 9 Tracks (#81–#90 — Deep Production Core & Language Parity)
+### Wave 9 Tracks (#81-#90, Deep Production Core & Language Parity)
 
 | Track | Component / File | Capability | Verification |
 | --- | --- | --- | --- |
@@ -192,16 +192,16 @@ nc test --workspace --manifest nc.toml
 | #87 | `products/nc-telemetryd/promql_alert.h`, `main.c`, `test_telemetryd.c` | PromQL subset (`rate`, `increase`, `sum`/`avg`/`min`/`max`/`count` `by`), alert state machine, CRC32 disk TSDB blocks + retention | 7/7 tests PASS (`-O2` + ASan/UBSan) |
 | #88 | `examples/nc_fullstack_app/` | Idiomatic compiled Nomancry (`.nc`) microservice with `@derive(Json)`, capabilities, contracts & unit tests | `nc check` + `nc test` (3/3) + `nc build` (82 KB native binary) PASS |
 | #89 | `tests/fuzz/fuzz_all_parsers.c`, `scripts/run_fuzz.sh` | 400,000-exec mutation fuzzer across 8 parsers + 111 constant-time crypto checks | 400,000 execs + static & runtime CT audit PASS (0 crashes/leaks) |
-| #90 | `bench/tcp_loadgen.c`, `bench/run_product_benchmarks.sh`, `docs/PRODUCTION_PARITY_REPORT.md` | Multi-threaded C99 HTTP/RESP3 live TCP load generator, RSS/cold-start harness & parity report | Measured `nc-gateway` 20.4k–23.4k RPS, `nc-kv` 79.2k–104.1k RPS |
+| #90 | `bench/tcp_loadgen.c`, `bench/run_product_benchmarks.sh`, `docs/PRODUCTION_PARITY_REPORT.md` | Multi-threaded C99 HTTP/RESP3 live TCP load generator, RSS/cold-start harness & parity report | Measured `nc-gateway` 20.4k-23.4k RPS, `nc-kv` 79.2k-104.1k RPS |
 
-### Wave 10 Tracks (#91–#100) — 100-Track Milestone: Live TLS 1.3/mTLS, Native `.nc` Ecosystem & Full-Stack E2E
+### Wave 10 Tracks (#91-#100), 100-Track Milestone: Live TLS 1.3/mTLS, Native `.nc` Ecosystem & Full-Stack E2E
 
 | Track | Artifact(s) | Capabilities & Verification |
 | :--- | :--- | :--- |
-| **#91** | `runtime/nc_tls_transport.h`, `tests/test_tls_transport.c` | Live TLS 1.2/1.3 + mTLS transport (`-DISURUS_TLS_OPENSSL`: ALPN `h2`, SNI, client-cert verification, atomic hot cert reload — 3/3 PASS) + zero-dep loopback mode (3/3 PASS ASan+UBSan) |
-| **#92** | `packages/nc_stack_web/` | Pure Nomancry (`.nc`) zero-capability web framework (`HttpRequest`/`HttpResponse`/`ProblemDetails`, path-traversal-safe routing, token-bucket rate limiter — 6/6 `nc test` PASS) |
-| **#93** | `packages/nc_stack_kv/` | Pure Nomancry (`.nc`) zero-capability KV & ledger library (RESP3 builder/parser, banker's rounding, double-entry invariants, overflow-safe Jump Consistent Hash — 5/5 `nc test` PASS) |
-| **#94** | `packages/nc_stack_auth/` | Pure Nomancry (`.nc`) zero-capability Zero-Trust Auth library (multi-tenant RBAC/ABAC, `ct_eq` constant-time equality, SSRF IPv4/IPv6 blocker, exponential backoff lockout — 6/6 `nc test` PASS) |
+| **#91** | `runtime/nc_tls_transport.h`, `tests/test_tls_transport.c` | Live TLS 1.2/1.3 + mTLS transport (`-DISURUS_TLS_OPENSSL`: ALPN `h2`, SNI, client-cert verification, atomic hot cert reload, 3/3 PASS) + zero-dep loopback mode (3/3 PASS ASan+UBSan) |
+| **#92** | `packages/nc_stack_web/` | Pure Nomancry (`.nc`) zero-capability web framework (`HttpRequest`/`HttpResponse`/`ProblemDetails`, path-traversal-safe routing, token-bucket rate limiter, 6/6 `nc test` PASS) |
+| **#93** | `packages/nc_stack_kv/` | Pure Nomancry (`.nc`) zero-capability KV & ledger library (RESP3 builder/parser, banker's rounding, double-entry invariants, overflow-safe Jump Consistent Hash, 5/5 `nc test` PASS) |
+| **#94** | `packages/nc_stack_auth/` | Pure Nomancry (`.nc`) zero-capability Zero-Trust Auth library (multi-tenant RBAC/ABAC, `ct_eq` constant-time equality, SSRF IPv4/IPv6 blocker, exponential backoff lockout, 6/6 `nc test` PASS) |
 | **#95** | `products/nc-ledgerd/ledger_disk.h`, `main.c`, `test_ledgerd.c` | Crash-safe CRC32C `fsync` disk WAL (`ledger.wal`), atomic checkpoint, immutable JSONL audit log, exact integer multi-currency FX (`USD`/`THB`/`EUR`/`JPY`), non-blocking `poll()`, `fork`+`SIGKILL` recovery (8/8 PASS ASan+UBSan) |
 | **#96** | `products/nc-gateway/ws_sse_ext.h`, `main.c`, `test_gateway_e2e.c` | RFC 6455 WebSocket `/ws` upgrade & masked frame echo/ping-pong/close, SSE `/v1/events` with `Last-Event-ID` replay, `--tls-cert`/`--tls-key` PEM validation (11/11 self-test + 52/52 E2E PASS ASan+UBSan) |
 | **#97** | `tests/test_fullstack_products_e2e.c` | Single-TU 7-product full-stack commerce E2E (`authd` -> `gateway` -> `searchd` Thai/fuzzy/geo -> `ledgerd` -> `kv` -> `mq` -> `telemetryd` PromQL+alerts, 87/87 PASS `-O2` & ASan+UBSan) |
@@ -209,17 +209,17 @@ nc test --workspace --manifest nc.toml
 | **#99** | `scripts/verify_all_100.sh`, `docs/WAVE10_100_TRACK_AUDIT.md` | Master local zero-CI 100-track verification runner (ALL CHECKS PASSED) + 100-track architecture audit report |
 | **#100** | `runtime/nc_stack.h`, `tests/test_wave10_stack_coinclusion.c`, `examples/nc_c_interop_kit/` | Unified 54-module `nc-stack-1.1.0` SDK co-inclusion (52/52 PASS `-O2` & ASan+UBSan) + native `.nc` C-Interop Kit (3/3 `nc test` PASS) |
 
-### Wave 11 Tracks (#101–#110) — Live TCP Drivers, Compiler Ergonomics, IDE Debugging & Modular `.nc` Packages
+### Wave 11 Tracks (#101-#110), Live TCP Drivers, Compiler Ergonomics, IDE Debugging & Modular `.nc` Packages
 
 | Track | Artifact(s) | Capabilities & Verification |
 | :--- | :--- | :--- |
-| **#101** | `runtime/nc_pg_client.h`, `tests/test_pg_client_live.c` | Live loopback TCP PostgreSQL v3.0 wire client (Startup, Auth, SimpleQuery, Extended Parse/Bind/Execute/Sync, RowDescription/DataRow) — PASS `-O2` & ASan+UBSan |
-| **#102** | `runtime/nc_redis_client.h`, `tests/test_redis_client_live.c` | Live loopback TCP Redis/RESP3 client (`PING`/`SET`/`GET`/`INCR`/`HSET`/`HGET`) — PASS `-O2` & ASan+UBSan |
-| **#103** | `runtime/nc_http_client_live.h`, `tests/test_http_client_live.c` | Live loopback TCP HTTP/1.1 client (POST JSON, chunked transfer-encoding decoder, SSRF private-IP block, CRLF injection block) — PASS `-O2` & ASan+UBSan |
+| **#101** | `runtime/nc_pg_client.h`, `tests/test_pg_client_live.c` | Live loopback TCP PostgreSQL v3.0 wire client (Startup, Auth, SimpleQuery, Extended Parse/Bind/Execute/Sync, RowDescription/DataRow), PASS `-O2` & ASan+UBSan |
+| **#102** | `runtime/nc_redis_client.h`, `tests/test_redis_client_live.c` | Live loopback TCP Redis/RESP3 client (`PING`/`SET`/`GET`/`INCR`/`HSET`/`HGET`), PASS `-O2` & ASan+UBSan |
+| **#103** | `runtime/nc_http_client_live.h`, `tests/test_http_client_live.c` | Live loopback TCP HTTP/1.1 client (POST JSON, chunked transfer-encoding decoder, SSRF private-IP block, CRLF injection block), PASS `-O2` & ASan+UBSan |
 | **#104** | `tools/debug/nc_debug_launch.json`, `docs/IDE_DEBUGGING_GUIDE.md` | VS Code LLDB/GDB DWARF launch config & complete `nc lsp` + native debugging guide |
-| **#105** | `src/checker.rs`, `src/codegen_c.rs`, `tests/vec_str_ergonomics_e2e.rs` | `vec.is_empty()`/`.first()`/`.last()`, `map.is_empty()`, `str.is_empty()`/`.starts_with()`/`.ends_with()`/`.contains()` + Perceus RC fix for borrowed container `.unwrap_or()` — 2/2 E2E + 252/252 unit tests PASS |
-| **#106** | `examples/nc_modular_app/` | Multi-file `.nc` project (`src/models.nc` + `src/main.nc`) with `import`, `?` propagation, and `#[derive(Json)]` — `check`/`test`/`build` PASS |
-| **#107** | `packages/nc_http_resilient/` | Pure `.nc` zero-cap resilient HTTP client policy (exponential backoff, circuit breaker, retryable status, idempotency key guard) — 4/4 PASS |
-| **#108** | `packages/nc_config_12factor/` | Pure `.nc` zero-cap 12-Factor config parser & secret redaction — 3/3 PASS |
-| **#109** | `packages/nc_observability/` | Pure `.nc` zero-cap W3C `traceparent` parser, PII/JWT redaction & latency histogram buckets — 3/3 PASS |
-| **#110** | `scripts/verify_all_110.sh`, `docs/PRODUCTION_BACKEND_STACK.md` | Master Wave 11 zero-CI verification script & 110-track documentation sync — ALL CHECKS PASSED |
+| **#105** | `src/checker.rs`, `src/codegen_c.rs`, `tests/vec_str_ergonomics_e2e.rs` | `vec.is_empty()`/`.first()`/`.last()`, `map.is_empty()`, `str.is_empty()`/`.starts_with()`/`.ends_with()`/`.contains()` + Perceus RC fix for borrowed container `.unwrap_or()`, 2/2 E2E + 252/252 unit tests PASS |
+| **#106** | `examples/nc_modular_app/` | Multi-file `.nc` project (`src/models.nc` + `src/main.nc`) with `import`, `?` propagation, and `#[derive(Json)]`, `check`/`test`/`build` PASS |
+| **#107** | `packages/nc_http_resilient/` | Pure `.nc` zero-cap resilient HTTP client policy (exponential backoff, circuit breaker, retryable status, idempotency key guard), 4/4 PASS |
+| **#108** | `packages/nc_config_12factor/` | Pure `.nc` zero-cap 12-Factor config parser & secret redaction: 3/3 PASS |
+| **#109** | `packages/nc_observability/` | Pure `.nc` zero-cap W3C `traceparent` parser, PII/JWT redaction & latency histogram buckets: 3/3 PASS |
+| **#110** | `scripts/verify_all_110.sh`, `docs/PRODUCTION_BACKEND_STACK.md` | Master Wave 11 zero-CI verification script & 110-track documentation sync: ALL CHECKS PASSED |

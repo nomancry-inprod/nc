@@ -17,7 +17,7 @@
 
 All randomness uses an in-file deterministic `xorshift64*` PRNG (zero external crates; `Cargo.toml` `[dependencies]` remains empty). The seed can be overridden via `ISURUS_FUZZ_SEED=<u64|0xhex>`.
 
-### Suite 1 — Lexer/Parser/Checker Mutation Fuzzer (`2,048` inputs)
+### Suite 1, Lexer/Parser/Checker Mutation Fuzzer (`2,048` inputs)
 - **Seed corpus:** 12 valid `.nc` programs covering functions, `uses [IO]`, `pre`/`post` contracts, structs with heap `str` fields, enums + `match`, `res` + `?`, `opt` + `.unwrap_or()`, `vec[str]`, `map[str, str]`, nested `while`/`continue`/`break`, generic annotations, and string escapes.
 - **Mutation operators (10):**
   1. Random byte flips
@@ -33,7 +33,7 @@ All randomness uses an in-file deterministic `xorshift64*` PRNG (zero external c
 - **Execution:** 8 parallel worker threads invoking `nc check --no-manifest`.
 - **Oracle:** Zero Rust panics (`panicked at`, `RUST_BACKTRACE`), zero stack overflows, zero abnormal signal exits (`SIGSEGV`/`SIGABRT`).
 
-### Suite 2 — Structured Grammar-Aware Codegen Fuzzer (`120` programs)
+### Suite 2, Structured Grammar-Aware Codegen Fuzzer (`120` programs)
 - Generates syntactically and type-valid `.nc` programs combining randomized:
   - structs containing heap `str` fields passed to and returned from functions
   - `opt[str]` (`Some`/`None`) + `match` / `.unwrap_or()`
@@ -43,7 +43,7 @@ All randomness uses an in-file deterministic `xorshift64*` PRNG (zero external c
 - **Oracle:** Every program must pass `nc check --no-manifest`, `nc emit-c`, and compile with `cc -std=c99 -Wall -Wextra -Werror -c`.
 - **Result:** 120/120 passed cleanly.
 
-### Suite 3 — Perceus RC ASan + UBSan + LSan Stress Suite (`12` adversarial programs)
+### Suite 3, Perceus RC ASan + UBSan + LSan Stress Suite (`12` adversarial programs)
 Each program is checked with `nc check --no-manifest`, emitted with `nc emit-c`, compiled with:
 ```sh
 cc -std=c99 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined <file.c> -lm -lpthread -o <bin>
@@ -72,8 +72,8 @@ ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:hal
 
 Per Track 5 isolation rules, `src/codegen_c.rs` was **not** modified in this branch; exact reproducers and proposed fixes are documented below for integration.
 
-### Bug #1 — Out-of-scope `isurus_str_dec(__isurus_stmp_N)` in `.unwrap_or(<dynamic_str>)`
-- **Affected locations:** `src/codegen_c.rs` lines 6983–7017 (`(Type::Opt(elem), "unwrap_or")`) and lines 7018–7052 (`(Type::Res(ok_ty, _), "unwrap_or")`).
+### Bug #1, Out-of-scope `isurus_str_dec(__isurus_stmp_N)` in `.unwrap_or(<dynamic_str>)`
+- **Affected locations:** `src/codegen_c.rs` lines 6983-7017 (`(Type::Opt(elem), "unwrap_or")`) and lines 7018-7052 (`(Type::Res(ok_ty, _), "unwrap_or")`).
 - **Triggered by:** Cases `01`, `02`, `08`, `09`, `11` (whenever `args[0]` creates a temporary dynamic `str`, such as `str_concat("miss_", i64_to_str(i))`).
 - **Minimal reproducer:**
   ```nc
@@ -98,8 +98,8 @@ Per Track 5 isolation rules, `src/codegen_c.rs` was **not** modified in this bra
 - **Root cause:** `emit_expr(&args[0], f, indent + 1, &mut def_prelude)` records `__isurus_stmp_4` in the enclosing statement's temporary string cleanup queue instead of flushing those `isurus_str_dec(...)` calls inside the `else { ... }` block before the closing brace.
 - **Proposed fix:** Snapshot/drain the temporary string cleanup list (`pending_str_temps` / `str_temps`) around `self.emit_expr(&args[0], ...)` inside both `Opt::unwrap_or` and `Res::unwrap_or`, emitting `isurus_str_dec(...)` for any temps created in `args[0]` at the end of the `else { ... }` block before `}`.
 
-### Bug #2 — Perceus RC Leak & Double Evaluation on Temporary `vec[str]` in `.first()` / `.last()` / `.get()`
-- **Affected locations:** `src/codegen_c.rs` lines 6818–6825 (`(Type::Vec(_), "first")` and `(Type::Vec(_), "last")`).
+### Bug #2, Perceus RC Leak & Double Evaluation on Temporary `vec[str]` in `.first()` / `.last()` / `.get()`
+- **Affected locations:** `src/codegen_c.rs` lines 6818-6825 (`(Type::Vec(_), "first")` and `(Type::Vec(_), "last")`).
 - **Triggered by:** Case `07_temp_vec_first_last_unwrap_or` (LSan detected **20,480 bytes leaked in 640 allocations** across 80 iterations).
 - **Minimal reproducer:**
   ```nc

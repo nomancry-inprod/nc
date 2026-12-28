@@ -4,14 +4,14 @@ A production-ready REST/HTTP JSON service template in Nomancry combining:
 
 - **Concurrent HTTP Server** (`import http_server`): multi-worker keep-alive server with bounded connections, request body caps, and graceful shutdown (`SIGINT`/`SIGTERM`).
 - **PostgreSQL Pool & Transactions** (`pg_pool`, `pg_exec`, `pg_begin`, `pg_commit`, `pg_acquire`, `pg_release`): parameterized SQL (`$1..$4`) with `SELECT ... FOR UPDATE` transactions on `PATCH /tasks/:id`. Automatically falls back to a thread-safe in-memory channel store when `PGHOST` is unset so the soak harness runs anywhere without external dependencies.
-- **Kernel-Enforced Sandbox (`--os-sandbox-strict`)**: `main()` declares only `uses [Net, Net.Listen, IO, Env]` — no `Proc`, no `FS`. Compiling with `--os-sandbox-strict` installs a kernel `seccomp-bpf` filter on Linux (and Seatbelt / Job Object enforcement on macOS / Windows) allowing network I/O while blocking `execve`/`execveat` (`EPERM`).
+- **Kernel-Enforced Sandbox (`--os-sandbox-strict`)**: `main()` declares only `uses [Net, Net.Listen, IO, Env]`, no `Proc`, no `FS`. Compiling with `--os-sandbox-strict` installs a kernel `seccomp-bpf` filter on Linux (and Seatbelt / Job Object enforcement on macOS / Windows) allowing network I/O while blocking `execve`/`execveat` (`EPERM`).
 - **Derived Traits (`#[derive(Json, Row, Default, Ord, Eq, Hash)]`)**:
-  - `Json` — wire JSON serialization/deserialization (`WorkItem_to_json` / `WorkItem_from_json`)
-  - `Row` — PostgreSQL row hydration (`WorkItem_from_row`)
-  - `Default` — zero-default struct constructors (`WorkItem_default`, `MemoryStore_default`)
-  - `Ord` — deterministic priority ordering (`WorkItem_cmp` + `tasks.sort_by(task_lt)`)
-  - `Eq` — no-op write elision inside PostgreSQL `PATCH` transactions (`WorkItem_eq`)
-  - `Hash` — deterministic `X-Content-Hash` response header (`WorkItem_hash`)
+  - `Json`, wire JSON serialization/deserialization (`WorkItem_to_json` / `WorkItem_from_json`)
+  - `Row`, PostgreSQL row hydration (`WorkItem_from_row`)
+  - `Default`, zero-default struct constructors (`WorkItem_default`, `MemoryStore_default`)
+  - `Ord`, deterministic priority ordering (`WorkItem_cmp` + `tasks.sort_by(task_lt)`)
+  - `Eq`, no-op write elision inside PostgreSQL `PATCH` transactions (`WorkItem_eq`)
+  - `Hash`, deterministic `X-Content-Hash` response header (`WorkItem_hash`)
 - **Compile-Time Declarative Macros**: fixed-parameter macros (`api_error_helper!`, `define_list_envelope!`) and variadic repetition macros (`route_table!($($entry),*)`).
 - **Design-by-Contract & Unit Tests**: `pre`/`post` contracts verified by `nc fuzz` and unit tests run via `nc test`.
 

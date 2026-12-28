@@ -1,6 +1,6 @@
 # Wave 16: First-Class `extern "C"` C FFI Interop
 
-Nomancry Wave 16 replaces ad-hoc C shim bridges with direct `extern "C"` declarations, `#[link(...)]` attributes, C-layout structs, opaque handle types, and typed raw pointers—all gated by Nomancry's static capability system (`uses [FFI("...")]`).
+Nomancry Wave 16 replaces ad-hoc C shim bridges with direct `extern "C"` declarations, `#[link(...)]` attributes, C-layout structs, opaque handle types, and typed raw pointers, all gated by Nomancry's static capability system (`uses [FFI("...")]`).
 
 ---
 

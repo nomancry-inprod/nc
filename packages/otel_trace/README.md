@@ -18,7 +18,7 @@ All functions in this package are **pure** (`uses []`) and require zero capabili
   - `TraceParseResult { ok, ctx, header, err }`
   - `TracestateEntryResult { ok, key, value, err }`
 - `traceparent` parsing & validation:
-  - `parse_traceparent(header)` — strict `00-<32hex>-<16hex>-<2hex>` parser; rejects CRLF, wrong length, invalid delimiters, invalid/non-`00` version (including `ff`), uppercase hex, non-hex characters, all-zero `trace_id`, and all-zero `span_id`.
+  - `parse_traceparent(header)`, strict `00-<32hex>-<16hex>-<2hex>` parser; rejects CRLF, wrong length, invalid delimiters, invalid/non-`00` version (including `ff`), uppercase hex, non-hex characters, all-zero `trace_id`, and all-zero `span_id`.
   - `is_lower_hex(s)`, `is_all_zero_hex(s)`, `has_crlf(s)`
   - `is_valid_version(version)`, `is_valid_trace_id(trace_id)`, `is_valid_span_id(span_id)`, `is_valid_trace_flags(flags)`
   - `is_sampled_flags(flags)`, `is_sampled(ctx)`, `with_sampled(ctx, sampled)`
