@@ -124,6 +124,7 @@ def main() -> int:
     parser.add_argument("--warmup", type=float, default=60)
     parser.add_argument("--sample-interval", type=float, default=60)
     parser.add_argument("--concurrency", type=int, default=16)
+    parser.add_argument("--rss-metric", default="container_memory_rss", help="Prometheus memory metric (use container_memory_working_set_bytes on cgroup v2)")
     parser.add_argument("--rss-max-age", type=int, default=120, help="Maximum age of a Prometheus RSS sample in seconds")
     parser.add_argument("--max-rss-growth-kib", type=int, default=32768)
     parser.add_argument("--max-error-rate", type=float, default=0.0001)
@@ -150,7 +151,7 @@ def main() -> int:
         parser.error("invalid RSS, error-rate, or latency threshold")
 
     try:
-        args.report_dir.mkdir()
+        args.report_dir.mkdir(parents=True)
     except OSError as exc:
         parser.error(str(exc))
     metadata = {key: value for key, value in vars(args).items() if key != "report_dir"}

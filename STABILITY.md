@@ -151,9 +151,10 @@ This list is generated from [`packages/TIERS.toml`](packages/TIERS.toml).
 - `worker_scheduler` — test `packages/worker_scheduler/test_worker_scheduler.isr`; documented in `packages/worker_scheduler/README.md`; used by `examples/appsec_pipeline_kit/isurus.toml`; defects: none-known.
 - `yaml` — test `packages/yaml/test_yaml.isr`; documented in `packages/yaml/README.md`; used by `examples/agent_tools/isurus.toml`; defects: none-known.
 
-### Experimental (3)
+### Experimental (4)
 
 - `ffi_zstd` — experimental; promotion evidence is incomplete.
+- `isurus_backend_kit` — experimental; promotion evidence is incomplete.
 - `isurus_libsodium` — experimental; promotion evidence is incomplete.
 - `isurus_sqlite3` — experimental; promotion evidence is incomplete.
 <!-- package-tiers:end -->

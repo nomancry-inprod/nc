@@ -359,6 +359,10 @@ used_by = "examples/appsec_pipeline_kit/isurus.toml"
 defects = "none-known"
 
 [[package]]
+name = "isurus_backend_kit"
+tier = "experimental"
+
+[[package]]
 name = "isurus_concurrency"
 tier = "stable"
 test = "packages/isurus_concurrency/src/test_isurus_concurrency.isr"

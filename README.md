@@ -32,13 +32,13 @@ Isurus is built for code that AI agents write and people review. It compiles to 
 Linux and macOS:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/nomancry-inprod/setup-isurus/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.sh | sh
 ```
 
 Windows (PowerShell):
 
 ```powershell
-irm https://raw.githubusercontent.com/nomancry-inprod/setup-isurus/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.ps1 | iex
 ```
 
 Both scripts check the download against its published SHA-256 checksum. On Linux and macOS, Isurus goes in `~/.local/bin`; add that to your `PATH` if it isn't there.
@@ -59,7 +59,7 @@ It prints `hello from my_app`.
 <summary>Other ways to install</summary>
 
 - **Homebrew, on macOS and Linux:** `brew install nomancry-inprod/tap/nc`
-- **Scoop, on Windows:** `scoop bucket add benthica https://github.com/nomancry-inprod/scoop-bucket`, then `scoop install isurus`
+- **Scoop, on Windows:** `scoop bucket add nomancry-inprod https://github.com/nomancry-inprod/scoop-bucket`, then `scoop install isurus`
 - **Prebuilt binaries:** [GitHub Releases](https://github.com/nomancry-inprod/nc/releases/latest) has Linux and macOS builds for x86-64 and arm64, and Windows for x86-64.
 - **From source, with Cargo:** `cargo install --locked --git https://github.com/nomancry-inprod/nc --tag v3.5.0 isurus`
 - **GitHub Actions:** `uses: nomancry-inprod/setup-nc@2e74ff0d5298aa0c33d4b4d3bab0555cb6389bef`. The [action's](https://github.com/nomancry-inprod/setup-nc) `v1` tag is out of date and can't install Isurus 3.5.0.
