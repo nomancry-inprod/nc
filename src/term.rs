@@ -58,34 +58,33 @@ const BO_CRIMSON: &str = "1;38;2;239;68;68";    // #EF4444
 const BO_SLATE: &str = "38;2;100;116;139";      // #64748B
 const BO_SILVER: &str = "1;38;2;226;232;240";   // #E2E8F0
 
-/// Modern filled block wordmark (generated with `oh-my-logo --filled --block-font block` / ANSI Shadow).
+/// Modern filled block wordmark for NC (ANSI Shadow).
 const BANNER_BLOCK: &[&str] = &[
-    " ██╗ ███████╗ ██╗   ██╗ ██████╗  ██╗   ██╗ ███████╗",
-    " ██║ ██╔════╝ ██║   ██║ ██╔══██╗ ██║   ██║ ██╔════╝",
-    " ██║ ███████╗ ██║   ██║ ██████╔╝ ██║   ██║ ███████╗",
-    " ██║ ╚════██║ ██║   ██║ ██╔══██╗ ██║   ██║ ╚════██║",
-    " ██║ ███████║ ╚██████╔╝ ██║  ██║ ╚██████╔╝ ███████║",
-    " ╚═╝ ╚══════╝  ╚═════╝  ╚═╝  ╚═╝  ╚═════╝  ╚══════╝",
+    " ███╗   ██╗  ██████╗",
+    " ████╗  ██║ ██╔════╝",
+    " ██╔██╗ ██║ ██║     ",
+    " ██║╚██╗██║ ██║     ",
+    " ██║ ╚████║ ╚██████╗",
+    " ╚═╝  ╚═══╝  ╚═════╝",
 ];
 
-/// Compact box-drawing wordmark (generated with `oh-my-logo --filled --block-font chrome`).
+/// Compact box-drawing wordmark for NOMANCRY.
 const BANNER_CHROME: &[&str] = &[
-    " ╦ ╔═╗ ╦ ╦ ╦═╗ ╦ ╦ ╔═╗",
-    " ║ ╚═╗ ║ ║ ╠╦╝ ║ ║ ╚═╗",
-    " ╩ ╚═╝ ╚═╝ ╩╚═ ╚═╝ ╚═╝",
+    " ╔╗╔ ╔═╗ ╔╦╗ ╔═╗ ╔╗╔ ╔═╗ ╦═╗ ╦ ╦",
+    " ║║║ ║ ║ ║║║ ╠═╣ ║║║ ║   ╠╦╝ ╚╦╝",
+    " ╝╚╝ ╚═╝ ╩ ╩ ╩ ╩ ╝╚╝ ╚═╝ ╩╚═  ╩ ",
 ];
 
 /// Pure 7-bit ASCII fallback wordmark (used when `ISURUS_ASCII=1` or non-UTF-8 locale).
 const BANNER_ASCII: &[&str] = &[
-    r"  ___   ____   _   _  ____   _   _   ____",
-    r" |_ _| / ___| | | | ||  _ \ | | | | / ___|",
-    r"  | |  \___ \ | | | || |_) || | | | \___ \",
-    r"  | |   ___) || |_| ||  _ < | |_| |  ___) |",
-    r" |___| |____/  \___/ |_| \_\ \___/  |____/",
+    r"  _   _   ___   __  __    _    _   _   ___  ___  __   __",
+    r" | \ | | / _ \ |  \/  |  / \  | \ | | / __|| _ \ \ \ / /",
+    r" |  \| || (_) || |\/| | / _ \ |  \| || (__ |   /  \ V / ",
+    r" |_|\_| \___/ |_|  |_|/_/ \_\|_| \_| \___||_|_\   |_|  ",
 ];
 
-const BANNER_TAGLINE_UNICODE: &str = "Systems language · static capabilities · ISO C99";
-const BANNER_TAGLINE_ASCII: &str = "Systems language * static capabilities * ISO C99";
+const BANNER_TAGLINE_UNICODE: &str = "Nomancry · Zero-panic systems language · static capabilities";
+const BANNER_TAGLINE_ASCII: &str = "Nomancry * Zero-panic systems language * static capabilities";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ColorMode {
@@ -124,9 +123,9 @@ impl Theme {
             .to_ascii_lowercase()
             .as_str()
         {
+            "ocean" => Theme::Ocean,
             "black-ocean" | "blackocean" | "abyss" | "dark" => Theme::BlackOcean,
-            "mono" | "monochrome" => Theme::Mono,
-            _ => Theme::Ocean,
+            _ => Theme::Mono,
         }
     }
 
@@ -458,7 +457,7 @@ fn render_banner(version: &str, style: Style) -> String {
             };
             out.push_str(&style.paint(Tone::Accent, tag));
         } else {
-            out.push_str(&style.paint(Tone::BrandTop, "◆ ISURUS"));
+            out.push_str(&style.paint(Tone::BrandTop, "◆ NOMANCRY"));
             out.push(' ');
             out.push_str(&style.paint(Tone::Success, &format!("v{version}")));
         }
@@ -471,7 +470,7 @@ fn render_banner(version: &str, style: Style) -> String {
         out.push(' ');
         out.push_str(&style.paint(Tone::Accent, BANNER_TAGLINE_ASCII));
     } else {
-        out.push_str(&style.paint(Tone::BrandTop, "[ISURUS"));
+        out.push_str(&style.paint(Tone::BrandTop, "[NOMANCRY"));
         out.push(' ');
         out.push_str(&style.paint(Tone::Success, &format!("v{version}")));
         out.push_str(&style.paint(Tone::BrandTop, "]"));
@@ -1590,25 +1589,25 @@ mod tests {
     #[test]
     fn banner_renders_unicode_block_chrome_and_ascii_fallback() {
         let block = render_banner("3.5.0", UNICODE_WIDE);
-        assert!(block.contains("██╗"), "{block}");
+        assert!(block.contains("███╗"), "{block}");
         assert!(block.contains("v3.5.0"), "{block}");
-        assert!(block.contains("Systems language"), "{block}");
+        assert!(block.contains("Zero-panic systems language"), "{block}");
         assert!(block.lines().all(|l| l.chars().count() <= 80), "{block}");
 
         let chrome = render_banner("3.5.0", UNICODE_COMPACT);
-        assert!(chrome.contains("╦ ╔═╗"), "{chrome}");
+        assert!(chrome.contains("╔╗╔ ╔═╗"), "{chrome}");
         assert!(chrome.contains("v3.5.0"), "{chrome}");
         assert!(chrome.lines().all(|l| l.chars().count() <= 48), "{chrome}");
 
         let ascii = render_banner("3.5.0", ASCII_WIDE);
         assert!(ascii.is_ascii(), "ASCII fallback must remain 7-bit ASCII");
-        assert!(ascii.contains("|_| \\_\\"), "{ascii}");
+        assert!(ascii.contains("|_|\\_|") || ascii.contains("|_| \\_\\"), "{ascii}");
         assert!(ascii.contains("v3.5.0"), "{ascii}");
 
         let mini = render_banner("3.5.0", ASCII_MINI);
         assert!(mini.is_ascii());
         assert_eq!(mini.lines().count(), 1);
-        assert!(mini.contains("ISURUS") && mini.contains("v3.5.0"), "{mini}");
+        assert!(mini.contains("NOMANCRY") && mini.contains("v3.5.0"), "{mini}");
     }
 
     #[test]
