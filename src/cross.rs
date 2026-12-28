@@ -473,7 +473,7 @@ pub fn host_zig_release() -> Option<&'static ZigReleaseSpec> {
 }
 
 /// Root directory for managed Isurus toolchains:
-/// `ISURUS_TOOLCHAIN_DIR` if set and non-empty, otherwise `~/.isr/toolchains`.
+/// `ISURUS_TOOLCHAIN_DIR` if set and non-empty, otherwise `~/.nc/toolchains`.
 pub fn toolchain_root_dir() -> PathBuf {
     if let Ok(override_dir) = env::var("ISURUS_TOOLCHAIN_DIR") {
         let trimmed = override_dir.trim();
@@ -485,7 +485,7 @@ pub fn toolchain_root_dir() -> PathBuf {
         .or_else(|| env::var_os("USERPROFILE"))
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."));
-    home.join(".isr").join("toolchains")
+    home.join(".nc").join("toolchains")
 }
 
 /// Expected path to the managed Zig binary: `<root>/zig/<ZIG_PINNED_VERSION>/zig[.exe]`.
@@ -585,7 +585,7 @@ fn probe_cc(prog: &str) -> bool {
 ///
 /// Priority order:
 /// 1. `ISURUS_ZIG_BIN` env override
-/// 2. Managed Zig under `~/.isr/toolchains/zig/<ver>/zig[.exe]`
+/// 2. Managed Zig under `~/.nc/toolchains/zig/<ver>/zig[.exe]`
 /// 3. System `zig` on `PATH`
 /// 4. Host native `cc`/`clang`/`gcc` (when `target` matches host OS & arch)
 /// 5. Cross-prefix gcc (e.g. `aarch64-linux-gnu-gcc`, `x86_64-w64-mingw32-gcc`)

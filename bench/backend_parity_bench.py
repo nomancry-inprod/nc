@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Lightweight C99 vs isurus-cranelift parity and latency benchmark harness.
 
-Runs representative .isr programs through both `--backend c99` and
+Runs representative .nc programs through both `--backend c99` and
 `--backend cranelift`, asserts exact stdout/exit-code parity, measures:
   - C99 compile-only (`isurus build --no-cache`)
   - C99 binary run-only
@@ -261,7 +261,7 @@ def main() -> int:
         print("|---|---:|---|---:|---:|---:|---:|---:|")
 
         for name, src, exp_exit, exp_stdout in PROGRAMS:
-            fpath = tmp / f"{name}.isr"
+            fpath = tmp / f"{name}.nc"
             bin_path = tmp / f"{name}.bin"
             fpath.write_text(src, encoding="utf-8")
 
@@ -332,7 +332,7 @@ def main() -> int:
         print("| Case | `--backend auto` Exit | `--backend cranelift` Exit | Fallback Reason |")
         print("|---|---:|---:|---|")
         for name, src in FALLBACK_CASES:
-            fpath = tmp / f"{name}.isr"
+            fpath = tmp / f"{name}.nc"
             fpath.write_text(src, encoding="utf-8")
             aproc, _ = run_timed([str(isurus), "run", "--backend", "auto", str(fpath)], env)
             clproc, _ = run_timed([str(isurus), "run", "--backend", "cranelift", str(fpath)], env)

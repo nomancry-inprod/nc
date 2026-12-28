@@ -54,7 +54,7 @@ match validate_config(raw_host, raw_port, raw_db_url, raw_token, raw_log_level) 
 ## Verification
 
 ```sh
-/tmp/isurus_320/target/release/isurus check --manifest isurus.toml lib.isr
-/tmp/isurus_320/target/release/isurus audit --manifest isurus.toml lib.isr
-/tmp/isurus_320/target/release/isurus test --manifest isurus.toml test_env_config.isr
+/tmp/isurus_320/target/release/isurus check --manifest isurus.toml lib.nc
+/tmp/isurus_320/target/release/isurus audit --manifest isurus.toml lib.nc
+/tmp/isurus_320/target/release/isurus test --manifest isurus.toml test_env_config.nc
 ```

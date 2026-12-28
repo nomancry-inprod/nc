@@ -73,7 +73,7 @@ Save each example in an empty folder under the file name shown. The first three 
 
 ### Catch a hidden side effect
 
-`load_config` reads a file but doesn't declare it. Save this as `config.isr`:
+`load_config` reads a file but doesn't declare it. Save this as `config.nc`:
 
 ```nc
 mod config
@@ -93,8 +93,8 @@ pub fn main()
 ```
 
 ```console
-$ nc check config.isr
-[E204_MISSING_CAPABILITY] config.isr:4:11: call to 'fs_read' requires capability 'FS.Read'
+$ nc check config.nc
+[E204_MISSING_CAPABILITY] config.nc:4:11: call to 'fs_read' requires capability 'FS.Read'
   hint: add 'FS.Read' to caller signature: uses [FS.Read]
 ```
 
@@ -102,7 +102,7 @@ Capabilities can be narrower, such as `FS.Read("./public/*")` or `Net.Https("api
 
 ### Find a bug the test missed
 
-The test passes, but `page_count` rounds down when the last page is partly full. Save this as `pages.isr`:
+The test passes, but `page_count` rounds down when the last page is partly full. Save this as `pages.nc`:
 
 ```nc
 mod pages
@@ -120,11 +120,11 @@ fn test_full_pages() -> bool {
 ```
 
 ```console
-$ nc test pages.isr
+$ nc test pages.nc
   [PASS] test_full_pages
 TEST: total=1, passed=1, failed=0
 
-$ nc fuzz pages.isr
+$ nc fuzz pages.nc
 FUZZ: targets=1, passed=1, skipped_pre=0, failed=1
   [FAIL] page_count(rows=1) violated post-contract 'pages * 25 >= rows' (line 5)
 ```
@@ -133,7 +133,7 @@ Change the body to `return (rows + 24) / 25` and `nc fuzz` passes.
 
 ### Keep model output away from the shell
 
-This function runs whatever the model replies. Save it as `agent.isr`. Checking it doesn't call a model.
+This function runs whatever the model replies. Save it as `agent.nc`. Checking it doesn't call a model.
 
 ```nc
 mod agent
@@ -147,16 +147,16 @@ pub fn run_suggestion(prompt: str) -> res[str, str]
 ```
 
 ```console
-$ nc check agent.isr
-[E223_UNTRUSTED_SINK] agent.isr:7:21: cannot pass untrusted value of type untrusted[str] to privileged sink 'proc_run' without validation
+$ nc check agent.nc
+[E223_UNTRUSTED_SINK] agent.nc:7:21: cannot pass untrusted value of type untrusted[str] to privileged sink 'proc_run' without validation
   hint: validate the input with a contracted helper and unwrap via trust(...)
-[E247_CAPABILITY_RATCHET] agent.isr:7:12: capability ratchet: 'proc_run' cannot be invoked after AI.Infer in the same function without 'Human.Approve'
+[E247_CAPABILITY_RATCHET] agent.nc:7:12: capability ratchet: 'proc_run' cannot be invoked after AI.Infer in the same function without 'Human.Approve'
   hint: add 'Human.Approve' to uses [...] and gate the mutation with human_approve(...), or isolate the side effect in a pure/approved boundary
 ```
 
 ### Review what a change is allowed to do
 
-Save this as `old.isr`:
+Save this as `old.nc`:
 
 ```nc
 mod report
@@ -168,10 +168,10 @@ pub fn save(path: str, text: str) -> res[i64, str]
 }
 ```
 
-Copy it to `new.isr` and change the `uses` line to `uses [FS.Write, Net.Https("example.com")]`. Then compare the two:
+Copy it to `new.nc` and change the `uses` line to `uses [FS.Write, Net.Https("example.com")]`. Then compare the two:
 
 ```console
-$ nc audit --diff old.isr new.isr
+$ nc audit --diff old.nc new.nc
 AUDIT DIFF report -> report (risks: 2, total changes: 2)
   [RISK] CAPABILITY_ADDED (report): module gained capability 'Net.Https("example.com")'
   [RISK] FN_CAPABILITY_ADDED (save): function gained capability 'Net.Https("example.com")'
@@ -193,7 +193,7 @@ Give your agent the [NC skill](.agents/skills/isurus/SKILL.md), or connect the M
 }
 ```
 
-`nc check --ai` and `nc test --ai` print JSON. `nc context <file> <function>` prints only the signatures and contracts an agent needs to work on one function. `nc attest <file.isr>` records the source SHA-256, capability surface, contracts, properties and secret-boundary metrics in a deterministic `isurus.attest/v1` document; pass `--key <file>` to sign it with ML-DSA-65 and `nc attest --verify <file.attest> <file.isr>` to verify both the signature and the source digest.
+`nc check --ai` and `nc test --ai` print JSON. `nc context <file> <function>` prints only the signatures and contracts an agent needs to work on one function. `nc attest <file.nc>` records the source SHA-256, capability surface, contracts, properties and secret-boundary metrics in a deterministic `isurus.attest/v1` document; pass `--key <file>` to sign it with ML-DSA-65 and `nc attest --verify <file.attest> <file.nc>` to verify both the signature and the source digest.
 
 ## Commands
 
@@ -217,7 +217,7 @@ Run `nc --help` for all commands and options.
 On a terminal, errors also show the source line:
 
 ```text
-[E203_IMMUTABLE_ASSIGN] main.isr:7:6: cannot assign to an element of immutable variable 'v'
+[E203_IMMUTABLE_ASSIGN] main.nc:7:6: cannot assign to an element of immutable variable 'v'
    |
  7 |     v[0] = 9
    |      ^

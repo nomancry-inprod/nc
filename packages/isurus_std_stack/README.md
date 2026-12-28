@@ -1,6 +1,6 @@
 # `isurus_std_stack`
 
-Unified pure Isurus (`.isr`) standard-stack ergonomic facade mirroring the
+Unified pure Isurus (`.nc`) standard-stack ergonomic facade mirroring the
 54-module C99 runtime bridge (`runtime/isurus_isr_bridge.h`).
 
 ## Capabilities
@@ -19,10 +19,10 @@ sandboxed or verified contexts.
 ## Testing
 
 ```bash
-isurus check packages/isurus_std_stack/src/lib.isr
-isurus test packages/isurus_std_stack/src/lib.isr
+isurus check packages/isurus_std_stack/src/lib.nc
+isurus test packages/isurus_std_stack/src/lib.nc
 ```
 
 ## API
 
-See package source (`lib.isr` / `src/lib.isr`) for exported functions and types.
+See package source (`lib.nc` / `src/lib.nc`) for exported functions and types.

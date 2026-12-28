@@ -596,7 +596,7 @@ pub fn is_host_target_triple(target: &str) -> bool {
 
 /// Detect the best C99 compiler for an optional cross-compile target.
 /// For non-host targets, automatically prefers `ISURUS_ZIG_BIN`, managed Zig
-/// (`~/.isr/toolchains/zig/0.13.0/zig[.exe]`), or system `zig` before host CC.
+/// (`~/.nc/toolchains/zig/0.13.0/zig[.exe]`), or system `zig` before host CC.
 pub fn detect_compiler_for_target(target: Option<&str>) -> (String, CompilerKind) {
     if let Some(t) = target {
         if !is_host_target_triple(t) {
@@ -614,7 +614,7 @@ pub fn detect_compiler_for_target(target: Option<&str>) -> (String, CompilerKind
                     let home = env::var("HOME")
                         .or_else(|_| env::var("USERPROFILE"))
                         .unwrap_or_else(|_| ".".to_string());
-                    PathBuf::from(home).join(".isr").join("toolchains")
+                    PathBuf::from(home).join(".nc").join("toolchains")
                 });
             let zig_exe = if cfg!(windows) { "zig.exe" } else { "zig" };
             let managed = tc_root.join("zig").join("0.13.0").join(zig_exe);

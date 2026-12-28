@@ -54,5 +54,5 @@ let raw = snapshot_load("/tmp/state.json")?
 ```sh
 isurus check --manifest isurus.toml
 isurus audit --manifest isurus.toml
-isurus test --manifest isurus.toml test_json_snapshot.isr
+isurus test --manifest isurus.toml test_json_snapshot.nc
 ```

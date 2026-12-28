@@ -21,7 +21,7 @@ bash scripts/install.sh --help
 
 - Automatically detects OS/architecture (`linux`/`macos`, `x86_64`/`arm64`).
 - Verifies SHA-256 checksums via `sha256sum` or `shasum -a 256` before extraction.
-- Checks C compiler (`cc`/`gcc`/`clang`) availability because Isurus compiles `.isr` to ISO C99.
+- Checks C compiler (`cc`/`gcc`/`clang`) availability because Isurus compiles `.nc` to ISO C99.
 - Prints `PATH` setup instructions if `<prefix>/bin` is not already in `$PATH`.
 
 ### Windows PowerShell (`x86_64` / `arm64`)
@@ -76,7 +76,7 @@ code --install-extension vscode-isurus-3.3.0.vsix
 | --- | --- | --- |
 | `isurus.lsp.enable` | `true` | Enable/disable `isurus lsp` integration. |
 | `isurus.lsp.path` | `"isurus"` | Path to the `isurus` compiler binary. |
-| `isurus.formatOnSave` | `false` | Run `textDocument/formatting` on `.isr` save. |
+| `isurus.formatOnSave` | `false` | Run `textDocument/formatting` on `.nc` save. |
 
 ## 4. LSP & Native Debugging (LLDB / GDB)
 
@@ -88,10 +88,10 @@ The built-in `isurus lsp` server supports:
 - `textDocument/completion` (context-aware keywords, types, and symbols; `.` / `:` triggers)
 - `textDocument/formatting` and `textDocument/inlayHint`
 
-For native DWARF debugging back to `.isr` lines:
+For native DWARF debugging back to `.nc` lines:
 
 ```sh
-isurus build examples/isurus_saas_api/src/main.isr -o ./saas_api
+isurus build examples/isurus_saas_api/src/main.nc -o ./saas_api
 lldb ./saas_api
 # or
 gdb ./saas_api

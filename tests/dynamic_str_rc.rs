@@ -22,7 +22,7 @@ fn temp_dir(name: &str) -> std::path::PathBuf {
 #[test]
 fn dynamic_str_rc_nested_concat_format_and_control_flow() {
     let dir = temp_dir("nested");
-    let src = dir.join("nested.isr");
+    let src = dir.join("nested.nc");
     fs::write(
         &src,
         r#"mod nested_str_rc
@@ -104,16 +104,16 @@ pub fn main() uses [IO] {
 }
 "#,
     )
-    .expect("write nested.isr");
+    .expect("write nested.nc");
 
     let out = Command::new(isurus_bin())
         .args(["run", src.to_str().unwrap()])
         .output()
-        .expect("run nested.isr");
+        .expect("run nested.nc");
     let _ = fs::remove_dir_all(&dir);
     assert!(
         out.status.success(),
-        "nested.isr failed:\nstdout:\n{}\nstderr:\n{}",
+        "nested.nc failed:\nstdout:\n{}\nstderr:\n{}",
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
     );
@@ -127,7 +127,7 @@ fn dynamic_str_rc_daemon_loop_struct_vec_map_closure_and_io() {
     fs::write(&data_file, "payload_line").expect("write sample.txt");
     let data_path = data_file.to_str().unwrap().replace('\\', "/");
 
-    let src = dir.join("daemon.isr");
+    let src = dir.join("daemon.nc");
     fs::write(
         &src,
         format!(
@@ -206,16 +206,16 @@ pub fn main() uses [IO, FS.Read, Env] {{
 "#
         ),
     )
-    .expect("write daemon.isr");
+    .expect("write daemon.nc");
 
     let out = Command::new(isurus_bin())
         .args(["run", src.to_str().unwrap()])
         .output()
-        .expect("run daemon.isr");
+        .expect("run daemon.nc");
     let _ = fs::remove_dir_all(&dir);
     assert!(
         out.status.success(),
-        "daemon.isr failed:\nstdout:\n{}\nstderr:\n{}",
+        "daemon.nc failed:\nstdout:\n{}\nstderr:\n{}",
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
     );
@@ -225,7 +225,7 @@ pub fn main() uses [IO, FS.Read, Env] {{
 #[test]
 fn static_str_literals_stay_immortal_and_zero_rc() {
     let dir = temp_dir("immortal");
-    let src = dir.join("immortal.isr");
+    let src = dir.join("immortal.nc");
     fs::write(
         &src,
         r#"mod immortal_str_rc
@@ -263,16 +263,16 @@ pub fn main() uses [IO] {
 }
 "#,
     )
-    .expect("write immortal.isr");
+    .expect("write immortal.nc");
 
     let out = Command::new(isurus_bin())
         .args(["run", src.to_str().unwrap()])
         .output()
-        .expect("run immortal.isr");
+        .expect("run immortal.nc");
     let _ = fs::remove_dir_all(&dir);
     assert!(
         out.status.success(),
-        "immortal.isr failed:\nstdout:\n{}\nstderr:\n{}",
+        "immortal.nc failed:\nstdout:\n{}\nstderr:\n{}",
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
     );
@@ -282,7 +282,7 @@ pub fn main() uses [IO] {
 #[test]
 fn dynamic_str_rc_while_condition_temp_re_evaluates_each_iter() {
     let dir = temp_dir("while_cond_temp");
-    let src = dir.join("while_cond_temp.isr");
+    let src = dir.join("while_cond_temp.nc");
     fs::write(
         &src,
         r#"mod main
@@ -304,16 +304,16 @@ pub fn main() uses [IO] {
 }
 "#,
     )
-    .expect("write while_cond_temp.isr");
+    .expect("write while_cond_temp.nc");
 
     let out = Command::new(isurus_bin())
         .args(["run", src.to_str().unwrap()])
         .output()
-        .expect("run while_cond_temp.isr");
+        .expect("run while_cond_temp.nc");
     let _ = fs::remove_dir_all(&dir);
     assert!(
         out.status.success(),
-        "while_cond_temp.isr failed:\nstdout:\n{}\nstderr:\n{}",
+        "while_cond_temp.nc failed:\nstdout:\n{}\nstderr:\n{}",
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
     );

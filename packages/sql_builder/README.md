@@ -39,5 +39,5 @@ All functions in this package are **pure** (`uses []`) and require zero capabili
 ```sh
 isurus check
 isurus audit
-isurus test test_sql_builder.isr
+isurus test test_sql_builder.nc
 ```

@@ -4,7 +4,7 @@
 *.out
 *.c.gen
 *.keep.c
-*.isr.c
+*.nc.c
 
 # C99 / native / WASM artifacts
 *.o
@@ -30,7 +30,7 @@ oom-*
 /fuzz/corpus/
 
 # Isurus runtime cache, traces & soak outputs
-.isr/
+.nc/
 .isurus-cache/
 *.ytrace
 soak_*.log

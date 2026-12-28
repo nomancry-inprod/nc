@@ -12,8 +12,8 @@ fn check_source(name: &str, src: &str) -> (bool, String) {
         std::process::id()
     ));
     let _ = fs::create_dir_all(&dir);
-    let file = dir.join(format!("{name}.isr"));
-    fs::write(&file, src).expect("write test .isr");
+    let file = dir.join(format!("{name}.nc"));
+    fs::write(&file, src).expect("write test .nc");
     let out = Command::new(isurus_bin())
         .args(["check", file.to_str().unwrap()])
         .output()

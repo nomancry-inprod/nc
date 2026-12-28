@@ -12,7 +12,7 @@ use std::time::Duration;
 fn idle_clients_are_timed_out_and_large_replies_are_whole() {
     let dir = std::env::temp_dir().join(format!("isurus_c10k_idle_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let src = dir.join("p.isr");
+    let src = dir.join("p.nc");
     std::fs::write(
         &src,
         r#"mod p

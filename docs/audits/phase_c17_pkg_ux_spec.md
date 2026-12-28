@@ -84,7 +84,7 @@ Add dependency formatting and line-level manifest mutation helpers (preserving c
 ```rust
 impl DependencySpec {
     /// Formats a dependency spec as a TOML value suitable for `[dependencies]`.
-    /// - Path:     `"../foo/lib.isr"`
+    /// - Path:     `"../foo/lib.nc"`
     /// - Git:      `{ git = "https://...", tag = "v1.0.0" }` (omits ref key for `Default`)
     /// - Registry: `{ version = "^1.2.3" }` or `{ version = "^1.2.3", registry = "..." }`
     pub fn to_toml_value(&self) -> String;
@@ -184,15 +184,15 @@ fn cmd_remove(args: &[String]) -> i32;
 ### 3.1 `isurus add`
 **Usage:**
 ```
-isurus add <name> [--version <req> | --path <file.isr> | --git <url> [--tag <t> | --branch <b> | --rev <r>]]
+isurus add <name> [--version <req> | --path <file.nc> | --git <url> [--tag <t> | --branch <b> | --rev <r>]]
                   [--registry <url-or-dir>] [--caps <c1,c2,...>] [--no-lock]
                   [--ai] [--manifest <isurus.toml>]
 ```
 - **Source resolution rules:**
-  - `--path <file.isr>` -> `DependencySpec::Path { path }` (reject if combined with `--git`/`--version`/`--registry`).
+  - `--path <file.nc>` -> `DependencySpec::Path { path }` (reject if combined with `--git`/`--version`/`--registry`).
   - `--git <url>` -> `DependencySpec::Git { url, reference }` where at most one of `--tag`, `--branch`, `--rev` is given (else `GitReference::Default`). Reject if combined with `--version`/`--registry`/`--path`.
   - `--version <req>` -> `DependencySpec::Registry { requirement: req, registry }` (validate `req.parse::<VersionReq>()`).
-  - Default (no source flag given): treat as registry dependency with `--version` required — or if `<name>` looks like an existing local `.isr` file path, fail explicitly asking for `--path` (no silent guessing).
+  - Default (no source flag given): treat as registry dependency with `--version` required — or if `<name>` looks like an existing local `.nc` file path, fail explicitly asking for `--path` (no silent guessing).
   - Name validation: for registry deps, check `registry::is_valid_package_name(&name)`.
 - **Behavior:**
   1. Load `isurus.toml` via `discover_manifest` (or `--manifest`).
@@ -201,7 +201,7 @@ isurus add <name> [--version <req> | --path <file.isr> | --git <url> [--tag <t> 
   4. Print summary (human) or JSON report (`--ai`).
 - **Flags:**
   - `--version <req>`: SemVer requirement (e.g. `"^1.2.3"`).
-  - `--path <file.isr>`: path dependency.
+  - `--path <file.nc>`: path dependency.
   - `--git <url>`, `--tag <t>`, `--branch <b>`, `--rev <r>`: git dependency.
   - `--registry <url-or-dir>`: optional registry override (only valid with `--version`).
   - `--caps <csv>`: optional `[dep_caps]` allowlist (parsed with `cap_diff::parse_caps_csv`).
@@ -247,7 +247,7 @@ isurus remove <name> [--purge-cache] [--no-lock] [--ai] [--manifest <isurus.toml
   5. If `--purge-cache`, remove `pkg::git_cache_dir(base_dir, &name)` if it exists.
   6. Print summary (human) or JSON report (`--ai`).
 - **Flags:**
-  - `--purge-cache`: also delete `.isr/deps/<sanitized_name>`.
+  - `--purge-cache`: also delete `.nc/deps/<sanitized_name>`.
   - `--no-lock`: edit `isurus.toml` only, skip regenerating `isurus.lock`.
   - `--manifest <path>`, `--ai`: standard common flags.
 
@@ -288,7 +288,7 @@ isurus remove <name> [--purge-cache] [--no-lock] [--ai] [--manifest <isurus.toml
 
 ### CLI Integration Tests (tempdir fixtures)
 1. **`isurus add`:**
-   - `add foo --path ../foo/lib.isr` writes `isurus.toml` and `isurus.lock`.
+   - `add foo --path ../foo/lib.nc` writes `isurus.toml` and `isurus.lock`.
    - `add bar --version "^1.0" --registry <local-reg>` resolves and locks registry dep.
    - `add baz --git <local-git-repo> --tag v1.0.0 --caps "IO"` writes `[dependencies]` and `[dep_caps]`.
    - Error cases: mixed `--path` + `--git`, invalid SemVer `--version "nope"`, failing fetch leaves `isurus.toml` unmodified.
@@ -300,7 +300,7 @@ isurus remove <name> [--purge-cache] [--no-lock] [--ai] [--manifest <isurus.toml
    - `update <unknown>` exits `1`.
 3. **`isurus remove`:**
    - `remove foo` removes from `isurus.toml`, prunes from `isurus.lock`.
-   - `remove baz --purge-cache` also deletes `.isr/deps/baz`.
+   - `remove baz --purge-cache` also deletes `.nc/deps/baz`.
    - `remove nonexistent` exits `1`.
    - `isurus lock --check` passes after `add`, `update`, and `remove`.
 

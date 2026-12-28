@@ -2,7 +2,7 @@
 
 ## Summary
 
-`isurus_server_reactor_ka.isr` (built with the new `http_format_response_ka(status, status_text, content_type, body, keep_alive)` helper and persistent epoll connection handling) was benchmarked side-by-side against `isurus_server_reactor.isr` (close-per-request), `c99_server`, and `rust_server` using `/tmp/isurus_320/bench/http_load_bench.py`.
+`isurus_server_reactor_ka.nc` (built with the new `http_format_response_ka(status, status_text, content_type, body, keep_alive)` helper and persistent epoll connection handling) was benchmarked side-by-side against `isurus_server_reactor.nc` (close-per-request), `c99_server`, and `rust_server` using `/tmp/isurus_320/bench/http_load_bench.py`.
 
 All outputs were written under `/tmp/phase_e_agents/e03/`. `/tmp/isurus_320` was kept strictly read-only.
 
@@ -37,12 +37,12 @@ All outputs were written under `/tmp/phase_e_agents/e03/`. `/tmp/isurus_320` was
 ## Key Findings
 
 1. **Keep-Alive Gain (`isurus_server_reactor_ka`)**: Enabling `http_format_response_ka(..., true)` and keeping client fds registered in the epoll reactor increased throughput from **5,527.90 req/s** (`Connection: close`) to **9,178.26 req/s** (`--keep-alive`) — a **1.66x (+66.0%)** speedup — and cut median (p50) latency nearly in half (**1.259 ms → 0.664 ms**, **-47.3%**).
-2. **Baseline Comparison**: Against the unmodified baselines (`c99_server`, `rust_server`, `isurus_server_reactor.isr`), `isurus_server_reactor_ka` delivers **1.60x** the throughput of `c99_server` (5,753.48 req/s) and **1.68x** the throughput of `rust_server` (5,472.30 req/s) under `--keep-alive`, with zero errors and **136 KiB** peak VmRSS (vs **112 KiB** C99, **440 KiB** Rust).
-3. **Methodology Note**: Unmodified `c99_server.c`, `rust_server.rs`, and `isurus_server_reactor.isr` all hardcode `Connection: close` and close sockets after one request; therefore `--keep-alive` only reuses TCP connections on `isurus_server_reactor_ka`.
+2. **Baseline Comparison**: Against the unmodified baselines (`c99_server`, `rust_server`, `isurus_server_reactor.nc`), `isurus_server_reactor_ka` delivers **1.60x** the throughput of `c99_server` (5,753.48 req/s) and **1.68x** the throughput of `rust_server` (5,472.30 req/s) under `--keep-alive`, with zero errors and **136 KiB** peak VmRSS (vs **112 KiB** C99, **440 KiB** Rust).
+3. **Methodology Note**: Unmodified `c99_server.c`, `rust_server.rs`, and `isurus_server_reactor.nc` all hardcode `Connection: close` and close sockets after one request; therefore `--keep-alive` only reuses TCP connections on `isurus_server_reactor_ka`.
 4. **Correctness Check**: Direct socket verification confirmed `isurus_server_reactor_ka` serves 3 consecutive `GET /json` requests on a single TCP connection returning `Connection: keep-alive`, and honors `Connection: close` on the 4th request.
 5. **Artifacts**:
-   - `/tmp/phase_e_agents/e03/isurus_server_reactor_ka.isr` (and compiled binary `isurus_server_reactor_ka`)
-   - `/tmp/phase_e_agents/e03/isurus_server_reactor_close.isr` (port-adjusted copy of baseline, binary `isurus_server_reactor_close`)
+   - `/tmp/phase_e_agents/e03/isurus_server_reactor_ka.nc` (and compiled binary `isurus_server_reactor_ka`)
+   - `/tmp/phase_e_agents/e03/isurus_server_reactor_close.nc` (port-adjusted copy of baseline, binary `isurus_server_reactor_close`)
    - `/tmp/phase_e_agents/e03/c99_server`, `/tmp/phase_e_agents/e03/rust_server`
    - `/tmp/phase_e_agents/e03/run_bench.py`
    - `/tmp/phase_e_agents/e03/results.json`

@@ -878,8 +878,8 @@ fn bench_beta() -> i64 {
     return 2
 }
 "#;
-        let (tokens, _) = lexer::tokenize_with_comments("t.isr", src).expect("lex");
-        let module = parser::parse_module("t.isr", &tokens).expect("parse");
+        let (tokens, _) = lexer::tokenize_with_comments("t.nc", src).expect("lex");
+        let module = parser::parse_module("t.nc", &tokens).expect("parse");
         let found = discover_benchmarks(&module);
         assert_eq!(found, vec!["bench_alpha", "bench_beta"]);
     }

@@ -3,9 +3,9 @@
 
 Verifies:
   1. `isurus doc <dir> --format html --out-dir <out> --title <name>`
-     (recursive .isr scanning, index.html, module HTML, search_index.json, search.js)
-  2. `isurus doc <file.isr> --format json` (valid JSON, doc tags, escaping)
-  3. `isurus doc <file.isr> --format md` (Markdown compatibility + structured tags)
+     (recursive .nc scanning, index.html, module HTML, search_index.json, search.js)
+  2. `isurus doc <file.nc> --format json` (valid JSON, doc tags, escaping)
+  3. `isurus doc <file.nc> --format md` (Markdown compatibility + structured tags)
   4. `--include-private` visibility filtering
   5. Basic HTML validity, zero external CDNs, and XSS escaping
 
@@ -146,8 +146,8 @@ def main() -> int:
         out_dir = os.path.join(tmp, "site")
         os.makedirs(nested_dir, exist_ok=True)
 
-        geom_path = os.path.join(src_dir, "geom.isr")
-        caps_path = os.path.join(nested_dir, "caps.isr")
+        geom_path = os.path.join(src_dir, "geom.nc")
+        caps_path = os.path.join(nested_dir, "caps.nc")
         with open(geom_path, "w", encoding="utf-8") as fh:
             fh.write(SAMPLE_GEOM)
         with open(caps_path, "w", encoding="utf-8") as fh:

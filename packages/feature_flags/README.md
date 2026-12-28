@@ -42,7 +42,7 @@ All functions in `feature_flags` are **pure** (`uses []`) and require zero capab
 
 ```sh
 cd /tmp/phase_j_agents/j08/feature_flags
-/tmp/isurus_320/target/release/isurus check --manifest isurus.toml lib.isr
-/tmp/isurus_320/target/release/isurus audit --manifest isurus.toml lib.isr
+/tmp/isurus_320/target/release/isurus check --manifest isurus.toml lib.nc
+/tmp/isurus_320/target/release/isurus audit --manifest isurus.toml lib.nc
 /tmp/isurus_320/target/release/isurus test
 ```

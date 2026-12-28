@@ -50,7 +50,7 @@ ENV GATEWAY_HOST=0.0.0.0 \
 
 EXPOSE 18090
 
-# Matches signal_trap_int() in src/main.isr for graceful drain + shutdown.
+# Matches signal_trap_int() in src/main.nc for graceful drain + shutdown.
 STOPSIGNAL SIGINT
 
 HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3 \

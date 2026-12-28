@@ -29,10 +29,10 @@ impl TempProject {
         fs::create_dir_all(dir.join("deps")).expect("create deps dir");
         fs::create_dir_all(dir.join("src")).expect("create src dir");
         fs::write(
-            dir.join("src/main.isr"),
+            dir.join("src/main.nc"),
             "mod demo_app\npub fn main() uses [IO] {\n  print(\"ok\")\n}\n",
         )
-        .expect("write src/main.isr");
+        .expect("write src/main.nc");
         Self { dir }
     }
 
@@ -80,7 +80,7 @@ const BASE_MANIFEST: &str = "\
 [package]
 name = \"demo_app\"
 version = \"0.1.0\"
-entry = \"src/main.isr\"
+entry = \"src/main.nc\"
 
 [dependencies]
 # Keep this comment
@@ -100,11 +100,11 @@ pub fn read_it() -> i64 uses [FS.Read, Net.Connect] { return 1 }
 fn add_dry_run_does_not_modify_manifest() {
     let proj = TempProject::new("add_dry_run");
     proj.write_manifest(BASE_MANIFEST);
-    proj.write_dep("deps/helper.isr", HELPER_READ_ONLY);
+    proj.write_dep("deps/helper.nc", HELPER_READ_ONLY);
 
     let out = Command::new(isurus_bin())
         .current_dir(proj.path())
-        .args(["add", "helper", "--path", "deps/helper.isr", "--dry-run"])
+        .args(["add", "helper", "--path", "deps/helper.nc", "--dry-run"])
         .output()
         .expect("run isurus add --dry-run");
 
@@ -115,7 +115,7 @@ fn add_dry_run_does_not_modify_manifest() {
     );
     let stdout = stdout_norm(&out);
     assert!(
-        stdout.contains("dry-run: would add dependency 'helper' = \"deps/helper.isr\""),
+        stdout.contains("dry-run: would add dependency 'helper' = \"deps/helper.nc\""),
         "unexpected stdout:\n{}",
         stdout
     );
@@ -130,11 +130,11 @@ fn add_dry_run_does_not_modify_manifest() {
 fn add_path_dep_adds_entry_and_preserves_comments() {
     let proj = TempProject::new("add_path_dep");
     proj.write_manifest(BASE_MANIFEST);
-    proj.write_dep("deps/helper.isr", HELPER_READ_ONLY);
+    proj.write_dep("deps/helper.nc", HELPER_READ_ONLY);
 
     let out = Command::new(isurus_bin())
         .current_dir(proj.path())
-        .args(["add", "helper", "--path", "deps/helper.isr"])
+        .args(["add", "helper", "--path", "deps/helper.nc"])
         .output()
         .expect("run isurus add");
 
@@ -145,7 +145,7 @@ fn add_path_dep_adds_entry_and_preserves_comments() {
     );
     let stdout = stdout_norm(&out);
     assert!(
-        stdout.contains("added dependency 'helper' = \"deps/helper.isr\""),
+        stdout.contains("added dependency 'helper' = \"deps/helper.nc\""),
         "unexpected stdout:\n{}",
         stdout
     );
@@ -162,7 +162,7 @@ fn add_path_dep_adds_entry_and_preserves_comments() {
         manifest
     );
     assert!(
-        manifest.contains("helper = \"deps/helper.isr\""),
+        manifest.contains("helper = \"deps/helper.nc\""),
         "expected plain string path dep in isurus.toml:\n{}",
         manifest
     );
@@ -172,10 +172,10 @@ fn add_path_dep_adds_entry_and_preserves_comments() {
 fn update_dry_run_reports_cap_diff_without_creating_or_modifying_lockfile() {
     let proj = TempProject::new("update_dry_run");
     proj.write_manifest(&format!(
-        "{}\nhelper = \"deps/helper.isr\"\n",
+        "{}\nhelper = \"deps/helper.nc\"\n",
         BASE_MANIFEST.trim_end()
     ));
-    proj.write_dep("deps/helper.isr", HELPER_READ_ONLY);
+    proj.write_dep("deps/helper.nc", HELPER_READ_ONLY);
 
     // Case A: no isurus.lock yet -> reports diff and does not create isurus.lock.
     let dry_new = Command::new(isurus_bin())
@@ -219,7 +219,7 @@ fn update_dry_run_reports_cap_diff_without_creating_or_modifying_lockfile() {
     assert!(init.status.success(), "stderr: {}", stderr_norm(&init));
     let original_lock = proj.read_lockfile();
 
-    proj.write_dep("deps/helper.isr", HELPER_ESCALATED);
+    proj.write_dep("deps/helper.nc", HELPER_ESCALATED);
 
     let dry_mod = Command::new(isurus_bin())
         .current_dir(proj.path())
@@ -259,10 +259,10 @@ fn update_dry_run_reports_cap_diff_without_creating_or_modifying_lockfile() {
 fn update_writes_lockfile() {
     let proj = TempProject::new("update_write_lock");
     proj.write_manifest(&format!(
-        "{}\nhelper = \"deps/helper.isr\"\n",
+        "{}\nhelper = \"deps/helper.nc\"\n",
         BASE_MANIFEST.trim_end()
     ));
-    proj.write_dep("deps/helper.isr", HELPER_READ_ONLY);
+    proj.write_dep("deps/helper.nc", HELPER_READ_ONLY);
 
     let out = Command::new(isurus_bin())
         .current_dir(proj.path())
@@ -299,7 +299,7 @@ fn update_writes_lockfile() {
     let lock = proj.read_lockfile();
     assert!(lock.contains("[[dependency]]"), "missing [[dependency]] in:\n{}", lock);
     assert!(lock.contains("name = \"helper\""), "missing dep name in:\n{}", lock);
-    assert!(lock.contains("path = \"deps/helper.isr\""), "missing dep path in:\n{}", lock);
+    assert!(lock.contains("path = \"deps/helper.nc\""), "missing dep path in:\n{}", lock);
     assert!(
         lock.contains("capabilities = [\"FS.Read\"]"),
         "missing FS.Read capability in:\n{}",
@@ -312,10 +312,10 @@ fn update_writes_lockfile() {
 fn update_fail_on_escalation_exits_nonzero_when_dep_adds_capability() {
     let proj = TempProject::new("update_fail_escalation");
     proj.write_manifest(&format!(
-        "{}\nhelper = \"deps/helper.isr\"\n",
+        "{}\nhelper = \"deps/helper.nc\"\n",
         BASE_MANIFEST.trim_end()
     ));
-    proj.write_dep("deps/helper.isr", HELPER_READ_ONLY);
+    proj.write_dep("deps/helper.nc", HELPER_READ_ONLY);
 
     let init = Command::new(isurus_bin())
         .current_dir(proj.path())
@@ -326,7 +326,7 @@ fn update_fail_on_escalation_exits_nonzero_when_dep_adds_capability() {
     let original_lock = proj.read_lockfile();
 
     // Add Net.Connect capability to helper.
-    proj.write_dep("deps/helper.isr", HELPER_ESCALATED);
+    proj.write_dep("deps/helper.nc", HELPER_ESCALATED);
 
     // With --dry-run --fail-on-escalation: exits non-zero and preserves isurus.lock.
     let dry_esc = Command::new(isurus_bin())
@@ -397,10 +397,10 @@ fn update_fail_on_escalation_exits_nonzero_when_dep_adds_capability() {
 fn remove_existing_dep_removes_entry_cleanly() {
     let proj = TempProject::new("remove_existing");
     proj.write_manifest(&format!(
-        "{}\nhelper = \"deps/helper.isr\"\n",
+        "{}\nhelper = \"deps/helper.nc\"\n",
         BASE_MANIFEST.trim_end()
     ));
-    proj.write_dep("deps/helper.isr", HELPER_READ_ONLY);
+    proj.write_dep("deps/helper.nc", HELPER_READ_ONLY);
 
     let out = Command::new(isurus_bin())
         .current_dir(proj.path())
@@ -422,7 +422,7 @@ fn remove_existing_dep_removes_entry_cleanly() {
 
     let manifest = proj.read_manifest();
     assert!(
-        !manifest.contains("helper = \"deps/helper.isr\""),
+        !manifest.contains("helper = \"deps/helper.nc\""),
         "dependency line should be removed:\n{}",
         manifest
     );

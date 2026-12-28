@@ -1,7 +1,7 @@
 [package]
 name = "isurus_wave16_ffi_showcase"
 version = "0.1.0"
-entry = "src/main.isr"
+entry = "src/main.nc"
 
 [policy]
 allow = ["IO", "FFI(\"z\")", "FFI(\"sqlite3\")", "FFI(\"sodium\")"]

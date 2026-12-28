@@ -6,7 +6,7 @@ Manifests for running `examples/production_service/staging_soak.py` against a 3-
 
 ```sh
 COMMIT=$(git rev-parse HEAD)
-docker build -f deploy/Dockerfile   --build-arg APP_SRC=examples/production_service/server.isr   -t ghcr.io/nomancry-inprod/nc-prod-service:"${COMMIT}" .
+docker build -f deploy/Dockerfile   --build-arg APP_SRC=examples/production_service/server.nc   -t ghcr.io/nomancry-inprod/nc-prod-service:"${COMMIT}" .
 docker push ghcr.io/nomancry-inprod/nc-prod-service:"${COMMIT}"
 IMAGE=$(docker inspect --format='{{index .RepoDigests 0}}' ghcr.io/nomancry-inprod/nc-prod-service:"${COMMIT}")
 echo "IMAGE=$IMAGE COMMIT=$COMMIT"

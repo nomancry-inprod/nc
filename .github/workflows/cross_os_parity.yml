@@ -53,9 +53,9 @@ jobs:
           export PATH="$PG_PREFIX/bin:$LIBPQ_PREFIX/bin:$PATH"
 
           # 1. Z3 proof suite
-          "$ISURUS_BIN" prove examples/contracts.isr
-          "$ISURUS_BIN" prove --ieee754 examples/contracts.isr
-          "$ISURUS_BIN" prove examples/loop_invariant_proof.isr
+          "$ISURUS_BIN" prove examples/contracts.nc
+          "$ISURUS_BIN" prove --ieee754 examples/contracts.nc
+          "$ISURUS_BIN" prove examples/loop_invariant_proof.nc
 
           # 2. SQLite C shim (.dylib) E2E
           cc -std=c99 -O2 -fPIC -dynamiclib -Wall -Wextra -Werror \
@@ -65,7 +65,7 @@ jobs:
             -o "$RUNNER_TEMP/libisurus_sqlite3_shim.dylib"
           ISURUS_CC_LINK_FLAGS="-L$RUNNER_TEMP -lisurus_sqlite3_shim -Wl,-rpath,$RUNNER_TEMP" \
             "$ISURUS_BIN" build --manifest packages/ffi_sqlite/isurus.toml \
-            packages/ffi_sqlite/test_sqlite_e2e.isr -o "$RUNNER_TEMP/test_sqlite_e2e"
+            packages/ffi_sqlite/test_sqlite_e2e.nc -o "$RUNNER_TEMP/test_sqlite_e2e"
           "$RUNNER_TEMP/test_sqlite_e2e"
 
           # 3. PostgreSQL C shim (.dylib) + ephemeral Postgres 16 E2E
@@ -87,7 +87,7 @@ jobs:
           ISURUS_CC_LINK_FLAGS="-L$RUNNER_TEMP -lisurus_pq_shim -L$LIBPQ_PREFIX/lib -Wl,-rpath,$RUNNER_TEMP -Wl,-rpath,$LIBPQ_PREFIX/lib" \
             "$ISURUS_BIN" build --manifest packages/ffi_postgres/isurus.toml \
             --allow 'IO,Env,FFI("pq")' \
-            packages/ffi_postgres/test_postgres_e2e.isr -o "$RUNNER_TEMP/test_postgres_e2e"
+            packages/ffi_postgres/test_postgres_e2e.nc -o "$RUNNER_TEMP/test_postgres_e2e"
           "$RUNNER_TEMP/test_postgres_e2e"
 
           # 4. dSYM DWARF line-map E2E
@@ -95,16 +95,16 @@ jobs:
           mkdir -p "$WORK"
           cat > "$WORK/probe.c" << 'EOF'
           #include <stdint.h>
-          #line 1 "isurus_dsym_probe.isr"
+          #line 1 "isurus_dsym_probe.nc"
           static int64_t helper(int64_t x) { return x + 1; }
-          #line 5 "isurus_dsym_probe.isr"
+          #line 5 "isurus_dsym_probe.nc"
           int main(void) { return (int)(helper(41) - 42); }
           EOF
           cc -g -std=c99 -O0 -c "$WORK/probe.c" -o "$WORK/probe.o"
           cc -g "$WORK/probe.o" -o "$WORK/probe"
           dsymutil "$WORK/probe" -o "$WORK/probe.dSYM"
           "$WORK/probe"
-          dwarfdump --debug-line "$WORK/probe.dSYM" | grep -q "isurus_dsym_probe.isr"
+          dwarfdump --debug-line "$WORK/probe.dSYM" | grep -q "isurus_dsym_probe.nc"
 
       - name: Verify Wave 16/17 C99 portability, Crypto KATs, FFI, C10K & WASM on macOS
         shell: bash
@@ -116,7 +116,7 @@ jobs:
           cc -std=c99 -O2 -Wall -Wextra -Werror -pthread -Iruntime tests/c10k_reactor_test.c -o "$RUNNER_TEMP/c10k_test" && "$RUNNER_TEMP/c10k_test"
           cc -std=c99 -O2 -Wall -Wextra -Werror -pthread -Iruntime tests/test_crypto_audited.c runtime/vendor/monocypher.c -o "$RUNNER_TEMP/crypto_kat" && "$RUNNER_TEMP/crypto_kat"
           "$ISURUS_BIN" targets --json > /dev/null
-          "$ISURUS_BIN" build examples/isurus_wasm_edge/edge_handler.isr --target wasm32-browser -o "$RUNNER_TEMP/edge_handler.wasm"
+          "$ISURUS_BIN" build examples/isurus_wasm_edge/edge_handler.nc --target wasm32-browser -o "$RUNNER_TEMP/edge_handler.wasm"
 
   windows-parity:
     name: Windows Parity (DB shims + Z3 + PDB line-map)
@@ -152,9 +152,9 @@ jobs:
             $env:PATH = "$binDir;$env:PATH"
           }
           $isurusBin = Join-Path (Get-Location) "target\debug\isurus.exe"
-          & $isurusBin prove examples/contracts.isr
-          & $isurusBin prove --ieee754 examples/contracts.isr
-          & $isurusBin prove examples/loop_invariant_proof.isr
+          & $isurusBin prove examples/contracts.nc
+          & $isurusBin prove --ieee754 examples/contracts.nc
+          & $isurusBin prove examples/loop_invariant_proof.nc
       - name: Verify MSVC /Zi PDB line mapping
         shell: pwsh
         run: |
@@ -166,9 +166,9 @@ jobs:
           $pdbFile = Join-Path $work "probe.pdb"
           @'
           #include <stdint.h>
-          #line 1 "isurus_pdb_probe.isr"
+          #line 1 "isurus_pdb_probe.nc"
           int64_t helper(int64_t x) { return x + 1; }
-          #line 5 "isurus_pdb_probe.isr"
+          #line 5 "isurus_pdb_probe.nc"
           int main(void) { return (int)(helper(41) - 42); }
           '@ | Set-Content -Path $cFile -Encoding Ascii
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
@@ -179,11 +179,11 @@ jobs:
           & $exeFile
           if ($LASTEXITCODE -ne 0) { throw "probe.exe returned non-zero" }
           $raw = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($pdbFile))
-          if (-not ($raw -match "isurus_pdb_probe\.isr")) { throw "Expected isurus_pdb_probe.isr in PDB" }
+          if (-not ($raw -match "isurus_pdb_probe\.nc")) { throw "Expected isurus_pdb_probe.nc in PDB" }
       - name: Verify Wave 16/17 targets, WASM & C99 portability on Windows
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
           $isurusBin = Join-Path (Get-Location) "target\debug\isurus.exe"
           & $isurusBin targets --json | Out-Null
-          & $isurusBin build examples/isurus_wasm_edge/edge_handler.isr --target wasm32-browser -o (Join-Path $env:RUNNER_TEMP "edge_handler.wasm")
+          & $isurusBin build examples/isurus_wasm_edge/edge_handler.nc --target wasm32-browser -o (Join-Path $env:RUNNER_TEMP "edge_handler.wasm")

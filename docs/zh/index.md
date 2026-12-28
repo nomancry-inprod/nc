@@ -94,9 +94,9 @@ cargo install --locked --git https://github.com/benthica/isurus --tag v3.5.0 isu
 
 ```sh
 # 检查、测试与审计
-isurus check --ai src/main.isr
-isurus test --ai src/main.isr
-isurus audit src/main.isr
+isurus check --ai src/main.nc
+isurus test --ai src/main.nc
+isurus audit src/main.nc
 ```
 
 更多内容请参阅 [快速入门（英文）](../getting-started)、[语言与标准库（英文）](../language) 或 [更新日志（英文）](../changelog)。

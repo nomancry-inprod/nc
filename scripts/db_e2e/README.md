@@ -5,7 +5,7 @@ Local Docker Compose stack and bash runner for live database end-to-end tests ma
 ## Files
 
 - `docker-compose.db.yml` — `postgres:16-alpine` (CI creds/DB/healthcheck) and `redis:7-alpine` (local parity), both bound strictly to `127.0.0.1`.
-- `run_db_e2e.sh` — `set -euo pipefail` runner that checks `isurus`, `libsqlite3`, `libpq`, `sqlite3`, `psql`, and optional `redis-cli`, prints clear `INFO`/`RUN`/`PASS`/`SKIP`/`FAIL` statuses, and compiles & executes `test_sqlite_e2e.isr` and `test_postgres_e2e.isr`.
+- `run_db_e2e.sh` — `set -euo pipefail` runner that checks `isurus`, `libsqlite3`, `libpq`, `sqlite3`, `psql`, and optional `redis-cli`, prints clear `INFO`/`RUN`/`PASS`/`SKIP`/`FAIL` statuses, and compiles & executes `test_sqlite_e2e.nc` and `test_postgres_e2e.nc`.
 
 ## CI Credentials & Versions
 
@@ -55,7 +55,7 @@ docker compose -f /tmp/phase_a_agents/a19/docker-compose.db.yml down -v
 
 - `ISURUS_REPO` (default: `/tmp/isurus_320`)
 - `ISURUS_BIN` (default: `$ISURUS_REPO/target/release/isurus`, or `isurus` on `PATH`)
-- `SQLITE_E2E_TEST` (default: `/tmp/phase_a_agents/a07/test_sqlite_e2e.isr`)
-- `POSTGRES_E2E_TEST` (default: `/tmp/phase_a_agents/a08/test_postgres_e2e.isr`)
+- `SQLITE_E2E_TEST` (default: `/tmp/phase_a_agents/a07/test_sqlite_e2e.nc`)
+- `POSTGRES_E2E_TEST` (default: `/tmp/phase_a_agents/a08/test_postgres_e2e.nc`)
 - `PGHOST` / `PGPORT` / `PGUSER` / `PGPASSWORD` / `PGDATABASE` / `DATABASE_URL`
 - `REDIS_HOST` / `REDIS_PORT`

@@ -32,10 +32,10 @@ A production-ready REST/HTTP JSON service template in Isurus combining:
 ### 1. Check, Test, Fuzz & Build (`--os-sandbox-strict`)
 
 ```bash
-isurus check examples/production_service/server.isr
-isurus test examples/production_service/server.isr
-isurus fuzz examples/production_service/server.isr
-isurus build --release --os-sandbox-strict examples/production_service/server.isr -o prod_service
+isurus check examples/production_service/server.nc
+isurus test examples/production_service/server.nc
+isurus fuzz examples/production_service/server.nc
+isurus build --release --os-sandbox-strict examples/production_service/server.nc -o prod_service
 ```
 
 ### 2. Run in In-Memory Mode (Zero External Dependencies)
@@ -80,7 +80,7 @@ PGHOST=127.0.0.1 PGPORT=5432 PGUSER=isurus PGDATABASE=prod_service PGPASSWORD=is
 
 ### Kubernetes staging soak (24h)
 
-Deploy the compiled `server.isr` in its application image by digest. Set `BIND_HOST=0.0.0.0` and configure PostgreSQL with `schema.sql` in a dedicated staging database. The workload creates, updates, and deletes tasks. Keep the staging Service on a fixed set of replicas for the run and configure its readiness probe to use `/readyz`.
+Deploy the compiled `server.nc` in its application image by digest. Set `BIND_HOST=0.0.0.0` and configure PostgreSQL with `schema.sql` in a dedicated staging database. The workload creates, updates, and deletes tasks. Keep the staging Service on a fixed set of replicas for the run and configure its readiness probe to use `/readyz`.
 
 Run from a host with network access to the Service over HTTP, the staging Prometheus API, and `kubectl` access to list pods in the namespace. Prometheus must scrape cAdvisor `container_memory_rss` with `namespace`, `pod`, and `container` labels for this cluster. Use the Service's pod selector and the digest and full source commit from the application image build.
 

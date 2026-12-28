@@ -32,7 +32,7 @@ impl TempCase {
 
     fn write_file(&self, name: &str, content: &str) -> PathBuf {
         let path = self.dir.join(name);
-        fs::write(&path, content).expect("write .isr fixture");
+        fs::write(&path, content).expect("write .nc fixture");
         path
     }
 
@@ -96,7 +96,7 @@ pub fn main() uses [IO] {
     }
 }
 "#;
-    let file = case.write_file("roundtrip.isr", src);
+    let file = case.write_file("roundtrip.nc", src);
     let out = case.run_isurus("run", &file);
     assert!(out.status.success(), "stderr: {}", stderr_norm(&out));
     let expected_json =
@@ -128,7 +128,7 @@ pub fn main() uses [IO] {
     }
 }
 "#;
-    let file = case.write_file("extra_fields.isr", src);
+    let file = case.write_file("extra_fields.nc", src);
     let out = case.run_isurus("run", &file);
     assert!(out.status.success(), "stderr: {}", stderr_norm(&out));
     assert_eq!(stdout_norm(&out), "{\"id\":99,\"label\":\"ok\"}\n");
@@ -151,7 +151,7 @@ pub fn main() uses [IO] {
     }
 }
 "#;
-    let file = case.write_file("missing_field.isr", src);
+    let file = case.write_file("missing_field.nc", src);
     let out = case.run_isurus("run", &file);
     assert!(out.status.success(), "stderr: {}", stderr_norm(&out));
     assert_eq!(stdout_norm(&out), "err:\nmissing field: label\n");
@@ -188,7 +188,7 @@ pub fn main() uses [IO] {
     }
 }
 "#;
-    let file = case.write_file("wrong_type.isr", src);
+    let file = case.write_file("wrong_type.nc", src);
     let out = case.run_isurus("run", &file);
     assert!(out.status.success(), "stderr: {}", stderr_norm(&out));
     assert_eq!(
@@ -230,7 +230,7 @@ pub fn main() uses [IO] {{
 }}
 "#
     );
-    let file = case.write_file("malformed_and_depth.isr", &src);
+    let file = case.write_file("malformed_and_depth.nc", &src);
     let out = case.run_isurus("run", &file);
     assert!(out.status.success(), "stderr: {}", stderr_norm(&out));
     assert_eq!(
@@ -247,7 +247,7 @@ pub fn main() uses [IO] {{
 fn checker_rejects_unknown_derive_name() {
     let case = TempCase::new("check_unknown");
     let file = case.write_file(
-        "check_unknown.isr",
+        "check_unknown.nc",
         "mod derive_unknown\n#[derive(Bogus)]\nstruct A { x: i64 }\n",
     );
     let out = case.run_isurus("check", &file);
@@ -262,7 +262,7 @@ fn checker_rejects_unknown_derive_name() {
 fn checker_rejects_linear_struct_derive() {
     let case = TempCase::new("check_linear");
     let file = case.write_file(
-        "check_linear.isr",
+        "check_linear.nc",
         "mod derive_linear\n#[derive(Json)]\nlinear struct L { x: i64 }\n",
     );
     let out = case.run_isurus("check", &file);
@@ -279,7 +279,7 @@ fn checker_rejects_linear_struct_derive() {
 fn checker_rejects_generic_struct_derive() {
     let case = TempCase::new("check_generic");
     let file = case.write_file(
-        "check_generic.isr",
+        "check_generic.nc",
         "mod derive_generic\n#[derive(Json)]\nstruct Box[T] { val: T }\n",
     );
     let out = case.run_isurus("check", &file);
@@ -296,7 +296,7 @@ fn checker_rejects_generic_struct_derive() {
 fn checker_rejects_secret_field_derive() {
     let case = TempCase::new("check_secret");
     let file = case.write_file(
-        "check_secret.isr",
+        "check_secret.nc",
         "mod derive_secret\n#[derive(Json)]\nstruct S { key: secret[i64] }\n",
     );
     let out = case.run_isurus("check", &file);
@@ -375,7 +375,7 @@ pub fn main() uses [IO] {
     }
 }
 "#;
-    let file = case.write_file("collections.isr", src);
+    let file = case.write_file("collections.nc", src);
     let out = case.run_isurus("run", &file);
     assert!(out.status.success(), "stderr: {}", stderr_norm(&out));
     let encoded = r#"{"ids":[1,2,3],"names":["a","b"],"maybe":"hi","missing":null,"inner":{"tag":"solo","n":-9},"inners":[{"tag":"x","n":1},{"tag":"y","n":2}],"nested":[[4,5]],"opts":["p",null]}"#;
@@ -389,7 +389,7 @@ pub fn main() uses [IO] {
 fn checker_rejects_map_field_derive() {
     let case = TempCase::new("check_map");
     let file = case.write_file(
-        "check_map.isr",
+        "check_map.nc",
         "mod derive_map\n#[derive(Json)]\nstruct V { items: map[i64, i64] }\n",
     );
     let out = case.run_isurus("check", &file);
@@ -473,7 +473,7 @@ pub fn main() uses [IO] {
     }
 }
 "#;
-    let file = case.write_file("enum_roundtrip.isr", src);
+    let file = case.write_file("enum_roundtrip.nc", src);
     let out = case.run_isurus("run", &file);
     assert!(out.status.success(), "stderr: {}", stderr_norm(&out));
     let expected = concat!(
@@ -534,7 +534,7 @@ pub fn main() uses [IO] {
     }
 }
 "#;
-    let file = case.write_file("enum_errors.isr", src);
+    let file = case.write_file("enum_errors.nc", src);
     let out = case.run_isurus("run", &file);
     assert!(out.status.success(), "stderr: {}", stderr_norm(&out));
     let expected = concat!(
@@ -613,7 +613,7 @@ pub fn main() uses [IO] {
     }
 }
 "#;
-    let file = case.write_file("unsigned_f32.isr", src);
+    let file = case.write_file("unsigned_f32.nc", src);
     let out = case.run_isurus("run", &file);
     assert!(out.status.success(), "stderr: {}", stderr_norm(&out));
     let expected = concat!(
@@ -674,7 +674,7 @@ pub fn main() uses [IO] {
     }
 }
 "#;
-    let file = case.write_file("map_str.isr", src);
+    let file = case.write_file("map_str.nc", src);
     let out = case.run_isurus("run", &file);
     assert!(out.status.success(), "stderr: {}", stderr_norm(&out));
     let expected = concat!(
@@ -690,7 +690,7 @@ pub fn main() uses [IO] {
 fn checker_rejects_generic_and_secret_enum_derive() {
     let case = TempCase::new("check_enum_reject");
     let generic_file = case.write_file(
-        "check_generic_enum.isr",
+        "check_generic_enum.nc",
         "mod derive_gen_enum\n#[derive(Json)]\nenum Boxed[T] { Empty, Full(T) }\n",
     );
     let out_gen = case.run_isurus("check", &generic_file);
@@ -703,7 +703,7 @@ fn checker_rejects_generic_and_secret_enum_derive() {
     );
 
     let secret_file = case.write_file(
-        "check_secret_enum.isr",
+        "check_secret_enum.nc",
         "mod derive_sec_enum\n#[derive(Json)]\nenum Tok { None, Key(secret[i64]) }\n",
     );
     let out_sec = case.run_isurus("check", &secret_file);
@@ -748,7 +748,7 @@ pub fn main() uses [IO] {
 }
 "#
     .replace("uses [IO] {\n    show(", "uses [IO, Env] {\n    show(");
-    let file = case.write_file("nul_utf8.isr", &src);
+    let file = case.write_file("nul_utf8.nc", &src);
     let out = case.run_isurus("run", &file);
     assert!(out.status.success(), "stderr: {}", stderr_norm(&out));
     assert!(

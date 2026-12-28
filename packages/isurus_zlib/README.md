@@ -17,5 +17,5 @@ Requires scoped `[policy] allow = ["FFI(\"z\")"]` and `allow_ffi = ["z"]` (syste
 ## Tests
 
 ```sh
-ISURUS_CC_LINK_FLAGS="-lz" isurus test packages/isurus_zlib/src/test_isurus_zlib.isr
+ISURUS_CC_LINK_FLAGS="-lz" isurus test packages/isurus_zlib/src/test_isurus_zlib.nc
 ```

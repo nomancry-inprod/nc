@@ -29,8 +29,8 @@ The merged capability policy in `isurus.toml` allows `IO`, `Net.Listen`, and
 
 | File | Purpose |
 |------|---------|
-| `service.isr` | API service + pure dispatcher + `serve_once` listener, importing the packages above |
-| `test_service.isr` | Unit/smoke tests covering 200, 400, 401, 404, 429, `/metrics`, `/openapi.json`, and `env_config` wiring |
+| `service.nc` | API service + pure dispatcher + `serve_once` listener, importing the packages above |
+| `test_service.nc` | Unit/smoke tests covering 200, 400, 401, 404, 429, `/metrics`, `/openapi.json`, and `env_config` wiring |
 | `isurus.toml` | Package manifest with the five path dependencies and capability policy |
 | `isurus.lock` | Verified dependency lockfile (regenerate with `isurus lock --manifest isurus.toml`) |
 | `Dockerfile` | Multi-stage build using `isurus` compiler + non-root `debian:bookworm-slim` runtime |
@@ -45,13 +45,13 @@ ISURUS=/tmp/isurus_320/target/release/isurus
 
 # Type-check & capability-check (manifest resolves the package imports)
 $ISURUS check --manifest examples/api_service_kit/isurus.toml
-$ISURUS check --manifest examples/api_service_kit/isurus.toml examples/api_service_kit/test_service.isr
+$ISURUS check --manifest examples/api_service_kit/isurus.toml examples/api_service_kit/test_service.nc
 
 # Security / capability audit
 $ISURUS audit --manifest examples/api_service_kit/isurus.toml
 
 # Run smoke tests
-$ISURUS test --manifest examples/api_service_kit/isurus.toml examples/api_service_kit/test_service.isr
+$ISURUS test --manifest examples/api_service_kit/isurus.toml examples/api_service_kit/test_service.nc
 
 # Run startup self-check (prints structured JSON logs)
 $ISURUS run --manifest examples/api_service_kit/isurus.toml

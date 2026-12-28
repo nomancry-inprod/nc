@@ -37,7 +37,7 @@ impl TempCase {
 
     fn write_file(&self, name: &str, content: &str) -> PathBuf {
         let path = self.dir.join(name);
-        fs::write(&path, content).expect("write .isr fixture");
+        fs::write(&path, content).expect("write .nc fixture");
         path
     }
 
@@ -79,7 +79,7 @@ pub fn main() uses [IO] {
     }
 }
 "#;
-    let file = case.write_file("map_enum.isr", src);
+    let file = case.write_file("map_enum.nc", src);
     let out = case.run_isurus(&["run"], &file);
     assert!(
         out.status.success(),
@@ -164,7 +164,7 @@ pub fn main() uses [IO] {
     }
 }
 "#;
-    let file = case.write_file("roundtrip.isr", src);
+    let file = case.write_file("roundtrip.nc", src);
     let out = case.run_isurus(&["run"], &file);
     assert!(
         out.status.success(),
@@ -208,7 +208,7 @@ pub fn main()
     }
 }
 "#;
-    let file = case.write_file("fmt_combined.isr", src);
+    let file = case.write_file("fmt_combined.nc", src);
 
     let fmt_out = case.run_isurus(&["fmt", "--check"], &file);
     assert!(

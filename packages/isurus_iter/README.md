@@ -23,8 +23,8 @@ Zero-capability (`allow = []`) pure functional iterator and collection combinato
 ## Verification
 
 ```bash
-isurus check packages/isurus_iter/src/lib.isr
-isurus test packages/isurus_iter/src/lib.isr
+isurus check packages/isurus_iter/src/lib.nc
+isurus test packages/isurus_iter/src/lib.nc
 ```
 
 ## Policy
@@ -34,7 +34,7 @@ isurus test packages/isurus_iter/src/lib.isr
 
 ## API
 
-See package source (`lib.isr` / `src/lib.isr`) for exported functions and types.
+See package source (`lib.nc` / `src/lib.nc`) for exported functions and types.
 
 ## Capabilities
 

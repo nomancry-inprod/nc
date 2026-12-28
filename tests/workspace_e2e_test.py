@@ -31,10 +31,10 @@ def main():
             pkg_dir = root / "crates" / name
             (pkg_dir / "src").mkdir(parents=True)
             (pkg_dir / "isurus.toml").write_text(
-                f'[package]\nname = "{name}"\nversion = "0.1.0"\nentry = "src/main.isr"\n\n'
+                f'[package]\nname = "{name}"\nversion = "0.1.0"\nentry = "src/main.nc"\n\n'
                 '[capabilities]\nallow = ["IO"]\n'
             )
-            (pkg_dir / "src" / "main.isr").write_text(
+            (pkg_dir / "src" / "main.nc").write_text(
                 f"mod {name}\n\n"
                 f"fn compute(x: i64) -> i64 {{\n    return x + 1\n}}\n\n"
                 f"fn test_{name}() -> bool {{\n    return compute({val}) == {val + 1}\n}}\n\n"

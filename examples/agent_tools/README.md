@@ -30,8 +30,8 @@ The checks in the tool code are only the first layer. The compiler adds two more
 Two files show the compiler's side. Both must fail:
 
 ```bash
-isurus check --no-manifest bad_shell_tool.isr         # E204: Proc is not declared
-isurus check --no-manifest bad_untrusted_command.isr  # E223: untrusted text can't become a command
+isurus check --no-manifest bad_shell_tool.nc         # E204: Proc is not declared
+isurus check --no-manifest bad_untrusted_command.nc  # E223: untrusted text can't become a command
 ```
 
 ## What it doesn't stop

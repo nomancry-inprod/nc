@@ -66,14 +66,14 @@ jobs:
           mkdir dist
           exe=isurus
           if [[ "$RUNNER_OS" == Windows ]]; then exe=isurus.exe; fi
-          cp "target/${{ matrix.target }}/release/$exe" LICENSE examples/hello.isr dist/
+          cp "target/${{ matrix.target }}/release/$exe" LICENSE examples/hello.nc dist/
           cd dist
           "./$exe" --version
-          "./$exe" check hello.isr
-          test "$("./$exe" run hello.isr | tr -d '\r')" = "hello from Isurus v0.1"
+          "./$exe" check hello.nc
+          test "$("./$exe" run hello.nc | tr -d '\r')" = "hello from Isurus v0.1"
       - name: Archive Unix distribution
         if: matrix.archive == 'tar.gz'
-        run: tar -czf "${{ matrix.asset }}.tar.gz" -C dist isurus LICENSE hello.isr
+        run: tar -czf "${{ matrix.asset }}.tar.gz" -C dist isurus LICENSE hello.nc
       - name: Archive Windows distribution
         if: matrix.archive == 'zip'
         shell: pwsh
@@ -103,14 +103,14 @@ jobs:
           cargo build --locked --release --target x86_64-apple-darwin
 
           mkdir -p dist-arm64 dist-x64
-          cp target/aarch64-apple-darwin/release/isurus LICENSE examples/hello.isr dist-arm64/
-          cp target/x86_64-apple-darwin/release/isurus LICENSE examples/hello.isr dist-x64/
+          cp target/aarch64-apple-darwin/release/isurus LICENSE examples/hello.nc dist-arm64/
+          cp target/x86_64-apple-darwin/release/isurus LICENSE examples/hello.nc dist-x64/
 
-          (cd dist-arm64 && ./isurus --version && ./isurus check hello.isr && test "$(./isurus run hello.isr | tr -d '\r')" = "hello from Isurus v0.1")
+          (cd dist-arm64 && ./isurus --version && ./isurus check hello.nc && test "$(./isurus run hello.nc | tr -d '\r')" = "hello from Isurus v0.1")
           file dist-x64/isurus | grep -qi "x86_64"
 
-          tar -czf isurus-macos-arm64.tar.gz -C dist-arm64 isurus LICENSE hello.isr
-          tar -czf isurus-macos-x86_64.tar.gz -C dist-x64 isurus LICENSE hello.isr
+          tar -czf isurus-macos-arm64.tar.gz -C dist-arm64 isurus LICENSE hello.nc
+          tar -czf isurus-macos-x86_64.tar.gz -C dist-x64 isurus LICENSE hello.nc
       - uses: actions/upload-artifact@v4
         with:
           name: isurus-macos-arm64

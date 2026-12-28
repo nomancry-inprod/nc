@@ -31,7 +31,7 @@ All functions are **pure** and require **zero** capabilities (no filesystem, net
 ## Verification
 
 ```sh
-isurus check --manifest isurus.toml redis_resp3.isr
-isurus audit --manifest isurus.toml redis_resp3.isr
-isurus test --manifest isurus.toml test_redis_resp3.isr
+isurus check --manifest isurus.toml redis_resp3.nc
+isurus audit --manifest isurus.toml redis_resp3.nc
+isurus test --manifest isurus.toml test_redis_resp3.nc
 ```

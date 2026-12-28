@@ -1,7 +1,7 @@
 /*
- * isurus_pq_shim.c — Hardened ISO C99 shim for packages/ffi_postgres/lib.isr.
+ * isurus_pq_shim.c — Hardened ISO C99 shim for packages/ffi_postgres/lib.nc.
  *
- * Implements all 15 `extern fn isurus_pq_*` symbols declared in lib.isr:
+ * Implements all 15 `extern fn isurus_pq_*` symbols declared in lib.nc:
  *   1. isurus_pq_connectdb
  *   2. isurus_pq_finish
  *   3. isurus_pq_status

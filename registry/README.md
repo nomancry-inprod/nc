@@ -23,7 +23,7 @@ Each record is immutable and declares `schema = 1` (legacy, unsigned) or
 | `version` | Exact SemVer 2.0.0 version; must match `<version>.toml` and the package manifest |
 | `git` | Clone URL of the package's Git repository |
 | `rev` | Full 40-character lowercase hexadecimal commit SHA |
-| `entry` | Entry source file inside the repository tree (for example `lib.isr`) |
+| `entry` | Entry source file inside the repository tree (for example `lib.nc`) |
 | `checksum` | SHA-256 content checksum of the package source tree, in `sha256:<64 lowercase hex>` form |
 | `[dependencies]` | Map of dependency alias to SemVer requirement range; alias must equal the dependency package name |
 | `[signature]` | ML-DSA-65 signature over the record body (required for schema 2) |
@@ -31,7 +31,7 @@ Each record is immutable and declares `schema = 1` (legacy, unsigned) or
 The `checksum` covers the deterministic source tree used by `isurus lock` (sorted
 relative paths and file bytes, excluding `.git` and any symlinks). Registry
 trees must not contain symlinks or entry paths that escape the package root.
-A package may expose a library entry (`lib.isr`) that differs from the
+A package may expose a library entry (`lib.nc`) that differs from the
 executable entry in its `isurus.toml`; both are covered by the same checksum.
 
 `^`, `~`, exact versions, wildcards, and comparison ranges follow SemVer 2.0.0.
@@ -51,14 +51,14 @@ The signed payload is the exact UTF-8 byte sequence of the record before the
 line containing only `[signature]` (including the blank line that precedes it).
 Records are immutable, so the signature covers the exact published bytes.
 
-Signing keys live in `~/.isr/keys/mldsa65.key` by default (override with
+Signing keys live in `~/.nc/keys/mldsa65.key` by default (override with
 `ISURUS_SIGNING_KEY` or `--key`). Create one with `isurus keygen`.
 
 ## Publishing
 
 ```sh
 # in a clean checkout of the package repository (root == repository root)
-isurus publish --registry ../registry --entry lib.isr
+isurus publish --registry ../registry --entry lib.nc
 # commit packages/<name>/<version>.toml in the registry checkout and open a PR
 ```
 

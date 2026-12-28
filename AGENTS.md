@@ -20,7 +20,7 @@
    - Checked `i64` arithmetic traps with exit code `106`; use `wrapping_add` / `wrapping_sub` / `wrapping_mul` / `wrapping_neg` only when wrapping is explicit.
    - Preserve taint and isolation checks: `secret[T]` (`E216`–`E217`, `E220`, constant-time `ct_eq`, auto `isurus_zeroize`, `isurus_secret_barrier`), `untrusted[T]` (`E223`), raw-Env guard (`E222`), `linear struct` (`E219`), `canary[T]` (`E224`), and lure isolation (`E225`, `E226`).
    - `extern fn` declarations must require `uses [FFI]` (`E204_MISSING_CAPABILITY`).
-   - Under `nc build --hardened` (`-DISURUS_HARDENED=1`), strip contract internals, disable `.isr` runtime stack traces (zero-oracle), and enable MTD layout randomization.
+   - Under `nc build --hardened` (`-DISURUS_HARDENED=1`), strip contract internals, disable `.nc` runtime stack traces (zero-oracle), and enable MTD layout randomization.
 
 ## Repository Map
 
@@ -35,7 +35,7 @@
 | `src/lsp.rs`, `src/mcp.rs` | LSP server (`nc lsp`) and **16-tool** JSON-RPC MCP server (`nc mcp`) |
 | `runtime/isurus_rt.h`, `runtime/isurus_mlkem.h`, `runtime/isurus_mldsa.h`, `runtime/isurus_xwing.h` | Self-contained cross-platform C99 runtime (checked ints, CSPRNG, `ct_eq`, `isurus_zeroize`, `isurus_secret_barrier`, Perceus RC incl. dynamic `str`, WebSocket frames, streaming stdout, native `HardwareKey`, HTTP/TLS, PQC, policy guards) |
 | `tests/` | Integration (`tests/integration.rs`), standalone runtime (`tests/installed.rs`), and PQC conformance suites (`tests/mlkem.rs`, `tests/mldsa.rs`) |
-| `examples/`, `docs/`, `ROADMAP.md`, `SPEC.md` | Canonical `.isr` examples, EN/TH website (`docs/` + `/th/`), roadmap tracking, and language spec |
+| `examples/`, `docs/`, `ROADMAP.md`, `SPEC.md` | Canonical `.nc` examples, EN/TH website (`docs/` + `/th/`), roadmap tracking, and language spec |
 | `bench/` | AI self-repair benchmark (`bench/self_repair_bench.py`, `bench/RESULTS.md`) |
 
 ## Build, Test & Verification Commands
@@ -46,13 +46,13 @@ cargo build --release
 cargo test --release
 
 # 2. Verify canonical formatting, manifest, audit, and proofs
-./target/release/isurus fmt --check examples/v02_modeling.isr
-./target/release/isurus fmt --check examples/v03_opt_res_vec.isr
-./target/release/isurus fmt --check examples/v04_stdlib_concurrency.isr
-./target/release/isurus fmt --check examples/v06_app_map.isr
-./target/release/isurus fmt --check examples/v07_proc_http.isr
+./target/release/isurus fmt --check examples/v02_modeling.nc
+./target/release/isurus fmt --check examples/v03_opt_res_vec.nc
+./target/release/isurus fmt --check examples/v04_stdlib_concurrency.nc
+./target/release/isurus fmt --check examples/v06_app_map.nc
+./target/release/isurus fmt --check examples/v07_proc_http.nc
 ./target/release/isurus check --manifest examples/isurus_project/isurus.toml
-./target/release/isurus audit examples/v07_proc_http.isr
+./target/release/isurus audit examples/v07_proc_http.nc
 
 # 3. Verify strict C99 runtime cleanliness (Unix)
 printf '#include "isurus_rt.h"\nint main(void) { isurus_print("ok"); return 0; }\n' > /tmp/isurus_strict.c

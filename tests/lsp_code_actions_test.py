@@ -62,7 +62,7 @@ def main():
         assert caps.get("inlayHintProvider") is True, f"inlayHintProvider missing: {caps}"
 
         # 2. textDocument/didOpen
-        uri = "file:///tmp/lsp_code_actions_demo.isr"
+        uri = "file:///tmp/lsp_code_actions_demo.nc"
         src = (
             "mod demo\n"
             "pub fn greet() -> unit {\n"

@@ -9,7 +9,7 @@ Isurus Wave 16 replaces ad-hoc C shim bridges with direct `extern "C"` declarati
 | Feature | Isurus (Wave 16) | Zig | Rust |
 |---|---|---|---|
 | Foreign block syntax | `#[link(lib = "z")] extern "C" { fn ...; }` | `extern "c" fn ...;` / `@cImport(@cInclude("zlib.h"))` | `#[link(name = "z")] extern "C" { fn ...; }` |
-| Header ingestion | `isurus bindgen` v2 (emits `.isr` + optional `header = "..."` hint) | Built-in `translate-c` via `@cImport` | External `bindgen` crate |
+| Header ingestion | `isurus bindgen` v2 (emits `.nc` + optional `header = "..."` hint) | Built-in `translate-c` via `@cImport` | External `bindgen` crate |
 | C struct layout | `#[repr(C)] pub struct Foo { ... }` | `extern struct { ... }` | `#[repr(C)] pub struct Foo { ... }` |
 | Opaque handle | `pub opaque type Sqlite3Db;` | `opaque {}` | Zero-sized `#[repr(C)] struct Db { _p: [u8; 0] }` |
 | Pointers | `Ptr[T]` / `MutPtr[T]` (or `*const T` / `*mut T`) | `[*c]T`, `*const T`, `*T` | `*const T`, `*mut T` |
@@ -71,7 +71,7 @@ Disallowed libraries fail compilation with `E210_POLICY_DENIED_CAPABILITY`. This
 
 ## `isurus bindgen` v2
 
-`isurus bindgen` parses C headers (`struct`, `enum`, `typedef`, `extern "C"` prototypes) and emits a clean `.isr` module using Wave 16 syntax:
+`isurus bindgen` parses C headers (`struct`, `enum`, `typedef`, `extern "C"` prototypes) and emits a clean `.nc` module using Wave 16 syntax:
 - Maps incomplete structs to `pub opaque type Name;`.
 - Annotates concrete C structs with `#[repr(C)]`.
 - Wraps prototypes in a single `#[link(lib = "<lib>", header = "<hdr>")] extern "C" { ... }` block with `uses [FFI("<lib>")]` on every function.

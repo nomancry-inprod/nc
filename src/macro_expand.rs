@@ -1135,9 +1135,9 @@ fn main() {
     let y = dbl!(add5(3))
 }
 "#;
-        let toks = tokenize("m_test.isr", src).expect("lex");
-        let expanded = expand_macros("m_test.isr", &toks).expect("expand");
-        let module = parse_module("m_test.isr", &expanded).expect("parse");
+        let toks = tokenize("m_test.nc", src).expect("lex");
+        let expanded = expand_macros("m_test.nc", &toks).expect("expand");
+        let module = parse_module("m_test.nc", &expanded).expect("parse");
         assert!(module.functions.iter().any(|f| f.name == "add5"));
         assert!(module.functions.iter().any(|f| f.name == "main"));
     }
@@ -1156,9 +1156,9 @@ fn main() {
     let v: vec[i64] = make_vec!(10, 20, 30)
 }
 "#;
-        let toks = tokenize("m_var.isr", src).expect("lex");
-        let expanded = expand_macros("m_var.isr", &toks).expect("expand");
-        let module = parse_module("m_var.isr", &expanded).expect("parse");
+        let toks = tokenize("m_var.nc", src).expect("lex");
+        let expanded = expand_macros("m_var.nc", &toks).expect("expand");
+        let module = parse_module("m_var.nc", &expanded).expect("parse");
         assert_eq!(module.functions.len(), 1);
     }
 
@@ -1172,8 +1172,8 @@ fn main() {
     let _a = loop_m!(1)
 }
 "#;
-        let toks = tokenize("m_rec.isr", rec_src).expect("lex");
-        let err = expand_macros("m_rec.isr", &toks).unwrap_err();
+        let toks = tokenize("m_rec.nc", rec_src).expect("lex");
+        let err = expand_macros("m_rec.nc", &toks).unwrap_err();
         assert!(err.iter().any(|d| d.code == "E106_MACRO_DEPTH"));
 
         let arity_src = r#"mod m_arity
@@ -1182,8 +1182,8 @@ fn main() {
     let _x = pair!(1)
 }
 "#;
-        let toks2 = tokenize("m_arity.isr", arity_src).expect("lex");
-        let err2 = expand_macros("m_arity.isr", &toks2).unwrap_err();
+        let toks2 = tokenize("m_arity.nc", arity_src).expect("lex");
+        let err2 = expand_macros("m_arity.nc", &toks2).unwrap_err();
         assert!(err2
             .iter()
             .any(|d| d.code == "E105_MACRO_ERROR" && d.message.contains("expects 2")));
@@ -1195,9 +1195,9 @@ fn main() {
 macro inc_one!($x) { (($x) + 1) }
 pub macro inc_twice!($x) { inc_one!(inc_one!($x)) }
 "#;
-        let lib_toks = tokenize("macro_lib.isr", lib_src).expect("lex lib");
+        let lib_toks = tokenize("macro_lib.nc", lib_src).expect("lex lib");
         let (_, exported) =
-            expand_macros_with_imports("macro_lib.isr", &lib_toks, &[]).expect("expand lib");
+            expand_macros_with_imports("macro_lib.nc", &lib_toks, &[]).expect("expand lib");
         assert_eq!(exported.len(), 1);
         assert_eq!(exported[0].name, "inc_twice");
         assert!(exported[0].is_pub);
@@ -1209,10 +1209,10 @@ fn main() {
     let a = inc_twice!(40)
 }
 "#;
-        let user_toks = tokenize("app.isr", user_src).expect("lex app");
+        let user_toks = tokenize("app.nc", user_src).expect("lex app");
         let (expanded, _) =
-            expand_macros_with_imports("app.isr", &user_toks, &exported).expect("expand app");
-        let module = parse_module("app.isr", &expanded).expect("parse app");
+            expand_macros_with_imports("app.nc", &user_toks, &exported).expect("expand app");
+        let module = parse_module("app.nc", &expanded).expect("parse app");
         assert_eq!(module.functions.len(), 1);
     }
 
@@ -1230,8 +1230,8 @@ fn main() {
     swap!(tmp, y)
 }
 "#;
-        let toks = tokenize("hyg_unit.isr", src).expect("lex");
-        let expanded = expand_macros("hyg_unit.isr", &toks).expect("expand");
+        let toks = tokenize("hyg_unit.nc", src).expect("lex");
+        let expanded = expand_macros("hyg_unit.nc", &toks).expect("expand");
         let idents: Vec<&str> = expanded
             .iter()
             .filter_map(|t| match &t.kind {
@@ -1242,7 +1242,7 @@ fn main() {
         // Macro's internal `tmp` was renamed to `isr_hyg_1_tmp`, while caller's `tmp` remains `tmp`.
         assert!(idents.contains(&"isr_hyg_1_tmp"));
         assert!(idents.iter().filter(|&&s| s == "tmp").count() >= 3);
-        let module = parse_module("hyg_unit.isr", &expanded).expect("parse");
+        let module = parse_module("hyg_unit.nc", &expanded).expect("parse");
         assert_eq!(module.functions.len(), 1);
     }
 }

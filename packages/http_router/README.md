@@ -103,8 +103,8 @@ let wrapped = apply_middleware(mw, get_user, req)
 ## Verification
 
 ```sh
-isurus check --manifest isurus.toml lib.isr
-isurus fmt --check lib.isr test_http_router.isr
-isurus audit --manifest isurus.toml lib.isr
-isurus test --manifest isurus.toml test_http_router.isr
+isurus check --manifest isurus.toml lib.nc
+isurus fmt --check lib.nc test_http_router.nc
+isurus audit --manifest isurus.toml lib.nc
+isurus test --manifest isurus.toml test_http_router.nc
 ```

@@ -2992,8 +2992,8 @@ mod tests {
     use crate::lexer::tokenize;
 
     fn parse_src(src: &str) -> Result<Module, Vec<Diagnostic>> {
-        let tokens = tokenize("test.isr", src).expect("lex failed");
-        parse_module("test.isr", &tokens)
+        let tokens = tokenize("test.nc", src).expect("lex failed");
+        parse_module("test.nc", &tokens)
     }
 
     #[test]

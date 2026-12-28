@@ -1,10 +1,10 @@
 # Migration Guide: Coming to Isurus from Go, Rust, Python, and PHP
 
-Practical side-by-side translation recipes using **verified Isurus `.isr` syntax** from `examples/isurus_fullstack_app/src/main.isr` and `SPEC.md`.
+Practical side-by-side translation recipes using **verified Isurus `.nc` syntax** from `examples/isurus_fullstack_app/src/main.nc` and `SPEC.md`.
 
 ## Quick Syntax Rosetta Stone
 
-| Concept | Go | Rust | Python | PHP | Isurus (`.isr`) |
+| Concept | Go | Rust | Python | PHP | Isurus (`.nc`) |
 | --- | --- | --- | --- | --- | --- |
 | Error return | `(T, error)` | `Result<T, E>` | `raise` / `try..except` | `throw` / `try..catch` | `res[T, E]` (`Ok(v)` / `Err(e)`) |
 | Optional value | `*T` / `(T, bool)` | `Option<T>` | `Optional[T]` / `None` | `?T` / `null` | `opt[T]` (`Some(v)` / `None`) |
@@ -36,7 +36,7 @@ func envPort(key string, fallback int64) int64 {
 }
 ```
 
-**Isurus (`.isr`):**
+**Isurus (`.nc`):**
 ```isurus
 pub fn env_i64_or(key: str, default_val: i64, min_val: i64, max_val: i64) -> i64
     uses [Env]
@@ -75,7 +75,7 @@ http.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
 })
 ```
 
-**Isurus (`.isr`):**
+**Isurus (`.nc`):**
 {% raw %}
 ```isurus
 pub fn http_json(status: i64, body: str) -> str {
@@ -96,7 +96,7 @@ pub fn dispatch_request(raw_req: str, service_name: str) -> str {
 }
 ```
 {% endraw %}
-To accept a real TCP connection, declare `uses [Net.Listen]` and bind with `tcp_listen_addr(host, port)` (see `serve_once` in `examples/isurus_fullstack_app/src/main.isr`).
+To accept a real TCP connection, declare `uses [Net.Listen]` and bind with `tcp_listen_addr(host, port)` (see `serve_once` in `examples/isurus_fullstack_app/src/main.nc`).
 
 ---
 
@@ -125,7 +125,7 @@ pub struct OrderRecord {
 }
 ```
 
-**Isurus (`.isr`):**
+**Isurus (`.nc`):**
 ```isurus
 #[derive(Json)]
 pub enum OrderStatus {
@@ -164,7 +164,7 @@ match OrderRecord::from_json(&encoded) {
 }
 ```
 
-**Isurus (`.isr`):**
+**Isurus (`.nc`):**
 ```isurus
 match OrderRecord_from_json(encoded) {
     Ok(decoded) => {
@@ -195,7 +195,7 @@ def compute_order_total(qty: int, unit_price_cents: int, discount_cents: int) ->
     return 0 if discount_cents >= gross else gross - discount_cents
 ```
 
-**Isurus (`.isr`):**
+**Isurus (`.nc`):**
 ```isurus
 #[no_heap]
 pub fn compute_order_total(qty: i64, unit_price_cents: i64, discount_cents: i64) -> i64
@@ -243,7 +243,7 @@ if http_route_match("/api/v1/orders/:id", path) {
     }
 }
 ```
-Run tests with `isurus test examples/isurus_fullstack_app/src/main.isr` (pass `--ai` for JSON output or `--seeds N` for property tests).
+Run tests with `isurus test examples/isurus_fullstack_app/src/main.nc` (pass `--ai` for JSON output or `--seeds N` for property tests).
 
 ---
 
@@ -266,7 +266,7 @@ Run tests with `isurus test examples/isurus_fullstack_app/src/main.isr` (pass `-
 [package]
 name = "isurus_fullstack_app"
 version = "0.1.0"
-entry = "src/main.isr"
+entry = "src/main.nc"
 
 [policy]
 allow = ["IO", "Net.Listen", "Clock", "Env"]
@@ -293,7 +293,7 @@ function validateQty(int $qty): bool {
 }
 ```
 
-**Isurus (`.isr`):**
+**Isurus (`.nc`):**
 ```isurus
 #[no_heap]
 pub fn is_valid_qty(qty: i64) -> bool
@@ -314,14 +314,14 @@ And JSON request validation returns `res[OrderRecord, str]` instead of throwing 
 isurus check --manifest examples/isurus_fullstack_app/isurus.toml
 
 # 2. Run built-in unit & seeded property tests
-isurus test examples/isurus_fullstack_app/src/main.isr
+isurus test examples/isurus_fullstack_app/src/main.nc
 
 # 3. Discharge pre/post contracts via SMT-LIB2 (optional z3)
-isurus prove --emit-smt2 examples/isurus_fullstack_app/src/main.isr
+isurus prove --emit-smt2 examples/isurus_fullstack_app/src/main.nc
 
 # 4. Build standalone native binary (zero external runtime dependencies)
-isurus build --release examples/isurus_fullstack_app/src/main.isr -o /tmp/order_service
+isurus build --release examples/isurus_fullstack_app/src/main.nc -o /tmp/order_service
 
 # 5. Security audit (SARIF 2.1.0 available with --sarif)
-isurus audit examples/isurus_fullstack_app/src/main.isr
+isurus audit examples/isurus_fullstack_app/src/main.nc
 ```

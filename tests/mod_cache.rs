@@ -27,16 +27,16 @@ fn write_sample_project(dir: &Path) -> PathBuf {
     let manifest = dir.join("isurus.toml");
     fs::write(
         &manifest,
-        "[package]\nname = \"mod_cache_demo\"\nversion = \"0.1.0\"\nentry = \"src/main.isr\"\n",
+        "[package]\nname = \"mod_cache_demo\"\nversion = \"0.1.0\"\nentry = \"src/main.nc\"\n",
     )
     .unwrap();
     fs::write(
-        dir.join("src").join("math.isr"),
+        dir.join("src").join("math.nc"),
         "mod math\npub struct Vec2 { x: i64, y: i64 }\npub enum Sign { Pos, Neg }\npub fn add(a: i64, b: i64) -> i64 { return a + b }\n",
     )
     .unwrap();
     fs::write(
-        dir.join("src").join("main.isr"),
+        dir.join("src").join("main.nc"),
         "mod main\nimport math\npub fn main() uses [IO] { print_i64(add(20, 22)) }\n",
     )
     .unwrap();
@@ -98,7 +98,7 @@ fn check_populates_mod_cache_and_stats_json_reports_accurately() {
         String::from_utf8_lossy(&out.stderr)
     );
 
-    let mod_cache_dir = dir.join(".isr").join("mod_cache");
+    let mod_cache_dir = dir.join(".nc").join("mod_cache");
     let metas = read_meta_files(&mod_cache_dir);
     assert_eq!(metas.len(), 2, "expected 2 .meta files, got {:?}", metas.keys().collect::<Vec<_>>());
 
@@ -159,7 +159,7 @@ fn editing_one_module_preserves_unchanged_module_entry() {
         .unwrap();
     assert!(c1.status.success());
 
-    let mod_cache_dir = dir.join(".isr").join("mod_cache");
+    let mod_cache_dir = dir.join(".nc").join("mod_cache");
     let before = read_meta_files(&mod_cache_dir);
     assert_eq!(before.len(), 2);
     let main_entry = before
@@ -173,9 +173,9 @@ fn editing_one_module_preserves_unchanged_module_entry() {
         .map(|(k, _)| k.clone())
         .unwrap();
 
-    // Edit only math.isr
+    // Edit only math.nc
     fs::write(
-        dir.join("src").join("math.isr"),
+        dir.join("src").join("math.nc"),
         "mod math\npub struct Vec2 { x: i64, y: i64 }\npub enum Sign { Pos, Neg }\npub fn add(a: i64, b: i64) -> i64 { return a + b + 0 }\n",
     )
     .unwrap();
@@ -191,7 +191,7 @@ fn editing_one_module_preserves_unchanged_module_entry() {
     assert_eq!(
         after.get(&main_entry.0),
         Some(&main_entry.1),
-        "unchanged main.isr entry must be preserved"
+        "unchanged main.nc entry must be preserved"
     );
     assert!(after.contains_key(&old_math_key));
     let new_math_count = after.values().filter(|v| v.contains("module=math\n")).count();
@@ -205,30 +205,30 @@ fn no_cache_and_gc_dry_run_and_max_age_zero() {
     let dir = temp_project("gc_and_nocache");
     let manifest = write_sample_project(&dir);
 
-    // 1. --no-cache must not create .isr/mod_cache
+    // 1. --no-cache must not create .nc/mod_cache
     let nc = Command::new(isurus_bin())
         .args(["check", "--no-cache", "--manifest", manifest.to_str().unwrap()])
         .output()
         .unwrap();
     assert!(nc.status.success());
-    assert!(!dir.join(".isr").join("mod_cache").exists());
+    assert!(!dir.join(".nc").join("mod_cache").exists());
 
-    // 2. ISURUS_NO_CACHE=1 must not create .isr/mod_cache
+    // 2. ISURUS_NO_CACHE=1 must not create .nc/mod_cache
     let env_nc = Command::new(isurus_bin())
         .env("ISURUS_NO_CACHE", "1")
         .args(["check", "--manifest", manifest.to_str().unwrap()])
         .output()
         .unwrap();
     assert!(env_nc.status.success());
-    assert!(!dir.join(".isr").join("mod_cache").exists());
+    assert!(!dir.join(".nc").join("mod_cache").exists());
 
-    // 3. Normal check populates .isr/mod_cache
+    // 3. Normal check populates .nc/mod_cache
     let c = Command::new(isurus_bin())
         .args(["check", "--manifest", manifest.to_str().unwrap()])
         .output()
         .unwrap();
     assert!(c.status.success());
-    let mod_cache_dir = dir.join(".isr").join("mod_cache");
+    let mod_cache_dir = dir.join(".nc").join("mod_cache");
     assert_eq!(read_meta_files(&mod_cache_dir).len(), 2);
 
     // 4. gc --dry-run --max-age-days 0 keeps files
@@ -300,7 +300,7 @@ fn build_populates_mod_cache() {
         String::from_utf8_lossy(&b.stderr)
     );
 
-    let mod_cache_dir = dir.join(".isr").join("mod_cache");
+    let mod_cache_dir = dir.join(".nc").join("mod_cache");
     let metas = read_meta_files(&mod_cache_dir);
     assert_eq!(metas.len(), 2);
 

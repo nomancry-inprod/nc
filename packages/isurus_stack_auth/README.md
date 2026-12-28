@@ -1,6 +1,6 @@
 # isurus_stack_auth
 
-Zero-capability (`allow = []`) native Isurus (`.isr`) zero-trust authentication, multi-tenant RBAC/ABAC policy, SSRF guard, and brute-force backoff package.
+Zero-capability (`allow = []`) native Isurus (`.nc`) zero-trust authentication, multi-tenant RBAC/ABAC policy, SSRF guard, and brute-force backoff package.
 
 ## Types
 
@@ -34,8 +34,8 @@ All core types derive JSON serialization (`#[derive(Json)]`):
 ## Verification
 
 ```sh
-isurus check packages/isurus_stack_auth/src/lib.isr
-isurus test packages/isurus_stack_auth/src/lib.isr
+isurus check packages/isurus_stack_auth/src/lib.nc
+isurus test packages/isurus_stack_auth/src/lib.nc
 ```
 
 ## Capabilities

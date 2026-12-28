@@ -9,7 +9,7 @@ exports.run = async function () {
     assert.equal(doc.languageId, 'isurus');
     return doc;
   };
-  const bad = await open('bad_cap.isr');
+  const bad = await open('bad_cap.nc');
   const extension = vscode.extensions.getExtension('Bitx.isurus');
   assert.ok(extension, 'Extension Bitx.isurus not found');
   await extension.activate();
@@ -19,7 +19,7 @@ exports.run = async function () {
   }
   const problems = vscode.languages.getDiagnostics(bad.uri);
   assert.ok(problems.some(d => d.code === 'E204_MISSING_CAPABILITY'), JSON.stringify(problems));
-  const hello = await open('hello.isr');
+  const hello = await open('hello.nc');
   const point = new vscode.Position(2, 8);
   let hovers;
   for (let n = 0; n < 12; n++) {

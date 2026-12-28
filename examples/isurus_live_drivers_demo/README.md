@@ -1,6 +1,6 @@
 # Isurus Live Drivers Demo
 
-Demonstrates the Wave 12 Track 1 live TCP `.isr` built-ins powered by the
+Demonstrates the Wave 12 Track 1 live TCP `.nc` built-ins powered by the
 zero-dependency ISO C99 Wave 11 drivers:
 
 - `pg_query(host: str, port: int, user: str, db: str, sql: str) -> res[str, str]`
@@ -13,6 +13,6 @@ All four require the `uses [Net]` capability.
 ## Build & Check
 
 ```sh
-isurus check src/main.isr
-isurus build src/main.isr -o live_drivers_demo
+isurus check src/main.nc
+isurus build src/main.nc -o live_drivers_demo
 ```

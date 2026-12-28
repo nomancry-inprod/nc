@@ -1,6 +1,6 @@
 mod isurus_pqc_fips
 
-// Isurus Pure `.isr` FIPS PQC Envelope & Policy Package (`isurus_pqc_fips`)
+// Isurus Pure `.nc` FIPS PQC Envelope & Policy Package (`isurus_pqc_fips`)
 //
 // Zero-capability (`allow = []`) pure Isurus helper layer for FIPS 203
 // (ML-KEM-768), FIPS 204 (ML-DSA-65), X-Wing (draft-connolly-cfrg-xwing-kem-11),
@@ -414,7 +414,7 @@ pub fn verify_envelope_header(raw: str, expected_alg: str, expected_domain: str)
 }
 
 // ---------------------------------------------------------------------------
-// 7. Unit Tests (`isurus test packages/isurus_pqc_fips/src/lib.isr`)
+// 7. Unit Tests (`isurus test packages/isurus_pqc_fips/src/lib.nc`)
 // ---------------------------------------------------------------------------
 
 pub fn test_pqc_specs_and_fips_flags() {

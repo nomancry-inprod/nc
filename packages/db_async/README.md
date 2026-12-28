@@ -26,4 +26,4 @@ isurus test
 
 ## API
 
-See `packages/db_async/db_async.isr` for the full public API and `packages/db_async/test_db_async.isr` for usage examples.
+See `packages/db_async/db_async.nc` for the full public API and `packages/db_async/test_db_async.nc` for usage examples.

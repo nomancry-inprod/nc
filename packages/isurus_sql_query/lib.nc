@@ -1,6 +1,6 @@
 mod isurus_sql_query
 
-// Experimental Pure Isurus (`.isr`) Typed SQLite & Postgres Query Builder
+// Experimental Pure Isurus (`.nc`) Typed SQLite & Postgres Query Builder
 // Zero-capability (`uses []`), injection-resistant by construction.
 
 // ---------------------------------------------------------------------------

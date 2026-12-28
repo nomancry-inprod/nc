@@ -4501,7 +4501,7 @@ static inline int isurus_base64url_decode(const char* src, size_t src_len,
     return 0;
 }
 
-/* Owning base64url encoder used by .isr builtins (Phase B #7): caller owns the result. */
+/* Owning base64url encoder used by .nc builtins (Phase B #7): caller owns the result. */
 static inline char* isurus_base64url_bytes(const uint8_t* src, size_t len) {
     size_t cap = ((len + 2U) / 3U) * 4U + 1U;
     char* out = (char*)malloc(cap);
@@ -7430,7 +7430,7 @@ static inline void isurus_hwkey_derive_host_key(uint8_t key[32]) {
 #include <Security/Security.h>
 
 #ifndef ISURUS_HWKEY_KEYCHAIN_SERVICE
-#define ISURUS_HWKEY_KEYCHAIN_SERVICE "org.isr.hwkey"
+#define ISURUS_HWKEY_KEYCHAIN_SERVICE "org.nc.hwkey"
 #endif
 
 #ifndef ISURUS_HWKEY_KEYCHAIN_ACCOUNT

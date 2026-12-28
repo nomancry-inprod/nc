@@ -199,7 +199,7 @@ typedef struct {
 
 ```c
 static isurus_poll_status isurus_async_poll_foo(isurus_fut_foo* __f, isurus_reactor_ctx* __rx) {
-    isurus_frame_push("isurus_async_poll_foo", "mod.isr", 12);
+    isurus_frame_push("isurus_async_poll_foo", "mod.nc", 12);
     switch (__f->__state) {
         case 0:
             __f->__child._aw0 = isurus_async_new_io_read_async(__f->fd, 1024);

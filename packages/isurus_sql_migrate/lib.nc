@@ -1,6 +1,6 @@
 mod isurus_sql_migrate
 
-// Pure Isurus (`.isr`) SQLite & Postgres Schema Migration Engine
+// Pure Isurus (`.nc`) SQLite & Postgres Schema Migration Engine
 // Zero-capability (`uses []`) library providing:
 //   - Dialect-specific bootstrap DDL (`_isurus_schema_migrations`)
 //   - Dialect-specific transaction & locking wrappers (`BEGIN IMMEDIATE` / `pg_advisory_xact_lock`)

@@ -2,7 +2,7 @@ mod isurus_orm
 
 // Type-Safe SQL Query Builder & Migration Engine (`isurus_orm`)
 //
-// Zero-capability (`uses []`) pure Isurus (`.isr`) library providing:
+// Zero-capability (`uses []`) pure Isurus (`.nc`) library providing:
 //   - Strict identifier allowlist validation (`[a-zA-Z_][a-zA-Z0-9_]*`, len 1..=63)
 //     rejecting SQL injection tokens (quotes, semicolons, `--`, comments, whitespace)
 //   - Parameterized `SelectQuery`, `InsertQuery`, `UpdateQuery`, `DeleteQuery` builders

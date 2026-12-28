@@ -1,6 +1,6 @@
 /*
  * runtime/isurus_c10k_isr_bridge.h
- * Wave 16 Track 6: Compact lazily-embedded ISO C99 C10K reactor bridge for .isr built-ins.
+ * Wave 16 Track 6: Compact lazily-embedded ISO C99 C10K reactor bridge for .nc built-ins.
  * Strict ISO C99 (-std=c99 -O2 -Wall -Wextra -Werror -pthread), zero -lm, all static inline.
  */
 #ifndef ISURUS_C10K_ISR_BRIDGE_H

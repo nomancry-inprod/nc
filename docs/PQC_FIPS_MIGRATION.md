@@ -61,10 +61,10 @@ primitives in Isurus.
        -Iruntime tests/pqc_fips_audit_test.c -o /tmp/pqc_fips_audit_test
    /tmp/pqc_fips_audit_test
    ```
-2. Verify pure `.isr` envelope helpers:
+2. Verify pure `.nc` envelope helpers:
    ```bash
-   isurus check packages/isurus_pqc_fips/src/lib.isr
-   isurus test packages/isurus_pqc_fips/src/lib.isr
+   isurus check packages/isurus_pqc_fips/src/lib.nc
+   isurus test packages/isurus_pqc_fips/src/lib.nc
    ```
 3. Run compiler PQC capability/secret-leak tests:
    ```bash

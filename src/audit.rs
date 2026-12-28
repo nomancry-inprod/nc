@@ -1070,7 +1070,7 @@ mod tests {
             1,
             "locked dependency 'demo' 0.1.0 has been yanked (reason: security fix)",
         );
-        let sarif = render_sarif("src/main.isr", &m, &[warn]);
+        let sarif = render_sarif("src/main.nc", &m, &[warn]);
         assert!(sarif.contains("\"ruleId\":\"W252_PKG_YANKED\""), "{}", sarif);
         assert!(sarif.contains("\"level\":\"warning\""), "{}", sarif);
         assert!(!sarif.contains("\"level\":\"error\""), "{}", sarif);
@@ -1079,7 +1079,7 @@ mod tests {
     #[test]
     fn test_audit_reports_scoped_ffi_in_human_json_and_sarif() {
         let tokens = crate::lexer::tokenize(
-            "ffi.isr",
+            "ffi.nc",
             r#"
 mod ffi_demo
 extern fn sqlite3_open() -> i64 uses [FFI("sqlite3")]
@@ -1089,7 +1089,7 @@ pub fn open_db() -> i64 uses [FFI("sqlite3")] {
 "#,
         )
         .expect("lex");
-        let m = crate::parser::parse_module("ffi.isr", &tokens).expect("parse");
+        let m = crate::parser::parse_module("ffi.nc", &tokens).expect("parse");
 
         let human = render_audit(&m);
         assert!(human.contains("FFI(\"sqlite3\")"), "{}", human);
@@ -1099,7 +1099,7 @@ pub fn open_db() -> i64 uses [FFI("sqlite3")] {
         assert!(json.contains("\"ffi_scopes\":[\"sqlite3\"]"), "{}", json);
         assert!(json.contains("FFI(\\\"sqlite3\\\")"), "{}", json);
 
-        let sarif = render_sarif("ffi.isr", &m, &[]);
+        let sarif = render_sarif("ffi.nc", &m, &[]);
         assert!(sarif.contains("ISURUS_CAPABILITY_SURFACE"), "{}", sarif);
         assert!(sarif.contains("sqlite3"), "{}", sarif);
         assert!(sarif.contains("\"rules\":["), "{}", sarif);
@@ -1122,9 +1122,9 @@ pub fn leaky(k: secret[i64], tbl: vec[i64]) -> i64 uses [IO] {
     return v
 }
 "#;
-        let tokens = crate::lexer::tokenize("ct.isr", src).expect("lex");
-        let m = crate::parser::parse_module("ct.isr", &tokens).expect("parse");
-        let warns = ct_secret_flow_warnings("ct.isr", &m);
+        let tokens = crate::lexer::tokenize("ct.nc", src).expect("lex");
+        let m = crate::parser::parse_module("ct.nc", &tokens).expect("parse");
+        let warns = ct_secret_flow_warnings("ct.nc", &m);
         let codes: Vec<&str> = warns.iter().map(|d| d.code).collect();
         assert!(codes.contains(&"W260_CT_SECRET_BRANCH"), "{:?}", codes);
         assert!(codes.contains(&"W261_CT_SECRET_INDEX"), "{:?}", codes);
@@ -1132,7 +1132,7 @@ pub fn leaky(k: secret[i64], tbl: vec[i64]) -> i64 uses [IO] {
         assert_eq!(codes.iter().filter(|&&c| c == "W260_CT_SECRET_BRANCH").count(), 1, "{:?}", codes);
         assert_eq!(codes.iter().filter(|&&c| c == "W262_CT_SECRET_LOG").count(), 1, "{:?}", codes);
 
-        let sarif = render_sarif("ct.isr", &m, &warns);
+        let sarif = render_sarif("ct.nc", &m, &warns);
         assert!(sarif.contains("W260_CT_SECRET_BRANCH"), "{}", sarif);
         assert!(sarif.contains("W261_CT_SECRET_INDEX"), "{}", sarif);
         assert!(sarif.contains("W262_CT_SECRET_LOG"), "{}", sarif);

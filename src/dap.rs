@@ -5,7 +5,7 @@
 //!
 //! Backends:
 //! - Launches `gdb --interpreter=mi3` when requested and available on `PATH`.
-//! - Gracefully falls back to deterministic built-in `.isr` line-map inspection
+//! - Gracefully falls back to deterministic built-in `.nc` line-map inspection
 //!   mode when `gdb` is absent (or `backend: "inspect"`), so IDEs and CI
 //!   protocol tests work identically in every environment.
 //!
@@ -1042,12 +1042,12 @@ impl DapServer {
                     }];
                 }
 
-                // Prefer built-in deterministic line-map mode for .isr sources
+                // Prefer built-in deterministic line-map mode for .nc sources
                 // or when gdb is unavailable.
                 let is_isr = self
                     .program
                     .as_deref()
-                    .is_some_and(|p| p.ends_with(".isr"));
+                    .is_some_and(|p| p.ends_with(".nc"));
                 if backend == "gdb" && !program.is_empty() && !is_isr {
                     self.try_spawn_gdb(&program);
                 } else {
@@ -1145,7 +1145,7 @@ impl DapServer {
                 let src_name = Path::new(&src_path)
                     .file_name()
                     .and_then(|n| n.to_str())
-                    .unwrap_or("main.isr")
+                    .unwrap_or("main.nc")
                     .to_string();
                 let frame = json_obj(vec![
                     ("id", JsonValue::Int(1)),
@@ -1460,7 +1460,7 @@ mod wave16_dap_tests {
         assert!(init[1].contains("\"event\":\"initialized\""));
 
         let launch = srv.handle_message(
-            r#"{"seq":2,"type":"request","command":"launch","arguments":{"program":"demo.isr","stopOnEntry":true}}"#,
+            r#"{"seq":2,"type":"request","command":"launch","arguments":{"program":"demo.nc","stopOnEntry":true}}"#,
         );
         assert!(launch[0].contains("\"success\":true"));
 
@@ -1494,7 +1494,7 @@ mod wave16_dap_tests {
 
         // Set one valid line (5) and one missing line (99)
         let bp_resp = srv.handle_message(
-            r#"{"seq":1,"type":"request","command":"setBreakpoints","arguments":{"source":{"path":"demo.isr"},"breakpoints":[{"line":5},{"line":99}]}}"#,
+            r#"{"seq":1,"type":"request","command":"setBreakpoints","arguments":{"source":{"path":"demo.nc"},"breakpoints":[{"line":5},{"line":99}]}}"#,
         );
         assert!(bp_resp[0].contains("\"id\":1"), "{}", bp_resp[0]);
         assert!(bp_resp[0].contains("\"id\":2"), "{}", bp_resp[0]);

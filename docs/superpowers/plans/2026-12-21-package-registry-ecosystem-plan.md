@@ -6,7 +6,7 @@
    inline `version`/`registry` parsing, reject mixed sources, validate requirement.
 3. **Registry client** (`src/registry.rs`, new): load local directory or Git-backed
    registry index (`packages/<name>/<version>.toml`), parse immutable records,
-   resolve package source into `.isr/packages/<name>/<version>`, verify SHA-256,
+   resolve package source into `.nc/packages/<name>/<version>`, verify SHA-256,
    reject symlinks/unsafe entry paths.
 4. **Resolver** (`src/resolver.rs`, new): pure backtracking solver over registry
    candidates with lock-pin preference and deterministic descending order; report

@@ -408,7 +408,7 @@ mod tests {
 [package]
 name = "root"
 version = "0.1.0"
-entry = "src/main.isr"
+entry = "src/main.nc"
 
 [workspace]
 members = ["packages/*", "tools/cli"] # inline comment
@@ -438,7 +438,7 @@ registry = "https://registry.internal.example/isurus.git"
 
     #[test]
     fn returns_none_when_no_workspace_section() {
-        let src = "[package]\nname = \"solo\"\nentry = \"main.isr\"\n";
+        let src = "[package]\nname = \"solo\"\nentry = \"main.nc\"\n";
         assert_eq!(parse_workspace_section("isurus.toml", src).unwrap(), None);
     }
 
@@ -451,7 +451,7 @@ registry = "https://registry.internal.example/isurus.git"
             fs::create_dir_all(&dir).unwrap();
             fs::write(
                 dir.join("isurus.toml"),
-                format!("[package]\nname = \"{}\"\nentry = \"lib.isr\"\n", rel.replace('/', "_")),
+                format!("[package]\nname = \"{}\"\nentry = \"lib.nc\"\n", rel.replace('/', "_")),
             )
             .unwrap();
         }

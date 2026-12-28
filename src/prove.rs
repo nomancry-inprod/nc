@@ -2420,8 +2420,8 @@ mod tests {
     use super::*;
 
     fn parse_src(src: &str) -> Module {
-        let tokens = crate::lexer::tokenize("test.isr", src).unwrap();
-        crate::parser::parse_module("test.isr", &tokens).unwrap()
+        let tokens = crate::lexer::tokenize("test.nc", src).unwrap();
+        crate::parser::parse_module("test.nc", &tokens).unwrap()
     }
 
     fn parens_balanced(s: &str) -> bool {

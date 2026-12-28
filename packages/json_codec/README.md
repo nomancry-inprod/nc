@@ -85,7 +85,7 @@ let payload = json_object_3(
 ## Verification
 
 ```sh
-isurus check --manifest isurus.toml lib.isr
-isurus audit --manifest isurus.toml lib.isr
-isurus test --manifest isurus.toml test_json_codec.isr
+isurus check --manifest isurus.toml lib.nc
+isurus audit --manifest isurus.toml lib.nc
+isurus test --manifest isurus.toml test_json_codec.nc
 ```

@@ -1,7 +1,7 @@
 [package]
 name = "isurus_live_api_server"
 version = "0.1.0"
-entry = "src/main.isr"
+entry = "src/main.nc"
 
 [policy]
 allow = ["IO", "Net"]

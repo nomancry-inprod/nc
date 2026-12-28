@@ -40,10 +40,10 @@ fn run(name: &str, src: &str) -> Output {
     let d = std::env::temp_dir().join(format!("isurus_tm_{}_{}", name, std::process::id()));
     let _ = fs::remove_dir_all(&d);
     fs::create_dir_all(&d).unwrap();
-    fs::write(d.join("main.isr"), src).unwrap();
+    fs::write(d.join("main.nc"), src).unwrap();
     let o = Command::new(env!("CARGO_BIN_EXE_isurus"))
         .current_dir(&d)
-        .args(["run", "main.isr", "--allow", "IO"])
+        .args(["run", "main.nc", "--allow", "IO"])
         .output()
         .unwrap();
     let _ = fs::remove_dir_all(&d);

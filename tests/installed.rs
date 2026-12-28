@@ -22,8 +22,8 @@ fn standalone_compiler_runs_without_runtime_files() {
             && version.ends_with(')'),
         "unexpected --version output: {version:?}"
     );
-    fs::write(dir.join("hello.isr"), include_str!("../examples/hello.isr")).unwrap();
-    assert!(!invoke(&["emit-c", "hello.isr"]).contains("#include \"isurus_rt.h\""));
-    assert_eq!(invoke(&["run", "hello.isr"]).trim(), "hello from Isurus v0.1");
+    fs::write(dir.join("hello.nc"), include_str!("../examples/hello.nc")).unwrap();
+    assert!(!invoke(&["emit-c", "hello.nc"]).contains("#include \"isurus_rt.h\""));
+    assert_eq!(invoke(&["run", "hello.nc"]).trim(), "hello from Isurus v0.1");
     fs::remove_dir_all(dir).unwrap();
 }

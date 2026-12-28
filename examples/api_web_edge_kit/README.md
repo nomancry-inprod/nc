@@ -14,7 +14,7 @@ Zero-capability (`[policy] allow = []`) integration example composing the 4 Wave
 
 ## Verification
 
-Run from a repo mirror where `../../packages/<pkg>/lib.isr` resolves (e.g. `examples/api_web_edge_kit`):
+Run from a repo mirror where `../../packages/<pkg>/lib.nc` resolves (e.g. `examples/api_web_edge_kit`):
 
 ```sh
 /tmp/isurus_320/target/release/isurus lock

@@ -36,7 +36,7 @@
 - **Peak RSS**: `33,864 KiB` -> `4,636 KiB` (**7.30x reduction**, identical to C99's `4,636 KiB`)
 - **Kernel/sys time**: `35.120 ms` -> `0.991 ms` (**35.4x reduction**)
 - **Wall time**: `145.024 ms` -> `38.039 ms` (**3.81x faster**; **344,771 -> 1,314,441 ops/sec**)
-- **Remaining gap vs C99/Rust**: `isurus_v3` is **6.22x** slower than `c99_alloc` and **8.79x** slower than `c99_buf` (down from **23.72x** and **33.50x**). The remaining ~32 ms of user CPU time comes from `packages/json_codec/lib.isr` chaining `str_concat` calls and re-escaping constant field keys (`"msg"`, `"count"`, `"active"`), resulting in **26 `malloc`/`free` + RC table insert/erase pairs per object** (1.3M pairs for `N = 50,000`) instead of a single builder allocation per object.
+- **Remaining gap vs C99/Rust**: `isurus_v3` is **6.22x** slower than `c99_alloc` and **8.79x** slower than `c99_buf` (down from **23.72x** and **33.50x**). The remaining ~32 ms of user CPU time comes from `packages/json_codec/lib.nc` chaining `str_concat` calls and re-escaping constant field keys (`"msg"`, `"count"`, `"active"`), resulting in **26 `malloc`/`free` + RC table insert/erase pairs per object** (1.3M pairs for `N = 50,000`) instead of a single builder allocation per object.
 
 ## Safety & Verification
 - `tests/test_rt_safety.c` compiled against patched `isurus_rt_v3.h`: **23 passed, 0 failed, 23 total** (all overflow/div-by-zero exit 106 and bounds exit 102 traps preserved).

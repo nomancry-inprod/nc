@@ -1,6 +1,6 @@
 # `isurus_saas_api`
 
-Production-style multi-tenant SaaS Order API written in pure Isurus (`.isr`).
+Production-style multi-tenant SaaS Order API written in pure Isurus (`.nc`).
 
 ## Features
 
@@ -18,7 +18,7 @@ Production-style multi-tenant SaaS Order API written in pure Isurus (`.isr`).
 ## Usage
 
 ```bash
-isurus check examples/isurus_saas_api/src/main.isr
-isurus test examples/isurus_saas_api/src/main.isr
-isurus build examples/isurus_saas_api/src/main.isr
+isurus check examples/isurus_saas_api/src/main.nc
+isurus test examples/isurus_saas_api/src/main.nc
+isurus build examples/isurus_saas_api/src/main.nc
 ```

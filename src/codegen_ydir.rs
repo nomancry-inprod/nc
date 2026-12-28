@@ -836,9 +836,9 @@ mod tests {
     use crate::parser::parse_module;
 
     fn parse_and_check(src: &str) -> (Module, TypeInfo) {
-        let tokens = tokenize("test.isr", src).expect("lex failed");
-        let module = parse_module("test.isr", &tokens).expect("parse failed");
-        let res = check_module("test.isr", &module);
+        let tokens = tokenize("test.nc", src).expect("lex failed");
+        let module = parse_module("test.nc", &tokens).expect("parse failed");
+        let res = check_module("test.nc", &module);
         assert!(res.diags.is_empty(), "check failed: {:?}", res.diags);
         (module, res.type_info)
     }

@@ -13,7 +13,7 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
-SRC="$HERE/server.isr"
+SRC="$HERE/server.nc"
 
 ISURUS="${ISURUS:-}"
 if [ -z "$ISURUS" ]; then

@@ -70,12 +70,12 @@ fn wait_for_substring(buf: &Arc<Mutex<String>>, needle: &str, timeout: Duration)
 #[test]
 fn dev_once_builds_and_runs_cleanly() {
     let tmp = TempDir::new("once");
-    let main_isr = tmp.dir.join("app.isr");
+    let main_isr = tmp.dir.join("app.nc");
     fs::write(
         &main_isr,
         "mod app\npub fn main() uses [IO] {\n  print(\"dev-once-ok\")\n}\n",
     )
-    .expect("write app.isr");
+    .expect("write app.nc");
 
     let out = Command::new(isurus_bin())
         .args(["dev", "--once"])
@@ -99,12 +99,12 @@ fn dev_once_builds_and_runs_cleanly() {
 #[test]
 fn dev_watch_reloads_on_edit_and_exits() {
     let tmp = TempDir::new("reload");
-    let main_isr = tmp.dir.join("app.isr");
+    let main_isr = tmp.dir.join("app.nc");
     fs::write(
         &main_isr,
         "mod app\npub fn main() uses [IO] {\n  print(\"dev-v1\")\n}\n",
     )
-    .expect("write initial app.isr");
+    .expect("write initial app.nc");
 
     let mut child = Command::new(isurus_bin())
         .args(["dev", "--watch", "--debounce-ms", "50", "--max-reloads", "1"])
@@ -130,7 +130,7 @@ fn dev_watch_reloads_on_edit_and_exits() {
         &main_isr,
         "mod app\npub fn main() uses [IO] {\n  print(\"dev-v2-reloaded\")\n}\n",
     )
-    .expect("update app.isr");
+    .expect("update app.nc");
 
     let status = child.wait().expect("wait on isurus dev");
     let _ = stdout_thread.join();
@@ -161,12 +161,12 @@ fn dev_watch_reloads_on_edit_and_exits() {
 #[test]
 fn dev_watch_broken_edit_recovers_on_valid_edit() {
     let tmp = TempDir::new("recover");
-    let main_isr = tmp.dir.join("app.isr");
+    let main_isr = tmp.dir.join("app.nc");
     fs::write(
         &main_isr,
         "mod app\npub fn main() uses [IO] {\n  print(\"recover-v1\")\n}\n",
     )
-    .expect("write initial app.isr");
+    .expect("write initial app.nc");
 
     let mut child = Command::new(isurus_bin())
         .args(["dev", "--watch", "--debounce-ms", "50", "--max-reloads", "1"])
@@ -192,7 +192,7 @@ fn dev_watch_broken_edit_recovers_on_valid_edit() {
         &main_isr,
         "mod app\npub fn main() uses [IO] {\n  nonexistent_fn()\n}\n",
     )
-    .expect("write broken app.isr");
+    .expect("write broken app.nc");
 
     assert!(
         wait_for_substring(&stderr_buf, "build failed", Duration::from_secs(20)),
@@ -210,7 +210,7 @@ fn dev_watch_broken_edit_recovers_on_valid_edit() {
         &main_isr,
         "mod app\npub fn main() uses [IO] {\n  print(\"recover-v2\")\n}\n",
     )
-    .expect("write fixed app.isr");
+    .expect("write fixed app.nc");
 
     let status = child.wait().expect("wait on isurus dev");
     let _ = stdout_thread.join();

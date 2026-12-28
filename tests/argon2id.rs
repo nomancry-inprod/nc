@@ -16,7 +16,7 @@ fn show(p: str, s: bytes[16], memory_kib: u32, passes: u32) uses [IO] {
 fn run(name: &str, main: &str) -> Output {
     let dir = std::env::temp_dir().join(format!("isurus_argon2_{name}_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("argon.isr");
+    let file = dir.join("argon.nc");
     std::fs::write(&file, format!("{PRELUDE}{main}")).unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_isurus")).arg("run").arg(&file).output().unwrap();
     let _ = std::fs::remove_dir_all(&dir);

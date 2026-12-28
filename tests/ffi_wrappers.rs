@@ -28,7 +28,7 @@ fn scoped_ffi_allow_missing_and_wrong_scope() {
     let dir = temp_dir("scope");
 
     // 1. Allowed exact scope: FFI("sqlite")
-    let ok = dir.join("ok.isr");
+    let ok = dir.join("ok.nc");
     fs::write(
         &ok,
         r#"
@@ -51,7 +51,7 @@ fn main() -> unit uses [FFI("sqlite")] {
     );
 
     // 2. Missing capability: E204_MISSING_CAPABILITY
-    let missing = dir.join("missing.isr");
+    let missing = dir.join("missing.nc");
     fs::write(
         &missing,
         r#"
@@ -80,7 +80,7 @@ fn main() -> unit {
     );
 
     // 3. Wrong scope: FFI("tls") cannot call FFI("sqlite") extern
-    let wrong = dir.join("wrong.isr");
+    let wrong = dir.join("wrong.nc");
     fs::write(
         &wrong,
         r#"
@@ -114,7 +114,7 @@ fn main() -> unit uses [FFI("tls")] {
 #[test]
 fn audit_reports_scoped_ffi_in_all_formats() {
     let dir = temp_dir("audit");
-    let src = dir.join("app.isr");
+    let src = dir.join("app.nc");
     fs::write(
         &src,
         r#"
@@ -164,7 +164,7 @@ pub fn open_db() -> i64 uses [FFI("sqlite")] {
 fn manifest_policy_allow_ffi_and_deny_enforced() {
     let dir = temp_dir("policy");
     let manifest = dir.join("isurus.toml");
-    let main_isurus = dir.join("main.isr");
+    let main_isurus = dir.join("main.nc");
 
     fs::write(
         &manifest,
@@ -172,7 +172,7 @@ fn manifest_policy_allow_ffi_and_deny_enforced() {
 [package]
 name = "ffi_pol_test"
 version = "0.1.0"
-entry = "main.isr"
+entry = "main.nc"
 
 [policy]
 allow_ffi = ["sqlite"]

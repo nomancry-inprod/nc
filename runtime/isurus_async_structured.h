@@ -20,7 +20,7 @@
  *     graceful close draining, non-blocking try_send/try_recv, and immediate
  *     wakeup on cancellation or close.
  *   - Interruptible sleep (isurus_sasync_sleep_ms).
- *   - int64_t-handle-based C wrappers (isurus_sasync_*) for .isr codegen.
+ *   - int64_t-handle-based C wrappers (isurus_sasync_*) for .nc codegen.
  *
  * Strict ISO C99, -O2 -Wall -Wextra -Werror -pthread, zero -lm,
  * all functions static inline, cross-OS POSIX/Win32.
@@ -1194,7 +1194,7 @@ static inline int isurus_sasync_chan_recv(
 }
 
 /* ============================================================================
- * int64_t-Handle C Wrappers (isurus_sasync_*) for .isr Codegen
+ * int64_t-Handle C Wrappers (isurus_sasync_*) for .nc Codegen
  * ============================================================================ */
 
 /* Cancel token handles */

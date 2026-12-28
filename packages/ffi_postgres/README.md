@@ -5,8 +5,8 @@ Capability-gated Isurus wrapper for PostgreSQL `libpq` using strict `FFI("pq")`.
 ## Prerequisites
 
 - **Runtime**: PostgreSQL client shared library (`libpq.so.5`, e.g., Debian/Ubuntu package `libpq5`).
-- **Build / linking**: PostgreSQL development headers and unversioned linker symlink (`/usr/include/postgresql/libpq-fe.h`, `libpq.so`, e.g., `libpq-dev`), plus a C toolchain (`cc`/`gcc`) and a native shim exporting the `isurus_pq_*` symbols declared in `lib.isr`.
-- Note: This package contains only the Isurus FFI declarations (`lib.isr`) and manifest (`isurus.toml`); bundled `isurus_pq_shim.c` bridges Isurus types to `libpq`.
+- **Build / linking**: PostgreSQL development headers and unversioned linker symlink (`/usr/include/postgresql/libpq-fe.h`, `libpq.so`, e.g., `libpq-dev`), plus a C toolchain (`cc`/`gcc`) and a native shim exporting the `isurus_pq_*` symbols declared in `lib.nc`.
+- Note: This package contains only the Isurus FFI declarations (`lib.nc`) and manifest (`isurus.toml`); bundled `isurus_pq_shim.c` bridges Isurus types to `libpq`.
 
 ## Capabilities & Policy
 

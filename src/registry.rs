@@ -149,7 +149,7 @@ pub fn signing_payload(record_text: &str) -> Option<&str> {
 impl RegistryRecord {
     pub fn cache_dir(&self, project_dir: &Path) -> PathBuf {
         project_dir
-            .join(".isr")
+            .join(".nc")
             .join("packages")
             .join(pkg::sanitize_dep_name(&self.name))
             .join(pkg::sanitize_dep_name(&self.version_str))
@@ -162,7 +162,7 @@ impl RegistryRecord {
 
     pub fn lock_rel_entry(&self) -> String {
         format!(
-            ".isr/packages/{}/{}/{}",
+            ".nc/packages/{}/{}/{}",
             pkg::sanitize_dep_name(&self.name),
             pkg::sanitize_dep_name(&self.version_str),
             self.entry
@@ -834,7 +834,7 @@ fn registry_cache_dir(project_dir: &Path, url: &str) -> PathBuf {
     }
     let digest = sha256_hex(url.as_bytes());
     project_dir
-        .join(".isr")
+        .join(".nc")
         .join("registries")
         .join(format!("{}-{}", tag.trim_matches('_'), &digest[..12]))
 }
@@ -997,7 +997,7 @@ fn validate_package_manifest(
             record.name, manifest.version, record.version_str
         ));
     }
-    // A registry package may expose a library entry (`lib.isr`) that differs
+    // A registry package may expose a library entry (`lib.nc`) that differs
     // from the manifest's executable entry; both live in the same verified
     // checkout and the record entry is already constrained to a safe relative
     // path, so only the identity fields below must match exactly.
@@ -1034,7 +1034,7 @@ fn validate_package_manifest(
 }
 
 /// Fetches/verifies the package source into the project-local cache and returns
-/// the verified entry `.isr` path.
+/// the verified entry `.nc` path.
 pub fn ensure_package_source(
     project_dir: &Path,
     record: &RegistryRecord,
@@ -1134,7 +1134,7 @@ mod tests {
         let pk = "b".repeat(1952 * 2);
         let sig = "c".repeat(3309 * 2);
         format!(
-            "schema = 2\nname = \"demo\"\nversion = \"0.1.0\"\ngit = \"https://example.com/demo.git\"\nrev = \"{}\"\nentry = \"src/main.isr\"\nchecksum = \"{}\"\n\n[dependencies]\n\n[signature]\nalgorithm = \"ML-DSA-65\"\npublic_key = \"{}\"\nsig = \"{}\"\n",
+            "schema = 2\nname = \"demo\"\nversion = \"0.1.0\"\ngit = \"https://example.com/demo.git\"\nrev = \"{}\"\nentry = \"src/main.nc\"\nchecksum = \"{}\"\n\n[dependencies]\n\n[signature]\nalgorithm = \"ML-DSA-65\"\npublic_key = \"{}\"\nsig = \"{}\"\n",
             "0".repeat(40),
             checksum,
             pk,

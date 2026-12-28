@@ -81,8 +81,8 @@ def main() -> int:
         test = item.get("test", "")
         if test and test not in ci and not (
             name in ci
-            and '"$ISURUS_BIN" test "packages/$pkg/test_${pkg}.isr"' in ci
-            and pathlib.PurePosixPath(test).name == f"test_{name}.isr"
+            and '"$ISURUS_BIN" test "packages/$pkg/test_${pkg}.nc"' in ci
+            and pathlib.PurePosixPath(test).name == f"test_{name}.nc"
         ):
             errors.append(f"{name}: stable test `{test}` is not wired into CI")
         if item.get("defects") != "none-known":

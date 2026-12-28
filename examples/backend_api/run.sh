@@ -76,7 +76,7 @@ case "$IMPL" in
             --manifest-path "$ROOT/bench/backend_api/rust/Cargo.toml"
         SERVER=("$RUST_TARGET/release/notes-api-baseline") ;;
     isurus)
-        SRC="$HERE/server.isr"
+        SRC="$HERE/server.nc"
         [ -f "$SRC" ] || { echo "$SRC does not exist yet" >&2; exit 2; }
         if [ -z "${ISURUS:-}" ]; then
             (cd "$ROOT" && cargo build --release -j1)

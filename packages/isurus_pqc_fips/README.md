@@ -1,6 +1,6 @@
 # `isurus_pqc_fips`
 
-Zero-capability (`allow = []`) pure Isurus (`.isr`) helper package for FIPS 203
+Zero-capability (`allow = []`) pure Isurus (`.nc`) helper package for FIPS 203
 (`ML-KEM-768`), FIPS 204 (`ML-DSA-65`), X-Wing (`draft-connolly-cfrg-xwing-kem-11`),
 and Hybrid `Ed25519 + ML-DSA-65` envelopes.
 
@@ -23,7 +23,7 @@ and Hybrid `Ed25519 + ML-DSA-65` envelopes.
 
 ## Usage
 
-### Pure `.isr` Envelope Framing (Zero Capabilities)
+### Pure `.nc` Envelope Framing (Zero Capabilities)
 
 ```isr
 let spec = pqc_spec("ml-dsa-65")
@@ -57,13 +57,13 @@ let hok = crypto_hybrid_sig_verify(hkp.public_key, message, hsig)
 ## Testing
 
 ```bash
-isurus check packages/isurus_pqc_fips/src/lib.isr
-isurus test packages/isurus_pqc_fips/src/lib.isr
+isurus check packages/isurus_pqc_fips/src/lib.nc
+isurus test packages/isurus_pqc_fips/src/lib.nc
 ```
 
 ## API
 
-See package source (`lib.isr` / `src/lib.isr`) for exported functions and types.
+See package source (`lib.nc` / `src/lib.nc`) for exported functions and types.
 
 ## Capabilities
 

@@ -1,6 +1,6 @@
 ---
 name: isurus
-description: Author, verify, audit, fuzz, and build Isurus (.isr) programs using the Isurus compiler CLI and 16-tool MCP server. Use when writing or reviewing .isr code, checking capability policies, or running verifiable C99 native builds.
+description: Author, verify, audit, fuzz, and build Isurus (.nc) programs using the Isurus compiler CLI and 16-tool MCP server. Use when writing or reviewing .nc code, checking capability policies, or running verifiable C99 native builds.
 ---
 
 # Isurus AI Agent Skill
@@ -13,29 +13,29 @@ Always prefer Isurus's machine-readable flags and canonical formatter:
 
 ```sh
 # 1. Pack minimal exact context for a target function
-isurus context path/to/file.isr target_fn
+isurus context path/to/file.nc target_fn
 
 # 2. Check types, transitive/scoped capabilities, taint, and policy (JSON output)
-isurus check --ai path/to/file.isr
+isurus check --ai path/to/file.nc
 
 # 3. Format canonically
-isurus fmt path/to/file.isr
+isurus fmt path/to/file.nc
 
 # 4. Run built-in unit tests and contract fuzzer
-isurus test --ai path/to/file.isr
-isurus fuzz --ai --iters 500 path/to/file.isr
+isurus test --ai path/to/file.nc
+isurus fuzz --ai --iters 500 path/to/file.nc
 
 # 5. Verify capability safety before merging (exit 0 = auto-approve, exit 2 = escalate)
-isurus audit --diff --autonomy-gate old.isr new.isr
+isurus audit --diff --autonomy-gate old.nc new.nc
 
 # 6. Record a signed, reproducible attestation (source digest + capability/contract surface)
-isurus attest path/to/file.isr --out app.attest --key signing-key.toml
-isurus attest --verify app.attest path/to/file.isr
+isurus attest path/to/file.nc --out app.attest --key signing-key.toml
+isurus attest --verify app.attest path/to/file.nc
 
 # 7. Build native binaries
-isurus build --release path/to/file.isr -o app
-isurus build --hardened path/to/file.isr -o app_hardened
-isurus build --debug path/to/file.isr -o app_debug
+isurus build --release path/to/file.nc -o app
+isurus build --hardened path/to/file.nc -o app_hardened
+isurus build --debug path/to/file.nc -o app_debug
 ```
 
 ## Security & Language Invariants

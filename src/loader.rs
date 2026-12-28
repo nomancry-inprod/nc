@@ -95,8 +95,8 @@ fn make_binding(root: PathBuf, aliases: BTreeMap<String, PathBuf>) -> PackageBin
 /// the same name wins over the built-in copy.
 const BUILTIN_MODULES: &[(&str, &str, &str)] = &[(
     "http_server",
-    "<builtin>/http_server.isr",
-    include_str!("../packages/http_server/lib.isr"),
+    "<builtin>/http_server.nc",
+    include_str!("../packages/http_server/lib.nc"),
 )];
 
 fn builtin_module_path(name: &str) -> Option<PathBuf> {
@@ -107,15 +107,15 @@ fn builtin_module_source(path: &Path) -> Option<&'static str> {
     BUILTIN_MODULES.iter().find(|m| Path::new(m.1) == path).map(|m| m.2)
 }
 
-/// Loads a root `.isr` file and all transitively imported modules in topological DAG order.
-/// Enforces no circular imports (E211_CIRCULAR_IMPORT) and resolves `<name>.isr` relative
+/// Loads a root `.nc` file and all transitively imported modules in topological DAG order.
+/// Enforces no circular imports (E211_CIRCULAR_IMPORT) and resolves `<name>.nc` relative
 /// to the importing file's directory, then declared package aliases from `LoadContext`.
 #[allow(dead_code)]
 pub fn load_module_dag(root_path: &str) -> Result<Module, Vec<Diagnostic>> {
     load_module_dag_with_context(root_path, None)
 }
 
-/// Best-effort discovery of all `.isr` files in the module DAG starting at `root_path`.
+/// Best-effort discovery of all `.nc` files in the module DAG starting at `root_path`.
 /// Always includes `root_path` itself even if parsing fails.
 pub fn collect_module_files(root_path: &str, ctx: Option<&LoadContext>) -> Vec<PathBuf> {
     let root = PathBuf::from(root_path);
@@ -624,7 +624,7 @@ fn dfs_load(
             (true, None) => sibling,
             (false, Some(target)) => target,
             (false, None) if builtin_module_path(&imp.name).is_some() => {
-                PathBuf::from(format!("<builtin>/{}.isr", imp.name))
+                PathBuf::from(format!("<builtin>/{}.nc", imp.name))
             }
             (false, None) => {
                 let mut msg = format!(
@@ -633,7 +633,7 @@ fn dfs_load(
                     sibling.display()
                 );
                 let mut patch = format!(
-                    "create '{}.isr', add a dependency named '{}', or fix import name",
+                    "create '{}.nc', add a dependency named '{}', or fix import name",
                     imp.name, imp.name
                 );
                 if let Some(manifest_path) = find_unlocked_manifest_with_deps(base_dir) {
@@ -1263,17 +1263,17 @@ mod tests {
         let dir = make_temp_dir("struct_conflict");
         write_mod(
             &dir,
-            "a.isr",
+            "a.nc",
             "mod a\npub struct User { id: i64, name: str }\n",
         );
         write_mod(
             &dir,
-            "b.isr",
+            "b.nc",
             "mod b\npub struct User { id: i64, active: bool }\n",
         );
         let root = write_mod(
             &dir,
-            "main.isr",
+            "main.nc",
             "mod main\nimport a\nimport b\npub fn main() {}\n",
         );
         let res = load_module_dag(&root.to_string_lossy());
@@ -1284,11 +1284,11 @@ mod tests {
     #[test]
     fn e263_conflicting_enum_variants() {
         let dir = make_temp_dir("enum_conflict");
-        write_mod(&dir, "a.isr", "mod a\npub enum Status { Ok, Err }\n");
-        write_mod(&dir, "b.isr", "mod b\npub enum Status { Ok, Pending }\n");
+        write_mod(&dir, "a.nc", "mod a\npub enum Status { Ok, Err }\n");
+        write_mod(&dir, "b.nc", "mod b\npub enum Status { Ok, Pending }\n");
         let root = write_mod(
             &dir,
-            "main.isr",
+            "main.nc",
             "mod main\nimport a\nimport b\npub fn main() {}\n",
         );
         let res = load_module_dag(&root.to_string_lossy());
@@ -1301,17 +1301,17 @@ mod tests {
         let dir = make_temp_dir("fn_conflict");
         write_mod(
             &dir,
-            "a.isr",
+            "a.nc",
             "mod a\npub fn compute(x: i64) -> i64 { return x }\n",
         );
         write_mod(
             &dir,
-            "b.isr",
+            "b.nc",
             "mod b\npub fn compute(x: i64) -> str { return \"bad\" }\n",
         );
         let root = write_mod(
             &dir,
-            "main.isr",
+            "main.nc",
             "mod main\nimport a\nimport b\npub fn main() {}\n",
         );
         let res = load_module_dag(&root.to_string_lossy());
@@ -1323,11 +1323,11 @@ mod tests {
     fn e263_diamond_dedup_identical_struct_and_enum_passes() {
         let dir = make_temp_dir("diamond_dedup");
         let shared = "pub struct Point { x: i64, y: i64 }\npub enum Mode { Fast, Safe }\n";
-        write_mod(&dir, "a.isr", &format!("mod a\n{}", shared));
-        write_mod(&dir, "b.isr", &format!("mod b\n{}", shared));
+        write_mod(&dir, "a.nc", &format!("mod a\n{}", shared));
+        write_mod(&dir, "b.nc", &format!("mod b\n{}", shared));
         let root = write_mod(
             &dir,
-            "main.isr",
+            "main.nc",
             "mod main\nimport a\nimport b\npub fn main() {}\n",
         );
         let res = load_module_dag(&root.to_string_lossy());
@@ -1348,17 +1348,17 @@ mod tests {
         let dir = make_temp_dir("trait_conflict");
         write_mod(
             &dir,
-            "a.isr",
+            "a.nc",
             "mod a\ntrait Render { fn render(x: i64) -> str }\n",
         );
         write_mod(
             &dir,
-            "b.isr",
+            "b.nc",
             "mod b\ntrait Render { fn render(x: i64) -> i64 }\n",
         );
         let root = write_mod(
             &dir,
-            "main.isr",
+            "main.nc",
             "mod main\nimport a\nimport b\npub fn main() {}\n",
         );
         let res = load_module_dag(&root.to_string_lossy());
@@ -1372,10 +1372,10 @@ mod tests {
         let manifest_path = dir.join("isurus.toml");
         fs::write(
             &manifest_path,
-            "[package]\nname = \"demo\"\nentry = \"main.isr\"\n\n[dependencies]\nhelper = \"../helper/lib.isr\"\n",
+            "[package]\nname = \"demo\"\nentry = \"main.nc\"\n\n[dependencies]\nhelper = \"../helper/lib.nc\"\n",
         )
         .expect("write manifest");
-        let root = write_mod(&dir, "main.isr", "mod main\nimport helper\npub fn main() {}\n");
+        let root = write_mod(&dir, "main.nc", "mod main\nimport helper\npub fn main() {}\n");
 
         let res = load_module_dag(&root.to_string_lossy());
         let _ = fs::remove_dir_all(&dir);

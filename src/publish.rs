@@ -71,7 +71,7 @@ pub fn hex_decode(s: &str) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
-/// Default signing key: `~/.isr/keys/mldsa65.key`.
+/// Default signing key: `~/.nc/keys/mldsa65.key`.
 pub fn default_key_path() -> Result<PathBuf, String> {
     Ok(mldsa_host::isurus_root()?.join("keys").join("mldsa65.key"))
 }
@@ -643,7 +643,7 @@ mod tests {
             version: "0.1.0".into(),
             git: "https://example.com/demo.git".into(),
             rev: "0".repeat(40),
-            entry: "src/main.isr".into(),
+            entry: "src/main.nc".into(),
             checksum: format!("sha256:{}", "a".repeat(64)),
             dependencies: BTreeMap::from([("dep".to_string(), "^0.1.0".to_string())]),
             capabilities: None,
@@ -683,7 +683,7 @@ mod tests {
             version: version.into(),
             git: "https://example.com/demo.git".into(),
             rev: "0".repeat(40),
-            entry: "src/main.isr".into(),
+            entry: "src/main.nc".into(),
             checksum: format!("sha256:{}", "a".repeat(64)),
             dependencies: BTreeMap::new(),
             capabilities: None,
@@ -796,7 +796,7 @@ mod tests {
             version: "0.3.0".to_string(),
             git: "https://github.com/benthica/shoal".to_string(),
             rev: "b09278c8".to_string(),
-            entry: "lib.isr".to_string(),
+            entry: "lib.nc".to_string(),
             checksum: "abc".to_string(),
             dependencies: BTreeMap::new(),
             capabilities: Some(vec!["IO".to_string(), "Clock".to_string(), "IO".to_string()]),

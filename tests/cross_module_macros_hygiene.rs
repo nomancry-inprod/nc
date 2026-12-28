@@ -58,7 +58,7 @@ impl Drop for TempCase {
 fn cross_module_pub_macros_and_private_helper_encapsulation() {
     let tc = TempCase::new("pub_and_priv");
     tc.write_file(
-        "macro_lib.isr",
+        "macro_lib.nc",
         r#"mod macro_lib
 
 macro secret_add!($x) {
@@ -82,7 +82,7 @@ pub macro sum_all!($($x),*) {
     );
 
     let main = tc.write_file(
-        "main.isr",
+        "main.nc",
         r#"mod app
 import macro_lib
 
@@ -108,7 +108,7 @@ pub fn main() uses [IO] {
 
     // Private macro `secret_add!` must NOT be callable directly from another module.
     let bad = tc.write_file(
-        "bad_priv.isr",
+        "bad_priv.nc",
         r#"mod bad_priv
 import macro_lib
 
@@ -130,15 +130,15 @@ fn cross_module_macro_conflict_and_diamond_dedup() {
 
     // Diamond: two modules export identical `pub macro twice!`.
     tc.write_file(
-        "left.isr",
+        "left.nc",
         "mod left\npub macro twice!($x) { (($x) + ($x)) }\n",
     );
     tc.write_file(
-        "right.isr",
+        "right.nc",
         "mod right\npub macro twice!($x) { (($x) + ($x)) }\n",
     );
     let ok_main = tc.write_file(
-        "diamond.isr",
+        "diamond.nc",
         r#"mod diamond
 import left
 import right
@@ -160,15 +160,15 @@ pub fn main() uses [IO] {
 
     // Conflict: two modules export different `pub macro clash!`.
     tc.write_file(
-        "mod_a.isr",
+        "mod_a.nc",
         "mod mod_a\npub macro clash!($x) { (($x) + 1) }\n",
     );
     tc.write_file(
-        "mod_b.isr",
+        "mod_b.nc",
         "mod mod_b\npub macro clash!($x) { (($x) + 2) }\n",
     );
     let bad_main = tc.write_file(
-        "conflict.isr",
+        "conflict.nc",
         r#"mod conflict
 import mod_a
 import mod_b
@@ -192,7 +192,7 @@ fn cross_module_macros_via_package_manifest_and_lockfile() {
     let tc = TempCase::new("pkg_macros");
 
     tc.write_file(
-        "pkg_macros/helpers.isr",
+        "pkg_macros/helpers.nc",
         r#"mod helpers
 pub macro mul3!($x) {
     (($x) * 3)
@@ -200,7 +200,7 @@ pub macro mul3!($x) {
 "#,
     );
     tc.write_file(
-        "pkg_macros/lib.isr",
+        "pkg_macros/lib.nc",
         r#"mod lib
 import helpers
 
@@ -218,14 +218,14 @@ pub fn pkg_const() -> i64 {
         r#"[package]
 name = "macro_consumer"
 version = "0.1.0"
-entry = "main.isr"
+entry = "main.nc"
 
 [dependencies]
-my_macros = "pkg_macros/lib.isr"
+my_macros = "pkg_macros/lib.nc"
 "#,
     );
     let main = tc.write_file(
-        "main.isr",
+        "main.nc",
         r#"mod main
 import my_macros
 
@@ -261,7 +261,7 @@ fn macro_hygiene_prevents_variable_capture_e2e() {
     let tc = TempCase::new("hygiene_e2e");
 
     tc.write_file(
-        "hyg_lib.isr",
+        "hyg_lib.nc",
         r#"mod hyg_lib
 
 pub struct Point {
@@ -312,7 +312,7 @@ pub macro bind_triple!($var, $val) {
     );
 
     let main = tc.write_file(
-        "main.isr",
+        "main.nc",
         r#"mod hyg_app
 import hyg_lib
 

@@ -72,7 +72,7 @@ let require_json_and_auth = fn(
 ## Verification
 
 ```sh
-/tmp/v31_base/isurus/target/release/isurus check --manifest isurus.toml lib.isr
-/tmp/v31_base/isurus/target/release/isurus audit --manifest isurus.toml lib.isr
-/tmp/v31_base/isurus/target/release/isurus test --manifest isurus.toml test_http_guard.isr
+/tmp/v31_base/isurus/target/release/isurus check --manifest isurus.toml lib.nc
+/tmp/v31_base/isurus/target/release/isurus audit --manifest isurus.toml lib.nc
+/tmp/v31_base/isurus/target/release/isurus test --manifest isurus.toml test_http_guard.nc
 ```

@@ -1,10 +1,10 @@
 [package]
 name = "micro_mind"
 version = "0.1.0"
-entry = "lib.isr"
+entry = "lib.nc"
 
 [dependencies]
-kv_wal = "../kv_wal/lib.isr"
+kv_wal = "../kv_wal/lib.nc"
 
 [policy]
 allow = ["FS.Read", "FS.Write", "AI.Infer"]

@@ -13,7 +13,7 @@ fn write_tmp_isr(name: &str, src: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("isurus_fuzz_shrink_{}", std::process::id()));
     let _ = fs::create_dir_all(&dir);
     let path = dir.join(name);
-    fs::write(&path, src).expect("write temp .isr");
+    fs::write(&path, src).expect("write temp .nc");
     path
 }
 
@@ -33,7 +33,7 @@ fn main() -> i64 {
     return f(0)
 }
 "#;
-    let path = write_tmp_isr("shrink_i64.isr", src);
+    let path = write_tmp_isr("shrink_i64.nc", src);
 
     let human = Command::new(isurus_bin())
         .args(["fuzz", path.to_str().unwrap()])
@@ -97,7 +97,7 @@ fn main() -> i64 {
     return check_str("ok")
 }
 "#;
-    let path = write_tmp_isr("shrink_str_f64.isr", src);
+    let path = write_tmp_isr("shrink_str_f64.nc", src);
 
     let ai = Command::new(isurus_bin())
         .args(["fuzz", "--ai", path.to_str().unwrap()])

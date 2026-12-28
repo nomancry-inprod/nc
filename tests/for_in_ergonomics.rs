@@ -12,7 +12,7 @@ fn temp_isr_path(name: &str) -> PathBuf {
     let id = TEST_COUNTER.fetch_add(1, Ordering::Relaxed);
     let mut p = std::env::temp_dir();
     p.push(format!(
-        "isurus_for_in_{}_{}_{}.isr",
+        "isurus_for_in_{}_{}_{}.nc",
         name,
         std::process::id(),
         id
@@ -22,7 +22,7 @@ fn temp_isr_path(name: &str) -> PathBuf {
 
 fn run_isr(name: &str, src: &str) -> String {
     let path = temp_isr_path(name);
-    std::fs::write(&path, src).expect("write temp .isr");
+    std::fs::write(&path, src).expect("write temp .nc");
     let out = Command::new(isurus_bin())
         .args(["run", path.to_str().unwrap()])
         .output()
@@ -40,7 +40,7 @@ fn run_isr(name: &str, src: &str) -> String {
 
 fn check_ai_fails(name: &str, src: &str, expected_code: &str) {
     let path = temp_isr_path(name);
-    std::fs::write(&path, src).expect("write temp .isr");
+    std::fs::write(&path, src).expect("write temp .nc");
     let out = Command::new(isurus_bin())
         .args(["check", "--ai", path.to_str().unwrap()])
         .output()

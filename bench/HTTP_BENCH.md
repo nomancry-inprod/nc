@@ -93,7 +93,7 @@ All targets MUST implement the same HTTP/1.1 route(s), status code, `Content-Typ
 
 | Target ID | Language / Stack | Reference Build Command | Concurrency Model | Notes |
 | --- | --- | --- | --- | --- |
-| `isurus` | Isurus (stdlib / runtime HTTP server) | `isurus build --no-manifest --no-cache <src>.isr -o <bin>` | As implemented by Isurus runtime | Clean build flags match `CROSS_LANG.md`. |
+| `isurus` | Isurus (stdlib / runtime HTTP server) | `isurus build --no-manifest --no-cache <src>.nc -o <bin>` | As implemented by Isurus runtime | Clean build flags match `CROSS_LANG.md`. |
 | `c99` | C99 (POSIX sockets: `socket`/`bind`/`listen`/`accept`) | `cc -std=c99 -O2 -Wall -Wextra <src>.c -o <bin>` | Minimal POSIX baseline (note single-threaded vs pool/threads explicitly) | Zero third-party deps; matches `CROSS_LANG.md` C99 flags. |
 | `rust-std` | Rust (`std::net::TcpListener`) | `rustc -O <src>.rs -o <bin>` | Minimal stdlib baseline (note thread-per-conn vs single-threaded explicitly) | Zero-dependency baseline; matches `CROSS_LANG.md` Rust flags. |
 | `go-nethttp` | Go (`net/http`) | `go build -o <bin> <src>.go` | Goroutine-per-connection (`net/http` default); record `GOMAXPROCS` | Standard library HTTP server. |
@@ -112,7 +112,7 @@ Source artifact: [`http_baselines/windows_msvc_results.json`](./http_baselines/w
 
 - Host: `Windows-11-10.0.26300-SP0`, 12 logical CPUs, governor `unavailable`, affinity `none`
 - Modes: `keep-alive` + `close`; concurrency: 1, 16, 64; requests/warmup: `1000`/`100`; timeout `5.0s`
-- Servers: `isurus_server_reactor_v2.isr` (single-threaded reactor), `rust_server.rs` (`std::net`), `go_server.go` (`net/http`)
+- Servers: `isurus_server_reactor_v2.nc` (single-threaded reactor), `rust_server.rs` (`std::net`), `go_server.go` (`net/http`)
 - All measured cells returned `200` only with `0` errors.
 
 | Target | Mode | `c` | Req/s | p50 (ms) | p95 (ms) | p99 (ms) | Max (ms) | Errors | RSS Peak (KiB) |
@@ -169,7 +169,7 @@ Source artifact: [`http_baselines/backend_stack_results.json`](./http_baselines/
   - `cc`: `unavailable` (`c99_server.c` uses POSIX sockets; marked `N/A`)
 - Modes: `keep-alive` + `close`; concurrency: `1`, `16`, `64`; requests/warmup: `2000` / `200`; timeout `5.0s`
 - Servers:
-  - `isurus`: `bench/http_baselines/isurus_server_workers.isr` (8 worker threads via `scope { spawn ... }`, each running its own `reactor_*` loop over the shared non-blocking listener fd, supporting both `keep-alive` and `close`)
+  - `isurus`: `bench/http_baselines/isurus_server_workers.nc` (8 worker threads via `scope { spawn ... }`, each running its own `reactor_*` loop over the shared non-blocking listener fd, supporting both `keep-alive` and `close`)
   - `go-nethttp`: `bench/http_baselines/go_server.go` (goroutine-per-connection `net/http` with standard HTTP/1.1 `keep-alive` and `close` support)
   - `rust-std`: `bench/http_baselines/rust_server.rs` (single-threaded `std::net::TcpListener`, always sends `Connection: close`)
   - `rust-axum`: `bench/http_baselines/rust_axum/` (`axum 0.7` + `tokio 1` `rt-multi-thread`, supporting both `keep-alive` and `close`)

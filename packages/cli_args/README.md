@@ -34,5 +34,5 @@ All functions in `cli_args` are **pure** (`uses []`) and require zero capabiliti
 ```sh
 isurus check --manifest packages/cli_args/isurus.toml
 isurus audit --manifest packages/cli_args/isurus.toml
-isurus test packages/cli_args/test_cli_args.isr
+isurus test packages/cli_args/test_cli_args.nc
 ```

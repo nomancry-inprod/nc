@@ -3,7 +3,7 @@
 //! The compiler is zero-dependency pure Rust, so this module reuses the same
 //! vendored C99 reference implementation that generated Isurus programs link
 //! against. A tiny helper executable is generated once, compiled with the host
-//! C toolchain through [`crate::cc`], and cached under `~/.isr/tools`.
+//! C toolchain through [`crate::cc`], and cached under `~/.nc/tools`.
 
 use crate::cc::{self, OptLevel};
 use crate::sha256::sha256_hex;
@@ -166,10 +166,10 @@ fn helper_source() -> String {
     src
 }
 
-/// The user-level Isurus state directory (`~/.isr`).
+/// The user-level Isurus state directory (`~/.nc`).
 pub fn isurus_root() -> Result<PathBuf, String> {
     let home = home_dir()?;
-    Ok(home.join(".isr"))
+    Ok(home.join(".nc"))
 }
 
 pub fn home_dir() -> Result<PathBuf, String> {

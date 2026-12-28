@@ -36,7 +36,7 @@ pub fn prop_small(x: i64) -> i64
 `isurus test` runs `test_*` unit tests plus every `prop_*` function with `--seeds N` deterministic inputs (default 64). A failure is shrunk to a minimal counterexample and prints a portable `isr1_<hex>` replay token:
 
 ```console
-$ isurus test --seed isr1_9e3779b97f4a7c15 --seeds 64 props.isr
+$ isurus test --seed isr1_9e3779b97f4a7c15 --seeds 64 props.nc
   [FAIL] prop_small: property counterexample (...): violated post 'r <= 10' on (x=11); replay: isurus test --seed isr1_9e3779b97f4a7c15
 ```
 
@@ -44,11 +44,11 @@ The same token works with `isurus fuzz --seed <token>`; decimal and `0x` hex see
 
 ## Attestations
 
-`isurus attest <file.isr>` emits a deterministic `isurus.attest/v1` document recording the source SHA-256, compiler version, capabilities, `ffi_scopes`, and counts of functions, contracts, properties, invariants, secret boundaries and `declassify` sites.
+`isurus attest <file.nc>` emits a deterministic `isurus.attest/v1` document recording the source SHA-256, compiler version, capabilities, `ffi_scopes`, and counts of functions, contracts, properties, invariants, secret boundaries and `declassify` sites.
 
 ```console
-$ isurus attest pages.isr --out pages.attest
-$ isurus attest --verify pages.attest pages.isr --allow-unsigned
+$ isurus attest pages.nc --out pages.attest
+$ isurus attest --verify pages.attest pages.nc --allow-unsigned
 attestation: ok (module pages, source digest verified, unsigned (allowed))
 ```
 
@@ -65,7 +65,7 @@ mod app
 import v06_math
 ```
 
-The loader resolves `<mod>.isr` in topological order, exposes only `pub` declarations, and rejects import cycles at compile time (`E211_CIRCULAR_IMPORT`, `E212_IMPORT_NOT_FOUND`).
+The loader resolves `<mod>.nc` in topological order, exposes only `pub` declarations, and rejects import cycles at compile time (`E211_CIRCULAR_IMPORT`, `E212_IMPORT_NOT_FOUND`).
 
 ## Perceus RC collections
 
@@ -190,7 +190,7 @@ Every invariant must have type `bool` (`E202_TYPE_MISMATCH`) and must not depend
 
 ## PostgreSQL
 
-`examples/pg_backend.isr` is a complete program: a table, parameters, rows into a struct and a transaction. `pg_query` still works as before. New code should use a pool.
+`examples/pg_backend.nc` is a complete program: a table, parameters, rows into a struct and a transaction. `pg_query` still works as before. New code should use a pool.
 
 | Function | Signature | Capability |
 | --- | --- | --- |
@@ -281,7 +281,7 @@ fn main() uses [IO, Net.Listen] {
 - A trap in a handler ends the process. It does not become a 500.
 - Ctrl+C, SIGTERM and `httpd_stop(server)` finish running requests and return.
 
-See `examples/v34_http_json_api.isr` and `SPEC.md` for limits and defaults.
+See `examples/v34_http_json_api.nc` and `SPEC.md` for limits and defaults.
 
 ## Diagnostic codes
 
@@ -314,4 +314,4 @@ See `examples/v34_http_json_api.isr` and `SPEC.md` for limits and defaults.
 
 Isurus supports first-class C interop via `extern "C" { ... }` blocks, `pub extern "C" fn`, nominal `opaque type`, `#[repr(C)]`, `#[link(lib = "...", header = "...")]`, and typed pointers (`Ptr[T]`, `MutPtr[T]`, `c_str`), gated by `uses [FFI("<lib>")]`. Generate bindings automatically with `isurus bindgen`.
 
-For browser and edge runtimes, compile directly to WebAssembly 1.0 without external toolchains using `isurus build app.isr --target wasm32-wasi` or `--target wasm32-browser`.
+For browser and edge runtimes, compile directly to WebAssembly 1.0 without external toolchains using `isurus build app.nc --target wasm32-wasi` or `--target wasm32-browser`.

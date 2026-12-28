@@ -1743,8 +1743,8 @@ mod wave16_wasm_tests {
     use crate::parser;
 
     fn parse(src: &str) -> Module {
-        let (tokens, _) = lexer::tokenize_with_comments("t.isr", src).expect("lex");
-        parser::parse_module("t.isr", &tokens).expect("parse")
+        let (tokens, _) = lexer::tokenize_with_comments("t.nc", src).expect("lex");
+        parser::parse_module("t.nc", &tokens).expect("parse")
     }
 
     #[test]

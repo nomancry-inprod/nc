@@ -7,9 +7,9 @@ Isurus's type/effect checker enforces `uses [FS, Net, Proc, FFI]` statically on 
 Pass `--os-sandbox` (advisory: degrades gracefully if the host OS cannot enforce a rule), `--os-sandbox-strict` (fail-closed: exits with code `126` if kernel enforcement cannot be installed), and optional repeatable filesystem allowlists `--sandbox-ro <path>` / `--sandbox-rw <path>` to `isurus build`, `isurus run`, or `isurus emit-c`:
 
 ```bash
-isurus build --os-sandbox-strict --sandbox-ro /etc --sandbox-rw /var/lib/app app.isr -o app
-isurus run --os-sandbox-strict --sandbox-ro ./config app.isr
-isurus emit-c --os-sandbox-strict --sandbox-ro /etc app.isr
+isurus build --os-sandbox-strict --sandbox-ro /etc --sandbox-rw /var/lib/app app.nc -o app
+isurus run --os-sandbox-strict --sandbox-ro ./config app.nc
+isurus emit-c --os-sandbox-strict --sandbox-ro /etc app.nc
 ```
 
 At startup in `main()`, codegen emits a single unified `isurus_sandbox_apply(mask, ro_paths, ro_count, rw_paths, rw_count, strict)` call with a capability bitmask derived from `fn main() uses [...]`:

@@ -40,22 +40,22 @@ fn pkg_add_lock_tamper_and_remove_e2e() {
 
     fs::write(
         lib_dir.join("isurus.toml"),
-        "[package]\nname = \"mathlib\"\nversion = \"0.1.0\"\nentry = \"lib.isr\"\n",
+        "[package]\nname = \"mathlib\"\nversion = \"0.1.0\"\nentry = \"lib.nc\"\n",
     )
     .unwrap();
     fs::write(
-        lib_dir.join("lib.isr"),
+        lib_dir.join("lib.nc"),
         "mod mathlib\npub fn add_magic(x: i64) -> i64 {\n    return x + 40\n}\n",
     )
     .unwrap();
 
     fs::write(
         app_dir.join("isurus.toml"),
-        "[package]\nname = \"app\"\nversion = \"0.1.0\"\nentry = \"src/main.isr\"\n",
+        "[package]\nname = \"app\"\nversion = \"0.1.0\"\nentry = \"src/main.nc\"\n",
     )
     .unwrap();
     fs::write(
-        app_dir.join("src/main.isr"),
+        app_dir.join("src/main.nc"),
         "mod main\nimport mathlib\npub fn main() uses [IO] {\n    print_i64(add_magic(2))\n}\n",
     )
     .unwrap();
@@ -74,7 +74,7 @@ fn pkg_add_lock_tamper_and_remove_e2e() {
     assert!(lock_text.contains("sha256:"), "isurus.lock missing sha256:\n{}", lock_text);
 
     // 2. isurus check --locked & isurus build --locked
-    let chk = run_isurus(&app_dir, &["check", "--locked", "src/main.isr"]);
+    let chk = run_isurus(&app_dir, &["check", "--locked", "src/main.nc"]);
     assert!(
         chk.status.success(),
         "isurus check --locked failed:\n{}",
@@ -83,7 +83,7 @@ fn pkg_add_lock_tamper_and_remove_e2e() {
     let bin_path = app_dir.join("app_bin");
     let bld = run_isurus(
         &app_dir,
-        &["build", "--locked", "src/main.isr", "-o", bin_path.to_str().unwrap()],
+        &["build", "--locked", "src/main.nc", "-o", bin_path.to_str().unwrap()],
     );
     assert!(
         bld.status.success(),
@@ -96,11 +96,11 @@ fn pkg_add_lock_tamper_and_remove_e2e() {
 
     // 3. Tampering dependency must fail --locked
     fs::write(
-        lib_dir.join("lib.isr"),
+        lib_dir.join("lib.nc"),
         "mod mathlib\npub fn add_magic(x: i64) -> i64 {\n    return x + 99\n}\n",
     )
     .unwrap();
-    let tampered = run_isurus(&app_dir, &["check", "--locked", "src/main.isr"]);
+    let tampered = run_isurus(&app_dir, &["check", "--locked", "src/main.nc"]);
     assert!(
         !tampered.status.success(),
         "expected tampered dependency to fail --locked"
@@ -108,7 +108,7 @@ fn pkg_add_lock_tamper_and_remove_e2e() {
 
     // Restore and verify remove
     fs::write(
-        lib_dir.join("lib.isr"),
+        lib_dir.join("lib.nc"),
         "mod mathlib\npub fn add_magic(x: i64) -> i64 {\n    return x + 40\n}\n",
     )
     .unwrap();
@@ -130,16 +130,16 @@ fn incremental_build_cache_hit_invalidation_and_no_cache() {
     fs::create_dir_all(root.join("src")).unwrap();
     fs::write(
         root.join("isurus.toml"),
-        "[package]\nname = \"incdemo\"\nversion = \"0.1.0\"\nentry = \"src/main.isr\"\n",
+        "[package]\nname = \"incdemo\"\nversion = \"0.1.0\"\nentry = \"src/main.nc\"\n",
     )
     .unwrap();
     fs::write(
-        root.join("src/helper.isr"),
+        root.join("src/helper.nc"),
         "mod helper\npub fn version_tag() -> str {\n    return \"v1\"\n}\n",
     )
     .unwrap();
     fs::write(
-        root.join("src/main.isr"),
+        root.join("src/main.nc"),
         "mod main\nimport helper\npub fn main() uses [IO] {\n    print(version_tag())\n}\n",
     )
     .unwrap();
@@ -150,7 +150,7 @@ fn incremental_build_cache_hit_invalidation_and_no_cache() {
     let t0 = Instant::now();
     let cold = run_isurus(
         &root,
-        &["build", "src/main.isr", "-o", bin_path.to_str().unwrap()],
+        &["build", "src/main.nc", "-o", bin_path.to_str().unwrap()],
     );
     let cold_ms = t0.elapsed().as_secs_f64() * 1000.0;
     assert!(
@@ -165,7 +165,7 @@ fn incremental_build_cache_hit_invalidation_and_no_cache() {
     let t1 = Instant::now();
     let cached = run_isurus(
         &root,
-        &["build", "src/main.isr", "-o", bin_path.to_str().unwrap()],
+        &["build", "src/main.nc", "-o", bin_path.to_str().unwrap()],
     );
     let cached_ms = t1.elapsed().as_secs_f64() * 1000.0;
     assert!(cached.status.success());
@@ -180,13 +180,13 @@ fn incremental_build_cache_hit_invalidation_and_no_cache() {
 
     // 3. Edit imported module -> invalidates cache and updates output
     fs::write(
-        root.join("src/helper.isr"),
+        root.join("src/helper.nc"),
         "mod helper\npub fn version_tag() -> str {\n    return \"v2\"\n}\n",
     )
     .unwrap();
     let rebuilt = run_isurus(
         &root,
-        &["build", "src/main.isr", "-o", bin_path.to_str().unwrap()],
+        &["build", "src/main.nc", "-o", bin_path.to_str().unwrap()],
     );
     assert!(rebuilt.status.success());
     let out3 = Command::new(&bin_path).output().unwrap();
@@ -198,7 +198,7 @@ fn incremental_build_cache_hit_invalidation_and_no_cache() {
         &[
             "build",
             "--no-cache",
-            "src/main.isr",
+            "src/main.nc",
             "-o",
             bin_path.to_str().unwrap(),
         ],
@@ -220,10 +220,10 @@ fn incremental_build_cache_hit_invalidation_and_no_cache() {
 #[test]
 fn build_cache_depends_on_compiler_flags() {
     let root = fresh_temp_dir("ccflags");
-    fs::write(root.join("a.isr"), "mod a\nfn main() uses [IO] {\n    print(\"ok\")\n}\n").unwrap();
+    fs::write(root.join("a.nc"), "mod a\nfn main() uses [IO] {\n    print(\"ok\")\n}\n").unwrap();
     let build = |flags: Option<&str>| {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_isurus"));
-        cmd.current_dir(&root).args(["build", "a.isr", "-o", "a_bin"]);
+        cmd.current_dir(&root).args(["build", "a.nc", "-o", "a_bin"]);
         cmd.env_remove("ISURUS_CC_FLAGS").env_remove("ISURUS_NO_CACHE");
         if let Some(f) = flags {
             cmd.env("ISURUS_CC_FLAGS", f);

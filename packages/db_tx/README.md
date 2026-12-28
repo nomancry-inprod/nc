@@ -41,5 +41,5 @@ All functions in this package are **pure** (`uses []`) and require zero capabili
 ```sh
 /tmp/isurus_320/target/release/isurus check
 /tmp/isurus_320/target/release/isurus audit
-/tmp/isurus_320/target/release/isurus test test_db_tx.isr
+/tmp/isurus_320/target/release/isurus test test_db_tx.nc
 ```

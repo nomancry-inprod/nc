@@ -18,7 +18,7 @@ cargo install --locked --path .
 
 ## สร้างโปรเจกต์ใหม่
 
-สร้างโฟลเดอร์โปรเจกต์พร้อมไฟล์ `isurus.toml` และ `src/main.isr`:
+สร้างโฟลเดอร์โปรเจกต์พร้อมไฟล์ `isurus.toml` และ `src/main.nc`:
 
 ```bash
 isurus init my_app
@@ -31,7 +31,7 @@ cd my_app
 [package]
 name = "my_app"
 version = "0.1.0"
-entry = "src/main.isr"
+entry = "src/main.nc"
 
 [policy]
 allow = ["IO"]
@@ -41,7 +41,7 @@ deny = ["Proc", "Net.Http", "FFI"]
 iters = 500
 ```
 
-เมื่อไม่ได้ระบุชื่อไฟล์ `.isr` ตัว `isurus` จะโหลด `./isurus.toml` อัตโนมัติ (หรือระบุผ่าน `--manifest <path>`):
+เมื่อไม่ได้ระบุชื่อไฟล์ `.nc` ตัว `isurus` จะโหลด `./isurus.toml` อัตโนมัติ (หรือระบุผ่าน `--manifest <path>`):
 
 ```bash
 isurus check
@@ -55,17 +55,17 @@ isurus fuzz --ai
 
 | คำสั่ง | การทำงาน |
 | --- | --- |
-| `isurus init [dir]` | สร้างโครงสร้างโปรเจกต์ `isurus.toml` และ `src/main.isr` |
-| `isurus check [--ai] [--manifest <isurus.toml>] [--allow <caps>] [--deny <caps>] [<file.isr>]` | ตรวจสอบ Type, Capability และ Policy |
-| `isurus run [--release] [--manifest <isurus.toml>] [<file.isr>] [-- <args...>]` | คอมไพล์เป็น ISO C99 native binary แล้วรันทันที |
-| `isurus build [--release] [--manifest <isurus.toml>] [<file.isr>] [-o <out>]` | สร้างไฟล์ native binary (`--release` เปิด `-O3 -DNDEBUG`) |
-| `isurus audit [--sarif] [--manifest <isurus.toml>] [<file.isr>]` | แสดงสรุปส่วนที่มนุษย์ต้องตรวจสอบ 10% (หรือส่งออก SARIF 2.1.0 JSON) |
-| `isurus audit --diff [--ai] <old.isr> <new.isr>` | เปรียบเทียบการเปลี่ยนแปลงของ Capability และ Contract ระหว่างสองเวอร์ชัน |
-| `isurus test [--ai] [--manifest <isurus.toml>] [<file.isr>]` | รันยูนิตเทสต์ `test_*` ในตัว |
-| `isurus fuzz [--ai] [--iters N] [<file.isr>]` | รัน Fuzzer อัตโนมัติบนฟังก์ชันที่มี Contract เพื่อหา counterexample |
+| `isurus init [dir]` | สร้างโครงสร้างโปรเจกต์ `isurus.toml` และ `src/main.nc` |
+| `isurus check [--ai] [--manifest <isurus.toml>] [--allow <caps>] [--deny <caps>] [<file.nc>]` | ตรวจสอบ Type, Capability และ Policy |
+| `isurus run [--release] [--manifest <isurus.toml>] [<file.nc>] [-- <args...>]` | คอมไพล์เป็น ISO C99 native binary แล้วรันทันที |
+| `isurus build [--release] [--manifest <isurus.toml>] [<file.nc>] [-o <out>]` | สร้างไฟล์ native binary (`--release` เปิด `-O3 -DNDEBUG`) |
+| `isurus audit [--sarif] [--manifest <isurus.toml>] [<file.nc>]` | แสดงสรุปส่วนที่มนุษย์ต้องตรวจสอบ 10% (หรือส่งออก SARIF 2.1.0 JSON) |
+| `isurus audit --diff [--ai] <old.nc> <new.nc>` | เปรียบเทียบการเปลี่ยนแปลงของ Capability และ Contract ระหว่างสองเวอร์ชัน |
+| `isurus test [--ai] [--manifest <isurus.toml>] [<file.nc>]` | รันยูนิตเทสต์ `test_*` ในตัว |
+| `isurus fuzz [--ai] [--iters N] [<file.nc>]` | รัน Fuzzer อัตโนมัติบนฟังก์ชันที่มี Contract เพื่อหา counterexample |
 | `isurus lock [--ai] [--manifest <isurus.toml>]` | สร้าง `isurus.lock` และตรวจสอบโควต้า `[dep_caps]` |
 | `isurus lsp` | เปิด Language Server (LSP) ผ่าน stdio |
-| `isurus fmt [--check \| --stdout] <file.isr>` | จัดรูปแบบโค้ดให้เป็นมาตรฐานเดียว |
+| `isurus fmt [--check \| --stdout] <file.nc>` | จัดรูปแบบโค้ดให้เป็นมาตรฐานเดียว |
 | `isurus mcp` | เปิด MCP stdio server (8 เครื่องมือ JSON-RPC 2.0) |
 
 ## เชื่อมต่อ AI Agent ผ่าน MCP

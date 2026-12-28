@@ -8,7 +8,7 @@ Pure zero-capability Isurus library for resilient HTTP client policies:
 
 ## API
 
-See package source (`lib.isr` / `src/lib.isr`) for exported functions and types.
+See package source (`lib.nc` / `src/lib.nc`) for exported functions and types.
 
 ## Capabilities
 

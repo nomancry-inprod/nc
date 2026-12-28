@@ -1,10 +1,10 @@
 [package]
 name = "prod_mcp_gateway_sqlite"
 version = "0.1.0"
-entry = "src/audit_sqlite.isr"
+entry = "src/audit_sqlite.nc"
 
 [dependencies]
-ffi_sqlite = "../../packages/ffi_sqlite/lib.isr"
+ffi_sqlite = "../../packages/ffi_sqlite/lib.nc"
 
 [policy]
 allow = ["IO", "FS.Read", "FS.Write", "FFI(\"sqlite3\")"]

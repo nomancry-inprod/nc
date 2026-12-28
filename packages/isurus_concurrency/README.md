@@ -1,6 +1,6 @@
 # isurus_concurrency
 
-Pure, zero-capability (`allow = []`) structured concurrency and reactor ergonomics library for Isurus (`.isr`).
+Pure, zero-capability (`allow = []`) structured concurrency and reactor ergonomics library for Isurus (`.nc`).
 
 ## Primitives
 
@@ -15,13 +15,13 @@ All core types derive `#[derive(Json)]` for structured logging and wire serializ
 ## Usage
 
 ```bash
-isurus check packages/isurus_concurrency/src/lib.isr
-isurus test packages/isurus_concurrency/src/lib.isr
+isurus check packages/isurus_concurrency/src/lib.nc
+isurus test packages/isurus_concurrency/src/lib.nc
 ```
 
 ## API
 
-See package source (`lib.isr` / `src/lib.isr`) for exported functions and types.
+See package source (`lib.nc` / `src/lib.nc`) for exported functions and types.
 
 ## Capabilities
 

@@ -32,7 +32,7 @@ impl TempCase {
 
     fn write_file(&self, name: &str, content: &str) -> PathBuf {
         let path = self.dir.join(name);
-        fs::write(&path, content).expect("write .isr fixture");
+        fs::write(&path, content).expect("write .nc fixture");
         path
     }
 
@@ -104,7 +104,7 @@ pub fn main() uses [IO] {
     print(Record_debug(r2))
 }
 "#;
-    let file = case.write_file("struct_traits.isr", src);
+    let file = case.write_file("struct_traits.nc", src);
     let out = case.run_isurus("run", &file);
     assert!(out.status.success(), "stderr: {}", stderr_norm(&out));
     let expected = concat!(
@@ -150,7 +150,7 @@ pub fn main() uses [IO] {
     print(Event_debug(e3))
 }
 "#;
-    let file = case.write_file("enum_traits.isr", src);
+    let file = case.write_file("enum_traits.nc", src);
     let out = case.run_isurus("run", &file);
     assert!(out.status.success(), "stderr: {}", stderr_norm(&out));
     let expected = concat!(
@@ -167,7 +167,7 @@ fn checker_rejects_secret_in_eq_and_debug_and_linear_in_eq_clone() {
     let case = TempCase::new("reject_secret_linear");
 
     let eq_sec = case.write_file(
-        "eq_secret.isr",
+        "eq_secret.nc",
         "mod eq_sec\n#[derive(Eq)]\nstruct S { key: secret[i64] }\n",
     );
     let out = case.run_isurus("check", &eq_sec);
@@ -177,7 +177,7 @@ fn checker_rejects_secret_in_eq_and_debug_and_linear_in_eq_clone() {
     assert!(stderr.contains("secret[i64]"), "stderr:\n{stderr}");
 
     let dbg_sec = case.write_file(
-        "dbg_secret.isr",
+        "dbg_secret.nc",
         "mod dbg_sec\n#[derive(Debug)]\nenum E { None, Key(secret[str]) }\n",
     );
     let out = case.run_isurus("check", &dbg_sec);
@@ -187,7 +187,7 @@ fn checker_rejects_secret_in_eq_and_debug_and_linear_in_eq_clone() {
     assert!(stderr.contains("secret[str]"), "stderr:\n{stderr}");
 
     let lin_eq = case.write_file(
-        "lin_eq.isr",
+        "lin_eq.nc",
         "mod lin_eq\n#[derive(Eq, Clone)]\nlinear struct L { x: i64 }\n",
     );
     let out = case.run_isurus("check", &lin_eq);
@@ -197,7 +197,7 @@ fn checker_rejects_secret_in_eq_and_debug_and_linear_in_eq_clone() {
     assert!(stderr.contains("#[derive(Clone)] is not supported on linear struct 'L'"), "stderr:\n{stderr}");
 
     let unk = case.write_file(
-        "unk.isr",
+        "unk.nc",
         "mod unk\n#[derive(Bogus)]\nstruct A { x: i64 }\n",
     );
     let out = case.run_isurus("check", &unk);
@@ -258,7 +258,7 @@ pub fn main() uses [IO] {
     }
 }
 "#;
-    let file = case.write_file("generic_derive.isr", src);
+    let file = case.write_file("generic_derive.nc", src);
     let out = case.run_isurus("run", &file);
     assert!(out.status.success(), "stderr: {}", stderr_norm(&out));
     let expected = concat!(

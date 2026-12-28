@@ -40,7 +40,7 @@ fn main() -> i64 {
 #[test]
 fn attest_unsigned_verify_and_source_digest() {
     let dir = tmp_dir("unsigned");
-    let src_path = dir.join("sample.isr");
+    let src_path = dir.join("sample.nc");
     fs::write(&src_path, sample_src()).unwrap();
 
     let out = Command::new(isurus_bin())
@@ -95,7 +95,7 @@ fn attest_unsigned_verify_and_source_digest() {
     assert!(json.contains("\"source_checked\":true"), "{}", json);
 
     // A modified source file must fail the digest check.
-    let changed = dir.join("changed.isr");
+    let changed = dir.join("changed.nc");
     fs::write(&changed, format!("{} ", sample_src())).unwrap();
     let mismatch = Command::new(isurus_bin())
         .args(["attest", "--verify"])
@@ -119,7 +119,7 @@ fn attest_unsigned_verify_and_source_digest() {
 #[test]
 fn attest_signed_verifies_and_detects_tampering() {
     let dir = tmp_dir("signed");
-    let src_path = dir.join("sample.isr");
+    let src_path = dir.join("sample.nc");
     let key_path = dir.join("key.toml");
     let att_path = dir.join("sample.attest");
     fs::write(&src_path, sample_src()).unwrap();
@@ -244,7 +244,7 @@ fn mcp_attest_tool_returns_unsigned_json() {
 #[test]
 fn attest_signs_with_isurus_signing_key_env_and_ai_json() {
     let dir = tmp_dir("envkey");
-    let src_path = dir.join("sample.isr");
+    let src_path = dir.join("sample.nc");
     let key_path = dir.join("key.toml");
     let att_path = dir.join("sample.attest");
     fs::write(&src_path, sample_src()).unwrap();

@@ -205,7 +205,7 @@ fn hybrid_sig_capabilities_secret_leak_and_coexistence() {
     let dir = std::env::temp_dir().join(format!("isurus_hybrid_sig_{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
-    let source = dir.join("hybrid.isr");
+    let source = dir.join("hybrid.nc");
     let compiler = PathBuf::from(env!("CARGO_BIN_EXE_isurus"));
 
     let program = r#"
@@ -255,7 +255,7 @@ fn main() -> unit uses [IO, Crypto.Rng] {
     assert!(diag.contains("E204_MISSING_CAPABILITY"), "{diag}");
 
     // 2. Secret private_key leak must fail with E220_MISSING_DECLASSIFY
-    let leak_src = dir.join("leak.isr");
+    let leak_src = dir.join("leak.nc");
     fs::write(
         &leak_src,
         "mod leak\nfn main() -> unit uses [IO, Crypto.Rng] {\n    let kp = crypto_hybrid_sig_keygen()\n    print(crypto_bytes_to_hex(kp.private_key))\n}\n",

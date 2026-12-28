@@ -1,6 +1,6 @@
 # `isurus_stack_web`
 
-Pure Isurus (`.isr`) zero-capability web framework primitives.
+Pure Isurus (`.nc`) zero-capability web framework primitives.
 
 ## Features
 
@@ -28,14 +28,14 @@ Pure Isurus (`.isr`) zero-capability web framework primitives.
 ## Usage
 
 ```bash
-isurus check packages/isurus_stack_web/src/lib.isr
-isurus prove packages/isurus_stack_web/src/lib.isr
-isurus test packages/isurus_stack_web/src/lib.isr
+isurus check packages/isurus_stack_web/src/lib.nc
+isurus prove packages/isurus_stack_web/src/lib.nc
+isurus test packages/isurus_stack_web/src/lib.nc
 ```
 
 ## API
 
-See package source (`lib.isr` / `src/lib.isr`) for exported functions and types.
+See package source (`lib.nc` / `src/lib.nc`) for exported functions and types.
 
 ## Capabilities
 

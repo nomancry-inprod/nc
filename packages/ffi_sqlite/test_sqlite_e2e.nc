@@ -1,9 +1,9 @@
 mod test_sqlite_e2e
 
-// Live .isr -> SQLite 3 FFI E2E test (Phase A Item 3, Part 1).
+// Live .nc -> SQLite 3 FFI E2E test (Phase A Item 3, Part 1).
 //
 // Exercises the exact 11 `extern fn isurus_sqlite3_*` FFI bindings declared in
-// packages/ffi_sqlite/lib.isr:
+// packages/ffi_sqlite/lib.nc:
 //   1. Check sqlite3_version_number() > 0
 //   2. Open in-memory DB (":memory:") and verify handle != 0
 //   3. CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT NOT NULL, score INTEGER NOT NULL)
@@ -18,7 +18,7 @@ mod test_sqlite_e2e
 // Returns 0 on success, or a unique non-zero exit code on any failure.
 //
 // Design note:
-//   packages/ffi_sqlite/lib.isr wraps handles in `linear struct SqliteConn` /
+//   packages/ffi_sqlite/lib.nc wraps handles in `linear struct SqliteConn` /
 //   `linear struct SqliteStmt`, but Isurus's linear move checker treats reading
 //   `conn.handle` or `stmt.handle` as a move (E219_USE_AFTER_MOVE), preventing
 //   callers from both using `.handle` and later calling `sqlite_close(conn)` /

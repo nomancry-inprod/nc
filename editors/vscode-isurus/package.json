@@ -57,7 +57,7 @@
       {
         "id": "isurus",
         "aliases": ["Isurus", "isurus"],
-        "extensions": [".isr"],
+        "extensions": [".nc"],
         "configuration": "./language-configuration.json"
       }
     ],
@@ -85,7 +85,7 @@
             "properties": {
               "program": {
                 "type": "string",
-                "description": "Absolute path to an Isurus `.isr` file or compiled binary.",
+                "description": "Absolute path to an Isurus `.nc` file or compiled binary.",
                 "default": "${file}"
               },
               "args": {
@@ -138,7 +138,7 @@
         "configurationSnippets": [
           {
             "label": "Isurus: Debug (Native DAP)",
-            "description": "Launch the current .isr file using the built-in `isurus dap` server.",
+            "description": "Launch the current .nc file using the built-in `isurus dap` server.",
             "body": {
               "type": "isurus",
               "request": "launch",
@@ -170,7 +170,7 @@
         "isurus.formatOnSave": {
           "type": "boolean",
           "default": false,
-          "description": "Automatically format `.isr` documents via `textDocument/formatting` on save."
+          "description": "Automatically format `.nc` documents via `textDocument/formatting` on save."
         },
         "isurus.debug.backend": {
           "type": "string",

@@ -16,5 +16,5 @@ Zero-capability pure package (`allow = []`, all public functions `uses []`). Den
 ## Tests
 
 ```sh
-isurus test --no-manifest packages/isurus_protobuf/test_protobuf.isr
+isurus test --no-manifest packages/isurus_protobuf/test_protobuf.nc
 ```

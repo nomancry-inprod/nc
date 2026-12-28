@@ -2,7 +2,7 @@
 #define ISURUS_ISR_BRIDGE_H
 
 /*
- * Isurus Native `.isr` <-> C99 54-Module Runtime Bridge
+ * Isurus Native `.nc` <-> C99 54-Module Runtime Bridge
  *
  * Strict ISO C99, header-only, all functions static inline, zero external
  * dependencies, no -lm required, cross-OS POSIX/Darwin/Win32 guards.

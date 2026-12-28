@@ -42,7 +42,7 @@ macro make_vec!($($x),*) {
 Prefix a top-level macro definition with `pub` to export it to any module that imports it (via local sibling `import my_macros` or a `benthica/registry` / `isurus.toml` dependency alias):
 
 ```isurus
-// macro_lib.isr
+// macro_lib.nc
 mod macro_lib
 
 macro secret_add!($x) {
@@ -55,7 +55,7 @@ pub macro inc_twice!($x) {
 ```
 
 ```isurus
-// main.isr
+// main.nc
 mod app
 import macro_lib
 

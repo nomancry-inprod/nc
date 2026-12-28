@@ -1,4 +1,4 @@
-//! Pure Rust, zero-dependency `.isr` source line mapping and ISO C99 `#line` emitter
+//! Pure Rust, zero-dependency `.nc` source line mapping and ISO C99 `#line` emitter
 //! for Isurus v3.1 DWARF debug mapping (`gdb`, `lldb`, `perf`).
 //!
 //! Compatible with both:
@@ -46,7 +46,7 @@ impl ByteSpan {
     }
 }
 
-/// Line-start byte offset index for a single `.isr` source file.
+/// Line-start byte offset index for a single `.nc` source file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FileLineMap {
     file_id: u32,
@@ -440,7 +440,7 @@ mod tests {
     #[test]
     fn offset_to_line_col_handles_lf_crlf_cr_and_eof() {
         let src = "fn main() {\n  let x = 1\r\n  return x\r}\n";
-        let map = FileLineMap::new(0, "demo.isr", src);
+        let map = FileLineMap::new(0, "demo.nc", src);
         assert_eq!(map.line_count(), 5);
         assert_eq!(map.offset_to_line_col(0), LineCol::new(1, 1));
         assert_eq!(map.offset_to_line_col(11), LineCol::new(1, 12)); // '\n'
@@ -455,61 +455,61 @@ mod tests {
 
     #[test]
     fn escape_c_line_filename_escapes_special_and_trigraph_chars() {
-        let raw = "dir\\sub\"name\x1b\t??/foo.isr";
+        let raw = "dir\\sub\"name\x1b\t??/foo.nc";
         let esc = escape_c_line_filename(raw);
-        assert_eq!(esc, "dir\\\\sub\\\"name\\033\\t?\\?/foo.isr");
+        assert_eq!(esc, "dir\\\\sub\\\"name\\033\\t?\\?/foo.nc");
     }
 
     #[test]
     fn format_line_directive_validates_c99_bounds() {
-        assert_eq!(format_line_directive(0, "a.isr"), None);
-        assert_eq!(format_line_directive(C99_MAX_LINE + 1, "a.isr"), None);
+        assert_eq!(format_line_directive(0, "a.nc"), None);
+        assert_eq!(format_line_directive(C99_MAX_LINE + 1, "a.nc"), None);
         assert_eq!(
-            format_line_directive(42, "src/main.isr"),
-            Some("#line 42 \"src/main.isr\"\n".to_string())
+            format_line_directive(42, "src/main.nc"),
+            Some("#line 42 \"src/main.nc\"\n".to_string())
         );
     }
 
     #[test]
     fn line_emitter_dedups_same_file_line_but_emits_on_file_switch() {
         let mut sm = SourceMap::new();
-        let f0 = sm.add_file("main.isr", "a\nb\nc\n");
-        let f1 = sm.add_file("helper.isr", "x\ny\nz\n");
+        let f0 = sm.add_file("main.nc", "a\nb\nc\n");
+        let f1 = sm.add_file("helper.nc", "x\ny\nz\n");
         let mut em = LineEmitter::new(true);
 
         assert_eq!(
             em.emit_offset(&sm, f0, 2),
-            Some("#line 2 \"main.isr\"\n".to_string())
+            Some("#line 2 \"main.nc\"\n".to_string())
         );
         // Same file, same line -> suppressed
         assert_eq!(em.emit_offset(&sm, f0, 2), None);
         // Different file, SAME line -> MUST emit
         assert_eq!(
             em.emit_offset(&sm, f1, 2),
-            Some("#line 2 \"helper.isr\"\n".to_string())
+            Some("#line 2 \"helper.nc\"\n".to_string())
         );
         // Reset at function boundary -> emits again
         em.reset_function();
         assert_eq!(
             em.emit_offset(&sm, f1, 2),
-            Some("#line 2 \"helper.isr\"\n".to_string())
+            Some("#line 2 \"helper.nc\"\n".to_string())
         );
     }
 
     #[test]
     fn line_emitter_noop_when_disabled() {
         let mut em = LineEmitter::new(false);
-        assert_eq!(em.emit_file_line(0, 10, "main.isr"), None);
+        assert_eq!(em.emit_file_line(0, 10, "main.nc"), None);
     }
 
     #[test]
     fn resolve_byte_span_multifile() {
         let mut sm = SourceMap::new();
         let src = "let a = 1\nlet b = a + 2\n";
-        let id = sm.add_file("calc.isr", src);
+        let id = sm.add_file("calc.nc", src);
         let span = ByteSpan::new(id, 10, 23);
         let (file, start, end) = sm.resolve_byte_span(span).expect("span should resolve");
-        assert_eq!(file, "calc.isr");
+        assert_eq!(file, "calc.nc");
         assert_eq!(start, LineCol::new(2, 1));
         assert_eq!(end, LineCol::new(2, 14));
     }
@@ -524,7 +524,7 @@ mod tests {
         let _ = fs::remove_dir_all(&tmp_dir);
         fs::create_dir_all(&tmp_dir).expect("create temp dir");
 
-        let isr_name = "isurus_dwarf_probe.isr";
+        let isr_name = "isurus_dwarf_probe.nc";
         let isr_src = "fn helper(x: i64) -> i64 {\n  return x + 1\n}\n\nfn main() -> i64 {\n  return helper(41)\n}\n";
         let mut sm = SourceMap::new();
         let fid = sm.add_file(isr_name, isr_src);

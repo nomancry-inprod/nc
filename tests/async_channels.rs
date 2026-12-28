@@ -18,11 +18,11 @@ impl TempIsr {
     fn new(name: &str, src: &str) -> Self {
         let mut p = std::env::temp_dir();
         p.push(format!(
-            "isurus_async_chan_{}_{}.isr",
+            "isurus_async_chan_{}_{}.nc",
             name,
             std::process::id()
         ));
-        fs::write(&p, src).expect("write temp .isr");
+        fs::write(&p, src).expect("write temp .nc");
         Self { path: p }
     }
 }

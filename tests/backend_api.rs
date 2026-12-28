@@ -1,5 +1,5 @@
 //! The example backend against its own specification: a private PostgreSQL, the
-//! server built from `examples/backend_api/server.isr`, and `conformance.py`.
+//! server built from `examples/backend_api/server.nc`, and `conformance.py`.
 
 #[cfg(target_os = "linux")]
 #[test]

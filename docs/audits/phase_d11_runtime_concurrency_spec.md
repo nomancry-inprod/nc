@@ -43,7 +43,7 @@
 - **Usage in Examples & Tests:**
   - `tests/track2_generics_reactor.rs:313–394` (`reactor_nonblocking_http_and_tarpit_drip_concurrently`): single-threaded poll loop driving `/health`, `/tarpit`, and `tarpit_tick` with a 20 ms poll timeout.
   - `tests/integration.rs:2807–2812`: basic `reactor_new`/`add`/`poll`/`del`/`close` smoke test.
-  - `examples/v32_rest_api.isr:163` and `examples/api_service_kit/service.isr:497`: use `reactor_recv_nb`.
+  - `examples/v32_rest_api.nc:163` and `examples/api_service_kit/service.nc:497`: use `reactor_recv_nb`.
 
 ### 1.3 Clock & Sleep Primitives
 - `isurus_clock_now_ms()` (`runtime/isurus_rt.h:953–981`) and `isurus_clock_now_ns()` (`runtime/isurus_rt.h:7032–7065`) use `CLOCK_REALTIME` (POSIX) / `GetSystemTimeAsFileTime` (Win32) and integrate with trace replay (`isurus_trace_replay_next("CLOCK")` / `isurus_trace_record_line("CLOCK", ...)`).
@@ -238,4 +238,4 @@ Benchmark the Step 2 single-mutex bounded MPMC pool against a prototype Chase-Le
 
 **UNVERIFIED / GAPS:**
 - `isurus_arena_track` implementation internals were not audited for thread safety under concurrent `isurus_reactor_recv_nb` calls across worker threads.
-- `examples/v32_rest_api.isr` and `examples/api_service_kit/service.isr` were only matched by `grep` for `reactor_recv_nb`; their full accept/event loops were not read.
+- `examples/v32_rest_api.nc` and `examples/api_service_kit/service.nc` were only matched by `grep` for `reactor_recv_nb`; their full accept/event loops were not read.

@@ -1,6 +1,6 @@
 mod v34_http_json_api
 // A JSON API served by several worker threads, with its data in memory.
-//   isurus run examples/v34_http_json_api.isr
+//   isurus run examples/v34_http_json_api.nc
 //   curl -i http://127.0.0.1:8080/todos
 //   curl -i -d '{"title":"write docs"}' http://127.0.0.1:8080/todos
 //   curl -i http://127.0.0.1:8080/todos/1

@@ -1,6 +1,6 @@
 # `isurus_orm`
 
-Zero-capability (`allow = []`) pure Isurus (`.isr`) type-safe SQL query builder and schema migration ledger.
+Zero-capability (`allow = []`) pure Isurus (`.nc`) type-safe SQL query builder and schema migration ledger.
 
 ## Features
 
@@ -29,13 +29,13 @@ Zero-capability (`allow = []`) pure Isurus (`.isr`) type-safe SQL query builder 
 ## Usage
 
 ```bash
-isurus check packages/isurus_orm/src/lib.isr
-isurus test packages/isurus_orm/src/lib.isr
+isurus check packages/isurus_orm/src/lib.nc
+isurus test packages/isurus_orm/src/lib.nc
 ```
 
 ## API
 
-See package source (`lib.isr` / `src/lib.isr`) for exported functions and types.
+See package source (`lib.nc` / `src/lib.nc`) for exported functions and types.
 
 ## Capabilities
 

@@ -13,7 +13,7 @@ fn write_tmp(name: &str, src: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("isurus_property_replay_{}", std::process::id()));
     let _ = fs::create_dir_all(&dir);
     let path = dir.join(name);
-    fs::write(&path, src).expect("write temp .isr");
+    fs::write(&path, src).expect("write temp .nc");
     path
 }
 
@@ -55,7 +55,7 @@ fn main() -> i64 {
     return 0
 }
 "#;
-    let path = write_tmp("prop_suite.isr", src);
+    let path = write_tmp("prop_suite.nc", src);
 
     let human = Command::new(isurus_bin())
         .args(["test", "--no-manifest"])
@@ -123,7 +123,7 @@ fn main() -> i64 {
     return 0
 }
 "#;
-    let path = write_tmp("prop_pass.isr", src);
+    let path = write_tmp("prop_pass.nc", src);
     let out = Command::new(isurus_bin())
         .args(["test", "--no-manifest", "--seeds", "128", "--ai"])
         .arg(&path)
@@ -152,7 +152,7 @@ fn main() -> i64 {
     return f(0)
 }
 "#;
-    let path = write_tmp("fuzz_seed.isr", src);
+    let path = write_tmp("fuzz_seed.nc", src);
     let first = Command::new(isurus_bin())
         .args(["fuzz", "--no-manifest", "--ai", "--iters", "100", "--seed", "42"])
         .arg(&path)

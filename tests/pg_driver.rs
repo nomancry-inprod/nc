@@ -51,7 +51,7 @@ fn text(out: &Output) -> String {
 
 /// Builds `src`; `None` when the C compiler cannot build with `cc_flags`.
 fn try_build(dir: &Path, name: &str, src: &str, cc_flags: &str, link: &str, manifest: Option<&str>) -> Result<PathBuf, String> {
-    let path = dir.join(format!("{name}.isr"));
+    let path = dir.join(format!("{name}.nc"));
     fs::write(&path, src).unwrap();
     let bin = dir.join(format!("{name}{}", std::env::consts::EXE_SUFFIX));
     let mut cmd = Command::new(isurus_bin());
@@ -111,7 +111,7 @@ fn sanitizer(kind: &str) -> String {
 
 fn check(src: &str) -> String {
     let dir = TempDir::new("check");
-    let path = dir.0.join("c.isr");
+    let path = dir.0.join("c.nc");
     fs::write(&path, src).unwrap();
     text(&Command::new(isurus_bin()).arg("check").arg(&path).output().unwrap())
 }
@@ -706,7 +706,7 @@ fn cleartext_is_never_sent_off_loopback_without_tls() {
 fn allow_hosts_policy_applies_to_the_database_host() {
     let dir = TempDir::new("policy");
     let src = "mod policy\nfn main() uses [Net, IO] {\n    match pg_pool(\"127.0.0.1\", 1, \"u\", \"d\", secret(\"\"), \"\") { Ok(_) => print(\"ok\"), Err(e) => print(e) }\n    print(pg_query(\"127.0.0.1\", 1, \"u\", \"d\", \"select 1\").unwrap_or(\"query refused\"))\n}\n";
-    let manifest = "[package]\nname = \"policy\"\nversion = \"0.1.0\"\nentry = \"policy.isr\"\n\n[policy]\nallow_hosts = [\"db.internal\"]\n";
+    let manifest = "[package]\nname = \"policy\"\nversion = \"0.1.0\"\nentry = \"policy.nc\"\n\n[policy]\nallow_hosts = [\"db.internal\"]\n";
     let bin = try_build(&dir.0, "policy", src, "", "", Some(manifest)).unwrap_or_else(|e| panic!("{e}"));
     let out = text(&Command::new(bin).output().unwrap());
     assert_eq!(out, "pg: host is not in [policy].allow_hosts\nquery refused\n");
@@ -1248,7 +1248,7 @@ fn real_server() {
 }
 
 fn example_runs(server: &Server, dir: &Path, flags: &str) {
-    let src = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/examples/pg_backend.isr")).unwrap();
+    let src = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/examples/pg_backend.nc")).unwrap();
     let bin = try_build(dir, "example", &src, flags, "", None).unwrap_or_else(|e| panic!("{e}"));
     let out = server.run(&bin, &[]);
     assert_eq!(

@@ -267,12 +267,12 @@ let summary: str = f"{{order={id}, status=ok}}"
 
 ## 5. Runnable Verification
 
-The companion showcase [`examples/isurus_wave15_showcase/src/main.isr`](../examples/isurus_wave15_showcase/src/main.isr) exercises traits, generic bounds, nested enum destructuring, match guards, or-patterns, capturing closures, `vec` HOF pipelines, `?` error propagation, `opt`/`res` helpers, and `async fn` / `spawn` / `await` fan-out/fan-in scoring:
+The companion showcase [`examples/isurus_wave15_showcase/src/main.nc`](../examples/isurus_wave15_showcase/src/main.nc) exercises traits, generic bounds, nested enum destructuring, match guards, or-patterns, capturing closures, `vec` HOF pipelines, `?` error propagation, `opt`/`res` helpers, and `async fn` / `spawn` / `await` fan-out/fan-in scoring:
 
 ```bash
-isurus check examples/isurus_wave15_showcase/src/main.isr
-isurus test examples/isurus_wave15_showcase/src/main.isr
-isurus emit-c examples/isurus_wave15_showcase/src/main.isr > /tmp/wave15_showcase.c
+isurus check examples/isurus_wave15_showcase/src/main.nc
+isurus test examples/isurus_wave15_showcase/src/main.nc
+isurus emit-c examples/isurus_wave15_showcase/src/main.nc > /tmp/wave15_showcase.c
 gcc -std=c99 -O2 -Wall -Wextra -Werror -pthread -fsanitize=address,undefined /tmp/wave15_showcase.c -o /tmp/wave15_showcase
 /tmp/wave15_showcase
 ```

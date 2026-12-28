@@ -32,7 +32,7 @@ echo ""
 echo "--- [5/5] C99 emit-c + ASan/LSan probe ---"
 C_FILE="$BUILD_DIR/ops_telemetry.c"
 BIN_FILE="$BUILD_DIR/ops_telemetry_asan"
-"$ISURUS_BIN" emit-c "$PKG_DIR/src/main.isr" > "$C_FILE"
+"$ISURUS_BIN" emit-c "$PKG_DIR/src/main.nc" > "$C_FILE"
 echo "Emitted C99: $(wc -l < "$C_FILE") lines"
 
 if command -v cc >/dev/null 2>&1; then

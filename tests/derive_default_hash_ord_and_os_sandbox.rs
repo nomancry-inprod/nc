@@ -32,7 +32,7 @@ impl TempCase {
 
     fn write_file(&self, name: &str, content: &str) -> PathBuf {
         let path = self.dir.join(name);
-        fs::write(&path, content).expect("write .isr fixture");
+        fs::write(&path, content).expect("write .nc fixture");
         path
     }
 
@@ -54,7 +54,7 @@ impl Drop for TempCase {
 fn struct_default_hash_ord_and_sort_by() {
     let tc = TempCase::new("struct_dho");
     let src = tc.write_file(
-        "main.isr",
+        "main.nc",
         r#"mod struct_dho
 
 #[derive(Default, Hash, Ord, Eq)]
@@ -115,7 +115,7 @@ pub fn main() uses [IO] {
 fn enum_default_hash_ord_roundtrip() {
     let tc = TempCase::new("enum_dho");
     let src = tc.write_file(
-        "main.isr",
+        "main.nc",
         r#"mod enum_dho
 
 #[derive(Default, Hash, Ord, Eq)]
@@ -154,7 +154,7 @@ fn checker_rejects_secret_linear_and_map_in_new_derives() {
     let tc = TempCase::new("reject_dho");
 
     let s1 = tc.write_file(
-        "secret.isr",
+        "secret.nc",
         "mod s\n#[derive(Default, Hash, Ord)]\nstruct Sec { k: secret[i64] }\nfn main() {}\n",
     );
     let o1 = tc.run_args(&["check", s1.to_str().unwrap()]);
@@ -165,7 +165,7 @@ fn checker_rejects_secret_linear_and_map_in_new_derives() {
     assert!(e1.contains("secret[T] cannot be auto-ordered"), "e1:\n{e1}");
 
     let s2 = tc.write_file(
-        "linear.isr",
+        "linear.nc",
         "mod l\n#[derive(Default, Hash, Ord)]\nlinear struct Lin { x: i64 }\nfn main() {}\n",
     );
     let o2 = tc.run_args(&["check", s2.to_str().unwrap()]);
@@ -176,7 +176,7 @@ fn checker_rejects_secret_linear_and_map_in_new_derives() {
     assert!(e2.contains("#[derive(Ord)] is not supported on linear struct"), "e2:\n{e2}");
 
     let s3 = tc.write_file(
-        "map_ord.isr",
+        "map_ord.nc",
         "mod m\n#[derive(Ord)]\nstruct Bag { items: map[str, i64] }\nfn main() {}\n",
     );
     let o3 = tc.run_args(&["check", s3.to_str().unwrap()]);
@@ -190,7 +190,7 @@ fn emit_c_os_sandbox_reflects_main_uses_and_does_not_grant_net_for_ffi() {
     let tc = TempCase::new("emit_sb");
 
     let ffi_only = tc.write_file(
-        "ffi_only.isr",
+        "ffi_only.nc",
         r#"mod sb_ffi
 extern "C" fn getpid() -> i64 uses [FFI]
 fn main() uses [FFI] {
@@ -212,7 +212,7 @@ fn main() uses [FFI] {
     );
 
     let net_proc = tc.write_file(
-        "net_proc.isr",
+        "net_proc.nc",
         r#"mod sb_net
 fn main() uses [Net, Proc] {
 }
@@ -253,7 +253,7 @@ int64_t isurus_test_try_socket(void) {
 
     // Program declares only [IO, FFI] (no Net) and calls C library attempting socket().
     let blocked = tc.write_file(
-        "blocked.isr",
+        "blocked.nc",
         r#"mod sb_live_block
 extern "C" fn isurus_test_try_socket() -> i64 uses [FFI]
 pub fn main() uses [IO, FFI] {
@@ -279,7 +279,7 @@ pub fn main() uses [IO, FFI] {
 
     // Program declares [IO, FFI, Net] -> socket() is permitted by seccomp.
     let allowed = tc.write_file(
-        "allowed.isr",
+        "allowed.nc",
         r#"mod sb_live_allow
 extern "C" fn isurus_test_try_socket() -> i64 uses [FFI]
 pub fn main() uses [IO, FFI, Net] {

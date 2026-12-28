@@ -31,7 +31,7 @@ mod app
 import v06_math
 ```
 
-ตัวโหลดโมดูลจะจัดเรียง `<mod>.isr` ตามลำดับ topological order เปิดให้เข้าถึงเฉพาะรายการที่ประกาศ `pub` และปฏิเสธการ import วนซ้ำตั้งแต่ตอนคอมไพล์ (`E211_CIRCULAR_IMPORT`, `E212_IMPORT_NOT_FOUND`)
+ตัวโหลดโมดูลจะจัดเรียง `<mod>.nc` ตามลำดับ topological order เปิดให้เข้าถึงเฉพาะรายการที่ประกาศ `pub` และปฏิเสธการ import วนซ้ำตั้งแต่ตอนคอมไพล์ (`E211_CIRCULAR_IMPORT`, `E212_IMPORT_NOT_FOUND`)
 
 ## คอลเลกชันแบบ Perceus RC
 
@@ -131,7 +131,7 @@ print_i64(await t)     // 6
 
 ## PostgreSQL
 
-`examples/pg_backend.isr` เป็นโปรแกรมตัวอย่างครบวงจร: สร้างตาราง ส่งพารามิเตอร์ อ่านแถวเข้า struct และใช้ transaction ส่วน `pg_query` ยังทำงานเหมือนเดิม โค้ดใหม่ควรใช้ pool
+`examples/pg_backend.nc` เป็นโปรแกรมตัวอย่างครบวงจร: สร้างตาราง ส่งพารามิเตอร์ อ่านแถวเข้า struct และใช้ transaction ส่วน `pg_query` ยังทำงานเหมือนเดิม โค้ดใหม่ควรใช้ pool
 
 | ฟังก์ชัน | ซิกเนเจอร์ | Capability |
 | --- | --- | --- |
@@ -222,7 +222,7 @@ fn main() uses [IO, Net.Listen] {
 - trap ใน handler จะจบทั้งโปรเซส ไม่ได้กลายเป็น 500
 - Ctrl+C, SIGTERM และ `httpd_stop(server)` จะรอให้ request ที่กำลังทำเสร็จก่อนแล้วจึงคืนค่า
 
-ดูตัวอย่างที่ `examples/v34_http_json_api.isr` และดูขีดจำกัดกับค่าเริ่มต้นใน `SPEC.md`
+ดูตัวอย่างที่ `examples/v34_http_json_api.nc` และดูขีดจำกัดกับค่าเริ่มต้นใน `SPEC.md`
 
 ## รหัส Diagnostic
 
@@ -255,4 +255,4 @@ fn main() uses [IO, Net.Listen] {
 
 Isurus รองรับการเรียกไลบรารี C โดยตรงผ่านบล็อก `extern "C" { ... }`, `pub extern "C" fn`, `opaque type`, `#[repr(C)]`, `#[link(lib = "...", header = "...")]` และ typed pointers (`Ptr[T]`, `MutPtr[T]`, `c_str`) ภายใต้สิทธิ์ `uses [FFI("<lib>")]` พร้อมคำสั่งสร้าง binding อัตโนมัติ `isurus bindgen`
 
-สำหรับเบราว์เซอร์และ Edge runtime สามารถคอมไพล์เป็น WebAssembly 1.0 ได้โดยตรงด้วย `isurus build app.isr --target wasm32-wasi` หรือ `--target wasm32-browser`
+สำหรับเบราว์เซอร์และ Edge runtime สามารถคอมไพล์เป็น WebAssembly 1.0 ได้โดยตรงด้วย `isurus build app.nc --target wasm32-wasi` หรือ `--target wasm32-browser`

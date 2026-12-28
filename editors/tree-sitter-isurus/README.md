@@ -1,11 +1,11 @@
 # tree-sitter-isurus
 
-Starter [Tree-sitter](https://tree-sitter.github.io/) grammar for the **Isurus** programming language (`.isr`), grounded strictly in:
+Starter [Tree-sitter](https://tree-sitter.github.io/) grammar for the **Isurus** programming language (`.nc`), grounded strictly in:
 
 - `src/lexer.rs`
 - `src/parser.rs`
 - `SPEC.md`
-- Examples under `examples/` (including `v03_opt_res_vec.isr`, `v32_verified_daemon.isr`, `loop_invariant_proof.isr`, and `contracts.isr`)
+- Examples under `examples/` (including `v03_opt_res_vec.nc`, `v32_verified_daemon.nc`, `loop_invariant_proof.nc`, and `contracts.nc`)
 
 ## Files
 

@@ -1,6 +1,6 @@
 # Isurus Language for Visual Studio Code
 
-Open a `.isr` file for syntax highlighting, bracket matching and the `urmain`, `urfn` and `urcontract` snippets.
+Open a `.nc` file for syntax highlighting, bracket matching and the `urmain`, `urfn` and `urcontract` snippets.
 
 ## Enable language features
 

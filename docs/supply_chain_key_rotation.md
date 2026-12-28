@@ -5,7 +5,7 @@ Covers ML-DSA-65 signing key lifecycle for Isurus package registry records (`sch
 ## 1. Current Signing Architecture
 
 - **Algorithm:** `ML-DSA-65` (`src/publish.rs::SIGNATURE_ALGORITHM`).
-- **Default private key path:** `~/.isr/keys/mldsa65.key` (override with `ISURUS_SIGNING_KEY` or `--key <file>`).
+- **Default private key path:** `~/.nc/keys/mldsa65.key` (override with `ISURUS_SIGNING_KEY` or `--key <file>`).
 - **Key generation:** `isurus keygen [--out <file>] [--force]`.
 - **Signed record format (`schema = 2`):** `packages/<name>/<version>.toml`.
   The signed payload is the exact UTF-8 byte sequence before the line containing only `[signature]` (including the blank line that precedes it).
@@ -15,18 +15,18 @@ Covers ML-DSA-65 signing key lifecycle for Isurus package registry records (`sch
 
 1. **Generate the new ML-DSA-65 keypair** in a separate file (do not overwrite the old key until rotation completes):
    ```sh
-   isurus keygen --out ~/.isr/keys/mldsa65-2027.key
+   isurus keygen --out ~/.nc/keys/mldsa65-2027.key
    ```
 2. **Record the new public key fingerprint** (from `keygen` output or `publish --dry-run`) and publish it to the maintainer trust anchor / release notes out-of-band.
 3. **Dual-trust window:**
    - Keep the old public key accepted by CI/verifiers for existing immutable records (`schema = 2` records signed under the old key remain valid and must not be mutated in place).
    - Switch CI and maintainer publishing to the new key via:
      ```sh
-     export ISURUS_SIGNING_KEY=~/.isr/keys/mldsa65-2027.key
+     export ISURUS_SIGNING_KEY=~/.nc/keys/mldsa65-2027.key
      ```
 4. **Verify all new publishes** with the new key:
    ```sh
-   isurus publish --manifest isurus.toml --registry ../registry --key ~/.isr/keys/mldsa65-2027.key --dry-run
+   isurus publish --manifest isurus.toml --registry ../registry --key ~/.nc/keys/mldsa65-2027.key --dry-run
    isurus registry verify --registry ../registry --require-signature --check-sources
    ```
 5. **Retire the old private key** once no new releases require it (move to offline archive or securely erase). Keep the old public key only as a historical verifier for previously published immutable versions.
@@ -37,18 +37,18 @@ If a maintainer ML-DSA-65 private key is suspected or confirmed compromised:
 
 1. **Generate a replacement keypair immediately** (do not reuse the compromised key):
    ```sh
-   isurus keygen --out ~/.isr/keys/mldsa65-recovery.key
+   isurus keygen --out ~/.nc/keys/mldsa65-recovery.key
    ```
 2. **Audit registry commits** since the last known-good commit in `benthica/registry` for unexpected `packages/<name>/<version>.toml` records or altered `rev`/`checksum` fields.
 3. **Yank affected versions** using the recovery key and a clear reason:
    ```sh
    isurus yank <name> <version> \
      --registry ../registry \
-     --key ~/.isr/keys/mldsa65-recovery.key \
+     --key ~/.nc/keys/mldsa65-recovery.key \
      --reason "signing key rotated after suspected compromise"
    ```
    *(Review `isurus yank ... --dry-run` first to confirm the exact yank record before writing.)*
-4. **Re-publish clean releases** at a new immutable SemVer version (never overwrite an existing `<version>.toml` record once consumers have locked it) using `--key ~/.isr/keys/mldsa65-recovery.key`.
+4. **Re-publish clean releases** at a new immutable SemVer version (never overwrite an existing `<version>.toml` record once consumers have locked it) using `--key ~/.nc/keys/mldsa65-recovery.key`.
 5. **Verify index integrity** end-to-end:
    ```sh
    isurus registry verify --registry ../registry --require-signature --check-sources
@@ -60,8 +60,8 @@ If a maintainer ML-DSA-65 private key is suspected or confirmed compromised:
 > Note: `benthica/registry` is an external repository not vendored in this repo. Run these commands on a maintainer workstation that holds the ML-DSA-65 private key.
 
 ```sh
-# 1. Verify signing key availability (default: ~/.isr/keys/mldsa65.key)
-export ISURUS_SIGNING_KEY="${ISURUS_SIGNING_KEY:-$HOME/.isr/keys/mldsa65.key}"
+# 1. Verify signing key availability (default: ~/.nc/keys/mldsa65.key)
+export ISURUS_SIGNING_KEY="${ISURUS_SIGNING_KEY:-$HOME/.nc/keys/mldsa65.key}"
 
 # 2. Clone or update the external registry index
 git clone https://github.com/benthica/registry.git ../registry
