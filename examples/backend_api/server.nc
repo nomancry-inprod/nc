@@ -407,21 +407,72 @@ fn delete_note(app: App, user: i64, id: i64) -> res[Response, str]
     return Ok(fail(404, "not_found", "no such note"))
 }
 
+const NOTE_DETAIL_METHOD: str = "GET"
+const NOTE_ITEM_PREFIX: str = "/notes/"
+const NOTE_ITEM_PARAM: str = "id"
+const NOTE_DETAIL_INDEX: i64 = 5
+const OPENAPI_INDEX: i64 = 7
+
+struct NotesRoute {
+    hit: RouteHit,
+    id: i64,
+}
+
+fn resolve_notes_route(req: Request) -> res[NotesRoute, Response] {
+    let item_path = f"{NOTE_ITEM_PREFIX}:{NOTE_ITEM_PARAM}"
+    let hit = route(req, ["GET /healthz", "POST /signup", "POST /login", "GET /notes", "POST /notes", f"{NOTE_DETAIL_METHOD} {item_path}", f"DELETE {item_path}", "GET /openapi.json"])
+    // An invalid id is a missing path even when the method would be rejected.
+    let path = trust(req.path)
+    let is_item = str_starts_with(path, NOTE_ITEM_PREFIX)
+    let mut id = 0
+    if is_item {
+        id = digits_to_i64(str_slice(path, str_len(NOTE_ITEM_PREFIX), str_len(path)), true).unwrap_or(0)
+    }
+    if hit.index == -1 || is_item && id == 0 {
+        return Err(fail(404, "not_found", "no such path"))
+    }
+    if hit.index == -2 {
+        return Err(with_header(fail(405, "method_not_allowed", "wrong method for this path"), "Allow", hit.allow))
+    }
+    return Ok(NotesRoute { hit: hit, id: id })
+}
+
+fn notes_openapi() -> Response {
+    let path = str_join([NOTE_ITEM_PREFIX, "{", NOTE_ITEM_PARAM, "}"], "")
+    let operation = str_join([
+        "{\"operationId\":\"getNote\",\"security\":[{\"bearerAuth\":[]}],",
+        "\"parameters\":[{\"name\":", json_quote(NOTE_ITEM_PARAM),
+        ",\"in\":\"path\",\"required\":true,\"schema\":{\"type\":\"integer\",\"format\":\"int64\",\"minimum\":1}}],",
+        "\"responses\":{\"200\":{\"description\":\"Note\",\"content\":{\"application/json\":{\"schema\":",
+        "{\"type\":\"object\",\"required\":[\"id\",\"title\",\"body\",\"created_at\"],\"properties\":{",
+        "\"id\":{\"type\":\"integer\",\"format\":\"int64\"},\"title\":{\"type\":\"string\"},",
+        "\"body\":{\"type\":[\"string\",\"null\"]},\"created_at\":{\"type\":\"integer\",\"format\":\"int64\"}}}}}},",
+        "\"401\":{\"description\":\"Missing or invalid session\"},\"404\":{\"description\":\"Note or path not found\"},",
+        "\"500\":{\"description\":\"Internal error\"}}}"
+    ], "")
+    let document = str_join([
+        "{\"openapi\":\"3.1.0\",\"info\":{\"title\":\"Notes API (note detail)\",\"version\":\"1.0.0\"},",
+        "\"components\":{\"securitySchemes\":{\"bearerAuth\":{\"type\":\"http\",\"scheme\":\"bearer\"}}},\"paths\":{",
+        json_quote(path), ":{\"get\":", operation, "}}}"
+    ], "")
+    return json_response(200, document)
+}
+
 fn answer(app: App, req: Request) -> res[Response, str]
     uses [Net, Crypto.Rng]
 {
-    let hit = route(req, ["GET /healthz", "POST /signup", "POST /login", "GET /notes", "POST /notes", "GET /notes/:id", "DELETE /notes/:id"])
-    // `:id` in the table takes any text, so a bad id is an unknown path.
-    let path = trust(req.path)
-    let mut id = 0
-    if str_starts_with(path, "/notes/") {
-        id = digits_to_i64(str_slice(path, 7, str_len(path)), true).unwrap_or(0)
+    match resolve_notes_route(req) {
+        Ok(found) => return answer_route(app, req, found),
+        Err(resp) => return Ok(resp),
     }
-    if hit.index == -1 || str_starts_with(path, "/notes/") && id == 0 {
-        return Ok(fail(404, "not_found", "no such path"))
-    }
-    if hit.index == -2 {
-        return Ok(with_header(fail(405, "method_not_allowed", "wrong method for this path"), "Allow", hit.allow))
+}
+
+fn answer_route(app: App, req: Request, matched: NotesRoute) -> res[Response, str]
+    uses [Net, Crypto.Rng]
+{
+    let hit = matched.hit
+    if hit.index == OPENAPI_INDEX {
+        return Ok(notes_openapi())
     }
     let body = trust(req.body)
     if hit.index == 0 {
@@ -441,10 +492,10 @@ fn answer(app: App, req: Request) -> res[Response, str]
             if hit.index == 4 {
                 return create_note(app, user, body)
             }
-            if hit.index == 5 {
-                return get_note(app, user, id)
+            if hit.index == NOTE_DETAIL_INDEX {
+                return get_note(app, user, matched.id)
             }
-            return delete_note(app, user, id)
+            return delete_note(app, user, matched.id)
         }
         None => return Ok(with_header(fail(401, "unauthorized", "a valid token is required"), "WWW-Authenticate", "Bearer")),
     }
@@ -501,5 +552,57 @@ fn main()
             pg_pool_close(db)
         }
         Err(e) => print(e),
+    }
+}
+
+fn notes_test_request(method: str, path: str) -> Request {
+    return Request { method: untrusted(method), path: untrusted(path), query: untrusted(""), headers: [], body: untrusted("") }
+}
+
+fn test_note_detail_route_accepts_max_id() -> bool {
+    match resolve_notes_route(notes_test_request("GET", "/notes/9223372036854775807")) {
+        Ok(found) => return found.id == 9223372036854775807,
+        Err(_) => return false,
+    }
+}
+
+fn test_note_detail_bad_id_precedes_method_error() -> bool {
+    for path in ["/notes/0", "/notes/01", "/notes/-1", "/notes/9223372036854775808", "/notes/1/"] {
+        match resolve_notes_route(notes_test_request("PUT", path)) {
+            Ok(_) => return false,
+            Err(resp) => {
+                if resp.status != 404 {
+                    return false
+                }
+            }
+        }
+    }
+    return true
+}
+
+fn test_note_detail_wrong_method_reports_allowed_methods() -> bool {
+    match resolve_notes_route(notes_test_request("PUT", "/notes/1")) {
+        Ok(_) => return false,
+        Err(resp) => return resp.status == 405 && str_eq(resp.headers[1].value, "GET, DELETE"),
+    }
+}
+
+fn test_note_detail_contract_is_served_without_database() -> bool
+    uses [Net, Crypto.Rng]
+{
+    let app = App { db: 0, ttl: 0, memory_kib: 0, passes: 0, decoy: "" }
+    match answer(app, notes_test_request("GET", "/openapi.json")) {
+        Ok(resp) => return resp.status == 200 && json_is_valid(resp.body) && str_contains(resp.body, "\"/notes/{id}\""),
+        Err(_) => return false,
+    }
+}
+
+fn test_note_detail_requires_auth_before_database_lookup() -> bool
+    uses [Net, Crypto.Rng]
+{
+    let app = App { db: 0, ttl: 0, memory_kib: 0, passes: 0, decoy: "" }
+    match answer(app, notes_test_request("GET", "/notes/1")) {
+        Ok(resp) => return resp.status == 401 && str_eq(resp.headers[1].value, "Bearer"),
+        Err(_) => return false,
     }
 }

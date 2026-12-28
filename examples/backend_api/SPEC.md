@@ -20,6 +20,24 @@ The server is configured by environment variables. `run.sh` sets all of them.
 
 The schema (`schema.sql`) is loaded before the server starts.
 
+## NC endpoint contract and checks
+
+The NC implementation additionally serves `GET /openapi.json`, an OpenAPI 3.1
+document for the typed `GET /notes/:id` operation. It is available without
+authentication or a database query; other implementations need not serve it.
+
+```sh
+nc test examples/backend_api/server.nc
+CHECK_DB_RECOVERY=1 examples/backend_api/run.sh nc
+```
+
+The first command checks the dispatcher in-process. The second stops and
+restarts its own PostgreSQL instance, checks `/healthz` changes from `200` to
+`503` and back to `200` without restarting the Notes API, then runs conformance
+and the read/write load mixes. Use `SKIP_LOAD=1` for a quicker recovery and
+conformance run. The short Notes API load runs are distinct from the 24-hour
+Kubernetes soak under [`production_service`](../production_service/README.md).
+
 ## HTTP rules
 
 - HTTP/1.1 with keep-alive. The server MUST serve many requests on one connection

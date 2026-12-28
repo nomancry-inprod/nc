@@ -177,6 +177,39 @@ jobs:
       - name: Build isurus compiler (single shared build)
         run: cargo build --locked --bin nc
 
+      - name: Verify Notes API without a socket
+        run: ./target/debug/nc test examples/backend_api/server.nc
+
+      - name: Report Notes API capability changes for review
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          src=examples/backend_api/server.nc
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          if git diff --quiet "$BASE_SHA" -- "$src"; then exit 0; fi
+          base=$(mktemp --suffix=.nc)
+          trap 'rm -f "$base"' EXIT
+          git show "$BASE_SHA:$src" > "$base"
+          ./target/debug/nc audit --diff "$base" "$src"
+          status=0
+          verdict=$(./target/debug/nc audit --diff --autonomy-gate "$base" "$src") || status=$?
+          case "$status" in
+            0|2) ;;
+            *) exit "$status" ;;
+          esac
+          {
+            echo '### Notes API capability review'
+            echo '```json'
+            echo "$verdict"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" = 2 ]; then
+            echo "::warning file=$src,title=Notes API capability review::The audit requires human review. Check the capability diff in this step."
+          fi
+
       - name: Run Rust unit & integration test suite
         timeout-minutes: 6
         run: cargo test --locked -- --nocapture
@@ -401,7 +434,12 @@ jobs:
       - name: Install SQLite and PostgreSQL dev libraries
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends -qq libsqlite3-dev libpq-dev postgresql-client sqlite3
+          sudo apt-get install -y --no-install-recommends -qq libsqlite3-dev libpq-dev postgresql-16 sqlite3
+      - name: Verify Notes API conformance and PostgreSQL recovery
+        shell: bash
+        run: |
+          chmod +x bin/nc
+          ISURUS="$PWD/bin/nc" SKIP_LOAD=1 CHECK_DB_RECOVERY=1 bash examples/backend_api/run.sh nc
       - name: Verify SQLite, PostgreSQL, and Redis live E2E
         shell: bash
         env:
@@ -409,8 +447,8 @@ jobs:
           PGPASSWORD: isurus_ci_password
         run: |
           set -euo pipefail
-          chmod +x bin/isurus
-          ISURUS_BIN="$(pwd)/bin/isurus"
+          chmod +x bin/nc
+          ISURUS_BIN="$(pwd)/bin/nc"
           (cd packages/ffi_sqlite && sh verify.sh "$ISURUS_BIN")
           (cd packages/ffi_postgres && sh verify.sh "$ISURUS_BIN")
           sqlite3 /tmp/nc_ci.db "CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT); INSERT INTO items (name) VALUES ('ok'); SELECT name FROM items;" | grep -qx "ok"

@@ -614,7 +614,7 @@ def nothing_secret_in_database():
     tok = login(name, pw)["token"]
 
     def q(sql):
-        return subprocess.run(["psql", "-X", "-w", "-At", "-v", "ON_ERROR_STOP=1", ARGS.pg_dsn, "-c", sql],
+        return subprocess.run(["psql", "-X", "-w", "-At", "-v", "ON_ERROR_STOP=1", "-d", ARGS.pg_dsn, "-c", sql],
                               check=True, capture_output=True, text=True).stdout
 
     dump = q("SELECT row_to_json(t) FROM users t") + q("SELECT row_to_json(t) FROM tokens t") \

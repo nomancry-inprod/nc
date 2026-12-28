@@ -2,19 +2,20 @@
 # Starts a private Postgres 16, starts one Notes API implementation, runs the
 # conformance test and the load test, and stops everything it started.
 #
-#   run.sh go | rust | isurus
+#   run.sh go | rust | nc
 #   run.sh cmd PROGRAM [ARGS...]     any server that follows SPEC.md "Process contract"
 #
 # Settings (environment): PGBIN, SKIP_LOAD=1, LOAD_CONNS (32), LOAD_WARMUP (3),
 # LOAD_SECONDS (10, warm-up plus this at most 20), DB_POOL_SIZE (16),
-# ARGON2_MEMORY_KIB (19456), ARGON2_PASSES (2), KEEP_LOGS=DIR.
+# ARGON2_MEMORY_KIB (19456), ARGON2_PASSES (2), KEEP_LOGS=DIR,
+# CHECK_DB_RECOVERY=1 (restart only the private Postgres started by this script).
 # Run it as a normal user, or as root: Postgres then runs as `postgres` or `nobody`.
 set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../.." && pwd)
 PGBIN=${PGBIN:-/usr/lib/postgresql/16/bin}
-IMPL=${1:?usage: run.sh go|rust|isurus|cmd PROGRAM...}
+IMPL=${1:?usage: run.sh go|rust|nc|cmd PROGRAM...}
 shift
 
 [ -x "$PGBIN/initdb" ] || { echo "no Postgres in $PGBIN (set PGBIN)" >&2; exit 2; }
@@ -75,7 +76,7 @@ case "$IMPL" in
         CARGO_TARGET_DIR="$RUST_TARGET" cargo build --release --locked -j1 \
             --manifest-path "$ROOT/bench/backend_api/rust/Cargo.toml"
         SERVER=("$RUST_TARGET/release/notes-api-baseline") ;;
-    isurus)
+    nc|isurus)
         SRC="$HERE/server.nc"
         [ -f "$SRC" ] || { echo "$SRC does not exist yet" >&2; exit 2; }
         if [ -z "${ISURUS:-}" ]; then
@@ -89,8 +90,10 @@ case "$IMPL" in
         SERVER=("$@") ;;
     *) echo "unknown implementation: $IMPL" >&2; exit 2 ;;
 esac
-LOADGEN="$WORK/loadgen"
-"${CC:-cc}" -std=c99 -O2 -Wall -Wextra -Werror -pthread "$HERE/loadgen.c" -o "$LOADGEN"
+if [ "${SKIP_LOAD:-}" != 1 ]; then
+    LOADGEN="$WORK/loadgen"
+    "${CC:-cc}" -std=c99 -O2 -Wall -Wextra -Werror -pthread "$HERE/loadgen.c" -o "$LOADGEN"
+fi
 
 # ---- private Postgres
 # The password exists only in this process, its children and, for a moment, a
@@ -104,9 +107,12 @@ PGPORT=$(free_port)
 as_pg "$PGBIN/initdb" -D "$WORK/pg/data" -U admin --auth=scram-sha-256 --pwfile="$WORK/pg/pwfile" \
     -E UTF8 --locale=C >"$WORK/initdb.log"
 rm -f "$WORK/pg/pwfile"
-PG_STARTED=1
-as_pg "$PGBIN/pg_ctl" -D "$WORK/pg/data" -l "$WORK/pg/postgres.log" -w start \
-    -o "-p $PGPORT -c listen_addresses=127.0.0.1 -c unix_socket_directories='' -c max_connections=100" >/dev/null
+start_postgres() {
+    PG_STARTED=1
+    as_pg "$PGBIN/pg_ctl" -D "$WORK/pg/data" -l "$WORK/pg/postgres.log" -w start \
+        -o "-p $PGPORT -c listen_addresses=127.0.0.1 -c unix_socket_directories='' -c max_connections=100" >/dev/null
+}
+start_postgres
 
 export PGHOST=127.0.0.1 PGPORT PGSSLMODE=disable PGPASSWORD="$PASSWORD"
 printf "CREATE ROLE notes LOGIN PASSWORD '%s';\nCREATE DATABASE notes OWNER notes;\n" "$PASSWORD" |
@@ -117,18 +123,24 @@ export PGUSER=notes PGDATABASE=notes
 
 export DB_POOL_SIZE=${DB_POOL_SIZE:-16} ARGON2_MEMORY_KIB=${ARGON2_MEMORY_KIB:-19456} ARGON2_PASSES=${ARGON2_PASSES:-2}
 
+wait_for_health() {
+    local expected=$1 code deadline=$((SECONDS + 30))
+    while [ "$SECONDS" -lt "$deadline" ]; do
+        kill -0 "$SERVER_PID" 2>/dev/null || { echo "server exited while waiting for health $expected" >&2; return 1; }
+        code=$(curl -sS --noproxy '*' -m 8 -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/healthz" 2>/dev/null) || code=000
+        if [ "$code" = "$expected" ]; then return; fi
+        sleep 0.05
+    done
+    echo "expected /healthz $expected, got $code" >&2
+    return 1
+}
+
 start_server() { # $1 = token lifetime
     PORT=$(free_port)
     export PORT
     TOKEN_TTL_SECONDS=$1 "${SERVER[@]}" >>"$WORK/server.log" 2>&1 &
     SERVER_PID=$!
-    for _ in $(seq 200); do
-        kill -0 "$SERVER_PID" 2>/dev/null || { echo "server exited at start" >&2; exit 1; }
-        if curl -fsS --noproxy '*' -m 2 "http://127.0.0.1:$PORT/healthz" >/dev/null 2>&1; then return; fi
-        sleep 0.05
-    done
-    echo "server did not become healthy" >&2
-    exit 1
+    wait_for_health 200
 }
 
 PATH="$PATH:$PGBIN"
@@ -141,6 +153,14 @@ stop_server
 
 echo "== conformance"
 start_server 3600
+if [ "${CHECK_DB_RECOVERY:-}" = 1 ]; then
+    echo "== PostgreSQL recovery (same Notes API process)"
+    as_pg "$PGBIN/pg_ctl" -D "$WORK/pg/data" -m fast -w stop >/dev/null
+    PG_STARTED=""
+    wait_for_health 503
+    start_postgres
+    wait_for_health 200
+fi
 python3 "$HERE/conformance.py" "http://127.0.0.1:$PORT" --token-ttl 3600 --pg-dsn "dbname=notes" || failed=1
 
 if [ "${SKIP_LOAD:-}" != 1 ]; then
