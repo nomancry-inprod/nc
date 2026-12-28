@@ -4,7 +4,7 @@
 manifest. After publishing a release, point both at it:
 
 ```bash
-gh release download v<version> --repo benthica/isurus --pattern SHA256SUMS
+gh release download v<version> --repo nomancry-inprod/nc --pattern SHA256SUMS
 python3 tools/update_packaging.py <version> SHA256SUMS
 ```
 
@@ -12,8 +12,8 @@ Then copy the files to the repositories users install from:
 
 | File | Destination |
 | --- | --- |
-| `packaging/homebrew/isurus.rb` | `benthica/homebrew-tap`, `Formula/isurus.rb` |
-| `packaging/scoop/isurus.json` | `benthica/scoop-bucket`, `bucket/isurus.json` |
+| `packaging/homebrew/isurus.rb` | `nomancry-inprod/homebrew-tap`, `Formula/isurus.rb` |
+| `packaging/scoop/isurus.json` | `nomancry-inprod/scoop-bucket`, `bucket/isurus.json` |
 
 The `Install smoke test` workflow installs from both files. `isurus run` and
 `isurus build` need a C compiler; neither package installs one.

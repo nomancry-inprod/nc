@@ -1,6 +1,6 @@
 [Unit]
 Description=Isurus Product API Gateway
-Documentation=https://github.com/benthica/isurus
+Documentation=https://github.com/nomancry-inprod/nc
 After=network-online.target
 Wants=network-online.target
 
