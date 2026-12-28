@@ -101,7 +101,7 @@ run_test() {
         UBSAN_OPTIONS="${UBSAN_OPTIONS:-print_stacktrace=1:halt_on_error=1}" "$variant_bin" || return $?
       done
       ;;
-    *.isr)
+    *.isr|*.nc)
       case "$name" in
         ffi_extern_c_test.isr)
           "$ISURUS_BIN" build --allow 'IO,FFI("mini_c_sdk"),FFI("z")' \
@@ -111,7 +111,7 @@ run_test() {
           "$ISURUS_BIN" bench --warmup 1 --samples 3 --json "$file"
           ;;
         *)
-          "$ISURUS_BIN" test --allow 'IO,Net,Net.Listen,Crypto.Rng' "$file"
+          "$ISURUS_BIN" test --allow 'IO,Env,Clock,Net,Net.Listen,Crypto.Rng' "$file"
           ;;
       esac
       ;;
