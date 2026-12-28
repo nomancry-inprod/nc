@@ -101,7 +101,7 @@ run_test() {
         UBSAN_OPTIONS="${UBSAN_OPTIONS:-print_stacktrace=1:halt_on_error=1}" "$variant_bin" || return $?
       done
       ;;
-    *.isr|*.nc)
+    *.nc)
       case "$name" in
         ffi_extern_c_test.isr)
           "$ISURUS_BIN" build --allow 'IO,FFI("mini_c_sdk"),FFI("z")' \
