@@ -3,7 +3,7 @@ mod isurus_c_interop_kit
 // Isurus C99 Runtime Interop Kit (Wave 10 #100)
 //
 // Demonstrates an Isurus `.nc` application designed to coexist cleanly with
-// the unified 54-header C99 runtime SDK (`runtime/isurus_stack.h`, version
+// the unified 54-header C99 runtime SDK (`runtime/nc_stack.h`, version
 // "isurus-stack-1.1.0"):
 //   - #[derive(Json)] descriptor matching isurus_stack_capabilities_json()
 //   - #[no_heap] contract-checked module-count and subsystem validation

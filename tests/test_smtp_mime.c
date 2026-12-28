@@ -1,5 +1,5 @@
-#include "isurus_rt.h"
-#include "isurus_smtp_mime.h"
+#include "nc_rt.h"
+#include "nc_smtp_mime.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -400,6 +400,6 @@ int main(void) {
     test_mime_builder();
     test_dot_stuffing_roundtrip();
     test_full_state_machine_session();
-    printf("ALL SMTP/MIME TESTS PASSED (isurus_rt.h co-included)\n");
+    printf("ALL SMTP/MIME TESTS PASSED (nc_rt.h co-included)\n");
     return 0;
 }

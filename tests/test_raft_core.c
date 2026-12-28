@@ -1,5 +1,5 @@
-#include "isurus_rt.h"
-#include "isurus_raft_core.h"
+#include "nc_rt.h"
+#include "nc_raft_core.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -459,8 +459,8 @@ static void test_safety_invariants(void) {
     RAFT_CHECK(node.commit_index == 1u, "1-node commits immediately");
     RAFT_CHECK(isurus_raft_next_applied(&node, &e) && e.index == 1u, "1-node applies");
 
-    /* 3d. Co-inclusion smoke check with isurus_rt.h */
-    isurus_print("co-include isurus_rt.h ok");
+    /* 3d. Co-inclusion smoke check with nc_rt.h */
+    isurus_print("co-include nc_rt.h ok");
 
     printf("PASS test_safety_invariants\n");
 }

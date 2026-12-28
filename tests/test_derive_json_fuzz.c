@@ -11,7 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "isurus_rt.h"
+#include "nc_rt.h"
 
 /* Exact helpers emitted by src/codegen_c.rs (lines 806-828) for #[derive(Json)] */
 static inline int isurus_json_isfinite(double x) {

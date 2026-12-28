@@ -1,9 +1,9 @@
-/* Test suite for runtime/isurus_x509_der.h
+/* Test suite for runtime/nc_x509_der.h
  * (Native X.509 ASN.1 DER Certificate & PEM Parser + SAN Validator)
  */
 
-#include "isurus_rt.h"
-#include "isurus_x509_der.h"
+#include "nc_rt.h"
+#include "nc_x509_der.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -511,7 +511,7 @@ static void test_rfc6125_wildcards(void) {
 }
 
 int main(void) {
-    /* Confirm co-inclusion with isurus_rt.h works cleanly */
+    /* Confirm co-inclusion with nc_rt.h works cleanly */
     isurus_print("running x509_der tests...");
 
     test_der_tlv_strictness();

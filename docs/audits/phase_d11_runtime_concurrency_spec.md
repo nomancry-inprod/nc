@@ -1,7 +1,7 @@
 # Phase D #11: Runtime Concurrency, Reactor, Timers, Cancellation & Bounded Queue Spec
 
 - **Repo:** `/tmp/nc_320` (HEAD `cdd0c84`, Wave P merged) — **READ-ONLY audit**
-- **Scope:** `runtime/isurus_rt.h`, `src/codegen_c.rs`, `src/checker.rs`, `tests/track2_generics_reactor.rs`, `examples/`
+- **Scope:** `runtime/nc_rt.h`, `src/codegen_c.rs`, `src/checker.rs`, `tests/track2_generics_reactor.rs`, `examples/`
 - **Date:** 2026-12-23
 
 ---
@@ -9,10 +9,10 @@
 ## 1. Current Capabilities (Verified in Source)
 
 ### 1.1 Structured Concurrency (`scope` / `spawn`)
-- **Runtime API** (`runtime/isurus_rt.h:2011–2112`):
+- **Runtime API** (`runtime/nc_rt.h:2011–2112`):
   - `isurus_scope` (dynamic array of `HANDLE` on `_WIN32` / `pthread_t` on POSIX, growth factor 2× starting at cap 4).
   - `isurus_scope_new(void)` — zero-initialized scope handle.
-  - `isurus_scope_spawn(isurus_scope* s, void* (*fn)(void*), void* arg)` — spawns a 1:1 OS thread (`_beginthreadex` via `isurus_win_thread_trampoline` on Win32; `pthread_create` on POSIX). On failure prints `ISURUS CONCURRENCY FAILURE` and calls `exit(104)`. Sets `isurus_str_rc_mt = 1` before `pthread_create` on POSIX (`runtime/isurus_rt.h:2095`).
+  - `isurus_scope_spawn(isurus_scope* s, void* (*fn)(void*), void* arg)` — spawns a 1:1 OS thread (`_beginthreadex` via `isurus_win_thread_trampoline` on Win32; `pthread_create` on POSIX). On failure prints `ISURUS CONCURRENCY FAILURE` and calls `exit(104)`. Sets `isurus_str_rc_mt = 1` before `pthread_create` on POSIX (`runtime/nc_rt.h:2095`).
   - `isurus_scope_join(isurus_scope* s)` — sequentially joins all threads (`WaitForSingleObject(..., INFINITE)` + `CloseHandle` on Win32; `pthread_join` on POSIX) and frees `s->threads`.
 - **C Codegen** (`src/codegen_c.rs:2477–2585`):
   - `Stmt::Scope` emits `isurus_scope scope_N = isurus_scope_new();`, pushes onto `self.scope_stack`, emits body with its own `rc_scopes` / `zeroize_scopes`, drops top RC scope, and emits `isurus_scope_join(&scope_N);`.
@@ -24,12 +24,12 @@
   - `E215_NON_SEND_SPAWN_ARG` for non-Send arguments.
   - `E204_MISSING_CAPABILITY` / `E221_CAPABILITY_SCOPE_EXCEEDED` checking callee's `uses` against caller's `allowed_caps`.
 - **Backend Coverage:** C99 backend only. YDIR explicitly returns `YdirError::Unsupported("scope block" | "spawn statement")` (`src/codegen_ydir.rs:563–564`); WGSL rejects `Stmt::Spawn` (`src/codegen_wgsl.rs:432`).
-- **String RC Thread Safety** (`runtime/isurus_rt.h:569–588`):
+- **String RC Thread Safety** (`runtime/nc_rt.h:569–588`):
   - Win32: unconditional `InterlockedCompareExchange` spinlock (`isurus_str_rc_lock_flag`).
   - POSIX: `pthread_mutex_t isurus_str_rc_mu`, gated by plain `static int isurus_str_rc_mt` (set to `1` in `isurus_scope_spawn`).
 
 ### 1.2 Async I/O Reactor (`ISURUS_RT_SEC:ASYNC_REACTOR_V24`)
-- **Runtime API** (`runtime/isurus_rt.h:5305–5541`):
+- **Runtime API** (`runtime/nc_rt.h:5305–5541`):
   - Bitmasks: `ISURUS_IO_READ = 1`, `ISURUS_IO_WRITE = 2`, `ISURUS_IO_ERR = 4`, `ISURUS_IO_HUP = 8`.
   - TLS last event mask: `isurus_reactor_last_events_tls` (`__declspec(thread)` / `_Thread_local` / `__thread`), read via `isurus_reactor_last_events()`.
   - `isurus_reactor_new()`, `isurus_reactor_add(rx, fd, events)`, `isurus_reactor_del(rx, fd)`, `isurus_reactor_poll(rx, timeout_ms)`, `isurus_reactor_poll_events(rx, timeout_ms)`, `isurus_reactor_close(rx)`.
@@ -37,7 +37,7 @@
   - **Linux (`epoll`):** `epoll_create(16)`, `epoll_ctl` (`EPOLL_CTL_ADD` / `EPOLL_CTL_DEL`), `epoll_wait(..., 1, (int)timeout_ms)`. Maps `EPOLLHUP | EPOLLRDHUP` to `ISURUS_IO_HUP`.
   - **macOS / FreeBSD (`kqueue`):** `kqueue()`, `EV_SET` with `EVFILT_READ` / `EVFILT_WRITE` (`EV_ADD | EV_ENABLE`), `kevent(..., 1, tsp)`. `del` issues two `kevent` calls ignoring return values.
   - **Fallback (`#else`):** all functions return `-1`.
-- **Non-blocking Socket Helpers** (`runtime/isurus_rt.h:7798–7957`, inside `ISURUS_RT_SEC:HTTP_WS_T2`):
+- **Non-blocking Socket Helpers** (`runtime/nc_rt.h:7798–7957`, inside `ISURUS_RT_SEC:HTTP_WS_T2`):
   - `isurus_reactor_set_nonblock(fd)`, `isurus_reactor_accept_nb(listen_fd)`, `isurus_reactor_recv_nb(fd, max_bytes)`, `isurus_reactor_send_nb(fd, data)`, `isurus_reactor_recv_nb_status(fd, max_bytes)` + `isurus_reactor_recv_last_status()` (TLS: `OK=1`, `EAGAIN=0`, `EOF=-1`, `ERR=-2`), `isurus_reactor_send_nb_off(fd, data, offset)`.
 - **Checker Gating** (`src/checker.rs:396–451, 692–747`): all `reactor_*` builtins require `uses: ["Net.Listen"]`.
 - **Usage in Examples & Tests:**
@@ -46,12 +46,12 @@
   - `examples/v32_rest_api.nc:163` and `examples/api_service_kit/service.nc:497`: use `reactor_recv_nb`.
 
 ### 1.3 Clock & Sleep Primitives
-- `isurus_clock_now_ms()` (`runtime/isurus_rt.h:953–981`) and `isurus_clock_now_ns()` (`runtime/isurus_rt.h:7032–7065`) use `CLOCK_REALTIME` (POSIX) / `GetSystemTimeAsFileTime` (Win32) and integrate with trace replay (`isurus_trace_replay_next("CLOCK")` / `isurus_trace_record_line("CLOCK", ...)`).
-- `isurus_sleep_ms()` (`runtime/isurus_rt.h:983–990`) and `isurus_io_poll_sleep_ms()` (`runtime/isurus_rt.h:4297–4307`) wrap `Sleep` / `nanosleep`.
-- `isurus_tarpit_new` / `isurus_tarpit_tick` (`runtime/isurus_rt.h:8187, 8202`) compute elapsed time from `isurus_clock_now_ms()`.
+- `isurus_clock_now_ms()` (`runtime/nc_rt.h:953–981`) and `isurus_clock_now_ns()` (`runtime/nc_rt.h:7032–7065`) use `CLOCK_REALTIME` (POSIX) / `GetSystemTimeAsFileTime` (Win32) and integrate with trace replay (`isurus_trace_replay_next("CLOCK")` / `isurus_trace_record_line("CLOCK", ...)`).
+- `isurus_sleep_ms()` (`runtime/nc_rt.h:983–990`) and `isurus_io_poll_sleep_ms()` (`runtime/nc_rt.h:4297–4307`) wrap `Sleep` / `nanosleep`.
+- `isurus_tarpit_new` / `isurus_tarpit_tick` (`runtime/nc_rt.h:8187, 8202`) compute elapsed time from `isurus_clock_now_ms()`.
 
 ### 1.4 Verified Absent Primitives
-Confirmed not present in `runtime/isurus_rt.h` or `src/checker.rs`:
+Confirmed not present in `runtime/nc_rt.h` or `src/checker.rs`:
 - Monotonic clock (`CLOCK_MONOTONIC`, `QueryPerformanceCounter`, `mach_absolute_time`).
 - Timer wheel, min-heap scheduler, or deadline tracking.
 - Cancellation tokens / cooperative abort signals.
@@ -65,7 +65,7 @@ Confirmed not present in `runtime/isurus_rt.h` or `src/checker.rs`:
 
 | Area | Current Behavior (Verified) | Production Failure Mode / Impact |
 |---|---|---|
-| **Batch polling** | `epoll_wait` and `kevent` pass `maxevents = 1` (`runtime/isurus_rt.h:5441, 5450, 5503, 5519`). `WSAPoll` returns only the first slot with `revents != 0` (`5382–5386, 5400–5411`). | Under high connection counts, 1 syscall per ready fd caps throughput; low-index fds can starve higher-index fds on `WSAPoll`. |
+| **Batch polling** | `epoll_wait` and `kevent` pass `maxevents = 1` (`runtime/nc_rt.h:5441, 5450, 5503, 5519`). `WSAPoll` returns only the first slot with `revents != 0` (`5382–5386, 5400–5411`). | Under high connection counts, 1 syscall per ready fd caps throughput; low-index fds can starve higher-index fds on `WSAPoll`. |
 | **Interest updates** | Linux uses `EPOLL_CTL_ADD` only (`5432`). No `isurus_reactor_mod`. | Switching between `READ` and `WRITE` requires `del` + `add` (2 syscalls) on Linux, unlike Win32 which updates in place (`5347–5350`). |
 | **Signal safety** | `epoll_wait` and `kevent` do not retry on `EINTR` (`5443, 5451, 5505, 5520`). | Any caught signal (`SIGCHLD`, `SIGUSR1`, `SIGINT`) turns a wait into a hard `-1` error. |
 | **fd/timeout ambiguity** | `isurus_reactor_poll` returns bare `int64_t fd`, `0` for timeout, `-1` for error. | Cannot associate a task/conn pointer without an external map; on POSIX, `fd == 0` collides with timeout. |
@@ -96,7 +96,7 @@ static inline int64_t isurus_mono_now_ns(void);
 - **POSIX (Linux/macOS/FreeBSD):** `clock_gettime(CLOCK_MONOTONIC, &ts)`.
 - **Windows:** `QueryPerformanceCounter` scaled by cached `QueryPerformanceFrequency` (fallback to `GetTickCount64()` if unavailable).
 - **Trace replay:** Keep `isurus_clock_now_ms()` unchanged for wall-clock deterministic replay; optionally record monotonic ticks under a separate `"MONO"` tag when tracing is enabled.
-- **Bugfix opportunity:** Switch `isurus_tarpit_new` / `isurus_tarpit_tick` (`runtime/isurus_rt.h:8187, 8202`) from `isurus_clock_now_ms()` to `isurus_mono_now_ms()` (preserve `CLOCK` replay only if existing tests require it).
+- **Bugfix opportunity:** Switch `isurus_tarpit_new` / `isurus_tarpit_tick` (`runtime/nc_rt.h:8187, 8202`) from `isurus_clock_now_ms()` to `isurus_mono_now_ms()` (preserve `CLOCK` replay only if existing tests require it).
 
 #### 1B. Cancellation Token (`isurus_cancel_t`)
 Minimal lock-free atomic flag + optional monotonic deadline:
@@ -229,8 +229,8 @@ Benchmark the Step 2 single-mutex bounded MPMC pool against a prototype Chase-Le
 
 ## 4. Risks & Watch-Outs
 
-1. **Perceus / String RC Contention:** `isurus_str_rc_mu` is a single global mutex on POSIX and a spinning `InterlockedCompareExchange` lock on Win32 (`runtime/isurus_rt.h:569–588`). Under multi-worker pools doing heavy string allocation, this global RC table lock will become the bottleneck long before the task queue mutex does.
-2. **Arena Tracking Thread Safety:** Verify `isurus_arena_track` (called by `isurus_reactor_recv_nb` at `runtime/isurus_rt.h:7839, 7848, 7851`) before sharing non-blocking recv buffers across worker threads.
+1. **Perceus / String RC Contention:** `isurus_str_rc_mu` is a single global mutex on POSIX and a spinning `InterlockedCompareExchange` lock on Win32 (`runtime/nc_rt.h:569–588`). Under multi-worker pools doing heavy string allocation, this global RC table lock will become the bottleneck long before the task queue mutex does.
+2. **Arena Tracking Thread Safety:** Verify `isurus_arena_track` (called by `isurus_reactor_recv_nb` at `runtime/nc_rt.h:7839, 7848, 7851`) before sharing non-blocking recv buffers across worker threads.
 3. **YDIR / JIT Parity:** Adding new builtins to `src/checker.rs` requires updating `src/codegen_c.rs` name mapping and deciding whether `src/codegen_ydir.rs` falls back to C99 (matching existing reactor/scope behavior).
 4. **Hardened Mode (`ISURUS_HARDENED`):** New runtime helpers must avoid leaking internal pointers or timer IDs as oracles when compiled with `-DISURUS_HARDENED`.
 

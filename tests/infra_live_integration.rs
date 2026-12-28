@@ -95,7 +95,7 @@ fn live_tcp_nats_core_wire_roundtrip() {
 #include <string.h>
 #include <sys/socket.h>
 #include <unistd.h>
-#include "isurus_nats_wire.h"
+#include "nc_nats_wire.h"
 
 static int send_all(int fd, const uint8_t *buf, size_t len) {{
     size_t off = 0;

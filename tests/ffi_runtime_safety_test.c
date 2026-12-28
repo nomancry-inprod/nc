@@ -1,4 +1,4 @@
-#include "isurus_ffi_runtime.h"
+#include "nc_ffi_runtime.h"
 
 #include <stdio.h>
 #include <stdint.h>

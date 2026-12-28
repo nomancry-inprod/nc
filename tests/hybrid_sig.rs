@@ -26,7 +26,7 @@ fn ed25519_rfc8032_test_vectors() {
 #include "{runtime}/vendor/monocypher.h"
 #include "{runtime}/vendor/monocypher.c"
 #include "{runtime}/vendor/mldsa_native.h"
-#include "{runtime}/isurus_ed25519.h"
+#include "{runtime}/nc_ed25519.h"
 
 static int hex_val(char c) {{
     if (c >= '0' && c <= '9') return c - '0';
@@ -129,8 +129,8 @@ fn hybrid_sig_c99_domain_separation_and_fail_closed() {
 #include "{runtime}/vendor/monocypher.h"
 #include "{runtime}/vendor/monocypher.c"
 #include "{runtime}/vendor/mldsa_native.h"
-#include "{runtime}/isurus_ed25519.h"
-#include "{runtime}/isurus_hybrid_sig_core.h"
+#include "{runtime}/nc_ed25519.h"
+#include "{runtime}/nc_hybrid_sig_core.h"
 
 int main(void) {{
     uint8_t pk[ISURUS_HYBRID_SIG_PK], sk[ISURUS_HYBRID_SIG_SK], sig[ISURUS_HYBRID_SIG_BYTES];
@@ -311,7 +311,7 @@ fn hwkey_unix_dispatch_fail_closed_diagnostics() {
     let c_src = format!(
         r#"
 #define ISURUS_HWKEY_REQUIRE_HARDWARE 1
-#include "{runtime}/isurus_rt.h"
+#include "{runtime}/nc_rt.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -375,7 +375,7 @@ fn hwkey_require_hardware_zero_vs_one() {
     let c0_src = format!(
         r#"
 #define ISURUS_HWKEY_REQUIRE_HARDWARE 0
-#include "{runtime}/isurus_rt.h"
+#include "{runtime}/nc_rt.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -413,7 +413,7 @@ int main(void) {{
     let c1_src = format!(
         r#"
 #define ISURUS_HWKEY_REQUIRE_HARDWARE 1
-#include "{runtime}/isurus_rt.h"
+#include "{runtime}/nc_rt.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -463,7 +463,7 @@ fn hwkey_linux_probe_and_backend_info() {
     let c_src = format!(
         r#"
 #define ISURUS_HWKEY_REQUIRE_HARDWARE 1
-#include "{runtime}/isurus_rt.h"
+#include "{runtime}/nc_rt.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -542,7 +542,7 @@ int main(void) {{
     let c0_src = format!(
         r#"
 #define ISURUS_HWKEY_REQUIRE_HARDWARE 0
-#include "{runtime}/isurus_rt.h"
+#include "{runtime}/nc_rt.h"
 #include <stdio.h>
 #include <string.h>
 

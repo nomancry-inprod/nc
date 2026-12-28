@@ -1,13 +1,13 @@
 /*
- * Standalone strict ISO C99 ASan+UBSan test suite for runtime/isurus_nats_wire.h.
+ * Standalone strict ISO C99 ASan+UBSan test suite for runtime/nc_nats_wire.h.
  *
  * Build & run (from repo root):
  *   cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
  *       -I runtime tests/test_nats_wire.c -o /tmp/test_nats_wire \
  *       && /tmp/test_nats_wire && rm -f /tmp/test_nats_wire
  */
-#include "isurus_rt.h"
-#include "isurus_nats_wire.h"
+#include "nc_rt.h"
+#include "nc_nats_wire.h"
 
 #include <stdint.h>
 #include <stdio.h>

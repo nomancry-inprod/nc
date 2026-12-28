@@ -2,13 +2,13 @@
 
 Zero-dependency, strict ISO C99 production API Gateway wiring together:
 
-- `runtime/isurus_config.h` — 12-factor configuration (`ISURUS_GW_PORT`, `ISURUS_GW_JWT_SECRET`) with secret zeroization
-- `runtime/isurus_jwt_jwks.h` — RFC 7519 JWT validation (HS256 & Ed25519 / EdDSA) with JWKS keyring
-- `runtime/isurus_ratelimit_cb.h` — Thread-safe token-bucket rate limiter
-- `runtime/isurus_rbac_abac.h` — Multi-tenant RBAC/ABAC policy evaluation
-- `runtime/isurus_metrics.h` — Prometheus counter registry & exposition renderer
-- `runtime/isurus_log_otel.h` — PII-redacted structured JSON access logs + W3C `traceparent`
-- `runtime/isurus_json_schema_patch.h` — JSON Schema validation & RFC 9457 `application/problem+json`
+- `runtime/nc_config.h` — 12-factor configuration (`ISURUS_GW_PORT`, `ISURUS_GW_JWT_SECRET`) with secret zeroization
+- `runtime/nc_jwt_jwks.h` — RFC 7519 JWT validation (HS256 & Ed25519 / EdDSA) with JWKS keyring
+- `runtime/nc_ratelimit_cb.h` — Thread-safe token-bucket rate limiter
+- `runtime/nc_rbac_abac.h` — Multi-tenant RBAC/ABAC policy evaluation
+- `runtime/nc_metrics.h` — Prometheus counter registry & exposition renderer
+- `runtime/nc_log_otel.h` — PII-redacted structured JSON access logs + W3C `traceparent`
+- `runtime/nc_json_schema_patch.h` — JSON Schema validation & RFC 9457 `application/problem+json`
 
 ## Build (no `-lm` required)
 

@@ -1,5 +1,5 @@
-#include "isurus_rt.h"
-#include "isurus_sketches.h"
+#include "nc_rt.h"
+#include "nc_sketches.h"
 
 #include <assert.h>
 #include <stdio.h>

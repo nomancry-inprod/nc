@@ -3,18 +3,18 @@
  *
  * Exercises a complete production backend request lifecycle in a single strict
  * ISO C99 binary across 12 runtime headers:
- *   1. isurus_config.h       - 12-factor config loading, schema validation, redaction
- *   2. isurus_migrate.h      - Transactional DB migrations + SHA-256 drift detection
- *   3. isurus_db_pool.h      - Thread-safe DB connection pooling
- *   4. isurus_jwt_jwks.h     - HS256 & EdDSA JWT mint/validate + JWKS keyring + forgery rejection
- *   5. isurus_ratelimit_cb.h - Token bucket rate limit + Circuit breaker + Bulkhead
- *   6. isurus_graphql.h      - GraphQL query validation + deep-nesting DoS rejection
- *   7. isurus_cache_resp.h   - LRU+TTL cache + RESP3 encoding/parsing
- *   8. isurus_jobs.h         - Priority background job queue + idempotency + lease/ack
- *   9. isurus_sse.h          - Real-time SSE pub/sub broker fan-out + wire encoding
- *  10. isurus_metrics.h      - Prometheus Counter & Histogram registry + exposition
- *  11. isurus_log_otel.h     - W3C Trace Context + redacted structured JSON logs
- *  12. isurus_shutdown.h     - Graceful shutdown drain + prioritized hook ordering
+ *   1. nc_config.h       - 12-factor config loading, schema validation, redaction
+ *   2. nc_migrate.h      - Transactional DB migrations + SHA-256 drift detection
+ *   3. nc_db_pool.h      - Thread-safe DB connection pooling
+ *   4. nc_jwt_jwks.h     - HS256 & EdDSA JWT mint/validate + JWKS keyring + forgery rejection
+ *   5. nc_ratelimit_cb.h - Token bucket rate limit + Circuit breaker + Bulkhead
+ *   6. nc_graphql.h      - GraphQL query validation + deep-nesting DoS rejection
+ *   7. nc_cache_resp.h   - LRU+TTL cache + RESP3 encoding/parsing
+ *   8. nc_jobs.h         - Priority background job queue + idempotency + lease/ack
+ *   9. nc_sse.h          - Real-time SSE pub/sub broker fan-out + wire encoding
+ *  10. nc_metrics.h      - Prometheus Counter & Histogram registry + exposition
+ *  11. nc_log_otel.h     - W3C Trace Context + redacted structured JSON logs
+ *  12. nc_shutdown.h     - Graceful shutdown drain + prioritized hook ordering
  *
  * Compile & run:
  *   cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
@@ -35,18 +35,18 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "isurus_config.h"
-#include "isurus_jwt_jwks.h"
-#include "isurus_ratelimit_cb.h"
-#include "isurus_graphql.h"
-#include "isurus_db_pool.h"
-#include "isurus_migrate.h"
-#include "isurus_cache_resp.h"
-#include "isurus_jobs.h"
-#include "isurus_sse.h"
-#include "isurus_metrics.h"
-#include "isurus_log_otel.h"
-#include "isurus_shutdown.h"
+#include "nc_config.h"
+#include "nc_jwt_jwks.h"
+#include "nc_ratelimit_cb.h"
+#include "nc_graphql.h"
+#include "nc_db_pool.h"
+#include "nc_migrate.h"
+#include "nc_cache_resp.h"
+#include "nc_jobs.h"
+#include "nc_sse.h"
+#include "nc_metrics.h"
+#include "nc_log_otel.h"
+#include "nc_shutdown.h"
 
 /* ---- Mock DB connection & migration ledger state ---- */
 

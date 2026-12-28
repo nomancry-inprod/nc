@@ -1,5 +1,5 @@
-#include "isurus_rt.h"
-#include "isurus_geo.h"
+#include "nc_rt.h"
+#include "nc_geo.h"
 
 #include <stdio.h>
 #include <stdlib.h>

@@ -10,7 +10,7 @@
 
 ## Key Findings
 
-1. **A05 patch already present in `/tmp/nc_320/runtime/isurus_rt.h`**
+1. **A05 patch already present in `/tmp/nc_320/runtime/nc_rt.h`**
    - Lines 252–328 already define `ISURUS_UNLIKELY(x)` and `ISURUS_COLD_NORETURN` and apply them to `isurus_arith_fail` and `isurus_i64_{add,sub,mul,div,mod,neg}`.
    - Baseline gap measured in this session: `c99_if -O2` **43.262 ms** vs `rust_baseline` **31.997 ms** (**11.265 ms**, **1.35x**).
 
@@ -88,4 +88,4 @@
 
 ## Follow-Up Codegen Option (if GCC parity is desired without Clang)
 
-For unpredictable parity/simple scalar `if/else` updates on GCC, emitting the portable bitmask-AND select (`mask = -(cond); r = (a & ~mask) | (b & mask)`) in `codegen_c.rs` (or an x86_64 `cmovne` helper in `isurus_rt.h`) recovers **7.2–8.9 ms** (unchecked) and **3.1–8.0 ms** (checked) on GCC 12.2.
+For unpredictable parity/simple scalar `if/else` updates on GCC, emitting the portable bitmask-AND select (`mask = -(cond); r = (a & ~mask) | (b & mask)`) in `codegen_c.rs` (or an x86_64 `cmovne` helper in `nc_rt.h`) recovers **7.2–8.9 ms** (unchecked) and **3.1–8.0 ms** (checked) on GCC 12.2.

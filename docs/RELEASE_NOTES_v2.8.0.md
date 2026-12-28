@@ -19,21 +19,21 @@
   - Supports `--manifest`, `--max-mb`, `--max-age-days`, and `--dry-run` (`src/cache.rs`).
   - Uses atomic `.gc.lock` (stale threshold 3600s), `.use-<pid>` lease markers, `.atime/` last-used tracking, `*.isr_hash` sidecar protection, atomic tombstone unlink, and deterministic `(last_used_secs, fingerprint)` eviction.
 - **Execution backend routing (`isurus run --backend <auto|cranelift|c99>`):**
-  - Discovers `isurus-cranelift` automatically with fallback/error handling and guards C99-only flags (`--hardened`, `--target`, `--record`).
+  - Discovers `nc-cranelift` automatically with fallback/error handling and guards C99-only flags (`--hardened`, `--target`, `--record`).
 - **Target matrix builds (`isurus build --targets <a,b,c>`):**
   - Builds multiple target triples and writes `SHA256SUMS` atomically (`src/main.rs`).
-- **Stdlib encoders & runtime hardening (`runtime/isurus_rt.h`, `src/checker.rs`, `src/codegen_c.rs`):**
+- **Stdlib encoders & runtime hardening (`runtime/nc_rt.h`, `src/checker.rs`, `src/codegen_c.rs`):**
   - Added `csv_encode_field`, `csv_encode_row`, `toml_encode_kv`, and `http_route_param`.
   - Added path traversal guards (`isurus_path_has_parent_segment`, `isurus_http_path_has_traversal`), strict UTF-8 decoding in HTTP route params, `ISURUS_HWKEY_STRICT_HW`, and overflow-checked `isurus_str_format_i64`.
 
 ### 2. Mega Milestone Batch (PR `#109`, `493105b`)
 - **Hardened C99 compilation (`--hardened`):** Target/compiler-aware PIE, Full RELRO, NX stack, stack canary, `_FORTIFY_SOURCE=3` (`=2` fallback), CET/BTI, `-fzero-call-used-regs=used-gpr`, and opt-in Clang CFI (`ISURUS_ENABLE_CFI=1`), preserving `check_native_min_cc` (`E255_NATIVE_CC_UNSUPPORTED`).
-- **Hybrid PQC signatures:** `Ed25519 + ML-DSA-65` (`runtime/isurus_hybrid_sig.h`, `runtime/isurus_hybrid_sig_core.h`, `tests/hybrid_sig.rs`).
+- **Hybrid PQC signatures:** `Ed25519 + ML-DSA-65` (`runtime/nc_hybrid_sig.h`, `runtime/nc_hybrid_sig_core.h`, `tests/hybrid_sig.rs`).
 - **Unix `hwkey` probes:** `macos_keychain`, `tpm2_tss2`, and `secret_tool` probes with thread-local error buffer and fail-closed `E245_HWKEY_BACKEND_UNAVAILABLE`.
 - **Deception runtime:** SHA-256 PoW (`isurus_deception_pow_difficulty`, `isurus_deception_pow_issue`, `isurus_deception_pow_verify_sha256`), bounded tarpit helper, and GCC 15 byte-array initializer fix for `isurus-pow-v1`.
-- **FFI, TCC & YDIR v1:** Scoped `FFI("<id>")` capability, `src/native_spec.rs` (`E254_INVALID_NATIVE_SPEC`), `CompilerKind::Tcc` (`src/cc.rs`), `src/codegen_ydir.rs`, and standalone `tools/isurus-cranelift/` with direct YDIR v1 evaluator (`--run`).
+- **FFI, TCC & YDIR v1:** Scoped `FFI("<id>")` capability, `src/native_spec.rs` (`E254_INVALID_NATIVE_SPEC`), `CompilerKind::Tcc` (`src/cc.rs`), `src/codegen_ydir.rs`, and standalone `tools/nc-cranelift/` with direct YDIR v1 evaluator (`--run`).
 - **Language & compiler:** `\xNN` ASCII hex escapes (`E101_LEX_ERROR`), `continue`/`break` (`E252`/`E253`), arbitrary-depth RC-safe `Stmt::FieldAssign`, integer literal `match` patterns, `--debug` `#line` directives, and SIMD/string-replace optimizations.
-- **Perceus RC & correctness:** Struct RC helpers (`isurus_struct_<Name>_inc/_dec`), Group-2 `isurus_rt.h` leak fixes, `isurus_str_own` wrappers at Isurus-facing boundaries, immortal static string RC elision, struct field collection write-back, and releasing owned temp `str` arguments passed to `print()`.
+- **Perceus RC & correctness:** Struct RC helpers (`isurus_struct_<Name>_inc/_dec`), Group-2 `nc_rt.h` leak fixes, `isurus_str_own` wrappers at Isurus-facing boundaries, immortal static string RC elision, struct field collection write-back, and releasing owned temp `str` arguments passed to `print()`.
 - **CLI & diagnostics UX:** Unknown flag rejection in `emit-c` and top-level, clearer struct comma diagnostic, `vec.at` hint, and octal-escaping control bytes in `c_escape`.
 
 ---

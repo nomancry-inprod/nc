@@ -2,21 +2,21 @@
  *
  * Exercises all five Wave-1 production runtime headers together in one
  * strict ISO C99 multi-threaded executable under ASan + UBSan:
- *   1. runtime/isurus_shutdown.h       (lifecycle, in-flight drain, ordered hooks)
- *   2. runtime/isurus_scheduler.h      (4 workers, max queue 16, backpressure)
- *   3. runtime/isurus_ws_full.h        (RFC 6455 handshake, masked text, Ping->Pong, 1001 Close)
- *   4. runtime/isurus_crypto_audited.h (Monocypher XChaCha20-Poly1305, BLAKE2b, Argon2id)
- *   5. runtime/isurus_heap_prof.h      (thread-safe alloc/free/leak verification)
+ *   1. runtime/nc_shutdown.h       (lifecycle, in-flight drain, ordered hooks)
+ *   2. runtime/nc_scheduler.h      (4 workers, max queue 16, backpressure)
+ *   3. runtime/nc_ws_full.h        (RFC 6455 handshake, masked text, Ping->Pong, 1001 Close)
+ *   4. runtime/nc_crypto_audited.h (Monocypher XChaCha20-Poly1305, BLAKE2b, Argon2id)
+ *   5. runtime/nc_heap_prof.h      (thread-safe alloc/free/leak verification)
  */
 
-#include "isurus_shutdown.h"
-#include "isurus_scheduler.h"
-#include "isurus_ws_full.h"
-#include "isurus_crypto_audited.h"
+#include "nc_shutdown.h"
+#include "nc_scheduler.h"
+#include "nc_ws_full.h"
+#include "nc_crypto_audited.h"
 #ifndef ISURUS_HEAP_PROF_THREADSAFE
 #define ISURUS_HEAP_PROF_THREADSAFE 1
 #endif
-#include "isurus_heap_prof.h"
+#include "nc_heap_prof.h"
 
 #include <assert.h>
 #include <stdio.h>

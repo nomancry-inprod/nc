@@ -15,11 +15,11 @@
 #include <time.h>
 
 #include "disk_engine.h"
-#include "isurus_cache_resp.h"
-#include "isurus_compress.h"
-#include "isurus_consistent_hash.h"
-#include "isurus_lsm_kv.h"
-#include "isurus_metrics.h"
+#include "nc_cache_resp.h"
+#include "nc_compress.h"
+#include "nc_consistent_hash.h"
+#include "nc_lsm_kv.h"
+#include "nc_metrics.h"
 
 #ifdef __cplusplus
 extern "C" {

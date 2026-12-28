@@ -3,11 +3,11 @@
  *
  * Strict ISO C99, header-only (all static inline), zero external deps, NO -lm.
  * Composes existing Isurus runtime headers:
- *   - isurus_webauthn.h    (Passkey Ed25519 WebAuthn assertion + signCount)
- *   - isurus_oauth2_oidc.h (OAuth2 PKCE S256 + TOTP MFA + CSRF state)
- *   - isurus_jwt_jwks.h    (EdDSA JWT signing/verification + JWKS keyring)
- *   - isurus_rbac_abac.h   (Multi-Tenant RBAC/ABAC policy engine)
- *   - isurus_x509_der.h    (X.509 DER/PEM validity + SAN DNS/IP matching)
+ *   - nc_webauthn.h    (Passkey Ed25519 WebAuthn assertion + signCount)
+ *   - nc_oauth2_oidc.h (OAuth2 PKCE S256 + TOTP MFA + CSRF state)
+ *   - nc_jwt_jwks.h    (EdDSA JWT signing/verification + JWKS keyring)
+ *   - nc_rbac_abac.h   (Multi-Tenant RBAC/ABAC policy engine)
+ *   - nc_x509_der.h    (X.509 DER/PEM validity + SAN DNS/IP matching)
  */
 #ifndef ISURUS_AUTHD_CORE_H
 #define ISURUS_AUTHD_CORE_H
@@ -18,11 +18,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "isurus_webauthn.h"
-#include "isurus_oauth2_oidc.h"
-#include "isurus_jwt_jwks.h"
-#include "isurus_rbac_abac.h"
-#include "isurus_x509_der.h"
+#include "nc_webauthn.h"
+#include "nc_oauth2_oidc.h"
+#include "nc_jwt_jwks.h"
+#include "nc_rbac_abac.h"
+#include "nc_x509_der.h"
 #include "auth_store.h"
 
 #ifdef __cplusplus

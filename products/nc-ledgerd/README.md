@@ -5,11 +5,11 @@ Turnkey Product 3 for `benthica/isurus` Wave 8 (#73). Strict ISO C99, zero exter
 ## Architecture
 
 Composes existing `runtime/` headers directly:
-- `runtime/isurus_ledger.h`: Fixed-point minor-unit arithmetic, banker's rounding (`ROUND_HALF_EVEN`) fee splits, immutable double-entry journal postings, idempotency deduplication, overdraft guard, and trial-balance replay verification (`Assets + Expenses == Liabilities + Equity + Revenue`).
-- `runtime/isurus_dlock_lease.h`: Thread-safe distributed lock manager with canonical account-order locking and strictly monotonic storage-side fencing tokens to prevent split-brain double-spend.
-- `runtime/isurus_saga_outbox.h`: Transactional outbox event emission, lease claiming, retry backoff, and published state tracking.
-- `runtime/isurus_webhook_sec.h`: Stripe-style HMAC-SHA256 webhook signing (`t=<unix_ts>,v1=<hex>`), constant-time verification, and strict SSRF URL validation blocking private RFC1918 ranges, loopback, link-local, cloud metadata (`169.254.169.254`), IPv4-mapped IPv6, and non-HTTPS schemes.
-- `runtime/isurus_json_schema_patch.h`: RFC 9457 Problem Details (`application/problem+json`) error payloads.
+- `runtime/nc_ledger.h`: Fixed-point minor-unit arithmetic, banker's rounding (`ROUND_HALF_EVEN`) fee splits, immutable double-entry journal postings, idempotency deduplication, overdraft guard, and trial-balance replay verification (`Assets + Expenses == Liabilities + Equity + Revenue`).
+- `runtime/nc_dlock_lease.h`: Thread-safe distributed lock manager with canonical account-order locking and strictly monotonic storage-side fencing tokens to prevent split-brain double-spend.
+- `runtime/nc_saga_outbox.h`: Transactional outbox event emission, lease claiming, retry backoff, and published state tracking.
+- `runtime/nc_webhook_sec.h`: Stripe-style HMAC-SHA256 webhook signing (`t=<unix_ts>,v1=<hex>`), constant-time verification, and strict SSRF URL validation blocking private RFC1918 ranges, loopback, link-local, cloud metadata (`169.254.169.254`), IPv4-mapped IPv6, and non-HTTPS schemes.
+- `runtime/nc_json_schema_patch.h`: RFC 9457 Problem Details (`application/problem+json`) error payloads.
 
 ## Files
 

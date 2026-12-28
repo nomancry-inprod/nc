@@ -14,7 +14,7 @@ Whenever a language feature, capability, builtin, manifest field, CLI flag, or b
 
 | Repository | Role | Lockstep Check on `nc` Change |
 | :--- | :--- | :--- |
-| `nomancry-inprod/nc` | Core Pure Rust compiler, ISO C99 runtime, CLI, LSP, MCP, `packages/` (`3.0.0` baseline) | `cargo test`, `z3` proof gate, ASan/UBSan/LSan (`-Wall -Wextra -Werror` incl. `isurus_simd.h`), `naga-cli` WGSL smoke, `bench/bench_v31_perf.py`, 4-OS CI |
+| `nomancry-inprod/nc` | Core Pure Rust compiler, ISO C99 runtime, CLI, LSP, MCP, `packages/` (`3.0.0` baseline) | `cargo test`, `z3` proof gate, ASan/UBSan/LSan (`-Wall -Wextra -Werror` incl. `nc_simd.h`), `naga-cli` WGSL smoke, `bench/bench_v31_perf.py`, 4-OS CI |
 | `nomancry-inprod/nc-shoal` | Signed time/duration/cron package & v3.1 Track 3 deterministic GPU kernels | `nc check --manifest nc.toml`, `nc test`, `nc prove`, CPU↔WGSL parity & BLAKE2b-256 checkpoint determinism |
 | `nomancry-inprod/nc-sonar` | Post-Quantum + Honey acoustic dialect & Rosetta CLI (Track 1 SIMD/borrow + Track 2 registry) | `nc check --manifest nc.toml`, `nc check src/translate.nc`, `nc test`, `nc prove` |
 | `nomancry-inprod/nc-seabox` | Autonomous ML ecosystem daemon, Live Aquarium & Sonar Mesh (`#[no_heap]` + MCP v3.1) | `nc check --manifest nc.toml`, `--leak-check`, sync `shoal`/`sonar` deps |
@@ -31,7 +31,7 @@ Whenever a language feature, capability, builtin, manifest field, CLI flag, or b
 - [ ] **Package / manifest change**: verify `entry` (`lib.nc` vs `src/main.nc`), `nc.lock`, and `nomancry-inprod/registry` records match.
 - [ ] **New language/runtime primitive** (e.g. `str_split`/`str_join`, `tcp_connect_timeout`, `packages/micro_mind/`): identify downstream repos that can adopt it to simplify code or remove workarounds, and queue follow-up PRs in parallel.
 - [ ] **Regression guard**: never squash-merge overlapping PRs without rebasing cleanly on `main` first (check EOF of `tests/integration.rs`).
-- [ ] **v3.1 Track 1 (Borrow / `#[no_heap]` / SIMD / DWARF — `agent_01`–`agent_04`)**: verify no borrow-escape (`E261`) or heap-alloc (`E262`) regressions; keep `runtime/isurus_simd.h` UBSan-clean (`isurus_vec4u` wrapping arithmetic, `fb228c4`) across all 3 SIMD modes; run `bench/bench_v31_perf.py`.
+- [ ] **v3.1 Track 1 (Borrow / `#[no_heap]` / SIMD / DWARF — `agent_01`–`agent_04`)**: verify no borrow-escape (`E261`) or heap-alloc (`E262`) regressions; keep `runtime/nc_simd.h` UBSan-clean (`isurus_vec4u` wrapping arithmetic, `fb228c4`) across all 3 SIMD modes; run `bench/bench_v31_perf.py`.
 - [ ] **v3.1 Track 2 (`bindgen` / Registry / MCP & LSP v3.1 — `agent_05`–`agent_07`)**: verify default ML-DSA-65 signature enforcement (`E266`) and yank checks (`E265`) against `nomancry-inprod/registry`.
 - [ ] **v3.1 Track 3 (`--target wgsl` / Shoal GPU — `agent_08`–`agent_09`)**: run `naga-cli` WGSL smoke validation, CPU ↔ WGSL parity, and BLAKE2b-256 checkpoint determinism tests in `nomancry-inprod/nc-shoal`.
-- [ ] **v3.1 CI gates (`agent_10`)**: keep Ubuntu `z3` (`nc prove examples/contracts.nc`), ASan/UBSan/LSan `isurus_simd.h` (`bench/test_simd_adv.c`), and `bench/bench_v31_perf.py` checks green.
+- [ ] **v3.1 CI gates (`agent_10`)**: keep Ubuntu `z3` (`nc prove examples/contracts.nc`), ASan/UBSan/LSan `nc_simd.h` (`bench/test_simd_adv.c`), and `bench/bench_v31_perf.py` checks green.

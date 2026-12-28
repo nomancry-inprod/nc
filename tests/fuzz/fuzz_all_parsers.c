@@ -5,17 +5,17 @@
 #include <string.h>
 #include <time.h>
 
-#include "isurus_h2_proto.h"
-#include "isurus_quic_h3.h"
-#include "isurus_cache_resp.h"
-#include "isurus_mqtt_wire.h"
-#include "isurus_kafka_wire.h"
-#include "isurus_x509_der.h"
-#include "isurus_json_schema_patch.h"
-#include "isurus_jwt_jwks.h"
-#include "isurus_oauth2_oidc.h"
-#include "isurus_webhook_sec.h"
-#include "isurus_webauthn.h"
+#include "nc_h2_proto.h"
+#include "nc_quic_h3.h"
+#include "nc_cache_resp.h"
+#include "nc_mqtt_wire.h"
+#include "nc_kafka_wire.h"
+#include "nc_x509_der.h"
+#include "nc_json_schema_patch.h"
+#include "nc_jwt_jwks.h"
+#include "nc_oauth2_oidc.h"
+#include "nc_webhook_sec.h"
+#include "nc_webauthn.h"
 
 /* ---- Deterministic PRNG: xorshift64* ---- */
 

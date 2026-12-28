@@ -11,7 +11,7 @@
  *   - Configurable upstream list (host:port,host:port,...)
  *   - Round-robin and least-errors load balancing
  *   - Passive & active /healthz health checks
- *   - Per-upstream 3-state circuit breaker (via runtime/isurus_ratelimit_cb.h)
+ *   - Per-upstream 3-state circuit breaker (via runtime/nc_ratelimit_cb.h)
  *   - Automatic retry/failover to healthy peers on connection/IO failure
  *   - X-Forwarded-For and W3C traceparent header injection
  */

@@ -240,15 +240,15 @@ The [`packages/`](packages/) folder has more than 70 libraries. Most need no cap
 | Safety checks | [`url_ssrf_guard`](packages/url_ssrf_guard/), [`path_traversal_guard`](packages/path_traversal_guard/), [`sql_guard`](packages/sql_guard/), [`graphql_guard`](packages/graphql_guard/), [`cors_policy`](packages/cors_policy/), [`csp_headers`](packages/csp_headers/), [`log_redaction`](packages/log_redaction/) |
 | Reliability | [`rate_limit`](packages/rate_limit/), [`circuit_breaker`](packages/circuit_breaker/), [`retry_budget`](packages/retry_budget/), [`idempotency_store`](packages/idempotency_store/), [`health_probe`](packages/health_probe/) |
 | Logs and tracing | [`structured_log`](packages/structured_log/), [`obs_log`](packages/obs_log/), [`audit_event`](packages/audit_event/), [`otel_trace`](packages/otel_trace/) |
-| C FFI & Native | [`isurus_ffi`](packages/isurus_ffi/), [`isurus_zlib`](packages/isurus_zlib/), [`isurus_sqlite3`](packages/isurus_sqlite3/), [`isurus_libsodium`](packages/isurus_libsodium/) |
-| Networking & RPC | [`isurus_net_server`](packages/isurus_net_server/), [`isurus_h2_tls`](packages/isurus_h2_tls/), [`isurus_protobuf`](packages/isurus_protobuf/), [`isurus_grpc`](packages/isurus_grpc/) |
-| Cloud & SQL | [`isurus_sql_migrate`](packages/isurus_sql_migrate/), [`isurus_sql_query`](packages/isurus_sql_query/), [`isurus_oauth2_oidc`](packages/isurus_oauth2_oidc/), [`isurus_otel_otlp`](packages/isurus_otel_otlp/) |
+| C FFI & Native | [`isurus_ffi`](packages/nc_ffi/), [`isurus_zlib`](packages/nc_zlib/), [`isurus_sqlite3`](packages/nc_sqlite3/), [`isurus_libsodium`](packages/nc_libsodium/) |
+| Networking & RPC | [`isurus_net_server`](packages/nc_net_server/), [`isurus_h2_tls`](packages/nc_h2_tls/), [`isurus_protobuf`](packages/nc_protobuf/), [`isurus_grpc`](packages/nc_grpc/) |
+| Cloud & SQL | [`isurus_sql_migrate`](packages/nc_sql_migrate/), [`isurus_sql_query`](packages/nc_sql_query/), [`isurus_oauth2_oidc`](packages/nc_oauth2_oidc/), [`isurus_otel_otlp`](packages/nc_otel_otlp/) |
 
 The SQLite and PostgreSQL packages call the native C libraries. To publish your own package, see the [registry guide](registry/README.md).
 
 ## Known limits
 
-- **Cryptography:** no independent third-party audit covers NC's cryptography yet and NC is not FIPS validated. `runtime/isurus_crypto_audited.h` routes BLAKE2b (RFC 7693), XChaCha20-Poly1305 AEAD, and Argon2id (RFC 9106) through pinned [Monocypher 4.0.2](runtime/vendor/README.md) (with optional libsodium Argon2id); ML-KEM-768, ML-DSA-65, and X25519 come from pinned upstream sources. See the [Cryptography Audit Package](docs/CRYPTO_AUDIT_PACKAGE.md).
+- **Cryptography:** no independent third-party audit covers NC's cryptography yet and NC is not FIPS validated. `runtime/nc_crypto_audited.h` routes BLAKE2b (RFC 7693), XChaCha20-Poly1305 AEAD, and Argon2id (RFC 9106) through pinned [Monocypher 4.0.2](runtime/vendor/README.md) (with optional libsodium Argon2id); ML-KEM-768, ML-DSA-65, and X25519 come from pinned upstream sources. See the [Cryptography Audit Package](docs/CRYPTO_AUDIT_PACKAGE.md).
 - **Passwords:** use `crypto_argon2id` for password hashing, as in the [example backend](examples/backend_api/); legacy `crypto_kdf` is not memory-hard and is for non-password key derivation only.
 - **Capabilities are not an OS sandbox.** The compiler checks NC code. C code called through `FFI` and programs started through `Proc` have all the privileges of your process.
 - **`trust(...)` is your promise.** The compiler doesn't check that you validated the value first.

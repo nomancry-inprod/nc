@@ -1,4 +1,4 @@
-#include "isurus_rt.h"
+#include "nc_rt.h"
 
 #include <limits.h>
 #include <stdint.h>
@@ -151,7 +151,7 @@ static void trap_bounds_fail_direct(void) {
 }
 
 int main(void) {
-    printf("=== isurus_rt.h Safety & Overflow Trap Verification ===\n");
+    printf("=== nc_rt.h Safety & Overflow Trap Verification ===\n");
 
     /* 1. Arithmetic overflow & division-by-zero traps (exit 106) */
     check_trap_exit("i64_add(INT64_MAX, 1)", trap_add_overflow, 106);

@@ -2,10 +2,10 @@
  * tests/pqc_fips_audit_test.c
  *
  * Strict ISO C99 cryptographic verification & security audit test suite for:
- *   - runtime/isurus_mlkem.h       (FIPS 203 ML-KEM-768)
- *   - runtime/isurus_mldsa.h       (FIPS 204 ML-DSA-65)
- *   - runtime/isurus_xwing.h       (X-Wing draft-connolly-cfrg-xwing-kem-11)
- *   - runtime/isurus_hybrid_sig.h  (Hybrid Ed25519 + ML-DSA-65)
+ *   - runtime/nc_mlkem.h       (FIPS 203 ML-KEM-768)
+ *   - runtime/nc_mldsa.h       (FIPS 204 ML-DSA-65)
+ *   - runtime/nc_xwing.h       (X-Wing draft-connolly-cfrg-xwing-kem-11)
+ *   - runtime/nc_hybrid_sig.h  (Hybrid Ed25519 + ML-DSA-65)
  *
  * Build & run:
  *   cc -std=c99 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined,leak -pthread \
@@ -31,7 +31,7 @@
 #endif
 
 /* --------------------------------------------------------------------------
- * Minimal runtime shims matching codegen_c.rs / isurus_rt.h contracts
+ * Minimal runtime shims matching codegen_c.rs / nc_rt.h contracts
  * -------------------------------------------------------------------------- */
 
 static uint64_t g_zeroize_calls = 0;
@@ -188,20 +188,20 @@ typedef struct {
  * -------------------------------------------------------------------------- */
 
 #include "vendor/mlkem_native.h"
-#include "isurus_mlkem.h"
+#include "nc_mlkem.h"
 
 #include "vendor/monocypher.h"
 #include "vendor/monocypher.c"
-#include "isurus_ed25519.h"
+#include "nc_ed25519.h"
 
-#include "isurus_xwing_core.h"
-#include "isurus_xwing.h"
+#include "nc_xwing_core.h"
+#include "nc_xwing.h"
 
 #include "vendor/mldsa_native.h"
-#include "isurus_mldsa.h"
+#include "nc_mldsa.h"
 
-#include "isurus_hybrid_sig_core.h"
-#include "isurus_hybrid_sig.h"
+#include "nc_hybrid_sig_core.h"
+#include "nc_hybrid_sig.h"
 
 /* --------------------------------------------------------------------------
  * Compile-time size checks (ISO C99 static assert trick)

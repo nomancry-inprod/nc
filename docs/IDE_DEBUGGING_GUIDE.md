@@ -28,4 +28,4 @@ lldb ./saas_api
 gdb ./saas_api
 ```
 
-Copy `tools/debug/isurus_debug_launch.json` into `.vscode/launch.json` for one-click `F5` debugging in VS Code.
+Copy `tools/debug/nc_debug_launch.json` into `.vscode/launch.json` for one-click `F5` debugging in VS Code.

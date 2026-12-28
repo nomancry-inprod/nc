@@ -1,6 +1,6 @@
 # `isurus-kv` — Durable LSM-KV & RESP3 Cache Server
 
-Single-binary, zero-dependency ISO C99 key-value cache and durable storage server built directly on the Isurus runtime headers (`isurus_lsm_kv.h`, `isurus_cache_resp.h`, `isurus_compress.h`, `isurus_consistent_hash.h`, and `isurus_metrics.h`).
+Single-binary, zero-dependency ISO C99 key-value cache and durable storage server built directly on the Isurus runtime headers (`nc_lsm_kv.h`, `nc_cache_resp.h`, `nc_compress.h`, `nc_consistent_hash.h`, and `nc_metrics.h`).
 
 ## Features
 
@@ -37,4 +37,4 @@ cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
 
 ## Runtime Headers Used
 
-Note: In this repository snapshot, RESP3 lives in `runtime/isurus_cache_resp.h` and Prometheus metrics live in `runtime/isurus_metrics.h`.
+Note: In this repository snapshot, RESP3 lives in `runtime/nc_cache_resp.h` and Prometheus metrics live in `runtime/nc_metrics.h`.

@@ -83,7 +83,7 @@ Verified live on Linux (branch `prod-wave-preview`, base commit `fdce9c8`, relea
   - `base64url_encode(str) -> str`
   - `base64url_decode(str) -> opt[str]`
   - `ed25519_verify_b64url(str, str, str) -> bool`
-- **Existing C99 runtime helper (`runtime/isurus_rt.h`)**:
+- **Existing C99 runtime helper (`runtime/nc_rt.h`)**:
   - `isurus_hmac_sha256(...)` (RFC 2104 HMAC-SHA256)
   - `isurus_jwt_verify_hs256(token, token_len, secret, secret_len)` (validates exact 3-segment base64url structure, enforces `"alg": "HS256"`, rejects duplicates/whitespace/padding, computes HMAC-SHA256, compares with constant-time `isurus_ct_eq_mem`, and zeroes buffers via `isurus_zeroize`; returns `0` on success or `-1`..`-8` on failure)
 

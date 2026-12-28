@@ -22,7 +22,7 @@
 #define _POSIX_C_SOURCE 200809L
 #endif
 
-#include "isurus_rt.h"
+#include "nc_rt.h"
 
 #include <arpa/inet.h>
 #include <errno.h>

@@ -8,7 +8,7 @@
 #include <string.h>
 #include <time.h>
 
-#include "isurus_db_pool.h"
+#include "nc_db_pool.h"
 
 static int tests_passed = 0;
 

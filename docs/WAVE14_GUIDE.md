@@ -4,14 +4,14 @@ This guide is the consolidated developer reference for Isurus features introduce
 
 | Area | Status at `43cbfb3` | Primary Source / Header |
 |---|---|---|
-| FIPS-203 ML-KEM-768, X-Wing, FIPS-204 ML-DSA-65, Hybrid Sig | **Shipped** | `src/pqc.rs`, `runtime/isurus_mlkem.h`, `runtime/isurus_xwing.h`, `runtime/isurus_mldsa.h`, `runtime/isurus_hybrid_sig.h` |
-| Structured concurrency (`scope { spawn ... }`) & bounded channels | **Shipped** | `tests/async_channels.rs`, `runtime/isurus_async_runtime.h`, `packages/isurus_async_std/` |
+| FIPS-203 ML-KEM-768, X-Wing, FIPS-204 ML-DSA-65, Hybrid Sig | **Shipped** | `src/pqc.rs`, `runtime/nc_mlkem.h`, `runtime/nc_xwing.h`, `runtime/nc_mldsa.h`, `runtime/nc_hybrid_sig.h` |
+| Structured concurrency (`scope { spawn ... }`) & bounded channels | **Shipped** | `tests/async_channels.rs`, `runtime/nc_async_runtime.h`, `packages/nc_async_std/` |
 | Surface `async fn` / `await` keywords | **Planned (Wave 14+)** | `docs/DESIGN_GENERICS_AND_ASYNC.md` (not yet in `src/lexer.rs`/`src/parser.rs`) |
-| Live TCP/HTTP server & client built-ins + TLS 1.3 pool | **Shipped** | `runtime/isurus_live_net_bridge.h`, `runtime/isurus_conn_pool.h`, `runtime/isurus_https_client.h` |
+| Live TCP/HTTP server & client built-ins + TLS 1.3 pool | **Shipped** | `runtime/nc_live_net_bridge.h`, `runtime/nc_conn_pool.h`, `runtime/nc_https_client.h` |
 | Capturing closures, inline lambdas `\|x\| ...`, `vec` HOFs | **Shipped** | `src/checker.rs`, `src/codegen_c.rs`, `docs/GENERICS_AND_CLOSURES.md` |
 | Exhaustive `match` (enum/opt/res/int/`_`) | **Shipped** | `src/ast.rs` (`Pattern`, `MatchArm`) |
 | Match guard clauses (`if <cond>`) & deep destructuring | **Planned (Wave 14+)** | Not yet in `src/ast.rs` `MatchArm` / `Pattern` |
-| LSP `inlayHint`, hover, definition, completion, formatting | **Shipped** | `src/lsp.rs`, `src/lsp_v31_hints.rs`, `editors/vscode-isurus/` |
+| LSP `inlayHint`, hover, definition, completion, formatting | **Shipped** | `src/lsp.rs`, `src/lsp_v31_hints.rs`, `editors/vscode-nc/` |
 | LSP `textDocument/codeAction` | **Planned (Wave 14+)** | Not yet advertised in `src/lsp.rs` capabilities |
 
 ---
@@ -120,12 +120,12 @@ pub fn main() uses [IO] {
 
 ### Wave 13 Multi-Core C99 Work-Stealing Runtime
 
-Beneath the compiler, `runtime/isurus_async_runtime.h` provides a standalone ISO C99 (`-std=c99 -O2 -Wall -Wextra -Werror -pthread`, zero `-lm`) work-stealing async runtime with:
+Beneath the compiler, `runtime/nc_async_runtime.h` provides a standalone ISO C99 (`-std=c99 -O2 -Wall -Wextra -Werror -pthread`, zero `-lm`) work-stealing async runtime with:
 - **Work-stealing deques** (`isurus_async_runtime_t`): LIFO `pop_bottom` for owners, FIFO `steal_top` for thieves.
 - **Task handles & combinators**: `isurus_async_spawn`, `isurus_async_await`, `isurus_async_join_all`, `isurus_async_select_first`.
 - **Hierarchical cancellation**: `isurus_cancel_token_t` with parent-to-child propagation and monotonic deadline clamping.
 - **Cross-OS non-blocking I/O poller**: `epoll` (Linux), `kqueue` (macOS/BSD), `poll` (other POSIX), `WSAPoll` (Windows).
-- **Pure Isurus API layer**: `packages/isurus_async_std/` (`TimeoutBudget`, `CancelToken`, `TaskGroup`, `BoundedChannel`, `SelectOutcome`) with zero declared capabilities (`uses []`).
+- **Pure Isurus API layer**: `packages/nc_async_std/` (`TimeoutBudget`, `CancelToken`, `TaskGroup`, `BoundedChannel`, `SelectOutcome`) with zero declared capabilities (`uses []`).
 
 See [ASYNC_RUNTIME_ARCHITECTURE.md](ASYNC_RUNTIME_ARCHITECTURE.md) for measured throughput and thread-safety invariants.
 
@@ -147,7 +147,7 @@ Wave 12–13 exposes live socket and client built-ins gated by `uses [Net]`:
 - `tcp_write_all_timeout(sock, data: str, timeout_ms: i64)`
 - `tcp_close(sock)`
 
-### Live Database & HTTP Client Built-Ins (`runtime/isurus_live_net_bridge.h`)
+### Live Database & HTTP Client Built-Ins (`runtime/nc_live_net_bridge.h`)
 - `pg_query(host, port, user, db, sql) -> res[str, str]`
 - `redis_cmd(host, port, cmd, arg1, arg2) -> res[str, str]`
 - `http_live_request(host, port, method, path, body) -> res[str, str]`
@@ -170,7 +170,7 @@ pub fn main() uses [Net, IO] {
 
 ### Persistent Keep-Alive & TLS 1.3 Pool
 
-For high-concurrency C99 integrations, `runtime/isurus_conn_pool.h` and `runtime/isurus_https_client.h` provide:
+For high-concurrency C99 integrations, `runtime/nc_conn_pool.h` and `runtime/nc_https_client.h` provide:
 - Bounded thread-safe connection pooling with idle reaping, `max_lifetime_ms` rotation, and `MSG_PEEK` dead-socket checks.
 - Optional OpenSSL 3.x TLS 1.3 mode (`-DISURUS_TLS_OPENSSL -lssl -lcrypto`) with strict certificate verification, SNI, and ALPN.
 - Always-on CRLF header-injection rejection and SSRF private-IP blocking by default.
@@ -261,7 +261,7 @@ pub fn main() uses [IO] {
 
 ## 6. LSP Inlay Hints, Code Actions & VS Code Integration
 
-The built-in `isurus lsp` server speaks JSON-RPC 2.0 over stdio and powers `editors/vscode-isurus/`.
+The built-in `isurus lsp` server speaks JSON-RPC 2.0 over stdio and powers `editors/vscode-nc/`.
 
 ### Advertised Capabilities at `43cbfb3` (`src/lsp.rs`, `src/lsp_v31_hints.rs`)
 
@@ -282,4 +282,4 @@ The built-in `isurus lsp` server speaks JSON-RPC 2.0 over stdio and powers `edit
 isurus lsp
 ```
 
-For native DWARF debugging back to `.nc` lines, build with `isurus build <entry.nc> -o ./app` and attach `lldb`/`gdb` (or copy `tools/debug/isurus_debug_launch.json` into `.vscode/launch.json`). See [IDE_DEBUGGING_GUIDE.md](IDE_DEBUGGING_GUIDE.md) and [DISTRIBUTION_AND_IDE_GUIDE.md](DISTRIBUTION_AND_IDE_GUIDE.md).
+For native DWARF debugging back to `.nc` lines, build with `isurus build <entry.nc> -o ./app` and attach `lldb`/`gdb` (or copy `tools/debug/nc_debug_launch.json` into `.vscode/launch.json`). See [IDE_DEBUGGING_GUIDE.md](IDE_DEBUGGING_GUIDE.md) and [DISTRIBUTION_AND_IDE_GUIDE.md](DISTRIBUTION_AND_IDE_GUIDE.md).

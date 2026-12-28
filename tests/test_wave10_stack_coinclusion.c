@@ -1,4 +1,4 @@
-#include "isurus_stack.h"
+#include "nc_stack.h"
 
 /*
  * Wave 10 #100: Unified 54-Header SDK Co-Inclusion Test
@@ -29,7 +29,7 @@ static int test_stack_54_metadata(void) {
     CHECK(strcmp(isurus_stack_version(), "isurus-stack-1.1.0") == 0,
           "stack version is isurus-stack-1.1.0");
     CHECK(isurus_stack_module_count() == 54,
-          "module count is 54 (isurus_rt.h + 53 standalone)");
+          "module count is 54 (nc_rt.h + 53 standalone)");
     CHECK(ISURUS_STACK_MODULE_COUNT == 54,
           "ISURUS_STACK_MODULE_COUNT macro is 54");
 

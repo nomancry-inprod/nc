@@ -1,12 +1,12 @@
-//! Backend parity integration tests: C99 (`--backend c99`) vs `isurus-cranelift` (`--backend cranelift`).
+//! Backend parity integration tests: C99 (`--backend c99`) vs `nc-cranelift` (`--backend cranelift`).
 //!
 //! Compares exact stdout and exit codes (including arithmetic trap `106` and
 //! assertion failure `101`) across representative scalar Isurus programs, and
 //! verifies the `--backend auto` fallback path to C99 for unsupported constructs.
 //!
-//! Locate `isurus-cranelift` via `ISURUS_CRANELIFT`, sibling of `current_exe()`,
-//! `tools/isurus-cranelift/target/{release,debug}/isurus-cranelift`, or `PATH`.
-//! If `isurus-cranelift` has not been built, tests print a `SKIP` notice and pass
+//! Locate `nc-cranelift` via `ISURUS_CRANELIFT`, sibling of `current_exe()`,
+//! `tools/nc-cranelift/target/{release,debug}/nc-cranelift`, or `PATH`.
+//! If `nc-cranelift` has not been built, tests print a `SKIP` notice and pass
 //! so root `cargo test` stays green without requiring the optional companion crate.
 
 use std::env;
@@ -141,9 +141,9 @@ fn find_isurus_cranelift() -> Option<PathBuf> {
     );
 
     let bin_name = if cfg!(windows) {
-        "isurus-cranelift.exe"
+        "nc-cranelift.exe"
     } else {
-        "isurus-cranelift"
+        "nc-cranelift"
     };
 
     if let Ok(exe) = env::current_exe() {
@@ -165,7 +165,7 @@ fn find_isurus_cranelift() -> Option<PathBuf> {
     for profile in ["release", "debug"] {
         let candidate = manifest_dir
             .join("tools")
-            .join("isurus-cranelift")
+            .join("nc-cranelift")
             .join("target")
             .join(profile)
             .join(bin_name);
@@ -210,7 +210,7 @@ fn run_with_backend(path: &Path, backend: &str, cranelift_bin: &Path) -> (Output
 
 fn assert_parity(name: &str, src: &str, expected_exit: i32, expected_stdout: &str) {
     let Some(cranelift_bin) = find_isurus_cranelift() else {
-        eprintln!("SKIP {name}: isurus-cranelift binary not found");
+        eprintln!("SKIP {name}: nc-cranelift binary not found");
         return;
     };
 
@@ -228,7 +228,7 @@ fn assert_parity(name: &str, src: &str, expected_exit: i32, expected_stdout: &st
     let cl_stdout = String::from_utf8_lossy(&cl_out.stdout).replace("\r\n", "\n");
     let c99_stderr = String::from_utf8_lossy(&c99_out.stderr);
     let cl_stderr = String::from_utf8_lossy(&cl_out.stderr);
-    assert!(cl_stderr.contains("isurus-cranelift: executing native JIT"), "[{name}] {cl_stderr}");
+    assert!(cl_stderr.contains("nc-cranelift: executing native JIT"), "[{name}] {cl_stderr}");
 
     assert_eq!(
         c99_code, expected_exit,
@@ -386,7 +386,7 @@ pub fn main() -> i64
 #[test]
 fn parity_auto_fallback_on_struct() {
     let Some(cranelift_bin) = find_isurus_cranelift() else {
-        eprintln!("SKIP fallback_struct: isurus-cranelift binary not found");
+        eprintln!("SKIP fallback_struct: nc-cranelift binary not found");
         return;
     };
 
@@ -427,7 +427,7 @@ pub fn main() -> i64
 #[test]
 fn parity_auto_fallback_on_secret() {
     let Some(cranelift_bin) = find_isurus_cranelift() else {
-        eprintln!("SKIP fallback_secret: isurus-cranelift binary not found");
+        eprintln!("SKIP fallback_secret: nc-cranelift binary not found");
         return;
     };
 

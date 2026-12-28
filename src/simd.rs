@@ -4,9 +4,9 @@
 //! Zero external dependencies (Rust `std` only). Mirrors the descriptor pattern
 //! used by `src/pqc.rs` so it can be wired directly into `checker.rs` and
 //! `codegen_c.rs` with an `emits_simd` flag that conditionally splices
-//! `runtime/isurus_simd.h`.
+//! `runtime/nc_simd.h`.
 
-/// Fixed-width SIMD vector types exposed by `runtime/isurus_simd.h`.
+/// Fixed-width SIMD vector types exposed by `runtime/nc_simd.h`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SimdType {
     /// 4 x f32 (128-bit) -> `isurus_vec4f`
@@ -30,7 +30,7 @@ impl SimdType {
         }
     }
 
-    /// Corresponding C99 typedef name in `isurus_simd.h`.
+    /// Corresponding C99 typedef name in `nc_simd.h`.
     pub fn c_name(self) -> &'static str {
         match self {
             SimdType::Vec4f => "isurus_vec4f",
@@ -289,9 +289,9 @@ pub fn emit_c_splat_decl(ty: SimdType, var_name: &str, scalar_expr: &str) -> Str
 }
 
 /// Emit the C99 `#include` directive for standalone builds (single-file codegen
-/// should instead splice `include_str!("../runtime/isurus_simd.h")`).
+/// should instead splice `include_str!("../runtime/nc_simd.h")`).
 pub fn emit_c_include() -> &'static str {
-    "#include \"isurus_simd.h\"\n"
+    "#include \"nc_simd.h\"\n"
 }
 
 #[cfg(test)]
@@ -358,6 +358,6 @@ mod tests {
 
         let decl = emit_c_splat_decl(SimdType::Vec8f, "acc", "0.0f");
         assert_eq!(decl, "isurus_vec8f acc = isurus_vec8f_splat(0.0f);");
-        assert_eq!(emit_c_include(), "#include \"isurus_simd.h\"\n");
+        assert_eq!(emit_c_include(), "#include \"nc_simd.h\"\n");
     }
 }

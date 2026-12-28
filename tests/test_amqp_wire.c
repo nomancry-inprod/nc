@@ -1,5 +1,5 @@
-#include "isurus_rt.h"
-#include "isurus_amqp_wire.h"
+#include "nc_rt.h"
+#include "nc_amqp_wire.h"
 
 #include <assert.h>
 #include <stdio.h>

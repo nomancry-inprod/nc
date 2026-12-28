@@ -5,10 +5,10 @@
 ## Core Architectural Invariants (Never Violate)
 
 1. **Zero external Rust crate dependencies**: `Cargo.toml` must keep `[dependencies]` empty. Do not add third-party crates.
-2. **Strict ISO C99 runtime (`runtime/isurus_rt.h`)**: All generated C and runtime headers (including vendored PQC headers `runtime/isurus_mlkem.h`, `runtime/isurus_mldsa.h`, `runtime/isurus_xwing.h`) must compile cleanly with `cc -std=c99 -Wall -Wextra -Werror -pthread` on Unix and with MSVC/Clang/MinGW (`ws2_32`, `bcrypt`) on Windows.
+2. **Strict ISO C99 runtime (`runtime/nc_rt.h`)**: All generated C and runtime headers (including vendored PQC headers `runtime/nc_mlkem.h`, `runtime/nc_mldsa.h`, `runtime/nc_xwing.h`) must compile cleanly with `cc -std=c99 -Wall -Wextra -Werror -pthread` on Unix and with MSVC/Clang/MinGW (`ws2_32`, `bcrypt`) on Windows.
 3. **Cross-OS compatibility (Linux, macOS, Windows)**:
    - Never invoke `"cc"` directly; always route C compilation, linker libraries (`ws2_32`, `bcrypt`), and executable path resolution through `src/cc.rs` (`cc::compile_c`, `cc::exe_path`).
-   - Guard platform-specific runtime code in `runtime/isurus_rt.h` with `#ifdef _WIN32` / `#else`.
+   - Guard platform-specific runtime code in `runtime/nc_rt.h` with `#ifdef _WIN32` / `#else`.
    - Keep `#define _DARWIN_C_SOURCE` before system includes on macOS so `arc4random_buf` remains visible under `_POSIX_C_SOURCE 200809L`.
    - Avoid `/tmp` hardcoding or Unix-only shell commands (`printf`, `true`, `uname`) in tests and examples; normalize `\r\n` when comparing stdout or checking `nc fmt --check`.
    - Avoid declaring `extern fn` against C stdlib functions whose parameter/return widths differ between LP64 and LLP64 in cross-OS tests; prefer fixed-width signatures such as `fabs(f64) -> f64`.
@@ -33,7 +33,7 @@
 | `src/pqc.rs` | Embedded post-quantum cryptography bindings (`ML-KEM-768`, `X-Wing` hybrid KEM, `ML-DSA-65`) |
 | `src/fmt.rs`, `src/audit.rs`, `src/tester.rs`, `src/fuzz.rs` | Canonical formatter, human/diff/SARIF auditor, `test_*` runner, contract fuzzer |
 | `src/lsp.rs`, `src/mcp.rs` | LSP server (`nc lsp`) and **16-tool** JSON-RPC MCP server (`nc mcp`) |
-| `runtime/isurus_rt.h`, `runtime/isurus_mlkem.h`, `runtime/isurus_mldsa.h`, `runtime/isurus_xwing.h` | Self-contained cross-platform C99 runtime (checked ints, CSPRNG, `ct_eq`, `isurus_zeroize`, `isurus_secret_barrier`, Perceus RC incl. dynamic `str`, WebSocket frames, streaming stdout, native `HardwareKey`, HTTP/TLS, PQC, policy guards) |
+| `runtime/nc_rt.h`, `runtime/nc_mlkem.h`, `runtime/nc_mldsa.h`, `runtime/nc_xwing.h` | Self-contained cross-platform C99 runtime (checked ints, CSPRNG, `ct_eq`, `isurus_zeroize`, `isurus_secret_barrier`, Perceus RC incl. dynamic `str`, WebSocket frames, streaming stdout, native `HardwareKey`, HTTP/TLS, PQC, policy guards) |
 | `tests/` | Integration (`tests/integration.rs`), standalone runtime (`tests/installed.rs`), and PQC conformance suites (`tests/mlkem.rs`, `tests/mldsa.rs`) |
 | `examples/`, `docs/`, `ROADMAP.md`, `SPEC.md` | Canonical `.nc` examples, EN/TH website (`docs/` + `/th/`), roadmap tracking, and language spec |
 | `bench/` | AI self-repair benchmark (`bench/self_repair_bench.py`, `bench/RESULTS.md`) |
@@ -55,7 +55,7 @@ cargo test --release
 ./target/release/nc audit examples/v07_proc_http.nc
 
 # 3. Verify strict C99 runtime cleanliness (Unix)
-printf '#include "isurus_rt.h"\nint main(void) { isurus_print("ok"); return 0; }\n' > /tmp/nc_strict.c
+printf '#include "nc_rt.h"\nint main(void) { isurus_print("ok"); return 0; }\n' > /tmp/nc_strict.c
 cc -std=c99 -Wall -Wextra -Werror -pthread -I runtime /tmp/nc_strict.c -o /tmp/nc_strict && /tmp/nc_strict
 rm -f /tmp/nc_strict.c /tmp/nc_strict
 ```

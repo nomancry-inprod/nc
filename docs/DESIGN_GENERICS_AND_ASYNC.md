@@ -2,7 +2,7 @@
 
 - **Status:** Design RFC (Gap 2B — Language Expressiveness)
 - **Baseline Audited:** `feat/wave2-hardening-tooling-v2` (`68204bb`)
-- **Primary Targets:** Strict ISO C99 backend (`src/codegen_c.rs`, `runtime/isurus_rt.h`) with parity plan for `isurus-cranelift` (`src/codegen_ydir.rs`)
+- **Primary Targets:** Strict ISO C99 backend (`src/codegen_c.rs`, `runtime/nc_rt.h`) with parity plan for `nc-cranelift` (`src/codegen_ydir.rs`)
 - **Non-Goals (Phase 1):** Runtime vtables / trait objects, dynamic dispatch, heap-boxed recursive `async` frames, multi-threaded work-stealing executor (non-atomic Perceus RC remains single-thread-per-task)
 
 ---
@@ -18,7 +18,7 @@ The following table summarizes what already exists on `feat/wave2-hardening-tool
 | `src/mono.rs` | Function-only monomorphizer (`monomorphize_module`, L386–429) with `subst_type`, `unify_type`, `infer_quick_type` | 1. **Bug (L109–111):** `subst_type(&mut pr.ty, subst)` / `subst_type(ret_ty, subst)` discards the returned `Type` inside `ExprKind::Closure`.<br>2. Does not substitute `Type::Tensor`.<br>3. `infer_quick_type` (L184–213) ignores `FieldAccess`, `MethodCall`, `Index`, `MapLit`, `ResOk`/`ResErr`, `Try`, `MatchExpr`, `Closure`.<br>4. Does not specialize `StructDecl`, `EnumDecl`, `ImplDecl`, `Stmt::Spawn`, or `MethodCall`.<br>5. **No depth, instance-count, or code-size guards** — recursive generic calls loop indefinitely. |
 | `src/checker.rs` | Static trait/impl validation with `E229_MISSING_TRAIT_IMPL`, `E230_TRAIT_SIG_MISMATCH`, `E231_DUPLICATE_TRAIT_IMPL` (L1445–1528). Trait method resolution at L4585–4618. Reactor builtins (`reactor_new`, `reactor_add`, `reactor_del`, `reactor_poll`, `reactor_close`) under `uses: ["Net.Listen"]` (L349–388). `Stmt::Spawn` checks `E209`, `E238`, `E215_NON_SEND_SPAWN_ARG`, `E204`, `E221` (L2463–2560). | 1. `trait_methods` (L1451, L1516) is keyed by `(target_ty.c_mangled(), method_name)` without `trait_name` — two traits sharing a method name on the same type silently overwrite each other.<br>2. `E230_TRAIT_SIG_MISMATCH` (L1494–1500) checks literal `g.ty == r.ty`, preventing generic `Self` receiver methods across types.<br>3. No generic-param bound checking before monomorphization. |
 | `src/codegen_c.rs` | Built-in generic containers emitted via `collect_types()` using `ISURUS_DEFINE_OPT` (L418), `ISURUS_DEFINE_RES` (L449), `ISURUS_DEFINE_VEC` (L483), `ISURUS_DEFINE_MAP` (L684). Trait methods emitted directly as `isurus_trait_{Trait}_{TargetMangled}_{Method}` (L865–911) with **zero vtables**. `Stmt::Spawn` emits OS-thread trampolines `isurus_scope_spawn` (L1534–1627). Hardened mode shuffles struct fields & enum tags (`mtd_shuffled_indices`, L764–780); secrets zeroized via `isurus_secret_barrier` + `isurus_zeroize` (L915–921). | No emission for monomorphized generic structs/enums beyond built-in containers; no async frame struct / `switch (__state)` state-machine lowering. |
-| `runtime/isurus_rt.h` | Strict ISO C99 reactor (L4730–4887): `epoll` (Linux), `kqueue` (macOS/FreeBSD), `WSAPoll` (Windows) with `ISURUS_IO_READ = 1`, `ISURUS_IO_WRITE = 2`, `ISURUS_REACTOR_MAX_FDS = 1024` (Win32). Guard constants already follow `ISURUS_MAX_*` convention (`ISURUS_MAX_PARSE_BYTES` 16 MiB, `ISURUS_MAX_JSON_DEPTH` 64, `ISURUS_MAX_CSV_COLS` 4096, `ISURUS_MAX_TOML_LINES` 65536, `ISURUS_MAX_FRAMES` 64, `ISURUS_MAX_UTF8_BYTES` 64 MiB). | `isurus_reactor_poll` returns a single ready `int64_t fd` (no event mask, no `userdata` / task handle). No `isurus_poll_status` or cooperative task scheduler primitives. |
+| `runtime/nc_rt.h` | Strict ISO C99 reactor (L4730–4887): `epoll` (Linux), `kqueue` (macOS/FreeBSD), `WSAPoll` (Windows) with `ISURUS_IO_READ = 1`, `ISURUS_IO_WRITE = 2`, `ISURUS_REACTOR_MAX_FDS = 1024` (Win32). Guard constants already follow `ISURUS_MAX_*` convention (`ISURUS_MAX_PARSE_BYTES` 16 MiB, `ISURUS_MAX_JSON_DEPTH` 64, `ISURUS_MAX_CSV_COLS` 4096, `ISURUS_MAX_TOML_LINES` 65536, `ISURUS_MAX_FRAMES` 64, `ISURUS_MAX_UTF8_BYTES` 64 MiB). | `isurus_reactor_poll` returns a single ready `int64_t fd` (no event mask, no `userdata` / task handle). No `isurus_poll_status` or cooperative task scheduler primitives. |
 | `src/codegen_ydir.rs` | `YDIR_VERSION = 1`, `UNSUPPORTED_EXIT_CODE = 75` (L10–14). Already rejects `trait declarations` (L268–270), `unmonomorphized generic fn` (L289–292), and `spawn statement` (L420). `needs_c99_fallback` routes `extern`, `uses [FFI]`, `Secret`, `Canary` to C99. | Needs explicit YDIR policy for monomorphized generic structs/enums, resolved trait method calls, and lowered async state machines. |
 
 ---
@@ -239,9 +239,9 @@ static isurus_poll_status isurus_async_poll_foo(isurus_fut_foo* __f, isurus_reac
 3. **Balanced stack frames:** Every exit path from `isurus_async_poll_*` calls `isurus_frame_pop()` so `ISURUS_MAX_FRAMES` (64) is never leaked across yields.
 4. **No nested `await` inside `if`/`while`/`match` ambiguity:** Lowering transforms `await expr` into a temp-binding statement (`let __aw = expr;`) during a dedicated pre-codegen IR pass (Section 4.2) so `switch (__f->__state)` only ever jumps to flat basic-block labels — 100% valid ISO C99 (no Duff's device nested inside loops needed, though `switch` cases stay clean and warning-free under `-Wall -Wextra -Wpedantic`).
 
-### 3.4 Reactor Integration (`runtime/isurus_rt.h`)
+### 3.4 Reactor Integration (`runtime/nc_rt.h`)
 
-The existing `epoll` / `kqueue` / `WSAPoll` reactor (`runtime/isurus_rt.h:4730–4887`) keeps its existing `isurus_reactor_*` signatures unchanged for backward compatibility. Add a thin extended API:
+The existing `epoll` / `kqueue` / `WSAPoll` reactor (`runtime/nc_rt.h:4730–4887`) keeps its existing `isurus_reactor_*` signatures unchanged for backward compatibility. Add a thin extended API:
 
 ```c
 #define ISURUS_IO_READ  1
@@ -287,11 +287,11 @@ static inline int64_t isurus_reactor_poll_events(int64_t rx, isurus_reactor_even
 
 ---
 
-## 4. Compile-Time Bounds, Code-Size Guards & `isurus-cranelift` Parity Plan
+## 4. Compile-Time Bounds, Code-Size Guards & `nc-cranelift` Parity Plan
 
 ### 4.1 Compile-Time Resource & Code-Size Guards
 
-Following the repo's existing `ISURUS_MAX_*` convention (`runtime/isurus_rt.h:71–81, 217`), define configurable compiler limits (exposed via CLI flags and `nc.toml`):
+Following the repo's existing `ISURUS_MAX_*` convention (`runtime/nc_rt.h:71–81, 217`), define configurable compiler limits (exposed via CLI flags and `nc.toml`):
 
 | Guard Constant / CLI Flag | Default | Purpose | Failure Code |
 | :--- | :--- | :--- | :--- |
@@ -306,16 +306,16 @@ Following the repo's existing `ISURUS_MAX_*` convention (`runtime/isurus_rt.h:71
 - **Generics:** Maintain the active instantiation stack `(def_name, concrete_args)` during worklist expansion; abort with `E263` if depth exceeds limit or if a strictly growing type term (`opt[opt[...]]`) is detected for the same definition.
 - **Async:** Build the `async fn` call graph over `await` edges before frame sizing; any cycle emits `E271_ASYNC_RECURSION` immediately (preventing infinite inline union size).
 
-### 4.2 `isurus-cranelift` / YDIR Parity Plan
+### 4.2 `nc-cranelift` / YDIR Parity Plan
 
 `src/codegen_ydir.rs` currently enforces `YDIR_VERSION = 1` and returns exit code `75` (`UNSUPPORTED_EXIT_CODE`) to fall back cleanly to C99 (`src/main.rs:1881`).
 
 1. **Shared Lowering Position (Single Source of Truth):**
    - Both **monomorphization** and **async state-machine lowering** run on the checked AST/MIR **before** backend dispatch (`codegen_c.rs` vs `codegen_ydir.rs`).
-   - Result: `isurus-cranelift` never needs to understand generic templates, trait bounds, or `async`/`await` syntax directly.
+   - Result: `nc-cranelift` never needs to understand generic templates, trait bounds, or `async`/`await` syntax directly.
 2. **Backend Parity Matrix:**
 
-| Construct | C99 Backend (`codegen_c.rs`) | `isurus-cranelift` (`codegen_ydir.rs`) |
+| Construct | C99 Backend (`codegen_c.rs`) | `nc-cranelift` (`codegen_ydir.rs`) |
 | :--- | :--- | :--- |
 | Monomorphized generic `fn` | Supported (Phase 1) | Supported as ordinary concrete functions once `mono` emits clean concrete AST |
 | Monomorphized generic `struct` / `enum` | Supported (Phase 1) | Supported as ordinary concrete `struct`/`enum` in YDIR v1 (fallback `75` only if field uses `Secret`/`Canary`) |
@@ -336,17 +336,17 @@ Following the repo's existing `ISURUS_MAX_*` convention (`runtime/isurus_rt.h:71
 - Extend `src/ast.rs` and `src/parser.rs` with `TypeParam { name, bounds }`, `StructDecl.type_params`, `EnumDecl.type_params`, `Type::SelfTy`, `Type::GenericInst`, and explicit `[T]` args on calls/literals.
 - Update `checker.rs` for bound checking (`E260`–`E265`), `Self` substitution in `E230`, and checking uninstantiated generic bodies once.
 - Update `mono.rs` to specialize functions, structs, enums, `impl` methods, and `Stmt::Spawn` using `TypeInfo` (retiring `infer_quick_type`).
-- **Verification Gate:** Tests covering (a) generic `fn` + `struct` + `enum`, (b) trait-bounded generic dispatch with zero vtables in emitted C99, (c) `secret[T]` zeroization and `vec[T]` RC cleanup through generic instantiations, (d) `E215` rejecting `spawn gen[vec[i64]]`, (e) `E263` catching infinite recursion, (f) existing `isurus-cranelift` fallback exit `75` intact.
+- **Verification Gate:** Tests covering (a) generic `fn` + `struct` + `enum`, (b) trait-bounded generic dispatch with zero vtables in emitted C99, (c) `secret[T]` zeroization and `vec[T]` RC cleanup through generic instantiations, (d) `E215` rejecting `spawn gen[vec[i64]]`, (e) `E263` catching infinite recursion, (f) existing `nc-cranelift` fallback exit `75` intact.
 
 ### Phase 2 — Cooperative `async`/`await` MVP
-- Add `isurus_reactor_add_ptr` and `isurus_reactor_poll_events` to `runtime/isurus_rt.h` (Linux `epoll`, macOS/BSD `kqueue`, Windows `WSAPoll`, stub fallback).
+- Add `isurus_reactor_add_ptr` and `isurus_reactor_poll_events` to `runtime/nc_rt.h` (Linux `epoll`, macOS/BSD `kqueue`, Windows `WSAPoll`, stub fallback).
 - Add `FnDecl.is_async`, `ExprKind::Await`, `Type::Future`, and `block_on` in AST/parser/checker (`E270`–`E275`, capability propagation).
 - Add `src/async_lower.rs` (post-mono, pre-codegen) emitting `isurus_fut_*` structs, `isurus_async_poll_*`, and `isurus_async_drop_*` with RC cleanup, `secret[T]` zeroization, and balanced `isurus_frame_push`/`pop`.
 - Route `async` modules to C99 (`needs_c99_fallback` returns `Some("async fn")`) until Phase 3.
 - **Verification Gate:** Non-blocking TCP echo test using `async fn` + `await` + `block_on` under `-Wall -Wextra -Wpedantic`, ASan/LSan clean on cancel/early-return, capability-denial test with `--deny Net.Listen`.
 
-### Phase 3 — YDIR v2 & `isurus-cranelift` Parity + Structured Async Helpers
-- Lower `impl` methods into plain functions before YDIR emission so `isurus-cranelift` executes trait calls directly.
+### Phase 3 — YDIR v2 & `nc-cranelift` Parity + Structured Async Helpers
+- Lower `impl` methods into plain functions before YDIR emission so `nc-cranelift` executes trait calls directly.
 - Expose `isurus_reactor_poll_events` to Cranelift JIT and allow lowered `isurus_fut_*` state machines in YDIR v2.
 - Add `select` / `sleep_ms` / `timeout` built-in leaf futures and cooperative `async_scope`.
 
@@ -361,5 +361,5 @@ Following the repo's existing `ISURUS_MAX_*` convention (`runtime/isurus_rt.h:71
 1. **Zero vtables in Phase 1:** Reuses Isurus's existing `isurus_trait_{Trait}_{Target}_{Method}` naming and C99 emission — deterministic performance, full MTD hardening compatibility, no indirect-call gadgets.
 2. **Check-then-mono instead of mono-then-check:** Closes the uninstantiated-generic blind spot, eliminates duplicate partial inference in `src/mono.rs`, and allows accurate bound diagnostics (`E260`–`E265`).
 3. **Stackless ISO C99 state machines over fibers/threads:** Compatible with non-atomic Perceus RC, `secret[T]` zeroization, Windows/POSIX/embedded targets, and existing `epoll`/`kqueue`/`WSAPoll` reactor.
-4. **Hard compile-time guards by default:** Prevents monomorphization blowup and stack-overflowing inline async frames using the same `ISURUS_MAX_*` discipline already established in `runtime/isurus_rt.h`.
-5. **Single lowering pass feeds both C99 and `isurus-cranelift`:** Clean fallback (`75`) during rollout, zero duplicated semantic logic across backends.
+4. **Hard compile-time guards by default:** Prevents monomorphization blowup and stack-overflowing inline async frames using the same `ISURUS_MAX_*` discipline already established in `runtime/nc_rt.h`.
+5. **Single lowering pass feeds both C99 and `nc-cranelift`:** Clean fallback (`75`) during rollout, zero duplicated semantic logic across backends.

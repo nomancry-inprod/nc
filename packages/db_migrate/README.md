@@ -1,6 +1,6 @@
 # db_migrate
 
-Zero-capability (`allow = []`) pure-Isurus package providing versioned SQL migration filename parsing, monotonic version validation, SHA-256 checksum drift verification, and deterministic plan step formatting. Pairs with the strict ISO C99 transactional executor in `runtime/isurus_migrate.h`.
+Zero-capability (`allow = []`) pure-Isurus package providing versioned SQL migration filename parsing, monotonic version validation, SHA-256 checksum drift verification, and deterministic plan step formatting. Pairs with the strict ISO C99 transactional executor in `runtime/nc_migrate.h`.
 
 ## Capabilities (`nc.toml`)
 
@@ -11,7 +11,7 @@ allow = []
 
 All functions in this package are **pure** (`uses []`) and require zero capabilities.
 
-## Companion C99 Runtime (`runtime/isurus_migrate.h`)
+## Companion C99 Runtime (`runtime/nc_migrate.h`)
 
 - **Parser**: `isurus_mig_parse_filename` parses `V<digits>__<description>.sql` (with optional path prefix), rejecting malformed names, zero/overflowing versions, and unsafe description characters.
 - **SHA-256 & Drift Detection**: self-contained FIPS 180-4 SHA-256 (`isurus_mig_sha256_hex`) and constant-time ledger verifier (`isurus_mig_verify_ledger`, returning `ISURUS_MIG_ERR_CHECKSUM_MISMATCH` if an already-applied migration was edited).

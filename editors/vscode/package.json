@@ -60,13 +60,13 @@
       {
         "language": "isurus",
         "scopeName": "source.isurus",
-        "path": "./syntaxes/isurus.tmLanguage.json"
+        "path": "./syntaxes/nc.tmLanguage.json"
       }
     ],
     "snippets": [
       {
         "language": "isurus",
-        "path": "./snippets/isurus.json"
+        "path": "./snippets/nc.json"
       }
     ],
     "debuggers": [

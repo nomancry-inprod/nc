@@ -4,7 +4,7 @@
 #include <math.h>
 #include <string.h>
 #include <limits.h>
-#include "../runtime/isurus_simd.h"
+#include "../runtime/nc_simd.h"
 
 static int fails = 0;
 #define CHECK(cond, msg) do { if (!(cond)) { fprintf(stderr, "FAIL: %s (line %d)\n", msg, __LINE__); fails++; } } while (0)

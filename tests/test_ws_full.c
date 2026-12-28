@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "isurus_ws_full.h"
+#include "nc_ws_full.h"
 
 static void test_sha1_and_base64(void) {
     /* FIPS 180-4 SHA-1("abc") */

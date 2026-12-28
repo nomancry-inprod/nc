@@ -1,5 +1,5 @@
-#include "isurus_rt.h"
-#include "isurus_oauth2_oidc.h"
+#include "nc_rt.h"
+#include "nc_oauth2_oidc.h"
 
 #include <assert.h>
 #include <stdio.h>

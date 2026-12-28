@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "isurus_rt.h"
+#include "nc_rt.h"
 
 static int build_jwt_hs256(const char* hdr_json, const char* pay_json,
                            const uint8_t* secret, size_t secret_len,

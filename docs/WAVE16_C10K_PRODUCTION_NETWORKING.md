@@ -13,10 +13,10 @@ See [`examples/isurus_c10k_prod_server/`](../examples/isurus_c10k_prod_server/) 
 | **Concurrency model** | Shared-nothing per-core reactors (`SO_REUSEPORT` shards) + optional work-stealing pool (`isurus_async_runtime_t`) | M:N green-thread scheduler with global/local runqueues & STW GC safepoints | M:N poll-based futures with work-stealing executor & `Arc`/mutex task handoff |
 | **Multiplexer** | Linux `epoll`, macOS/BSD `kqueue`, POSIX `poll`, Win32 `WSAPoll` | Linux `epoll`, macOS/BSD `kqueue`, Windows IOCP (`netpoll`) | `mio` -> Linux `epoll`, macOS/BSD `kqueue`, Windows IOCP/AFD |
 | **Memory management** | Perceus deterministic RC + bounded C99 connection tables (`calloc` once at startup) | Tracing GC (2–4 KiB growable goroutine stacks + heap escape objects) | Compile-time ownership + heap-allocated async state machines (`Pin<Box<dyn Future>>`) |
-| **Idle connection footprint (userspace)** | **~160 B struct** + configurable `rbuf`/`wbuf` rings (defaults: `16 KiB` + `16 KiB` in `isurus_reactor_net.h`) | **~6–12 KiB** (2 KiB+ goroutine stack ×2 reader/writer + `net.Conn` + `bufio` buffers) | **~4–12 KiB** (socket state + `ReadBuf`/framed buffers + task future) |
+| **Idle connection footprint (userspace)** | **~160 B struct** + configurable `rbuf`/`wbuf` rings (defaults: `16 KiB` + `16 KiB` in `nc_reactor_net.h`) | **~6–12 KiB** (2 KiB+ goroutine stack ×2 reader/writer + `net.Conn` + `bufio` buffers) | **~4–12 KiB** (socket state + `ReadBuf`/framed buffers + task future) |
 | **Timer expiration** | Monotonic `CLOCK_MONOTONIC` sweeping (`isurus_rnet_now_ms()`) & O(1) hierarchical hashed timer wheel design | Runtime 4-ary timer heap (per-P since Go 1.14) | `tokio::time` hierarchical hashed timer wheel (64 slots × 6 levels, 1 ms tick) |
-| **HTTP/2 engine** | `runtime/isurus_h2_mux.h` + `isurus_h2_proto.h` (RFC 9113 + RFC 7541 Appendix B Huffman) | `golang.org/x/net/http2` | `h2` + `hyper` |
-| **TLS 1.3 engine** | `runtime/isurus_tls_server.h` + `isurus_https_client.h` (`-DISURUS_TLS_ENABLE_OPENSSL` / `-DISURUS_TLS_OPENSSL`) | `crypto/tls` (pure Go) | `rustls` or `native-tls`/`openssl` |
+| **HTTP/2 engine** | `runtime/nc_h2_mux.h` + `nc_h2_proto.h` (RFC 9113 + RFC 7541 Appendix B Huffman) | `golang.org/x/net/http2` | `h2` + `hyper` |
+| **TLS 1.3 engine** | `runtime/nc_tls_server.h` + `nc_https_client.h` (`-DISURUS_TLS_ENABLE_OPENSSL` / `-DISURUS_TLS_OPENSSL`) | `crypto/tls` (pure Go) | `rustls` or `native-tls`/`openssl` |
 | **Tail-latency predictability** | Zero GC pauses; bounded O(1) free-list (`free_stack[]`) & explicit backpressure (`503`/drop) | Sub-ms GC assist/mark pauses under allocation spikes | Zero GC pauses; occasional allocator/cross-core wake jitter |
 
 ---
@@ -25,7 +25,7 @@ See [`examples/isurus_c10k_prod_server/`](../examples/isurus_c10k_prod_server/) 
 
 ### 1.1 Shared-Nothing Per-Core Sharding
 
-`runtime/isurus_reactor_net.h` implements a bounded, non-blocking reactor (`isurus_rnet_t`) supporting:
+`runtime/nc_reactor_net.h` implements a bounded, non-blocking reactor (`isurus_rnet_t`) supporting:
 - **Linux**: `epoll` (`ISURUS_RNET_BACKEND_EPOLL`)
 - **macOS / FreeBSD / NetBSD / OpenBSD**: `kqueue` (`ISURUS_RNET_BACKEND_KQUEUE`)
 - **Other POSIX**: `poll` (`ISURUS_RNET_BACKEND_POLL`)
@@ -33,7 +33,7 @@ See [`examples/isurus_c10k_prod_server/`](../examples/isurus_c10k_prod_server/) 
 
 Each listener socket is configured with `O_NONBLOCK` / `FIONBIO`, `FD_CLOEXEC`, `SO_REUSEADDR`, `TCP_NODELAY`, and `SO_NOSIGPIPE` (where available). To scale across `N` CPU cores without cross-core accept contention or cache-line bouncing on `conns[]` and `free_stack[]`, production deployments run **one `isurus_rnet_t` shard per core** sharing the same bound port via `SO_REUSEPORT` (Linux 3.9+ hashes incoming 4-tuples in the kernel straight to the shard's accept queue).
 
-For blocking or CPU-bound fan-out tasks, `runtime/isurus_async_runtime.h` provides a complementary multi-worker work-stealing threadpool (`isurus_async_runtime_t`):
+For blocking or CPU-bound fan-out tasks, `runtime/nc_async_runtime.h` provides a complementary multi-worker work-stealing threadpool (`isurus_async_runtime_t`):
 - Owner fast path: LIFO `pop_bottom` on a growable power-of-two deque (`isurus_async_deque_t`).
 - Thief path: FIFO `steal_top` from `(worker_id + i) % num_workers`.
 - Strict ISO C99 thread safety via per-deque mutexes (no C11 `<stdatomic.h>` dependency).
@@ -49,7 +49,7 @@ While the single-reactor baseline sweeps `conns[]` every `ISURUS_RNET_DEFAULT_SW
 
 ### 1.3 Exact Memory-Per-Connection Breakdown (10k / 100k Idle Connections)
 
-In `runtime/isurus_reactor_net.h`, each connection slot is `isurus_rnet_conn_t`:
+In `runtime/nc_reactor_net.h`, each connection slot is `isurus_rnet_conn_t`:
 - Scalar fields (`fd`, `slot`, `gen`, 6× `bool`, `created_ms`, `last_activity_ms`, `requests_served`, `conn_ctx`): **~64 bytes** (with 64-bit alignment padding).
 - Two `isurus_rnet_ring_t` headers (`rbuf`, `wbuf`, 6 fields × 8 bytes each): **96 bytes** (`48 B × 2`).
 - Total `sizeof(isurus_rnet_conn_t)` ≈ **160 bytes** (exact size depends on ABI padding; `free_stack[]` adds `4 bytes` per slot).
@@ -69,14 +69,14 @@ In `runtime/isurus_reactor_net.h`, each connection slot is `isurus_rnet_conn_t`:
 
 ## 2. Live HTTP/2 (`h2c` & `h2`) Multiplexing, HPACK & `GOAWAY` Draining
 
-`runtime/isurus_h2_mux.h` and `runtime/isurus_h2_proto.h` implement an RFC 9113 HTTP/2 multiplexed connection engine with zero external dependencies:
+`runtime/nc_h2_mux.h` and `runtime/nc_h2_proto.h` implement an RFC 9113 HTTP/2 multiplexed connection engine with zero external dependencies:
 
 - **HPACK Compression (`RFC 7541`)**: Full Appendix B Huffman code table (`ISURUS_HPACK_HUFF_TABLE[257]`, 256 byte symbols + `ISURUS_HPACK_HUFF_EOS`) paired with dynamic table eviction bounded by `SETTINGS_HEADER_TABLE_SIZE` (default `4,096 B`) to prevent compression-bomb DoS.
 - **Multiplexing**: Single TCP/TLS connection carries concurrent odd-numbered client streams (`1, 3, 5, ...`) with independent state machines (`idle -> open -> half-closed -> closed`).
 - **Flow Control Windows**: Tracks both connection-level and per-stream send/receive windows (RFC 9113 initial window `65,535 B`). Enforcing a minimum window floor (`>= 16,384 B`, validated in `examples/isurus_c10k_prod_server/src/main.nc`) prevents pathological frame amplification.
 - **`GOAWAY` Graceful Draining**: On `SIGTERM`, emit `GOAWAY` with `last_stream_id = highest_started_stream` and error code `NO_ERROR (0x0)`. Existing streams complete normally while new streams above `last_stream_id` are cleanly refused for transparent client retry on another replica.
 - **Comparison**:
-  - **Isurus**: Strict ISO C99 framing & Huffman table, explicit zero-dep `isurus_h2_mux.h` coexisting with `isurus_rt.h`.
+  - **Isurus**: Strict ISO C99 framing & Huffman table, explicit zero-dep `nc_h2_mux.h` coexisting with `nc_rt.h`.
   - **Go**: Mature `x/net/http2`, but per-stream goroutines amplify memory on abusive `MAX_CONCURRENT_STREAMS`.
   - **Rust**: `h2` crate powers `hyper`/`tonic` with battle-tested RST_STREAM flood protection (CVE-2023-44487 Rapid Reset mitigations).
 
@@ -84,14 +84,14 @@ In `runtime/isurus_reactor_net.h`, each connection slot is `isurus_rnet_conn_t`:
 
 ## 3. Live TLS 1.3 Server Termination, ALPN, SNI, mTLS & Hot Cert Reload
 
-`runtime/isurus_tls_server.h` provides native TLS 1.2/1.3 server termination and custom-CA client verification in strict ISO C99:
+`runtime/nc_tls_server.h` provides native TLS 1.2/1.3 server termination and custom-CA client verification in strict ISO C99:
 
 - **Build Modes**:
   - Default zero-dep build: fails closed with `ISURUS_TLS_ERR_DISABLED`.
   - OpenSSL mode (`-DISURUS_TLS_ENABLE_OPENSSL` on server, `-DISURUS_TLS_OPENSSL` on client): links `-lssl -lcrypto`.
 - **ALPN Negotiation (`RFC 7301`)**: `isurus_tls_alpn_select_cb` selects `"h2"` or `"http/1.1"` according to `srv_ctx->alpn_mask` (`ISURUS_TLS_ALPN_H2`, `ISURUS_TLS_ALPN_HTTP11`) and `srv_ctx->prefer_h2`. Length-prefixed lists are encoded safely with `isurus_tls_alpn_encode_list()`.
 - **SNI Routing & Client Verification**:
-  - Client helper (`runtime/isurus_https_client.h`) enforces `TLS1_3_VERSION` minimum (`SSL_CTX_set_min_proto_version`), skips SNI for IP literals per RFC 6066, and enables `SSL_VERIFY_PEER` + `X509_VERIFY_PARAM_set1_host` / `set1_ip_asc` by default.
+  - Client helper (`runtime/nc_https_client.h`) enforces `TLS1_3_VERSION` minimum (`SSL_CTX_set_min_proto_version`), skips SNI for IP literals per RFC 6066, and enables `SSL_VERIFY_PEER` + `X509_VERIFY_PARAM_set1_host` / `set1_ip_asc` by default.
   - Server SNI callback selects the matching `isurus_tls_server_ctx_t` per hostname (`api.edge.internal` -> `h2`, `legacy.edge.internal` -> `http/1.1`).
 - **mTLS Client Authentication**: Require client certificates via `SSL_CTX_set_verify(ctx, SSL_VERIFY_PEER | SSL_VERIFY_FAIL_IF_NO_PEER_CERT, ...)` with a pinned internal CA bundle (`ca_bundle_path`).
 - **Zero-Downtime Hot Certificate Reload**:
@@ -103,13 +103,13 @@ In `runtime/isurus_reactor_net.h`, each connection slot is `isurus_rnet_conn_t`:
 
 ## 4. Event-Driven WebSocket & SSE Pub-Sub Hub with Backpressure
 
-### 4.1 WebSocket (`runtime/isurus_ws_full.h`, RFC 6455)
+### 4.1 WebSocket (`runtime/nc_ws_full.h`, RFC 6455)
 - Complete FIPS 180-4 SHA-1 + RFC 4648 Base64 `Sec-WebSocket-Accept` handshake validation (CRLF-injection safe, constant-time compare).
 - Server unmasking enforcement (RFC 6455 §5.1), fragmentation/continuation reassembly with interleaved control frames, strict RFC 3629 UTF-8 validation on text frames & close reasons.
 - Automatic `Ping -> Pong` reply and `Close` echo handshake (`1000`, `1001 Going Away` during shutdown drain).
 - Hard payload ceiling (`ISURUS_WSF_DEFAULT_MAX_PAYLOAD = 16 MiB`, `ISURUS_WSF_MAX_CONTROL_PAYLOAD = 125 B`).
 
-### 4.2 Server-Sent Events (`runtime/isurus_sse.h`, WHATWG EventSource)
+### 4.2 Server-Sent Events (`runtime/nc_sse.h`, WHATWG EventSource)
 - Wire encoder rejects `\r`, `\n`, `\0` in `event:` and `id:` fields (`ISURUS_SSE_ERR_INJECTION`), splits multi-line `data:` safely, and emits `: keepalive\n\n` heartbeats (`ISURUS_SSE_KEEPALIVE_FRAME`).
 - Incremental streaming parser handles arbitrary chunk boundaries (down to 1-byte reads), UTF-8 BOM stripping, and `Last-Event-ID` tracking.
 - **Thread-safe Pub/Sub Broker**: Ring-buffer history for `Last-Event-ID` replay + **bounded per-subscriber queues with slow-consumer drop counters**.
@@ -124,7 +124,7 @@ When a subscriber's write ring buffer exceeds its high-water mark (e.g., `80%` f
 
 ## 5. Zero-Drop Graceful Shutdown & Kubernetes `preStop` Checklist
 
-`runtime/isurus_shutdown.h` provides a POSIX/Win32 graceful shutdown controller (`isurus_shutdown_t`) designed for zero-drop rolling deploys:
+`runtime/nc_shutdown.h` provides a POSIX/Win32 graceful shutdown controller (`isurus_shutdown_t`) designed for zero-drop rolling deploys:
 
 1. **Async-Signal-Safe Self-Pipe**: `isurus_shutdown_posix_handler` catches `SIGTERM`/`SIGINT`, sets `volatile sig_atomic_t isurus_shutdown_sig_flag = 1`, saves/restores `errno`, and writes 1 byte to `isurus_shutdown_pipe_wfd` so `epoll_wait`/`kevent` wakes immediately without polling lag.
 2. **Ordered Shutdown Hooks**: Up to `ISURUS_SHUTDOWN_MAX_HOOKS` (`256`) priority-ordered hooks with FIFO tie-breaking (e.g., `priority=10` stop listener accept, `priority=50` drain workers, `priority=90` close DB pools).

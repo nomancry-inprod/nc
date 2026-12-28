@@ -4,11 +4,11 @@ Turnkey hybrid full-text (Okapi BM25) + WGS-84 geospatial discovery engine and H
 
 ## Runtime Modules Composed
 
-- `runtime/isurus_rt.h` — Core runtime & HTTP path traversal checks
-- `runtime/isurus_bm25_search.h` — Dynamic Okapi BM25 inverted index (`OR`, `AND`, prefix `term*`)
-- `runtime/isurus_geo.h` — Pure C99 WGS-84 Haversine distance, radius search & Base32 Geohash encoding
-- `runtime/isurus_feature_flags.h` — Deterministic A/B ranking weight evaluation (`control` vs `geo_heavy`), allow/deny lists & kill-switch
-- `runtime/isurus_json_schema_patch.h` — Strict JSON DOM parser & RFC 9457 Problem Details (`application/problem+json`) serializer
+- `runtime/nc_rt.h` — Core runtime & HTTP path traversal checks
+- `runtime/nc_bm25_search.h` — Dynamic Okapi BM25 inverted index (`OR`, `AND`, prefix `term*`)
+- `runtime/nc_geo.h` — Pure C99 WGS-84 Haversine distance, radius search & Base32 Geohash encoding
+- `runtime/nc_feature_flags.h` — Deterministic A/B ranking weight evaluation (`control` vs `geo_heavy`), allow/deny lists & kill-switch
+- `runtime/nc_json_schema_patch.h` — Strict JSON DOM parser & RFC 9457 Problem Details (`application/problem+json`) serializer
 
 ## Files
 

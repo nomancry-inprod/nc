@@ -2,12 +2,12 @@
 
 - **Repo (read-only):** `/tmp/nc_320` (unmodified)
 - **Outputs:** `/tmp/phase_e_agents/e04/`
-- **Patch:** `/tmp/phase_e_agents/e04/i64_select.patch` (dry-run verified: `patch --dry-run -p1 -d /tmp/nc_320 < /tmp/phase_e_agents/e04/i64_select.patch` -> `checking file runtime/isurus_rt.h`)
+- **Patch:** `/tmp/phase_e_agents/e04/i64_select.patch` (dry-run verified: `patch --dry-run -p1 -d /tmp/nc_320 < /tmp/phase_e_agents/e04/i64_select.patch` -> `checking file runtime/nc_rt.h`)
 - **Compiler:** `gcc (Debian 12.2.0-14+deb12u1) 12.2.0`, flags `-std=c99 -O2 -Wall -Wextra` (zero warnings; edge-case test also clean under `-Wpedantic`)
 - **Workload:** Sum of Collatz stopping times for `1..=200000` (verified stdout: `22938602` on every run)
 - **Protocol:** 1 warmup + 5 timed runs per variant (`checked_select_xor`: 1 warmup + 5 timed runs in follow-up script)
 
-## Recommended Helper (`runtime/isurus_rt.h`)
+## Recommended Helper (`runtime/nc_rt.h`)
 
 ```c
 /* Portable branchless i64 select: returns `a` if `cond` is true, else `b`. */
@@ -20,7 +20,7 @@ static inline int64_t isurus_i64_select(bool cond, int64_t a, int64_t b) {
 Why the **XOR-mask** variant beats both the AND/OR-mask and inline-asm variants:
 1. **GCC 12.2 `-O2` lowers it directly to `cmov` (`cmove` / `cmovne`)** with **zero** inline assembly or compiler extensions — unlike AND/OR-mask (`cmov=0`, 7 bitwise ops) and unlike C99 `if` / ternary (`cmov=0`, conditional jump `je`/`jne`).
 2. **Matches/beats x86_64 inline `cmovne` asm** on both unchecked (`31.095 ms` vs `31.340 ms`) and checked (`45.714 ms` vs `46.168 ms`) benchmarks, while remaining 100% portable C99 (no arch `#ifdef`).
-3. **Undefined-behavior-free unsigned masking**: uses `uint64_t` negation `(uint64_t)0 - (uint64_t)(cond != 0)`, matching the existing wrapping-arithmetic cast style in `runtime/isurus_rt.h:331-345`.
+3. **Undefined-behavior-free unsigned masking**: uses `uint64_t` negation `(uint64_t)0 - (uint64_t)(cond != 0)`, matching the existing wrapping-arithmetic cast style in `runtime/nc_rt.h:331-345`.
 
 ## Benchmark Results (`N=200000`, GCC 12.2 `-std=c99 -O2`, stdout=`22938602`)
 
@@ -48,7 +48,7 @@ Why the **XOR-mask** variant beats both the AND/OR-mask and inline-asm variants:
 
 ## Integration Note for `src/codegen_c.rs`
 
-The helper in `runtime/isurus_rt.h` is intentionally minimal and does not alter existing codegen until `src/codegen_c.rs` (`Stmt::If` at line 2041) emits it. When adopting a branchless select pattern in `codegen_c.rs` for simple `if/else` scalar `i64` assignments:
+The helper in `runtime/nc_rt.h` is intentionally minimal and does not alter existing codegen until `src/codegen_c.rs` (`Stmt::If` at line 2041) emits it. When adopting a branchless select pattern in `codegen_c.rs` for simple `if/else` scalar `i64` assignments:
 1. **Trap preservation:** Both branches are evaluated speculatively before `isurus_i64_select(cond, then_val, else_val)`. For checked arithmetic (`3*n+1`), accumulate overflow flags (`__builtin_mul_overflow` / `__builtin_add_overflow`) and gate the trap with `if (ISURUS_UNLIKELY(cond && ovf)) isurus_arith_fail(...)` so the untaken branch never spuriously traps with exit 106.
 2. **Signed division precondition:** `n >> 1` equals `n / 2` only when `n >= 0` (guaranteed inside `while (n > 1)`).
 3. **Side-effect purity:** Restrict the rewrite to pure `i64` expressions with no heap/RC allocations, I/O, or function calls.

@@ -4,11 +4,11 @@
  * dependencies, NO -lm required.
  *
  * Composes:
- *   - runtime/isurus_rt.h
- *   - runtime/isurus_bm25_search.h
- *   - runtime/isurus_geo.h
- *   - runtime/isurus_feature_flags.h
- *   - runtime/isurus_json_schema_patch.h (RFC 9457 Problem Details + strict JSON)
+ *   - runtime/nc_rt.h
+ *   - runtime/nc_bm25_search.h
+ *   - runtime/nc_geo.h
+ *   - runtime/nc_feature_flags.h
+ *   - runtime/nc_json_schema_patch.h (RFC 9457 Problem Details + strict JSON)
  */
 
 #ifndef ISURUS_SEARCHD_CORE_H
@@ -28,11 +28,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "isurus_rt.h"
-#include "isurus_bm25_search.h"
-#include "isurus_geo.h"
-#include "isurus_feature_flags.h"
-#include "isurus_json_schema_patch.h"
+#include "nc_rt.h"
+#include "nc_bm25_search.h"
+#include "nc_geo.h"
+#include "nc_feature_flags.h"
+#include "nc_json_schema_patch.h"
 #include "thai_fuzzy_index.h"
 
 #if defined(__clang__)
@@ -241,7 +241,7 @@ static inline void isurus_searchd__w_u64(isurus_searchd_writer_t* w, uint64_t v)
 }
 
 /* ============================================================================
- * RFC 9457 Problem Details helper (delegates to isurus_json_schema_patch.h)
+ * RFC 9457 Problem Details helper (delegates to nc_json_schema_patch.h)
  * ============================================================================ */
 static inline int isurus_searchd_format_problem_json(
     int status,

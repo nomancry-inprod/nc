@@ -118,10 +118,10 @@ jobs:
           mkdir -p "$BENCH_BIN_DIR"
 
           echo "=== Building Isurus HTTP server ==="
-          if [ -f "bench/http_baselines/isurus_server_reactor_v2.nc" ]; then
-            "$ISURUS_BIN" build --no-manifest --no-cache bench/http_baselines/isurus_server_reactor_v2.nc -o "$BENCH_BIN_DIR/server_isurus"
+          if [ -f "bench/http_baselines/nc_server_reactor_v2.nc" ]; then
+            "$ISURUS_BIN" build --no-manifest --no-cache bench/http_baselines/nc_server_reactor_v2.nc -o "$BENCH_BIN_DIR/server_isurus"
           else
-            echo "WARN: bench/http_baselines/isurus_server_reactor_v2.nc not found; target will be reported as N/A"
+            echo "WARN: bench/http_baselines/nc_server_reactor_v2.nc not found; target will be reported as N/A"
           fi
 
           echo "=== Building C99 HTTP server ==="

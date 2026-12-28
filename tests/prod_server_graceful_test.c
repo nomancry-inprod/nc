@@ -20,8 +20,8 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 
-#include "isurus_shutdown.h"
-#include "isurus_prod_server.h"
+#include "nc_shutdown.h"
+#include "nc_prod_server.h"
 
 static void handle_slow(isurus_psrv_t *srv, const isurus_psrv_req_t *req,
                         isurus_psrv_resp_t *resp, void *ctx) {

@@ -69,7 +69,7 @@ fn siphash_matches_the_published_vectors() {
     // SipHash-2-4 of 00, 01, .. under the key 00..0f, from the paper and vectors.h.
     let c = r#"#define ISURUS_SIP_C_ROUNDS 2
 #define ISURUS_SIP_D_ROUNDS 4
-#include "isurus_rt.h"
+#include "nc_rt.h"
 int main(void) {
     unsigned char m[16];
     uint64_t k0 = UINT64_C(0x0706050403020100), k1 = UINT64_C(0x0f0e0d0c0b0a0908);
@@ -83,7 +83,7 @@ int main(void) {
 "#;
     let src = d.join("sip.c");
     let rt = Path::new(env!("CARGO_MANIFEST_DIR")).join("runtime");
-    fs::copy(rt.join("isurus_rt.h"), d.join("isurus_rt.h")).unwrap();
+    fs::copy(rt.join("nc_rt.h"), d.join("nc_rt.h")).unwrap();
     fs::write(&src, c).unwrap();
     let cc = std::env::var("CC").unwrap_or_else(|_| if cfg!(windows) { "clang" } else { "cc" }.into());
     let exe = d.join(if cfg!(windows) { "sip.exe" } else { "sip" });

@@ -27,7 +27,7 @@ isurus check hello.nc
 isurus run hello.nc
 ```
 
-**การคอมไพล์เป็น Native Binary** ต้องมี C compiler ติดตั้งในเครื่อง — เช่น GCC หรือ Clang บน Linux, Xcode Command Line Tools บน macOS และ Clang, GCC, MSVC หรือ Zig (`zig cc`) บน Windows สามารถกำหนดตัวแปร `CC` เพื่อเลือกคอมไพเลอร์ได้ โดย C runtime (`isurus_rt.h`) ฝังมากับตัว `isurus` เรียบร้อยแล้ว
+**การคอมไพล์เป็น Native Binary** ต้องมี C compiler ติดตั้งในเครื่อง — เช่น GCC หรือ Clang บน Linux, Xcode Command Line Tools บน macOS และ Clang, GCC, MSVC หรือ Zig (`zig cc`) บน Windows สามารถกำหนดตัวแปร `CC` เพื่อเลือกคอมไพเลอร์ได้ โดย C runtime (`nc_rt.h`) ฝังมากับตัว `isurus` เรียบร้อยแล้ว
 
 ## ตัวติดตั้งบรรทัดเดียว
 

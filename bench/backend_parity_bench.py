@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lightweight C99 vs isurus-cranelift parity and latency benchmark harness.
+"""Lightweight C99 vs nc-cranelift parity and latency benchmark harness.
 
 Runs representative .nc programs through both `--backend c99` and
 `--backend cranelift`, asserts exact stdout/exit-code parity, measures:
@@ -238,17 +238,17 @@ def main() -> int:
     cranelift = find_bin(
         "ISURUS_CRANELIFT",
         [
-            REPO_ROOT / "tools/isurus-cranelift/target/release/isurus-cranelift",
-            REPO_ROOT / "tools/isurus-cranelift/target/debug/isurus-cranelift",
+            REPO_ROOT / "tools/nc-cranelift/target/release/nc-cranelift",
+            REPO_ROOT / "tools/nc-cranelift/target/debug/nc-cranelift",
         ],
-        "isurus-cranelift",
+        "nc-cranelift",
     )
     env = os.environ.copy()
     env["ISURUS_CRANELIFT"] = str(cranelift)
 
     print(f"Environment: {platform.system()} {platform.release()} ({platform.machine()})")
     print(f"isurus: {isurus}")
-    print(f"isurus-cranelift: {cranelift}")
+    print(f"nc-cranelift: {cranelift}")
     print(f"Iterations per program: {iters} (after 1 warmup)\n")
 
     failures = 0

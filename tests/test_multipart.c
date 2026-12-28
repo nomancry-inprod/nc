@@ -1,8 +1,8 @@
 /*
- * test_multipart.c — Tests for runtime/isurus_multipart.h
+ * test_multipart.c — Tests for runtime/nc_multipart.h
  *
  * Covers:
- *   - Co-inclusion with runtime/isurus_rt.h
+ *   - Co-inclusion with runtime/nc_rt.h
  *   - Content-Type boundary extraction (quoted/unquoted, RFC 2046 bounds)
  *   - Multi-part text + binary file upload (incl. NUL bytes & fake boundaries)
  *   - 1-byte-at-a-time and varied-chunk streaming across boundary splits
@@ -12,8 +12,8 @@
  *   - Incomplete stream handling
  */
 
-#include "isurus_rt.h"
-#include "isurus_multipart.h"
+#include "nc_rt.h"
+#include "nc_multipart.h"
 
 #include <assert.h>
 #include <stdio.h>

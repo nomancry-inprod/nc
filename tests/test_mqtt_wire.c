@@ -1,13 +1,13 @@
 /*
- * Standalone strict ISO C99 ASan+UBSan test suite for runtime/isurus_mqtt_wire.h.
+ * Standalone strict ISO C99 ASan+UBSan test suite for runtime/nc_mqtt_wire.h.
  *
  * Build & run (from repo root):
  *   cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
  *       -I runtime tests/test_mqtt_wire.c -o /tmp/test_mqtt_wire \
  *       && /tmp/test_mqtt_wire && rm -f /tmp/test_mqtt_wire
  */
-#include "isurus_rt.h"
-#include "isurus_mqtt_wire.h"
+#include "nc_rt.h"
+#include "nc_mqtt_wire.h"
 
 #include <stdint.h>
 #include <stdio.h>

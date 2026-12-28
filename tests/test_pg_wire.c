@@ -5,9 +5,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* Verify clean coexistence when included after isurus_rt.h */
-#include "isurus_rt.h"
-#include "isurus_pg_wire.h"
+/* Verify clean coexistence when included after nc_rt.h */
+#include "nc_rt.h"
+#include "nc_pg_wire.h"
 
 static int tests_passed = 0;
 
@@ -67,7 +67,7 @@ static void tb_wrap_be(test_buf_t* out, uint8_t type, const uint8_t* payload, si
 }
 
 static void test_rt_coexistence(void) {
-    /* Confirm runtime symbols remain usable alongside isurus_pg_wire.h */
+    /* Confirm runtime symbols remain usable alongside nc_pg_wire.h */
     uint8_t buf[64];
     size_t len = 0;
     assert(isurus_pg_encode_sync(buf, sizeof(buf), &len) == ISURUS_PG_OK);

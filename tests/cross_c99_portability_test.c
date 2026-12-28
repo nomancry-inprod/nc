@@ -1,5 +1,5 @@
-#include "isurus_cross_compat.h"
-#include "isurus_rt.h"
+#include "nc_cross_compat.h"
+#include "nc_rt.h"
 
 #include <stdio.h>
 #include <stdlib.h>

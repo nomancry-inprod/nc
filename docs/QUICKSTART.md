@@ -171,10 +171,10 @@ Run `isurus audit` (or `isurus audit --diff`) to inspect capability changes befo
 
 ## 6. VS Code Extension Setup
 
-Isurus ships a zero-dependency VS Code extension at `editors/vscode-isurus/` (and release `.vsix` bundles under GitHub Releases):
+Isurus ships a zero-dependency VS Code extension at `editors/vscode-nc/` (and release `.vsix` bundles under GitHub Releases):
 
 ```sh
-cd editors/vscode-isurus
+cd editors/vscode-nc
 npm run check      # syntax-check src/extension.js
 npm run package    # build isurus-lang-3.5.0.vsix via @vscode/vsce
 code --install-extension isurus-lang-3.5.0.vsix

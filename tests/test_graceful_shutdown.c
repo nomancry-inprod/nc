@@ -9,7 +9,7 @@
 #include <string.h>
 #include <time.h>
 
-#include "isurus_shutdown.h"
+#include "nc_shutdown.h"
 
 static int tests_passed = 0;
 

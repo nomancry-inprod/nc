@@ -56,9 +56,9 @@ isurus dap
 
 ## 5. GDB & LLDB Pretty Printers v2
 
-- `tools/debug/isurus_gdb.py` — GDB pretty-printers + `isurus-rc` and `isurus-bt` commands.
-- `tools/debug/isurus_lldb.py` — LLDB summary/synthetic providers + `isurus-rc` and `isurus-bt` commands.
-- `tools/debug/isurus_debug_launch.json` — three ready-to-use launch configs:
+- `tools/debug/nc_gdb.py` — GDB pretty-printers + `isurus-rc` and `isurus-bt` commands.
+- `tools/debug/nc_lldb.py` — LLDB summary/synthetic providers + `isurus-rc` and `isurus-bt` commands.
+- `tools/debug/nc_debug_launch.json` — three ready-to-use launch configs:
   1. `Isurus: Debug (Native DAP)` (`type: "isurus"`)
   2. `Isurus: Debug with LLDB + Pretty Printers` (`type: "lldb"`)
   3. `Isurus: Debug with GDB + Pretty Printers` (`type: "cppdbg"`)
@@ -67,7 +67,7 @@ Both Python modules expose pure-stdlib standalone formatting functions for direc
 
 ## 6. VS Code Extension DAP & DX Integration
 
-Updated manifests and handlers for both `editors/vscode/` and `editors/vscode-isurus/`:
+Updated manifests and handlers for both `editors/vscode/` and `editors/vscode-nc/`:
 
 - Debugger contribution: `type: "isurus"`, `label: "Isurus Native Debugger (DAP)"`, `launch`/`attach` schemas, `initialConfigurations`, and `configurationSnippets`.
 - `IsurusDebugAdapterDescriptorFactory` spawning `isurus dap` + `IsurusDebugConfigurationProvider` for zero-config F5 debugging.

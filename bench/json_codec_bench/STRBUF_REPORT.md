@@ -2,21 +2,21 @@
 
 ## Summary
 - **Repo**: `/tmp/nc_320` (kept strictly **READ-ONLY**; zero files modified)
-- **Patch**: `/tmp/phase_e_agents/e01/json_strbuf.patch` (347 lines, unified diff against `runtime/isurus_rt.h` and `packages/json_codec/lib.nc`)
-- **Dry-run status**: `patch --dry-run -p1 -d /tmp/nc_320 < /tmp/phase_e_agents/e01/json_strbuf.patch` -> **PASS** (`checking file runtime/isurus_rt.h`, `checking file packages/json_codec/lib.nc`, exit 0)
+- **Patch**: `/tmp/phase_e_agents/e01/json_strbuf.patch` (347 lines, unified diff against `runtime/nc_rt.h` and `packages/json_codec/lib.nc`)
+- **Dry-run status**: `patch --dry-run -p1 -d /tmp/nc_320 < /tmp/phase_e_agents/e01/json_strbuf.patch` -> **PASS** (`checking file runtime/nc_rt.h`, `checking file packages/json_codec/lib.nc`, exit 0)
 - **Benchmark data**: `/tmp/phase_e_agents/e01/results_n50k_e01.json` (`N = 50,000`, 1 warmup + 5 timed runs, `os.fork` + `os.execv` + `os.wait4`, identical checksum `3663890`)
 
 ## Root Causes & Changes in `json_strbuf.patch`
-1. **Arena leaks in `isurus_raw_json_quote()`, `isurus_raw_json_array_build()`, `isurus_raw_json_object_build()` (`runtime/isurus_rt.h`)**:
+1. **Arena leaks in `isurus_raw_json_quote()`, `isurus_raw_json_array_build()`, `isurus_raw_json_object_build()` (`runtime/nc_rt.h`)**:
    - Previously allocated with `isurus_arena_track(malloc(...))`, which leaked every allocation permanently (and performed 2 allocations per call).
    - Fixed to return `isurus_str_own_cap(out, len, cap)` so Perceus RC frees them immediately, plus `""` fast path returning `"\"\""` and `memcpy` fast path when no characters need escaping.
 2. **`json_str()` chained allocations (`packages/json_codec/lib.nc`)**:
    - Previously called `json_escape(value)` + two `str_concat` calls (3 alloc/RC pairs per call).
    - Changed to call the existing `json_quote(value)` builtin directly (1 alloc/RC pair, zero compiler changes required).
-3. **Reusable `isurus_strbuf` JSON serialization helpers (`runtime/isurus_rt.h`)**:
+3. **Reusable `isurus_strbuf` JSON serialization helpers (`runtime/nc_rt.h`)**:
    - Added `isurus_strbuf_reset()`, `isurus_strbuf_reserve()`, `isurus_strbuf_push_i64()` (`INT64_MIN`-safe reverse-digit loop), `isurus_strbuf_push_json_str()` (single-buffer escape with `memcpy` fast path), and `isurus_strbuf_finish_own()` (single `isurus_str_own_cap` ownership transfer).
    - Enables **1 alloc/obj** (with Perceus RC ownership) or **0 alloc/obj** (reusing buffer capacity in place across iterations).
-4. **Fused single-alloc `isurus_raw_json_field_*` & `isurus_raw_json_object_{1,2,3}` helpers (`runtime/isurus_rt.h`)**:
+4. **Fused single-alloc `isurus_raw_json_field_*` & `isurus_raw_json_object_{1,2,3}` helpers (`runtime/nc_rt.h`)**:
    - Added `isurus_jx_fmt_i64_into()`, `isurus_raw_json_field_{raw,str,i64,bool}()`, and `isurus_raw_json_object_{1,2,3}()`.
    - Reduces `json_object_3(json_field_str, json_field_i64, json_field_bool)` from **25–26** malloc/free + RC insert/erase pairs per object down to **4** (each returning `isurus_str_own_cap`).
 

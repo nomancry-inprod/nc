@@ -1,4 +1,4 @@
-/* Strict ISO C99 ASan+UBSan test suite for runtime/isurus_rt.h include guard
+/* Strict ISO C99 ASan+UBSan test suite for runtime/nc_rt.h include guard
  * and ISURUS_USE_AUDITED_CRYPTO Monocypher 4.0.2 delegation bridge.
  *
  * Build & run (default single-header mode, double-include guarded):
@@ -14,8 +14,8 @@
  *   /tmp/test_rt_bridge_audited
  */
 
-#include "isurus_rt.h"
-#include "isurus_rt.h" /* Intentional double include: guards lines 5707+ */
+#include "nc_rt.h"
+#include "nc_rt.h" /* Intentional double include: guards lines 5707+ */
 
 #include <stdint.h>
 #include <stdio.h>

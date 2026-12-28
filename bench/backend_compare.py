@@ -29,10 +29,10 @@ DEFAULT_ISURUS = str(
 DEFAULT_CRANELIFT = str(
     REPO_ROOT
     / "tools"
-    / "isurus-cranelift"
+    / "nc-cranelift"
     / "target"
     / "release"
-    / ("isurus-cranelift.exe" if os.name == "nt" else "isurus-cranelift")
+    / ("nc-cranelift.exe" if os.name == "nt" else "nc-cranelift")
 )
 # Kept separate from bench/workloads, whose long string programs the JIT cannot finish in CI.
 DEFAULT_WORKLOADS = ["hello", "collatz", "dot2d", "str_concat", "str_len"]
@@ -56,9 +56,9 @@ def run_one(isurus: Path, backend: str, src: Path, env: dict[str, str], timeout:
     execution = "unverified"
     if backend == "c99" or "isurus: falling back to C99" in proc.stderr:
         execution = "c99"
-    elif "isurus-cranelift: executing native JIT" in proc.stderr:
+    elif "nc-cranelift: executing native JIT" in proc.stderr:
         execution = "native_jit"
-    elif "isurus-cranelift: executing YDIR evaluator" in proc.stderr:
+    elif "nc-cranelift: executing YDIR evaluator" in proc.stderr:
         execution = "evaluator"
     return {
         "exit_code": proc.returncode,

@@ -11,10 +11,10 @@ import re
 from pathlib import Path
 
 json_files = [
-    "editors/vscode-isurus/package.json",
-    "editors/vscode-isurus/language-configuration.json",
-    "editors/vscode-isurus/syntaxes/isurus.tmLanguage.json",
-    "editors/vscode-isurus/snippets/isurus.json",
+    "editors/vscode-nc/package.json",
+    "editors/vscode-nc/language-configuration.json",
+    "editors/vscode-nc/syntaxes/nc.tmLanguage.json",
+    "editors/vscode-nc/snippets/nc.json",
 ]
 
 loaded = {}
@@ -26,7 +26,7 @@ for path in json_files:
     print(f"  OK JSON: {path}")
 
 # Validate required manifest keys
-pkg = loaded["editors/vscode-isurus/package.json"]
+pkg = loaded["editors/vscode-nc/package.json"]
 for key in ("languages", "grammars", "snippets", "configuration"):
     assert key in pkg["contributes"], f"missing contributes.{key}"
 props = pkg["contributes"]["configuration"]["properties"]
@@ -36,14 +36,14 @@ assert "onLanguage:isurus" in pkg["activationEvents"], "missing activationEvent 
 print("  OK manifest: package.json schema checks passed")
 
 # Validate snippets
-snippets = loaded["editors/vscode-isurus/snippets/isurus.json"]
+snippets = loaded["editors/vscode-nc/snippets/nc.json"]
 prefixes = {v["prefix"] for v in snippets.values()}
 for expected in ("fn", "fnet", "fcontract", "struct", "test", "match res", "match opt"):
     assert expected in prefixes, f"missing snippet prefix: {expected}"
 print(f"  OK snippets: {len(prefixes)} snippets verified")
 
 # Recursively compile every regex field in TextMate grammar
-grammar = loaded["editors/vscode-isurus/syntaxes/isurus.tmLanguage.json"]
+grammar = loaded["editors/vscode-nc/syntaxes/nc.tmLanguage.json"]
 regex_count = 0
 def check_node(node, loc):
     global regex_count
@@ -63,7 +63,7 @@ assert regex_count > 0, "no regexes found in TextMate grammar"
 print(f"  OK grammar: all {regex_count} regex patterns compiled cleanly")
 
 # Check language-configuration regexes
-lang_cfg = loaded["editors/vscode-isurus/language-configuration.json"]
+lang_cfg = loaded["editors/vscode-nc/language-configuration.json"]
 for section in ("increaseIndentPattern", "decreaseIndentPattern"):
     re.compile(lang_cfg["indentationRules"][section])
 re.compile(lang_cfg["wordPattern"])
@@ -72,8 +72,8 @@ PY
 
 echo "==> Validating VS Code extension JS syntax"
 if command -v node >/dev/null 2>&1; then
-    node --check editors/vscode-isurus/src/extension.js
-    echo "  OK node --check editors/vscode-isurus/src/extension.js"
+    node --check editors/vscode-nc/src/extension.js
+    echo "  OK node --check editors/vscode-nc/src/extension.js"
 else
     echo "  SKIP node not installed"
 fi

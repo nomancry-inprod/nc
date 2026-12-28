@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "isurus_rt.h"
+#include "nc_rt.h"
 
 static void to_hex(const uint8_t in[32], char out[65]) {
     static const char hex[] = "0123456789abcdef";

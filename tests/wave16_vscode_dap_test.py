@@ -2,7 +2,7 @@
 """Verification suite for Isurus Wave 16 Track 06 VS Code DAP & DX integration.
 
 Checks:
-  1. Valid JSON in vscode/package.json and vscode-isurus/package.json
+  1. Valid JSON in vscode/package.json and vscode-nc/package.json
   2. `node --check` syntax validation on all JS files (when node is installed)
   3. DAP debugger contribution (`type: "isurus"`), launch/attach attrs,
      initialConfigurations, and configurationSnippets
@@ -100,11 +100,11 @@ def main() -> int:
         allow_deps={"vscode-languageclient"},
     )
     check_extension(
-        "vscode-isurus",
-        os.path.join(HERE, "vscode-isurus", "package.json"),
+        "vscode-nc",
+        os.path.join(HERE, "vscode-nc", "package.json"),
         [
-            os.path.join(HERE, "vscode-isurus", "src", "extension.js"),
-            os.path.join(HERE, "vscode-isurus", "src", "dap.js"),
+            os.path.join(HERE, "vscode-nc", "src", "extension.js"),
+            os.path.join(HERE, "vscode-nc", "src", "dap.js"),
         ],
         allow_deps=set(),
     )

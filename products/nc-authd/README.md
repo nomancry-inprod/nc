@@ -2,11 +2,11 @@
 
 Turnkey, zero-dependency ISO C99 identity provider daemon composing Isurus runtime primitives:
 
-- **Passkeys (`isurus_webauthn.h`)**: Ed25519 WebAuthn assertion verification with anti-cloning `signCount` persistence and rollback rejection.
-- **OAuth2 PKCE + MFA + CSRF (`isurus_oauth2_oidc.h`)**: Authorization Code + PKCE S256 verification, strict `redirect_uri` allowlisting, HMAC-SHA256 CSRF `state` validation, single-use codes, and RFC 6238 TOTP MFA with replay protection.
-- **JWT / JWKS (`isurus_jwt_jwks.h`)**: EdDSA (`Ed25519`) JWT issuance/verification, key rotation, revocation, and RFC 7517 `/.well-known/jwks.json` publishing.
-- **X.509 mTLS (`isurus_x509_der.h`)**: ASN.1 DER and PEM certificate parsing, UTC validity window checks, and RFC 6125 SAN DNS/IP matching.
-- **Multi-Tenant RBAC/ABAC (`isurus_rbac_abac.h`)**: Role hierarchy inheritance, explicit deny precedence, strict tenant isolation, and attribute-based policy rules.
+- **Passkeys (`nc_webauthn.h`)**: Ed25519 WebAuthn assertion verification with anti-cloning `signCount` persistence and rollback rejection.
+- **OAuth2 PKCE + MFA + CSRF (`nc_oauth2_oidc.h`)**: Authorization Code + PKCE S256 verification, strict `redirect_uri` allowlisting, HMAC-SHA256 CSRF `state` validation, single-use codes, and RFC 6238 TOTP MFA with replay protection.
+- **JWT / JWKS (`nc_jwt_jwks.h`)**: EdDSA (`Ed25519`) JWT issuance/verification, key rotation, revocation, and RFC 7517 `/.well-known/jwks.json` publishing.
+- **X.509 mTLS (`nc_x509_der.h`)**: ASN.1 DER and PEM certificate parsing, UTC validity window checks, and RFC 6125 SAN DNS/IP matching.
+- **Multi-Tenant RBAC/ABAC (`nc_rbac_abac.h`)**: Role hierarchy inheritance, explicit deny precedence, strict tenant isolation, and attribute-based policy rules.
 
 ## Files
 

@@ -1,6 +1,6 @@
 # s3_client
 
-Pure-Isurus AWS S3 / Cloudflare R2 / MinIO Signature Version 4 (SigV4) canonical request, `Authorization` header, and presigned URL builder (aligned with `runtime/isurus_s3_sigv4.h`).
+Pure-Isurus AWS S3 / Cloudflare R2 / MinIO Signature Version 4 (SigV4) canonical request, `Authorization` header, and presigned URL builder (aligned with `runtime/nc_s3_sigv4.h`).
 
 ## API
 

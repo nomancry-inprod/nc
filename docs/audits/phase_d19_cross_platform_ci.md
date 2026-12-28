@@ -2,7 +2,7 @@
 
 - **Repo (read-only):** `/tmp/nc_320`
 - **Primary file audited:** `.github/workflows/ci.yml` (256 lines)
-- **Related files inspected:** `ROADMAP.md` (lines 602–633), `packages/ffi_sqlite/verify.sh` (61 lines), `packages/ffi_sqlite/nc.toml`, `packages/ffi_sqlite/isurus_sqlite3_shim.c`, `packages/ffi_postgres/verify.sh` (65 lines), `packages/ffi_postgres/nc.toml`, `packages/ffi_postgres/isurus_pq_shim.c`, `src/line_map.rs` (lines 425–601), `runtime/isurus_rt.h` (lines 5308–5534), `tests/integration.rs:2802`, `tests/track2_generics_reactor.rs:313`
+- **Related files inspected:** `ROADMAP.md` (lines 602–633), `packages/ffi_sqlite/verify.sh` (61 lines), `packages/ffi_sqlite/nc.toml`, `packages/ffi_sqlite/isurus_sqlite3_shim.c`, `packages/ffi_postgres/verify.sh` (65 lines), `packages/ffi_postgres/nc.toml`, `packages/ffi_postgres/isurus_pq_shim.c`, `src/line_map.rs` (lines 425–601), `runtime/nc_rt.h` (lines 5308–5534), `tests/integration.rs:2802`, `tests/track2_generics_reactor.rs:313`
 - **Security invariant:** Preserve workflow-level `permissions: contents: read` (`.github/workflows/ci.yml:9-10`).
 
 ---
@@ -53,13 +53,13 @@ Note: `runner.os` is currently used only in cache keys (`.github/workflows/ci.ym
    - `ci.yml:246` hardcodes `-I/usr/include/postgresql` and `-o /tmp/libisurus_pq_shim.so`. On macOS (`brew install libpq`), headers are at `$(brew --prefix libpq)/include` and libs at `$(brew --prefix libpq)/lib` (keg-only). On Windows, `libpq` is installed via `vcpkg` or PostgreSQL installer / Chocolatey.
    - `isurus_pq_shim.c` uses standard C headers (`<ctype.h>`, `<inttypes.h>`, `<limits.h>`, `<stdint.h>`, `<stdio.h>`, `<stdlib.h>`, `<libpq-fe.h>`) — portable once include/link flags are parameterized.
 
-3. **Reactor (`runtime/isurus_rt.h`, `tests/`)**
-   - `runtime/isurus_rt.h` implements all three OS backends:
+3. **Reactor (`runtime/nc_rt.h`, `tests/`)**
+   - `runtime/nc_rt.h` implements all three OS backends:
      - Windows `WSAPoll` (lines 5380, 5398)
      - Linux `epoll` (lines 5420–5450)
      - macOS/BSD `kqueue` (line 5468)
    - `tests/integration.rs:2802` (`v24_async_io_reactor`) and `tests/track2_generics_reactor.rs:313` (`reactor_nonblocking_http_and_tarpit_drip_concurrently`) have **no** `#[cfg(target_os = ...)]` exclusions, so they already execute on all 3 matrix OSes during `cargo test --release --locked` (`ci.yml:50`).
-   - **Gap:** `ci.yml` has no explicit reactor-only smoke/assertion step verifying that `kqueue` (macOS) and `WSAPoll` (Windows) are actually compiled and exercised (rather than falling through to the stub at `runtime/isurus_rt.h:5534`), and sanitizer/strict-warning coverage (`-Wall -Wextra -Werror`) only runs on Linux (`asan-ubsan-lsan`).
+   - **Gap:** `ci.yml` has no explicit reactor-only smoke/assertion step verifying that `kqueue` (macOS) and `WSAPoll` (Windows) are actually compiled and exercised (rather than falling through to the stub at `runtime/nc_rt.h:5534`), and sanitizer/strict-warning coverage (`-Wall -Wextra -Werror`) only runs on Linux (`asan-ubsan-lsan`).
 
 4. **Line Maps (`src/line_map.rs`)**
    - `src/line_map.rs:435, 437, 518` gates `e2e_dwarf_line_mapping_contains_isr_filename` with `#[cfg(target_os = "linux")]` and invokes `readelf --debug-dump=decodedline` (with `strings` fallback).

@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "isurus_grpc.h"
+#include "nc_grpc.h"
 
 static int g_tests_passed = 0;
 

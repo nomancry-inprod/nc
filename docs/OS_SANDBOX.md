@@ -1,6 +1,6 @@
-# Isurus Cross-OS Capability Sandbox (`runtime/isurus_os_sandbox.h`)
+# Isurus Cross-OS Capability Sandbox (`runtime/nc_os_sandbox.h`)
 
-Isurus's type/effect checker enforces `uses [FS, Net, Proc, FFI]` statically on all Isurus code. When calling external C libraries via `extern "C"` (`FFI`) or spawning subprocesses (`Proc`), `runtime/isurus_os_sandbox.h` provides opt-in **kernel-enforced OS sandboxing across Linux, macOS, and Windows** with zero external dependencies and strict ISO C99 compliance.
+Isurus's type/effect checker enforces `uses [FS, Net, Proc, FFI]` statically on all Isurus code. When calling external C libraries via `extern "C"` (`FFI`) or spawning subprocesses (`Proc`), `runtime/nc_os_sandbox.h` provides opt-in **kernel-enforced OS sandboxing across Linux, macOS, and Windows** with zero external dependencies and strict ISO C99 compliance.
 
 ## Compiler CLI Integration
 

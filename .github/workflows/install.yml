@@ -54,7 +54,7 @@ jobs:
           HOMEBREW_NO_INSTALL_CLEANUP: "1"
         run: |
           brew tap-new --no-git local/ci
-          cp packaging/homebrew/isurus.rb "$(brew --repository local/ci)/Formula/"
+          cp packaging/homebrew/nc.rb "$(brew --repository local/ci)/Formula/"
           brew install local/ci/isurus
           brew test local/ci/isurus
 
@@ -69,6 +69,6 @@ jobs:
           Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
           iex "& {$(irm get.scoop.sh)} -RunAsAdmin"
           $env:Path = "$env:USERPROFILE\scoop\shims;$env:Path"
-          scoop install "$env:GITHUB_WORKSPACE\packaging\scoop\isurus.json"
+          scoop install "$env:GITHUB_WORKSPACE\packaging\scoop\nc.json"
           isurus --version
           if ($LASTEXITCODE -ne 0) { throw "isurus --version failed" }

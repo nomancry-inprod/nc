@@ -1,6 +1,6 @@
 # Isurus Distribution & IDE Setup Guide
 
-This guide covers installing Isurus with one command, verifying release checksums, packaging and installing the zero-dependency VS Code extension (`editors/vscode-isurus/`), and configuring native LLDB/GDB debugging.
+This guide covers installing Isurus with one command, verifying release checksums, packaging and installing the zero-dependency VS Code extension (`editors/vscode-nc/`), and configuring native LLDB/GDB debugging.
 
 ## 1. One-Command Install
 
@@ -57,17 +57,17 @@ shasum -a 256 -c SHA256SUMS
 Get-FileHash .\nc-windows-x86_64.zip -Algorithm SHA256
 ```
 
-## 3. VS Code Extension (`editors/vscode-isurus/`)
+## 3. VS Code Extension (`editors/vscode-nc/`)
 
-The `vscode-isurus` extension is zero-dependency: it talks to `isurus lsp` directly over stdio using Node.js built-in `child_process` and `Content-Length` JSON-RPC 2.0 framing.
+The `vscode-nc` extension is zero-dependency: it talks to `isurus lsp` directly over stdio using Node.js built-in `child_process` and `Content-Length` JSON-RPC 2.0 framing.
 
 ### Build & Install `.vsix` Locally
 
 ```sh
-cd editors/vscode-isurus
+cd editors/vscode-nc
 npm run check      # syntax-checks src/extension.js
-npm run package    # builds vscode-isurus-3.3.0.vsix via @vscode/vsce
-code --install-extension vscode-isurus-3.3.0.vsix
+npm run package    # builds vscode-nc-3.3.0.vsix via @vscode/vsce
+code --install-extension vscode-nc-3.3.0.vsix
 ```
 
 ### Configuration Settings
@@ -97,4 +97,4 @@ lldb ./saas_api
 gdb ./saas_api
 ```
 
-Copy `tools/debug/isurus_debug_launch.json` into `.vscode/launch.json` to enable one-click `F5` LLDB/GDB debugging in VS Code.
+Copy `tools/debug/nc_debug_launch.json` into `.vscode/launch.json` to enable one-click `F5` LLDB/GDB debugging in VS Code.

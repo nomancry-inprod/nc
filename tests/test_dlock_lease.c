@@ -5,9 +5,9 @@
 #define _DARWIN_C_SOURCE
 #endif
 
-/* Verify co-inclusion with runtime/isurus_rt.h */
-#include "isurus_rt.h"
-#include "isurus_dlock_lease.h"
+/* Verify co-inclusion with runtime/nc_rt.h */
+#include "nc_rt.h"
+#include "nc_dlock_lease.h"
 
 #include <assert.h>
 #include <stdio.h>

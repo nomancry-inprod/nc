@@ -1,5 +1,5 @@
-#include "isurus_rt.h"
-#include "isurus_graphql.h"
+#include "nc_rt.h"
+#include "nc_graphql.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -23,7 +23,7 @@ static void test_co_include_with_rt(void) {
     assert(st.query_count == 1U);
     assert(st.field_count == 1U);
     assert(st.max_depth == 1U);
-    /* Verify isurus_rt.h symbol is live and usable alongside isurus_graphql.h */
+    /* Verify nc_rt.h symbol is live and usable alongside nc_graphql.h */
     assert(isurus_str_len("ok") == 2);
 }
 
@@ -362,7 +362,7 @@ static void test_syntax_and_lex_error_line_col(void) {
 }
 
 int main(void) {
-    printf("Running isurus_graphql.h tests...\n");
+    printf("Running nc_graphql.h tests...\n");
     RUN_TEST(test_co_include_with_rt);
     RUN_TEST(test_lexer_tokens_and_positions);
     RUN_TEST(test_valid_query_vars_fragments_and_directives);

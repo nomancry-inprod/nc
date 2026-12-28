@@ -2,14 +2,14 @@
 
 ## Overview
 
-`runtime/isurus_async_runtime.h` is a standalone, header-only, strict ISO C99
+`runtime/nc_async_runtime.h` is a standalone, header-only, strict ISO C99
 (`-std=c99 -O2 -Wall -Wextra -Werror -pthread`, zero `-lm`, all functions
 `static inline`) multi-core work-stealing async task scheduler and non-blocking
 I/O runtime. It complements the existing single-reactor network engine
-(`runtime/isurus_reactor_net.h`) and queue-based scheduler
-(`runtime/isurus_scheduler.h`) without symbol collisions.
+(`runtime/nc_reactor_net.h`) and queue-based scheduler
+(`runtime/nc_scheduler.h`) without symbol collisions.
 
-The pure Isurus surface layer lives in `packages/isurus_async_std/` with zero
+The pure Isurus surface layer lives in `packages/nc_async_std/` with zero
 declared capabilities (`[policy] allow = []`) and `pre`/`post` contracts over
 all five core abstractions: `TimeoutBudget`, `CancelToken`, `TaskGroup`,
 `BoundedChannel`, and `SelectOutcome`.
@@ -93,5 +93,5 @@ all five core abstractions: `TimeoutBudget`, `CancelToken`, `TaskGroup`,
 |---|---|---|---|
 | `cc -std=c99 -O2 -Wall -Wextra -Werror -pthread` | `tests/test_async_runtime_c99.c` | 6/6 PASS | 1,200 tasks / 4 workers: **5.26 ms** (**228,331 tasks/s**), **873 steals**, sum=720,600; MPMC 4x4: 1,000 msgs, sum=500,500; TCP loopback (`epoll`): 24 concurrent clients in **5.57 ms** |
 | `cc -std=c99 -O1 -g -fsanitize=address,undefined -Wall -Wextra -Werror -pthread` | `tests/test_async_runtime_c99.c` | 6/6 PASS (0 leaks, 0 UB) | 1,200 tasks / 4 workers: **19.24 ms** (**62,377 tasks/s**), **892 steals**; TCP loopback (`epoll`): 24 concurrent clients in **10.18 ms** |
-| `isurus test` | `packages/isurus_async_std/tests/async_std_test.nc` | 5/5 PASS | `timeout_budget`, `cancel_token`, `task_group`, `bounded_channel`, `select_outcome` |
-| `isurus check` | `packages/isurus_async_std/src/lib.nc` | OK | Zero errors, zero capabilities (`uses []`) |
+| `isurus test` | `packages/nc_async_std/tests/async_std_test.nc` | 5/5 PASS | `timeout_budget`, `cancel_token`, `task_group`, `bounded_channel`, `select_outcome` |
+| `isurus check` | `packages/nc_async_std/src/lib.nc` | OK | Zero errors, zero capabilities (`uses []`) |

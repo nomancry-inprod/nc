@@ -15,14 +15,14 @@ BASE_CFLAGS="-std=c99 -O2 -Wall -Wextra -Werror -pthread -I${REPO_ROOT}/runtime"
 echo "[1/4] Strict ISO C99 compile check (zero -lm)..."
 cat > "${OUT_DIR}/strict_check.c" <<'EOF'
 #define _GNU_SOURCE
-#include "isurus_os_sandbox.h"
-#include "isurus_pg_wire.h"
-#include "isurus_tls_transport.h"
-#include "isurus_tls_server_live.h"
-#include "isurus_nats_wire.h"
-#include "isurus_s3_sigv4.h"
-#include "isurus_redis_client.h"
-#include "isurus_log_otel.h"
+#include "nc_os_sandbox.h"
+#include "nc_pg_wire.h"
+#include "nc_tls_transport.h"
+#include "nc_tls_server_live.h"
+#include "nc_nats_wire.h"
+#include "nc_s3_sigv4.h"
+#include "nc_redis_client.h"
+#include "nc_log_otel.h"
 int main(void) {
     (void)isurus_sandbox_probe();
     return 0;

@@ -43,12 +43,12 @@ isurus build --target linux-x86_64-musl
 isurus build --target linux-arm64-musl
 ```
 
-Because `musl` intentionally does not define a `__MUSL__` preprocessor macro, `isurus_cross_compat.h` detects Linux without `__GLIBC__`, `__ANDROID__`, `__BIONIC__`, or `__UCLIBC__` as `ISURUS_LIBC_MUSL=1`. Override explicitly with `-DISURUS_LIBC_MUSL=1` or `-DISURUS_LIBC_GLIBC=1` if using a custom libc.
+Because `musl` intentionally does not define a `__MUSL__` preprocessor macro, `nc_cross_compat.h` detects Linux without `__GLIBC__`, `__ANDROID__`, `__BIONIC__`, or `__UCLIBC__` as `ISURUS_LIBC_MUSL=1`. Override explicitly with `-DISURUS_LIBC_MUSL=1` or `-DISURUS_LIBC_GLIBC=1` if using a custom libc.
 
 ## Platform Caveats
 
 - **ARM64 (`-funsigned-char` & alignment):** Plain `char` is unsigned on Linux ARM64 (`aarch64`) and signed on x86_64. Always use `isurus_cross_signed_char_safe_*` helpers for ASCII checks and byte conversions, and use `isurus_cross_le16/le32/le64/be32/be64` instead of casting unaligned `unsigned char *` buffers to `uint32_t *` / `uint64_t *`.
-- **Windows (LLP64 & `printf` format specifiers):** On Windows x64, `long` is **32-bit** while `size_t` and `int64_t` are **64-bit**. Never print `size_t` with `%lu` or `int64_t` with bare `%lld` on legacy MSVCRT/MinGW without `__USE_MINGW_ANSI_STDIO=1`. Use `ISURUS_PRId64`, `ISURUS_PRIu64`, and `ISURUS_PRIsz` from `runtime/isurus_cross_compat.h`.
+- **Windows (LLP64 & `printf` format specifiers):** On Windows x64, `long` is **32-bit** while `size_t` and `int64_t` are **64-bit**. Never print `size_t` with `%lu` or `int64_t` with bare `%lld` on legacy MSVCRT/MinGW without `__USE_MINGW_ANSI_STDIO=1`. Use `ISURUS_PRId64`, `ISURUS_PRIu64`, and `ISURUS_PRIsz` from `runtime/nc_cross_compat.h`.
 - **macOS (timing & code signing):** `clock_gettime(CLOCK_MONOTONIC, ...)` is available on macOS 10.12+; `isurus_cross_monotonic_ns()` falls back to `mach_absolute_time()` with overflow-safe scaling when needed. Ad-hoc or Developer ID signing may be required when running cross-built `macos-arm64` binaries.
 - **Compiler flag discipline:** Every runtime header and portability test is expected to compile cleanly with:
   ```sh
@@ -56,9 +56,9 @@ Because `musl` intentionally does not define a `__MUSL__` preprocessor macro, `i
   ```
   Test both `-fsigned-char` (x86_64 default) and `-funsigned-char` (ARM64 default) locally before shipping.
 
-## Using `runtime/isurus_cross_compat.h`
+## Using `runtime/nc_cross_compat.h`
 
-Include `"isurus_cross_compat.h"` before platform-dependent code to get:
+Include `"nc_cross_compat.h"` before platform-dependent code to get:
 
 - **Detection macros:** `ISURUS_OS_LINUX`, `ISURUS_OS_MACOS`, `ISURUS_OS_WINDOWS`, `ISURUS_OS_WASM`, `ISURUS_OS_POSIX`, `ISURUS_ARCH_X86_64`, `ISURUS_ARCH_ARM64`, `ISURUS_LIBC_GLIBC`, `ISURUS_LIBC_MUSL`, `ISURUS_LIBC_MINGW`, `ISURUS_LIBC_MSVC`, `ISURUS_ENDIAN_LITTLE`, `ISURUS_ENDIAN_BIG`, `ISURUS_CHAR_IS_UNSIGNED`, `ISURUS_LP64`, `ISURUS_LLP64`, and `ISURUS_TARGET_SUMMARY`.
 - **Compile-time invariants:** `ISURUS_STATIC_ASSERT` verifying `CHAR_BIT == 8`, exact widths for `int8_t`..`uint64_t`, `uintptr_t` pointer coverage, and two's-complement representation.

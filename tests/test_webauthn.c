@@ -1,7 +1,7 @@
-/* Test suite for runtime/isurus_webauthn.h (WebAuthn / FIDO2 Assertion Verifier) */
+/* Test suite for runtime/nc_webauthn.h (WebAuthn / FIDO2 Assertion Verifier) */
 
-#include "isurus_rt.h"
-#include "isurus_webauthn.h"
+#include "nc_rt.h"
+#include "nc_webauthn.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -506,7 +506,7 @@ static void test_assertion_roundtrip_and_negatives(void) {
 }
 
 int main(void) {
-    /* Smoke-check co-inclusion with isurus_rt.h */
+    /* Smoke-check co-inclusion with nc_rt.h */
     WA_CHECK(isurus_wa_strerror(ISURUS_WA_OK) != NULL, "strerror non-null");
     test_cose_key_cbor();
     test_authenticator_data();

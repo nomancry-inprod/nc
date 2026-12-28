@@ -57,10 +57,10 @@ hash = "fnv1a64:d770beee52cc10e5"
 capabilities = []
 
 [[dependency]]
-name = "isurus_otel_otlp"
-path = "../../packages/isurus_otel_otlp/lib.nc"
+name = "nc_otel_otlp"
+path = "../../packages/nc_otel_otlp/lib.nc"
 version = "0.1.0"
-checksum = "sha256:649cb9567f4ec2f9dc7646e269afa0c6a39dca029079af80c18bea1c9e451fac"
+checksum = "sha256:0b0bcc6ef126a9b85b3f39497b8d4a123f6f79adc9a9809be5d6eead68e6c25a"
 hash = "fnv1a64:f8ea33da2f85bbd0"
 capabilities = []
 
@@ -68,7 +68,7 @@ capabilities = []
 name = "nats_client"
 path = "../../packages/nats_client/nats_client.nc"
 version = "0.1.0"
-checksum = "sha256:332179d02a1853db97729b5ed5cf8d769d0580bcd3f5305ba51ffe08155ab944"
+checksum = "sha256:f8867f77c02b2daea33ed4e8959490fd1c030ef8463945c71502bb39c90b7fbc"
 hash = "fnv1a64:ac8c0f8dfab0b945"
 capabilities = []
 

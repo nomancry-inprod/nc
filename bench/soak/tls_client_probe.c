@@ -1,7 +1,7 @@
 /*
  * bench/soak/tls_client_probe.c
  *
- * Exercises the exact packages/ffi_tls C ABI in runtime/isurus_rt.h:
+ * Exercises the exact packages/ffi_tls C ABI in runtime/nc_rt.h:
  *   isurus_tls_connect, isurus_tls_send, isurus_tls_recv,
  *   isurus_tls_verify_status, isurus_tls_set_psk_len, isurus_tls_close
  *
@@ -9,7 +9,7 @@
  *   cc -std=c99 -O2 -Wall -Wextra -Werror -pthread -DISURUS_TLS_ENABLE_OPENSSL \
  *      -I runtime bench/soak/tls_client_probe.c -lssl -lcrypto -o tls_client_probe
  *
- * Note: For self-signed loopback certs, pass --verify=0 (runtime/isurus_rt.h
+ * Note: For self-signed loopback certs, pass --verify=0 (runtime/nc_rt.h
  * currently configures SSL_CTX_set_default_verify_paths without a custom CA arg).
  */
 
@@ -17,7 +17,7 @@
 #define _POSIX_C_SOURCE 200809L
 #endif
 
-#include "isurus_rt.h"
+#include "nc_rt.h"
 
 #include <stdio.h>
 #include <stdlib.h>

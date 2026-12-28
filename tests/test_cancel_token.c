@@ -5,7 +5,7 @@
 #include <stdio.h>
 #include <time.h>
 
-#include "isurus_rt.h"
+#include "nc_rt.h"
 
 static void sleep_ms(int ms) {
     struct timespec ts;

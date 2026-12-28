@@ -11,8 +11,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "../runtime/isurus_http_server_live.h"
-#include "../runtime/isurus_http_client_live.h"
+#include "../runtime/nc_http_server_live.h"
+#include "../runtime/nc_http_client_live.h"
 
 typedef struct {
     uint16_t port;

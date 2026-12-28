@@ -1,12 +1,12 @@
 /*
- * Standalone strict ISO C99 ASan+UBSan test suite for runtime/isurus_cache_resp.h.
+ * Standalone strict ISO C99 ASan+UBSan test suite for runtime/nc_cache_resp.h.
  *
  * Build & run (from repo root):
  *   cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
  *       -I runtime tests/test_cache_resp.c -o /tmp/test_cache_resp \
  *       && /tmp/test_cache_resp
  */
-#include "isurus_cache_resp.h"
+#include "nc_cache_resp.h"
 
 #include <errno.h>
 #include <stdint.h>

@@ -2,8 +2,8 @@
 #define _POSIX_C_SOURCE 200809L
 #endif
 
-#include "isurus_rt.h"
-#include "isurus_config.h"
+#include "nc_rt.h"
+#include "nc_config.h"
 
 #include <assert.h>
 #include <stdio.h>

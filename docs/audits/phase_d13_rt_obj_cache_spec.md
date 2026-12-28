@@ -27,9 +27,9 @@ Before designing Optimization #2, note two changes already landed after `docs/au
 
 1. **Rust frontend + C99 emission (`src/main.rs:148-274`):**
    - `compile_to_bin()` loads/checks the module (`src/main.rs:160`), builds capability policy macros via `build_policy_header(pol)` (`src/main.rs:124-145, 170`), and emits C99 via `codegen_c::emit_c_with_options(&module, &type_info, hardened, debug)` (`src/main.rs:219`).
-   - `emit_with_hook_options()` (`src/codegen_c.rs:40-98`) generates user code into `gen.out`, then embeds and filters `runtime/isurus_rt.h` (8,417 lines / 293,936 bytes at `ef4b624`) via:
+   - `emit_with_hook_options()` (`src/codegen_c.rs:40-98`) generates user code into `gen.out`, then embeds and filters `runtime/nc_rt.h` (8,417 lines / 293,936 bytes at `ef4b624`) via:
      ```rust
-     let rt = filter_runtime_header(include_str!("../runtime/isurus_rt.h"), &gen.out, hook); // src/codegen_c.rs:96
+     let rt = filter_runtime_header(include_str!("../runtime/nc_rt.h"), &gen.out, hook); // src/codegen_c.rs:96
      format!("{}\n{}\n{}", rt, hook, gen.out)                                                 // src/codegen_c.rs:97
      ```
    - `filter_runtime_header()` (`src/codegen_c.rs:262-334`) prepends `#define ISURUS_RT_SLIM 1` (line 306) and `#define ISURUS_RT_NEED_<SEC> 1` for each matched section among the 12 optional sections (`DECEPTION`, `CRYPTO`, `PQC_ENV`, `AI_ML`, `SIGNALS_V21`, `TCP_V22`, `REGEX_TIME_V24`, `DATA_V24`, `ASYNC_REACTOR_V24`, `STDLIB_V26`, `HTTP_WS_T2`, `STRBUF`).
@@ -41,12 +41,12 @@ Before designing Optimization #2, note two changes already landed after `docs/au
      ```
    - Single-TU invocation writes `tmp_c` (`src/main.rs:223-224`) and calls `cc::compile_c_target(&tmp_c, out_path, opt, target)` (`src/main.rs:258`).
    - `compile_c_target()` (`src/cc.rs:567-745`) invokes `<cc> -std=c99 <opt_flags> [-pthread] <ISURUS_CC_FLAGS> <tmp_c> -o <final_out> [link_flags]` (lines 586-647 for `GccLike`, 648-684 for `Tcc`, 685-721 for `Msvc`).
-2. **Other `isurus_rt.h` / `compile_c` call sites:**
-   - `src/mldsa_host.rs:135` also embeds `include_str!("../runtime/isurus_rt.h")` and compiles at line 187 (`OptLevel::O2`).
+2. **Other `nc_rt.h` / `compile_c` call sites:**
+   - `src/mldsa_host.rs:135` also embeds `include_str!("../runtime/nc_rt.h")` and compiles at line 187 (`OptLevel::O2`).
    - `src/fuzz.rs:231`, `src/mcp.rs:452`, `src/tester.rs:139`, and `src/main.rs:1222` call `compile_c` on generated C99 from `codegen_c`.
 3. **Why it is slow (per `docs/audits/phase_d13_compile_latency.md`):**
    - Rust-side `check` + `codegen_c` took ~2.0 ms total (< 2.5% of build time).
-   - 95.7%–99.4% of build latency was `gcc` parsing and optimizing the unsectioned `CORE` block of `runtime/isurus_rt.h` (lines 1–2865 in `ef4b624`, ~2.8k lines; ~2,917 lines reported in the audit) on every single compile, plus inlining `static inline` string RC/hash-table helpers (lines 554–861+) into user functions.
+   - 95.7%–99.4% of build latency was `gcc` parsing and optimizing the unsectioned `CORE` block of `runtime/nc_rt.h` (lines 1–2865 in `ef4b624`, ~2.8k lines; ~2,917 lines reported in the audit) on every single compile, plus inlining `static inline` string RC/hash-table helpers (lines 554–861+) into user functions.
    - Moving the `CORE` (and optionally section) implementations out-of-line into a cached `isurus_rt_<key>.o` removes both the repeated C header parse and the repeated backend optimization of the runtime helpers.
 
 ---
@@ -82,7 +82,7 @@ Feed every field using length-prefixed domain separation (mirroring `feed()` in 
 | # | Tag | Value | Why Required |
 |---|---|---|---|
 | 1 | `schema` | `"isurus_rt_obj_v1"` | Allows clean invalidation when `.o` ABI/layout changes |
-| 2 | `rt_hash` | Raw bytes of `runtime/isurus_rt.h` (or extracted `isurus_rt.c` + header bytes) | Invalidates on any runtime edit |
+| 2 | `rt_hash` | Raw bytes of `runtime/nc_rt.h` (or extracted `isurus_rt.c` + header bytes) | Invalidates on any runtime edit |
 | 3 | `cc_id` | Resolved compiler path/name + `CompilerFlavor` + `CompilerKind` | `gcc` vs `clang` vs `zig cc` vs `tcc` vs `cl` emit incompatible flags/objects |
 | 4 | `cc_version` | Full first line of `<cc> --version` (not just major version) | Catches patch-level ABI / codegen changes and distros' toolchain updates |
 | 5 | `target` | `target.unwrap_or("host")` + `TargetOs` + `TargetArch` | Cross-compiled objects cannot be linked across targets |
@@ -114,13 +114,13 @@ Multiple concurrent `isurus build` / `cargo test` processes may miss the same `<
 
 ---
 
-## 3. Critical Constraint: `runtime/isurus_rt.h` Feature, Policy & Macro Guards
+## 3. Critical Constraint: `runtime/nc_rt.h` Feature, Policy & Macro Guards
 
-Be honest about what **cannot** simply be precompiled from the existing `runtime/isurus_rt.h` as-is.
+Be honest about what **cannot** simply be precompiled from the existing `runtime/nc_rt.h` as-is.
 
 ### 3.1 Structural Blocker: Everything Is `static inline` / `static`
 
-In `HEAD ef4b624`, functions and mutable globals in `runtime/isurus_rt.h` have internal linkage:
+In `HEAD ef4b624`, functions and mutable globals in `runtime/nc_rt.h` have internal linkage:
 - `static int64_t isurus_rc_live_allocs = 0;` (line 98)
 - `static int64_t isurus_rc_in_place_reuses = 0;` (line 99)
 - `static isurus_str_rc_entry* isurus_str_rc_tab = NULL;` (line 563)
@@ -130,18 +130,18 @@ In `HEAD ef4b624`, functions and mutable globals in `runtime/isurus_rt.h` have i
 - `static _Thread_local isurus_frame_t isurus_frames[ISURUS_MAX_FRAMES];` (line 225)
 - `static inline ...` on runtime helpers throughout the header.
 
-Compiling `isurus_rt.h` into an `.o` without changes exports **zero** needed symbols and **breaks** shared state (each TU would get its own copy of `isurus_str_rc_tab`, `isurus_str_rc_mu`, and `isurus_frames`).
+Compiling `nc_rt.h` into an `.o` without changes exports **zero** needed symbols and **breaks** shared state (each TU would get its own copy of `isurus_str_rc_tab`, `isurus_str_rc_mu`, and `isurus_frames`).
 
-**Required refactor (Step 1):** Split `runtime/isurus_rt.h` into declaration mode vs. implementation mode using a standard single-header pattern:
+**Required refactor (Step 1):** Split `runtime/nc_rt.h` into declaration mode vs. implementation mode using a standard single-header pattern:
 - `#ifdef ISURUS_RT_IMPL`: emits global variable definitions and non-`static` (external-linkage) function definitions (compiled once into `isurus_rt_<key>.o`).
 - `#ifdef ISURUS_RT_DECL_ONLY`: emits typedefs, macros, `extern` global declarations, and function prototypes (included in the generated user `.c`).
 - Default (neither defined): preserves existing single-TU `static inline` behavior (safe fallback for `emit-c`, `tcc`, or when `--no-cache` / `ISURUS_NO_RT_CACHE=1`).
 
 *(Tiny hot-path arithmetic helpers like `isurus_i64_add` / `isurus_i64_sub` / `isurus_i64_select` at lines 266–351 can remain `static inline` in decl mode so performance is unchanged; the heavy `isurus_str_own` / `isurus_str_inc` / `isurus_str_dec` / `isurus_str_len_slow` / hash table / I/O functions move out-of-line.)*
 
-### 3.2 `#ifdef` / Macro Matrix in `runtime/isurus_rt.h`
+### 3.2 `#ifdef` / Macro Matrix in `runtime/nc_rt.h`
 
-Verified line numbers in `/tmp/nc_320/runtime/isurus_rt.h` (`ef4b624`):
+Verified line numbers in `/tmp/nc_320/runtime/nc_rt.h` (`ef4b624`):
 
 | Macro / Guard | Line(s) | Effect | Impact on Precompiled `.o` |
 |---|---|---|---|
@@ -176,10 +176,10 @@ Keep the 4 core policy functions (around lines 2118–2240) and 2 AI policy func
 2. **Phase 2 — `rt_obj_cache` key & atomic storage helper (see `o06_cache_prototype.patch`):**
    - Add `rt_cache_dir()`, `compute_rt_obj_key(...)`, `build_or_get_rt_obj(...)` using `crate::sha256::Sha256`.
    - Unit tests for: key sensitivity to each input, env override (`ISURUS_CACHE_DIR`), `ISURUS_NO_CACHE=1` bypass, atomic write on success, temp cleanup on compiler failure.
-3. **Phase 3 — Split `runtime/isurus_rt.h` `CORE` (lines 1–2865):**
+3. **Phase 3 — Split `runtime/nc_rt.h` `CORE` (lines 1–2865):**
    - Move `isurus_str_rc_*` hash table, `isurus_str_own/inc/dec/own_cap/len_slow`, `isurus_str_concat/trim/contains`, and `isurus_raw_fs_*/proc_*` behind `ISURUS_RT_IMPL` / `ISURUS_RT_DECL_ONLY`.
    - Externalize `ISURUS_POLICY_ALLOW_*` as `extern const char*` defined by `build_policy_header()` in the user `.c` TU.
-   - Keep `isurus_rt.h` backward-compatible when neither macro is defined (for `emit-c`, `tcc`, and `mldsa_host.rs`).
+   - Keep `nc_rt.h` backward-compatible when neither macro is defined (for `emit-c`, `tcc`, and `mldsa_host.rs`).
 4. **Phase 4 — Wire into `compile_to_bin()` (`src/main.rs:219-258`):**
    - Emit user `.c` with `#define ISURUS_RT_DECL_ONLY 1` when `rt_obj_cache` is enabled and `kind != CompilerKind::Tcc`.
    - Link `[tmp_c, rt_obj]` via `cc::compile_c_target_with_extra_objs(...)`.
@@ -216,5 +216,5 @@ Also capture per-case:
 
 ## UNVERIFIED / GAPS
 
-- **Not measured:** No benchmark numbers for the precompiled `.o` path are reported here because `runtime/isurus_rt.h` has not yet been split into `ISURUS_RT_DECL_ONLY` / `ISURUS_RT_IMPL` in `/tmp/nc_320`.
+- **Not measured:** No benchmark numbers for the precompiled `.o` path are reported here because `runtime/nc_rt.h` has not yet been split into `ISURUS_RT_DECL_ONLY` / `ISURUS_RT_IMPL` in `/tmp/nc_320`.
 - **Untested prototype:** `/tmp/phase_o_agents/o06/o06_cache_prototype.patch` is written as a minimal, read-only design prototype and has **not** been compiled or tested against `/tmp/nc_320`.

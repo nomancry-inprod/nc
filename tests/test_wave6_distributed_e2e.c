@@ -3,15 +3,15 @@
  *
  * Exercises a realistic cloud / IoT / enterprise backend workflow in a single
  * strict ISO C99 binary across all 9 Wave 6 runtime headers:
- *   1. isurus_quic_h3.h     - QUIC v1 Initial header parse + HTTP/3 HEADERS w/ QPACK static table
- *   2. isurus_webauthn.h    - WebAuthn / FIDO2 Ed25519 passkey assertion verify + signCount rollback reject
- *   3. isurus_dlock_lease.h - Distributed lock lease, monotonic fencing tokens & stale-fence rejection
- *   4. isurus_saga_outbox.h - Multi-step Saga (rollback + success) & transactional Outbox append/relay/publish
- *   5. isurus_mqtt_wire.h   - MQTT 5.0 PUBLISH round-trip & '+' / '#' / '$SYS' topic wildcard match
- *   6. isurus_amqp_wire.h   - AMQP 0-9-1 Basic.Publish + Content Header + Content Body round-trip
- *   7. isurus_crdt.h        - HLC causal ordering + G-Counter, PN-Counter, LWW-Register & OR-Set merges
- *   8. isurus_sketches.h    - Bloom filter, HyperLogLog & bounded Reservoir Latency Quantiles
- *   9. isurus_bm25_search.h - Okapi BM25 full-text indexing & ranked query (pure C99, no -lm)
+ *   1. nc_quic_h3.h     - QUIC v1 Initial header parse + HTTP/3 HEADERS w/ QPACK static table
+ *   2. nc_webauthn.h    - WebAuthn / FIDO2 Ed25519 passkey assertion verify + signCount rollback reject
+ *   3. nc_dlock_lease.h - Distributed lock lease, monotonic fencing tokens & stale-fence rejection
+ *   4. nc_saga_outbox.h - Multi-step Saga (rollback + success) & transactional Outbox append/relay/publish
+ *   5. nc_mqtt_wire.h   - MQTT 5.0 PUBLISH round-trip & '+' / '#' / '$SYS' topic wildcard match
+ *   6. nc_amqp_wire.h   - AMQP 0-9-1 Basic.Publish + Content Header + Content Body round-trip
+ *   7. nc_crdt.h        - HLC causal ordering + G-Counter, PN-Counter, LWW-Register & OR-Set merges
+ *   8. nc_sketches.h    - Bloom filter, HyperLogLog & bounded Reservoir Latency Quantiles
+ *   9. nc_bm25_search.h - Okapi BM25 full-text indexing & ranked query (pure C99, no -lm)
  *
  * Compile & run:
  *   cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
@@ -32,15 +32,15 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "isurus_quic_h3.h"
-#include "isurus_webauthn.h"
-#include "isurus_dlock_lease.h"
-#include "isurus_saga_outbox.h"
-#include "isurus_mqtt_wire.h"
-#include "isurus_amqp_wire.h"
-#include "isurus_crdt.h"
-#include "isurus_sketches.h"
-#include "isurus_bm25_search.h"
+#include "nc_quic_h3.h"
+#include "nc_webauthn.h"
+#include "nc_dlock_lease.h"
+#include "nc_saga_outbox.h"
+#include "nc_mqtt_wire.h"
+#include "nc_amqp_wire.h"
+#include "nc_crdt.h"
+#include "nc_sketches.h"
+#include "nc_bm25_search.h"
 
 /* ---- Helpers ---- */
 

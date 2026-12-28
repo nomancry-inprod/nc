@@ -77,7 +77,7 @@ def verify_module(mod, label: str) -> None:
 
 
 def verify_launch_json() -> None:
-    path = os.path.join(HERE, "isurus_debug_launch.json")
+    path = os.path.join(HERE, "nc_debug_launch.json")
     with open(path, "r", encoding="utf-8") as fh:
         data = json.load(fh)
     assert data["version"] == "0.2.0"

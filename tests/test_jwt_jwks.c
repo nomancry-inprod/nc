@@ -1,5 +1,5 @@
-/* Strict ISO C99 test suite for runtime/isurus_jwt_jwks.h.
- * Co-includes runtime/isurus_rt.h to guarantee zero symbol collisions.
+/* Strict ISO C99 test suite for runtime/nc_jwt_jwks.h.
+ * Co-includes runtime/nc_rt.h to guarantee zero symbol collisions.
  */
 
 #ifndef _POSIX_C_SOURCE
@@ -13,8 +13,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "isurus_rt.h"
-#include "isurus_jwt_jwks.h"
+#include "nc_rt.h"
+#include "nc_jwt_jwks.h"
 
 static int g_pass = 0;
 static int g_fail = 0;

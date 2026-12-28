@@ -1,5 +1,5 @@
-#include "isurus_rt.h"
-#include "isurus_tsdb.h"
+#include "nc_rt.h"
+#include "nc_tsdb.h"
 
 #include <assert.h>
 #include <float.h>
@@ -327,7 +327,7 @@ static void test_truncated_stream_errors(void) {
 }
 
 int main(void) {
-    /* Co-inclusion smoke check with isurus_rt.h */
+    /* Co-inclusion smoke check with nc_rt.h */
     isurus_print("tsdb_co_include=ok");
 
     test_bitbuf_bounds_and_widths();

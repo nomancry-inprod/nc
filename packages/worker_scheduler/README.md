@@ -1,10 +1,10 @@
 # `worker_scheduler`
 
-Pure 0-capability (`uses []`, `[policy] allow = []`) Isurus package mirroring the admission-control, backpressure, load-shedding, deadline-propagation, and graceful-drain contract of `runtime/isurus_scheduler.h`.
+Pure 0-capability (`uses []`, `[policy] allow = []`) Isurus package mirroring the admission-control, backpressure, load-shedding, deadline-propagation, and graceful-drain contract of `runtime/nc_scheduler.h`.
 
 ## Status Codes
 
-| `.nc` variant | C99 enum (`runtime/isurus_scheduler.h`) | Value |
+| `.nc` variant | C99 enum (`runtime/nc_scheduler.h`) | Value |
 | --- | --- | --- |
 | `SchedStatus::Ok` | `ISURUS_SCHED_OK` | `0` |
 | `SchedStatus::Full` | `ISURUS_SCHED_FULL` | `1` |

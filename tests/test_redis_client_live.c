@@ -3,7 +3,7 @@
 #include <string.h>
 #include <assert.h>
 #include <pthread.h>
-#include "isurus_redis_client.h"
+#include "nc_redis_client.h"
 
 static void *mock_redis_server(void *arg) {
     int lfd = *(int *)arg;

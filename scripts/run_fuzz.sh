@@ -39,10 +39,10 @@ OUT_BIN="${TMPDIR:-/tmp}/isurus_fuzz_all_parsers"
 
 echo "[run_fuzz] Static audit: checking for non-CT strcmp/strncmp/memcmp on MAC/tag comparisons..."
 if grep -nE "(strcmp|strncmp|memcmp)\s*\([^;]*(hmac|mac|tag|sig|digest|expected_sig|expected_hex)" \
-    "${REPO_ROOT}/runtime/isurus_jwt_jwks.h" \
-    "${REPO_ROOT}/runtime/isurus_oauth2_oidc.h" \
-    "${REPO_ROOT}/runtime/isurus_webhook_sec.h" \
-    "${REPO_ROOT}/runtime/isurus_webauthn.h"; then
+    "${REPO_ROOT}/runtime/nc_jwt_jwks.h" \
+    "${REPO_ROOT}/runtime/nc_oauth2_oidc.h" \
+    "${REPO_ROOT}/runtime/nc_webhook_sec.h" \
+    "${REPO_ROOT}/runtime/nc_webauthn.h"; then
     echo "[run_fuzz] FAIL: potential non-CT comparison on secret/MAC/tag detected!" >&2
     exit 1
 fi

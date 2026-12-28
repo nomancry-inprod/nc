@@ -1,6 +1,6 @@
 # Homebrew and Scoop packaging
 
-`isurus.rb` is the Homebrew formula and `../scoop/isurus.json` is the Scoop
+`nc.rb` is the Homebrew formula and `../scoop/nc.json` is the Scoop
 manifest. After publishing a release, point both at it:
 
 ```bash
@@ -12,8 +12,8 @@ Then copy the files to the repositories users install from:
 
 | File | Destination |
 | --- | --- |
-| `packaging/homebrew/isurus.rb` | `nomancry-inprod/homebrew-tap`, `Formula/isurus.rb` |
-| `packaging/scoop/isurus.json` | `nomancry-inprod/scoop-bucket`, `bucket/isurus.json` |
+| `packaging/homebrew/nc.rb` | `nomancry-inprod/homebrew-tap`, `Formula/nc.rb` |
+| `packaging/scoop/nc.json` | `nomancry-inprod/scoop-bucket`, `bucket/nc.json` |
 
 The `Install smoke test` workflow installs from both files. `isurus run` and
 `isurus build` need a C compiler; neither package installs one.

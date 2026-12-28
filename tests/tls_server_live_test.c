@@ -20,7 +20,7 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 
-#include "isurus_tls_server_live.h"
+#include "nc_tls_server_live.h"
 
 #ifdef ISURUS_TLS_OPENSSL
 

@@ -13,7 +13,7 @@ End-to-end runnable showcase demonstrating Isurus's type system, pattern matchin
 2. **Algebraic Enums & Rich Pattern Matching**: `OrderTier`, `PaymentState`, and `OrderEvent` with nested destructuring (`OrderEvent.Payment(PaymentState.Settled(amt))`), match guards (`if amt >= 50000`), and or-patterns (`OrderTier.Priority | OrderTier.Enterprise`, `0 | 1 | 2`).
 3. **Capturing Closures & `vec` HOF Pipelines**: `.filter`, `.map`, `.find`, `.count`, and `.flat_map` with captured thresholds/multipliers.
 4. **Error Propagation & `opt`/`res` Helpers**: `?` early-return propagation across `res[i64, str]` validators plus `.is_ok()`, `.is_err()`, `.is_some()`, and `.unwrap_or()`.
-5. **Async Fan-Out / Fan-In**: `async fn score_order_async`, `async fn label_score_async`, `spawn` returning `Task[T]`, and `await` joining parallel work on the C99 work-stealing runtime (`runtime/isurus_async_runtime.h`).
+5. **Async Fan-Out / Fan-In**: `async fn score_order_async`, `async fn label_score_async`, `spawn` returning `Task[T]`, and `await` joining parallel work on the C99 work-stealing runtime (`runtime/nc_async_runtime.h`).
 
 ## Run & Verify
 

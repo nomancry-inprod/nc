@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "isurus_async_structured.h"
+#include "nc_async_structured.h"
 
 /* ============================================================================
  * Assertion Counter Harness

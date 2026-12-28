@@ -14,7 +14,7 @@ int main(void) {
 }
 #else
 #include <pthread.h>
-#include "isurus_tls_transport.h"
+#include "nc_tls_transport.h"
 
 typedef struct {
     isurus_tls_tr_rwlock_t lock;

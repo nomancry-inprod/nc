@@ -5,8 +5,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "isurus_rt.h"
-#include "isurus_sse.h"
+#include "nc_rt.h"
+#include "nc_sse.h"
 
 typedef struct {
     char    event[64];

@@ -20,17 +20,17 @@ All releases are tagged on [GitHub Releases](https://github.com/benthica/isurus/
 - Signed package revocation (`isurus yank`): ML-DSA-65 signed immutable sibling `<version>.yank` records (`src/publish.rs`, `src/registry.rs`, `src/lockfile.rs`, `src/resolver.rs`), rejecting tampered `record_sha256` digests, unsigned schema-1 targets, wrong publisher keys, and overwrites
 - Yanked dependency audit warning: `W252_PKG_YANKED` diagnostic emitted by `isurus audit` for locked yanked dependencies and formatted as `"level":"warning"` in SARIF output (`src/audit.rs`)
 - Cache garbage collection (`isurus cache gc`): deterministic LRU eviction (`--max-mb`, `--max-age-days`, `--dry-run`, `--manifest`) with atomic `.gc.lock`, `.use-<pid>` lease markers, `.atime/` tracking, `*.isr_hash` sidecar protection, and stale marker reaping (`src/cache.rs`)
-- Backend routing (`isurus run --backend <auto|cranelift|c99>`): automatic discovery of `isurus-cranelift` with explicit C99 fallback/enforcement and guardrails for C99-only flags (`--hardened`, `--target`, `--record`) (`src/main.rs`, `tools/isurus-cranelift/`)
+- Backend routing (`isurus run --backend <auto|cranelift|c99>`): automatic discovery of `nc-cranelift` with explicit C99 fallback/enforcement and guardrails for C99-only flags (`--hardened`, `--target`, `--record`) (`src/main.rs`, `tools/nc-cranelift/`)
 - Target matrix builds (`isurus build --targets <a,b,c>`): multi-target build orchestration with atomic `SHA256SUMS` output (`src/main.rs`)
-- Stdlib & runtime hardening (`runtime/isurus_rt.h`, `src/checker.rs`, `src/codegen_c.rs`): added `csv_encode_field`, `csv_encode_row`, `toml_encode_kv`, and `http_route_param`; tightened path traversal checks (`isurus_path_has_parent_segment`, `isurus_http_path_has_traversal`), strict UTF-8 decoding in HTTP route params, `ISURUS_HWKEY_STRICT_HW`, and `isurus_str_format_i64` overflow guards
+- Stdlib & runtime hardening (`runtime/nc_rt.h`, `src/checker.rs`, `src/codegen_c.rs`): added `csv_encode_field`, `csv_encode_row`, `toml_encode_kv`, and `http_route_param`; tightened path traversal checks (`isurus_path_has_parent_segment`, `isurus_http_path_has_traversal`), strict UTF-8 decoding in HTTP route params, `ISURUS_HWKEY_STRICT_HW`, and `isurus_str_format_i64` overflow guards
 
 ### PR #109 (`493105b`, `feat/mega-swarm-all`) — Hardening, hybrid PQC signatures, PoW/tarpit, RC elision & YDIR validator
 - Compiler hardening (`1916daa`, `#15` `[~]`): target/compiler-aware `--hardened` flags in `src/cc.rs` — PIE (`-fPIE`/`-pie`), Full RELRO (`-Wl,-z,relro,-z,now`), NX stack (`-Wl,-z,noexecstack`), stack canary, `-U_FORTIFY_SOURCE` + `-D_FORTIFY_SOURCE=3` (`=2` fallback), CET `endbr64` (`-fcf-protection=full` on x86_64; `-mbranch-protection=standard` on aarch64 Linux), `-fzero-call-used-regs=used-gpr`, and opt-in Clang CFI (`ISURUS_ENABLE_CFI=1`), preserving `check_native_min_cc` (`E255`)
-- Hybrid PQC signatures (`5ae6393`, `#12` `[~]`): `Ed25519 + ML-DSA-65` (`runtime/isurus_hybrid_sig.h`, `runtime/isurus_hybrid_sig_core.h`, `tests/hybrid_sig.rs`), RFC 8032 verified — 5,619 keygen/s, 2,033 sign/s, 3,837 verify/s, 0/1,000 false accepts
+- Hybrid PQC signatures (`5ae6393`, `#12` `[~]`): `Ed25519 + ML-DSA-65` (`runtime/nc_hybrid_sig.h`, `runtime/nc_hybrid_sig_core.h`, `tests/hybrid_sig.rs`), RFC 8032 verified — 5,619 keygen/s, 2,033 sign/s, 3,837 verify/s, 0/1,000 false accepts
 - Hardware keys (`5ae6393`, `#13` `[~]`): Unix `hwkey` provider probes (`macos_keychain`, `tpm2_tss2`, `secret_tool`) with fail-closed `E245_HWKEY_BACKEND_UNAVAILABLE` diagnostics when no native backend binding is enabled
 - Deception runtime (`d698a47`, `#18` `[~]`): adaptive FIPS 180-4 SHA-256 PoW (`isurus_deception_pow_difficulty`, `isurus_deception_pow_issue`, `isurus_deception_pow_verify_sha256`, 1.16M H/s) and bounded non-blocking tarpit helper
-- Perceus RC (`02f0ad3`, `#20` `[~]`): immortal static string RC elision (803M ops/s) and empty-table atomic fast path (`isurus_str_rc_live_fast` in `runtime/isurus_rt.h`)
-- Cranelift companion (`77aad63` `[~]`): standalone `tools/isurus-cranelift/` YDIR v1 validator (zero root deps, 15/15 CLI cases, exit `75` fallback to C99; live JIT lowering remains future work)
+- Perceus RC (`02f0ad3`, `#20` `[~]`): immortal static string RC elision (803M ops/s) and empty-table atomic fast path (`isurus_str_rc_live_fast` in `runtime/nc_rt.h`)
+- Cranelift companion (`77aad63` `[~]`): standalone `tools/nc-cranelift/` YDIR v1 validator (zero root deps, 15/15 CLI cases, exit `75` fallback to C99; live JIT lowering remains future work)
 - Tooling benchmarks (debug): `isurus check` — `1.54 ms` small / `2.63 ms` medium / `23.55 ms` large; `isurus mcp` `isurus_check` (p50) — `0.35 ms` small / `1.52 ms` medium / `7.99 ms` large
 
 ### `75e094b` — Engine patches & design specs
@@ -71,7 +71,7 @@ Completes the full `E228`–`E246` canonical error code registry (19/19 diagnost
 - `Crypto.HardwareKey` builtins and fail-closed guards (`E244_HWKEY_EXPORT_FORBIDDEN`, `E245_HWKEY_BACKEND_UNAVAILABLE`, `E246_HWKEY_RAW_ENV_ORIGIN`)
 
 ## v2.4.0
-First official release under the **Isurus** name (renamed cleanly from Ur with zero fallback aliases: `isurus`, `isurus` CLI, `.nc`, `nc.toml`, `nc.lock`, `runtime/isurus_rt.h`, `dek1billiontoken/isurus`).
+First official release under the **Isurus** name (renamed cleanly from Ur with zero fallback aliases: `isurus`, `isurus` CLI, `.nc`, `nc.toml`, `nc.lock`, `runtime/nc_rt.h`, `dek1billiontoken/isurus`).
 - Static traits & interfaces with zero-cost static dispatch (`E229_MISSING_TRAIT_IMPL`, `E230_TRAIT_SIG_MISMATCH`, `E231_DUPLICATE_TRAIT_IMPL`)
 - Static interval analysis for compile-time division-by-zero and shift bounds (`E232_DIV_BY_ZERO`, `E233_SHIFT_OUT_OF_RANGE`)
 - Cross-OS async I/O reactor (`epoll` on Linux, `kqueue` on macOS/FreeBSD, `WSAPoll` on Windows)
