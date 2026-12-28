@@ -69,7 +69,7 @@ name = "nats_client"
 path = "../../packages/nats_client/nats_client.nc"
 version = "0.1.0"
 checksum = "sha256:f8867f77c02b2daea33ed4e8959490fd1c030ef8463945c71502bb39c90b7fbc"
-hash = "fnv1a64:ac8c0f8dfab0b945"
+hash = "fnv1a64:44de0e678ba0d695"
 capabilities = []
 
 [[dependency]]
