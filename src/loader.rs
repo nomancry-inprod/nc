@@ -51,7 +51,7 @@ impl LoadContext {
         for d in locked.iter().filter(|d| d.registry.is_some()) {
             let Some(ver) = &d.version else { continue };
             let pkg_root = base_dir
-                .join(".isr")
+                .join(".nc")
                 .join("packages")
                 .join(crate::pkg::sanitize_dep_name(&d.name))
                 .join(crate::pkg::sanitize_dep_name(ver));
@@ -595,12 +595,7 @@ fn dfs_load(
     let base_dir = path.parent().unwrap_or_else(|| Path::new("."));
 
     for imp in &raw_imports {
-        let sibling_nc = base_dir.join(format!("{}.nc", imp.name));
-        let sibling = if sibling_nc.exists() {
-            sibling_nc
-        } else {
-            base_dir.join(format!("{}.isr", imp.name))
-        };
+        let sibling = base_dir.join(format!("{}.nc", imp.name));
         let alias_target = ctx.and_then(|c| c.resolve_alias(path, &imp.name));
         let dep_path = match (sibling.exists(), alias_target) {
             (true, Some(target)) => {
