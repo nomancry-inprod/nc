@@ -122,7 +122,7 @@ def _cxx_compile_args(args: argparse.Namespace, opt: str) -> list[str]:
 
 LANGUAGE_SPECS: dict[str, LanguageSpec] = {
     "isurus": LanguageSpec(
-        ext="isr",
+        ext="nc",
         compiler_arg="isurus",
         default_compiler=DEFAULT_ISURUS,
         version_flag="--version",

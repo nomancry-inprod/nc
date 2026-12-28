@@ -4,6 +4,6 @@
 name = "kv_wal"
 path = "../kv_wal/lib.nc"
 version = "0.1.0"
-checksum = "sha256:9a81e88bf3bd222a45c819e3b9bad4a1b924b76fcf720f1971defd5ee2d23bb6"
+checksum = "sha256:49075e7d398b96e1edf2d083b9515398e36744fe933319c4b1b8b775e025bec6"
 hash = "fnv1a64:3cca17278d46edf9"
 capabilities = ["FS.Read", "FS.Write"]
