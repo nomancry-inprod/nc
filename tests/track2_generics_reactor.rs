@@ -181,7 +181,7 @@ fn http_router_package_checks_cleanly() {
     let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("packages")
         .join("http_router")
-        .join("isurus.toml");
+        .join("nc.toml");
     let out = Command::new(isurus_bin())
         .args(["check", "--manifest"])
         .arg(&manifest)

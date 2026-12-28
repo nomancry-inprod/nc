@@ -2,7 +2,7 @@
 set -eu
 
 DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
-MANIFEST="$DIR/isurus.toml"
+MANIFEST="$DIR/nc.toml"
 ISURUS="${1:-/tmp/v31_base/isurus/target/release/nc}"
 
 if [ ! -x "$ISURUS" ]; then

@@ -4,7 +4,7 @@ End-to-end runnable showcase demonstrating Isurus's type system, pattern matchin
 
 ## Files
 
-- `isurus.toml` — package manifest with capability policy (`allow = ["IO"]`).
+- `nc.toml` — package manifest with capability policy (`allow = ["IO"]`).
 - `src/main.nc` — domain models, traits, generic bounds, algebraic enums, higher-order `vec` pipelines, `res`/`opt` `?` propagation, `async fn` / `spawn` / `await` fan-out/fan-in scoring, and 5 built-in `test_*` functions.
 
 ## Features Exercised

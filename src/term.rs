@@ -1719,7 +1719,7 @@ mod tests {
     fn doctor_table_formats_badges_and_summary() {
         let checks = vec![
             ("ok", "compiler", "clang 18.1".to_string()),
-            ("warn", "lockfile", "no isurus.lock".to_string()),
+            ("warn", "lockfile", "no nc.lock".to_string()),
             ("skip", "manifest", "skipped".to_string()),
         ];
         let out = render_doctor_table("3.5.0", &checks, Duration::from_millis(12), ASCII_WIDE);

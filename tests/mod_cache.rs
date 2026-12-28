@@ -24,7 +24,7 @@ fn temp_project(label: &str) -> PathBuf {
 }
 
 fn write_sample_project(dir: &Path) -> PathBuf {
-    let manifest = dir.join("isurus.toml");
+    let manifest = dir.join("nc.toml");
     fs::write(
         &manifest,
         "[package]\nname = \"mod_cache_demo\"\nversion = \"0.1.0\"\nentry = \"src/main.nc\"\n",

@@ -39,7 +39,7 @@ macro make_vec!($($x),*) {
 
 ### Cross-Module Macros (`pub macro ...`)
 
-Prefix a top-level macro definition with `pub` to export it to any module that imports it (via local sibling `import my_macros` or a `benthica/registry` / `isurus.toml` dependency alias):
+Prefix a top-level macro definition with `pub` to export it to any module that imports it (via local sibling `import my_macros` or a `benthica/registry` / `nc.toml` dependency alias):
 
 ```isurus
 // macro_lib.nc

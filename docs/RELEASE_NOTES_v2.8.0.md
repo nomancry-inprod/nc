@@ -13,7 +13,7 @@
   - Creates immutable, ML-DSA-65 signed sibling `<version>.yank` revocation records bound to the target package's LF-normalized `record_sha256` and original schema-2+ publisher key (`src/publish.rs`, `src/registry.rs`, `src/lockfile.rs`, `src/resolver.rs`).
   - Refuses unsigned schema-1 targets, mismatched keys, tampered hashes, and overwrites.
 - **Audit warning for yanked lockfile deps (`W252_PKG_YANKED`):**
-  - `isurus audit` inspects `isurus.lock` against cached registry records and emits `W252_PKG_YANKED` warnings.
+  - `isurus audit` inspects `nc.lock` against cached registry records and emits `W252_PKG_YANKED` warnings.
   - SARIF output now emits `"level":"warning"` for `W*` codes instead of `"level":"error"` (`src/audit.rs`).
 - **Deterministic cache GC (`isurus cache gc`):**
   - Supports `--manifest`, `--max-mb`, `--max-age-days`, and `--dry-run` (`src/cache.rs`).

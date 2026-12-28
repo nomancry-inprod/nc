@@ -28,7 +28,7 @@ outset. They MUST NOT be listed in Stable docs, marked stable in a registry,
 or added to default dependency sets until **all** of the following hold:
 
 1. At least one real downstream consumer outside this repository (documented
-   `isurus.toml` + link or issue).
+   `nc.toml` + link or issue).
 2. `isurus check --manifest`, `isurus audit --manifest`, and `isurus test` green
    on Linux, macOS, and Windows in CI.
 3. Capability set reviewed with `isurus cap-diff` and bounded by `[dep_caps]`.

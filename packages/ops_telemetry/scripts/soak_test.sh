@@ -14,19 +14,19 @@ echo "PKG_DIR:  $PKG_DIR"
 
 echo ""
 echo "--- [1/5] isurus check ---"
-"$ISURUS_BIN" check --manifest "$PKG_DIR/isurus.toml"
+"$ISURUS_BIN" check --manifest "$PKG_DIR/nc.toml"
 
 echo ""
 echo "--- [2/5] isurus audit ---"
-"$ISURUS_BIN" audit --manifest "$PKG_DIR/isurus.toml"
+"$ISURUS_BIN" audit --manifest "$PKG_DIR/nc.toml"
 
 echo ""
 echo "--- [3/5] isurus test ---"
-"$ISURUS_BIN" test --manifest "$PKG_DIR/isurus.toml"
+"$ISURUS_BIN" test --manifest "$PKG_DIR/nc.toml"
 
 echo ""
 echo "--- [4/5] isurus run (2,500-tick soak workload) ---"
-"$ISURUS_BIN" run --manifest "$PKG_DIR/isurus.toml"
+"$ISURUS_BIN" run --manifest "$PKG_DIR/nc.toml"
 
 echo ""
 echo "--- [5/5] C99 emit-c + ASan/LSan probe ---"

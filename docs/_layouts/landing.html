@@ -265,7 +265,7 @@
           </defs>
           <!-- Box 1: Source -->
           <rect x="14" y="62" width="160" height="96" rx="12" fill="#F7F8FA" stroke="#134E4A" stroke-width="2"/>
-          <text x="94" y="96" text-anchor="middle" font-family="JetBrains Mono" font-size="13" font-weight="700" fill="#134E4A">.nc + isurus.toml</text>
+          <text x="94" y="96" text-anchor="middle" font-family="JetBrains Mono" font-size="13" font-weight="700" fill="#134E4A">.nc + nc.toml</text>
           <text x="94" y="118" text-anchor="middle" font-family="Inter" font-size="11" fill="#475569">uses [...] · pre/post</text>
           <text x="94" y="136" text-anchor="middle" font-family="Inter" font-size="11" fill="#475569">secret / untrusted</text>
 
@@ -661,14 +661,14 @@
         badge: 'LAYER 01',
         codes: 'E214 · E221 · E254',
         title: 'Capability & Policy Isolation',
-        short: 'Transitive uses [...], scoped hosts/paths, and isurus.lock budgets',
-        desc: 'Side effects are never hidden. Every function declares its exact capabilities transitively, and dependencies cannot exceed their [dep_caps] budget in isurus.toml.',
+        short: 'Transitive uses [...], scoped hosts/paths, and nc.lock budgets',
+        desc: 'Side effects are never hidden. Every function declares its exact capabilities transitively, and dependencies cannot exceed their [dep_caps] budget in nc.toml.',
         points: [
           'Static scopes: Net.Https("api.service.internal"), FS.Read("./public/*"), FFI("sqlite")',
-          'Project-wide deny policies in isurus.toml or --deny CLI flags',
+          'Project-wide deny policies in nc.toml or --deny CLI flags',
           'Signed ML-DSA-65 registry provenance & isurus yank revocation (W252)'
         ],
-        code: `// isurus.toml\n[policy]\ndeny = ["Proc", "FS.Write", "FFI"]\nallow_hosts = ["api.service.internal"]`
+        code: `// nc.toml\n[policy]\ndeny = ["Proc", "FS.Write", "FFI"]\nallow_hosts = ["api.service.internal"]`
       },
       {
         badge: 'LAYER 02',

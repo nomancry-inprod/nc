@@ -2,7 +2,7 @@
 
 Zero-capability (`allow = []`) pure-Isurus package providing versioned SQL migration filename parsing, monotonic version validation, SHA-256 checksum drift verification, and deterministic plan step formatting. Pairs with the strict ISO C99 transactional executor in `runtime/isurus_migrate.h`.
 
-## Capabilities (`isurus.toml`)
+## Capabilities (`nc.toml`)
 
 ```toml
 [policy]

@@ -12,7 +12,7 @@ fn unique_temp_dir(prefix: &str) -> PathBuf {
 #[test]
 fn workspace_test_passes_valid_members_and_skips_excluded() {
     let root = unique_temp_dir("isurus_workspace_test_pass");
-    let root_manifest = root.join("isurus.toml");
+    let root_manifest = root.join("nc.toml");
     fs::write(
         &root_manifest,
         r#"[workspace]
@@ -26,7 +26,7 @@ exclude = ["crates/ignored"]
     let alpha = root.join("crates/alpha");
     fs::create_dir_all(&alpha).expect("create alpha dir");
     fs::write(
-        alpha.join("isurus.toml"),
+        alpha.join("nc.toml"),
         r#"[package]
 name = "alpha"
 version = "0.1.0"
@@ -64,7 +64,7 @@ pub fn test_double_val() -> bool {
     let beta = root.join("crates/beta");
     fs::create_dir_all(&beta).expect("create beta dir");
     fs::write(
-        beta.join("isurus.toml"),
+        beta.join("nc.toml"),
         r#"[package]
 name = "beta"
 version = "0.1.0"
@@ -102,7 +102,7 @@ pub fn test_inc() -> bool {
     let ignored = root.join("crates/ignored");
     fs::create_dir_all(&ignored).expect("create ignored dir");
     fs::write(
-        ignored.join("isurus.toml"),
+        ignored.join("nc.toml"),
         r#"[package]
 name = "ignored"
 version = "0.1.0"
@@ -170,7 +170,7 @@ pub fn test_always_fails() -> bool {
 #[test]
 fn workspace_test_fails_when_member_test_fails() {
     let root = unique_temp_dir("isurus_workspace_test_fail");
-    let root_manifest = root.join("isurus.toml");
+    let root_manifest = root.join("nc.toml");
     fs::write(
         &root_manifest,
         r#"[workspace]
@@ -183,7 +183,7 @@ members = ["crates/good", "crates/bad"]
     let good = root.join("crates/good");
     fs::create_dir_all(&good).expect("create good dir");
     fs::write(
-        good.join("isurus.toml"),
+        good.join("nc.toml"),
         r#"[package]
 name = "good"
 version = "0.1.0"
@@ -216,7 +216,7 @@ pub fn test_ok() -> bool {
     let bad = root.join("crates/bad");
     fs::create_dir_all(&bad).expect("create bad dir");
     fs::write(
-        bad.join("isurus.toml"),
+        bad.join("nc.toml"),
         r#"[package]
 name = "bad"
 version = "0.1.0"

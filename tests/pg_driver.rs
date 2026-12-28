@@ -57,7 +57,7 @@ fn try_build(dir: &Path, name: &str, src: &str, cc_flags: &str, link: &str, mani
     let mut cmd = Command::new(isurus_bin());
     cmd.arg("build").arg("--no-cache").arg(&path).arg("-o").arg(&bin);
     if let Some(m) = manifest {
-        let mpath = dir.join("isurus.toml");
+        let mpath = dir.join("nc.toml");
         fs::write(&mpath, m).unwrap();
         cmd.arg("--manifest").arg(&mpath);
     }

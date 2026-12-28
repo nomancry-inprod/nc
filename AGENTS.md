@@ -27,7 +27,7 @@
 | Path | Responsibility |
 | --- | --- |
 | `src/lexer.rs`, `src/parser.rs`, `src/ast.rs` | Lexer, recursive-descent parser, AST definitions (`u8`/`u32`/`u64`, `f32`/`f64`, `tensor[T, ...]`, `bytes[N]`, `secret[T]`, `untrusted[T]`, `canary[T]`, `linear struct`, closures, `extern fn`) |
-| `src/loader.rs`, `src/manifest.rs`, `src/lockfile.rs`, `src/pkg.rs`, `src/registry.rs`, `src/semver.rs`, `src/cache.rs`, `src/sha256.rs` | DAG module loader, `isurus.toml`, `isurus.lock`, SHA-256 package checksums, Git deps, and incremental build cache |
+| `src/loader.rs`, `src/manifest.rs`, `src/lockfile.rs`, `src/pkg.rs`, `src/registry.rs`, `src/semver.rs`, `src/cache.rs`, `src/sha256.rs` | DAG module loader, `nc.toml`, `nc.lock`, SHA-256 package checksums, Git deps, and incremental build cache |
 | `src/checker.rs`, `src/policy.rs`, `src/diag.rs`, `src/prove.rs` | Type, capability, `Send`, taint, linear move, lure isolation, FFI, and interval/contract proof checks; `--ai` JSON diagnostics (`E201`–`E263`); `nc prove` (`--emit-smt2` / Z3) |
 | `src/mono.rs`, `src/codegen_c.rs`, `src/cc.rs` | Generic monomorphization, ISO C99 codegen (`#line` source maps, `isurus_zeroize`, `isurus_secret_barrier`, `--debug`, `--hardened`), and cross-OS C compiler driver |
 | `src/pqc.rs` | Embedded post-quantum cryptography bindings (`ML-KEM-768`, `X-Wing` hybrid KEM, `ML-DSA-65`) |
@@ -51,7 +51,7 @@ cargo test --release
 ./target/release/nc fmt --check examples/v04_stdlib_concurrency.nc
 ./target/release/nc fmt --check examples/v06_app_map.nc
 ./target/release/nc fmt --check examples/v07_proc_http.nc
-./target/release/nc check --manifest examples/isurus_project/isurus.toml
+./target/release/nc check --manifest examples/isurus_project/nc.toml
 ./target/release/nc audit examples/v07_proc_http.nc
 
 # 3. Verify strict C99 runtime cleanliness (Unix)

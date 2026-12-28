@@ -13,7 +13,7 @@ Practical side-by-side translation recipes using **verified Isurus `.nc` syntax*
 | Side effects | Implicit | Implicit | Implicit | Implicit | Explicit `uses [Env, IO, Net.Listen]` |
 | Contracts | Runtime `if` | External crates | Decorators / asserts | `phpstan` / `assert` | `pre ...` / `post (r) => ...` (`isurus prove`) |
 | Unit tests | `func TestX(t *testing.T)` | `#[test] fn x()` | `def test_x():` (`pytest`) | PHPUnit `testX()` | `pub fn test_x()` (`isurus test`) |
-| Manifest | `go.mod` | `Cargo.toml` | `pyproject.toml` | `composer.json` | `isurus.toml` + `isurus.lock` |
+| Manifest | `go.mod` | `Cargo.toml` | `pyproject.toml` | `composer.json` | `nc.toml` + `nc.lock` |
 
 ---
 
@@ -58,7 +58,7 @@ pub fn env_i64_or(key: str, default_val: i64, min_val: i64, max_val: i64) -> i64
     }
 }
 ```
-*Key difference:* Every caller of `env_i64_or` must transitively declare `uses [Env]`, and `isurus.toml` can restrict readable keys via `allow_env = ["ORDER_SVC_PORT"]`.
+*Key difference:* Every caller of `env_i64_or` must transitively declare `uses [Env]`, and `nc.toml` can restrict readable keys via `allow_env = ["ORDER_SVC_PORT"]`.
 
 ### 1.2 HTTP Route Dispatch (`net/http`)
 
@@ -249,7 +249,7 @@ Run tests with `isurus test examples/isurus_fullstack_app/src/main.nc` (pass `--
 
 ## 4. Migrating from PHP (`Laravel`, `Composer`, Typed DTOs)
 
-### 4.1 `composer.json` -> `isurus.toml` (with Capability Sandbox)
+### 4.1 `composer.json` -> `nc.toml` (with Capability Sandbox)
 
 **PHP (`composer.json`):**
 ```json
@@ -261,7 +261,7 @@ Run tests with `isurus test examples/isurus_fullstack_app/src/main.nc` (pass `--
 }
 ```
 
-**Isurus (`isurus.toml`, from `examples/isurus_fullstack_app/isurus.toml`):**
+**Isurus (`nc.toml`, from `examples/isurus_fullstack_app/nc.toml`):**
 ```toml
 [package]
 name = "isurus_fullstack_app"
@@ -282,7 +282,7 @@ max_steps = 16
 [fuzz]
 iters = 200
 ```
-Dependencies in `[dependencies]` are locked with SHA-256 tree checksums in `isurus.lock` (`isurus lock` / `isurus lock --check`) and bounded by `[dep_caps]` (`E214_DEPENDENCY_CAP_EXCEEDED`).
+Dependencies in `[dependencies]` are locked with SHA-256 tree checksums in `nc.lock` (`isurus lock` / `isurus lock --check`) and bounded by `[dep_caps]` (`E214_DEPENDENCY_CAP_EXCEEDED`).
 
 ### 4.2 Laravel DTO & Validation -> Explicit `res[T, str]`
 
@@ -311,7 +311,7 @@ And JSON request validation returns `res[OrderRecord, str]` instead of throwing 
 
 ```sh
 # 1. Type-, capability-, and policy-check the module
-isurus check --manifest examples/isurus_fullstack_app/isurus.toml
+isurus check --manifest examples/isurus_fullstack_app/nc.toml
 
 # 2. Run built-in unit & seeded property tests
 isurus test examples/isurus_fullstack_app/src/main.nc

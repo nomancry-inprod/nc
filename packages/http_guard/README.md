@@ -2,7 +2,7 @@
 
 Pure backend API security guardrails for Isurus packages: strict Bearer token extraction, constant-time-backed token matching, an overflow-safe fixed-window rate limiter, and `application/json` `Content-Type` validation.
 
-## Capabilities (`isurus.toml`)
+## Capabilities (`nc.toml`)
 
 ```toml
 [policy]
@@ -72,7 +72,7 @@ let require_json_and_auth = fn(
 ## Verification
 
 ```sh
-/tmp/v31_base/isurus/target/release/nc check --manifest isurus.toml lib.nc
-/tmp/v31_base/isurus/target/release/nc audit --manifest isurus.toml lib.nc
-/tmp/v31_base/isurus/target/release/nc test --manifest isurus.toml test_http_guard.nc
+/tmp/v31_base/isurus/target/release/nc check --manifest nc.toml lib.nc
+/tmp/v31_base/isurus/target/release/nc audit --manifest nc.toml lib.nc
+/tmp/v31_base/isurus/target/release/nc test --manifest nc.toml test_http_guard.nc
 ```

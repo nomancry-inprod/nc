@@ -108,7 +108,7 @@ pub fn check_policy(file: &str, module: &Module, policy: &CapabilityPolicy) -> V
                                     policy.ai_allow_models.join(", ")
                                 ),
                             )
-                            .with_patch("use an allowed model or update [ai].allow_models in isurus.toml"),
+                            .with_patch("use an allowed model or update [ai].allow_models in nc.toml"),
                         );
                     }
                 }
@@ -136,7 +136,7 @@ pub fn check_policy(file: &str, module: &Module, policy: &CapabilityPolicy) -> V
                             ),
                         )
                         .with_patch(format!(
-                            "use an allowed FFI scope or update [policy].allow_ffi in isurus.toml"
+                            "use an allowed FFI scope or update [policy].allow_ffi in nc.toml"
                         )),
                     );
                 }

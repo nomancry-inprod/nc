@@ -2,7 +2,7 @@
 
 Zero-capability (`allow = []`) defense-in-depth SQL query safety guard for Isurus. Complements parameterized queries by rejecting oversized payloads, multi-statement semicolons, SQL comments, unclosed strings/comments, and mutating statements in read-only mode.
 
-## Capabilities (`isurus.toml`)
+## Capabilities (`nc.toml`)
 
 ```toml
 [policy]

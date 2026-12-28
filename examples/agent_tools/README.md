@@ -6,7 +6,7 @@ An AI agent can't always tell instructions from data. A document it reads may sa
 
 ```bash
 cd examples/agent_tools
-isurus run --manifest isurus.toml
+isurus run --manifest nc.toml
 ```
 
 The demo reads [`docs/poisoned.md`](docs/poisoned.md) and makes every tool call the page asks for. The agent is a script, not a model: it plays the worst case, an agent that obeys everything.
@@ -24,7 +24,7 @@ The demo reads [`docs/poisoned.md`](docs/poisoned.md) and makes every tool call 
 
 The checks in the tool code are only the first layer. The compiler adds two more:
 
-1. **Capabilities.** [`isurus.toml`](isurus.toml) denies `Proc`, `FS.Write` and network access. If someone adds a tool that needs one of them, the program no longer compiles.
+1. **Capabilities.** [`nc.toml`](nc.toml) denies `Proc`, `FS.Write` and network access. If someone adds a tool that needs one of them, the program no longer compiles.
 2. **Allowed paths.** `allow_paths = ["docs"]` applies to every `fs_read`, so a tool that forgets to check a name still can't read `private/`.
 
 Two files show the compiler's side. Both must fail:
@@ -45,7 +45,7 @@ isurus check --no-manifest bad_untrusted_command.nc  # E223: untrusted text can'
 `--stdio` reads one JSON-RPC message per line and answers `tools/list` and `tools/call`:
 
 ```bash
-echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | isurus run --manifest isurus.toml -- --stdio
+echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | isurus run --manifest nc.toml -- --stdio
 ```
 
 It is not a full MCP server: it has no `initialize` handshake.

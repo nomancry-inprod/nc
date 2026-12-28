@@ -4,7 +4,7 @@
 name = "cli_args"
 path = "../../packages/cli_args/lib.nc"
 version = "0.1.0"
-checksum = "sha256:c38eb2c20016eda888957986379bc17ebe832db78c8e21941c0d105e8319057b"
+checksum = "sha256:5d4ff37146e9eedc2c5b60697040e4816de8add28ddd19e15fad2a4d047f9dd4"
 hash = "fnv1a64:d1dcdf32c245d53d"
 capabilities = []
 
@@ -12,7 +12,7 @@ capabilities = []
 name = "diff"
 path = "../../packages/diff/lib.nc"
 version = "0.1.0"
-checksum = "sha256:a9f651394398616e167cb6ea052eb626f5f7d88c1e4257daab179736081c33fa"
+checksum = "sha256:0dc9dddb08698d364e26b414097c98025224dca6199db298dbc7ce2bdbed4887"
 hash = "fnv1a64:9072bbc688e9beea"
 capabilities = []
 
@@ -20,7 +20,7 @@ capabilities = []
 name = "jsonrpc"
 path = "../../packages/jsonrpc/lib.nc"
 version = "0.1.0"
-checksum = "sha256:8a37046ef8f84d1aaf12358bf624a95bd36fbd931c52c2cff478771e9aaa14f5"
+checksum = "sha256:4e7dcf01cb5f9b2eda4476f254b397057a7e98f6ddbc82bcda7573b7c8bd88bb"
 hash = "fnv1a64:cda559523bbc4ba0"
 capabilities = []
 
@@ -28,7 +28,7 @@ capabilities = []
 name = "md"
 path = "../../packages/md/lib.nc"
 version = "0.1.0"
-checksum = "sha256:739bfc7f3c6b94d7b667d09844b04291d01fe1959a84c215c2c2e7a49694364a"
+checksum = "sha256:ffc4f97b1635fcc53bb6a4c59ec9e26a4289feec103a575edf04206cf3902340"
 hash = "fnv1a64:b463d927260d189c"
 capabilities = []
 
@@ -36,6 +36,6 @@ capabilities = []
 name = "yaml"
 path = "../../packages/yaml/lib.nc"
 version = "0.1.0"
-checksum = "sha256:7d24aa5d5b1e78c19ed59831478329ffe52988f87b16df1d4b119de1b216682d"
+checksum = "sha256:20be5152f96304907ef37b66c4df313d670064f85e01e68ca36dc8f2074bb37e"
 hash = "fnv1a64:748bbf860bf52810"
 capabilities = []

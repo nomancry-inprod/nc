@@ -2,7 +2,7 @@
 
 Zero-capability (`allow = []`, no capabilities/FFI) Kubernetes-style `/healthz` (liveness) and `/readyz` (readiness) probe aggregator for Isurus services.
 
-## Capabilities (`isurus.toml`)
+## Capabilities (`nc.toml`)
 
 ```toml
 [policy]

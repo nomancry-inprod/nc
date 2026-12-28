@@ -291,7 +291,7 @@ static inline int64_t isurus_reactor_poll_events(int64_t rx, isurus_reactor_even
 
 ### 4.1 Compile-Time Resource & Code-Size Guards
 
-Following the repo's existing `ISURUS_MAX_*` convention (`runtime/isurus_rt.h:71–81, 217`), define configurable compiler limits (exposed via CLI flags and `isurus.toml`):
+Following the repo's existing `ISURUS_MAX_*` convention (`runtime/isurus_rt.h:71–81, 217`), define configurable compiler limits (exposed via CLI flags and `nc.toml`):
 
 | Guard Constant / CLI Flag | Default | Purpose | Failure Code |
 | :--- | :--- | :--- | :--- |

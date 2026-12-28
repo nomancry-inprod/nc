@@ -18,10 +18,10 @@ From the repository root:
 
 ```bash
 # 1. Static type, borrow, and capability check
-./target/debug/nc check --manifest examples/isurus_c10k_prod_server/isurus.toml
+./target/debug/nc check --manifest examples/isurus_c10k_prod_server/nc.toml
 
 # 2. Run all 5 automated test functions
-./target/debug/nc test --manifest examples/isurus_c10k_prod_server/isurus.toml
+./target/debug/nc test --manifest examples/isurus_c10k_prod_server/nc.toml
 
 # 3. Emit strict ISO C99 and run with ASan + UBSan (0 leaks, 0 warnings)
 ./target/debug/nc emit-c examples/isurus_c10k_prod_server/src/main.nc > /tmp/c10k_prod.c

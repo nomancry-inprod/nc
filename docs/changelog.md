@@ -71,7 +71,7 @@ Completes the full `E228`–`E246` canonical error code registry (19/19 diagnost
 - `Crypto.HardwareKey` builtins and fail-closed guards (`E244_HWKEY_EXPORT_FORBIDDEN`, `E245_HWKEY_BACKEND_UNAVAILABLE`, `E246_HWKEY_RAW_ENV_ORIGIN`)
 
 ## v2.4.0
-First official release under the **Isurus** name (renamed cleanly from Ur with zero fallback aliases: `isurus`, `isurus` CLI, `.nc`, `isurus.toml`, `isurus.lock`, `runtime/isurus_rt.h`, `dek1billiontoken/isurus`).
+First official release under the **Isurus** name (renamed cleanly from Ur with zero fallback aliases: `isurus`, `isurus` CLI, `.nc`, `nc.toml`, `nc.lock`, `runtime/isurus_rt.h`, `dek1billiontoken/isurus`).
 - Static traits & interfaces with zero-cost static dispatch (`E229_MISSING_TRAIT_IMPL`, `E230_TRAIT_SIG_MISMATCH`, `E231_DUPLICATE_TRAIT_IMPL`)
 - Static interval analysis for compile-time division-by-zero and shift bounds (`E232_DIV_BY_ZERO`, `E233_SHIFT_OUT_OF_RANGE`)
 - Cross-OS async I/O reactor (`epoll` on Linux, `kqueue` on macOS/FreeBSD, `WSAPoll` on Windows)
@@ -101,8 +101,8 @@ First official release under the **Isurus** name (renamed cleanly from Ur with z
 - Automated cross-platform release binary workflow (`.github/workflows/release.yml` for Linux x86_64 and macOS arm64)
 
 ## [v0.9.0](https://github.com/benthica/isurus/releases/tag/v0.9.0)
-- Scoped runtime capability policies (`allow_hosts`, `allow_paths` in `isurus.toml`)
-- Deterministic lockfiles (`isurus lock` -> `isurus.lock`) with `[dep_caps]` supply-chain budgets (`E214_DEPENDENCY_CAP_EXCEEDED`)
+- Scoped runtime capability policies (`allow_hosts`, `allow_paths` in `nc.toml`)
+- Deterministic lockfiles (`isurus lock` -> `nc.lock`) with `[dep_caps]` supply-chain budgets (`E214_DEPENDENCY_CAP_EXCEEDED`)
 - Zero-dependency built-in Language Server (`isurus lsp`) with live diagnostics and hover
 
 ## [v0.8.0](https://github.com/benthica/isurus/releases/tag/v0.8.0)
@@ -112,7 +112,7 @@ First official release under the **Isurus** name (renamed cleanly from Ur with z
 
 ## [v0.7.0](https://github.com/benthica/isurus/releases/tag/v0.7.0)
 - Capability-gated `Net.Http` (`http_get`, `http_post` on a pure POSIX TCP HTTP/1.0 client) and `Proc` (`proc_run`, `proc_status`) stdlib
-- Zero-dependency `isurus.toml` project manifest (`[package]`, `[policy]`, `[fuzz]`), `--manifest <path>`, auto-discovery, and `isurus init [dir]` (`E213_INVALID_MANIFEST`)
+- Zero-dependency `nc.toml` project manifest (`[package]`, `[policy]`, `[fuzz]`), `--manifest <path>`, auto-discovery, and `isurus init [dir]` (`E213_INVALID_MANIFEST`)
 - Reproducible AI self-repair benchmark (`bench/self_repair_bench.py`) verified in GitHub Actions CI
 
 ## [v0.6.0](https://github.com/benthica/isurus/releases/tag/v0.6.0)

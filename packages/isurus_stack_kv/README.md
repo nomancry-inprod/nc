@@ -2,7 +2,7 @@
 
 Pure 0-capability Isurus (`.nc`) storage and FinTech library combining a RESP3 wire-protocol codec, contract-verified double-entry ledger validation with banker's rounding fees, and Jump Consistent Hash partitioning.
 
-## Capabilities (`isurus.toml`)
+## Capabilities (`nc.toml`)
 
 ```toml
 [policy]
@@ -32,8 +32,8 @@ All functions are **pure** and require **zero** capabilities (no filesystem, net
 ## Verification
 
 ```sh
-isurus check --manifest isurus.toml src/lib.nc
-isurus test --manifest isurus.toml src/lib.nc
+isurus check --manifest nc.toml src/lib.nc
+isurus test --manifest nc.toml src/lib.nc
 ```
 
 ## API

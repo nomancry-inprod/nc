@@ -190,7 +190,7 @@ pub fn build_spdx_from_lock(
         supplier: "NOASSERTION".to_string(),
         capabilities: sorted_root_caps.clone(),
         entry: None,
-        manifest_rel: Some("isurus.toml".to_string()),
+        manifest_rel: Some("nc.toml".to_string()),
         comment: format_capabilities_comment(&sorted_root_caps, Some("isurus:role=root")),
     });
 
@@ -312,7 +312,7 @@ pub fn build_spdx_from_lock(
     }
 }
 
-/// Builds an SPDX 2.3 document from an `isurus.toml` path and its locked dependencies.
+/// Builds an SPDX 2.3 document from an `nc.toml` path and its locked dependencies.
 pub fn build_spdx_for_project(
     manifest_path: &Path,
     created_iso: &str,
@@ -326,7 +326,7 @@ pub fn build_spdx_for_project(
     let manifest_sha = sha256_hex(&manifest_bytes);
     let combined = sha256_hex(
         format!(
-            "entry:{}:{}\nmanifest:isurus.toml:{}\n",
+            "entry:{}:{}\nmanifest:nc.toml:{}\n",
             manifest.entry, entry_sha, manifest_sha
         )
         .as_bytes(),
@@ -603,7 +603,7 @@ mod tests {
         ));
         let _ = fs::remove_dir_all(&tmp);
         fs::create_dir_all(&tmp).unwrap();
-        let mpath = tmp.join("isurus.toml");
+        let mpath = tmp.join("nc.toml");
         fs::write(
             &mpath,
             "[package]\nname = \"demo\"\nversion = \"0.3.0\"\nentry = \"main.nc\"\n\n[policy]\nallow = [\"IO\"]\n",

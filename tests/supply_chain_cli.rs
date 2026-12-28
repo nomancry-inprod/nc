@@ -15,7 +15,7 @@ fn temp_project_dir(label: &str) -> PathBuf {
 
 fn write_sample_project(dir: &PathBuf) {
     fs::write(
-        dir.join("isurus.toml"),
+        dir.join("nc.toml"),
         r#"[package]
 name = "demo_app"
 version = "0.2.0"
@@ -23,14 +23,14 @@ entry = "main.nc"
 allow = ["IO", "FS.Read"]
 "#,
     )
-    .expect("write isurus.toml");
+    .expect("write nc.toml");
     fs::write(
         dir.join("main.nc"),
         "fn main() -> i64 uses [IO] {\n  return 0\n}\n",
     )
     .expect("write main.nc");
     fs::write(
-        dir.join("isurus.lock"),
+        dir.join("nc.lock"),
         format!(
             r#"[[dependency]]
 name = "json_codec"
@@ -44,14 +44,14 @@ capabilities = ["IO"]
             "a".repeat(64)
         ),
     )
-    .expect("write isurus.lock");
+    .expect("write nc.lock");
 }
 
 #[test]
 fn sbom_spdx_outputs_valid_23_json_with_checksums_and_relationships() {
     let dir = temp_project_dir("spdx");
     write_sample_project(&dir);
-    let manifest = dir.join("isurus.toml");
+    let manifest = dir.join("nc.toml");
 
     let out = Command::new(isurus_bin())
         .args([
@@ -108,7 +108,7 @@ fn sbom_spdx_outputs_valid_23_json_with_checksums_and_relationships() {
 fn sbom_default_cyclonedx_and_out_file() {
     let dir = temp_project_dir("cdx");
     write_sample_project(&dir);
-    let manifest = dir.join("isurus.toml");
+    let manifest = dir.join("nc.toml");
     let out_file = dir.join("bom.cdx.json");
 
     let out = Command::new(isurus_bin())

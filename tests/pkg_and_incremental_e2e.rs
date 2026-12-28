@@ -39,7 +39,7 @@ fn pkg_add_lock_tamper_and_remove_e2e() {
     fs::create_dir_all(app_dir.join("src")).unwrap();
 
     fs::write(
-        lib_dir.join("isurus.toml"),
+        lib_dir.join("nc.toml"),
         "[package]\nname = \"mathlib\"\nversion = \"0.1.0\"\nentry = \"lib.nc\"\n",
     )
     .unwrap();
@@ -50,7 +50,7 @@ fn pkg_add_lock_tamper_and_remove_e2e() {
     .unwrap();
 
     fs::write(
-        app_dir.join("isurus.toml"),
+        app_dir.join("nc.toml"),
         "[package]\nname = \"app\"\nversion = \"0.1.0\"\nentry = \"src/main.nc\"\n",
     )
     .unwrap();
@@ -68,10 +68,10 @@ fn pkg_add_lock_tamper_and_remove_e2e() {
         String::from_utf8_lossy(&add_out.stdout),
         String::from_utf8_lossy(&add_out.stderr)
     );
-    let toml_text = fs::read_to_string(app_dir.join("isurus.toml")).unwrap();
-    assert!(toml_text.contains("mathlib"), "isurus.toml missing mathlib:\n{}", toml_text);
-    let lock_text = fs::read_to_string(app_dir.join("isurus.lock")).unwrap();
-    assert!(lock_text.contains("sha256:"), "isurus.lock missing sha256:\n{}", lock_text);
+    let toml_text = fs::read_to_string(app_dir.join("nc.toml")).unwrap();
+    assert!(toml_text.contains("mathlib"), "nc.toml missing mathlib:\n{}", toml_text);
+    let lock_text = fs::read_to_string(app_dir.join("nc.lock")).unwrap();
+    assert!(lock_text.contains("sha256:"), "nc.lock missing sha256:\n{}", lock_text);
 
     // 2. isurus check --locked & isurus build --locked
     let chk = run_isurus(&app_dir, &["check", "--locked", "src/main.nc"]);
@@ -118,8 +118,8 @@ fn pkg_add_lock_tamper_and_remove_e2e() {
         "isurus remove failed:\n{}",
         String::from_utf8_lossy(&rm_out.stderr)
     );
-    let toml_after = fs::read_to_string(app_dir.join("isurus.toml")).unwrap();
-    assert!(!toml_after.contains("mathlib"), "mathlib still in isurus.toml:\n{}", toml_after);
+    let toml_after = fs::read_to_string(app_dir.join("nc.toml")).unwrap();
+    assert!(!toml_after.contains("mathlib"), "mathlib still in nc.toml:\n{}", toml_after);
 
     let _ = fs::remove_dir_all(&root);
 }
@@ -129,7 +129,7 @@ fn incremental_build_cache_hit_invalidation_and_no_cache() {
     let root = fresh_temp_dir("inc");
     fs::create_dir_all(root.join("src")).unwrap();
     fs::write(
-        root.join("isurus.toml"),
+        root.join("nc.toml"),
         "[package]\nname = \"incdemo\"\nversion = \"0.1.0\"\nentry = \"src/main.nc\"\n",
     )
     .unwrap();

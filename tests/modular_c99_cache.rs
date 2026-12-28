@@ -35,7 +35,7 @@ impl Drop for TempDir {
 fn write_project(root: &Path, helper_body_extra: &str, math_extra_param: bool) {
     fs::create_dir_all(root.join("src")).unwrap();
     fs::write(
-        root.join("isurus.toml"),
+        root.join("nc.toml"),
         "[package]\nname = \"mod_cache_demo\"\nversion = \"0.1.0\"\nentry = \"src/main.nc\"\n\n[policy]\nallow = [\"IO\"]\n",
     )
     .unwrap();
@@ -213,7 +213,7 @@ fn test_release_codegen_hints_strict_c99_and_sanitizers() {
     fs::create_dir_all(&src_dir).unwrap();
 
     fs::write(
-        dir.join("isurus.toml"),
+        dir.join("nc.toml"),
         "[package]\nname = \"hints_test\"\nversion = \"0.1.0\"\nentry = \"src/main.nc\"\n",
     )
     .unwrap();

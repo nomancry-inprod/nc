@@ -233,10 +233,10 @@ fn main() uses [IO, Net.Listen] {
 | `E207_NON_EXHAUSTIVE_MATCH` | `match` ไม่ครอบคลุมทุก variant ของ `enum` |
 | `E208_INVALID_TRY_OP` | ใช้ `?` ในฟังก์ชันที่ return type ไม่รองรับ |
 | `E209_SPAWN_OUTSIDE_SCOPE` | ใช้ `spawn` นอกบล็อก `scope { ... }` |
-| `E210_POLICY_DENIED_CAPABILITY` | Capability ถูกปฏิเสธโดย `--allow`, `--deny` หรือ `isurus.toml` |
+| `E210_POLICY_DENIED_CAPABILITY` | Capability ถูกปฏิเสธโดย `--allow`, `--deny` หรือ `nc.toml` |
 | `E211_CIRCULAR_IMPORT` | พบการ import วนลูปในกราฟโมดูล |
 | `E212_IMPORT_NOT_FOUND` | ไม่พบไฟล์โมดูลที่อ้างถึง |
-| `E213_INVALID_MANIFEST` | ไม่พบหรือรูปแบบไฟล์ `isurus.toml` ไม่ถูกต้อง |
+| `E213_INVALID_MANIFEST` | ไม่พบหรือรูปแบบไฟล์ `nc.toml` ไม่ถูกต้อง |
 | `E214_DEPENDENCY_CAP_EXCEEDED` | Dependency ใช้ Capability เกินโควต้าที่กำหนดใน `[dep_caps]` |
 | `E215_NON_SEND_SPAWN_ARG` | ส่งค่าที่ข้ามเธรดไม่ได้ (iterator, `dyn`, raw pointer, ค่า `linear` ที่ถูกใช้ร่วม) เข้า `spawn` |
 | `E216_SECRET_LEAK` | ส่ง `secret[T]` เข้าฟังก์ชันพิมพ์, เครือข่าย, ไฟล์, โปรเซส หรือ prompt AI |
@@ -249,7 +249,7 @@ fn main() uses [IO, Net.Listen] {
 | `E224_CANARY_SECRET_MIX` | ผสม `canary[T]` เหยื่อล่อกับ `secret[T]` จริง |
 | `E225_REAL_SECRET_IN_LURE` | ฟังก์ชันห้องกับดักรับพารามิเตอร์ `secret[T]` จริง |
 | `E226_FORBIDDEN_LURE_CAPABILITY` | ฟังก์ชันห้องกับดักขอสิทธิ์อันตราย (`FS.*`/`Proc`/`KeyStore`/`FFI`) |
-| `E227_AI_POLICY_EXCEEDED` | โมเดล AI ใน `AI.Infer`/`AI.Embed` ไม่อยู่ใน `[ai].allow_models` ของ `isurus.toml` |
+| `E227_AI_POLICY_EXCEEDED` | โมเดล AI ใน `AI.Infer`/`AI.Embed` ไม่อยู่ใน `[ai].allow_models` ของ `nc.toml` |
 
 ## การเชื่อมต่อ C FFI (`extern "C"`) และ WebAssembly (`v3.3.0`)
 

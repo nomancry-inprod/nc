@@ -6,7 +6,7 @@ Target path: `docs/superpowers/specs/2026-12-23-ffi-registry-wrappers-and-tiny-c
 
 ## Outcome
 
-A Isurus project can install curated, ML-DSA-65-signed C99 wrapper packages from `benthica/registry` (`sqlite`, `tls`, `http2`, `zstd`, `blas`) under explicit `FFI("<lib>")` capability scopes, lock their source and native link metadata in `isurus.lock` with SHA-256 verification, and compile offline via `isurus build` / `isurus run`. Optionally, `setup-isurus` can provision a SHA-256-verified prebuilt tiny C toolchain (`zig` / `tcc`).
+A Isurus project can install curated, ML-DSA-65-signed C99 wrapper packages from `benthica/registry` (`sqlite`, `tls`, `http2`, `zstd`, `blas`) under explicit `FFI("<lib>")` capability scopes, lock their source and native link metadata in `nc.lock` with SHA-256 verification, and compile offline via `isurus build` / `isurus run`. Optionally, `setup-isurus` can provision a SHA-256-verified prebuilt tiny C toolchain (`zig` / `tcc`).
 
 ## Scoped `FFI("<id>")` Enforcement
 
@@ -17,7 +17,7 @@ A Isurus project can install curated, ML-DSA-65-signed C99 wrapper packages from
 
 ## Native Binding Schema (`[native]`, registry `schema = 3`)
 
-- Wrapper `isurus.toml` and `isurus.lock` carry optional `native_id`, `native_mode` (`vendored_c99` | `system_lib`), `native_sources`, `native_include_dirs`, `native_defines`, `native_link_libs`, `native_min_cc` (`tcc` | `zig` | `any`).
+- Wrapper `nc.toml` and `nc.lock` carry optional `native_id`, `native_mode` (`vendored_c99` | `system_lib`), `native_sources`, `native_include_dirs`, `native_defines`, `native_link_libs`, `native_min_cc` (`tcc` | `zig` | `any`).
 - Validate relative paths (`E243_PKG_INVALID_LOCKFILE`) and strict regex allowlists on `defines` / `link_libs` (reject arbitrary compiler/linker flags with `E254_INVALID_NATIVE_SPEC`).
 - Cache compiled `.o`/`.obj` under `.nc/build/native/<pkg>-<ver>-<checksum8>-<target>/`.
 

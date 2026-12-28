@@ -20,8 +20,8 @@ RUN cargo build --release --locked
 
 # Generate lockfile and build the production gateway binary
 WORKDIR /src/examples/prod_mcp_gateway
-RUN /src/target/release/nc lock --manifest isurus.toml \
-    && /src/target/release/nc build --manifest isurus.toml --hardened -o /out/prod_mcp_gateway
+RUN /src/target/release/nc lock --manifest nc.toml \
+    && /src/target/release/nc build --manifest nc.toml --hardened -o /out/prod_mcp_gateway
 
 FROM debian:bookworm-slim AS runtime
 

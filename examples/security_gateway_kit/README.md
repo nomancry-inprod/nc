@@ -20,7 +20,7 @@ Zero-capability (`allow = []`) pure integration package composing the 4 Phase E 
 
 ## Dependencies & Layout
 
-`isurus.toml` uses relative paths matching `/tmp/nc_320/examples/security_gateway_kit/`:
+`nc.toml` uses relative paths matching `/tmp/nc_320/examples/security_gateway_kit/`:
 
 ```toml
 [dependencies]

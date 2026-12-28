@@ -41,12 +41,12 @@ impl TempProject {
     }
 
     fn write_manifest(&self, content: &str) {
-        fs::write(self.dir.join("isurus.toml"), content).expect("write isurus.toml");
+        fs::write(self.dir.join("nc.toml"), content).expect("write nc.toml");
     }
 
     fn read_manifest(&self) -> String {
-        fs::read_to_string(self.dir.join("isurus.toml"))
-            .expect("read isurus.toml")
+        fs::read_to_string(self.dir.join("nc.toml"))
+            .expect("read nc.toml")
             .replace("\r\n", "\n")
     }
 
@@ -59,12 +59,12 @@ impl TempProject {
     }
 
     fn lockfile_path(&self) -> PathBuf {
-        self.dir.join("isurus.lock")
+        self.dir.join("nc.lock")
     }
 
     fn read_lockfile(&self) -> String {
         fs::read_to_string(self.lockfile_path())
-            .expect("read isurus.lock")
+            .expect("read nc.lock")
             .replace("\r\n", "\n")
     }
 }
@@ -122,7 +122,7 @@ fn add_dry_run_does_not_modify_manifest() {
     assert_eq!(
         proj.read_manifest(),
         BASE_MANIFEST,
-        "dry-run must not modify isurus.toml"
+        "dry-run must not modify nc.toml"
     );
 }
 
@@ -163,7 +163,7 @@ fn add_path_dep_adds_entry_and_preserves_comments() {
     );
     assert!(
         manifest.contains("helper = \"deps/helper.nc\""),
-        "expected plain string path dep in isurus.toml:\n{}",
+        "expected plain string path dep in nc.toml:\n{}",
         manifest
     );
 }
@@ -177,7 +177,7 @@ fn update_dry_run_reports_cap_diff_without_creating_or_modifying_lockfile() {
     ));
     proj.write_dep("deps/helper.nc", HELPER_READ_ONLY);
 
-    // Case A: no isurus.lock yet -> reports diff and does not create isurus.lock.
+    // Case A: no nc.lock yet -> reports diff and does not create nc.lock.
     let dry_new = Command::new(isurus_bin())
         .current_dir(proj.path())
         .args(["update", "--dry-run"])
@@ -207,7 +207,7 @@ fn update_dry_run_reports_cap_diff_without_creating_or_modifying_lockfile() {
     );
     assert!(
         !proj.lockfile_path().exists(),
-        "update --dry-run must not create isurus.lock"
+        "update --dry-run must not create nc.lock"
     );
 
     // Create initial lockfile, then escalate helper and re-run --dry-run.
@@ -251,7 +251,7 @@ fn update_dry_run_reports_cap_diff_without_creating_or_modifying_lockfile() {
     assert_eq!(
         proj.read_lockfile(),
         original_lock,
-        "update --dry-run must not modify existing isurus.lock"
+        "update --dry-run must not modify existing nc.lock"
     );
 }
 
@@ -287,14 +287,14 @@ fn update_writes_lockfile() {
         stdout
     );
     assert!(
-        stdout.contains("updated 0 -> 1 dependencies in isurus.lock (0 removed)"),
+        stdout.contains("updated 0 -> 1 dependencies in nc.lock (0 removed)"),
         "unexpected stdout:\n{}",
         stdout
     );
 
     assert!(
         proj.lockfile_path().is_file(),
-        "isurus update must create isurus.lock"
+        "isurus update must create nc.lock"
     );
     let lock = proj.read_lockfile();
     assert!(lock.contains("[[dependency]]"), "missing [[dependency]] in:\n{}", lock);
@@ -328,7 +328,7 @@ fn update_fail_on_escalation_exits_nonzero_when_dep_adds_capability() {
     // Add Net.Connect capability to helper.
     proj.write_dep("deps/helper.nc", HELPER_ESCALATED);
 
-    // With --dry-run --fail-on-escalation: exits non-zero and preserves isurus.lock.
+    // With --dry-run --fail-on-escalation: exits non-zero and preserves nc.lock.
     let dry_esc = Command::new(isurus_bin())
         .current_dir(proj.path())
         .args(["update", "--dry-run", "--fail-on-escalation"])
@@ -354,10 +354,10 @@ fn update_fail_on_escalation_exits_nonzero_when_dep_adds_capability() {
     assert_eq!(
         proj.read_lockfile(),
         original_lock,
-        "--dry-run --fail-on-escalation must not modify isurus.lock"
+        "--dry-run --fail-on-escalation must not modify nc.lock"
     );
 
-    // Without --dry-run: also exits non-zero on escalation and preserves isurus.lock.
+    // Without --dry-run: also exits non-zero on escalation and preserves nc.lock.
     let esc = Command::new(isurus_bin())
         .current_dir(proj.path())
         .arg("update")
@@ -378,7 +378,7 @@ fn update_fail_on_escalation_exits_nonzero_when_dep_adds_capability() {
     );
     assert!(
         !esc_stdout.contains("updated "),
-        "must not report isurus.lock updated on escalation failure:\n{}",
+        "must not report nc.lock updated on escalation failure:\n{}",
         esc_stdout
     );
     assert!(
@@ -389,7 +389,7 @@ fn update_fail_on_escalation_exits_nonzero_when_dep_adds_capability() {
     assert_eq!(
         proj.read_lockfile(),
         original_lock,
-        "--fail-on-escalation must not modify isurus.lock"
+        "--fail-on-escalation must not modify nc.lock"
     );
 }
 
@@ -462,6 +462,6 @@ fn remove_nonexistent_dep_exits_nonzero() {
     assert_eq!(
         proj.read_manifest(),
         BASE_MANIFEST,
-        "failed remove must not modify isurus.toml"
+        "failed remove must not modify nc.toml"
     );
 }

@@ -158,7 +158,7 @@ Verified line numbers in `/tmp/nc_320/runtime/isurus_rt.h` (`ef4b624`):
 | `_WIN32`, `__APPLE__`, `__linux__`, `_MSC_VER`, `__GNUC__`, `__clang__`, `__STDC_VERSION__` | Throughout | Platform / compiler / TLS (`_Thread_local` vs `__thread` vs `__declspec(thread)`) | Covered by hashing `(cc_id, cc_version, target)` |
 
 **Key design recommendation for `ISURUS_POLICY_*`:**
-Keep the 4 core policy functions (around lines 2118–2240) and 2 AI policy functions (lines 3801–3840) as **header-emitted `static inline` wrappers** (or pass policy strings as runtime `const char*` globals defined in the user `.c` TU!). Defining e.g. `const char* isurus_policy_allow_hosts = ...;` in the generated user `.c` lets **one** `isurus_rt_core_<key>.o` serve every project regardless of its `isurus.toml` capability policy — maximizing cache hit rate across workspaces and CI.
+Keep the 4 core policy functions (around lines 2118–2240) and 2 AI policy functions (lines 3801–3840) as **header-emitted `static inline` wrappers** (or pass policy strings as runtime `const char*` globals defined in the user `.c` TU!). Defining e.g. `const char* isurus_policy_allow_hosts = ...;` in the generated user `.c` lets **one** `isurus_rt_core_<key>.o` serve every project regardless of its `nc.toml` capability policy — maximizing cache hit rate across workspaces and CI.
 
 ### 3.3 LTO / Hardening / Cross-OS Caveats
 

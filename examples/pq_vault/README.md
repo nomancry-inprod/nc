@@ -11,7 +11,7 @@ A self-contained **pure-Isurus** CLI and local TCP daemon that combines **X-Wing
 | `src/store.nc` | `FS.Read`, `FS.Write`, `Crypto.HardwareKey`, `Crypto.Rng` | DPAPI / host-keyed vault persistence (`hwkey_seal`/`hwkey_unseal`) on top of the `kv_wal` package (append-only WAL + Merkle log + atomic snapshot), ML-DSA-65 snapshot signing, `ct_eq` integrity check |
 | `src/main.nc` | `IO`, `Env`, `FS.Read`, `FS.Write`, `Net.Listen`, `Crypto.Rng`, `Crypto.HardwareKey` | Unified CLI (`demo`, `init`, `put`, `get`, `list`, `verify`) and local TCP daemon (`serve`) with `untrusted[str]` taint validation |
 
-Policy (`isurus.toml`) denies `Proc`, `Net.Http`, `Net.Https`, and `FFI`.
+Policy (`nc.toml`) denies `Proc`, `Net.Http`, `Net.Https`, and `FFI`.
 
 ## Zero-Oracle Guarantee
 
@@ -25,11 +25,11 @@ Policy (`isurus.toml`) denies `Proc`, `Net.Http`, `Net.Https`, and `FFI`.
 
 ```sh
 # Check types & deny policy
-isurus check --manifest examples/pq_vault/isurus.toml
+isurus check --manifest examples/pq_vault/nc.toml
 
 # Exercise the shared storage package
 isurus test packages/kv_wal/lib.nc
-isurus lock --manifest examples/pq_vault/isurus.toml   # after changing kv_wal
+isurus lock --manifest examples/pq_vault/nc.toml   # after changing kv_wal
 
 # Audit pure modules (0 capabilities, 0 declassify sites)
 isurus audit examples/pq_vault/src/ratchet.nc

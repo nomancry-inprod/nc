@@ -172,7 +172,7 @@ Release notes: [`docs/RELEASE_NOTES_v2.8.0.md`](docs/RELEASE_NOTES_v2.8.0.md)
 
 ### Added (Wave 2 — PR #111, `68204bb`)
 - **Signed package revocation (`isurus yank`)**: ML-DSA-65 signed, immutable sibling `<version>.yank` records bound to `record_sha256` and the original schema-2+ publisher key (`src/publish.rs`, `src/registry.rs`, `src/lockfile.rs`, `src/resolver.rs`).
-- **Yanked lockfile warnings (`W252_PKG_YANKED`)**: `isurus audit` detects yanked dependencies in `isurus.lock` and emits SARIF `"level":"warning"` diagnostics (`src/audit.rs`).
+- **Yanked lockfile warnings (`W252_PKG_YANKED`)**: `isurus audit` detects yanked dependencies in `nc.lock` and emits SARIF `"level":"warning"` diagnostics (`src/audit.rs`).
 - **Cache garbage collection (`isurus cache gc`)**: `--max-mb`, `--max-age-days`, `--dry-run`, `--manifest` with atomic `.gc.lock`, `.use-<pid>` lease markers, `.atime/` tracking, `*.isr_hash` sidecar protection, deterministic `(last_used_secs, fingerprint)` eviction, and stale marker reaping (`src/cache.rs`).
 - **Backend routing (`isurus run --backend <auto|cranelift|c99>`)**: routes runs through `isurus-cranelift` when available with C99 fallback/enforcement and checks for C99-only flags (`--hardened`, `--target`, `--record`).
 - **Target matrix builds (`isurus build --targets <a,b,c>`)**: builds multiple target triples and writes `SHA256SUMS` atomically (`src/main.rs`).

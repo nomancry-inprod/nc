@@ -2,7 +2,7 @@
 
 Pure Isurus package providing typed JSON field builders, object/array wrappers, strict escaping, and fail-closed field extractors for backend APIs.
 
-## Capabilities (`isurus.toml`)
+## Capabilities (`nc.toml`)
 
 ```toml
 [policy]
@@ -85,7 +85,7 @@ let payload = json_object_3(
 ## Verification
 
 ```sh
-isurus check --manifest isurus.toml lib.nc
-isurus audit --manifest isurus.toml lib.nc
-isurus test --manifest isurus.toml test_json_codec.nc
+isurus check --manifest nc.toml lib.nc
+isurus audit --manifest nc.toml lib.nc
+isurus test --manifest nc.toml test_json_codec.nc
 ```

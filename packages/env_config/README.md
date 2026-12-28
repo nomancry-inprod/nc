@@ -2,7 +2,7 @@
 
 Pure zero-capability startup configuration validation and redacted summary formatting for Isurus services.
 
-## Capabilities (`isurus.toml`)
+## Capabilities (`nc.toml`)
 
 ```toml
 [policy]
@@ -54,7 +54,7 @@ match validate_config(raw_host, raw_port, raw_db_url, raw_token, raw_log_level) 
 ## Verification
 
 ```sh
-/tmp/nc_320/target/release/nc check --manifest isurus.toml lib.nc
-/tmp/nc_320/target/release/nc audit --manifest isurus.toml lib.nc
-/tmp/nc_320/target/release/nc test --manifest isurus.toml test_env_config.nc
+/tmp/nc_320/target/release/nc check --manifest nc.toml lib.nc
+/tmp/nc_320/target/release/nc audit --manifest nc.toml lib.nc
+/tmp/nc_320/target/release/nc test --manifest nc.toml test_env_config.nc
 ```

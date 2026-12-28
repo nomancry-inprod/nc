@@ -21,6 +21,6 @@ Production-style full-stack API server example in pure `.nc` demonstrating Wave 
 ## Commands
 
 ```bash
-isurus check --manifest examples/isurus_live_api_server/isurus.toml
-isurus test --manifest examples/isurus_live_api_server/isurus.toml
+isurus check --manifest examples/isurus_live_api_server/nc.toml
+isurus test --manifest examples/isurus_live_api_server/nc.toml
 ```

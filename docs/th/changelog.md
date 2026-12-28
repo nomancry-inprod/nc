@@ -58,7 +58,7 @@ description: ประวัติการพัฒนาและเวอร�
 - เพิ่ม `Crypto.HardwareKey` builtins และ fail-closed guards (`E244_HWKEY_EXPORT_FORBIDDEN`, `E245_HWKEY_BACKEND_UNAVAILABLE`, `E246_HWKEY_RAW_ENV_ORIGIN`)
 
 ## v2.4.0
-release แรกอย่างเป็นทางการภายใต้ชื่อ **Isurus** (เปลี่ยนชื่อจาก Ur แบบเต็มรูปแบบไม่มี fallback alias: `isurus`, CLI `isurus`, นามสกุล `.nc`, `isurus.toml`, `isurus.lock`, `runtime/isurus_rt.h`, repo `dek1billiontoken/isurus`)
+release แรกอย่างเป็นทางการภายใต้ชื่อ **Isurus** (เปลี่ยนชื่อจาก Ur แบบเต็มรูปแบบไม่มี fallback alias: `isurus`, CLI `isurus`, นามสกุล `.nc`, `nc.toml`, `nc.lock`, `runtime/isurus_rt.h`, repo `dek1billiontoken/isurus`)
 - เพิ่ม Static Traits & Interfaces แบบ zero-cost static dispatch (`E229_MISSING_TRAIT_IMPL`, `E230_TRAIT_SIG_MISMATCH`, `E231_DUPLICATE_TRAIT_IMPL`)
 - เพิ่ม Static Interval Analysis ตรวจหารด้วยศูนย์และ shift เกินช่วงตอนคอมไพล์ (`E232_DIV_BY_ZERO`, `E233_SHIFT_OUT_OF_RANGE`)
 - เพิ่ม Cross-OS Async I/O Reactor (`epoll` บน Linux, `kqueue` บน macOS/FreeBSD, `WSAPoll` บน Windows)
@@ -93,13 +93,13 @@ release แรกอย่างเป็นทางการภายใต้
 - เพิ่มตัวอย่าง CLI self-hosted (`examples/isurus_healthcheck.nc`) และชุดทดสอบ AI self-repair 10 โจทย์
 
 ## [v0.9.0](https://github.com/benthica/isurus/releases/tag/v0.9.0)
-- เพิ่ม scoped policy (`allow_hosts`, `allow_paths`), `isurus lock` (`isurus.lock` + `[dep_caps]`) และ `isurus lsp`
+- เพิ่ม scoped policy (`allow_hosts`, `allow_paths`), `isurus lock` (`nc.lock` + `[dep_caps]`) และ `isurus lsp`
 
 ## [v0.8.0](https://github.com/benthica/isurus/releases/tag/v0.8.0)
 - เพิ่ม stdlib สตริงและ JSON, ยูนิตเทสต์ `isurus test` + MCP tool ที่ 8 (`isurus_test`) และ `Net.Listen` (`http_serve_once`)
 
 ## [v0.7.0](https://github.com/benthica/isurus/releases/tag/v0.7.0)
-- เพิ่ม `Net.Http` (`http_get`, `http_post`), `Proc` (`proc_run`, `proc_status`), `isurus.toml` และ `isurus init`
+- เพิ่ม `Net.Http` (`http_get`, `http_post`), `Proc` (`proc_run`, `proc_status`), `nc.toml` และ `isurus init`
 
 ## [v0.6.0](https://github.com/benthica/isurus/releases/tag/v0.6.0)
 - เพิ่มระบบโมดูลหลายไฟล์แบบ DAG (`import`) และ `map[K, V]` แบบ Perceus RC

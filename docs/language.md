@@ -292,10 +292,10 @@ See `examples/v34_http_json_api.nc` and `SPEC.md` for limits and defaults.
 | `E207_NON_EXHAUSTIVE_MATCH` | Missing variant arm in `match` |
 | `E208_INVALID_TRY_OP` | `?` used in a function with incompatible return type |
 | `E209_SPAWN_OUTSIDE_SCOPE` | `spawn` used outside a lexical `scope { ... }` |
-| `E210_POLICY_DENIED_CAPABILITY` | Capability rejected by `--allow`, `--deny`, or `isurus.toml` |
+| `E210_POLICY_DENIED_CAPABILITY` | Capability rejected by `--allow`, `--deny`, or `nc.toml` |
 | `E211_CIRCULAR_IMPORT` | Cycle detected in module `import` graph |
 | `E212_IMPORT_NOT_FOUND` | Referenced module file does not exist |
-| `E213_INVALID_MANIFEST` | Missing or malformed `isurus.toml` |
+| `E213_INVALID_MANIFEST` | Missing or malformed `nc.toml` |
 | `E214_DEPENDENCY_CAP_EXCEEDED` | Dependency declares a capability outside its `[dep_caps]` budget |
 | `E215_NON_SEND_SPAWN_ARG` | A value that may not cross threads (iterator, `dyn`, raw pointer, shared `linear` value) passed to `spawn` |
 | `E216_SECRET_LEAK` | `secret[T]` passed to an I/O, network, filesystem, process, or AI prompt sink |
@@ -308,7 +308,7 @@ See `examples/v34_http_json_api.nc` and `SPEC.md` for limits and defaults.
 | `E224_CANARY_SECRET_MIX` | Mixing `canary[T]` honeytoken with real `secret[T]` |
 | `E225_REAL_SECRET_IN_LURE` | Deception lure function accepts real `secret[T]` parameter |
 | `E226_FORBIDDEN_LURE_CAPABILITY` | Deception lure declares privileged capability (`FS.*`/`Proc`/`KeyStore`/`FFI`) |
-| `E227_AI_POLICY_EXCEEDED` | AI model in scoped `AI.Infer`/`AI.Embed` disallowed by `isurus.toml` `[ai].allow_models` |
+| `E227_AI_POLICY_EXCEEDED` | AI model in scoped `AI.Infer`/`AI.Embed` disallowed by `nc.toml` `[ai].allow_models` |
 
 ## C FFI (`extern "C"`) and WebAssembly (`v3.3.0`)
 

@@ -6,14 +6,14 @@ name = "api_key_policy"
 tier = "stable"
 test = "packages/api_key_policy/test_api_key_policy.nc"
 docs = "packages/api_key_policy/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 [[package]]
 name = "audit_event"
 tier = "stable"
 test = "packages/audit_event/test_audit_event.nc"
 docs = "packages/audit_event/README.md"
-used_by = "examples/defense_in_depth_kit/isurus.toml"
+used_by = "examples/defense_in_depth_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -21,7 +21,7 @@ name = "auth_claims"
 tier = "stable"
 test = "packages/auth_claims/test_auth_claims.nc"
 docs = "packages/auth_claims/README.md"
-used_by = "examples/api_gateway_kit/isurus.toml"
+used_by = "examples/api_gateway_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -29,7 +29,7 @@ name = "circuit_breaker"
 tier = "stable"
 test = "packages/circuit_breaker/test_circuit_breaker.nc"
 docs = "packages/circuit_breaker/README.md"
-used_by = "examples/zero_trust_edge_kit/isurus.toml"
+used_by = "examples/zero_trust_edge_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -37,7 +37,7 @@ name = "cli_args"
 tier = "stable"
 test = "packages/cli_args/test_cli_args.nc"
 docs = "packages/cli_args/README.md"
-used_by = "examples/agent_tools/isurus.toml"
+used_by = "examples/agent_tools/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -45,7 +45,7 @@ name = "content_negotiation"
 tier = "stable"
 test = "packages/content_negotiation/test_content_negotiation.nc"
 docs = "packages/content_negotiation/README.md"
-used_by = "examples/http_conditional_kit/isurus.toml"
+used_by = "examples/http_conditional_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -53,35 +53,35 @@ name = "cookie_policy"
 tier = "stable"
 test = "packages/cookie_policy/test_cookie_policy.nc"
 docs = "packages/cookie_policy/README.md"
-used_by = "examples/api_web_edge_kit/isurus.toml"
+used_by = "examples/api_web_edge_kit/nc.toml"
 defects = "none-known"
 [[package]]
 name = "cors_policy"
 tier = "stable"
 test = "packages/cors_policy/test_cors_policy.nc"
 docs = "packages/cors_policy/README.md"
-used_by = "examples/security_gateway_kit/isurus.toml"
+used_by = "examples/security_gateway_kit/nc.toml"
 defects = "none-known"
 [[package]]
 name = "csp_headers"
 tier = "stable"
 test = "packages/csp_headers/test_csp_headers.nc"
 docs = "packages/csp_headers/README.md"
-used_by = "examples/security_gateway_kit/isurus.toml"
+used_by = "examples/security_gateway_kit/nc.toml"
 defects = "none-known"
 [[package]]
 name = "csrf_policy"
 tier = "stable"
 test = "packages/csrf_policy/test_csrf_policy.nc"
 docs = "packages/csrf_policy/README.md"
-used_by = "examples/zero_trust_edge_kit/isurus.toml"
+used_by = "examples/zero_trust_edge_kit/nc.toml"
 defects = "none-known"
 [[package]]
 name = "daemon_lifecycle"
 tier = "stable"
 test = "packages/daemon_lifecycle/src/main.nc"
 docs = "packages/daemon_lifecycle/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -89,7 +89,7 @@ name = "db_async"
 tier = "stable"
 test = "packages/db_async/test_db_async.nc"
 docs = "packages/db_async/README.md"
-used_by = "examples/api_gateway_kit/isurus.toml"
+used_by = "examples/api_gateway_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -97,7 +97,7 @@ name = "db_health"
 tier = "stable"
 test = "packages/db_health/test_db_health.nc"
 docs = "packages/db_health/README.md"
-used_by = "examples/api_gateway_kit/isurus.toml"
+used_by = "examples/api_gateway_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -105,7 +105,7 @@ name = "db_migrate"
 tier = "stable"
 test = "packages/db_migrate/test_db_migrate.nc"
 docs = "packages/db_migrate/README.md"
-used_by = "examples/backend_stack_kit/isurus.toml"
+used_by = "examples/backend_stack_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -113,7 +113,7 @@ name = "db_pool"
 tier = "stable"
 test = "packages/db_pool/test_db_pool.nc"
 docs = "packages/db_pool/README.md"
-used_by = "examples/backend_stack_kit/isurus.toml"
+used_by = "examples/backend_stack_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -121,7 +121,7 @@ name = "db_retry"
 tier = "stable"
 test = "packages/db_retry/test_db_retry.nc"
 docs = "packages/db_retry/README.md"
-used_by = "examples/api_gateway_kit/isurus.toml"
+used_by = "examples/api_gateway_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -129,7 +129,7 @@ name = "db_tx"
 tier = "stable"
 test = "packages/db_tx/test_db_tx.nc"
 docs = "packages/db_tx/README.md"
-used_by = "examples/api_gateway_kit/isurus.toml"
+used_by = "examples/api_gateway_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -137,7 +137,7 @@ name = "diff"
 tier = "stable"
 test = "packages/diff/test_diff.nc"
 docs = "packages/diff/README.md"
-used_by = "examples/agent_tools/isurus.toml"
+used_by = "examples/agent_tools/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -145,7 +145,7 @@ name = "email_header_guard"
 tier = "stable"
 test = "packages/email_header_guard/test_email_header_guard.nc"
 docs = "packages/email_header_guard/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -153,7 +153,7 @@ name = "env_config"
 tier = "stable"
 test = "packages/env_config/test_env_config.nc"
 docs = "packages/env_config/README.md"
-used_by = "examples/api_service_kit/isurus.toml"
+used_by = "examples/api_service_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -161,7 +161,7 @@ name = "feature_flags"
 tier = "stable"
 test = "packages/feature_flags/test_feature_flags.nc"
 docs = "packages/feature_flags/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -169,7 +169,7 @@ name = "ffi_postgres"
 tier = "stable"
 test = "packages/ffi_postgres/test_postgres_e2e.nc"
 docs = "packages/ffi_postgres/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -177,7 +177,7 @@ name = "ffi_sqlite"
 tier = "stable"
 test = "packages/ffi_sqlite/test_sqlite_e2e.nc"
 docs = "packages/ffi_sqlite/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -185,7 +185,7 @@ name = "ffi_tls"
 tier = "stable"
 test = "packages/ffi_tls/test_ffi_tls.nc"
 docs = "packages/ffi_tls/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -197,7 +197,7 @@ name = "graphql_guard"
 tier = "stable"
 test = "packages/graphql_guard/test_graphql_guard.nc"
 docs = "packages/graphql_guard/README.md"
-used_by = "examples/defense_in_depth_kit/isurus.toml"
+used_by = "examples/defense_in_depth_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -205,7 +205,7 @@ name = "health_probe"
 tier = "stable"
 test = "packages/health_probe/test_health_probe.nc"
 docs = "packages/health_probe/README.md"
-used_by = "examples/prod_mcp_gateway/isurus.toml"
+used_by = "examples/prod_mcp_gateway/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -213,7 +213,7 @@ name = "html_safe"
 tier = "stable"
 test = "packages/html_safe/test_html_safe.nc"
 docs = "packages/html_safe/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -221,7 +221,7 @@ name = "http_basic_auth"
 tier = "stable"
 test = "packages/http_basic_auth/test_http_basic_auth.nc"
 docs = "packages/http_basic_auth/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -229,7 +229,7 @@ name = "http_cache_control"
 tier = "stable"
 test = "packages/http_cache_control/test_http_cache_control.nc"
 docs = "packages/http_cache_control/README.md"
-used_by = "examples/http_conditional_kit/isurus.toml"
+used_by = "examples/http_conditional_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -237,7 +237,7 @@ name = "http_client"
 tier = "stable"
 test = "packages/http_client/test_http_client.nc"
 docs = "packages/http_client/README.md"
-used_by = "examples/api_service_kit/isurus.toml"
+used_by = "examples/api_service_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -245,7 +245,7 @@ name = "http_date"
 tier = "stable"
 test = "packages/http_date/test_http_date.nc"
 docs = "packages/http_date/README.md"
-used_by = "examples/api_gateway_kit/isurus.toml"
+used_by = "examples/api_gateway_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -253,7 +253,7 @@ name = "http_etag"
 tier = "stable"
 test = "packages/http_etag/test_http_etag.nc"
 docs = "packages/http_etag/README.md"
-used_by = "examples/http_conditional_kit/isurus.toml"
+used_by = "examples/http_conditional_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -261,7 +261,7 @@ name = "http_forwarded"
 tier = "stable"
 test = "packages/http_forwarded/test_http_forwarded.nc"
 docs = "packages/http_forwarded/README.md"
-used_by = "examples/zero_trust_edge_kit/isurus.toml"
+used_by = "examples/zero_trust_edge_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -269,7 +269,7 @@ name = "http_guard"
 tier = "stable"
 test = "packages/http_guard/test_http_guard.nc"
 docs = "packages/http_guard/README.md"
-used_by = "examples/api_service_kit/isurus.toml"
+used_by = "examples/api_service_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -277,7 +277,7 @@ name = "http_method_override"
 tier = "stable"
 test = "packages/http_method_override/test_http_method_override.nc"
 docs = "packages/http_method_override/README.md"
-used_by = "examples/zero_trust_edge_kit/isurus.toml"
+used_by = "examples/zero_trust_edge_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -285,7 +285,7 @@ name = "http_problem"
 tier = "stable"
 test = "packages/http_problem/test_http_problem.nc"
 docs = "packages/http_problem/README.md"
-used_by = "examples/api_gateway_kit/isurus.toml"
+used_by = "examples/api_gateway_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -293,7 +293,7 @@ name = "http_range"
 tier = "stable"
 test = "packages/http_range/test_http_range.nc"
 docs = "packages/http_range/README.md"
-used_by = "examples/http_conditional_kit/isurus.toml"
+used_by = "examples/http_conditional_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -301,7 +301,7 @@ name = "http_redirect_guard"
 tier = "stable"
 test = "packages/http_redirect_guard/test_http_redirect_guard.nc"
 docs = "packages/http_redirect_guard/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -309,7 +309,7 @@ name = "http_router"
 tier = "stable"
 test = "packages/http_router/test_http_router.nc"
 docs = "packages/http_router/README.md"
-used_by = "examples/api_service_kit/isurus.toml"
+used_by = "examples/api_service_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -317,7 +317,7 @@ name = "http_security_headers"
 tier = "stable"
 test = "packages/http_security_headers/test_http_security_headers.nc"
 docs = "packages/http_security_headers/README.md"
-used_by = "examples/zero_trust_edge_kit/isurus.toml"
+used_by = "examples/zero_trust_edge_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -325,7 +325,7 @@ name = "http_server"
 tier = "stable"
 test = "packages/http_server/test_http_server.nc"
 docs = "packages/http_server/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -333,21 +333,21 @@ name = "idempotency_store"
 tier = "stable"
 test = "packages/idempotency_store/test_idempotency_store.nc"
 docs = "packages/idempotency_store/README.md"
-used_by = "examples/security_gateway_kit/isurus.toml"
+used_by = "examples/security_gateway_kit/nc.toml"
 defects = "none-known"
 [[package]]
 name = "ip_cidr"
 tier = "stable"
 test = "packages/ip_cidr/test_ip_cidr.nc"
 docs = "packages/ip_cidr/README.md"
-used_by = "examples/defense_in_depth_kit/isurus.toml"
+used_by = "examples/defense_in_depth_kit/nc.toml"
 defects = "none-known"
 [[package]]
 name = "isurus_async_std"
 tier = "stable"
 test = "packages/isurus_async_std/tests/async_std_test.nc"
 docs = "packages/isurus_async_std/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -355,7 +355,7 @@ name = "isurus_async_structured"
 tier = "stable"
 test = "packages/isurus_async_structured/src/test_isurus_async_structured.nc"
 docs = "packages/isurus_async_structured/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -367,7 +367,7 @@ name = "isurus_concurrency"
 tier = "stable"
 test = "packages/isurus_concurrency/src/test_isurus_concurrency.nc"
 docs = "packages/isurus_concurrency/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -375,7 +375,7 @@ name = "isurus_config_12factor"
 tier = "stable"
 test = "packages/isurus_config_12factor/src/test_isurus_config_12factor.nc"
 docs = "packages/isurus_config_12factor/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -383,7 +383,7 @@ name = "isurus_errors"
 tier = "stable"
 test = "packages/isurus_errors/src/test_isurus_errors.nc"
 docs = "packages/isurus_errors/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -391,7 +391,7 @@ name = "isurus_ffi"
 tier = "stable"
 test = "packages/isurus_ffi/src/test_isurus_ffi.nc"
 docs = "packages/isurus_ffi/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -399,7 +399,7 @@ name = "isurus_grpc"
 tier = "stable"
 test = "packages/isurus_grpc/test_grpc.nc"
 docs = "packages/isurus_grpc/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -407,7 +407,7 @@ name = "isurus_h2_tls"
 tier = "stable"
 test = "packages/isurus_h2_tls/src/test_isurus_h2_tls.nc"
 docs = "packages/isurus_h2_tls/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -415,7 +415,7 @@ name = "isurus_http_resilient"
 tier = "stable"
 test = "packages/isurus_http_resilient/src/test_isurus_http_resilient.nc"
 docs = "packages/isurus_http_resilient/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -423,7 +423,7 @@ name = "isurus_iter"
 tier = "stable"
 test = "packages/isurus_iter/src/test_isurus_iter.nc"
 docs = "packages/isurus_iter/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -435,7 +435,7 @@ name = "isurus_net_server"
 tier = "stable"
 test = "packages/isurus_net_server/src/test_isurus_net_server.nc"
 docs = "packages/isurus_net_server/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -443,7 +443,7 @@ name = "isurus_oauth2_oidc"
 tier = "stable"
 test = "packages/isurus_oauth2_oidc/test_oauth2_oidc.nc"
 docs = "packages/isurus_oauth2_oidc/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -451,7 +451,7 @@ name = "isurus_observability"
 tier = "stable"
 test = "packages/isurus_observability/src/test_isurus_observability.nc"
 docs = "packages/isurus_observability/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -459,7 +459,7 @@ name = "isurus_orm"
 tier = "stable"
 test = "packages/isurus_orm/src/test_isurus_orm.nc"
 docs = "packages/isurus_orm/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -467,7 +467,7 @@ name = "isurus_otel_otlp"
 tier = "stable"
 test = "packages/isurus_otel_otlp/test_otel_otlp.nc"
 docs = "packages/isurus_otel_otlp/README.md"
-used_by = "examples/api_gateway_kit/isurus.toml"
+used_by = "examples/api_gateway_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -475,7 +475,7 @@ name = "isurus_pqc_fips"
 tier = "stable"
 test = "packages/isurus_pqc_fips/src/test_isurus_pqc_fips.nc"
 docs = "packages/isurus_pqc_fips/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -483,7 +483,7 @@ name = "isurus_protobuf"
 tier = "stable"
 test = "packages/isurus_protobuf/test_protobuf.nc"
 docs = "packages/isurus_protobuf/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -491,7 +491,7 @@ name = "isurus_sql_migrate"
 tier = "stable"
 test = "packages/isurus_sql_migrate/test_migrate.nc"
 docs = "packages/isurus_sql_migrate/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -499,7 +499,7 @@ name = "isurus_sql_query"
 tier = "stable"
 test = "packages/isurus_sql_query/test_query.nc"
 docs = "packages/isurus_sql_query/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -511,7 +511,7 @@ name = "isurus_stack_auth"
 tier = "stable"
 test = "packages/isurus_stack_auth/src/test_isurus_stack_auth.nc"
 docs = "packages/isurus_stack_auth/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -519,7 +519,7 @@ name = "isurus_stack_kv"
 tier = "stable"
 test = "packages/isurus_stack_kv/src/test_isurus_stack_kv.nc"
 docs = "packages/isurus_stack_kv/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -527,7 +527,7 @@ name = "isurus_stack_web"
 tier = "stable"
 test = "packages/isurus_stack_web/src/test_isurus_stack_web.nc"
 docs = "packages/isurus_stack_web/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -535,7 +535,7 @@ name = "isurus_std_stack"
 tier = "stable"
 test = "packages/isurus_std_stack/src/test_isurus_std_stack.nc"
 docs = "packages/isurus_std_stack/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -543,7 +543,7 @@ name = "isurus_zlib"
 tier = "stable"
 test = "packages/isurus_zlib/src/test_isurus_zlib.nc"
 docs = "packages/isurus_zlib/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -551,7 +551,7 @@ name = "json_codec"
 tier = "stable"
 test = "packages/json_codec/test_json_codec.nc"
 docs = "packages/json_codec/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -559,7 +559,7 @@ name = "json_patch_guard"
 tier = "stable"
 test = "packages/json_patch_guard/test_json_patch_guard.nc"
 docs = "packages/json_patch_guard/README.md"
-used_by = "examples/defense_in_depth_kit/isurus.toml"
+used_by = "examples/defense_in_depth_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -567,7 +567,7 @@ name = "json_snapshot"
 tier = "stable"
 test = "packages/json_snapshot/test_json_snapshot.nc"
 docs = "packages/json_snapshot/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -575,7 +575,7 @@ name = "jsonrpc"
 tier = "stable"
 test = "packages/jsonrpc/test_jsonrpc.nc"
 docs = "packages/jsonrpc/README.md"
-used_by = "examples/agent_tools/isurus.toml"
+used_by = "examples/agent_tools/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -583,7 +583,7 @@ name = "jwt_policy"
 tier = "stable"
 test = "packages/jwt_policy/test_jwt_policy.nc"
 docs = "packages/jwt_policy/README.md"
-used_by = "examples/prod_mcp_gateway/isurus.toml"
+used_by = "examples/prod_mcp_gateway/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -591,7 +591,7 @@ name = "kv_wal"
 tier = "stable"
 test = "packages/kv_wal/test_kv_wal.nc"
 docs = "packages/kv_wal/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -599,7 +599,7 @@ name = "log_redaction"
 tier = "stable"
 test = "packages/log_redaction/test_log_redaction.nc"
 docs = "packages/log_redaction/README.md"
-used_by = "examples/zero_trust_edge_kit/isurus.toml"
+used_by = "examples/zero_trust_edge_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -607,7 +607,7 @@ name = "md"
 tier = "stable"
 test = "packages/md/test_md.nc"
 docs = "packages/md/README.md"
-used_by = "examples/agent_tools/isurus.toml"
+used_by = "examples/agent_tools/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -615,7 +615,7 @@ name = "micro_mind"
 tier = "stable"
 test = "packages/micro_mind/test_micro_mind.nc"
 docs = "packages/micro_mind/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -623,7 +623,7 @@ name = "mime_sniff"
 tier = "stable"
 test = "packages/mime_sniff/test_mime_sniff.nc"
 docs = "packages/mime_sniff/README.md"
-used_by = "examples/zero_trust_edge_kit/isurus.toml"
+used_by = "examples/zero_trust_edge_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -631,7 +631,7 @@ name = "multipart"
 tier = "stable"
 test = "packages/multipart/test_multipart.nc"
 docs = "packages/multipart/README.md"
-used_by = "examples/zero_trust_edge_kit/isurus.toml"
+used_by = "examples/zero_trust_edge_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -639,7 +639,7 @@ name = "nats_client"
 tier = "stable"
 test = "packages/nats_client/test_nats_client.nc"
 docs = "packages/nats_client/README.md"
-used_by = "examples/api_gateway_kit/isurus.toml"
+used_by = "examples/api_gateway_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -647,14 +647,14 @@ name = "oauth_scope"
 tier = "stable"
 test = "packages/oauth_scope/test_oauth_scope.nc"
 docs = "packages/oauth_scope/README.md"
-used_by = "examples/defense_in_depth_kit/isurus.toml"
+used_by = "examples/defense_in_depth_kit/nc.toml"
 defects = "none-known"
 [[package]]
 name = "obs_log"
 tier = "stable"
 test = "packages/obs_log/test_obs_log.nc"
 docs = "packages/obs_log/README.md"
-used_by = "examples/api_service_kit/isurus.toml"
+used_by = "examples/api_service_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -662,7 +662,7 @@ name = "openapi"
 tier = "stable"
 test = "packages/openapi/test_openapi.nc"
 docs = "packages/openapi/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -670,7 +670,7 @@ name = "openapi_spec"
 tier = "stable"
 test = "packages/openapi_spec/test_openapi_spec.nc"
 docs = "packages/openapi_spec/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -678,7 +678,7 @@ name = "ops_telemetry"
 tier = "stable"
 test = "packages/ops_telemetry/src/main.nc"
 docs = "packages/ops_telemetry/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -686,7 +686,7 @@ name = "otel_exporter"
 tier = "stable"
 test = "packages/otel_exporter/test_otel_exporter.nc"
 docs = "packages/otel_exporter/README.md"
-used_by = "examples/api_gateway_kit/isurus.toml"
+used_by = "examples/api_gateway_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -694,7 +694,7 @@ name = "otel_trace"
 tier = "stable"
 test = "packages/otel_trace/test_otel_trace.nc"
 docs = "packages/otel_trace/README.md"
-used_by = "examples/api_gateway_kit/isurus.toml"
+used_by = "examples/api_gateway_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -702,7 +702,7 @@ name = "pagination"
 tier = "stable"
 test = "packages/pagination/test_pagination.nc"
 docs = "packages/pagination/README.md"
-used_by = "examples/api_gateway_kit/isurus.toml"
+used_by = "examples/api_gateway_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -710,14 +710,14 @@ name = "password_policy"
 tier = "stable"
 test = "packages/password_policy/test_password_policy.nc"
 docs = "packages/password_policy/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 [[package]]
 name = "path_traversal_guard"
 tier = "stable"
 test = "packages/path_traversal_guard/test_path_traversal_guard.nc"
 docs = "packages/path_traversal_guard/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -725,7 +725,7 @@ name = "rate_limit"
 tier = "stable"
 test = "packages/rate_limit/test_rate_limit.nc"
 docs = "packages/rate_limit/README.md"
-used_by = "examples/api_gateway_kit/isurus.toml"
+used_by = "examples/api_gateway_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -733,7 +733,7 @@ name = "rate_limit_key"
 tier = "stable"
 test = "packages/rate_limit_key/test_rate_limit_key.nc"
 docs = "packages/rate_limit_key/README.md"
-used_by = "examples/api_gateway_kit/isurus.toml"
+used_by = "examples/api_gateway_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -741,14 +741,14 @@ name = "redis_cache"
 tier = "stable"
 test = "packages/redis_cache/test_redis_cache.nc"
 docs = "packages/redis_cache/README.md"
-used_by = "examples/api_gateway_kit/isurus.toml"
+used_by = "examples/api_gateway_kit/nc.toml"
 defects = "none-known"
 [[package]]
 name = "redis_client"
 tier = "stable"
 test = "packages/redis_client/test_redis_client.nc"
 docs = "packages/redis_client/README.md"
-used_by = "examples/api_gateway_kit/isurus.toml"
+used_by = "examples/api_gateway_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -756,7 +756,7 @@ name = "redis_resp3"
 tier = "stable"
 test = "packages/redis_resp3/test_redis_resp3.nc"
 docs = "packages/redis_resp3/README.md"
-used_by = "examples/api_gateway_kit/isurus.toml"
+used_by = "examples/api_gateway_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -764,7 +764,7 @@ name = "retry_budget"
 tier = "stable"
 test = "packages/retry_budget/test_retry_budget.nc"
 docs = "packages/retry_budget/README.md"
-used_by = "examples/api_web_edge_kit/isurus.toml"
+used_by = "examples/api_web_edge_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -772,7 +772,7 @@ name = "s3_client"
 tier = "stable"
 test = "packages/s3_client/test_s3_client.nc"
 docs = "packages/s3_client/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -780,7 +780,7 @@ name = "sbom_manifest"
 tier = "stable"
 test = "packages/sbom_manifest/test_sbom_manifest.nc"
 docs = "packages/sbom_manifest/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -788,7 +788,7 @@ name = "secrets_env_guard"
 tier = "stable"
 test = "packages/secrets_env_guard/test_secrets_env_guard.nc"
 docs = "packages/secrets_env_guard/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -796,7 +796,7 @@ name = "session_manage"
 tier = "stable"
 test = "packages/session_manage/test_session_manage.nc"
 docs = "packages/session_manage/README.md"
-used_by = "examples/zero_trust_edge_kit/isurus.toml"
+used_by = "examples/zero_trust_edge_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -804,7 +804,7 @@ name = "sql_builder"
 tier = "stable"
 test = "packages/sql_builder/test_sql_builder.nc"
 docs = "packages/sql_builder/README.md"
-used_by = "examples/backend_stack_kit/isurus.toml"
+used_by = "examples/backend_stack_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -812,7 +812,7 @@ name = "sql_guard"
 tier = "stable"
 test = "packages/sql_guard/test_sql_guard.nc"
 docs = "packages/sql_guard/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -820,7 +820,7 @@ name = "sse"
 tier = "stable"
 test = "packages/sse/test_sse.nc"
 docs = "packages/sse/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -828,7 +828,7 @@ name = "stream_guard"
 tier = "stable"
 test = "packages/stream_guard/src/main.nc"
 docs = "packages/stream_guard/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -836,7 +836,7 @@ name = "structured_log"
 tier = "stable"
 test = "packages/structured_log/test_structured_log.nc"
 docs = "packages/structured_log/README.md"
-used_by = "examples/prod_mcp_gateway/isurus.toml"
+used_by = "examples/prod_mcp_gateway/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -844,7 +844,7 @@ name = "tenant_isolation"
 tier = "stable"
 test = "packages/tenant_isolation/test_tenant_isolation.nc"
 docs = "packages/tenant_isolation/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -852,7 +852,7 @@ name = "url_query"
 tier = "stable"
 test = "packages/url_query/test_url_query.nc"
 docs = "packages/url_query/README.md"
-used_by = "examples/api_web_edge_kit/isurus.toml"
+used_by = "examples/api_web_edge_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -860,14 +860,14 @@ name = "url_ssrf_guard"
 tier = "stable"
 test = "packages/url_ssrf_guard/test_url_ssrf_guard.nc"
 docs = "packages/url_ssrf_guard/README.md"
-used_by = "examples/defense_in_depth_kit/isurus.toml"
+used_by = "examples/defense_in_depth_kit/nc.toml"
 defects = "none-known"
 [[package]]
 name = "web_health"
 tier = "stable"
 test = "packages/web_health/test_web_health.nc"
 docs = "packages/web_health/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -875,7 +875,7 @@ name = "webhook_hmac_policy"
 tier = "stable"
 test = "packages/webhook_hmac_policy/test_webhook_hmac_policy.nc"
 docs = "packages/webhook_hmac_policy/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -883,14 +883,14 @@ name = "webhook_sig"
 tier = "stable"
 test = "packages/webhook_sig/test_webhook_sig.nc"
 docs = "packages/webhook_sig/README.md"
-used_by = "examples/security_gateway_kit/isurus.toml"
+used_by = "examples/security_gateway_kit/nc.toml"
 defects = "none-known"
 [[package]]
 name = "worker_scheduler"
 tier = "stable"
 test = "packages/worker_scheduler/test_worker_scheduler.nc"
 docs = "packages/worker_scheduler/README.md"
-used_by = "examples/appsec_pipeline_kit/isurus.toml"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
 defects = "none-known"
 
 [[package]]
@@ -898,7 +898,7 @@ name = "yaml"
 tier = "stable"
 test = "packages/yaml/test_yaml.nc"
 docs = "packages/yaml/README.md"
-used_by = "examples/agent_tools/isurus.toml"
+used_by = "examples/agent_tools/nc.toml"
 defects = "none-known"
 
 [[surface]]

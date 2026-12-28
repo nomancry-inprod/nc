@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Zero-dependency deterministic CycloneDX 1.5 JSON SBOM generator for Isurus.
 
-Scans an Isurus repository or package directory (`isurus.toml`, `isurus.lock`,
+Scans an Isurus repository or package directory (`nc.toml`, `nc.lock`,
 `packages/*`), computes real SHA-256 hashes of each package's entry source
-file (e.g., `lib.nc`) and `isurus.toml`, extracts capability policies from
-`[policy] allow`, cross-checks any `isurus.lock` files on disk, and emits a
+file (e.g., `lib.nc`) and `nc.toml`, extracts capability policies from
+`[policy] allow`, cross-checks any `nc.lock` files on disk, and emits a
 byte-for-byte deterministic CycloneDX 1.5 JSON document.
 
 Uses Python 3.11+ standard library only (`tomllib`, `hashlib`, `json`, etc.).
@@ -99,13 +99,13 @@ def load_toml(path: Path) -> dict[str, Any]:
 def scan_lockfiles(root: Path) -> list[dict[str, Any]]:
     """Collect lockfile entries from root, packages/*, and examples/*."""
     lock_paths: list[Path] = []
-    root_lock = root / "isurus.lock"
+    root_lock = root / "nc.lock"
     if root_lock.is_file():
         lock_paths.append(root_lock)
     for subdir in ("packages", "examples"):
         d = root / subdir
         if d.is_dir():
-            lock_paths.extend(sorted(d.glob("*/isurus.lock")))
+            lock_paths.extend(sorted(d.glob("*/nc.lock")))
 
     entries: list[dict[str, Any]] = []
     for lp in sorted(set(lock_paths)):
@@ -132,8 +132,8 @@ def scan_lockfiles(root: Path) -> list[dict[str, Any]]:
 
 
 def detect_root_metadata(root: Path) -> tuple[str, str]:
-    """Infer root repository/package name and version from Cargo.toml or isurus.toml."""
-    isurus_toml = root / "isurus.toml"
+    """Infer root repository/package name and version from Cargo.toml or nc.toml."""
+    isurus_toml = root / "nc.toml"
     if isurus_toml.is_file():
         data = load_toml(isurus_toml)
         pkg = data.get("package", {})
@@ -148,12 +148,12 @@ def detect_root_metadata(root: Path) -> tuple[str, str]:
 
 def discover_manifests(root: Path) -> list[Path]:
     manifests: list[Path] = []
-    root_manifest = root / "isurus.toml"
+    root_manifest = root / "nc.toml"
     if root_manifest.is_file():
         manifests.append(root_manifest)
     packages_dir = root / "packages"
     if packages_dir.is_dir():
-        manifests.extend(sorted(packages_dir.glob("*/isurus.toml")))
+        manifests.extend(sorted(packages_dir.glob("*/nc.toml")))
     return sorted(set(manifests), key=lambda p: p.relative_to(root).as_posix())
 
 
@@ -177,7 +177,7 @@ def build_component(
     else:
         entry_sha = ""
 
-    combined_input = f"entry:{entry_rel}:{entry_sha}\nmanifest:isurus.toml:{manifest_sha}\n"
+    combined_input = f"entry:{entry_rel}:{entry_sha}\nmanifest:nc.toml:{manifest_sha}\n"
     combined_sha = sha256_bytes(combined_input.encode("utf-8"))
 
     policy = data.get("policy", {})

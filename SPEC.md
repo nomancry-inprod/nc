@@ -39,7 +39,7 @@ nc run [--allow <caps>] [--deny <caps>] <file.nc>
 - **Network & Process Stdlib**:
   - `http_get(url: str) -> res[str, str]` and `http_post(url: str, body: str) -> res[str, str]` (require `uses [Net.Http]`; pure POSIX TCP HTTP/1.0 client in `runtime/isurus_rt.h`)
   - `proc_run(cmd: str) -> res[str, str]` and `proc_status(cmd: str) -> res[i64, str]` (require `uses [Proc]`)
-- **Project Manifest (`isurus.toml`)**:
+- **Project Manifest (`nc.toml`)**:
   - Zero-dependency TOML manifest (`[package]`, `[policy]`, `[fuzz]`) auto-discovered when no `<file.nc>` is passed or via `--manifest <path>`, plus `nc init [dir]` (`E213_INVALID_MANIFEST`)
 - **AI Self-Repair Benchmark**:
   - Reproducible live harness in `bench/self_repair_bench.py` comparing `nc mcp` JSON-RPC self-repair loops against `rustc --error-format=json`
@@ -47,8 +47,8 @@ nc run [--allow <caps>] [--deny <caps>] <file.nc>
 
 ## v0.8 – v1.0.0 Frozen Specification
 - **v0.8**: Pure `str_*` (`str_len`, `str_concat`, `str_contains`, `str_trim`, `str_eq`, `i64_to_str`) & `json_get` stdlib; built-in `nc test [--ai]` + `assert`/`assert_eq`/`assert_str_eq` + 8th MCP tool `isurus_test`; `Net.Listen` (`http_serve_once`).
-- **v0.9**: Scoped runtime capability guards (`allow_hosts`, `allow_paths` in `isurus.toml`); deterministic `isurus.lock` lockfiles (`nc lock`) enforcing `[dep_caps]` budgets (`E214_DEPENDENCY_CAP_EXCEEDED`); zero-dependency `nc lsp` Language Server (`publishDiagnostics`, `hover`).
-- **v1.0.0 Stability Guarantee**: Grammar, capability identifiers, `--ai` JSON diagnostic schema (`E204`–`E214`), `isurus.toml` / `isurus.lock` schemas, and the 8-tool `nc mcp` JSON-RPC 2.0 interface are frozen for the `1.x` series.
+- **v0.9**: Scoped runtime capability guards (`allow_hosts`, `allow_paths` in `nc.toml`); deterministic `nc.lock` lockfiles (`nc lock`) enforcing `[dep_caps]` budgets (`E214_DEPENDENCY_CAP_EXCEEDED`); zero-dependency `nc lsp` Language Server (`publishDiagnostics`, `hover`).
+- **v1.0.0 Stability Guarantee**: Grammar, capability identifiers, `--ai` JSON diagnostic schema (`E204`–`E214`), `nc.toml` / `nc.lock` schemas, and the 8-tool `nc mcp` JSON-RPC 2.0 interface are frozen for the `1.x` series.
 
 
 ## v1.1.0 Additions (Backward-Compatible `1.x`)
@@ -57,7 +57,7 @@ nc run [--allow <caps>] [--deny <caps>] <file.nc>
   - `fs_exists(path: str) -> bool` (`FS.Read`) and `fs_remove(path: str) -> res[i64, str]` (`FS.Write`), both enforced by `allow_paths`
   - Pure `str_starts_with(s: str, prefix: str) -> bool` and `str_slice(s: str, start: i64, end: i64) -> str`
 - **4-Pillar Scoped Runtime Capability Sandbox**:
-  - `isurus.toml` `[policy]` now enforces `allow_cmds` (`Proc` command prefix allowlist with shell-metacharacter rejection) and `allow_env` (`Env` exact key allowlist) alongside `allow_hosts` and `allow_paths`
+  - `nc.toml` `[policy]` now enforces `allow_cmds` (`Proc` command prefix allowlist with shell-metacharacter rejection) and `allow_env` (`Env` exact key allowlist) alongside `allow_hosts` and `allow_paths`
 - **Security & Editor Tooling**:
   - `nc audit --sarif <file.nc>`: SARIF 2.1.0 JSON export for GitHub Code Scanning
   - `nc lsp`: adds `textDocument/definition` (jump to `fn`/`struct`/`enum`) and `textDocument/formatting`
@@ -186,7 +186,7 @@ Existing integer literals in the `i64` range still default to `i64` without an u
 ## v2.0.0 AI-Native, ML Integration & Bounded Autonomy
 
 - **AI & Autonomy Capabilities**: `AI.Infer`, `AI.Embed`, `AI.Tool`, and `Human.Approve` (all support static string-literal scopes such as `AI.Infer("llama3")`).
-- **`isurus.toml` `[ai]` Policy (`E227_AI_POLICY_EXCEEDED`)**: `allow_models = [...]`, `local_only = true|false`, `max_tokens`, and `max_steps` enforced statically on scoped `AI.Infer`/`AI.Embed` declarations and at runtime via `ISURUS_POLICY_AI_ALLOW_MODELS` / `ISURUS_POLICY_AI_LOCAL_ONLY`.
+- **`nc.toml` `[ai]` Policy (`E227_AI_POLICY_EXCEEDED`)**: `allow_models = [...]`, `local_only = true|false`, `max_tokens`, and `max_steps` enforced statically on scoped `AI.Infer`/`AI.Embed` declarations and at runtime via `ISURUS_POLICY_AI_ALLOW_MODELS` / `ISURUS_POLICY_AI_LOCAL_ONLY`.
 - **AI & ML Builtins**:
   - `ai_infer(model: str, prompt: str) -> res[untrusted[str], str]` (`uses [AI.Infer]`): outputs are automatically tainted as `untrusted[str]` so prompt-injected responses cannot reach privileged sinks without validation (`E223_UNTRUSTED_SINK`), and `secret[T]` prompts are rejected (`E216_SECRET_LEAK`).
   - `ai_infer_retry(model: str, prompt: str, fallback_model: str, max_retries: i64) -> res[untrusted[str], str]` (`uses [AI.Infer]`): autonomous retry + fallback model execution.
@@ -224,7 +224,7 @@ Existing integer literals in the `i64` range still default to `i64` without an u
 
 ## v2.7 Package Registry, SemVer Resolution & Transitive Imports
 
-- **Registry Dependencies**: `isurus.toml` `[dependencies]` accepts `{ version = "<semver range>" }` (optional `registry = "<url-or-dir>"`; otherwise `ISURUS_REGISTRY` or the default central registry). Path strings and `{ git = ..., tag|branch|rev = ... }` remain unchanged. Registry aliases must be valid package names and equal the canonical package name in v1.
+- **Registry Dependencies**: `nc.toml` `[dependencies]` accepts `{ version = "<semver range>" }` (optional `registry = "<url-or-dir>"`; otherwise `ISURUS_REGISTRY` or the default central registry). Path strings and `{ git = ..., tag|branch|rev = ... }` remain unchanged. Registry aliases must be valid package names and equal the canonical package name in v1.
 - **Git-Backed Registry Index**: the central registry (`github.com/nomancry-inprod/registry`, override with `ISURUS_REGISTRY`) is a Git repository with immutable records at `packages/<name>/<version>.toml` containing `schema = 1` or `schema = 2`, `name`, `version`, `git`, full 40-hex `rev`, `entry`, `checksum = "sha256:..."`, optional `[dependencies]` SemVer requirements, and for schema 2 a `[signature]` section (`algorithm = "ML-DSA-65"`, `public_key`, `sig`) over the exact record bytes preceding `[signature]`. `nc keygen` creates the signing key, `nc publish` writes a signed record, and `nc registry verify [--require-signature]` validates an index. Publication is reviewed via PR; local directory registries using the same layout are supported. See `registry/README.md`.
 - **SemVer Resolution (`E251_PKG_SOLVE_FAILED`)**: pure-Rust SemVer 2.0.0 parsing and precedence, ranges (`1.2.3`, `=`, `>`, `>=`, `<`, `<=`, `^` incl. `0.x`/`0.0.x`, `~`, `*`/`x` wildcards, comma-separated AND, prerelease opt-in). The resolver selects one version per package, prefers still-valid lock pins, otherwise chooses deterministic highest matching versions with backtracking, and reports conflicts/cycles with chains.
 - **Lock Graph, Cache & Offline Verification**: `nc lock` resolves the transitive graph, fetches each package into `.nc/packages/<name>/<version>` at its pinned commit (git `core.autocrlf=false` for cross-OS checksum stability), verifies the SHA-256 tree checksum and manifest/name/version/entry/dependency agreement, rejects symlinks/unsafe paths, and records `version`, `checksum`, `git`, `rev`, `registry = "..."`, `dependencies = ["name@range"]`, and `capabilities`. `nc lock --check`, `nc check`, `nc build`, `nc run`, `nc test`, `nc fuzz`, `nc replay`, and `nc audit` verify the lock offline (`E249_PKG_CHECKSUM_MISMATCH` on tampering, `E240_PKG_FETCH_FAILED` when the cache is missing). `nc fetch` restores missing/tampered locked packages from pinned sources without consulting the registry index. `[dep_caps]` budgets (`E214_DEPENDENCY_CAP_EXCEEDED`) apply to every loaded module of direct and transitive registry packages.
@@ -233,15 +233,15 @@ Existing integer literals in the `i64` range still default to `i64` without an u
 
 ## v2.6 Package Checksums, Git Dependencies & Incremental Build Cache
 
-- **Dependency Content Checksums (`E249_PKG_CHECKSUM_MISMATCH`)**: `nc lock` records a deterministic `checksum = "sha256:<64 hex>"` per dependency in `isurus.lock`, computed with a pure-Rust SHA-256 over the sorted relative paths and bytes of the dependency source tree (for path dependencies: the entry `.nc` file plus transitively imported modules; for git dependencies: every file in the checkout except `.git`). The legacy `hash = "fnv1a64:..."` field is preserved. `nc lock --check`, `nc build`, and `nc check` (when a `isurus.lock` exists next to the manifest) verify the checksum without network access and report `E249_PKG_CHECKSUM_MISMATCH` on tampering. Lockfiles without `checksum` fields remain readable and verifiable (legacy compatibility); git lock entries require a checksum.
-- **Git Dependencies**: `isurus.toml` `[dependencies]` accepts inline tables alongside existing path strings:
+- **Dependency Content Checksums (`E249_PKG_CHECKSUM_MISMATCH`)**: `nc lock` records a deterministic `checksum = "sha256:<64 hex>"` per dependency in `nc.lock`, computed with a pure-Rust SHA-256 over the sorted relative paths and bytes of the dependency source tree (for path dependencies: the entry `.nc` file plus transitively imported modules; for git dependencies: every file in the checkout except `.git`). The legacy `hash = "fnv1a64:..."` field is preserved. `nc lock --check`, `nc build`, and `nc check` (when a `nc.lock` exists next to the manifest) verify the checksum without network access and report `E249_PKG_CHECKSUM_MISMATCH` on tampering. Lockfiles without `checksum` fields remain readable and verifiable (legacy compatibility); git lock entries require a checksum.
+- **Git Dependencies**: `nc.toml` `[dependencies]` accepts inline tables alongside existing path strings:
   ```toml
   [dependencies]
   mathlib = "deps/mathlib/lib.nc"                      # path dependency (unchanged)
   gitlib = { git = "https://host/repo.git", tag = "v1.2.3" }  # also: branch = "...", rev = "<sha>"
   ```
-  `tag` (annotated or lightweight), `branch`, `rev`, or default `HEAD` resolve to an exact 40-hex commit via `git ls-remote` (all git invocations use argument vectors, never a shell). `nc lock` fetches the pinned commit into `.nc/deps/<name>` and writes `path`, `git`, `rev`, `reference` (`tag:...`/`branch:...`/`rev:...`/`HEAD`), `version`, `hash`, `checksum`, and `capabilities` into `isurus.lock`. When the existing lockfile pins the same URL + requested reference and the cache already holds that commit, `nc lock` reuses the pin without network access (offline re-lock). `nc lock --check` never accesses the network; a missing/moved cache or modified checkout reports `E240_PKG_FETCH_FAILED` / `E242_PKG_VERSION_CONFLICT` / `E249_PKG_CHECKSUM_MISMATCH`. `[dep_caps]` budgets (`E214_DEPENDENCY_CAP_EXCEEDED`) apply to fetched git dependencies.
-- **Incremental Build Cache**: `nc build` caches compiled binaries in `<project>/.nc/cache/<fingerprint>.bin`, keyed by SHA-256 over compiler version, root + imported module source trees, path dependency trees, `isurus.toml` and `isurus.lock` content, effective policy macros, build flags (`--release`, `--hardened`, `--debug`, `--stack-trace`), `--target`, and the output path. On a hit the cached binary is copied to the output path and C compilation is skipped, printing `nc: cached build -> <out>` to stderr. Any input or flag change invalidates the entry. Cache writes use temp-file-then-rename. Disable with `nc build --no-cache` or `ISURUS_NO_CACHE=1`. The `.isr_hash` sidecar is still written for compatibility.
+  `tag` (annotated or lightweight), `branch`, `rev`, or default `HEAD` resolve to an exact 40-hex commit via `git ls-remote` (all git invocations use argument vectors, never a shell). `nc lock` fetches the pinned commit into `.nc/deps/<name>` and writes `path`, `git`, `rev`, `reference` (`tag:...`/`branch:...`/`rev:...`/`HEAD`), `version`, `hash`, `checksum`, and `capabilities` into `nc.lock`. When the existing lockfile pins the same URL + requested reference and the cache already holds that commit, `nc lock` reuses the pin without network access (offline re-lock). `nc lock --check` never accesses the network; a missing/moved cache or modified checkout reports `E240_PKG_FETCH_FAILED` / `E242_PKG_VERSION_CONFLICT` / `E249_PKG_CHECKSUM_MISMATCH`. `[dep_caps]` budgets (`E214_DEPENDENCY_CAP_EXCEEDED`) apply to fetched git dependencies.
+- **Incremental Build Cache**: `nc build` caches compiled binaries in `<project>/.nc/cache/<fingerprint>.bin`, keyed by SHA-256 over compiler version, root + imported module source trees, path dependency trees, `nc.toml` and `nc.lock` content, effective policy macros, build flags (`--release`, `--hardened`, `--debug`, `--stack-trace`), `--target`, and the output path. On a hit the cached binary is copied to the output path and C compilation is skipped, printing `nc: cached build -> <out>` to stderr. Any input or flag change invalidates the entry. Cache writes use temp-file-then-rename. Disable with `nc build --no-cache` or `ISURUS_NO_CACHE=1`. The `.isr_hash` sidecar is still written for compatibility.
 
 ## v2.6 Practical Standard Library: Strict JSON, CLI Flags & UTC Time
 
@@ -455,7 +455,7 @@ Implemented `E2xx_*` diagnostic codes present in `src/` that were not yet named 
 | `E238_CLOSURE_NON_SEND_CAPTURE` | `src/checker.rs` | `spawn` calls a local closure by name, and it captures a `vec`, `map` or a value that may not cross threads |
 | `E239_CLOSURE_CAP_ESCAPE` | `src/checker.rs` | Closure declares a capability that exceeds the enclosing function's `uses [...]` scope |
 | `E241_PKG_CHECKSUM_MISMATCH` | `src/lockfile.rs` | Legacy `fnv1a64` dependency `hash` mismatch during lockfile verification (SHA-256 `checksum` uses `E249_PKG_CHECKSUM_MISMATCH`) |
-| `E243_PKG_INVALID_LOCKFILE` | `src/lockfile.rs` | Malformed or incomplete `[[dependency]]` entry in `isurus.lock` |
+| `E243_PKG_INVALID_LOCKFILE` | `src/lockfile.rs` | Malformed or incomplete `[[dependency]]` entry in `nc.lock` |
 | `E244_HWKEY_EXPORT_FORBIDDEN` | `src/checker.rs` | Attempt to export private key material from a `Crypto.HardwareKey` handle |
 | `E246_HWKEY_RAW_ENV_ORIGIN` | `src/checker.rs` | Raw `env_get(...)` value used directly as a hardware key origin |
 | `E252_CONTINUE_OUTSIDE_LOOP` | `src/checker.rs` | `continue` used outside a `while` or `for` loop |
@@ -481,4 +481,4 @@ Implemented `E2xx_*` diagnostic codes present in `src/` that were not yet named 
 - `nc build <file.nc> --target wasm32-wasi` and `--target wasm32-browser` compile `.nc` directly to WebAssembly 1.0 binaries (or `--emit wat`) without external C/Emscripten toolchains. See `docs/WAVE16_DX_TOOLING_DAP_WASM.md`.
 
 ### Multi-Package Workspaces
-- A root `isurus.toml` containing `[workspace]` with `members = [...]` (supporting glob patterns and `exclude`) enables `nc check --workspace`, `nc test --workspace`, and `nc build --workspace`.
+- A root `nc.toml` containing `[workspace]` with `members = [...]` (supporting glob patterns and `exclude`) enables `nc check --workspace`, `nc test --workspace`, and `nc build --workspace`.

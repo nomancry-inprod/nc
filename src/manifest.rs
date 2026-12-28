@@ -13,7 +13,7 @@ pub enum GitReference {
 }
 
 impl GitReference {
-    /// The reference as written in `isurus.toml` (used to detect lockfile drift).
+    /// The reference as written in `nc.toml` (used to detect lockfile drift).
     pub fn as_manifest_str(&self) -> String {
         match self {
             GitReference::Tag(t) => format!("tag:{}", t),
@@ -66,7 +66,7 @@ impl Manifest {
                 0,
                 format!("failed to read manifest '{}': {}", path_str, e),
             )
-            .with_patch("create a isurus.toml file or run 'isurus init <name>'")
+            .with_patch("create a nc.toml file or run 'isurus init <name>'")
         })?;
         Self::parse(&path_str, &content)
     }
@@ -109,7 +109,7 @@ impl Manifest {
                     path_str,
                     line_no,
                     1,
-                    format!("expected 'key = value' in isurus.toml, found '{}'", line),
+                    format!("expected 'key = value' in nc.toml, found '{}'", line),
                 )
                 .with_patch("use TOML key = value syntax"));
             };
@@ -239,7 +239,7 @@ impl Manifest {
                 path_str,
                 1,
                 1,
-                "missing required field 'entry' under [package] in isurus.toml",
+                "missing required field 'entry' under [package] in nc.toml",
             )
             .with_patch("add `entry = \"src/main.nc\"` under [package]")
         })?;
@@ -340,7 +340,7 @@ fn parse_dependency_inline_table(
             path_str,
             line_no,
             1,
-            format!("malformed dependency table in isurus.toml: '{}'", val),
+            format!("malformed dependency table in nc.toml: '{}'", val),
         )
         .with_patch("use { git = \"<url>\", tag = \"v1.2.3\" } or a quoted path string"));
     }
@@ -415,7 +415,7 @@ fn parse_dependency_inline_table(
                     path_str,
                     line_no,
                     1,
-                    format!("unknown dependency key '{}' in isurus.toml", other),
+                    format!("unknown dependency key '{}' in nc.toml", other),
                 )
                 .with_patch(
                     "supported dependency keys: git/tag/branch/rev or version/registry",
@@ -565,7 +565,7 @@ fn parse_toml_string(path_str: &str, line_no: usize, val: &str) -> Result<String
             path_str,
             line_no,
             1,
-            format!("expected quoted string in isurus.toml, found '{}'", val),
+            format!("expected quoted string in nc.toml, found '{}'", val),
         )
         .with_patch("wrap string value in double quotes"))
     }
@@ -583,7 +583,7 @@ fn parse_toml_string_array(
             path_str,
             line_no,
             1,
-            format!("expected array [...] in isurus.toml, found '{}'", val),
+            format!("expected array [...] in nc.toml, found '{}'", val),
         )
         .with_patch("use TOML array syntax, e.g. [\"IO\", \"FS.Read\"]"));
     }
@@ -709,7 +709,7 @@ pub fn write_manifest_atomic(path: &Path, content: &str) -> Result<(), Diagnosti
     let file_name = path
         .file_name()
         .and_then(|n| n.to_str())
-        .unwrap_or("isurus.toml");
+        .unwrap_or("nc.toml");
     let tmp_name = format!("{}.tmp-{}", file_name, pid);
     let tmp_path = match path.parent() {
         Some(dir) if !dir.as_os_str().is_empty() => dir.join(&tmp_name),
@@ -900,7 +900,7 @@ allow = ["IO"]
         assert!(updated.contains("# Top comment"));
         assert!(updated.contains("# Policy comment"));
         assert!(updated.contains("[dependencies]\nfoo = \"../foo/lib.nc\"\n"));
-        let parsed = Manifest::parse("isurus.toml", &updated).expect("valid manifest");
+        let parsed = Manifest::parse("nc.toml", &updated).expect("valid manifest");
         assert_eq!(parsed.dependencies.get("foo"), Some(&spec));
     }
 
@@ -929,7 +929,7 @@ bar = ["IO"]
             "foo = { git = \"https://example.com/foo.git\", tag = \"v2.0.0\" } # inline comment"
         ));
         assert!(updated.contains("foo = [\"IO\", \"FS.Read\"]"));
-        let parsed = Manifest::parse("isurus.toml", &updated).expect("valid manifest");
+        let parsed = Manifest::parse("nc.toml", &updated).expect("valid manifest");
         assert_eq!(parsed.dependencies.get("foo"), Some(&new_spec));
         assert_eq!(parsed.dep_caps.get("foo"), Some(&caps));
     }
@@ -984,7 +984,7 @@ bar = ["IO"]
         for (name, spec) in &specs {
             src = upsert_dependency_in_toml(&src, name, spec, None);
         }
-        let parsed = Manifest::parse("isurus.toml", &src).expect("valid manifest");
+        let parsed = Manifest::parse("nc.toml", &src).expect("valid manifest");
         for (name, spec) in &specs {
             assert_eq!(parsed.dependencies.get(*name), Some(spec));
         }
@@ -1009,7 +1009,7 @@ bar = ["Log"]
         assert!(removed);
         assert!(updated.contains("# keep header"));
         assert!(!updated.contains("foo = "));
-        let parsed = Manifest::parse("isurus.toml", &updated).expect("valid manifest");
+        let parsed = Manifest::parse("nc.toml", &updated).expect("valid manifest");
         assert!(!parsed.dependencies.contains_key("foo"));
         assert!(!parsed.dep_caps.contains_key("foo"));
         assert!(parsed.dependencies.contains_key("bar"));
@@ -1024,7 +1024,7 @@ bar = ["Log"]
     fn write_manifest_atomic_validates_and_writes() {
         let dir = std::env::temp_dir().join(format!("isurus_manifest_test_{}", std::process::id()));
         let _ = fs::create_dir_all(&dir);
-        let path = dir.join("isurus.toml");
+        let path = dir.join("nc.toml");
 
         assert!(write_manifest_atomic(&path, "[package]\nname = \"bad\"\n").is_err());
         assert!(!path.exists());
@@ -1052,7 +1052,7 @@ allow_paths = [
 ]
 deny = ["Proc"]
 "#;
-        let parsed = Manifest::parse("isurus.toml", src).expect("valid multiline arrays");
+        let parsed = Manifest::parse("nc.toml", src).expect("valid multiline arrays");
         assert_eq!(
             parsed.allow,
             Some(vec!["IO".to_string(), "FS.Read".to_string()])
@@ -1079,7 +1079,7 @@ allow_paths = [
   "/tmp/dir#2",
 ]
 "#;
-        let parsed = Manifest::parse("isurus.toml", src).expect("valid multiline edge cases");
+        let parsed = Manifest::parse("nc.toml", src).expect("valid multiline edge cases");
         assert_eq!(parsed.allow, Some(Vec::new()));
         assert_eq!(
             parsed.allow_paths,
@@ -1097,7 +1097,7 @@ entry = "src/main.nc"
 allow_paths = [
   "/var/log",
 "#;
-        let err = Manifest::parse("isurus.toml", src).expect_err("expected E213_INVALID_MANIFEST");
+        let err = Manifest::parse("nc.toml", src).expect_err("expected E213_INVALID_MANIFEST");
         assert_eq!(err.code, "E213_INVALID_MANIFEST");
     }
 }

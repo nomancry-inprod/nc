@@ -2,7 +2,7 @@
 
 Minimal HTTP/1.1 request routing, response formatting, middleware, WebSocket upgrade/echo, and reactor tarpit helpers for Isurus packages.
 
-## Capabilities (`isurus.toml`)
+## Capabilities (`nc.toml`)
 
 ```toml
 [policy]
@@ -103,8 +103,8 @@ let wrapped = apply_middleware(mw, get_user, req)
 ## Verification
 
 ```sh
-isurus check --manifest isurus.toml lib.nc
+isurus check --manifest nc.toml lib.nc
 isurus fmt --check lib.nc test_http_router.nc
-isurus audit --manifest isurus.toml lib.nc
-isurus test --manifest isurus.toml test_http_router.nc
+isurus audit --manifest nc.toml lib.nc
+isurus test --manifest nc.toml test_http_router.nc
 ```

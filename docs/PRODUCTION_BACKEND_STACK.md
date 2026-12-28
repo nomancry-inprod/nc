@@ -127,9 +127,9 @@ Supporting backend/security `.nc` packages already in `packages/` include `db_po
 
 | Feature | Module(s) | CLI Usage | Verification Test(s) |
 | --- | --- | --- | --- |
-| Workspace check | `src/workspace.rs`, `src/main.rs` | `isurus check --workspace [--manifest <root_isurus.toml>] [--ai]` | `tests/workspace_cli.rs` |
-| Workspace test | `src/workspace.rs`, `src/main.rs` | `isurus test --workspace [--manifest <root_isurus.toml>] [--ai] [--seeds N] [--seed <seed>]` | `tests/workspace_test_cli.rs` |
-| SPDX SBOM generation | `src/sbom_spdx.rs`, `src/main.rs` | `isurus sbom --format <cyclonedx\|spdx> [--manifest <isurus.toml>] [--out <file>]` | `tests/supply_chain_cli.rs` |
+| Workspace check | `src/workspace.rs`, `src/main.rs` | `isurus check --workspace [--manifest <root_nc.toml>] [--ai]` | `tests/workspace_cli.rs` |
+| Workspace test | `src/workspace.rs`, `src/main.rs` | `isurus test --workspace [--manifest <root_nc.toml>] [--ai] [--seeds N] [--seed <seed>]` | `tests/workspace_test_cli.rs` |
+| SPDX SBOM generation | `src/sbom_spdx.rs`, `src/main.rs` | `isurus sbom --format <cyclonedx\|spdx> [--manifest <nc.toml>] [--out <file>]` | `tests/supply_chain_cli.rs` |
 | Capability diff gate | `src/cap_diff.rs`, `src/main.rs` | `isurus cap-diff --old <caps> --new <caps> [--json] [--fail-on-escalation]` | `tests/supply_chain_cli.rs` |
 | Formal proof axioms | `src/prove.rs` | `isurus prove [--emit-smt2] [--ai] [--fn <name>] <file.nc>` | `tests/prove_axioms.rs` |
 | Supply-chain docs | `docs/supply_chain_key_rotation.md`, `docs/audits/crypto_audit_package.md` | Operational key rotation & crypto audit checklist | `docs/RELEASE_CHECKLIST_v3.3.0.md` |
@@ -141,7 +141,7 @@ End-to-end reference gateway combining Isurus capabilities, HS256 JWT auth, SQLi
 
 - `examples/prod_mcp_gateway/src/main.nc` — gateway entrypoint & HS256 JWT request handling
 - `examples/prod_mcp_gateway/src/audit_sqlite.nc` — SQLite audit sink
-- `examples/prod_mcp_gateway/isurus.toml` / `isurus.sqlite.toml` / `isurus.lock` — manifests & locked deps
+- `examples/prod_mcp_gateway/nc.toml` / `isurus.sqlite.toml` / `nc.lock` — manifests & locked deps
 - `examples/prod_mcp_gateway/Dockerfile` / `docker-compose.yml` — deployment packaging
 - `examples/prod_mcp_gateway/scripts/smoke_test.sh` — end-to-end smoke test script
 
@@ -176,7 +176,7 @@ cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread -I runti
 cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread -I runtime tests/test_wave7_storage_fintech_e2e.c -o /tmp/test_wave7_storage_fintech_e2e && /tmp/test_wave7_storage_fintech_e2e && rm -f /tmp/test_wave7_storage_fintech_e2e
 
 # Workspace test CLI on a root manifest
-isurus test --workspace --manifest isurus.toml
+isurus test --workspace --manifest nc.toml
 ```
 
 ### Wave 9 Tracks (#81–#90 — Deep Production Core & Language Parity)

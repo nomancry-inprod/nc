@@ -2,7 +2,7 @@
 
 Pure 0-cap outbound HTTP/RPC retry budget and retry-storm prevention guard for Isurus.
 
-## Capabilities (`isurus.toml`)
+## Capabilities (`nc.toml`)
 
 ```toml
 [policy]
@@ -49,7 +49,7 @@ All functions in `retry_budget` are **pure** (`uses []`) and require zero capabi
 
 ```sh
 cd /tmp/phase_f_agents/f09/retry_budget
-/tmp/nc_320/target/release/nc check --manifest isurus.toml lib.nc
-/tmp/nc_320/target/release/nc audit --manifest isurus.toml lib.nc
+/tmp/nc_320/target/release/nc check --manifest nc.toml lib.nc
+/tmp/nc_320/target/release/nc audit --manifest nc.toml lib.nc
 /tmp/nc_320/target/release/nc test
 ```

@@ -51,10 +51,10 @@ isurus run
 ```
 
 `isurus init` scaffolds:
-- `isurus.toml` — package metadata, `[policy]` capability allow/deny rules, and `[fuzz]` defaults
+- `nc.toml` — package metadata, `[policy]` capability allow/deny rules, and `[fuzz]` defaults
 - `src/main.nc` — starter entrypoint with `uses [IO]`
 
-Default `isurus.toml`:
+Default `nc.toml`:
 
 ```toml
 [package]
@@ -70,7 +70,7 @@ deny = ["Proc", "Net.Http", "FFI"]
 iters = 500
 ```
 
-Run `isurus check`, `isurus run`, or `isurus build` with no file argument and Isurus loads `./isurus.toml` automatically.
+Run `isurus check`, `isurus run`, or `isurus build` with no file argument and Isurus loads `./nc.toml` automatically.
 
 ---
 
@@ -85,11 +85,11 @@ isurus add mathlib --path ../mathlib
 # Or add a versioned dependency shorthand
 isurus add isurus_http_resilient@^1.0.0
 
-# Remove a dependency and prune isurus.lock
+# Remove a dependency and prune nc.lock
 isurus remove mathlib
 ```
 
-Both `add` commands update `[dependencies]` in `isurus.toml` and refresh `isurus.lock` with deterministic SHA-256 tree checksums.
+Both `add` commands update `[dependencies]` in `nc.toml` and refresh `nc.lock` with deterministic SHA-256 tree checksums.
 
 In CI and production, enforce lockfile integrity with `--locked`:
 
@@ -98,7 +98,7 @@ isurus check --locked src/main.nc
 isurus build --locked src/main.nc -o my_app
 ```
 
-If `isurus.lock` is missing, stale, or tampered with, compilation fails with `E243_PKG_INVALID_LOCKFILE`. To bypass the incremental `.nc/cache/` build cache, pass `--no-cache`. See [PACKAGE_AND_INCREMENTAL_GUIDE.md](PACKAGE_AND_INCREMENTAL_GUIDE.md) for details.
+If `nc.lock` is missing, stale, or tampered with, compilation fails with `E243_PKG_INVALID_LOCKFILE`. To bypass the incremental `.nc/cache/` build cache, pass `--no-cache`. See [PACKAGE_AND_INCREMENTAL_GUIDE.md](PACKAGE_AND_INCREMENTAL_GUIDE.md) for details.
 
 ---
 

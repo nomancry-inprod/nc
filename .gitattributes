@@ -1,8 +1,8 @@
-# Dependency checksums in isurus.lock hash raw file bytes, so hashed inputs must
+# Dependency checksums in nc.lock hash raw file bytes, so hashed inputs must
 # check out with LF on every platform, regardless of core.autocrlf.
 *.nc        text eol=lf
-isurus.toml  text eol=lf
-isurus.lock  text eol=lf
+nc.toml  text eol=lf
+nc.lock  text eol=lf
 
 # Exclude third-party vendored C/crypto sources from GitHub Linguist language stats.
 runtime/vendor/** linguist-vendored

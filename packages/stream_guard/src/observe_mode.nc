@@ -361,7 +361,7 @@ pub fn generate_wrap_config(wc: WrapConfig) -> str {
     }
     let mut out: str = "{\"mcpServers\":{\""
     out = str_concat(out, json_escape(wc.server_name))
-    out = str_concat(out, "\":{\"command\":\"isurus\",\"args\":[\"run\",\"--manifest\",\"stream_guard/isurus.toml\",\"--\",")
+    out = str_concat(out, "\":{\"command\":\"isurus\",\"args\":[\"run\",\"--manifest\",\"stream_guard/nc.toml\",\"--\",")
     out = str_concat(out, "\"")
     out = str_concat(out, mode_flag)
     out = str_concat(out, "\",\"--protocol\",\"")

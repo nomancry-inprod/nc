@@ -2,7 +2,7 @@
 
 Pure 0-cap resilience circuit breaker state machine (`Closed`, `Open`, `HalfOpen`) for Isurus.
 
-## Capabilities (`isurus.toml`)
+## Capabilities (`nc.toml`)
 
 ```toml
 [policy]
@@ -41,7 +41,7 @@ All functions in `circuit_breaker` are **pure** (`uses []`) and require zero cap
 
 ```sh
 cd /tmp/phase_h_agents/h05/circuit_breaker
-/tmp/nc_320/target/release/nc check --manifest isurus.toml lib.nc
-/tmp/nc_320/target/release/nc audit --manifest isurus.toml lib.nc
+/tmp/nc_320/target/release/nc check --manifest nc.toml lib.nc
+/tmp/nc_320/target/release/nc audit --manifest nc.toml lib.nc
 /tmp/nc_320/target/release/nc test
 ```
