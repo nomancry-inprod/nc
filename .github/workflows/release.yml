@@ -64,7 +64,7 @@ jobs:
           set -eu
           cargo build --locked --release --target ${{ matrix.target }}
           mkdir dist
-          exe=isurus
+          exe=nc
           if [[ "$RUNNER_OS" == Windows ]]; then exe=nc.exe; fi
           cp "target/${{ matrix.target }}/release/$exe" LICENSE examples/hello.nc dist/
           cd dist
@@ -73,7 +73,7 @@ jobs:
           test "$("./$exe" run hello.nc | tr -d '\r')" = "hello from Isurus v0.1"
       - name: Archive Unix distribution
         if: matrix.archive == 'tar.gz'
-        run: tar -czf "${{ matrix.asset }}.tar.gz" -C dist isurus LICENSE hello.nc
+        run: tar -czf "${{ matrix.asset }}.tar.gz" -C dist nc LICENSE hello.nc
       - name: Archive Windows distribution
         if: matrix.archive == 'zip'
         shell: pwsh
@@ -106,11 +106,11 @@ jobs:
           cp target/aarch64-apple-darwin/release/nc LICENSE examples/hello.nc dist-arm64/
           cp target/x86_64-apple-darwin/release/nc LICENSE examples/hello.nc dist-x64/
 
-          (cd dist-arm64 && ./isurus --version && ./isurus check hello.nc && test "$(./isurus run hello.nc | tr -d '\r')" = "hello from Isurus v0.1")
-          file dist-x64/isurus | grep -qi "x86_64"
+          (cd dist-arm64 && ./nc --version && ./nc check hello.nc && test "$(./nc run hello.nc | tr -d '\r')" = "hello from Isurus v0.1")
+          file dist-x64/nc | grep -qi "x86_64"
 
-          tar -czf nc-macos-arm64.tar.gz -C dist-arm64 isurus LICENSE hello.nc
-          tar -czf nc-macos-x86_64.tar.gz -C dist-x64 isurus LICENSE hello.nc
+          tar -czf nc-macos-arm64.tar.gz -C dist-arm64 nc LICENSE hello.nc
+          tar -czf nc-macos-x86_64.tar.gz -C dist-x64 nc LICENSE hello.nc
       - uses: actions/upload-artifact@v4
         with:
           name: nc-macos-arm64
@@ -138,16 +138,16 @@ jobs:
           set -eu
           npm ci
           pkg_ver="$(node -p "require('./package.json').version")"
-          npx --yes @vscode/vsce package --no-dependencies -o "../../isurus-lang-${pkg_ver}.vsix"
+          npx --yes @vscode/vsce package --no-dependencies -o "../../nc-lang-${pkg_ver}.vsix"
           cd ../..
-          sha256sum "isurus-lang-${pkg_ver}.vsix" > "isurus-lang-${pkg_ver}.vsix.sha256"
-          sha256sum --check "isurus-lang-${pkg_ver}.vsix.sha256"
+          sha256sum "nc-lang-${pkg_ver}.vsix" > "nc-lang-${pkg_ver}.vsix.sha256"
+          sha256sum --check "nc-lang-${pkg_ver}.vsix.sha256"
       - uses: actions/upload-artifact@v4
         with:
-          name: isurus-vscode-extension
+          name: nc-vscode-extension
           path: |
-            isurus-lang-*.vsix
-            isurus-lang-*.vsix.sha256
+            nc-lang-*.vsix
+            nc-lang-*.vsix.sha256
           if-no-files-found: error
 
   publish-vscode:
@@ -158,7 +158,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: isurus-vscode-extension
+          name: nc-vscode-extension
           path: vsix
       - uses: actions/setup-node@v4
         with:
@@ -172,7 +172,7 @@ jobs:
             echo "VSCE_PAT not configured — skipping VS Code Marketplace publish."
             exit 0
           fi
-          npx --yes @vscode/vsce publish --packagePath vsix/isurus-lang-*.vsix -p "$VSCE_PAT"
+          npx --yes @vscode/vsce publish --packagePath vsix/nc-lang-*.vsix -p "$VSCE_PAT"
       - name: Publish to OpenVSX (if OVSX_PAT is set)
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
@@ -182,7 +182,7 @@ jobs:
             echo "OVSX_PAT not configured — skipping OpenVSX publish."
             exit 0
           fi
-          npx --yes ovsx publish vsix/isurus-lang-*.vsix -p "$OVSX_PAT"
+          npx --yes ovsx publish vsix/nc-lang-*.vsix -p "$OVSX_PAT"
 
   draft:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
@@ -203,8 +203,8 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -eu
-          test "$(ls -1 isurus-*.tar.gz isurus-*.zip | wc -l)" -eq 5
-          sha256sum isurus-*.tar.gz isurus-*.zip > SHA256SUMS
+          test "$(ls -1 nc-*.tar.gz nc-*.zip | wc -l)" -eq 5
+          sha256sum nc-*.tar.gz nc-*.zip > SHA256SUMS
           sha256sum --check SHA256SUMS
-          sha256sum --check isurus-lang-*.vsix.sha256
-          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes isurus-* SHA256SUMS
+          sha256sum --check nc-lang-*.vsix.sha256
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes nc-* SHA256SUMS
