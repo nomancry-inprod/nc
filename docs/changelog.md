@@ -16,7 +16,7 @@ All releases are tagged on [GitHub Releases](https://github.com/nomancry-inprod/
 
 ## v2.8.0
 
-### Wave 2 (`68204bb`, PR #111) — Hardening, encoders, backend routing, cache GC, target matrix & signed yank
+### Wave 2 (`68204bb`, PR #111), Hardening, encoders, backend routing, cache GC, target matrix & signed yank
 - Signed package revocation (`nc yank`): ML-DSA-65 signed immutable sibling `<version>.yank` records (`src/publish.rs`, `src/registry.rs`, `src/lockfile.rs`, `src/resolver.rs`), rejecting tampered `record_sha256` digests, unsigned schema-1 targets, wrong publisher keys, and overwrites
 - Yanked dependency audit warning: `W252_PKG_YANKED` diagnostic emitted by `nc audit` for locked yanked dependencies and formatted as `"level":"warning"` in SARIF output (`src/audit.rs`)
 - Cache garbage collection (`nc cache gc`): deterministic LRU eviction (`--max-mb`, `--max-age-days`, `--dry-run`, `--manifest`) with atomic `.gc.lock`, `.use-<pid>` lease markers, `.atime/` tracking, `*.isr_hash` sidecar protection, and stale marker reaping (`src/cache.rs`)
@@ -24,16 +24,16 @@ All releases are tagged on [GitHub Releases](https://github.com/nomancry-inprod/
 - Target matrix builds (`nc build --targets <a,b,c>`): multi-target build orchestration with atomic `SHA256SUMS` output (`src/main.rs`)
 - Stdlib & runtime hardening (`runtime/nc_rt.h`, `src/checker.rs`, `src/codegen_c.rs`): added `csv_encode_field`, `csv_encode_row`, `toml_encode_kv`, and `http_route_param`; tightened path traversal checks (`isurus_path_has_parent_segment`, `isurus_http_path_has_traversal`), strict UTF-8 decoding in HTTP route params, `ISURUS_HWKEY_STRICT_HW`, and `isurus_str_format_i64` overflow guards
 
-### PR #109 (`493105b`, `feat/mega-swarm-all`) — Hardening, hybrid PQC signatures, PoW/tarpit, RC elision & YDIR validator
-- Compiler hardening (`1916daa`, `#15` `[~]`): target/compiler-aware `--hardened` flags in `src/cc.rs` — PIE (`-fPIE`/`-pie`), Full RELRO (`-Wl,-z,relro,-z,now`), NX stack (`-Wl,-z,noexecstack`), stack canary, `-U_FORTIFY_SOURCE` + `-D_FORTIFY_SOURCE=3` (`=2` fallback), CET `endbr64` (`-fcf-protection=full` on x86_64; `-mbranch-protection=standard` on aarch64 Linux), `-fzero-call-used-regs=used-gpr`, and opt-in Clang CFI (`ISURUS_ENABLE_CFI=1`), preserving `check_native_min_cc` (`E255`)
-- Hybrid PQC signatures (`5ae6393`, `#12` `[~]`): `Ed25519 + ML-DSA-65` (`runtime/nc_hybrid_sig.h`, `runtime/nc_hybrid_sig_core.h`, `tests/hybrid_sig.rs`), RFC 8032 verified — 5,619 keygen/s, 2,033 sign/s, 3,837 verify/s, 0/1,000 false accepts
+### PR #109 (`493105b`, `feat/mega-swarm-all`), Hardening, hybrid PQC signatures, PoW/tarpit, RC elision & YDIR validator
+- Compiler hardening (`1916daa`, `#15` `[~]`): target/compiler-aware `--hardened` flags in `src/cc.rs`, PIE (`-fPIE`/`-pie`), Full RELRO (`-Wl,-z,relro,-z,now`), NX stack (`-Wl,-z,noexecstack`), stack canary, `-U_FORTIFY_SOURCE` + `-D_FORTIFY_SOURCE=3` (`=2` fallback), CET `endbr64` (`-fcf-protection=full` on x86_64; `-mbranch-protection=standard` on aarch64 Linux), `-fzero-call-used-regs=used-gpr`, and opt-in Clang CFI (`ISURUS_ENABLE_CFI=1`), preserving `check_native_min_cc` (`E255`)
+- Hybrid PQC signatures (`5ae6393`, `#12` `[~]`): `Ed25519 + ML-DSA-65` (`runtime/nc_hybrid_sig.h`, `runtime/nc_hybrid_sig_core.h`, `tests/hybrid_sig.rs`), RFC 8032 verified, 5,619 keygen/s, 2,033 sign/s, 3,837 verify/s, 0/1,000 false accepts
 - Hardware keys (`5ae6393`, `#13` `[~]`): Unix `hwkey` provider probes (`macos_keychain`, `tpm2_tss2`, `secret_tool`) with fail-closed `E245_HWKEY_BACKEND_UNAVAILABLE` diagnostics when no native backend binding is enabled
 - Deception runtime (`d698a47`, `#18` `[~]`): adaptive FIPS 180-4 SHA-256 PoW (`isurus_deception_pow_difficulty`, `isurus_deception_pow_issue`, `isurus_deception_pow_verify_sha256`, 1.16M H/s) and bounded non-blocking tarpit helper
 - Perceus RC (`02f0ad3`, `#20` `[~]`): immortal static string RC elision (803M ops/s) and empty-table atomic fast path (`isurus_str_rc_live_fast` in `runtime/nc_rt.h`)
 - Cranelift companion (`77aad63` `[~]`): standalone `tools/nc-cranelift/` YDIR v1 validator (zero root deps, 15/15 CLI cases, exit `75` fallback to C99; live JIT lowering remains future work)
-- Tooling benchmarks (debug): `nc check` — `1.54 ms` small / `2.63 ms` medium / `23.55 ms` large; `nc mcp` `isurus_check` (p50) — `0.35 ms` small / `1.52 ms` medium / `7.99 ms` large
+- Tooling benchmarks (debug): `nc check`, `1.54 ms` small / `2.63 ms` medium / `23.55 ms` large; `nc mcp` `isurus_check` (p50), `0.35 ms` small / `1.52 ms` medium / `7.99 ms` large
 
-### `75e094b` — Engine patches & design specs
+### `75e094b`: Engine patches & design specs
 - Lexer: `\xNN` ASCII hex escapes (`0x01`..=`0x7f`); rejects NUL, non-ASCII, truncated, and non-hex escapes with `E101_LEX_ERROR`
 - Control flow: `continue` and `break` inside `while`/`for` loops (`E252_CONTINUE_OUTSIDE_LOOP`, `E253_BREAK_OUTSIDE_LOOP`) with Perceus RC and `zeroize` cleanup across nested loop scopes
 - Structs: `Stmt::FieldAssign` (`x.f = expr`) across parser, checker (`mut`, struct, field, and type checks), formatter, loader, monomorphizer, audit, prover (explicit unsupported error), and C99 codegen (Perceus RC-safe for `str` fields)
@@ -42,7 +42,7 @@ All releases are tagged on [GitHub Releases](https://github.com/nomancry-inprod/
 - Performance: single-pass `ml_cosine_sim`, `const double*` pointer caching in `ml_dot`, hoisted row pointers in tensor `matmul`, and early exit / single-pass length calculation in `isurus_str_replace`
 - Design specs (proposed): added [`docs/superpowers/specs/2026-12-23-cranelift-backend-design.md`](superpowers/specs/2026-12-23-cranelift-backend-design.md) and [`docs/superpowers/specs/2026-12-23-ffi-registry-wrappers-and-tiny-cc-design.md`](superpowers/specs/2026-12-23-ffi-registry-wrappers-and-tiny-cc-design.md)
 
-### `5069abb` — CLI & diagnostic UX fixes
+### `5069abb`: CLI & diagnostic UX fixes
 - CLI: reject unknown `-`/`--` flags in `parse_common_args` with `E001_IO_ERROR` (suggesting `--` before program flags)
 - Parser: clearer `"expected ',' after struct field (or '}' to close struct)"` diagnostic for struct declarations and literals
 - Checker: `vec.at` hint suggesting `v[i]` or `v.get(i)` (`E201_UNKNOWN_SYMBOL`) while returning the element type to avoid cascading `i64` errors
@@ -63,7 +63,7 @@ All releases are tagged on [GitHub Releases](https://github.com/nomancry-inprod/
 - SHA-256 dependency checksums, Git dependencies, and incremental build cache
 
 ## v2.5.0
-Completes the full `E228`–`E246` canonical error code registry (19/19 diagnostics) under `nomancry-inprod/nc`.
+Completes the full `E228`-`E246` canonical error code registry (19/19 diagnostics) under `nomancry-inprod/nc`.
 - First-class closures (`fn(params...) -> Ret [uses [...]] { body }`) with static capture safety (`E237_CLOSURE_CAPTURE_MOVE`, `E238_CLOSURE_NON_SEND_CAPTURE`, `E239_CLOSURE_CAP_ESCAPE`) and ISO C99 hoisting for non-capturing closures
 - Static contract prover built on interval analysis (`E234_PRECONDITION_VIOLATED`, `E235_POSTCONDITION_VIOLATED`, `E236_CONTRADICTORY_PRE`)
 - Cross-compile `--target <triple>` support in `nc build` with target-OS link flags and cache key isolation

@@ -51,8 +51,8 @@ nc run
 ```
 
 `nc init` scaffolds:
-- `nc.toml` — package metadata, `[policy]` capability allow/deny rules, and `[fuzz]` defaults
-- `src/main.nc` — starter entrypoint with `uses [IO]`
+- `nc.toml`: package metadata, `[policy]` capability allow/deny rules, and `[fuzz]` defaults
+- `src/main.nc`: starter entrypoint with `uses [IO]`
 
 Default `nc.toml`:
 
@@ -161,9 +161,9 @@ pub fn main() uses [IO, Net, Crypto.Rng] {
 ```
 
 Capabilities can also be scoped narrowly:
-- `FS.Read("./public/*")` — restrict file reads to a path glob
-- `Net.Https("api.example.com")` — restrict outbound HTTPS to a specific host
-- `FFI("<id>")` — scope native C interop calls
+- `FS.Read("./public/*")`, restrict file reads to a path glob
+- `Net.Https("api.example.com")`, restrict outbound HTTPS to a specific host
+- `FFI("<id>")`, scope native C interop calls
 
 Run `nc audit` (or `nc audit --diff`) to inspect capability changes before merging.
 
@@ -227,8 +227,8 @@ nc prove math_check.nc                # emit/verify SMT-LIB2 proof obligations (
 
 ## Next Steps
 
-- [Wave 12–14 Developer Guide](WAVE14_GUIDE.md) — PQC, structured concurrency, live TCP/HTTP, closures, match patterns, and LSP status
-- [Browser Playground](../playground/index.html) — offline-ready interactive examples
+- [Wave 12-14 Developer Guide](WAVE14_GUIDE.md), PQC, structured concurrency, live TCP/HTTP, closures, match patterns, and LSP status
+- [Browser Playground](../playground/index.html), offline-ready interactive examples
 - [Package & Incremental Guide](PACKAGE_AND_INCREMENTAL_GUIDE.md)
 - [Async Runtime Architecture](ASYNC_RUNTIME_ARCHITECTURE.md)
 - [TLS 1.3 & Connection Pooling Guide](TLS_AND_POOLING_GUIDE.md)

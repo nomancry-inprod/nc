@@ -21,7 +21,7 @@ all five core abstractions: `TimeoutBudget`, `CancelToken`, `TaskGroup`,
      growable power-of-two ring deque (`isurus_async_deque_t`).
    - Owner fast path: LIFO `pop_bottom` for cache locality.
    - Thief path: FIFO `steal_top` from `(worker_id + i) % num_workers` for
-     balanced multi-core utilization.
+     balanced multi-core use.
    - External `isurus_async_spawn` assigns tasks round-robin across worker
      deques and signals `wake_cv`.
    - Strict ISO C99 compatibility: uses per-deque mutex guards rather than C11

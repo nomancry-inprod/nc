@@ -18,8 +18,8 @@ $NC run --manifest nc.toml
 
 ## API
 
-- `src/sliding_window.nc` — cross-chunk sliding-window inspector for `stdio_jsonrpc`, `sse`, and `chunked_http` streams
-- `src/observe_mode.nc` — `OBSERVE` / `ENFORCE` mode verdicts, preflight `doctor` check, and MCP wrap config generator
+- `src/sliding_window.nc`: cross-chunk sliding-window inspector for `stdio_jsonrpc`, `sse`, and `chunked_http` streams
+- `src/observe_mode.nc`: `OBSERVE` / `ENFORCE` mode verdicts, preflight `doctor` check, and MCP wrap config generator
 
 ## Capabilities
 

@@ -1,4 +1,4 @@
-# Nomancry Compile Latency Verification — Wave O (`628b1b5`) (Phase D #13)
+# Nomancry Compile Latency Verification, Wave O (`628b1b5`) (Phase D #13)
 
 - **Repo (read-only):** `/tmp/nc_320` (HEAD `628b1b5`, Wave O merged: `M05` wrapper gating + `N06` default dev `-O1` + `M06` deduped `cc.rs` probe)
 - **Compiler:** `gcc (Debian 12.2.0-14+deb12u1) 12.2.0` (`cc` -> `gcc`)
@@ -15,13 +15,13 @@
 |---|---:|---:|---:|---:|---:|---:|---:|---|
 | `minimal_num` | 3,088 | 3,088 | 0 (0.0%) | 102,643 | 102,643 | 0 (0.0%) | 228 → 228 | 0 (`ISURUS_RT_SLIM` only) |
 | `str_basic` | 3,100 | 3,100 | 0 (0.0%) | 103,032 | 103,032 | 0 (0.0%) | 228 → 228 | 0 (`ISURUS_RT_SLIM` only) |
-| `multi_mod_app` | 3,124 | 3,124 | 0 (0.0%) | 104,116 | 104,116 | 0 (0.0%) | — → 234 | 0 (`ISURUS_RT_SLIM` only) |
+| `multi_mod_app` | 3,124 | 3,124 | 0 (0.0%) | 104,116 | 104,116 | 0 (0.0%) |, → 234 | 0 (`ISURUS_RT_SLIM` only) |
 | **`str_heavy`** | **6,852** | **3,171** | **-3,681 (-53.7%)** | **240,184** | **105,739** | **-134,445 (-56.0%)** | **395 → 230 (-41.8%)** | **7 → 0 (`ISURUS_RT_SLIM` only)** |
-| `v03_opt_res_vec` | — | 3,245 | — | — | 108,842 | — | 228 | 0 (`ISURUS_RT_SLIM` only) |
-| `v08_str_json_test` | — | 3,128 | — | — | 104,682 | — | 229 | 0 (`ISURUS_RT_SLIM` only) |
-| `v32_rest_api` | — | 7,326 | — | — | 255,218 | — | 377 | 7 (`CRYPTO`, `DECEPTION`, `HTTP_WS_T2`, `REGEX_TIME_V24`, `SIGNALS_V21`, `STDLIB_V26`, `TCP_V22`) |
+| `v03_opt_res_vec` |, | 3,245 |, |, | 108,842 |, | 228 | 0 (`ISURUS_RT_SLIM` only) |
+| `v08_str_json_test` |, | 3,128 |, |, | 104,682 |, | 229 | 0 (`ISURUS_RT_SLIM` only) |
+| `v32_rest_api` |, | 7,326 |, |, | 255,218 |, | 377 | 7 (`CRYPTO`, `DECEPTION`, `HTTP_WS_T2`, `REGEX_TIME_V24`, `SIGNALS_V21`, `STDLIB_V26`, `TCP_V22`) |
 
-**Result:** `M05` is verified exact — `str_heavy.c` shrinks by **-56.0% in bytes (-134,445 B)**, **-53.7% in lines (-3,681)**, and drops all 7 falsely pulled-in optional runtime sections (`static inline`: 395 → 230).
+**Result:** `M05` is verified exact, `str_heavy.c` shrinks by **-56.0% in bytes (-134,445 B)**, **-53.7% in lines (-3,681)**, and drops all 7 falsely pulled-in optional runtime sections (`static inline`: 395 → 230).
 
 ---
 
@@ -71,6 +71,6 @@
 | `v32_rest_api -O1` | 0.12s (32%) | **0.25s (68%)** | **0.20s (54%)** | 0.37s | 15M |
 
 **Top remaining bottleneck:** **Header-only `static inline` runtime (`runtime/nc_rt.h`) re-parsed and re-optimized on every build.**
-- Rust-side `check` + `codegen_c` remains **~2.0–3.2 ms** (< 3% of dev build, < 0.5% of release build). **96.9%–99.7% of wall-clock build time is still GCC.**
-- Even after `M05` trims `str_heavy.c` by 56%, every compile still parses ~3,000 lines of unsectioned `CORE` header (0.06s floor on `minimal_num`), and any program calling string helpers forces GCC to optimize/inline the `static inline` string RC/hash-table runtime — taking **59% of `-O1` time on `str_heavy`**, **68% of `-O1` time on `v32_rest_api`**, and **86% of `-O3` (`--release`) time on `str_heavy`** (pushing `v32_rest_api --release` to **995.50 ms**).
+- Rust-side `check` + `codegen_c` remains **~2.0-3.2 ms** (< 3% of dev build, < 0.5% of release build). **96.9%-99.7% of wall-clock build time is still GCC.**
+- Even after `M05` trims `str_heavy.c` by 56%, every compile still parses ~3,000 lines of unsectioned `CORE` header (0.06s floor on `minimal_num`), and any program calling string helpers forces GCC to optimize/inline the `static inline` string RC/hash-table runtime, taking **59% of `-O1` time on `str_heavy`**, **68% of `-O1` time on `v32_rest_api`**, and **86% of `-O3` (`--release`) time on `str_heavy`** (pushing `v32_rest_api --release` to **995.50 ms**).
 - **Recommended next step:** Split `runtime/nc_rt.h` declarations from definitions and precompile the runtime core into a cached `libisurus_rt.a` / `.o` object linked on build (Baseline Recommendation #2).

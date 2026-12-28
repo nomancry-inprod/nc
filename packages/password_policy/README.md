@@ -1,6 +1,6 @@
 # password_policy
 
-Zero-capability (`allow = []`) NIST SP 800-63B-aligned password policy validator for Nomancry. Pure deterministic policy evaluation only — no I/O, network, hashing, or ambient state.
+Zero-capability (`allow = []`) NIST SP 800-63B-aligned password policy validator for Nomancry. Pure deterministic policy evaluation only, no I/O, network, hashing, or ambient state.
 
 ## Types
 
@@ -16,14 +16,14 @@ Zero-capability (`allow = []`) NIST SP 800-63B-aligned password policy validator
   - `context_new(username, email) -> PasswordContext`
   - `context_empty() -> PasswordContext`
 - Guards & helpers:
-  - `has_crlf(s) -> bool` — detects `\r` or `\n`
-  - `has_control_char(s) -> bool` — detects ASCII control characters `0x01..=0x1F` and `0x7F` (including CR, LF, tab, ESC, DEL; embedded NUL `0x00` is rejected by the Nomancry lexer/runtime)
-  - `is_all_repeated_char(s) -> bool` — returns `true` when `str_len(s) >= 2` and every byte matches the first byte
-  - `is_common_password(password) -> bool` — ASCII case-insensitive exact match against the built-in common weak passwords list
-  - `email_local_part(email) -> str` — extracts substring before the first `@` (or `""` if absent/empty)
-  - `contains_ascii_ci(haystack, needle) -> bool` — ASCII case-insensitive substring check
-  - `char_class_count(s) -> i64` — count of distinct classes present (lower, upper, digit, other)
-  - `unique_char_count(s) -> i64` — count of distinct single-byte characters
+  - `has_crlf(s) -> bool`, detects `\r` or `\n`
+  - `has_control_char(s) -> bool`, detects ASCII control characters `0x01..=0x1F` and `0x7F` (including CR, LF, tab, ESC, DEL; embedded NUL `0x00` is rejected by the Nomancry lexer/runtime)
+  - `is_all_repeated_char(s) -> bool`, returns `true` when `str_len(s) >= 2` and every byte matches the first byte
+  - `is_common_password(password) -> bool`, ASCII case-insensitive exact match against the built-in common weak passwords list
+  - `email_local_part(email) -> str`, extracts substring before the first `@` (or `""` if absent/empty)
+  - `contains_ascii_ci(haystack, needle) -> bool`, ASCII case-insensitive substring check
+  - `char_class_count(s) -> i64`, count of distinct classes present (lower, upper, digit, other)
+  - `unique_char_count(s) -> i64`, count of distinct single-byte characters
 - Validation & classification:
   - `validate_password(password, ctx, policy) -> PasswordDecision`
   - `validate_password_default(password, ctx) -> PasswordDecision`

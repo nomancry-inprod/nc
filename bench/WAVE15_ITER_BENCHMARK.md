@@ -1,4 +1,4 @@
-# Wave 15 Benchmark Report — Eager Multi-Pass vs Fused Zero-Allocation Iterator Pipeline
+# Wave 15 Benchmark Report: Eager Multi-Pass vs Fused Zero-Allocation Iterator Pipeline
 
 - **Generated (UTC)**: `2026-12-26T12:05:31Z`
 - **Git Commit**: `c31337d`
@@ -22,7 +22,7 @@
 
 Every implementation is verified to produce the exact same checksum for each `N`.
 
-## Results — `N = 100,000` (checksum = `83125475000`)
+## Results, `N = 100,000` (checksum = `83125475000`)
 
 | Runtime | Variant | Iters | Median (ms) | Min (ms) | Max (ms) | Throughput (M elems/s) | Malloc Calls | Bytes Allocated | vs C99 Fused |
 |---------|---------|------:|------------:|---------:|---------:|-----------------------:|-------------:|----------------:|-------------:|
@@ -35,7 +35,7 @@ Every implementation is verified to produce the exact same checksum for each `N`
 
 - **C99 Fused vs Eager speedup (`N = 100,000`)**: **7.18x** faster, eliminating **4** heap allocations (**2,320,000 B (2.21 MiB)** intermediate traffic → **0 B**).
 
-## Results — `N = 1,000,000` (checksum = `8312504750000`)
+## Results, `N = 1,000,000` (checksum = `8312504750000`)
 
 | Runtime | Variant | Iters | Median (ms) | Min (ms) | Max (ms) | Throughput (M elems/s) | Malloc Calls | Bytes Allocated | vs C99 Fused |
 |---------|---------|------:|------------:|---------:|---------:|-----------------------:|-------------:|----------------:|-------------:|

@@ -8,7 +8,7 @@
 
 ## Highlights
 
-- **Stdlib Stability Milestone (`102/115` stable packages):** Promoted Waves 1–3 across HTTP/AppSec guards, DB utilities, Redis/OTLP/NATS/S3 infrastructure clients, gRPC, OAuth2/OIDC, OpenAPI, SQL query/migration, and pure-Nomancry service stacks (PRs #226, #231–#234, #237). Verified by `scripts/check_package_tiers.py` (`102 stable, 13 experimental; 18 runtime/product surfaces`).
+- **Stdlib Stability Milestone (`102/115` stable packages):** Promoted Waves 1-3 across HTTP/AppSec guards, DB utilities, Redis/OTLP/NATS/S3 infrastructure clients, gRPC, OAuth2/OIDC, OpenAPI, SQL query/migration, and pure-Nomancry service stacks (PRs #226, #231-#234, #237). Verified by `scripts/check_package_tiers.py` (`102 stable, 13 experimental; 18 runtime/product surfaces`).
 - **LSP, DAP, VS Code & Tree-sitter IDE Upgrades:** Added UTF-16 safety, `signatureHelp`, `references`, `rename`, `workspace/symbol`, `semanticTokens/full`, `uses [...]` capability completion, v3.4 snake_case hints, monotonic DAP breakpoints with variable-ref cleanup, VS Code v3.5.0 grammar/formatter gating, and expanded Tree-sitter attribute parsing (PRs #235, #236).
 - **Cross-Platform Parity:** Hardened Win32 Job Object + `SetProcessMitigationPolicy` + cross-OS fail-closed `isurus_sandbox_check_fs_path()`, and added WASI Preview 2 (`wasi@0.2.0`) Component Model `.wit` emitter (`emit_wasi_p2_wit`) (PR #238).
 - **Static Musl Builds, Distroless Containers & Signed OCI:** Added `--static` musl linking (`-static-pie`/`-static`), `--debug`-gated `#line` directives + `--keep-c`, `deploy/Dockerfile` on `gcr.io/distroless/static-debian12:nonroot`, and `.github/workflows/oci-release.yml` (PRs #229, #230, #241, #243).
@@ -22,11 +22,11 @@
 
 ## Assets & Checksums
 
-- `nc-linux-arm64.tar.gz` — `3ae92ee3a2bd758d82f27eca6db9562cf30e1b0c4effcad1dc54d5f4cf2077c4`
-- `nc-linux-x86_64.tar.gz` — `952a670cd7a87b3e45fae378332e8b53ad930804c581dfab91c8653cb19ed642`
-- `nc-macos-arm64.tar.gz` — `f3a925d5a97a5172bbdecbe02938286876d1b6a017cbf7560f5a8056ce26d4f3`
-- `nc-macos-x86_64.tar.gz` — `3ac5f26a5014ecc2822d4822ba5e1a1d68bfc372e7847d13c98a75cf30cc433f`
-- `nc-windows-x86_64.zip` — `b6a5b15eb229f652b2bd701b70d7403fff2ac16d2d0729598e7409508b8bc4a4`
+- `nc-linux-arm64.tar.gz`: `3ae92ee3a2bd758d82f27eca6db9562cf30e1b0c4effcad1dc54d5f4cf2077c4`
+- `nc-linux-x86_64.tar.gz`: `952a670cd7a87b3e45fae378332e8b53ad930804c581dfab91c8653cb19ed642`
+- `nc-macos-arm64.tar.gz`: `f3a925d5a97a5172bbdecbe02938286876d1b6a017cbf7560f5a8056ce26d4f3`
+- `nc-macos-x86_64.tar.gz`: `3ac5f26a5014ecc2822d4822ba5e1a1d68bfc372e7847d13c98a75cf30cc433f`
+- `nc-windows-x86_64.zip`: `b6a5b15eb229f652b2bd701b70d7403fff2ac16d2d0729598e7409508b8bc4a4`
 - `nc-lang-3.5.0.vsix` + `nc-lang-3.5.0.vsix.sha256`
 - `SHA256SUMS`
 

@@ -1,4 +1,4 @@
-# Native Async TCP I/O — Design Spec
+# Native Async TCP I/O: Design Spec
 
 Date: 2026-12-21
 Status: Proposed
@@ -10,7 +10,7 @@ Related: `2026-12-21-http-websocket-design.md`, `2026-12-21-filesystem-time-shut
 Give Nomancry a real async I/O foundation for long-lived servers: server-side TCP
 accept/recv/send/close driven by native `epoll` (Linux), `kqueue`
 (macOS/FreeBSD), and `IOCP` (Windows), with explicit operation completion,
-deadlines, cancellation, and bounded shutdown — without adding a Rust
+deadlines, cancellation, and bounded shutdown. Without adding a Rust
 dependency or a second copy of the runtime.
 
 This spec is the foundation the HTTP/WebSocket stream builds on. Outbound
@@ -56,7 +56,7 @@ Defects that block scaling:
   finished with this outcome", which maps honestly to `IOCP` and can be built
   on top of level-triggered `epoll`/`kqueue`.
 - **One terminal outcome per operation.** Success, failure, cancellation, or
-  timeout — exactly once.
+  timeout. Exactly once.
 - **Runtime owns buffers until release.** No borrowed pointers cross a wait.
 - **Self-contained strict C99.** Everything ships inside `nc_rt.h`; the
   embedded-runtime test (`tests/installed.rs`) must keep passing and
@@ -188,10 +188,10 @@ Common layer translates one deadline + one resource into a backend request.
 ## Capabilities and taint
 
 - `async_loop_new`, `async_next`, `async_cancel`, `async_stop`,
-  `async_op_*`, `async_loop_close` — no capability (they only touch
+  `async_op_*`, `async_loop_close`. No capability (they only touch
   runtime-owned state).
 - `async_tcp_listen`, `async_accept`, `async_recv`, `async_send`,
-  `async_close` — `Net.Listen`, matching the existing `tcp_*` family. No new
+  `async_close`. `Net.Listen`, matching the existing `tcp_*` family. No new
   capability name is introduced, so existing capability budgets and
   `nc.lock` files stay valid.
 - Network input is `untrusted[str]`. The checker must reject feeding
@@ -227,25 +227,25 @@ native backend for the CI matrix OS (`ubuntu-latest`, `macos-latest`,
 
 ## Files touched (implementation)
 
-- `runtime/nc_rt.h` — new async section placed **inside** the include guard
+- `runtime/nc_rt.h`: new async section placed **inside** the include guard
   (the current guard ends before the reactor block, `:3556`; new code must not
   repeat that layout so `emit-c` embedding stays correct), backend blocks,
   common op table.
-- `src/checker.rs` — signatures + `Net.Listen` gates + `untrusted` return for
+- `src/checker.rs`: signatures + `Net.Listen` gates + `untrusted` return for
   `async_op_bytes`.
-- `src/codegen_c.rs` — builtin dispatch entries; keep `include_str!` layout.
-- `SPEC.md`, `ROADMAP.md` — document the completion API and mark progress.
-- `tests/integration.rs` — cases above.
+- `src/codegen_c.rs`: builtin dispatch entries; keep `include_str!` layout.
+- `SPEC.md`, `ROADMAP.md`: document the completion API and mark progress.
+- `tests/integration.rs`: cases above.
 
 ## Milestones
 
-1. **M1 — Linux `epoll`**: loop, listen, accept, recv, send, close,
+1. **M1. Linux `epoll`**: loop, listen, accept, recv, send, close,
    deadlines, release. Full test set on `ubuntu-latest`.
-2. **M2 — macOS/FreeBSD `kqueue`**: same contract; handle `kevent` ident
+2. **M2. MacOS/FreeBSD `kqueue`**: same contract; handle `kevent` ident
    semantics and close-removes-registration.
-3. **M3 — Windows `IOCP`**: overlapping sockets, `AcceptEx`, drain-on-cancel,
+3. **M3. Windows `IOCP`**: overlapping sockets, `AcceptEx`, drain-on-cancel,
    `PostQueuedCompletionStatus` wake. `WSAPoll` stays on the legacy path.
-4. **M4 — Hardening**: cancellation races, fd-exhaustion behavior, multi-target
+4. **M4. Hardening**: cancellation races, fd-exhaustion behavior, multi-target
    build check, sanitizer coverage, docs.
 
 ## Explicit non-goals (next milestones, separate specs)
@@ -253,7 +253,7 @@ native backend for the CI matrix OS (`ubuntu-latest`, `macos-latest`,
 - Outbound TCP connect and client-side streams.
 - UDP datagrams.
 - TLS (belongs with a transport-security spec; do not hand-roll crypto).
-- Regular files, pipes, and consoles — `epoll` cannot watch regular files and
+- Regular files, pipes, and consoles: `epoll` cannot watch regular files and
   IOCP needs overlap-capable handles, so they must not be promised under the
   same contract.
 - Zero-copy send, io_uring, and a dynamic byte-buffer type.

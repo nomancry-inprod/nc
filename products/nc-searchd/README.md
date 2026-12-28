@@ -4,17 +4,17 @@ Turnkey hybrid full-text (Okapi BM25) + WGS-84 geospatial discovery engine and H
 
 ## Runtime Modules Composed
 
-- `runtime/nc_rt.h` — Core runtime & HTTP path traversal checks
-- `runtime/nc_bm25_search.h` — Dynamic Okapi BM25 inverted index (`OR`, `AND`, prefix `term*`)
-- `runtime/nc_geo.h` — Pure C99 WGS-84 Haversine distance, radius search & Base32 Geohash encoding
-- `runtime/nc_feature_flags.h` — Deterministic A/B ranking weight evaluation (`control` vs `geo_heavy`), allow/deny lists & kill-switch
-- `runtime/nc_json_schema_patch.h` — Strict JSON DOM parser & RFC 9457 Problem Details (`application/problem+json`) serializer
+- `runtime/nc_rt.h`: Core runtime & HTTP path traversal checks
+- `runtime/nc_bm25_search.h`, Dynamic Okapi BM25 inverted index (`OR`, `AND`, prefix `term*`)
+- `runtime/nc_geo.h`: Pure C99 WGS-84 Haversine distance, radius search & Base32 Geohash encoding
+- `runtime/nc_feature_flags.h`, Deterministic A/B ranking weight evaluation (`control` vs `geo_heavy`), allow/deny lists & kill-switch
+- `runtime/nc_json_schema_patch.h`, Strict JSON DOM parser & RFC 9457 Problem Details (`application/problem+json`) serializer
 
 ## Files
 
-- `searchd_core.h` — Header-only (`static inline`) hybrid indexing, ranking, A/B weight resolution, and JSON/RFC 9457 serialization
-- `main.c` — Runnable HTTP/1.1 server (`--port <N>`) and built-in smoke check (`--self-test`)
-- `test_searchd.c` — Unit & integration test suite
+- `searchd_core.h`, Header-only (`static inline`) hybrid indexing, ranking, A/B weight resolution, and JSON/RFC 9457 serialization
+- `main.c`, Runnable HTTP/1.1 server (`--port <N>`) and built-in smoke check (`--self-test`)
+- `test_searchd.c`: Unit & integration test suite
 
 ## Build & Verify (No `-lm`)
 

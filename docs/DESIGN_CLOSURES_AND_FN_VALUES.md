@@ -13,11 +13,11 @@ Nomancry already contains a partial baseline for function types and non-capturin
 
 | File | What Exists Today | Concrete Gaps / Bugs to Fix |
 | :--- | :--- | :--- |
-| `src/ast.rs` | `Type::Fn(Vec<Type>, Box<Type>, Vec<String>)` (line 31), `Type::display()` (lines 60–67), `Type::c_mangled()` (lines 100–107), `ExprKind::Closure { params, ret_ty, uses, body }` (lines 443–448). | `Type::is_rc()` (lines 111–113) only matches `Type::Vec(_) \| Type::Map(_, _)` and omits `Type::Fn` once fat-pointer closure environments become RC-managed. No `captures` metadata slot or `is_capturing` flag is carried from checker to codegen. |
-| `src/parser.rs` | Parses `Type::Fn` in type positions as `fn(T1, T2) -> R [uses [...]]` with sorted/deduped `uses` (lines 315–350). Parses closure expressions as `fn(x: T1, y: T2) -> R [uses [...]] { ... }` (lines 1379–1431). | No shorthand `\|x\| ...` or optional parameter-name syntax in `Type::Fn` (e.g., `fn(x: i64) -> i64`). `uses` on closure *expressions* is neither sorted nor deduped (unlike `Type::Fn` at lines 346–347). |
-| `src/checker.rs` | `fn_types_assignable` (lines 77–90) checks contravariant params, covariant return, and capability subset (`uses`). Indirect calls via `Type::Fn` locals check arity, types, and `E204_MISSING_CAPABILITY` / `E221_CAPABILITY_SCOPE_EXCEEDED` (lines 3211–3250). Closure checking enforces `E239_CLOSURE_CAP_ESCAPE` (lines 4860–4872), linear capture move `E237_CLOSURE_CAPTURE_MOVE` (lines 4878–4895), and `E238_CLOSURE_NON_SEND_CAPTURE` on `spawn` (lines 2158–2172, 2472–2477). | **(1) Purity leak:** lines 4899–4901 guard `if !uses.is_empty()` before overwriting `self.allowed_caps`, so a pure closure (`uses []`) silently inherits enclosing capabilities. **(2) Free-variable bugs:** `collect_free_vars_expr` (lines 5052–5114) misses `ExprKind::EnumLit`, does not bind `MatchExprArm` pattern variables, and records module-level `Call` callees as free variables; `collect_free_vars_stmt` (lines 5116–5185) misses `Stmt::Scope` and `Stmt::Spawn`. **(3) Ownership gaps:** no rejection of mutable variable captures, no cycle prevention for closures stored inside containers or self-assigned, and `non_send_closures` only tracks direct `let f = fn(...)` bindings (lost on alias/reassign/return). **(4) Equality vs. assignability:** `Stmt::Let` / `Stmt::Assign` still need uniform `fn_types_assignable` checks across all assignment/return positions (and `c_mangled()` erases `uses`). |
-| `src/codegen_c.rs` | Emits `typedef <ret> (*isurus_fn_<ps>_to_<r>)(<ps>);` (lines 621–627). Lowers `ExprKind::Closure` to `static <ret> closure_N(<params>) { ... }` pushed to `self.trampolines` (lines 3085–3136, inserted at lines 1016–1019). | **(1) No `env` lowering:** any reference to an outer local variable produces an undeclared C identifier and fails to compile. **(2) Missing RC/zeroize cleanup:** `ExprKind::Closure` body emission (lines 3101–3129) does not pop/emit `rc_scopes` or `zeroize_scopes` on fallthrough (unlike regular functions at lines 995–1007). **(3) No fat pointer ABI:** cannot mix non-capturing function pointers and capturing closures under a single `Type::Fn` representation. |
-| `runtime/nc_rt.h` | Perceus-style non-atomic header `typedef struct { uint64_t rc; } isurus_rc_hdr;` (lines 1467–1469). `isurus_rc_live_allocs` and `isurus_rc_in_place_reuses` counters (lines 98–99, 534–539). `ISURUS_NOOP_RC` and macro-based `vec`/`map` RC templates (lines 1500–1555). `isurus_oom()` exits 103 (lines 1461–1464). | No closure environment base header or generic RC drop vtable (`void (*drop)(void*)`) for heterogeneous captured environments. |
+| `src/ast.rs` | `Type::Fn(Vec<Type>, Box<Type>, Vec<String>)` (line 31), `Type::display()` (lines 60-67), `Type::c_mangled()` (lines 100-107), `ExprKind::Closure { params, ret_ty, uses, body }` (lines 443-448). | `Type::is_rc()` (lines 111-113) only matches `Type::Vec(_) \| Type::Map(_, _)` and omits `Type::Fn` once fat-pointer closure environments become RC-managed. No `captures` metadata slot or `is_capturing` flag is carried from checker to codegen. |
+| `src/parser.rs` | Parses `Type::Fn` in type positions as `fn(T1, T2) -> R [uses [...]]` with sorted/deduped `uses` (lines 315-350). Parses closure expressions as `fn(x: T1, y: T2) -> R [uses [...]] { ... }` (lines 1379-1431). | No shorthand `\|x\| ...` or optional parameter-name syntax in `Type::Fn` (e.g., `fn(x: i64) -> i64`). `uses` on closure *expressions* is neither sorted nor deduped (unlike `Type::Fn` at lines 346-347). |
+| `src/checker.rs` | `fn_types_assignable` (lines 77-90) checks contravariant params, covariant return, and capability subset (`uses`). Indirect calls via `Type::Fn` locals check arity, types, and `E204_MISSING_CAPABILITY` / `E221_CAPABILITY_SCOPE_EXCEEDED` (lines 3211-3250). Closure checking enforces `E239_CLOSURE_CAP_ESCAPE` (lines 4860-4872), linear capture move `E237_CLOSURE_CAPTURE_MOVE` (lines 4878-4895), and `E238_CLOSURE_NON_SEND_CAPTURE` on `spawn` (lines 2158-2172, 2472-2477). | **(1) Purity leak:** lines 4899-4901 guard `if !uses.is_empty()` before overwriting `self.allowed_caps`, so a pure closure (`uses []`) silently inherits enclosing capabilities. **(2) Free-variable bugs:** `collect_free_vars_expr` (lines 5052-5114) misses `ExprKind::EnumLit`, does not bind `MatchExprArm` pattern variables, and records module-level `Call` callees as free variables; `collect_free_vars_stmt` (lines 5116-5185) misses `Stmt::Scope` and `Stmt::Spawn`. **(3) Ownership gaps:** no rejection of mutable variable captures, no cycle prevention for closures stored inside containers or self-assigned, and `non_send_closures` only tracks direct `let f = fn(...)` bindings (lost on alias/reassign/return). **(4) Equality vs. assignability:** `Stmt::Let` / `Stmt::Assign` still need uniform `fn_types_assignable` checks across all assignment/return positions (and `c_mangled()` erases `uses`). |
+| `src/codegen_c.rs` | Emits `typedef <ret> (*isurus_fn_<ps>_to_<r>)(<ps>);` (lines 621-627). Lowers `ExprKind::Closure` to `static <ret> closure_N(<params>) { ... }` pushed to `self.trampolines` (lines 3085-3136, inserted at lines 1016-1019). | **(1) No `env` lowering:** any reference to an outer local variable produces an undeclared C identifier and fails to compile. **(2) Missing RC/zeroize cleanup:** `ExprKind::Closure` body emission (lines 3101-3129) does not pop/emit `rc_scopes` or `zeroize_scopes` on fallthrough (unlike regular functions at lines 995-1007). **(3) No fat pointer ABI:** cannot mix non-capturing function pointers and capturing closures under a single `Type::Fn` representation. |
+| `runtime/nc_rt.h` | Perceus-style non-atomic header `typedef struct { uint64_t rc; } isurus_rc_hdr;` (lines 1467-1469). `isurus_rc_live_allocs` and `isurus_rc_in_place_reuses` counters (lines 98-99, 534-539). `ISURUS_NOOP_RC` and macro-based `vec`/`map` RC templates (lines 1500-1555). `isurus_oom()` exits 103 (lines 1461-1464). | No closure environment base header or generic RC drop vtable (`void (*drop)(void*)`) for heterogeneous captured environments. |
 
 ---
 
@@ -53,7 +53,7 @@ This keeps existing code 100% valid while matching the `fn(x: i64) -> i64` notat
       print(msg);
   };
   ```
-  Parser change: sort and deduplicate `uses` in `ExprKind::Closure` (matching `parse_type` lines 346–347).
+  Parser change: sort and deduplicate `uses` in `ExprKind::Closure` (matching `parse_type` lines 346-347).
 
 - **Phase 2 (Deferred optional sugar: pipe lambdas):**
   ```nc
@@ -259,26 +259,26 @@ Existing rule in `src/checker.rs:77-90` is already sound and stays canonical:
 ## 7. Diagnostics Summary (Non-Colliding Codes)
 
 Existing codes preserved:
-- `E204_MISSING_CAPABILITY` — indirect call requires capability not in caller `uses`
-- `E221_CAPABILITY_SCOPE_EXCEEDED` — indirect call exceeds scoped capability (e.g. `FFI("a")` vs `FFI("b")`)
-- `E237_CLOSURE_CAPTURE_MOVE` — capturing already-moved linear variable
-- `E238_CLOSURE_NON_SEND_CAPTURE` — spawning closure with non-`Send` capture
-- `E239_CLOSURE_CAP_ESCAPE` — closure declares capability exceeding enclosing scope
+- `E204_MISSING_CAPABILITY`: indirect call requires capability not in caller `uses`
+- `E221_CAPABILITY_SCOPE_EXCEEDED`, indirect call exceeds scoped capability (e.g. `FFI("a")` vs `FFI("b")`)
+- `E237_CLOSURE_CAPTURE_MOVE`: capturing already-moved linear variable
+- `E238_CLOSURE_NON_SEND_CAPTURE`: spawning closure with non-`Send` capture
+- `E239_CLOSURE_CAP_ESCAPE`: closure declares capability exceeding enclosing scope
 
 New codes reserved for Gap 2A:
-- `E249_CLOSURE_CAPTURE_UNSUPPORTED` — Phase 1: closure references free local/param variable
-- `E250_CLOSURE_MUT_CAPTURE` — Phase 2: closure captures a `let mut` binding directly
-- `E251_CLOSURE_SELF_CAPTURE` — Phase 2: closure references the binding it is initializing
-- `E252_CLOSURE_RC_CYCLE` — Phase 2: storing a closure into a container that it captures
+- `E249_CLOSURE_CAPTURE_UNSUPPORTED`: Phase 1: closure references free local/param variable
+- `E250_CLOSURE_MUT_CAPTURE`: Phase 2: closure captures a `let mut` binding directly
+- `E251_CLOSURE_SELF_CAPTURE`: Phase 2: closure references the binding it is initializing
+- `E252_CLOSURE_RC_CYCLE`: Phase 2: storing a closure into a container that it captures
 
 ---
 
 ## 8. Phased Rollout Plan
 
-### Phase 1 — Hardened Non-Capturing Function Pointers
+### Phase 1: Hardened Non-Capturing Function Pointers
 1. **`src/parser.rs`:** Accept optional parameter labels in `Type::Fn` (`fn(x: i64) -> i64`); sort & dedup `uses` on `ExprKind::Closure`.
 2. **`src/checker.rs`:**
-   - Fix purity leak at lines 4899–4901 (`self.allowed_caps = uses.iter().cloned().collect();`).
+   - Fix purity leak at lines 4899-4901 (`self.allowed_caps = uses.iter().cloned().collect();`).
    - Fix `collect_free_vars_expr` (`EnumLit`, `MatchExpr` pattern bindings, filter out module fns/builtins) and `collect_free_vars_stmt` (`Scope`, `Spawn`).
    - Emit `E249_CLOSURE_CAPTURE_UNSUPPORTED` for any captured local/param variable.
    - Ensure `fn_types_assignable` is used consistently for `let`, `assign`, `return`, and call arguments involving `Type::Fn`.
@@ -286,7 +286,7 @@ New codes reserved for Gap 2A:
    - Add `rc_scopes` / `zeroize_scopes` cleanup inside `ExprKind::Closure` before returning / falling through.
 4. **Tests:** Add checker & C99 compile-run tests covering pure vs. `uses [...]` closures, `E239`, `E249`, scoped `FFI("...")` closure propagation, named-fn decay, and RC-clean fallthrough with `-std=c99 -pedantic -Wall -Wextra`.
 
-### Phase 2 — Immutable-Capture Closures (`env` Struct + Fat Pointer)
+### Phase 2, Immutable-Capture Closures (`env` Struct + Fat Pointer)
 1. **`runtime/nc_rt.h`:** Add `isurus_env_drop_fn`, `isurus_closure_env_hdr`, `isurus_closure_env_inc`, `isurus_closure_env_dec`.
 2. **`src/ast.rs`:** Update `Type::is_rc()` to include `Type::Fn(_, _, _)`.
 3. **`src/checker.rs`:**
@@ -299,7 +299,7 @@ New codes reserved for Gap 2A:
    - Emit `isurus_fnwrap_<name>` adapters for top-level functions used as values.
    - Wire `isurus_fn_*_inc` / `isurus_fn_*_dec` into `rc_scopes`, `vec[fn(...)]`, `map[K, fn(...)]`, and struct drops.
 5. **Optional syntax sugar:** Enable `|x: i64| expr` and contextual `|x| expr` desugaring to `ExprKind::Closure`.
-6. **Tests:** Verify `isurus_rc_live() == 0` at exit for capturing closures, returned closures, closures stored in `vec[fn(...)]`, COW isolation when outer `vec` is mutated after capture, secret zeroize-on-drop, and rejection tests for `E250`–`E252`.
+6. **Tests:** Verify `isurus_rc_live() == 0` at exit for capturing closures, returned closures, closures stored in `vec[fn(...)]`, COW isolation when outer `vec` is mutated after capture, secret zeroize-on-drop, and rejection tests for `E250`-`E252`.
 
 ### Phase 3 (Future, Out of Scope Here)
 - YDIR backend support (`src/codegen_ydir.rs`) for non-capturing pure closures.

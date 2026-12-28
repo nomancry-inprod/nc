@@ -63,9 +63,9 @@ Include `"nc_cross_compat.h"` before platform-dependent code to get:
 - **Detection macros:** `ISURUS_OS_LINUX`, `ISURUS_OS_MACOS`, `ISURUS_OS_WINDOWS`, `ISURUS_OS_WASM`, `ISURUS_OS_POSIX`, `ISURUS_ARCH_X86_64`, `ISURUS_ARCH_ARM64`, `ISURUS_LIBC_GLIBC`, `ISURUS_LIBC_MUSL`, `ISURUS_LIBC_MINGW`, `ISURUS_LIBC_MSVC`, `ISURUS_ENDIAN_LITTLE`, `ISURUS_ENDIAN_BIG`, `ISURUS_CHAR_IS_UNSIGNED`, `ISURUS_LP64`, `ISURUS_LLP64`, and `ISURUS_TARGET_SUMMARY`.
 - **Compile-time invariants:** `ISURUS_STATIC_ASSERT` verifying `CHAR_BIT == 8`, exact widths for `int8_t`..`uint64_t`, `uintptr_t` pointer coverage, and two's-complement representation.
 - **OS primitives (`static inline`):**
-  - `isurus_cross_monotonic_ns(void)` — POSIX `CLOCK_MONOTONIC`, macOS `mach_absolute_time` fallback, Windows `QueryPerformanceCounter` (overflow-safe `sec`/`rem` math) with `GetTickCount64` fallback.
-  - `isurus_cross_sleep_ms(uint32_t ms)` — POSIX `nanosleep` with `EINTR` retry loop vs Win32 `Sleep`.
-  - `isurus_cross_cpu_count(void)` — POSIX `sysconf(_SC_NPROCESSORS_ONLN)` vs Win32 `GetSystemInfo`.
+  - `isurus_cross_monotonic_ns(void)`, POSIX `CLOCK_MONOTONIC`, macOS `mach_absolute_time` fallback, Windows `QueryPerformanceCounter` (overflow-safe `sec`/`rem` math) with `GetTickCount64` fallback.
+  - `isurus_cross_sleep_ms(uint32_t ms)`, POSIX `nanosleep` with `EINTR` retry loop vs Win32 `Sleep`.
+  - `isurus_cross_cpu_count(void)`, POSIX `sysconf(_SC_NPROCESSORS_ONLN)` vs Win32 `GetSystemInfo`.
   - `isurus_cross_path_sep(void)` / `isurus_cross_is_path_sep(char c)`.
 - **Unaligned-safe byte-order codecs:** `isurus_cross_le16/le32/le64/be32/be64` (plus `_read`/`_write` variants and `be16`).
 - **Signed-char-safe & 64-bit format helpers:** `isurus_cross_signed_char_safe_*`, `ISURUS_PRId64`, `ISURUS_PRIu64`, `ISURUS_PRIsz`, `isurus_cross_fmt_i64`, `isurus_cross_fmt_u64`.

@@ -1,4 +1,4 @@
-# Nomancry Compile Latency Verification — Wave R (`e59fa2f`) (Phase D #13)
+# Nomancry Compile Latency Verification, Wave R (`e59fa2f`) (Phase D #13)
 
 - **Repo (read-only):** `/tmp/nc_320` (HEAD `e59fa2f30ef9262f1bfb1e7e27fdb3d23f6be4a6`, Wave R merged)
 - **Compiler:** `cc (Debian 12.2.0-14+deb12u1) 12.2.0`

@@ -4,7 +4,7 @@ Pure, zero-capability HTTP/1.1 request builder and response parser for Nomancry 
 
 ## Capabilities
 
-`[policy] allow = []` — no network, filesystem, or runtime capabilities are required. Combine the generated wire bytes with your own socket/TLS transport layer.
+`[policy] allow = []`. No network, filesystem, or runtime capabilities are required. Combine the generated wire bytes with your own socket/TLS transport layer.
 
 ## API
 

@@ -84,7 +84,7 @@
 
 ## 5. Prioritized Next Implementation Steps
 
-### P0 — Soundness Fixes & Test Coverage (Low Risk, High Value)
+### P0, Soundness Fixes & Test Coverage (Low Risk, High Value)
 1. **Fail closed in `exec_block_env` (`src/prove.rs:692`):** Explicitly return `Err(...)` for `Stmt::Break`, `Stmt::Continue`, `Stmt::Match`, `Stmt::Scope`, and unknown/effectful statements until modeled properly.
 2. **Error on unbound identifiers in `expr_to_smt` (`src/prove.rs:306-309`):** Return `Err` instead of inventing `v_<name>` when checking invariants/contracts.
 3. **Emit `smt_range_axiom` and `assume_finite` on `st_*` and `ex_*` symbols** in `emit_loop_inductive_smt2` (`src/prove.rs:1009-1019`, `1047-1057`).
@@ -97,13 +97,13 @@
    - `E217_SECRET_IN_CONTROL_FLOW` test for loop invariants in `src/checker.rs`.
    - CLI integration test in `tests/integration.rs` for `nc prove --emit-smt2` and `--ai` on a `while ... invariant` file.
 
-### P1 — Core Feature Completeness
+### P1: Core Feature Completeness
 6. **Multiple `invariant` clauses in AST/parser:** Change `Stmt::While.invariant` / `Stmt::For.invariant` to `Vec<Expr>` (or allow repeated `invariant <expr>` clauses) and wire directly into `LoopInvariantSpec.invariants`.
 7. **Fix `ensure_callee_declared` contract axioms (`src/prove.rs:216-282`):** Support 0-arg pure functions, surface `pre`/`post` translation errors instead of silently dropping them, include param range axioms in the `forall` antecedent, and add `:pattern ((fn_callee ...))` triggers.
 8. **Support sequential & non-top-level loops:** Replace the single `find_map` in `prove_module_with_options` (`src/prove.rs:1828-1834`) and `eval_block_return(post_loop, ...)` (`src/prove.rs:1061`) with a recursive loop verifier that uses an annotated loop's invariant summary (`inv && !guard`) in place of havoc.
 9. **Support `for x in vec invariant ...`:** Lower `Stmt::For` to an indexed inductive obligation (`0 <= idx <= len(iter)`) once `vec` length/index modeling exists.
 
-### P2 — Expressiveness & Solver Strength
+### P2: Expressiveness & Solver Strength
 10. **Add `vec` theory / axioms:** Extend `smt_sort` for `Type::Vec(T)` using a length-tracked record or `(Array Int T)` + `len: Int >= 0`, plus `select`/`store` and `push`/`pop` axioms.
 11. **Add nested loop verification:** Verify inner loops modularly using their own invariants, substituting the inner post-state summary into the outer loop's `exec_block_env`.
 12. **Add optional termination checking (`decreases <expr>`)** and an optional runtime debug-assert flag in `codegen_c.rs` for unproved invariants.

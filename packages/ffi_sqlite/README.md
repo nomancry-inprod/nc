@@ -1,4 +1,4 @@
-# `ffi_sqlite` — Curated SQLite 3 FFI Wrapper
+# `ffi_sqlite`: Curated SQLite 3 FFI Wrapper
 
 Capability-gated Nomancry wrapper for SQLite 3 using scoped `FFI("sqlite3")`.
 

@@ -46,7 +46,7 @@ Before designing Optimization #2, note two changes already landed after `docs/au
    - `src/fuzz.rs:231`, `src/mcp.rs:452`, `src/tester.rs:139`, and `src/main.rs:1222` call `compile_c` on generated C99 from `codegen_c`.
 3. **Why it is slow (per `docs/audits/phase_d13_compile_latency.md`):**
    - Rust-side `check` + `codegen_c` took ~2.0 ms total (< 2.5% of build time).
-   - 95.7%–99.4% of build latency was `gcc` parsing and optimizing the unsectioned `CORE` block of `runtime/nc_rt.h` (lines 1–2865 in `ef4b624`, ~2.8k lines; ~2,917 lines reported in the audit) on every single compile, plus inlining `static inline` string RC/hash-table helpers (lines 554–861+) into user functions.
+   - 95.7%-99.4% of build latency was `gcc` parsing and optimizing the unsectioned `CORE` block of `runtime/nc_rt.h` (lines 1-2865 in `ef4b624`, ~2.8k lines; ~2,917 lines reported in the audit) on every single compile, plus inlining `static inline` string RC/hash-table helpers (lines 554-861+) into user functions.
    - Moving the `CORE` (and optionally section) implementations out-of-line into a cached `isurus_rt_<key>.o` removes both the repeated C header parse and the repeated backend optimization of the runtime helpers.
 
 ---
@@ -55,7 +55,7 @@ Before designing Optimization #2, note two changes already landed after `docs/au
 
 ### 2.1 Directory Layout
 
-Reuse `crate::sha256` (`src/sha256.rs:15-141`, already used by `src/cache.rs:10`) — zero new crates required.
+Reuse `crate::sha256` (`src/sha256.rs:15-141`, already used by `src/cache.rs:10`), zero new crates required.
 
 Resolution order for cache root:
 1. If `ISURUS_CACHE_DIR` is set and non-empty: `<ISURUS_CACHE_DIR>/rt/`
@@ -89,7 +89,7 @@ Feed every field using length-prefixed domain separation (mirroring `feed()` in 
 | 6 | `opt_level` | Canonical tag: `"O1"`, `"O2"`, `"Release"`, `"Hardened"`, `"Debug"` | `-O0 -g`, `-O1`, `-O2`, `-O3 -DNDEBUG` differ in codegen & debug info |
 | 7 | `hardened_flags` | Exact `HardeningFlags.compile` list (including `-DISURUS_HARDENED=1`, `-D_FORTIFY_SOURCE={2,3}`, `-fstack-protector-strong`, `-fPIE`, `-fcf-protection=full`, `-mbranch-protection=standard`, `-fzero-call-used-regs=used-gpr`) + `ISURUS_ENABLE_CFI` compile flags (`-flto`, `-fvisibility=hidden`, `-fsanitize=cfi`) | Prevents linking an unhardened `.o` into a `--hardened` binary or vice versa |
 | 8 | `extra_cc_flags` | `std::env::var("ISURUS_CC_FLAGS").unwrap_or_default()` | User flags like `-march=native`, `-fsanitize=address`, `-DISURUS_MAX_PARSE_BYTES=...` affect ABI/object |
-| 9 | `policy_macros` | Canonical sorted `ISURUS_POLICY_*` lines (or `"none"`) — see §3! | Required if any policy-gated function is compiled into the `.o` |
+| 9 | `policy_macros` | Canonical sorted `ISURUS_POLICY_*` lines (or `"none"`), see §3! | Required if any policy-gated function is compiled into the `.o` |
 | 10 | `rt_sections` | Sorted bitmask/list of enabled `ISURUS_RT_NEED_<SEC>` sections + `ISURUS_HWKEY_*` flags | Required if optional sections are ever compiled into the `.o` |
 
 **Note on cache key truncation vs. full digest:** Use the full 64-char hex SHA-256 (`<key_hex>.o`), or match `src/cache.rs` convention. Using all 64 hex chars avoids any truncation concern and keeps filenames well under OS limits.
@@ -108,7 +108,7 @@ Multiple concurrent `nc build` / `cargo test` processes may miss the same `<key_
    - Compile `<cc> -c <rt_tu.c> -o <tmp_obj>` with the exact flags hashed into the key.
    - If compilation fails: `let _ = fs::remove_file(&tmp_obj);` and return the compiler error.
    - On success: `fs::rename(&tmp_obj, &cache_obj)`:
-     - On POSIX (`rename(2)`): atomically replaces or creates `cache_obj`. Readers either see no file (and compile their own temp `.o`) or see the complete, finished `.o` — never a truncated object.
+     - On POSIX (`rename(2)`): atomically replaces or creates `cache_obj`. Readers either see no file (and compile their own temp `.o`) or see the complete, finished `.o`, never a truncated object.
      - On Windows: `fs::rename` fails if destination already exists; if `cache_obj.is_file()` after a failed rename, remove `tmp_obj` and return `Ok(cache_obj)` (another writer won the race).
 3. **Hardening note:** Check that the `.o` is non-empty before rename, and do **not** run `gc` while holding a `.o` path without checking `mtime`/lease (follow the tombstone pattern in `src/cache.rs:157-172` if GC is added for `~/.cache/nc/rt/` later).
 
@@ -137,7 +137,7 @@ Compiling `nc_rt.h` into an `.o` without changes exports **zero** needed symbols
 - `#ifdef ISURUS_RT_DECL_ONLY`: emits typedefs, macros, `extern` global declarations, and function prototypes (included in the generated user `.c`).
 - Default (neither defined): preserves existing single-TU `static inline` behavior (safe fallback for `emit-c`, `tcc`, or when `--no-cache` / `ISURUS_NO_RT_CACHE=1`).
 
-*(Tiny hot-path arithmetic helpers like `isurus_i64_add` / `isurus_i64_sub` / `isurus_i64_select` at lines 266–351 can remain `static inline` in decl mode so performance is unchanged; the heavy `isurus_str_own` / `isurus_str_inc` / `isurus_str_dec` / `isurus_str_len_slow` / hash table / I/O functions move out-of-line.)*
+*(Tiny hot-path arithmetic helpers like `isurus_i64_add` / `isurus_i64_sub` / `isurus_i64_select` at lines 266-351 can remain `static inline` in decl mode so performance is unchanged; the heavy `isurus_str_own` / `isurus_str_inc` / `isurus_str_dec` / `isurus_str_len_slow` / hash table / I/O functions move out-of-line.)*
 
 ### 3.2 `#ifdef` / Macro Matrix in `runtime/nc_rt.h`
 
@@ -153,12 +153,12 @@ Verified line numbers in `/tmp/nc_320/runtime/nc_rt.h` (`ef4b624`):
 | `ISURUS_POLICY_AI_ALLOW_MODELS` | 3801-3802 (in `AI_ML`) | Compiles allowed AI model list | Same as above |
 | `ISURUS_POLICY_AI_LOCAL_ONLY` | 3835 (in `AI_ML`) | Rejects non-local AI endpoints | Same as above |
 | `ISURUS_MAX_PARSE_BYTES`, `ISURUS_MAX_JSON_DEPTH`, `ISURUS_MAX_CSV_COLS`, `ISURUS_MAX_TOML_LINES` | 71-82 (used in `STDLIB_V26` lines 6302-7322) | Overridable via `-D...` in `ISURUS_CC_FLAGS` | Covered by hashing `ISURUS_CC_FLAGS` in key |
-| `ISURUS_RT_SLIM` + `ISURUS_RT_NEED_<SEC>` | 2867, 3174, 3625, 3797, 3981, 4103, 4425, 4945, 5306, 6210, 7780, 8234 | Enables/disables 12 optional sections | **Recommended hybrid:** precompile **only `CORE`** (lines 1–2865, always needed) into `isurus_rt_core_<key>.o`, and leave optional sections (`DECEPTION`, `CRYPTO`, `STDLIB_V26`, etc.) emitted inline only when needed — OR compile 1 `.o` per `(core_key)` + optional section key |
+| `ISURUS_RT_SLIM` + `ISURUS_RT_NEED_<SEC>` | 2867, 3174, 3625, 3797, 3981, 4103, 4425, 4945, 5306, 6210, 7780, 8234 | Enables/disables 12 optional sections | **Recommended hybrid:** precompile **only `CORE`** (lines 1-2865, always needed) into `isurus_rt_core_<key>.o`, and leave optional sections (`DECEPTION`, `CRYPTO`, `STDLIB_V26`, etc.) emitted inline only when needed, OR compile 1 `.o` per `(core_key)` + optional section key |
 | `ISURUS_HWKEY_ENABLE_KEYCHAIN`, `ISURUS_HWKEY_REQUIRE_HARDWARE`, `ISURUS_HWKEY_KEYCHAIN` | 5693, 5710, 5727, 5741, 5758, 5902, 6120, 6161 (in `ASYNC_REACTOR_V24`) | macOS Keychain / hardware key enforcement | Covered if `ASYNC_REACTOR_V24` stays inline or if `ISURUS_CC_FLAGS` is hashed |
 | `_WIN32`, `__APPLE__`, `__linux__`, `_MSC_VER`, `__GNUC__`, `__clang__`, `__STDC_VERSION__` | Throughout | Platform / compiler / TLS (`_Thread_local` vs `__thread` vs `__declspec(thread)`) | Covered by hashing `(cc_id, cc_version, target)` |
 
 **Key design recommendation for `ISURUS_POLICY_*`:**
-Keep the 4 core policy functions (around lines 2118–2240) and 2 AI policy functions (lines 3801–3840) as **header-emitted `static inline` wrappers** (or pass policy strings as runtime `const char*` globals defined in the user `.c` TU!). Defining e.g. `const char* isurus_policy_allow_hosts = ...;` in the generated user `.c` lets **one** `isurus_rt_core_<key>.o` serve every project regardless of its `nc.toml` capability policy — maximizing cache hit rate across workspaces and CI.
+Keep the 4 core policy functions (around lines 2118-2240) and 2 AI policy functions (lines 3801-3840) as **header-emitted `static inline` wrappers** (or pass policy strings as runtime `const char*` globals defined in the user `.c` TU!). Defining e.g. `const char* isurus_policy_allow_hosts = ...;` in the generated user `.c` lets **one** `isurus_rt_core_<key>.o` serve every project regardless of its `nc.toml` capability policy, maximizing cache hit rate across workspaces and CI.
 
 ### 3.3 LTO / Hardening / Cross-OS Caveats
 
@@ -171,16 +171,16 @@ Keep the 4 core policy functions (around lines 2118–2240) and 2 AI policy func
 
 ## 4. Concrete Implementation Plan
 
-1. **Phase 1 — `src/cc.rs` compiler probe dedup (independent, low risk):**
+1. **Phase 1, `src/cc.rs` compiler probe dedup (independent, low risk):**
    - Return `CompilerInfo` + `version_line` from `detect_compiler()` (caching in a `OnceLock` optional) so `compile_c_target()` never spawns `<cc> --version` twice.
-2. **Phase 2 — `rt_obj_cache` key & atomic storage helper (see `o06_cache_prototype.patch`):**
+2. **Phase 2, `rt_obj_cache` key & atomic storage helper (see `o06_cache_prototype.patch`):**
    - Add `rt_cache_dir()`, `compute_rt_obj_key(...)`, `build_or_get_rt_obj(...)` using `crate::sha256::Sha256`.
    - Unit tests for: key sensitivity to each input, env override (`ISURUS_CACHE_DIR`), `ISURUS_NO_CACHE=1` bypass, atomic write on success, temp cleanup on compiler failure.
-3. **Phase 3 — Split `runtime/nc_rt.h` `CORE` (lines 1–2865):**
+3. **Phase 3, Split `runtime/nc_rt.h` `CORE` (lines 1-2865):**
    - Move `isurus_str_rc_*` hash table, `isurus_str_own/inc/dec/own_cap/len_slow`, `isurus_str_concat/trim/contains`, and `isurus_raw_fs_*/proc_*` behind `ISURUS_RT_IMPL` / `ISURUS_RT_DECL_ONLY`.
    - Externalize `ISURUS_POLICY_ALLOW_*` as `extern const char*` defined by `build_policy_header()` in the user `.c` TU.
    - Keep `nc_rt.h` backward-compatible when neither macro is defined (for `emit-c`, `tcc`, and `mldsa_host.rs`).
-4. **Phase 4 — Wire into `compile_to_bin()` (`src/main.rs:219-258`):**
+4. **Phase 4, Wire into `compile_to_bin()` (`src/main.rs:219-258`):**
    - Emit user `.c` with `#define ISURUS_RT_DECL_ONLY 1` when `rt_obj_cache` is enabled and `kind != CompilerKind::Tcc`.
    - Link `[tmp_c, rt_obj]` via `cc::compile_c_target_with_extra_objs(...)`.
    - Keep single-TU fallback when `ISURUS_NO_CACHE=1`, `ISURUS_NO_RT_CACHE=1`, or `ISURUS_ENABLE_CFI=1`.

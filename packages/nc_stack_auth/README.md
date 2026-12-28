@@ -23,9 +23,9 @@ All core types derive JSON serialization (`#[derive(Json)]`):
   - `evaluate_policy(ctx: TenantContext) -> PolicyDecision`
   - `evaluate_claims_access(claims, resource_tenant, required_role, required_scope, expected_iss, expected_aud, required_clearance, require_mfa, now, leeway) -> PolicyDecision`
 - **Constant-time equality**:
-  - `constant_time_eq(expected: str, provided: str) -> bool` — backed by built-in `ct_eq`; fails closed on empty `expected`.
+  - `constant_time_eq(expected: str, provided: str) -> bool`, backed by built-in `ct_eq`; fails closed on empty `expected`.
 - **SSRF URL blocker**:
-  - `is_ssrf_blocked_url(raw_url: str) -> bool` — allows only `http`/`https`, rejects CRLF, userinfo (`@`/`%40`), backslashes, `localhost`/`.local`/`.internal`/cloud metadata hosts, RFC1918/loopback/link-local/CGNAT IPv4, loopback/ULA/link-local/IPv4-mapped IPv6, and obfuscated decimal/hex/octal IPs.
+  - `is_ssrf_blocked_url(raw_url: str) -> bool`, allows only `http`/`https`, rejects CRLF, userinfo (`@`/`%40`), backslashes, `localhost`/`.local`/`.internal`/cloud metadata hosts, RFC1918/loopback/link-local/CGNAT IPv4, loopback/ULA/link-local/IPv4-mapped IPv6, and obfuscated decimal/hex/octal IPs.
 - **Brute-force exponential backoff & lockout**:
   - `backoff_delay_secs(failed_attempts, base_delay_secs, max_delay_secs) -> i64`
   - `is_locked_out(failed_attempts, max_attempts) -> bool`

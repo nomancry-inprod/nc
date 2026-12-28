@@ -1,6 +1,6 @@
 # Nomancry Wave 16: DX Tooling, Native DAP, Pretty Printers & WebAssembly
 
-Wave 16 delivers Cargo/Go-parity developer experience across formatting, documentation, benchmarking, debugging, IDE integration, and WebAssembly 1.0 execution—all with **zero external Rust crates** (`std` only) and **zero external CDNs**.
+Wave 16 delivers Cargo/Go-parity developer experience across formatting, documentation, benchmarking, debugging, IDE integration, and WebAssembly 1.0 execution, all with **zero external Rust crates** (`std` only) and **zero external CDNs**.
 
 ## 1. Formatting (`nc fmt`)
 
@@ -56,9 +56,9 @@ nc dap
 
 ## 5. GDB & LLDB Pretty Printers v2
 
-- `tools/debug/nc_gdb.py` — GDB pretty-printers + `nc-rc` and `nc-bt` commands.
-- `tools/debug/nc_lldb.py` — LLDB summary/synthetic providers + `nc-rc` and `nc-bt` commands.
-- `tools/debug/nc_debug_launch.json` — three ready-to-use launch configs:
+- `tools/debug/nc_gdb.py`: GDB pretty-printers + `nc-rc` and `nc-bt` commands.
+- `tools/debug/nc_lldb.py`: LLDB summary/synthetic providers + `nc-rc` and `nc-bt` commands.
+- `tools/debug/nc_debug_launch.json`: three ready-to-use launch configs:
   1. `Nomancry: Debug (Native DAP)` (`type: "nc"`)
   2. `Nomancry: Debug with LLDB + Pretty Printers` (`type: "lldb"`)
   3. `Nomancry: Debug with GDB + Pretty Printers` (`type: "cppdbg"`)

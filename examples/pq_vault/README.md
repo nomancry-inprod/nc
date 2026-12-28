@@ -1,4 +1,4 @@
-# `pq_vault` — Pure-Nomancry Zero-Oracle Post-Quantum Vault & Secret Store
+# `pq_vault`: Pure-Nomancry Zero-Oracle Post-Quantum Vault & Secret Store
 
 A self-contained **pure-Nomancry** CLI and local TCP daemon that combines **X-Wing Hybrid KEM (ML-KEM-768 + X25519)**, **FIPS-204 ML-DSA-65 signatures**, **RFC 7693 BLAKE2b-256 forward-secrecy ratchet**, **Honey Encryption** (zero decryption oracle), and **HardwareKey sealing** (Windows DPAPI on Windows / host-keyed XChaCha20-Poly1305 on Unix).
 

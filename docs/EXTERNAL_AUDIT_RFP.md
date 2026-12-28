@@ -12,14 +12,14 @@
 We are seeking an independent white-box security and cryptographic audit covering:
 1. **Post-Quantum & Classical Cryptography:** `ML-DSA-65`, `ML-KEM-768`, `X-Wing`, hybrid Ed25519 + ML-DSA-65 signatures, Monocypher `4.0.2` integration, and TLS 1.3 / X.509 transport bindings.
 2. **ISO C99 Runtime & FFI Boundary:** Memory safety, integer overflows, constant-time comparisons, volatile zeroization, and concurrency/refcount safety.
-3. **Cross-OS Sandbox:** Linux `seccomp-bpf` + Landlock ABI v1–v5, macOS Seatbelt SBPL, and Windows Win32 Job Objects / Mitigation Policies.
+3. **Cross-OS Sandbox:** Linux `seccomp-bpf` + Landlock ABI v1-v5, macOS Seatbelt SBPL, and Windows Win32 Job Objects / Mitigation Policies.
 4. **Compiler Capability Soundness:** `cap_satisfies`, closure/combinator/`dyn Trait` dispatch, `secret[T]`/`untrusted[T]` flow, `extern "C"`, and org policy enforcement.
 
 ## 2. Core In-Scope Components (~47.8K First-Party LOC)
 
 - **Tier 1 (Critical):** `runtime/nc_os_sandbox.h`, `src/checker.rs`, `src/codegen_c.rs`, `runtime/isurus_tls_*.h`, `runtime/nc_x509_der.h`, `runtime/nc_crypto_audited.h`, `runtime/nc_pqc_bridge.h`, `runtime/nc_ed25519.h`, `runtime/nc_xwing_core.h`, `runtime/nc_hybrid_sig_core.h`, `runtime/nc_s3_sigv4.h`, `src/mldsa_host.rs`
 - **Tier 2 (High):** `runtime/nc_ffi_runtime.h`, `src/policy.rs`, `src/cap_diff.rs`, `src/audit.rs`
-- **Tier 2–3:** `src/macro_expand.rs`, `src/prove.rs`, `runtime/nc_rt.h`
+- **Tier 2-3:** `src/macro_expand.rs`, `src/prove.rs`, `runtime/nc_rt.h`
 - **Vendored Primitives (review boundary):** Monocypher `4.0.2`, `mldsa-native`, `mlkem-native`
 
 ## 3. Reproducible Baseline Checks

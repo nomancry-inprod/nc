@@ -1,4 +1,4 @@
-# nc-ledgerd — FinTech Double-Entry Ledger & Webhook Engine
+# nc-ledgerd: FinTech Double-Entry Ledger & Webhook Engine
 
 Turnkey Product 3 for `nomancry-inprod/nc` Wave 8 (#73). Strict ISO C99, zero external dependencies, no `-lm`.
 
@@ -13,9 +13,9 @@ Composes existing `runtime/` headers directly:
 
 ## Files
 
-- `ledgerd_core.h` — Header-only core library (`static inline`), HTTP router, and RFC 9457 problem serializer.
-- `main.c` — Runnable CLI/HTTP/1.1 daemon (`--self-test`, `--port <N>`).
-- `test_ledgerd.c` — Standalone test suite (account rules, banker's rounding, idempotency, overdraft, fencing split-brain, SSRF, HMAC-SHA256, multi-threaded transfers, trial-balance corruption detection, RFC 9457 HTTP responses).
+- `ledgerd_core.h`, Header-only core library (`static inline`), HTTP router, and RFC 9457 problem serializer.
+- `main.c`, Runnable CLI/HTTP/1.1 daemon (`--self-test`, `--port <N>`).
+- `test_ledgerd.c`, Standalone test suite (account rules, banker's rounding, idempotency, overdraft, fencing split-brain, SSRF, HMAC-SHA256, multi-threaded transfers, trial-balance corruption detection, RFC 9457 HTTP responses).
 
 ## Build & Run
 

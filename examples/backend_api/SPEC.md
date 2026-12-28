@@ -28,7 +28,7 @@ and covers all seven operations, including bearer authentication, typed note
 IDs, paging, and `Idempotency-Key`. Other implementations need not serve it.
 
 NC also accepts one optional `Idempotency-Key` header on authenticated
-`POST /notes` requests. The key is case-sensitive, has 1–128 ASCII characters,
+`POST /notes` requests. The key is case-sensitive, has 1-128 ASCII characters,
 and may contain letters, digits, `-`, `_`, `.`, `:`, and `~`. Repeated or
 malformed headers get `400 invalid_input` after authentication and body validation.
 

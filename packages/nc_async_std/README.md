@@ -4,7 +4,7 @@ Pure zero-capability structured concurrency and cancellation-token helpers for N
 
 ## API
 
-- Cancellation token creation and hierarchy (`async_cancel_token_child` — renamed to avoid colliding with runtime builtin `isurus_stdlib_cancel_token_child`)
+- Cancellation token creation and hierarchy (`async_cancel_token_child`, renamed to avoid colliding with runtime builtin `isurus_stdlib_cancel_token_child`)
 - Task groups, deadlines, retry/backoff, and deterministic async state machines
 
 ## Capabilities

@@ -1,6 +1,6 @@
 # `nc_live_api_server`
 
-Production-style full-stack API server example in pure `.nc` demonstrating Wave 12–13 language features working together:
+Production-style full-stack API server example in pure `.nc` demonstrating Wave 12-13 language features working together:
 
 - **Inline lambdas & collection pipelines**: `vec.filter(|p| p > 0)`, `vec.map(|p| ...)`, and `vec.fold(0, |acc, p| acc + p)` for catalog filtering, discounting, and aggregation.
 - **`Opt` / `Res` ergonomics**: `.is_ok()`, `.is_err()`, and `.unwrap_or(...)` for route parameter extraction, item lookup, JSON decoding, and upstream HTTP probe fallback.

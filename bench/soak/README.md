@@ -39,5 +39,5 @@ Missing compilers (e.g., `go` not installed) are reported as `SKIPPED` with exit
 ## Known Limitations / Missing Runtime Pieces
 
 1. `runtime/nc_rt.h` implements `isurus_tls_*` **client-side only** (no `TLS_server_method()` or ALPN callback yet), and `isurus_tls_connect` calls `SSL_CTX_set_default_verify_paths` without a custom CA path argument. For self-signed loopback certs, `tls_client_probe.c` uses `--verify 0`.
-2. HTTP/2 in `runtime/nc_rt.h` covers RFC 9113 binary frame headers and connection preface detection only — HPACK dynamic table, stream state machine, and flow-control windows are not yet implemented (`libnghttp2` headers are also absent in environments without `libnghttp2-dev`).
+2. HTTP/2 in `runtime/nc_rt.h` covers RFC 9113 binary frame headers and connection preface detection only, HPACK dynamic table, stream state machine, and flow-control windows are not yet implemented (`libnghttp2` headers are also absent in environments without `libnghttp2-dev`).
 3. `isurus_tls_recv` tracks allocations in the Nomancry arena (`isurus_arena_track`); long-running loops must pair calls with `isurus_arena_mark()` / `isurus_arena_reset()`.

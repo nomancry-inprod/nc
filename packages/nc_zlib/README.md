@@ -4,10 +4,10 @@ Pure-Nomancry FFI bindings to system `libz` (`zlib.h`) using scoped `FFI("z")` c
 
 ## API
 
-- `version() -> str` — returns `zlibVersion()`
-- `crc32_str(data: str) -> i64` — computes standard CRC-32 checksum
-- `adler32_str(data: str) -> i64` — computes standard Adler-32 checksum
-- `compressBound(source_len: c_ulong) -> c_ulong` — upper bound for compressed buffer size
+- `version() -> str`, returns `zlibVersion()`
+- `crc32_str(data: str) -> i64`, computes standard CRC-32 checksum
+- `adler32_str(data: str) -> i64`, computes standard Adler-32 checksum
+- `compressBound(source_len: c_ulong) -> c_ulong`, upper bound for compressed buffer size
 - Status/level constants: `Z_OK()`, `Z_STREAM_END()`, `Z_BEST_COMPRESSION()`, `Z_DEFAULT_COMPRESSION()`
 
 ## Capabilities

@@ -1,8 +1,8 @@
 # Nomancry Turnkey Product Suite (Wave 8)
 
-`nomancry-inprod/nc` ships a complete suite of **7 zero-dependency, strict ISO C99 turnkey backend products** built directly on the Waves 1–7 runtime headers, plus a single-include SDK (`runtime/nc_stack.h`) and ready-to-use `Makefile.products`, Docker, and systemd deployment recipes.
+`nomancry-inprod/nc` ships a complete suite of **7 zero-dependency, strict ISO C99 turnkey backend products** built directly on the Waves 1-7 runtime headers, plus a single-include SDK (`runtime/nc_stack.h`) and ready-to-use `Makefile.products`, Docker, and systemd deployment recipes.
 
-> **Wave 8 Parallel Track Note:** Tracks `#71`–`#79` deliver the standalone product binaries, `runtime/nc_stack.h`, and packaging templates; this catalog documents their intended contract, composition, and deployment commands across the unified 80-track stack.
+> **Wave 8 Parallel Track Note:** Tracks `#71`-`#79` deliver the standalone product binaries, `runtime/nc_stack.h`, and packaging templates; this catalog documents their intended contract, composition, and deployment commands across the unified 80-track stack.
 
 ## 1. Product Catalog
 

@@ -8,7 +8,7 @@
 ## 1. Current Architecture Audit
 
 ### 1.1 Existing CLI Subcommands (`src/main.rs`)
-- Usage printer: `print_usage()` (`src/main.rs:48–80`). (Note: lines 75–77 duplicate `emit-c`, `build`, `run` usage lines; clean up if touching `print_usage`.)
+- Usage printer: `print_usage()` (`src/main.rs:48–80`). (Note: lines 75-77 duplicate `emit-c`, `build`, `run` usage lines; clean up if touching `print_usage`.)
 - Shared helpers to reuse:
   - `parse_common_args(args: &[String]) -> ParsedArgs` (`src/main.rs:439`)
   - `discover_manifest(start_dir: &Path) -> Option<PathBuf>` (`src/main.rs:599`)
@@ -192,12 +192,12 @@ nc add <name> [--version <req> | --path <file.nc> | --git <url> [--tag <t> | --b
   - `--path <file.nc>` -> `DependencySpec::Path { path }` (reject if combined with `--git`/`--version`/`--registry`).
   - `--git <url>` -> `DependencySpec::Git { url, reference }` where at most one of `--tag`, `--branch`, `--rev` is given (else `GitReference::Default`). Reject if combined with `--version`/`--registry`/`--path`.
   - `--version <req>` -> `DependencySpec::Registry { requirement: req, registry }` (validate `req.parse::<VersionReq>()`).
-  - Default (no source flag given): treat as registry dependency with `--version` required — or if `<name>` looks like an existing local `.nc` file path, fail explicitly asking for `--path` (no silent guessing).
+  - Default (no source flag given): treat as registry dependency with `--version` required, or if `<name>` looks like an existing local `.nc` file path, fail explicitly asking for `--path` (no silent guessing).
   - Name validation: for registry deps, check `registry::is_valid_package_name(&name)`.
 - **Behavior:**
   1. Load `nc.toml` via `discover_manifest` (or `--manifest`).
   2. Mutate TOML via `manifest::upsert_dependency_in_toml`, validate with `Manifest::parse`.
-  3. Unless `--no-lock`, run `lockfile::generate_lockfile(&mp, &new_manifest)`. If locking fails, **do not overwrite** `nc.toml` (only commit `manifest::write_manifest_atomic` after lock succeeds, OR roll back on error — preferred: write lockfile only after parsing new manifest; if lock fails, leave `nc.toml` untouched).
+  3. Unless `--no-lock`, run `lockfile::generate_lockfile(&mp, &new_manifest)`. If locking fails, **do not overwrite** `nc.toml` (only commit `manifest::write_manifest_atomic` after lock succeeds, OR roll back on error, preferred: write lockfile only after parsing new manifest; if lock fails, leave `nc.toml` untouched).
   4. Print summary (human) or JSON report (`--ai`).
 - **Flags:**
   - `--version <req>`: SemVer requirement (e.g. `"^1.2.3"`).
@@ -261,7 +261,7 @@ nc remove <name> [--purge-cache] [--no-lock] [--ai] [--manifest <nc.toml>]
 | `1` | Usage / I/O / Manifest / Lock error | Missing/unknown flags, missing `nc.toml`, invalid TOML/SemVer, mixed source flags, invalid package name, dep not found in `remove`/`update`, `E240_PKG_FETCH_FAILED`, `E251_PKG_SOLVE_FAILED`, `E214_DEPENDENCY_CAP_EXCEEDED`, `E242_PKG_VERSION_CONFLICT`, `E001_IO_ERROR`. |
 | `2` | Capability escalation blocked | `nc update --fail-on-escalation` detects at least one `CapDiff::has_escalation() == true`. `nc.lock` is left unchanged. |
 
-*(Note: `cmd_cap_diff` currently returns `1` on `--fail-on-escalation`; keep `cmd_cap_diff` untouched for backwards compatibility, and document exit code `2` vs `1` explicitly for `nc update` — or align to `1` if the repo prefers strictly binary exit codes.)*
+*(Note: `cmd_cap_diff` currently returns `1` on `--fail-on-escalation`; keep `cmd_cap_diff` untouched for backwards compatibility, and document exit code `2` vs `1` explicitly for `nc update`, or align to `1` if the repo prefers strictly binary exit codes.)*
 
 ### Specific Edge Cases to Handle
 - `nc add` when dependency already exists in `[dependencies]`: overwrite the entry cleanly (idempotent upsert) and print `updated` vs `added`.

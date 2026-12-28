@@ -17,7 +17,7 @@ This document defines the standardized methodology, equivalent target matrix, me
 - Warmup errors are fatal for that cell (abort timing and mark the cell `N/A` with the error recorded).
 
 ### 1.2 Duration vs. Fixed Request Count
-- Prefer **fixed request count** (default **`N = 2,000`–`10,000` requests per cell**) for deterministic denominators and reproducible CI runtimes.
+- Prefer **fixed request count** (default **`N = 2,000`-`10,000` requests per cell**) for deterministic denominators and reproducible CI runtimes.
 - **Fixed duration** (e.g., **`10 s` per cell**) is supported for saturation/sustained-load runs.
 - Whichever mode is used MUST be recorded explicitly in the JSON `meta` block (`mode`, `requests`, `duration_s`, `timeout_s`) and never mixed across columns in a single comparison table.
 - Apply a strict per-request timeout (e.g., `5 s`) and server startup readiness probe timeout (e.g., `5 s`) so stalled servers cannot hang the harness.
@@ -33,7 +33,7 @@ Run every target across the same concurrency levels:
 | Extended *(optional)* | `128` | Optional multi-core stress test (only on hosts with `>= 4` logical cores) |
 
 ### 1.4 Connection Mode: Keep-Alive vs. Connection-per-Request
-Test and report **both modes separately** — never blend them into one row or ratio:
+Test and report **both modes separately**. Never blend them into one row or ratio:
 
 - **`keep-alive` (`Connection: keep-alive`)**: Measures steady-state HTTP/1.1 request framing, routing, and write throughput over reused TCP connections.
 - **`close` (`Connection: close`)**: Measures full TCP lifecycle cost (`accept` → request/response → `close`), socket/fd churn, and allocator behavior under ephemeral connections.
@@ -102,7 +102,7 @@ All targets MUST implement the same HTTP/1.1 route(s), status code, `Content-Typ
 ### Optional Axum Template Note
 - `rust-std` (`rustc -O`) is the **primary** Rust comparison point because it requires no external crates and mirrors `cross_lang_bench.py`.
 - If an async framework comparison is desired, add a standalone Cargo project template (e.g., `bench/http/rust_axum/`) using `axum` + `tokio` and opt in explicitly (e.g., `--include-axum` / workflow input `include_axum: true`).
-- **Always label it `rust-axum`** and report it as its own row — never merge or substitute `rust-axum` results under `rust-std`.
+- **Always label it `rust-axum`** and report it as its own row. Never merge or substitute `rust-axum` results under `rust-std`.
 
 ---
 

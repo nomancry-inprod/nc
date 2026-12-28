@@ -8,7 +8,7 @@ For the full historical changelog across earlier releases, see [`docs/changelog.
 ## [3.5.0] - 2026-12-27
 
 ### Added
-- **Stdlib Stability Milestone (`102/115` stable packages)**: Promoted Waves 1–3 across HTTP/AppSec guards, DB utilities, OTLP/Redis/NATS/S3 infrastructure clients, gRPC, OAuth2/OIDC, OpenAPI, SQL query/migration, and pure-Nomancry service stacks (PRs #226, #231, #232, #233, #234, #237).
+- **Stdlib Stability Milestone (`102/115` stable packages)**: Promoted Waves 1-3 across HTTP/AppSec guards, DB utilities, OTLP/Redis/NATS/S3 infrastructure clients, gRPC, OAuth2/OIDC, OpenAPI, SQL query/migration, and pure-Nomancry service stacks (PRs #226, #231, #232, #233, #234, #237).
 - **LSP, DAP, VS Code & Tree-sitter IDE Upgrades**: Added UTF-16 safety, `signatureHelp`, `references`, `rename`, `workspace/symbol`, `semanticTokens/full`, `uses [...]` capability completion, v3.4 snake_case hints, monotonic DAP breakpoints with variable-ref cleanup, VS Code v3.5.0 grammar/formatter gating, and expanded Tree-sitter attribute parsing (PRs #235, #236).
 - **Cross-Platform Parity**: Hardened Win32 Job Object + `SetProcessMitigationPolicy` + cross-OS fail-closed `isurus_sandbox_check_fs_path()`, and added WASI Preview 2 (`wasi@0.2.0`) Component Model `.wit` emitter (`emit_wasi_p2_wit`) (PR #238).
 - **Static Builds, Distroless Containers & Signed OCI**: Added `--static` musl linking (`-static-pie`/`-static`), `--debug`-gated `#line` directives + `--keep-c`, `deploy/Dockerfile` on `gcr.io/distroless/static-debian12:nonroot`, and `.github/workflows/oci-release.yml` with SBOM, keyless Cosign, and SLSA Build Provenance (PRs #229, #230, #241).
@@ -92,7 +92,7 @@ For the full historical changelog across earlier releases, see [`docs/changelog.
 
 ## [3.3.0] - 2026-12-26
 
-### Wave 16–17 Production Parity Highlights (PRs #192–#200)
+### Wave 16-17 Production Parity Highlights (PRs #192-#200)
 - **First-Class `extern "C"` C FFI Interop (PR #197)**: `extern "C"` blocks, `pub extern "C" fn`, nominal `opaque type`, `#[repr(C)]`, `#[link(...)]`, variadics, typed pointers (`Ptr[T]`, `MutPtr[T]`, `c_str`), `uses [FFI("<lib>")]` capability enforcement, `nc bindgen` v2, and pure-Nomancry packages (`isurus_ffi`, `isurus_zlib`, `isurus_sqlite3`, `isurus_libsodium`) benchmarking `0.92x–0.97x` native C99.
 - **Async I/O C10K+ Reactor, Live HTTP/2 & TLS 1.3 (PR #194, #195, #196)**: Non-blocking `epoll`/`kqueue`/`WSAPoll` reactor (`56 B`/conn, O(1) hashed timer wheel, `219,555.8 req/s` under 10K idle sockets), Live HTTP/2 server, Live OpenSSL 3 TLS 1.3 termination (`81,603.3 req/s`, ALPN/SNI/mTLS/hot cert reload), Realtime WS/SSE hub, zero-drop graceful shutdown, and zero-leak live soak + fault-injection verification (`tests/soak_fault_injection_test.py`).
 - **Developer Experience, DAP & Pure-Rust WASM/WASI (PR #193)**: `nc fmt`, `nc doc` (offline HTML/MD/JSON), `nc bench` (Welch's t-test & baseline regression), Pure-Rust DAP 1.65 debugger (`nc dap` + VS Code F5 + GDB/LLDB Pretty Printers v2), Pure-Rust WebAssembly 1.0 backend (`--target wasm32-wasi|wasm32-browser`), and offline in-browser WASM Playground.
@@ -119,9 +119,9 @@ For the full historical changelog across earlier releases, see [`docs/changelog.
 - `nc test` printed `failed=0` when a test stopped the whole process. It now reports that test as failed and counts the tests that did not run.
 - Linux CI discovers unreferenced `tests/` C, `.nc`, Python, and MJS tests, runs them with strict C99 plus ASan/UBSan where applicable, and fails when a test file has no execution rule.
 
-Post-`v3.2.0` changes on `main` (`c738dd4..f13342a`, PRs #146–#166):
+Post-`v3.2.0` changes on `main` (`c738dd4..f13342a`, PRs #146-#166):
 
-### Waves G–S (PRs #154–#166)
+### Waves G-S (PRs #154-#166)
 - **Wave S (PR #166, `f13342a`)**: fixed generic struct `#[derive(Json)]` ordering bug (`tests/derive_json.rs` 10/10, 0 ignored), added `isurus_jwt_verify_hs256` (`tests/test_jwt_hs256.c` 26/26 ASan+UBSan), verified Ed25519 JWT on vendored `monocypher` (`tests/test_jwt_ed25519.c` 17/17 ASan+UBSan), added `ISURUS_HTTP_MAX_HEADERS` + `isurus_http_has_cl_te_conflict` (`tests/test_http_cl_te.c`), added thread-safe `isurus_cancel_token` (`tests/test_cancel_token.c`), added `tests/test_reactor_mod.c` (31/31), wired Wave R C99 tests into CI, recorded `docs/audits/phase_d13_wave_r_bench.md`, and updated `SPEC.md` and `ROADMAP.md`.
 - **Wave R (PR #165, `e59fa2f`)**: added `MSG_NOSIGNAL` in reactor send helpers, RFC 2104 `isurus_hmac_sha256` (5/5 RFC 4231), strict unpadded RFC 4648 `isurus_base64url_{encode,decode}`, `isurus_reactor_mod`, `isurus_mono_ms`/`isurus_deadline_expired`, `tests/derive_json.rs` (9/9 + 1 ignored generic bug), `tests/test_derive_json_fuzz.c` (173/173, 1,000 PRNG inputs), `ISURUS_DEFINE_OPT_RC`/`ISURUS_DEFINE_RES_RC` emit, `v32_rest_api.c` dead-section cut (-1,200 lines / -17.4% bytes), and single-pass `nc update --fail-on-escalation`.
 - **Wave Q (PR #164, `87aa647`)**: shipped `#[derive(Json)]` MVP E2E (`src/checker.rs` + `src/codegen_c.rs`, 0 warnings), fixed `nc update --fail-on-escalation` lockfile safety (`tests/pkg_ux_cli.rs` 7/7), added opt-in `ISURUS_DEFINE_OPT_RC`/`ISURUS_DEFINE_RES_RC` macros, added fast CI lint guards (~0.026s), added `packaging/homebrew/` starter, and saved JWT/HTTP2/concurrency/`v32`-bloat audit plans.
@@ -136,7 +136,7 @@ Post-`v3.2.0` changes on `main` (`c738dd4..f13342a`, PRs #146–#166):
 - **Wave H (PR #155, `e52ba01`)**: fixed `ISURUS_NOOP_RC` use-after-free for `vec[Struct]` and `map[K,V]` with `str`/RC fields in `src/codegen_c.rs`, updated CI for Wave G and `examples/api_web_edge_kit`, renamed colliding `ParseResult` structs (`EtagParseResult`, `CacheControlParseResult`, `RangeParseResult`), added 7 pure 0-cap packages (`http_date`, `csrf_policy`, `circuit_breaker`, `structured_log`, `http_forwarded`, `mime_sniff`, `tenant_isolation`), and `examples/http_conditional_kit`.
 - **Wave G (PR #154, `78806b1`)**: fixed all 7 semantic edge cases in `isurus_raw_json_get` (`test_json_get_fuzz` 2055/2055 pass, 0 findings), fixed C99 codegen ordering for structs containing `vec[T]` fields (renamed `CodegenC` -> `CGen`), updated CI for Wave F, `security_gateway_kit`, and `test_json_get_fuzz` (ASan+UBSan), added 6 pure 0-cap packages (`http_etag`, `content_negotiation`, `http_cache_control`, `jwt_policy`, `http_range`, `health_probe`), and `examples/api_web_edge_kit`.
 
-### Phases A–F & Post-Tag Ecosystem/CI (PRs #146–#153)
+### Phases A-F & Post-Tag Ecosystem/CI (PRs #146-#153)
 - **Phase F (PR #153, `97a172d`)**: wired fused JSON helpers (`json_raw_field_{raw,str,i64,bool}`, `json_raw_object_{1,2,3}`) and `strbuf` JSON helpers (`strbuf_{reset,reserve,push_i64,push_json_str,finish_own}`) into checker, `codegen_c`, `no_heap`, and `json_codec`; wired pure `i64` two-branch `isurus_i64_select` into `Stmt::If` codegen; added `bench/http_baselines/isurus_server_reactor_v2.nc` (8,785 req/s keep-alive, 140 KiB RSS) and `REACTOR_V2_REPORT.md`; added `tests/test_json_get_fuzz.c` (ASan+UBSan, 2,048/2,048 pass); added 4 pure 0-cap packages (`url_query`, `cookie_policy`, `pagination`, `retry_budget`) and `examples/security_gateway_kit`.
 - **Phase E (PR #152, `1345cfb`)**: JSON `strbuf` 1.00x C99 parity, nested `json_get` fix, keep-alive 9,178 rps, reactor status API, `i64_select`, and 4 security packages.
 - **Phase D (PR #151, `ee96a77`)**: JSON 3.81x/7.3x-RSS fast path, `arena_reset` TLS fix, reactor 6,051 rps, HTTP keep-alive, and 4 Phase B packages.
@@ -170,7 +170,7 @@ Tag `v3.2.0` @ `c738dd4` (shallow clone; commits prior to `f7663be` are not pres
 
 Release notes: [`docs/RELEASE_NOTES_v2.8.0.md`](docs/RELEASE_NOTES_v2.8.0.md)
 
-### Added (Wave 2 — PR #111, `68204bb`)
+### Added (Wave 2, PR #111, `68204bb`)
 - **Signed package revocation (`nc yank`)**: ML-DSA-65 signed, immutable sibling `<version>.yank` records bound to `record_sha256` and the original schema-2+ publisher key (`src/publish.rs`, `src/registry.rs`, `src/lockfile.rs`, `src/resolver.rs`).
 - **Yanked lockfile warnings (`W252_PKG_YANKED`)**: `nc audit` detects yanked dependencies in `nc.lock` and emits SARIF `"level":"warning"` diagnostics (`src/audit.rs`).
 - **Cache garbage collection (`nc cache gc`)**: `--max-mb`, `--max-age-days`, `--dry-run`, `--manifest` with atomic `.gc.lock`, `.use-<pid>` lease markers, `.atime/` tracking, `*.isr_hash` sidecar protection, deterministic `(last_used_secs, fingerprint)` eviction, and stale marker reaping (`src/cache.rs`).
@@ -178,7 +178,7 @@ Release notes: [`docs/RELEASE_NOTES_v2.8.0.md`](docs/RELEASE_NOTES_v2.8.0.md)
 - **Target matrix builds (`nc build --targets <a,b,c>`)**: builds multiple target triples and writes `SHA256SUMS` atomically (`src/main.rs`).
 - **Stdlib encoders & route params**: `csv_encode_field`, `csv_encode_row`, `toml_encode_kv`, and `http_route_param` (`src/checker.rs`, `src/codegen_c.rs`, `runtime/nc_rt.h`).
 
-### Security & Hardening (Wave 2 — PR #111, `68204bb`)
+### Security & Hardening (Wave 2, PR #111, `68204bb`)
 - Added `isurus_path_has_parent_segment`, `isurus_http_path_has_traversal` (including percent-encoded traversal checks), strict UTF-8 decoding for route parameters, `ISURUS_HWKEY_STRICT_HW`, and overflow-checked `isurus_str_format_i64` in `runtime/nc_rt.h`.
 
 ### Added & Fixed (PR #109, `493105b`)

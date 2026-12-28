@@ -1,4 +1,4 @@
-# `prod_mcp_gateway` — Production Dogfooding App (ROADMAP #20)
+# `prod_mcp_gateway`, Production Dogfooding App (ROADMAP #20)
 
 Real HTTP/1.1 **MCP Firewall & API Gateway** written in pure **Nomancry** (`.nc`), reusing the repository's production policy packages (`jwt_policy`, `structured_log`, `health_probe`, `rate_limit`) plus a companion scoped-FFI SQLite 3 audit persistence adapter (`ffi_sqlite`).
 
@@ -21,10 +21,10 @@ Real HTTP/1.1 **MCP Firewall & API Gateway** written in pure **Nomancry** (`.nc`
 
 ## Endpoints
 
-- `GET /healthz` — Liveness probe (`200 OK`)
-- `GET /readyz` — Readiness probe (`200 OK` when audit log is healthy and not draining, else `503 Service Unavailable`)
-- `GET /metrics` — JSON counters (`requests_total`, `requests_allowed`, `requests_auth_denied`, `requests_rate_limited`, `requests_guardrail_denied`, `audit_errors`, `uptime_ms`)
-- `POST /api/v1/mcp/invoke` — Protected MCP invocation endpoint requiring `Authorization: Bearer <jwt>`, enforcing token-bucket rate limits and MCP tool guardrails
+- `GET /healthz`, Liveness probe (`200 OK`)
+- `GET /readyz`, Readiness probe (`200 OK` when audit log is healthy and not draining, else `503 Service Unavailable`)
+- `GET /metrics`, JSON counters (`requests_total`, `requests_allowed`, `requests_auth_denied`, `requests_rate_limited`, `requests_guardrail_denied`, `audit_errors`, `uptime_ms`)
+- `POST /api/v1/mcp/invoke`: Protected MCP invocation endpoint requiring `Authorization: Bearer <jwt>`, enforcing token-bucket rate limits and MCP tool guardrails
 
 ## Local Verification
 

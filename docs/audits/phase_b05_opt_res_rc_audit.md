@@ -10,13 +10,13 @@
 
 | Nomancry Type | `Type::is_rc()` (`src/ast.rs:123`) | C Definition (`runtime/nc_rt.h`) | Representation | `NAME_inc` / `NAME_dec` Emitted? |
 |---|---|---|---|---|
-| `opt[T]` | `false` | `ISURUS_DEFINE_OPT` (lines 1898–1908) | **Value struct**: `typedef struct { bool is_some; T value; } NAME;` | **No** (only `NAME_some`, `NAME_none`) |
-| `res[T, E]` | `false` | `ISURUS_DEFINE_RES` (lines 1911–1924) | **Value struct w/ tagged union**: `typedef struct { bool is_ok; union { T ok; E err; } data; } NAME;` | **No** (only `NAME_ok`, `NAME_err`) |
-| `vec[T]` | `true` | `ISURUS_DEFINE_VEC` (lines 1928–1960) | **RC heap pointer**: `typedef NAME_buf* NAME;` (`isurus_rc_hdr hdr`) | Yes |
-| `map[K, V]` | `true` | `ISURUS_DEFINE_MAP` (lines 2750–2786) | **RC heap pointer**: `typedef NAME_buf* NAME;` (`isurus_rc_hdr hdr`) | Yes |
+| `opt[T]` | `false` | `ISURUS_DEFINE_OPT` (lines 1898-1908) | **Value struct**: `typedef struct { bool is_some; T value; } NAME;` | **No** (only `NAME_some`, `NAME_none`) |
+| `res[T, E]` | `false` | `ISURUS_DEFINE_RES` (lines 1911-1924) | **Value struct w/ tagged union**: `typedef struct { bool is_ok; union { T ok; E err; } data; } NAME;` | **No** (only `NAME_ok`, `NAME_err`) |
+| `vec[T]` | `true` | `ISURUS_DEFINE_VEC` (lines 1928-1960) | **RC heap pointer**: `typedef NAME_buf* NAME;` (`isurus_rc_hdr hdr`) | Yes |
+| `map[K, V]` | `true` | `ISURUS_DEFINE_MAP` (lines 2750-2786) | **RC heap pointer**: `typedef NAME_buf* NAME;` (`isurus_rc_hdr hdr`) | Yes |
 | `struct S` (with RC fields) | `false` (checked via `struct_has_rc_fields`) | `typedef struct { ... } isurus_struct_S;` (`src/codegen_c.rs:1454-1473`, `1558-1593`) | **Value struct** with generated `isurus_struct_S_inc`/`_dec` iterating over managed fields | Yes (when `struct_has_rc_fields(&s.name)` is true) |
 
-Key consequence: the repo already establishes a **value-struct RC helper convention** for user `struct`s (`isurus_struct_S_inc(S s)` returns `s` after calling `field_inc(s.field)`; `isurus_struct_S_dec(S s)` calls `field_dec(s.field)`). `opt[T]` and `res[T, E]` are the exact same kind of value struct—just missing their `NAME_inc`/`NAME_dec` helpers.
+Key consequence: the repo already establishes a **value-struct RC helper convention** for user `struct`s (`isurus_struct_S_inc(S s)` returns `s` after calling `field_inc(s.field)`; `isurus_struct_S_dec(S s)` calls `field_dec(s.field)`). `opt[T]` and `res[T, E]` are the exact same kind of value struct, just missing their `NAME_inc`/`NAME_dec` helpers.
 
 Verified existing `grep -rn` confirms zero `isurus_opt_*_inc`/`_dec` or `isurus_res_*_inc`/`_dec` helpers exist anywhere in `src/` or `runtime/`.
 

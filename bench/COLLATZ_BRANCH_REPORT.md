@@ -11,7 +11,7 @@
 ## Key Findings
 
 1. **A05 patch already present in `/tmp/nc_320/runtime/nc_rt.h`**
-   - Lines 252–328 already define `ISURUS_UNLIKELY(x)` and `ISURUS_COLD_NORETURN` and apply them to `isurus_arith_fail` and `isurus_i64_{add,sub,mul,div,mod,neg}`.
+   - Lines 252-328 already define `ISURUS_UNLIKELY(x)` and `ISURUS_COLD_NORETURN` and apply them to `isurus_arith_fail` and `isurus_i64_{add,sub,mul,div,mod,neg}`.
    - Baseline gap measured in this session: `c99_if -O2` **43.262 ms** vs `rust_baseline` **31.997 ms** (**11.265 ms**, **1.35x**).
 
 2. **Why ternary C99 fails on GCC 12.2 (confirmed by `objdump`)**
@@ -28,11 +28,11 @@
 
 4. **x86_64 inline `cmovne` matches Rust exactly**
    - `c99_cmov_asm` emits `testq $1, %rax; cmovneq %rsi, %rdx` and achieves **32.105 ms** (`-O2 -march=native`, **1.00x**) / **33.025 ms** (`-O2`, **1.03x**) / **32.619 ms** (`-O3`, **1.02x**).
-   - With checked overflow (`c99_checked_cmov_asm`): **44.149 ms** (`-O2`, **1.38x**) / **43.092 ms** (`-O2 -march=native`, **1.35x**), closing **6.927–7.984 ms** vs `isurus_after_hints -O2`.
+   - With checked overflow (`c99_checked_cmov_asm`): **44.149 ms** (`-O2`, **1.38x**) / **43.092 ms** (`-O2 -march=native`, **1.35x**), closing **6.927-7.984 ms** vs `isurus_after_hints -O2`.
 
 5. **`-O2` vs `-O3` and `-march=native` note**
    - `-O3` helped `c99_bitmask_and` (**36.062 -> 34.635 ms** median, though with one 80.674 ms outlier), was neutral/slightly slower on `c99_if` and `c99_ternary`, and **regressed** `isurus_after_hints` (**51.076 -> 55.814 ms**; inner loop instructions were identical apart from alignment).
-   - `-march=native` yielded modest gains (~0.1–1.4 ms) and breaks binary portability across CPUs; do **not** enable by default in `src/cc.rs`. Users can opt in via `ISURUS_CC_FLAGS="-march=native"` (already supported at `src/cc.rs:632`).
+   - `-march=native` yielded modest gains (~0.1-1.4 ms) and breaks binary portability across CPUs; do **not** enable by default in `src/cc.rs`. Users can opt in via `ISURUS_CC_FLAGS="-march=native"` (already supported at `src/cc.rs:632`).
 
 ## Benchmark Results (`N=200000`, 1 warmup + 5 timed runs, stdout=`22938602`)
 
@@ -88,4 +88,4 @@
 
 ## Follow-Up Codegen Option (if GCC parity is desired without Clang)
 
-For unpredictable parity/simple scalar `if/else` updates on GCC, emitting the portable bitmask-AND select (`mask = -(cond); r = (a & ~mask) | (b & mask)`) in `codegen_c.rs` (or an x86_64 `cmovne` helper in `nc_rt.h`) recovers **7.2–8.9 ms** (unchecked) and **3.1–8.0 ms** (checked) on GCC 12.2.
+For unpredictable parity/simple scalar `if/else` updates on GCC, emitting the portable bitmask-AND select (`mask = -(cond); r = (a & ~mask) | (b & mask)`) in `codegen_c.rs` (or an x86_64 `cmovne` helper in `nc_rt.h`) recovers **7.2-8.9 ms** (unchecked) and **3.1-8.0 ms** (checked) on GCC 12.2.

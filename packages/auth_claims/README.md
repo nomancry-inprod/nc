@@ -23,10 +23,10 @@ All functions in this package are **pure** (`uses []`) and require zero capabili
   - `policy_new(expected_iss, expected_aud, allowed_algs, leeway_secs, require_nbf) -> ClaimPolicy`
   - `claims_empty() -> Claims`
 - Algorithm checks (fail-closed):
-  - `is_alg_none_or_missing(alg) -> bool` — rejects empty or case-insensitive `"none"` (e.g. `"none"`, `"NONE"`, `"nOnE"`).
-  - `is_alg_allowed(alg, allowed_algs) -> bool` — rejects empty allowlist and `"none"` even if listed in `allowed_algs`.
+  - `is_alg_none_or_missing(alg) -> bool`, rejects empty or case-insensitive `"none"` (e.g. `"none"`, `"NONE"`, `"nOnE"`).
+  - `is_alg_allowed(alg, allowed_algs) -> bool`, rejects empty allowlist and `"none"` even if listed in `allowed_algs`.
 - Constant-time comparison:
-  - `token_ct_eq(expected, provided) -> bool` — backed by Nomancry's built-in `ct_eq` (`isurus_ct_eq_str`); rejects empty `expected` secrets.
+  - `token_ct_eq(expected, provided) -> bool`, backed by Nomancry's built-in `ct_eq` (`isurus_ct_eq_str`); rejects empty `expected` secrets.
 - Strict claim validation:
   - `validate_claims(claims, policy, now) -> ValidationResult`
   - `is_claims_valid(claims, policy, now) -> bool`

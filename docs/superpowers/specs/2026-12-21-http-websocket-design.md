@@ -1,4 +1,4 @@
-# HTTP Routing & WebSocket — Design Spec
+# HTTP Routing & WebSocket: Design Spec
 
 Date: 2026-12-21
 Status: Proposed
@@ -9,7 +9,7 @@ Related: `2026-12-21-async-tcp-design.md`, `2026-12-21-filesystem-time-shutdown-
 
 Turn Nomancry's single-response HTTP helpers into a real server surface for
 backend work: exact method/path routing with correct status codes and
-keep-alive, then RFC 6455 WebSocket support on the same connection machinery —
+keep-alive, then RFC 6455 WebSocket support on the same connection machinery. 
 without breaking the existing `http_serve_once` / `http_serve_n` contracts and
 without adding Rust dependencies.
 
@@ -30,13 +30,13 @@ through it.
 The runtime has no SHA-1 and no base64 helper (verified by search), which the
 WebSocket handshake requires.
 
-## Part A — HTTP routing (ships first, independent of async)
+## Part A, HTTP routing (ships first, independent of async)
 
 Routing is a self-contained feature and can land before the async loop is
 ready. It is driven by the async loop once available; the legacy
 single-connection behavior remains only in `http_serve_*`.
 
-### A1 — API
+### A1: API
 
 ```nc
 http_server_new(port: i64) -> res[i64, str]
@@ -59,7 +59,7 @@ http_serve(server: i64, max_requests: i64, timeout_ms: i64) -> res[i64, str]
 - `http_serve` runs the server for `max_requests` requests (`< 0` = unbounded)
   and returns the number served.
 
-### A2 — Request handling contract
+### A2: Request handling contract
 
 - **Incremental parsing** with bounded reads. Never assume one `recv` holds a
   request (the current 1 KiB path does).
@@ -88,7 +88,7 @@ http_serve(server: i64, max_requests: i64, timeout_ms: i64) -> res[i64, str]
 - Malformed framing (bad request line, invalid header syntax) → `400`.
 - No `Date` header in v1 (avoids a `Clock` capability dependency); documented.
 
-### A3 — Dynamic handlers (stage 2)
+### A3, Dynamic handlers (stage 2)
 
 Static route tables are enough for health checks, redirects, and fixed
 payloads. Per-request logic needs a callable. Nomancry already ships function
@@ -104,7 +104,7 @@ table shipped first must not be designed in a way that blocks it. Concretely:
 store routes as `{method, path, kind, status, body, handler_slot}` so adding the
 function variant is additive.
 
-### A4 — Error and taint policy
+### A4: Error and taint policy
 
 - Request target, header values, and bodies enter as `untrusted[str]`.
   Routing compares them without letting them reach `Proc`/`FS.*`/`Net.*`
@@ -117,12 +117,12 @@ function variant is additive.
   code `1001` (going away). See the filesystem/shutdown spec for the bounded
   wakeup guarantee.
 
-## Part B — WebSocket (stage 2, depends on async TCP)
+## Part B, WebSocket (stage 2, depends on async TCP)
 
 WebSocket is a protocol layer over the async completion API. It does not use
 `http_serve_*` and must not be built on the `strlen` write path.
 
-### B1 — Handshake
+### B1: Handshake
 
 - Only on an explicitly opted-in route: `ws_route(server, path) -> res[unit, str]`
   (or a route kind passed to `http_route`). A WebSocket upgrade arriving at a
@@ -147,7 +147,7 @@ WebSocket is a protocol layer over the async completion API. It does not use
   `Sec-WebSocket-Accept`, then transfer the stream to exactly one session
   owner.
 
-### B2 — Session API
+### B2: Session API
 
 ```nc
 ws_accept(loop: i64, stream: i64, origin_allowlist: str) -> res[i64, str]
@@ -167,7 +167,7 @@ ws_session_free(session: i64) -> unit
   are preserved (see the async binary contract).
 - Payloads are `untrusted[str]`.
 
-### B3 — Framing rules
+### B3: Framing rules
 
 - Server→client frames are never masked; client→server frames must be masked
   or the connection is closed with `1002`.
@@ -226,24 +226,24 @@ Linux/macOS/Windows.
 
 ## Files touched (implementation)
 
-- `runtime/nc_rt.h` — HTTP parser/route table, WebSocket framing, minimal
+- `runtime/nc_rt.h`: HTTP parser/route table, WebSocket framing, minimal
   SHA-1 + base64 (handshake-only), session state.
-- `src/checker.rs` — new signatures, `Net.Listen` gates, `untrusted` returns.
-- `src/codegen_c.rs` — builtin dispatch.
-- `SPEC.md`, `ROADMAP.md` — document routing/WS and their limits.
-- `tests/integration.rs` — cases above.
+- `src/checker.rs`: new signatures, `Net.Listen` gates, `untrusted` returns.
+- `src/codegen_c.rs`: builtin dispatch.
+- `SPEC.md`, `ROADMAP.md`: document routing/WS and their limits.
+- `tests/integration.rs`: cases above.
 
 ## Milestones
 
-1. **M1 — HTTP routing core** (no async dependency): parse, route table,
+1. **M1, HTTP routing core** (no async dependency): parse, route table,
    `404`/`405`, limits, keep-alive, `HEAD`, error statuses. Runs over the
    async loop when present.
-2. **M2 — Dynamic handler routes** (`http_route_fn`) using existing function
+2. **M2, Dynamic handler routes** (`http_route_fn`) using existing function
    pointers/closures.
-3. **M3 — WebSocket handshake** with buffered-byte preservation and `101`.
-4. **M4 — Frames**: text/binary, fragmentation, control frames, close
+3. **M3. WebSocket handshake** with buffered-byte preservation and `101`.
+4. **M4. Frames**: text/binary, fragmentation, control frames, close
    handshake, size/UTF-8 enforcement.
-5. **M5 — Lifecycle hardening**: idle timeouts, shutdown integration, leak
+5. **M5. Lifecycle hardening**: idle timeouts, shutdown integration, leak
    checks.
 
 ## Non-goals
@@ -265,5 +265,5 @@ Linux/macOS/Windows.
   documenting its handshake-only role is mandatory.
 - WebSocket framing over a NUL-terminated `str` requires discipline at every
   boundary; the dedicated embedded-NUL test exists to catch regressions.
-- Without async M1–M3, WebSocket cannot ship; Part A is intentionally split so
+- Without async M1-M3, WebSocket cannot ship; Part A is intentionally split so
   routing delivers value first.

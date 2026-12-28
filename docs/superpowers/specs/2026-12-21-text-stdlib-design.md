@@ -1,4 +1,4 @@
-# Text & Serialization Stdlib — Design Spec
+# Text & Serialization Stdlib: Design Spec
 
 Date: 2026-12-21
 Status: Proposed
@@ -39,24 +39,24 @@ to 32. `[` and `{` are literal today. There is **no** CSV or TOML encoder.
    (`isurus_re_frag_t.patch[64]`, `:3144`); an alternation with more than 64
    pending exits is silently truncated instead of failing to compile.
 
-## Design A — Regex correctness (no grammar expansion)
+## Design A, Regex correctness (no grammar expansion)
 
 **Rule: existing accepted patterns must keep their meaning.** The fixes below
 only change results that are currently wrong or ambiguous.
 
-- **A1 — Remove the global `anchored_start` optimization.** The BOL state
+- **A1: Remove the global `anchored_start` optimization.** The BOL state
   (`ISURUS_RE_BOL`) is already evaluated against the current position, so the
   simulation must always add the start state at each position. The existing
   linear bound (`O(states * text)`) is preserved; we only lose a constant
   factor. Any future start-anchor optimization must be exact: it may apply only
   when the top-level form has no alternation and the pattern's first atom is
   `^`.
-- **A2 — Fail closed on patch overflow.** Every patch insertion checks
+- **A2: Fail closed on patch overflow.** Every patch insertion checks
   `n_patch < 64`; exceeding it makes `regex_match` return `false` (same as the
   other compile-limit failures). It must never return a truncated matcher.
   Document the 64-exit alternation limit alongside the 512-byte / 32-depth
   limits.
-- **A3 — Pin documented semantics with tests.**
+- **A3: Pin documented semantics with tests.**
   - `.` matches any byte except `\n` (verify the NFA does this; fix if not).
   - `^` and `$` match at absolute text start/end only (no multiline mode).
   - `\d`, `\w`, `\s` are ASCII ranges, byte-oriented.
@@ -68,7 +68,7 @@ only change results that are currently wrong or ambiguous.
 multiline mode, `[]`/`{}` grammar. Those would be new builtins or an opt-in
 mode and are explicitly out of scope.
 
-## Design B — CSV row encoder
+## Design B: CSV row encoder
 
 New builtin:
 
@@ -90,7 +90,7 @@ csv_encode_row(fields: vec[str]) -> opt[str]
 
 `csv_parse_field` stays as shipped; no strictness changes in this spec.
 
-## Design C — TOML encoder
+## Design C: TOML encoder
 
 Staged, because the existing `toml_get` is a line-oriented lookup, not a full
 TOML parser: it strips quotes but does **not** decode escapes
@@ -142,21 +142,21 @@ tests in `tests/integration.rs`:
 
 ## Files touched (implementation)
 
-- `runtime/nc_rt.h` — regex fixes, `isurus_raw_csv_encode_row`,
+- `runtime/nc_rt.h`: regex fixes, `isurus_raw_csv_encode_row`,
   `isurus_raw_toml_encode_string_entry`, generated wrappers near the existing
   JSON/CSV/TOML wrappers (`src/codegen_c.rs:248–305`).
-- `src/checker.rs` — signatures beside `csv_parse_field` / `toml_get`.
-- `src/codegen_c.rs` — call mapping in the builtin dispatch (`:1713`).
-- `SPEC.md` — document regex semantics/limits and the new builtins.
-- `ROADMAP.md` — mark regex shipped and encoders shipped when done.
-- `tests/integration.rs` — tests above.
+- `src/checker.rs`: signatures beside `csv_parse_field` / `toml_get`.
+- `src/codegen_c.rs`, call mapping in the builtin dispatch (`:1713`).
+- `SPEC.md`: document regex semantics/limits and the new builtins.
+- `ROADMAP.md`: mark regex shipped and encoders shipped when done.
+- `tests/integration.rs`: tests above.
 
 ## Milestones
 
-1. M1 — Regex defects A1/A2 + semantics tests.
-2. M2 — `csv_encode_row` + tests.
-3. M3 — `toml_encode_string_entry` + tests + docs.
-4. M4 — Stage 2 TOML decode/types (separate spec).
+1. M1. Regex defects A1/A2 + semantics tests.
+2. M2. `csv_encode_row` + tests.
+3. M3. `toml_encode_string_entry` + tests + docs.
+4. M4, Stage 2 TOML decode/types (separate spec).
 
 ## Risks
 

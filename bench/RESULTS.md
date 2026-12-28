@@ -1,4 +1,4 @@
-# Nomancry Performance Milestone — Before vs After Results
+# Nomancry Performance Milestone: Before vs After Results
 
 - **Workload**: Deterministic 2D entity/physics simulation (`192` entities, `5` campaigns x `240` steps = `1200` steps) + offscreen software framebuffer (`160x120`, `1200` frames)
 - **Verified Checksum (Nomancry Before == Nomancry After == Rust == C99)**: `1338917343`

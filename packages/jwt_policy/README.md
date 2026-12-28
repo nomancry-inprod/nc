@@ -1,6 +1,6 @@
 # jwt_policy
 
-Zero-capability (`allow = []`) strict JWT header, token syntax, and claims policy validator for Nomancry. Pure policy checks only — no cryptographic signing or signature verification.
+Zero-capability (`allow = []`) strict JWT header, token syntax, and claims policy validator for Nomancry. Pure policy checks only, no cryptographic signing or signature verification.
 
 ## Capabilities (`nc.toml`)
 
@@ -26,20 +26,20 @@ All functions in this package are **pure** (`uses []`) and require zero capabili
   - `header_empty() -> JwtHeader`
   - `claims_empty() -> JwtClaims`
 - Injection guard:
-  - `has_crlf(s) -> bool` — rejects `\r` and `\n` across token, header, and claim fields.
+  - `has_crlf(s) -> bool`, rejects `\r` and `\n` across token, header, and claim fields.
 - Token syntax:
-  - `validate_token_syntax(token, max_len) -> ValidationResult` — enforces non-empty token, length cap, no CRLF, and exactly 3 non-empty unpadded RFC 4648 base64url segments (`A-Z`, `a-z`, `0-9`, `-`, `_`).
+  - `validate_token_syntax(token, max_len) -> ValidationResult`, enforces non-empty token, length cap, no CRLF, and exactly 3 non-empty unpadded RFC 4648 base64url segments (`A-Z`, `a-z`, `0-9`, `-`, `_`).
 - Algorithm policy & confusion guards:
-  - `is_alg_none_or_missing(alg) -> bool` — rejects empty/whitespace and case-insensitive `"none"`.
-  - `alg_family(alg) -> str` — classifies `hmac`, `rsa`, `rsa_pss`, `ecdsa`, `eddsa`, or `unknown`.
-  - `is_alg_allowed(alg, allowed_algs) -> bool` — rejects empty allowlist, CRLF, and `"none"` even if listed.
-  - `validate_alg(alg, expected_key_alg, allowed_algs) -> ValidationResult` — enforces allowlist and exact `alg == expected_key_alg` when `expected_key_alg` is non-empty.
+  - `is_alg_none_or_missing(alg) -> bool`, rejects empty/whitespace and case-insensitive `"none"`.
+  - `alg_family(alg) -> str`, classifies `hmac`, `rsa`, `rsa_pss`, `ecdsa`, `eddsa`, or `unknown`.
+  - `is_alg_allowed(alg, allowed_algs) -> bool`, rejects empty allowlist, CRLF, and `"none"` even if listed.
+  - `validate_alg(alg, expected_key_alg, allowed_algs) -> ValidationResult`, enforces allowlist and exact `alg == expected_key_alg` when `expected_key_alg` is non-empty.
 - Issuer & audience allowlists:
-  - `validate_iss_aud(iss, aud, allowed_iss, allowed_aud) -> ValidationResult` — exact non-empty match against allowlists.
+  - `validate_iss_aud(iss, aud, allowed_iss, allowed_aud) -> ValidationResult`, exact non-empty match against allowlists.
 - Temporal checks:
-  - `validate_temporal(claims, clock_skew_secs, max_clock_skew_secs, max_ttl_secs, require_nbf, require_iat, now) -> ValidationResult` — enforces `exp > now - clock_skew_secs`, `nbf <= now + clock_skew_secs`, `iat <= now + clock_skew_secs`, `0 <= clock_skew_secs <= max_clock_skew_secs`, `exp > nbf`, `exp > iat`, and max TTL (`exp - iat <= max_ttl_secs`, or `exp - nbf <= max_ttl_secs` when `iat` is absent).
+  - `validate_temporal(claims, clock_skew_secs, max_clock_skew_secs, max_ttl_secs, require_nbf, require_iat, now) -> ValidationResult`, enforces `exp > now - clock_skew_secs`, `nbf <= now + clock_skew_secs`, `iat <= now + clock_skew_secs`, `0 <= clock_skew_secs <= max_clock_skew_secs`, `exp > nbf`, `exp > iat`, and max TTL (`exp - iat <= max_ttl_secs`, or `exp - nbf <= max_ttl_secs` when `iat` is absent).
 - Token ID check:
-  - `validate_jti(jti, require_jti, min_len, max_len) -> ValidationResult` — enforces length bounds and `[A-Za-z0-9._-]` charset.
+  - `validate_jti(jti, require_jti, min_len, max_len) -> ValidationResult`, enforces length bounds and `[A-Za-z0-9._-]` charset.
 - Full policy check:
   - `validate_jwt_policy(token, header, claims, policy, now) -> ValidationResult`
   - `is_jwt_policy_valid(token, header, claims, policy, now) -> bool`

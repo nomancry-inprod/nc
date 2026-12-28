@@ -17,9 +17,9 @@ and Hybrid `Ed25519 + ML-DSA-65` envelopes.
 | Suite | Standard | Public Key | Secret Key | Output (ct/sig) | Shared Secret |
 |---|---|---:|---:|---:|---:|
 | `ML-KEM-768` | FIPS 203 | 1184 B | 2400 B | 1088 B (ct) | 32 B |
-| `ML-DSA-65` | FIPS 204 | 1952 B | 4032 B | 3309 B (sig) | — |
+| `ML-DSA-65` | FIPS 204 | 1952 B | 4032 B | 3309 B (sig) |, |
 | `X-Wing` | `draft-connolly-cfrg-xwing-kem-11` | 1216 B | 32 B (seed) | 1120 B (ct) | 32 B |
-| `Ed25519+ML-DSA-65` | RFC 8032 + FIPS 204 | 1984 B | 4064 B | 3381 B (sig) | — |
+| `Ed25519+ML-DSA-65` | RFC 8032 + FIPS 204 | 1984 B | 4064 B | 3381 B (sig) |, |
 
 ## Usage
 

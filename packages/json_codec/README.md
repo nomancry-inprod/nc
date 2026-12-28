@@ -1,4 +1,4 @@
-# `json_codec` — pure typed JSON builders and extractors
+# `json_codec`: pure typed JSON builders and extractors
 
 Pure Nomancry package providing typed JSON field builders, object/array wrappers, strict escaping, and fail-closed field extractors for backend APIs.
 

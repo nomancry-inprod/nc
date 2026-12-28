@@ -1,4 +1,4 @@
-# `ops_telemetry` — Production Hardening Pack 3 (Pillars 4 & 5)
+# `ops_telemetry`, Production Hardening Pack 3 (Pillars 4 & 5)
 
 Pure Nomancry package providing:
 
@@ -31,9 +31,9 @@ bash scripts/soak_test.sh
 
 ## API
 
-- `src/safe_telemetry.nc` — `emit_safe_event_json`, `emit_safe_event_with_secret`, `MetricsSnapshot`, `block_rate_bps`, `bucket_percentile_ms`, `make_replay_record`, `replay_record_to_json`
-- `src/sqlite_migrate.nc` — versioned `v0 -> v1 -> v2 -> v3` SQLite migrations with BLAKE2b checksum drift verification
-- `src/soak_workload.nc` — high-churn pure workload verifying `rc_live()` returns to baseline
+- `src/safe_telemetry.nc`: `emit_safe_event_json`, `emit_safe_event_with_secret`, `MetricsSnapshot`, `block_rate_bps`, `bucket_percentile_ms`, `make_replay_record`, `replay_record_to_json`
+- `src/sqlite_migrate.nc`: versioned `v0 -> v1 -> v2 -> v3` SQLite migrations with BLAKE2b checksum drift verification
+- `src/soak_workload.nc`, high-churn pure workload verifying `rc_live()` returns to baseline
 
 ## Capabilities
 

@@ -1,12 +1,12 @@
-# Release Checklist — `nc` v2.8.0
+# Release Checklist: `nc` v2.8.0
 
 ## Pre-Release Verification
 - Confirm `Cargo.toml` version is bumped to `2.8.0` and `Cargo.lock` matches.
 - Verify `packaging/winget/` manifest and expected `nc --version` string match `2.8.0` (currently `2.7.0` in `.github/workflows/winget.yml`).
 - Ensure `ci.yml` passes across all matrix legs (`ubuntu-latest`, `macos-latest`, `windows-latest`) and `asan-lsan` with `fail-fast: false`.
 - Note on macOS runner availability:
-  - `macos-latest` (ARM64, `15 min` timeout) — fallback to `macos-14` if runner queues stall or image availability shifts.
-  - `macos-15-intel` (x86_64, `15 min` timeout) — if retired or heavily queued, fallback to cross-compiling `x86_64-apple-darwin` from an ARM64 macOS runner.
+  - `macos-latest` (ARM64, `15 min` timeout), fallback to `macos-14` if runner queues stall or image availability shifts.
+  - `macos-15-intel` (x86_64, `15 min` timeout), if retired or heavily queued, fallback to cross-compiling `x86_64-apple-darwin` from an ARM64 macOS runner.
 
 ## Lockstep Release Sequence
 1. **Merge `#111`**: Confirm all CI checks are green on `#111` and merge to `main`.

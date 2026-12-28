@@ -1,4 +1,4 @@
-# Wave 14 Benchmark Report — Nomancry Async Runtime & Live HTTP/1.1 Loopback
+# Wave 14 Benchmark Report: Nomancry Async Runtime & Live HTTP/1.1 Loopback
 
 - **Generated (UTC)**: `2026-12-26T11:24:24Z`
 - **Git Commit**: `43cbfb3`

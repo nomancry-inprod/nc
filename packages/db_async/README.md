@@ -4,7 +4,7 @@ Pure, zero-capability (`allow = []`) async database query and transaction protoc
 
 ## Capabilities
 
-`[policy] allow = []` — no network, filesystem, FFI, or runtime capabilities are required. All functions are pure and side-effect free.
+`[policy] allow = []`. No network, filesystem, FFI, or runtime capabilities are required. All functions are pure and side-effect free.
 
 ## Guarantees
 

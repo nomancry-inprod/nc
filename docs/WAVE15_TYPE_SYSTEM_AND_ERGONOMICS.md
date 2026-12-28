@@ -218,7 +218,7 @@ fn compute_net_total(raw_subtotal: i64, sku_count: i64, discount_bps: i64) -> re
 When `?` encounters `Err(e)`:
 1. All live Perceus-managed locals in the current function scope are decremented in reverse declaration order (`isurus_str_dec`, `isurus_vec_*_dec`, `isurus_enum_*_dec`).
 2. `isurus_frame_pop()` unwinds the thread-local call frame.
-3. The function returns `Err(e)` by value — **no exceptions, no `setjmp`/`longjmp`, no heap-allocated unwind tables**.
+3. The function returns `Err(e)` by value, **no exceptions, no `setjmp`/`longjmp`, no heap-allocated unwind tables**.
 
 ### 4.2 `res[T, E]` / `opt[T]` Combinators
 

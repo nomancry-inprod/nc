@@ -84,14 +84,14 @@ index record checksum and the lockfile checksum before acceptance or use.
 
 The compiler repository keeps two example packages under `packages/`:
 
-- `packages/web_health` — `web_health` `0.1.0`: pure `health_body` JSON builder
+- `packages/web_health`: `web_health` `0.1.0`: pure `health_body` JSON builder
   and `health_serve_once` single-request HTTP responder gated by `Net.Listen`.
-- `packages/json_snapshot` — `json_snapshot` `0.1.0`: validates JSON before
+- `packages/json_snapshot`: `json_snapshot` `0.1.0`: validates JSON before
   writing and after reading. This is a whole-file, single-writer snapshot helper
   for one JSON document per path. It is **not** a transactional database, offers
   no locking, atomic replace, concurrent-writer coordination, or partial
   updates, and callers must serialize writes themselves.
-- `packages/kv_wal` — `kv_wal` `0.1.0`: crash-safe append-only WAL and embedded
+- `packages/kv_wal`: `kv_wal` `0.1.0`: crash-safe append-only WAL and embedded
   KV store with a BLAKE2b-256 Merkle log (inclusion proofs) and atomic snapshot
   compaction. Single writer; it does not encrypt values or coordinate
   concurrent processes.

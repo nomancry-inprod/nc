@@ -1,4 +1,4 @@
-# `redis_cache` — Pure 0-cap Cache-Aside, Rate-Limit & Lock Helpers
+# `redis_cache`: Pure 0-cap Cache-Aside, Rate-Limit & Lock Helpers
 
 A self-contained, zero-capability (`allow = []`) Nomancry package providing safe Redis cache key builders, TTL clamping and deterministic jitter helpers, RESP2 sliding-window rate-limit command builders, constant-time lock-token verification, and cache-aside decision helpers (`Hit`, `Miss`, `Stale`).
 
