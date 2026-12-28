@@ -108,7 +108,7 @@ runs:
           MINGW*|MSYS*|CYGWIN*)
             os_name="windows"
             archive_ext="zip"
-            bin_name="isurus.exe"
+            bin_name="nc.exe"
             ;;
           *)
             die "unsupported operating system: $os"

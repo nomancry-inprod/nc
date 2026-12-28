@@ -238,8 +238,8 @@ def main() -> int:
     cranelift = find_bin(
         "ISURUS_CRANELIFT",
         [
-            REPO_ROOT / "tools/isurus-cranelift/target/release/nc-cranelift",
-            REPO_ROOT / "tools/isurus-cranelift/target/debug/nc-cranelift",
+            REPO_ROOT / "tools/isurus-cranelift/target/release/isurus-cranelift",
+            REPO_ROOT / "tools/isurus-cranelift/target/debug/isurus-cranelift",
         ],
         "isurus-cranelift",
     )

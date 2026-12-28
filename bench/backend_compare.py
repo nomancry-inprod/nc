@@ -24,7 +24,7 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_ISURUS = str(
-    REPO_ROOT / "target" / "release" / ("isurus.exe" if os.name == "nt" else "isurus")
+    REPO_ROOT / "target" / "release" / ("nc.exe" if os.name == "nt" else "nc")
 )
 DEFAULT_CRANELIFT = str(
     REPO_ROOT

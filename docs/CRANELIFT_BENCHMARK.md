@@ -20,7 +20,7 @@ between the default C99 backend (`--backend c99`) and the standalone
 - **OS / Arch:** Linux 6.12.105+ (`x86_64`)
 - **Binaries:**
   - `isurus`: `target/release/nc` (`cargo build --release`)
-  - `isurus-cranelift`: `tools/isurus-cranelift/target/release/nc-cranelift` (`cargo build --release --manifest-path tools/isurus-cranelift/Cargo.toml --offline`)
+  - `isurus-cranelift`: `tools/isurus-cranelift/target/release/isurus-cranelift` (`cargo build --release --manifest-path tools/isurus-cranelift/Cargo.toml --offline`)
 - **Method:** 1 warmup run + 5 timed iterations per program via `bench/backend_parity_bench.py`; reported values are medians (ms). Output binaries are removed before each `isurus build --no-cache` timing call to measure uncached C99 compile latency.
 
 ## Parity & Latency Results (Real Cranelift Native JIT)
