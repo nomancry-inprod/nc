@@ -17,7 +17,7 @@ fn non_debug_emits_zero_line_directives_and_debug_emits_them_with_keep_c() {
     )
     .unwrap();
 
-    let bin = env!("CARGO_BIN_EXE_isurus");
+    let bin = env!("CARGO_BIN_EXE_nc");
 
     // 1. Non-debug build with --keep-c: must emit ZERO `#line ` directives
     let out_nodebug = dir.join("out_nodebug");

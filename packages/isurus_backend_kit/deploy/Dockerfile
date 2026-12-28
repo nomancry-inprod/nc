@@ -2,8 +2,8 @@ FROM rust:1.88-slim AS builder
 RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 COPY . .
-RUN cargo build --release --bin isurus && \
-    ./target/release/isurus build packages/isurus_backend_kit/src/main.nc -o /out/isurus-api
+RUN cargo build --release --bin nc && \
+    ./target/release/nc build packages/isurus_backend_kit/src/main.nc -o /out/isurus-api
 
 FROM debian:bookworm-slim
 RUN useradd --system --uid 10001 --home /nonexistent isurus

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ISURUS_BIN="${ISURUS_BIN:-$ROOT_DIR/target/release/isurus}"
+ISURUS_BIN="${ISURUS_BIN:-$ROOT_DIR/target/release/nc}"
 RUNS="${RUNS:-5}"
 OUT_MD=""
 OUT_JSON=""

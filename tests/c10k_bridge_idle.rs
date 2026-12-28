@@ -34,7 +34,7 @@ fn main() uses [IO, Clock, Net] {
 "#,
     )
     .unwrap();
-    let mut child = Command::new(env!("CARGO_BIN_EXE_isurus"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_nc"))
         .arg("run")
         .arg(&src)
         .stdout(Stdio::piped())

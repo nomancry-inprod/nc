@@ -22,8 +22,8 @@ Turnkey hybrid full-text (Okapi BM25) + WGS-84 geospatial discovery engine and H
 # Self-test
 cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
    -I runtime -I products/isurus-searchd \
-   products/isurus-searchd/main.c -o /tmp/isurus_searchd
-/tmp/isurus_searchd --self-test
+   products/isurus-searchd/main.c -o /tmp/nc_searchd
+/tmp/nc_searchd --self-test
 
 # Full test suite
 cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \

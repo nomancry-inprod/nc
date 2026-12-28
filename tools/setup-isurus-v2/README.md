@@ -6,7 +6,7 @@ Ready-to-apply upgrade blueprint for the external [`benthica/setup-isurus`](http
 
 | Area | v1 (`.github/actions/setup-isurus/`) | v2 (`tools/setup-isurus-v2/`) |
 | --- | --- | --- |
-| **Windows support** | README still listed Windows as a limitation; relied on `install -m 0755` even for `.exe` | First-class `windows-latest` support (`isurus-windows-x86_64.zip`, `%LOCALAPPDATA%\Programs\isurus`, `pwsh` `Get-FileHash` & `Expand-Archive` fallback) |
+| **Windows support** | README still listed Windows as a limitation; relied on `install -m 0755` even for `.exe` | First-class `windows-latest` support (`nc-windows-x86_64.zip`, `%LOCALAPPDATA%\Programs\isurus`, `pwsh` `Get-FileHash` & `Expand-Archive` fallback) |
 | **Toolchain caching** | None (re-downloads on every CI run) | Opt-in/default-on `actions/cache@v4` keyed by `os-name`, `arch-name`, resolved version tag, and optional `cache-key-suffix` |
 | **Latest version resolution** | Always hits `/releases/latest/download` | Resolves `latest` to an immutable `vX.Y.Z` tag via GitHub API (with optional `github-token`) so cache keys stay accurate |
 | **Download resilience** | Single attempt | `--retry 3 --retry-delay 2` (`curl`) / `--tries=3` (`wget`) over strict HTTPS TLS 1.2+ |
@@ -18,11 +18,11 @@ Ready-to-apply upgrade blueprint for the external [`benthica/setup-isurus`](http
 
 Matches `.github/workflows/release.yml` exactly:
 
-- `isurus-linux-x86_64.tar.gz` (`x86_64-unknown-linux-gnu`)
-- `isurus-linux-arm64.tar.gz` (`aarch64-unknown-linux-gnu`)
-- `isurus-macos-arm64.tar.gz` (`aarch64-apple-darwin`)
-- `isurus-macos-x86_64.tar.gz` (`x86_64-apple-darwin`)
-- `isurus-windows-x86_64.zip` (`x86_64-pc-windows-msvc`)
+- `nc-linux-x86_64.tar.gz` (`x86_64-unknown-linux-gnu`)
+- `nc-linux-arm64.tar.gz` (`aarch64-unknown-linux-gnu`)
+- `nc-macos-arm64.tar.gz` (`aarch64-apple-darwin`)
+- `nc-macos-x86_64.tar.gz` (`x86_64-apple-darwin`)
+- `nc-windows-x86_64.zip` (`x86_64-pc-windows-msvc`)
 - `SHA256SUMS`
 
 ## Inputs

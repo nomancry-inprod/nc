@@ -4,7 +4,7 @@ use std::process::Command;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 fn isurus_bin() -> PathBuf {
-    PathBuf::from(env!("CARGO_BIN_EXE_isurus"))
+    PathBuf::from(env!("CARGO_BIN_EXE_nc"))
 }
 
 fn fresh_temp_dir(tag: &str) -> PathBuf {
@@ -222,7 +222,7 @@ fn build_cache_depends_on_compiler_flags() {
     let root = fresh_temp_dir("ccflags");
     fs::write(root.join("a.nc"), "mod a\nfn main() uses [IO] {\n    print(\"ok\")\n}\n").unwrap();
     let build = |flags: Option<&str>| {
-        let mut cmd = Command::new(env!("CARGO_BIN_EXE_isurus"));
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_nc"));
         cmd.current_dir(&root).args(["build", "a.nc", "-o", "a_bin"]);
         cmd.env_remove("ISURUS_CC_FLAGS").env_remove("ISURUS_NO_CACHE");
         if let Some(f) = flags {

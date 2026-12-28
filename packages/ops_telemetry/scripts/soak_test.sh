@@ -2,7 +2,7 @@
 set -euo pipefail
 
 PKG_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ISURUS_BIN="${ISURUS_BIN:-$(cd "$PKG_DIR/../.." && pwd)/target/release/isurus}"
+ISURUS_BIN="${ISURUS_BIN:-$(cd "$PKG_DIR/../.." && pwd)/target/release/nc}"
 BUILD_DIR="$PKG_DIR/.soak_build"
 
 mkdir -p "$BUILD_DIR"

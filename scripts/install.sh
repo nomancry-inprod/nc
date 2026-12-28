@@ -219,7 +219,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
     log "prefix: ${PREFIX}"
     log "destination: ${DEST_BIN}"
     if [ "$FROM_SOURCE" -eq 1 ]; then
-        log "command: cargo build --release && install -m 0755 target/release/isurus ${DEST_BIN}"
+        log "command: cargo build --release && install -m 0755 target/release/nc ${DEST_BIN}"
     else
         log "asset: ${ASSET}"
         log "asset url: ${ASSET_URL}"
@@ -235,7 +235,7 @@ if [ "$FROM_SOURCE" -eq 1 ]; then
     log "building Isurus from source with cargo build --release..."
     cargo build --release
     mkdir -p "$BIN_DIR"
-    install -m 0755 "target/release/isurus" "$DEST_BIN"
+    install -m 0755 "target/release/nc" "$DEST_BIN"
     log "installed ${DEST_BIN}"
     check_c_compiler
     print_path_hint "$BIN_DIR"

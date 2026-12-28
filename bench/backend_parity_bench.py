@@ -232,14 +232,14 @@ def main() -> int:
     iters = int(sys.argv[1]) if len(sys.argv) > 1 else 5
     isurus = find_bin(
         "ISURUS_BIN",
-        [REPO_ROOT / "target/release/isurus", REPO_ROOT / "target/debug/isurus"],
+        [REPO_ROOT / "target/release/nc", REPO_ROOT / "target/debug/nc"],
         "isurus",
     )
     cranelift = find_bin(
         "ISURUS_CRANELIFT",
         [
-            REPO_ROOT / "tools/isurus-cranelift/target/release/isurus-cranelift",
-            REPO_ROOT / "tools/isurus-cranelift/target/debug/isurus-cranelift",
+            REPO_ROOT / "tools/isurus-cranelift/target/release/nc-cranelift",
+            REPO_ROOT / "tools/isurus-cranelift/target/debug/nc-cranelift",
         ],
         "isurus-cranelift",
     )

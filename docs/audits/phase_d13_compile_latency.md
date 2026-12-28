@@ -1,8 +1,8 @@
 # Isurus Compile Latency Profile & Bottleneck Analysis (Phase D #13)
 
-**Repo (read-only):** `/tmp/isurus_320` (v3.2.0)  
+**Repo (read-only):** `/tmp/nc_320` (v3.2.0)  
 **Compiler:** `gcc (Debian 12.2.0-14+deb12u1) 12.2.0` (`cc` -> `gcc`)  
-**Binary:** `/tmp/isurus_320/target/release/isurus`  
+**Binary:** `/tmp/nc_320/target/release/nc`  
 **Outputs:** `/tmp/phase_l_agents/l07/`  
 **Method:** 1 warmup + 5 timed runs per command (wall-clock `perf_counter`, median reported) on 4 temp `.nc` programs under `/tmp/phase_l_agents/l07/progs/`.
 

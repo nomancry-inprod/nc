@@ -41,7 +41,7 @@ fn run(name: &str, src: &str) -> Output {
     let _ = fs::remove_dir_all(&d);
     fs::create_dir_all(&d).unwrap();
     fs::write(d.join("main.nc"), src).unwrap();
-    let o = Command::new(env!("CARGO_BIN_EXE_isurus"))
+    let o = Command::new(env!("CARGO_BIN_EXE_nc"))
         .current_dir(&d)
         .args(["run", "main.nc", "--allow", "IO"])
         .output()

@@ -2,11 +2,11 @@
 # Isurus installer (POSIX sh, curl | sh compatible)
 # Repository: https://github.com/nomancry-inprod/nc
 # Release assets & checksums convention from .github/workflows/release.yml:
-#   isurus-linux-x86_64.tar.gz   (x86_64-unknown-linux-gnu)
-#   isurus-linux-arm64.tar.gz    (aarch64-unknown-linux-gnu)
-#   isurus-macos-arm64.tar.gz    (aarch64-apple-darwin)
-#   isurus-macos-x86_64.tar.gz   (x86_64-apple-darwin)
-#   isurus-windows-x86_64.zip    (x86_64-pc-windows-msvc)
+#   nc-linux-x86_64.tar.gz   (x86_64-unknown-linux-gnu)
+#   nc-linux-arm64.tar.gz    (aarch64-unknown-linux-gnu)
+#   nc-macos-arm64.tar.gz    (aarch64-apple-darwin)
+#   nc-macos-x86_64.tar.gz   (x86_64-apple-darwin)
+#   nc-windows-x86_64.zip    (x86_64-pc-windows-msvc)
 #   SHA256SUMS                   (sha256sum output for all release archives)
 
 set -eu
@@ -84,9 +84,9 @@ detect_asset() {
 
     if [ "$os_name" = "windows" ]; then
         if [ "$arch_name" != "x86_64" ]; then
-            die "unsupported Windows architecture: $arch (only isurus-windows-x86_64.zip is published)"
+            die "unsupported Windows architecture: $arch (only nc-windows-x86_64.zip is published)"
         fi
-        printf 'isurus-windows-x86_64.zip'
+        printf 'nc-windows-x86_64.zip'
     else
         printf 'isurus-%s-%s.%s' "$os_name" "$arch_name" "$archive_ext"
     fi
@@ -274,7 +274,7 @@ main() {
     bin_dir="$prefix/bin"
     case "$asset" in
         *.zip)
-            bin_name="isurus.exe"
+            bin_name="nc.exe"
             ;;
         *)
             bin_name="isurus"

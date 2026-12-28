@@ -2,7 +2,7 @@ use std::io::Write;
 use std::process::{Command, Stdio};
 
 fn isurus_bin() -> &'static str {
-    env!("CARGO_BIN_EXE_isurus")
+    env!("CARGO_BIN_EXE_nc")
 }
 
 fn stdout_norm(out: &std::process::Output) -> String {
@@ -509,7 +509,7 @@ fn v09_lockfile_dep_cap_budget_scoped_policy_and_lsp() {
     fs::write(tmp.join("app.nc"), "mod app\npub fn main() uses [IO, FS.Read] {\n  match fs_read(\"/etc/hosts\") {\n    Ok(_) => print(\"allowed\")\n    Err(_) => print(\"blocked-by-scope\")\n  }\n}\n").unwrap();
     fs::write(
         tmp.join("isurus.toml"),
-        "[package]\nname = \"v09_demo\"\nversion = \"0.9.0\"\nentry = \"app.nc\"\n\n[policy]\nallow = [\"IO\", \"FS.Read\"]\nallow_paths = [\"/tmp/isurus_sandbox_only\"]\n\n[dependencies]\nsafe_dep = \"safe_dep.nc\"\n\n[dep_caps]\nsafe_dep = []\n",
+        "[package]\nname = \"v09_demo\"\nversion = \"0.9.0\"\nentry = \"app.nc\"\n\n[policy]\nallow = [\"IO\", \"FS.Read\"]\nallow_paths = [\"/tmp/nc_sandbox_only\"]\n\n[dependencies]\nsafe_dep = \"safe_dep.nc\"\n\n[dep_caps]\nsafe_dep = []\n",
     ).unwrap();
 
     let lock_ok = Command::new(isurus_bin())
@@ -3063,7 +3063,7 @@ pub fn main() uses [IO] {
 
 #[test]
 fn v25_cross_compile_target_validation() {
-    let bin = env!("CARGO_BIN_EXE_isurus");
+    let bin = env!("CARGO_BIN_EXE_nc");
     let dir = std::env::temp_dir().join(format!("isurus_cross_target_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();

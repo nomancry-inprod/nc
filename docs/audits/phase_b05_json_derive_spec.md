@@ -1,6 +1,6 @@
 # Phase B #5 — Automatic `struct ↔ JSON` Derive Specification (`#[derive(Json)]` / `@derive(Json)`)
 
-- **Repository**: `/tmp/isurus_320` (HEAD `ef4b624`, Wave N merged, read-only audit)
+- **Repository**: `/tmp/nc_320` (HEAD `ef4b624`, Wave N merged, read-only audit)
 - **Files inspected**: `src/ast.rs`, `src/lexer.rs`, `src/parser.rs`, `src/no_heap.rs`, `src/codegen_c.rs`, `runtime/isurus_rt.h`
 
 ---

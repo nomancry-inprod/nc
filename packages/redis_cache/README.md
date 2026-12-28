@@ -51,9 +51,9 @@ All segment validators reject empty strings, ASCII whitespace (`' '`, `'\t'`, `'
 ## Verification
 
 ```sh
-/tmp/isurus_320/target/release/isurus check lib.nc
-/tmp/isurus_320/target/release/isurus audit lib.nc
-/tmp/isurus_320/target/release/isurus test test_redis_cache.nc
+/tmp/nc_320/target/release/nc check lib.nc
+/tmp/nc_320/target/release/nc audit lib.nc
+/tmp/nc_320/target/release/nc test test_redis_cache.nc
 ```
 
 ## Capabilities

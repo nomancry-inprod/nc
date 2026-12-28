@@ -10,9 +10,9 @@
 - [ ] **Zero-dependency invariant:** `Cargo.toml` `[dependencies]` remains empty.
 - [ ] **Strict ISO C99 runtime cleanliness:**
   ```sh
-  printf '#include "isurus_rt.h"\nint main(void) { isurus_print("ok"); return 0; }\n' > /tmp/isurus_strict.c
-  cc -std=c99 -Wall -Wextra -Werror -pthread -I runtime /tmp/isurus_strict.c -o /tmp/isurus_strict && /tmp/isurus_strict
-  rm -f /tmp/isurus_strict.c /tmp/isurus_strict
+  printf '#include "isurus_rt.h"\nint main(void) { isurus_print("ok"); return 0; }\n' > /tmp/nc_strict.c
+  cc -std=c99 -Wall -Wextra -Werror -pthread -I runtime /tmp/nc_strict.c -o /tmp/nc_strict && /tmp/nc_strict
+  rm -f /tmp/nc_strict.c /tmp/nc_strict
   ```
 - [ ] **Soak / Load & Stability Tests Green:**
   - Channel timeout/cancel stress test (`tests/async_channels.rs`) passes with zero hangs or flakes.
@@ -63,11 +63,11 @@
    ```
 3. Wait for `.github/workflows/release.yml` to finish all jobs:
    - 5 binary archives:
-     - `isurus-linux-x86_64.tar.gz`
-     - `isurus-linux-arm64.tar.gz`
-     - `isurus-macos-arm64.tar.gz`
-     - `isurus-macos-x86_64.tar.gz`
-     - `isurus-windows-x86_64.zip`
+     - `nc-linux-x86_64.tar.gz`
+     - `nc-linux-arm64.tar.gz`
+     - `nc-macos-arm64.tar.gz`
+     - `nc-macos-x86_64.tar.gz`
+     - `nc-windows-x86_64.zip`
    - `SHA256SUMS` (verify `sha256sum --check SHA256SUMS`)
    - `isurus-lang-3.3.0.vsix` + `isurus-lang-3.3.0.vsix.sha256`
 4. Review release notes and publish the draft release.

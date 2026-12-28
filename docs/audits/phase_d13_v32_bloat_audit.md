@@ -1,6 +1,6 @@
 # Phase D #13 — `v32_rest_api` Emitted C Bloat Audit (Q06)
 
-- **Repo (read-only):** `/tmp/isurus_320` (HEAD `cdd0c84`, Wave P merged)
+- **Repo (read-only):** `/tmp/nc_320` (HEAD `cdd0c84`, Wave P merged)
 - **Source:** `examples/v32_rest_api.nc` (209 lines, 6,029 bytes)
 - **Emitted C:** `/tmp/phase_q_agents/q06/v32_rest_api.c` (`7,326` lines, `255,218` bytes)
 - **Reference (`docs/audits/phase_d13_wave_o_bench.md`):** dev `-O1` `288.05 ms` (standalone `gcc -O1` `281.91 ms`), release `-O3` `995.50 ms` (standalone `gcc -O3` `1,008.73 ms`)
@@ -143,6 +143,6 @@ Removing `DECEPTION`, `CRYPTO`, and `REGEX_TIME_V24` from `v32_rest_api.c` and r
 ---
 
 ## 6. Verification & Scope Check
-- `/tmp/isurus_320` remained strictly read-only (no files modified).
+- `/tmp/nc_320` remained strictly read-only (no files modified).
 - Outputs written solely to `/tmp/phase_q_agents/q06/`: `v32_rest_api.c`, `analyze_v32.py`, `analyze_v32_exact.py`, `gcc_o3_ftime.txt`, `gcc_o1_ftime.txt`, `phase_d13_v32_bloat_audit.md`.
 - Note on unverified/skipped ablation: Stripping `DECEPTION`/`CRYPTO`/`REGEX_TIME_V24` without splitting `STDLIB_V26`/`HTTP_WS_T2` failed compilation (expected — proved the exact 3 coupling edges listed in Section 3), so no fabricated post-cut timing is claimed.

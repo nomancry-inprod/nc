@@ -1,5 +1,5 @@
 [package]
-name = "isurus"
+name = "nc"
 version = "3.5.0"
 edition = "2021"
 description = "NC systems language compiler with capability checks, contracts, C99 code generation, MCP and LSP"
@@ -12,7 +12,7 @@ categories = ["compilers", "command-line-utilities"]
 include = ["build.rs", "src/**", "runtime/**", "examples/**", "!**/.nc/**", "tests/**", "README.md", "SPEC.md", "LICENSE", "Cargo.lock"]
 
 [[bin]]
-name = "isurus"
+name = "nc"
 path = "src/main.rs"
 
 [dependencies]

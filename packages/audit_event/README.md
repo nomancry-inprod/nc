@@ -24,9 +24,9 @@ Additional metadata fields are appended in insertion order after the required fi
 ## Verification
 
 ```sh
-/tmp/isurus_320/target/release/isurus check
-/tmp/isurus_320/target/release/isurus audit
-/tmp/isurus_320/target/release/isurus test
+/tmp/nc_320/target/release/nc check
+/tmp/nc_320/target/release/nc audit
+/tmp/nc_320/target/release/nc test
 ```
 
 ## Capabilities

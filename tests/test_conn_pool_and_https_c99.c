@@ -825,8 +825,8 @@ static void *tls_srv_accept_loop(void *arg) {
 }
 
 static void test_openssl_tls13_https(void) {
-    const char *cert_path = "/tmp/isurus_w13_t2_cert.pem";
-    const char *key_path = "/tmp/isurus_w13_t2_key.pem";
+    const char *cert_path = "/tmp/nc_w13_t2_cert.pem";
+    const char *key_path = "/tmp/nc_w13_t2_key.pem";
     tls_srv_t srv;
     pthread_t sth;
     isurus_https_client_t cl;

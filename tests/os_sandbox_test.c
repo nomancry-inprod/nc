@@ -76,7 +76,7 @@ static void test_seatbelt_sbpl_builder(void) {
 
     /* 3. RO/RW paths use (param "RO_0") / (param "RW_0") safely without SBPL interpolation */
     const char *ro[] = { "/etc/isurus\"injected)(allow default)" };
-    const char *rw[] = { "/tmp/isurus_rw_dir" };
+    const char *rw[] = { "/tmp/nc_rw_dir" };
     profile = NULL;
     params = NULL;
     param_strs = 0U;

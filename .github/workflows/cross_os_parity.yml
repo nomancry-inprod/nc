@@ -39,15 +39,15 @@ jobs:
         run: brew install sqlite libpq postgresql@16 z3
       - name: Build isurus compiler once & run line_map tests
         run: |
-          cargo build --locked --bin isurus
-          cargo test --locked --bin isurus line_map
+          cargo build --locked --bin nc
+          cargo test --locked --bin nc line_map
       - name: Verify SQLite + Postgres shims, Z3 proofs, and dSYM line-map
         shell: bash
         env:
           PGPASSWORD: isurus_ci_password
         run: |
           set -euo pipefail
-          ISURUS_BIN="$(pwd)/target/debug/isurus"
+          ISURUS_BIN="$(pwd)/target/debug/nc"
           LIBPQ_PREFIX="$(brew --prefix libpq)"
           PG_PREFIX="$(brew --prefix postgresql@16)"
           export PATH="$PG_PREFIX/bin:$LIBPQ_PREFIX/bin:$PATH"
@@ -110,7 +110,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ISURUS_BIN="$(pwd)/target/debug/isurus"
+          ISURUS_BIN="$(pwd)/target/debug/nc"
           cc -std=c99 -O2 -Wall -Wextra -Werror -pthread -Iruntime tests/cross_c99_portability_test.c -o "$RUNNER_TEMP/cross_c99" && "$RUNNER_TEMP/cross_c99"
           cc -std=c99 -O2 -Wall -Wextra -Werror -pthread -Iruntime tests/ffi_runtime_safety_test.c -o "$RUNNER_TEMP/ffi_safety" && "$RUNNER_TEMP/ffi_safety"
           cc -std=c99 -O2 -Wall -Wextra -Werror -pthread -Iruntime tests/c10k_reactor_test.c -o "$RUNNER_TEMP/c10k_test" && "$RUNNER_TEMP/c10k_test"
@@ -136,8 +136,8 @@ jobs:
             windows-parity-dev-o1-
       - name: Build isurus compiler once & run line_map tests
         run: |
-          cargo build --locked --bin isurus
-          cargo test --locked --bin isurus line_map
+          cargo build --locked --bin nc
+          cargo test --locked --bin nc line_map
       - name: Install Z3 (fast zip download) & run proof suite
         shell: pwsh
         run: |
@@ -151,7 +151,7 @@ jobs:
             $binDir = Get-ChildItem -Path $extractDir -Recurse -Filter "z3.exe" | Select-Object -First 1 -ExpandProperty DirectoryName
             $env:PATH = "$binDir;$env:PATH"
           }
-          $isurusBin = Join-Path (Get-Location) "target\debug\isurus.exe"
+          $isurusBin = Join-Path (Get-Location) "target\debug\nc.exe"
           & $isurusBin prove examples/contracts.nc
           & $isurusBin prove --ieee754 examples/contracts.nc
           & $isurusBin prove examples/loop_invariant_proof.nc
@@ -184,6 +184,6 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $isurusBin = Join-Path (Get-Location) "target\debug\isurus.exe"
+          $isurusBin = Join-Path (Get-Location) "target\debug\nc.exe"
           & $isurusBin targets --json | Out-Null
           & $isurusBin build examples/isurus_wasm_edge/edge_handler.nc --target wasm32-browser -o (Join-Path $env:RUNNER_TEMP "edge_handler.wasm")

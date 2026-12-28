@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "isurus"
+name = "nc"
 version = "3.5.0"

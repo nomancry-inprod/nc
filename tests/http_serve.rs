@@ -16,7 +16,7 @@ fn app_exe() -> &'static PathBuf {
         let dir = std::env::temp_dir().join(format!("isurus_http_serve_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let exe = dir.join(format!("app{}", std::env::consts::EXE_SUFFIX));
-        let out = Command::new(env!("CARGO_BIN_EXE_isurus"))
+        let out = Command::new(env!("CARGO_BIN_EXE_nc"))
             .args(["build", concat!(env!("CARGO_MANIFEST_DIR"), "/tests/http_serve_app.nc"), "-o"])
             .arg(&exe)
             .output()
@@ -583,7 +583,7 @@ fn check(name: &str, source: &str) -> String {
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("p.nc");
     std::fs::write(&file, source).unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_isurus")).arg("check").arg(&file).output().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_nc")).arg("check").arg(&file).output().unwrap();
     std::fs::remove_dir_all(dir).unwrap();
     format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr))
 }
@@ -701,7 +701,7 @@ fn main() uses [IO, Clock, Net.Listen] {
 "#,
     )
     .unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_isurus")).arg("run").arg(&file).output().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_nc")).arg("run").arg(&file).output().unwrap();
     let stdout = String::from_utf8_lossy(&out.stdout).replace('\r', "");
     assert!(out.status.success(), "{stdout}{}", String::from_utf8_lossy(&out.stderr));
     assert_eq!(stdout, "true\ntrue\nfalse\n0\n0\n0\n");
@@ -757,7 +757,7 @@ fn main() uses [IO, Net.Listen] {
     )
     .unwrap();
     let exe = dir.join(if cfg!(windows) { "p.exe" } else { "p" });
-    let built = Command::new(env!("CARGO_BIN_EXE_isurus")).arg("build").arg(&file).arg("-o").arg(&exe).output().unwrap();
+    let built = Command::new(env!("CARGO_BIN_EXE_nc")).arg("build").arg(&file).arg("-o").arg(&exe).output().unwrap();
     assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
     let mut child = Command::new(&exe).stdout(Stdio::piped()).spawn().unwrap();
     let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();

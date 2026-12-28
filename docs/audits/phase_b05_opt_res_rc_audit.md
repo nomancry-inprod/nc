@@ -1,6 +1,6 @@
 # P02 Audit: `is_managed_ty` for `Type::Opt` / `Type::Res` (RC Safety)
 
-- **Repo**: `/tmp/isurus_320` (HEAD `628b1b5`, Wave O merged, read-only)
+- **Repo**: `/tmp/nc_320` (HEAD `628b1b5`, Wave O merged, read-only)
 - **Date**: 2026-12-23
 - **Verdict**: **Do NOT apply a one-liner fix to `is_managed_ty`.** `opt[T]` and `res[T, E]` are **unboxed C value structs** (not heap-allocated RC pointers) and currently have **no** `NAME_inc`/`NAME_dec` helpers emitted by `ISURUS_DEFINE_OPT` / `ISURUS_DEFINE_RES`. Returning `true` from `is_managed_ty` alone breaks C99 compilation across 10+ call sites. No patch file (`p02_codegen_rc.patch`) is emitted because a sound fix spans multiple interacting sites (codegen helper emission, `struct_has_rc_fields_inner`, `Stmt::Assign` prefix filter, `perceus_opt.rs`, and `Match` double-free safety) that must be compiled and tested together.
 
@@ -135,4 +135,4 @@ Mirror the exact pattern already used for value `struct`s in `src/codegen_c.rs:1
 
 ## 5. `UNVERIFIED / GAPS`
 - Did not inspect every `isurus_opt_*_some` / `isurus_res_*_ok` / `isurus_res_*_err` construction site or `emit_pattern_match` binding ownership rule in `src/codegen_c.rs` (must be audited before enabling scope-end `dec` on `opt`/`res` locals to rule out double-free).
-- Did not modify or compile `/tmp/isurus_320`, so no patch file (`p02_codegen_rc.patch`) was generated.
+- Did not modify or compile `/tmp/nc_320`, so no patch file (`p02_codegen_rc.patch`) was generated.

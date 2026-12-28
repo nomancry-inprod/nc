@@ -14,7 +14,7 @@ fn dir(name: &str) -> PathBuf {
 }
 
 fn isurus(d: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_isurus")).current_dir(d).args(args).output().unwrap()
+    Command::new(env!("CARGO_BIN_EXE_nc")).current_dir(d).args(args).output().unwrap()
 }
 
 fn text(bytes: &[u8]) -> String {
@@ -26,7 +26,7 @@ fn run_many(name: &str, src: &str, runs: usize, flags: Option<&str>, expected: &
     let d = dir(name);
     fs::write(d.join("main.nc"), src).unwrap();
     let exe = d.join(if cfg!(windows) { "app.exe" } else { "app" });
-    let mut build = Command::new(env!("CARGO_BIN_EXE_isurus"));
+    let mut build = Command::new(env!("CARGO_BIN_EXE_nc"));
     build.current_dir(&d).args(["build", "main.nc", "-o"]).arg(&exe);
     // The build cache does not look at C flags.
     build.env("ISURUS_NO_CACHE", "1");

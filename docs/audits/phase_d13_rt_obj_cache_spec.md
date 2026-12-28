@@ -1,6 +1,6 @@
 # Isurus Precompiled `isurus_rt` Static Object Cache Spec (Phase D #13, Opt #2)
 
-**Repo inspected (read-only):** `/tmp/isurus_320` (`HEAD ef4b624`, Wave N merged)  
+**Repo inspected (read-only):** `/tmp/nc_320` (`HEAD ef4b624`, Wave N merged)  
 **Source audit:** `docs/audits/phase_d13_compile_latency.md`  
 **Status:** Design specification + untested prototype patch (`o06_cache_prototype.patch`)
 
@@ -141,7 +141,7 @@ Compiling `isurus_rt.h` into an `.o` without changes exports **zero** needed sym
 
 ### 3.2 `#ifdef` / Macro Matrix in `runtime/isurus_rt.h`
 
-Verified line numbers in `/tmp/isurus_320/runtime/isurus_rt.h` (`ef4b624`):
+Verified line numbers in `/tmp/nc_320/runtime/isurus_rt.h` (`ef4b624`):
 
 | Macro / Guard | Line(s) | Effect | Impact on Precompiled `.o` |
 |---|---|---|---|
@@ -189,7 +189,7 @@ Keep the 4 core policy functions (around lines 2118–2240) and 2 AI policy func
 
 ## 5. Concrete Benchmark Plan (Do NOT Fabricate Numbers)
 
-Run on the exact same machine/compiler (`gcc --version`, `target/release/isurus`) with `1 warmup + 5 timed runs` (median wall-clock `perf_counter`), comparing `HEAD ef4b624` (baseline) vs. patched build with **cold** `.o` cache and **warm** `.o` cache:
+Run on the exact same machine/compiler (`gcc --version`, `target/release/nc`) with `1 warmup + 5 timed runs` (median wall-clock `perf_counter`), comparing `HEAD ef4b624` (baseline) vs. patched build with **cold** `.o` cache and **warm** `.o` cache:
 
 | Benchmark Case | Command / Mode | What It Measures |
 |---|---|---|
@@ -216,5 +216,5 @@ Also capture per-case:
 
 ## UNVERIFIED / GAPS
 
-- **Not measured:** No benchmark numbers for the precompiled `.o` path are reported here because `runtime/isurus_rt.h` has not yet been split into `ISURUS_RT_DECL_ONLY` / `ISURUS_RT_IMPL` in `/tmp/isurus_320`.
-- **Untested prototype:** `/tmp/phase_o_agents/o06/o06_cache_prototype.patch` is written as a minimal, read-only design prototype and has **not** been compiled or tested against `/tmp/isurus_320`.
+- **Not measured:** No benchmark numbers for the precompiled `.o` path are reported here because `runtime/isurus_rt.h` has not yet been split into `ISURUS_RT_DECL_ONLY` / `ISURUS_RT_IMPL` in `/tmp/nc_320`.
+- **Untested prototype:** `/tmp/phase_o_agents/o06/o06_cache_prototype.patch` is written as a minimal, read-only design prototype and has **not** been compiled or tested against `/tmp/nc_320`.

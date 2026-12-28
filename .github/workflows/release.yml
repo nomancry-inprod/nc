@@ -29,17 +29,17 @@ jobs:
         include:
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
-            asset: isurus-linux-x86_64
+            asset: nc-linux-x86_64
             archive: tar.gz
             timeout: 12
           - os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
-            asset: isurus-linux-arm64
+            asset: nc-linux-arm64
             archive: tar.gz
             timeout: 12
           - os: windows-latest
             target: x86_64-pc-windows-msvc
-            asset: isurus-windows-x86_64
+            asset: nc-windows-x86_64
             archive: zip
             timeout: 18
     runs-on: ${{ matrix.os }}
@@ -65,7 +65,7 @@ jobs:
           cargo build --locked --release --target ${{ matrix.target }}
           mkdir dist
           exe=isurus
-          if [[ "$RUNNER_OS" == Windows ]]; then exe=isurus.exe; fi
+          if [[ "$RUNNER_OS" == Windows ]]; then exe=nc.exe; fi
           cp "target/${{ matrix.target }}/release/$exe" LICENSE examples/hello.nc dist/
           cd dist
           "./$exe" --version
@@ -103,23 +103,23 @@ jobs:
           cargo build --locked --release --target x86_64-apple-darwin
 
           mkdir -p dist-arm64 dist-x64
-          cp target/aarch64-apple-darwin/release/isurus LICENSE examples/hello.nc dist-arm64/
-          cp target/x86_64-apple-darwin/release/isurus LICENSE examples/hello.nc dist-x64/
+          cp target/aarch64-apple-darwin/release/nc LICENSE examples/hello.nc dist-arm64/
+          cp target/x86_64-apple-darwin/release/nc LICENSE examples/hello.nc dist-x64/
 
           (cd dist-arm64 && ./isurus --version && ./isurus check hello.nc && test "$(./isurus run hello.nc | tr -d '\r')" = "hello from Isurus v0.1")
           file dist-x64/isurus | grep -qi "x86_64"
 
-          tar -czf isurus-macos-arm64.tar.gz -C dist-arm64 isurus LICENSE hello.nc
-          tar -czf isurus-macos-x86_64.tar.gz -C dist-x64 isurus LICENSE hello.nc
+          tar -czf nc-macos-arm64.tar.gz -C dist-arm64 isurus LICENSE hello.nc
+          tar -czf nc-macos-x86_64.tar.gz -C dist-x64 isurus LICENSE hello.nc
       - uses: actions/upload-artifact@v4
         with:
-          name: isurus-macos-arm64
-          path: isurus-macos-arm64.tar.gz
+          name: nc-macos-arm64
+          path: nc-macos-arm64.tar.gz
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: isurus-macos-x86_64
-          path: isurus-macos-x86_64.tar.gz
+          name: nc-macos-x86_64
+          path: nc-macos-x86_64.tar.gz
           if-no-files-found: error
 
   build-vscode:

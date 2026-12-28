@@ -80,7 +80,7 @@ case "$IMPL" in
         [ -f "$SRC" ] || { echo "$SRC does not exist yet" >&2; exit 2; }
         if [ -z "${ISURUS:-}" ]; then
             (cd "$ROOT" && cargo build --release -j1)
-            ISURUS=$ROOT/target/release/isurus
+            ISURUS=$ROOT/target/release/nc
         fi
         "$ISURUS" build --release "$SRC" -o "$WORK/server"
         SERVER=("$WORK/server") ;;

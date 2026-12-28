@@ -429,7 +429,7 @@ static void test_facet_aggregations(void) {
 }
 
 static void test_snapshot_save_reload_and_corruption(void) {
-    char dir[] = "/tmp/isurus_searchd_snap_test_XXXXXX";
+    char dir[] = "/tmp/nc_searchd_snap_test_XXXXXX";
     char snap_path[256];
     char tmp_path[256];
     isurus_searchd_t sd, reloaded;

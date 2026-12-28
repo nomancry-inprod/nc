@@ -1,8 +1,8 @@
 # Phase E (E04): Portable Branchless `isurus_i64_select` Evaluation
 
-- **Repo (read-only):** `/tmp/isurus_320` (unmodified)
+- **Repo (read-only):** `/tmp/nc_320` (unmodified)
 - **Outputs:** `/tmp/phase_e_agents/e04/`
-- **Patch:** `/tmp/phase_e_agents/e04/i64_select.patch` (dry-run verified: `patch --dry-run -p1 -d /tmp/isurus_320 < /tmp/phase_e_agents/e04/i64_select.patch` -> `checking file runtime/isurus_rt.h`)
+- **Patch:** `/tmp/phase_e_agents/e04/i64_select.patch` (dry-run verified: `patch --dry-run -p1 -d /tmp/nc_320 < /tmp/phase_e_agents/e04/i64_select.patch` -> `checking file runtime/isurus_rt.h`)
 - **Compiler:** `gcc (Debian 12.2.0-14+deb12u1) 12.2.0`, flags `-std=c99 -O2 -Wall -Wextra` (zero warnings; edge-case test also clean under `-Wpedantic`)
 - **Workload:** Sum of Collatz stopping times for `1..=200000` (verified stdout: `22938602` on every run)
 - **Protocol:** 1 warmup + 5 timed runs per variant (`checked_select_xor`: 1 warmup + 5 timed runs in follow-up script)
@@ -37,7 +37,7 @@ Why the **XOR-mask** variant beats both the AND/OR-mask and inline-asm variants:
 | `checked_select_xor` (XOR mask, **patched**) | 45.329 | **45.714** | 45.894 | 46.530 | **1** | **3** | `test %r8,%r8; cmovne %rdx,%rsi` + `jne .cold` + `jo` |
 | `checked_select_asm` (x86_64 inline asm) | 45.613 | 46.168 | 46.105 | 46.674 | 1 | 3 | `test %r8b,%r8b; cmovne %rcx,%rdx` + `jne .cold` + `jo` |
 
-*`d04_rust_baseline` and `d04_isurus_after_hints` instruction counts cited from `/tmp/isurus_320/bench/COLLATZ_BRANCH_REPORT.md`; timings re-measured on the same host in this session.*
+*`d04_rust_baseline` and `d04_isurus_after_hints` instruction counts cited from `/tmp/nc_320/bench/COLLATZ_BRANCH_REPORT.md`; timings re-measured on the same host in this session.*
 
 ## Key Delta Summary
 
@@ -55,7 +55,7 @@ The helper in `runtime/isurus_rt.h` is intentionally minimal and does not alter 
 
 ## Artifacts
 
-- `/tmp/phase_e_agents/e04/i64_select.patch` (dry-run verified against `/tmp/isurus_320`)
+- `/tmp/phase_e_agents/e04/i64_select.patch` (dry-run verified against `/tmp/nc_320`)
 - `/tmp/phase_e_agents/e04/run_bench.py`
 - `/tmp/phase_e_agents/e04/test_select.c` (`PASS`, zero warnings under `-std=c99 -O2 -Wall -Wextra -Wpedantic`)
 - `/tmp/phase_e_agents/e04/*_O2.asm` (`objdump -d` disassembly of `collatz_steps` for every variant)

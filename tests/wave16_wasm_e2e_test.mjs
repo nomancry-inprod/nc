@@ -20,9 +20,9 @@ const PROGRAMS_DIR = path.join(__dirname, "wave16_wasm_programs");
 
 const ISURUS_BIN =
   process.env.ISURUS_BIN ??
-  (fs.existsSync("target/release/isurus")
-    ? "target/release/isurus"
-    : "/tmp/wave16/isurus/target/release/isurus");
+  (fs.existsSync("target/release/nc")
+    ? "target/release/nc"
+    : "/tmp/wave16/isurus/target/release/nc");
 
 const CASES = [
   {

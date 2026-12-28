@@ -23,11 +23,11 @@ Composes existing `runtime/` headers directly:
 # Build and run daemon self-test (strict ISO C99 + ASan + UBSan, NO -lm)
 cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
   -I runtime -I products/isurus-ledgerd \
-  products/isurus-ledgerd/main.c -o /tmp/isurus_ledgerd
-/tmp/isurus_ledgerd --self-test
+  products/isurus-ledgerd/main.c -o /tmp/nc_ledgerd
+/tmp/nc_ledgerd --self-test
 
 # Run HTTP daemon on localhost:8080
-/tmp/isurus_ledgerd --port 8080
+/tmp/nc_ledgerd --port 8080
 
 # Build and run standalone test suite
 cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \

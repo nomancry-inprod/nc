@@ -8,7 +8,7 @@
     "runs": 5,
     "timeout_s": 120,
     "compilers": {
-      "isurus": "/tmp/v31_base/isurus/target/release/isurus",
+      "isurus": "/tmp/v31_base/isurus/target/release/nc",
       "c99": "cc",
       "rust": "rustc"
     },
@@ -36,7 +36,7 @@
           "source": "/tmp/v32_wave/e09/src/hello.nc",
           "binary": "/tmp/v32_wave/e09/bin/hello_isurus",
           "compile_cmd": [
-            "/tmp/v31_base/isurus/target/release/isurus",
+            "/tmp/v31_base/isurus/target/release/nc",
             "build",
             "--no-manifest",
             "--no-cache",
@@ -152,7 +152,7 @@
           "source": "/tmp/v32_wave/e09/src/collatz.nc",
           "binary": "/tmp/v32_wave/e09/bin/collatz_isurus",
           "compile_cmd": [
-            "/tmp/v31_base/isurus/target/release/isurus",
+            "/tmp/v31_base/isurus/target/release/nc",
             "build",
             "--no-manifest",
             "--no-cache",
@@ -268,7 +268,7 @@
           "source": "/tmp/v32_wave/e09/src/dot2d.nc",
           "binary": "/tmp/v32_wave/e09/bin/dot2d_isurus",
           "compile_cmd": [
-            "/tmp/v31_base/isurus/target/release/isurus",
+            "/tmp/v31_base/isurus/target/release/nc",
             "build",
             "--no-manifest",
             "--no-cache",
@@ -384,7 +384,7 @@
           "source": "/tmp/v32_wave/e09/src/str_concat.nc",
           "binary": "/tmp/v32_wave/e09/bin/str_concat_isurus",
           "compile_cmd": [
-            "/tmp/v31_base/isurus/target/release/isurus",
+            "/tmp/v31_base/isurus/target/release/nc",
             "build",
             "--no-manifest",
             "--no-cache",
@@ -500,7 +500,7 @@
           "source": "/tmp/v32_wave/e09/src/str_len.nc",
           "binary": "/tmp/v32_wave/e09/bin/str_len_isurus",
           "compile_cmd": [
-            "/tmp/v31_base/isurus/target/release/isurus",
+            "/tmp/v31_base/isurus/target/release/nc",
             "build",
             "--no-manifest",
             "--no-cache",

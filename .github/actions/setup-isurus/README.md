@@ -5,10 +5,10 @@ Composite GitHub Action to install the [Isurus](https://github.com/benthica/isur
 ## Features
 
 - Aligned with `install.sh` asset naming and checksum conventions from `benthica/isurus`:
-  - `isurus-linux-x86_64.tar.gz` (`x86_64-unknown-linux-gnu`)
-  - `isurus-linux-arm64.tar.gz` (`aarch64-unknown-linux-gnu`)
-  - `isurus-macos-arm64.tar.gz` (`aarch64-apple-darwin`)
-  - `isurus-macos-x86_64.tar.gz` (`x86_64-apple-darwin`)
+  - `nc-linux-x86_64.tar.gz` (`x86_64-unknown-linux-gnu`)
+  - `nc-linux-arm64.tar.gz` (`aarch64-unknown-linux-gnu`)
+  - `nc-macos-arm64.tar.gz` (`aarch64-apple-darwin`)
+  - `nc-macos-x86_64.tar.gz` (`x86_64-apple-darwin`)
   - `SHA256SUMS` (64-hex SHA-256 digest checked via `sha256sum` or `shasum -a 256`)
 - Fails closed if `SHA256SUMS` is missing, unreadable, malformed, or does not match unless `allow-insecure: true` is explicitly set.
 - Passes all action inputs via `env:` (no `${{ inputs.* }}` interpolation inside `run:`) to prevent script injection.
@@ -69,6 +69,6 @@ jobs:
 
 ## Notes & Limitations
 
-- **Windows runners:** `install.sh` currently targets Linux and macOS (`.tar.gz`). Windows release archives (`isurus-windows-x86_64.zip`) are produced by `.github/workflows/release.yml`, so a future revision can add a `pwsh` step for `windows-latest`.
+- **Windows runners:** `install.sh` currently targets Linux and macOS (`.tar.gz`). Windows release archives (`nc-windows-x86_64.zip`) are produced by `.github/workflows/release.yml`, so a future revision can add a `pwsh` step for `windows-latest`.
 - **Self-contained vs `install.sh`:** `.github/workflows/release.yml` currently publishes `isurus-*` archives and `SHA256SUMS` (not `install.sh`). This action performs the download and verification logic directly rather than assuming `install.sh` is attached to every release tag.
 - **Pinning:** For maximum supply-chain safety in production workflows, pin third-party actions (including `actions/checkout` and `setup-isurus`) to full commit SHAs.

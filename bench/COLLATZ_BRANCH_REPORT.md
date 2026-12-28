@@ -1,8 +1,8 @@
 # Phase D (D04): Closing the `collatz` GCC Branch vs LLVM `cmovne` Gap
 
-- **Repo (read-only):** `/tmp/isurus_320` (unmodified)
+- **Repo (read-only):** `/tmp/nc_320` (unmodified)
 - **Outputs:** `/tmp/phase_d_agents/d04/`
-- **Patch:** `/tmp/phase_d_agents/d04/cc_opt.patch` (dry-run verified via `patch --dry-run -p1 -d /tmp/isurus_320 < /tmp/phase_d_agents/d04/cc_opt.patch`)
+- **Patch:** `/tmp/phase_d_agents/d04/cc_opt.patch` (dry-run verified via `patch --dry-run -p1 -d /tmp/nc_320 < /tmp/phase_d_agents/d04/cc_opt.patch`)
 - **Compilers:** `gcc (Debian 12.2.0-14+deb12u1) 12.2.0`, `rustc 1.100.1 (20ddd0171 2026-11-25)` (`clang` and `zig` not installed on this host)
 - **CPU:** Intel(R) Xeon(R) Platinum 8481C (2 vCPUs)
 - **Workload:** Sum of Collatz stopping times for `1..=200000` (verified stdout: `22938602` on every run)
@@ -10,7 +10,7 @@
 
 ## Key Findings
 
-1. **A05 patch already present in `/tmp/isurus_320/runtime/isurus_rt.h`**
+1. **A05 patch already present in `/tmp/nc_320/runtime/isurus_rt.h`**
    - Lines 252–328 already define `ISURUS_UNLIKELY(x)` and `ISURUS_COLD_NORETURN` and apply them to `isurus_arith_fail` and `isurus_i64_{add,sub,mul,div,mod,neg}`.
    - Baseline gap measured in this session: `c99_if -O2` **43.262 ms** vs `rust_baseline` **31.997 ms** (**11.265 ms**, **1.35x**).
 
@@ -83,7 +83,7 @@
 ## Recommended Minimal Patch (`cc_opt.patch`)
 
 - In `src/cc.rs` (`detect_compiler`, line 544), change non-Windows candidate order from `["cc", "clang", "gcc", "zig", "tcc"]` to `["clang", "cc", "gcc", "zig", "tcc"]`, matching Windows so LLVM/Clang (which emits `cmovne`) is preferred whenever installed without hurting portability or changing GCC-only hosts.
-- Verified cleanly with `patch --dry-run -p1 -d /tmp/isurus_320 < /tmp/phase_d_agents/d04/cc_opt.patch` (`checking file src/cc.rs`).
+- Verified cleanly with `patch --dry-run -p1 -d /tmp/nc_320 < /tmp/phase_d_agents/d04/cc_opt.patch` (`checking file src/cc.rs`).
 - **Not changed in `cc.rs`:** default optimization level stays `-O2` (since `-O3` regressed `isurus_after_hints` from 51.076 ms to 55.814 ms) and `-march=native` remains opt-in via `ISURUS_CC_FLAGS`.
 
 ## Follow-Up Codegen Option (if GCC parity is desired without Clang)

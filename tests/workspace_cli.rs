@@ -87,7 +87,7 @@ entry = "main.nc"
     fs::write(ignored.join("main.nc"), "fn broken( -> i64 { !!! }\n")
         .expect("write ignored main.nc");
 
-    let bin = env!("CARGO_BIN_EXE_isurus");
+    let bin = env!("CARGO_BIN_EXE_nc");
     let output = Command::new(bin)
         .args(["check", "--workspace", "--manifest"])
         .arg(&root_manifest)

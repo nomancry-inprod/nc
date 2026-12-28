@@ -1,6 +1,6 @@
 # Phase B #8: HTTP/1.1, Reactor, TLS & HTTP/2 Hardening and Readiness Plan
 
-- **Repo**: `/tmp/isurus_320` at HEAD `cdd0c84` (Wave P merged; read-only audit)
+- **Repo**: `/tmp/nc_320` at HEAD `cdd0c84` (Wave P merged; read-only audit)
 - **Scope**: `runtime/isurus_rt.h` (8,417 lines), `bench/http_baselines/isurus_server_reactor_v2.nc` (370 lines), `examples/v08_http_server.nc` (17 lines), `packages/ffi_tls/lib.nc` (80 lines), `packages/http_guard/lib.nc` (164 lines), `tests/test_http_parse_fuzz.c` (407 lines)
 - **Status**: No TLS library (OpenSSL/BoringSSL/mbedTLS/rustls/wolfSSL) and no HTTP/2 library (`nghttp2` or native framing) are linked or implemented in `runtime/`, `src/`, or `Cargo.toml`.
 
@@ -129,12 +129,12 @@
 
 ## 4. Recommended Verification Checklist
 
-- [ ] No modifications made to `/tmp/isurus_320` (confirmed read-only).
+- [ ] No modifications made to `/tmp/nc_320` (confirmed read-only).
 - [ ] Phase 1: `test_http_parse_fuzz.c` covers CL/TE, duplicate CL, header count/size caps, missing `\r\n\r\n`, embedded NUL, mixed-case `Connection`, and HTTP/1.0 persistence.
 - [ ] Phase 1: `SIGPIPE` verified safe on abrupt peer RST; reactor does not spin on slow readers.
 - [ ] Phase 2: TLS 1.3 handshake + ALPN (`http/1.1`) verified under `h2load`/`wrk` and slow-handshake stress.
 - [ ] Phase 3: `h2spec` passes and Rapid Reset / CONTINUATION flood limits trigger `GOAWAY`.
 
 UNVERIFIED / GAPS:
-- `isurus_tls_*` C implementations do not exist anywhere in `/tmp/isurus_320` (only `extern fn` declarations in `packages/ffi_tls/lib.nc`).
+- `isurus_tls_*` C implementations do not exist anywhere in `/tmp/nc_320` (only `extern fn` declarations in `packages/ffi_tls/lib.nc`).
 - `tests/test_http_parse_fuzz.c` lines 201–407 were not read in full; Wave N commit `ef4b624` notes `HTTP fuzz 101/101 + CI`.

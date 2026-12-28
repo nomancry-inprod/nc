@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="${1:-$(pwd)}"
-ISURUS_BIN="${ISURUS_BIN:-$ROOT/target/debug/isurus}"
+ISURUS_BIN="${ISURUS_BIN:-$ROOT/target/debug/nc}"
 
 echo "=== Isurus Wave 16 Verification Suite ==="
 echo "ROOT=$ROOT"

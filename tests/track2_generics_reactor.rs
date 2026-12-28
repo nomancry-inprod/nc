@@ -6,7 +6,7 @@ use std::process::Command;
 use std::time::{Duration, Instant};
 
 fn isurus_bin() -> PathBuf {
-    PathBuf::from(env!("CARGO_BIN_EXE_isurus"))
+    PathBuf::from(env!("CARGO_BIN_EXE_nc"))
 }
 
 fn temp_dir(name: &str) -> PathBuf {

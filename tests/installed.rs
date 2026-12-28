@@ -5,7 +5,7 @@ fn standalone_compiler_runs_without_runtime_files() {
     let dir = env::temp_dir().join(format!("isurus standalone {}", std::process::id()));
     fs::create_dir(&dir).unwrap();
     let exe = dir.join(format!("isurus{}", env::consts::EXE_SUFFIX));
-    fs::copy(env!("CARGO_BIN_EXE_isurus"), &exe).unwrap();
+    fs::copy(env!("CARGO_BIN_EXE_nc"), &exe).unwrap();
     let invoke = |args: &[&str]| {
         let output = Command::new(&exe)
             .current_dir(&dir)

@@ -30,10 +30,10 @@ Real HTTP/1.1 **MCP Firewall & API Gateway** written in pure **Isurus** (`.nc`),
 
 ```bash
 cd examples/prod_mcp_gateway
-../../target/release/isurus lock --manifest isurus.toml
-../../target/release/isurus check --manifest isurus.toml
-../../target/release/isurus fmt --check src/main.nc
-../../target/release/isurus fmt --check src/audit_sqlite.nc
+../../target/release/nc lock --manifest isurus.toml
+../../target/release/nc check --manifest isurus.toml
+../../target/release/nc fmt --check src/main.nc
+../../target/release/nc fmt --check src/audit_sqlite.nc
 ./scripts/smoke_test.sh
 ```
 
@@ -56,10 +56,10 @@ docker compose -f examples/prod_mcp_gateway/docker-compose.yml up --build
 
 ## Live E2E Verification Results
 
-Verified live on Linux (branch `prod-wave-preview`, base commit `fdce9c8`, release binary `./target/release/isurus`):
+Verified live on Linux (branch `prod-wave-preview`, base commit `fdce9c8`, release binary `./target/release/nc`):
 
 - **Build**: `isurus lock --manifest isurus.toml` (`locked 4 dependencies in isurus.lock`) and `isurus build --manifest isurus.toml` compiled cleanly into a native binary.
-- **Run**: `./examples/prod_mcp_gateway/scripts/smoke_test.sh ./target/release/isurus 30` exited `0`:
+- **Run**: `./examples/prod_mcp_gateway/scripts/smoke_test.sh ./target/release/nc 30` exited `0`:
   - `GET /healthz` -> `200 OK`
   - `GET /readyz` -> `200 OK` (after fixing `smoke_test.sh` audit path to `./data/audit.jsonl`)
   - `GET /metrics` -> `200 OK`

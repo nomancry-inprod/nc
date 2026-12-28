@@ -36,7 +36,7 @@ socket, HTTP parsing, route matching, and JSON escaping primitives.
 ## Commands
 
 ```sh
-ISURUS=/tmp/v31_base/isurus/target/release/isurus
+ISURUS=/tmp/v31_base/isurus/target/release/nc
 SRC=examples/v32_rest_api.nc
 
 # Type, capability, and #[no_heap] check

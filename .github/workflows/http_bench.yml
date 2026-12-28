@@ -56,7 +56,7 @@ jobs:
     timeout-minutes: 25
     env:
       BENCH_OUT_DIR: bench-artifacts
-      BENCH_BIN_DIR: /tmp/isurus_http_bench_bin
+      BENCH_BIN_DIR: /tmp/nc_http_bench_bin
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -114,7 +114,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          ISURUS_BIN="./target/release/isurus"
+          ISURUS_BIN="./target/release/nc"
           mkdir -p "$BENCH_BIN_DIR"
 
           echo "=== Building Isurus HTTP server ==="
@@ -165,7 +165,7 @@ jobs:
           fi
 
           python3 bench/http_load_bench.py \
-            --isurus ./target/release/isurus \
+            --isurus ./target/release/nc \
             --cc cc \
             --rustc rustc \
             --go go \

@@ -2,7 +2,7 @@
 
 ## Summary
 
-Upgraded `/tmp/isurus_320/bench/http_baselines/isurus_server_reactor_ka.nc` to `/tmp/phase_f_agents/f04/isurus_server_reactor_v2.nc` using the E02 non-blocking reactor helpers declared in `/tmp/isurus_320/src/checker.rs` and implemented in `/tmp/isurus_320/runtime/isurus_rt.h`:
+Upgraded `/tmp/nc_320/bench/http_baselines/isurus_server_reactor_ka.nc` to `/tmp/phase_f_agents/f04/isurus_server_reactor_v2.nc` using the E02 non-blocking reactor helpers declared in `/tmp/nc_320/src/checker.rs` and implemented in `/tmp/nc_320/runtime/isurus_rt.h`:
 
 - `reactor_poll_events(rx, poll_timeout_ms)` + `reactor_last_events()`: replaces `reactor_poll` so the event loop inspects `ISURUS_IO_READ` (`1`), `ISURUS_IO_ERR` (`4`), and `ISURUS_IO_HUP` (`8`) before attempting reads. Fatal error events (`ISURUS_IO_ERR`) and hang-ups without readable data (`ISURUS_IO_HUP && !ISURUS_IO_READ`) remove and close the client descriptor immediately.
 - `reactor_recv_nb_status(fd, 4096)` + `reactor_recv_last_status()`: replaces `reactor_recv_nb` + empty-string EOF heuristic with distinct status handling:
@@ -15,7 +15,7 @@ Upgraded `/tmp/isurus_320/bench/http_baselines/isurus_server_reactor_ka.nc` to `
 ## Build
 
 ```bash
-/tmp/isurus_320/target/release/isurus build --no-manifest \
+/tmp/nc_320/target/release/nc build --no-manifest \
   /tmp/phase_f_agents/f04/isurus_server_reactor_v2.nc \
   -o /tmp/phase_f_agents/f04/isurus_server_reactor_v2
 ```
@@ -26,7 +26,7 @@ Upgraded `/tmp/isurus_320/bench/http_baselines/isurus_server_reactor_ka.nc` to `
 ## Smoke Benchmark Results
 
 - Endpoint: `http://127.0.0.1:18380/json`
-- Harness: `/tmp/isurus_320/bench/http_load_bench.py`
+- Harness: `/tmp/nc_320/bench/http_load_bench.py`
 - Config: `concurrency=8`, `requests=500`, `warmup=50`, `--keep-alive`
 
 | Metric | Value |
@@ -96,7 +96,7 @@ isurus_server_reactor_v2: served 550 requests
 ## Caveats / Notes
 
 - This is a single-shot localhost smoke benchmark (`n=500`, `c=8`), not a saturation or partial-write stress test. Under loopback with small HTTP JSON responses, `eagain=0` and `send_all_nb` completed on the first call.
-- `/tmp/isurus_320` was not modified.
+- `/tmp/nc_320` was not modified.
 
 ## Output Files
 

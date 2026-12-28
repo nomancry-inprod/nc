@@ -8,7 +8,7 @@ fn run_isurus_test(name: &str, src: &str) {
     let file = dir.join("main.nc");
     fs::write(&file, src).unwrap();
 
-    let bin = env!("CARGO_BIN_EXE_isurus");
+    let bin = env!("CARGO_BIN_EXE_nc");
     let out = Command::new(bin)
         .arg("test")
         .arg(&file)

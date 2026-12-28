@@ -1,10 +1,10 @@
 # Isurus Compile Latency Verification — Wave O (`628b1b5`) (Phase D #13)
 
-- **Repo (read-only):** `/tmp/isurus_320` (HEAD `628b1b5`, Wave O merged: `M05` wrapper gating + `N06` default dev `-O1` + `M06` deduped `cc.rs` probe)
+- **Repo (read-only):** `/tmp/nc_320` (HEAD `628b1b5`, Wave O merged: `M05` wrapper gating + `N06` default dev `-O1` + `M06` deduped `cc.rs` probe)
 - **Compiler:** `gcc (Debian 12.2.0-14+deb12u1) 12.2.0` (`cc` -> `gcc`)
-- **Binary:** `/tmp/isurus_320/target/release/isurus` (6,247,320 bytes)
+- **Binary:** `/tmp/nc_320/target/release/nc` (6,247,320 bytes)
 - **Baseline:** `docs/audits/phase_d13_compile_latency.md` (raw JSON: `/tmp/phase_l_agents/l07/bench_results.json`)
-- **Fixtures:** Exact 4 baseline programs copied from `/tmp/phase_l_agents/l07/progs/` to `/tmp/phase_p_agents/p07/progs/` (`minimal_num`, `str_basic`, `multi_mod_app`, `str_heavy`), plus 3 representative examples from `/tmp/isurus_320/examples/` (`v03_opt_res_vec`, `v08_str_json_test`, `v32_rest_api`).
+- **Fixtures:** Exact 4 baseline programs copied from `/tmp/phase_l_agents/l07/progs/` to `/tmp/phase_p_agents/p07/progs/` (`minimal_num`, `str_basic`, `multi_mod_app`, `str_heavy`), plus 3 representative examples from `/tmp/nc_320/examples/` (`v03_opt_res_vec`, `v08_str_json_test`, `v32_rest_api`).
 - **Method:** 1 warmup + 5 timed runs per command (`time.perf_counter()`, wall-clock ms). Note: the initial batch run (`bench_results.json`) saw transient VM CPU contention during GCC invocations on `str_basic`/`multi_mod_app`/`str_heavy` (visible as wide min/max spreads such as `str_heavy` dev `150.77..336.89 ms`). A clean quiet re-run immediately followed with tight spreads; **both** are recorded transparently below, and the comparison table uses the clean quiet re-run medians.
 
 ---

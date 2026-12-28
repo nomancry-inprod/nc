@@ -1,14 +1,14 @@
 # JSON Serialization Fast-Path Patch & Benchmark Report (d01)
 
 ## Summary
-- **Repo**: `/tmp/isurus_320` (kept strictly **READ-ONLY**; zero files modified)
+- **Repo**: `/tmp/nc_320` (kept strictly **READ-ONLY**; zero files modified)
 - **Patch**: `/tmp/phase_d_agents/d01/json_fast_path.patch` (224 lines, unified diff against `runtime/isurus_rt.h`)
-- **Dry-run status**: `patch --dry-run -p1 -d /tmp/isurus_320 < /tmp/phase_d_agents/d01/json_fast_path.patch` -> **PASS** (`checking file runtime/isurus_rt.h`, exit 0)
+- **Dry-run status**: `patch --dry-run -p1 -d /tmp/nc_320 < /tmp/phase_d_agents/d01/json_fast_path.patch` -> **PASS** (`checking file runtime/isurus_rt.h`, exit 0)
 - **Benchmark data**: `/tmp/phase_d_agents/d01/results_n50k.json` (1 warmup + 5 timed runs, `N = 50,000`, `os.fork` + `os.execv` + `os.wait4`, identical checksum `3663890`)
 
 ## Root Causes Fixed in `runtime/isurus_rt.h`
 1. **`isurus_json_escape()` arena leak (400,000 leaked heap allocs per `N = 50,000`)**:
-   - Previously called `isurus_arena_track(malloc(cap))`, which performed **two** heap allocations (escaped buffer + `isurus_arena_node_t`) per call and never freed them (`isurus_arena_reset()` is not called anywhere in `/tmp/isurus_320`).
+   - Previously called `isurus_arena_track(malloc(cap))`, which performed **two** heap allocations (escaped buffer + `isurus_arena_node_t`) per call and never freed them (`isurus_arena_reset()` is not called anywhere in `/tmp/nc_320`).
    - Fix: return `""` for `NULL`/empty input, single-pass scan with `memcpy` fast path when no characters require escaping, and return `isurus_str_own_cap(out, len, cap)` so Perceus RC (`isurus_str_dec`) frees escaped strings immediately.
 2. **Global `isurus_str_rc_mu` mutex & atomic overhead on single-threaded programs**:
    - Added `static int isurus_str_rc_mt = 0;`, flipped to `1` in `isurus_scope_spawn()` immediately before `pthread_create()`.

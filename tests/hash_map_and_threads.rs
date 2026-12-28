@@ -15,7 +15,7 @@ fn dir(name: &str) -> PathBuf {
 }
 
 fn isurus(d: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_isurus")).current_dir(d).args(args).output().unwrap()
+    Command::new(env!("CARGO_BIN_EXE_nc")).current_dir(d).args(args).output().unwrap()
 }
 
 fn text(bytes: &[u8]) -> String {

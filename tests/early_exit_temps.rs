@@ -44,7 +44,7 @@ fn temporaries_are_released_when_an_arm_or_loop_body_returns() {
     std::fs::create_dir_all(&dir).unwrap();
     let src = dir.join("early_exit.nc");
     std::fs::write(&src, PROGRAM).unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_isurus")).arg("run").arg(&src).output().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_nc")).arg("run").arg(&src).output().unwrap();
     let _ = std::fs::remove_dir_all(&dir);
     let text = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     // The second line is rc_live(): buffers still allocated at the end.

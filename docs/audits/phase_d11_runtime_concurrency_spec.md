@@ -1,6 +1,6 @@
 # Phase D #11: Runtime Concurrency, Reactor, Timers, Cancellation & Bounded Queue Spec
 
-- **Repo:** `/tmp/isurus_320` (HEAD `cdd0c84`, Wave P merged) — **READ-ONLY audit**
+- **Repo:** `/tmp/nc_320` (HEAD `cdd0c84`, Wave P merged) — **READ-ONLY audit**
 - **Scope:** `runtime/isurus_rt.h`, `src/codegen_c.rs`, `src/checker.rs`, `tests/track2_generics_reactor.rs`, `examples/`
 - **Date:** 2026-12-23
 

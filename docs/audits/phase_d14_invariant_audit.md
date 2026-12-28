@@ -1,7 +1,7 @@
 # Audit Report: Formal Verification & `while ... invariant` Support (Phase D #14)
 
-- **Repo (read-only):** `/tmp/isurus_320`
-- **Primary module:** `/tmp/isurus_320/src/prove.rs` (2,659 lines; note: there is no `prover.rs` file)
+- **Repo (read-only):** `/tmp/nc_320`
+- **Primary module:** `/tmp/nc_320/src/prove.rs` (2,659 lines; note: there is no `prover.rs` file)
 - **Z3 availability in this environment:** Not installed (`which z3` returned nothing). All SMT verification tests currently rely on substring assertions and `parens_balanced` without solver execution.
 
 ---
@@ -111,4 +111,4 @@
 
 ---
 
-*Note: `/tmp/isurus_320` was not modified.*
+*Note: `/tmp/nc_320` was not modified.*

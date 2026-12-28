@@ -345,7 +345,7 @@ static void test_x509_mtls_and_rbac_abac(void) {
 }
 
 static void test_disk_persistence_and_crash_recovery(void) {
-    const char *dir = "/tmp/isurus_authd_test_store_w9";
+    const char *dir = "/tmp/nc_authd_test_store_w9";
     char snap_path[256], wal_path[256];
     authd_state_t *s1 = (authd_state_t *)calloc(1u, sizeof(*s1));
     authd_state_t *s2 = (authd_state_t *)calloc(1u, sizeof(*s2));

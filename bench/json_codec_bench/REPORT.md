@@ -2,7 +2,7 @@
 
 ## Environment
 - Host / OS: `Linux ace 6.12.105+ #1 SMP Sat Sep 19 19:37:41 UTC 2026 x86_64 GNU/Linux` (2 vCPU)
-- Isurus: `v3.2.0` (`/tmp/isurus_320/target/release/isurus`, read-only repo untouched)
+- Isurus: `v3.2.0` (`/tmp/nc_320/target/release/nc`, read-only repo untouched)
 - C compiler: `gcc (Debian 12.2.0-14+deb12u1) 12.2.0` (`-O2 -std=c99`)
 - Rust compiler: `rustc 1.100.1 (20ddd0171 2026-11-25)` (`-O`)
 - Harness: `Python 3.11.2` using `os.fork()` + `os.execv()` + `os.wait4()` (`time.perf_counter_ns()` wall time, `ru_utime`, `ru_stime`, `ru_maxrss` peak RSS in KiB)

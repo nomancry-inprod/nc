@@ -40,7 +40,7 @@ def detect_isurus(repo: Path, explicit: Optional[str]) -> Optional[Path]:
     if explicit:
         p = Path(explicit)
         return p if p.exists() else None
-    for rel in ("target/release/isurus", "target/debug/isurus"):
+    for rel in ("target/release/nc", "target/debug/nc"):
         p = repo / rel
         if p.exists():
             return p

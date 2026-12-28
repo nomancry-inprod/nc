@@ -48,7 +48,7 @@ impl XorShift64Star {
 }
 
 fn isurus_bin() -> &'static str {
-    env!("CARGO_BIN_EXE_isurus")
+    env!("CARGO_BIN_EXE_nc")
 }
 
 fn temp_dir(name: &str) -> PathBuf {

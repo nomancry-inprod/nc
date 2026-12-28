@@ -11,11 +11,11 @@ description: ดาวน์โหลด Isurus สำหรับ Windows, macO
 
 | ระบบปฏิบัติการ | ไฟล์ดาวน์โหลด |
 | --- | --- |
-| Windows x64 | `isurus-windows-x86_64.zip` |
-| macOS Apple Silicon (M1–M4) | `isurus-macos-arm64.tar.gz` |
-| macOS Intel | `isurus-macos-x86_64.tar.gz` |
-| Linux x64 (glibc) | `isurus-linux-x86_64.tar.gz` |
-| Linux ARM64 (glibc) | `isurus-linux-arm64.tar.gz` |
+| Windows x64 | `nc-windows-x86_64.zip` |
+| macOS Apple Silicon (M1–M4) | `nc-macos-arm64.tar.gz` |
+| macOS Intel | `nc-macos-x86_64.tar.gz` |
+| Linux x64 (glibc) | `nc-linux-x86_64.tar.gz` |
+| Linux ARM64 (glibc) | `nc-linux-arm64.tar.gz` |
 
 ตรวจสอบค่าแฮช SHA-256 ของไฟล์เทียบกับไฟล์ **SHA256SUMS** ได้ด้วยคำสั่ง `Get-FileHash` (PowerShell บน Windows), `shasum -a 256` (macOS) หรือ `sha256sum` (Linux)
 

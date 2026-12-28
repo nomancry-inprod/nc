@@ -407,7 +407,7 @@ static int test_alert_state_machine(void) {
 
 static int test_tsdb_disk_persistence_and_retention(void) {
     telemetryd_t td_old, td_new, td_loaded;
-    const char* dir = "/tmp/isurus_telemetryd_test_blocks";
+    const char* dir = "/tmp/nc_telemetryd_test_blocks";
     char old_path[512], new_path[512];
     isurus_tsdb_sample_t samples[32];
     size_t count = 0, loaded = 0, pruned = 0;

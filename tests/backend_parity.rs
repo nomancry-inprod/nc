@@ -122,7 +122,7 @@ pub fn main() uses [FS.Read] {
     }
 }
 fn isurus_bin() -> &'static str {
-    env!("CARGO_BIN_EXE_isurus")
+    env!("CARGO_BIN_EXE_nc")
 }
 
 fn find_isurus_cranelift() -> Option<PathBuf> {

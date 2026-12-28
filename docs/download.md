@@ -10,11 +10,11 @@ title: Download
 
 | System | Archive |
 | --- | --- |
-| Windows x64 | `isurus-windows-x86_64.zip` |
-| macOS Apple silicon | `isurus-macos-arm64.tar.gz` |
-| macOS Intel | `isurus-macos-x86_64.tar.gz` |
-| Linux x64 (glibc) | `isurus-linux-x86_64.tar.gz` |
-| Linux ARM64 (glibc) | `isurus-linux-arm64.tar.gz` |
+| Windows x64 | `nc-windows-x86_64.zip` |
+| macOS Apple silicon | `nc-macos-arm64.tar.gz` |
+| macOS Intel | `nc-macos-x86_64.tar.gz` |
+| Linux x64 (glibc) | `nc-linux-x86_64.tar.gz` |
+| Linux ARM64 (glibc) | `nc-linux-arm64.tar.gz` |
 
 Compare the archive's SHA-256 digest with the matching entry in **SHA256SUMS**. Use `Get-FileHash` in PowerShell, `shasum -a 256` on macOS or `sha256sum` on Linux.
 

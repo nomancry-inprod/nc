@@ -95,7 +95,7 @@ STEP  | CHECK                                      | STATUS | DETAIL
 Result: ALL CHECKS PASSED (0 failures)
 ```
 
-Cleanup verified: `trap` removes `/tmp/isurus_verify_all_100_*` and `bin/` on exit, leaving the working tree clean.
+Cleanup verified: `trap` removes `/tmp/nc_verify_all_100_*` and `bin/` on exit, leaving the working tree clean.
 
 ---
 

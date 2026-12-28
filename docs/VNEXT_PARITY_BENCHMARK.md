@@ -28,5 +28,5 @@ Measured locally via `bench/compare_languages_suite.sh` on Linux x86_64 (`cc` GC
 
 ```sh
 cargo build
-ISURUS_BIN=./target/debug/isurus ./bench/compare_languages_suite.sh
+ISURUS_BIN=./target/debug/nc ./bench/compare_languages_suite.sh
 ```

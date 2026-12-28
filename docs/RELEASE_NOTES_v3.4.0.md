@@ -26,8 +26,8 @@
 - Updated cross-language benchmarks (`bench/cross_lang_bench.py`) so C, C++, Go, Rust, and Isurus compare equal work.
 
 ## Prebuilt Release Assets
-- `isurus-linux-x86_64.tar.gz`, `isurus-linux-arm64.tar.gz`
-- `isurus-macos-arm64.tar.gz`, `isurus-macos-x86_64.tar.gz`
-- `isurus-windows-x86_64.zip`
+- `nc-linux-x86_64.tar.gz`, `nc-linux-arm64.tar.gz`
+- `nc-macos-arm64.tar.gz`, `nc-macos-x86_64.tar.gz`
+- `nc-windows-x86_64.zip`
 - `isurus-lang-3.4.0.vsix` + `isurus-lang-3.4.0.vsix.sha256`
 - `SHA256SUMS`

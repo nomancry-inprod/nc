@@ -300,7 +300,7 @@ static void test_consumer_group_offset_persistence(void) {
     char resp[128];
 
     assert(store != NULL);
-    (void)snprintf(dir, sizeof(dir), "/tmp/isurus_mq_off_test_%lu", (unsigned long)getpid());
+    (void)snprintf(dir, sizeof(dir), "/tmp/nc_mq_off_test_%lu", (unsigned long)getpid());
     assert(isurus_mq_offset_store_init(store, dir) == ISURUS_RAFT_NET_OK);
 
     assert(isurus_mq_offset_commit(store, "cg-alpha", "orders", 0u, 100, 1000u) == ISURUS_RAFT_NET_OK);

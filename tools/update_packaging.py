@@ -14,12 +14,12 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 FORMULA = ROOT / "packaging" / "homebrew" / "isurus.rb"
 SCOOP = ROOT / "packaging" / "scoop" / "isurus.json"
 BREW_ASSETS = (
-    "isurus-macos-arm64.tar.gz",
-    "isurus-macos-x86_64.tar.gz",
-    "isurus-linux-arm64.tar.gz",
-    "isurus-linux-x86_64.tar.gz",
+    "nc-macos-arm64.tar.gz",
+    "nc-macos-x86_64.tar.gz",
+    "nc-linux-arm64.tar.gz",
+    "nc-linux-x86_64.tar.gz",
 )
-SCOOP_ASSET = "isurus-windows-x86_64.zip"
+SCOOP_ASSET = "nc-windows-x86_64.zip"
 
 
 def read_sums(path):

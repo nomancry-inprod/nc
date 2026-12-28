@@ -2,15 +2,15 @@
 
 ## Summary
 
-`isurus_server_reactor_ka.nc` (built with the new `http_format_response_ka(status, status_text, content_type, body, keep_alive)` helper and persistent epoll connection handling) was benchmarked side-by-side against `isurus_server_reactor.nc` (close-per-request), `c99_server`, and `rust_server` using `/tmp/isurus_320/bench/http_load_bench.py`.
+`isurus_server_reactor_ka.nc` (built with the new `http_format_response_ka(status, status_text, content_type, body, keep_alive)` helper and persistent epoll connection handling) was benchmarked side-by-side against `isurus_server_reactor.nc` (close-per-request), `c99_server`, and `rust_server` using `/tmp/nc_320/bench/http_load_bench.py`.
 
-All outputs were written under `/tmp/phase_e_agents/e03/`. `/tmp/isurus_320` was kept strictly read-only.
+All outputs were written under `/tmp/phase_e_agents/e03/`. `/tmp/nc_320` was kept strictly read-only.
 
 ## Environment & Parameters
 
 - **Kernel / Arch**: Linux `6.12.105+` (`x86_64`)
-- **Compilers**: `/tmp/isurus_320/target/release/isurus build --no-manifest`, `gcc -O2 -std=c99 -D_POSIX_C_SOURCE=200809L`, `rustc -O` (1.100.1)
-- **Load generator**: `/tmp/isurus_320/bench/http_load_bench.py` (Python `3.11.2`)
+- **Compilers**: `/tmp/nc_320/target/release/nc build --no-manifest`, `gcc -O2 -std=c99 -D_POSIX_C_SOURCE=200809L`, `rustc -O` (1.100.1)
+- **Load generator**: `/tmp/nc_320/bench/http_load_bench.py` (Python `3.11.2`)
 - **Endpoint**: `GET /json` (29-byte JSON payload `{"status":"ok","msg":"hello"}`)
 - **Workload**: `c=8`, `n=500`, `warmup=50`, loopback `127.0.0.1`
 - **Ports**: `18280` (`isurus_server_reactor_ka`), `18281` (`isurus_server_reactor_close`), `18282` (`c99_server`), `18283` (`rust_server`)

@@ -8,7 +8,7 @@ Tests:
   - --save-baseline and --compare round-trip
   - --fail-on-regression-pct behavior
 
-Binary lookup: ISURUS_BIN env var, else target/release/isurus.
+Binary lookup: ISURUS_BIN env var, else target/release/nc.
 """
 
 import json
@@ -23,10 +23,10 @@ def resolve_bin() -> str:
     env_bin = os.environ.get("ISURUS_BIN")
     if env_bin:
         return env_bin
-    candidate = Path("target/release/isurus")
+    candidate = Path("target/release/nc")
     if candidate.exists():
         return str(candidate)
-    return str(Path("/tmp/wave16/isurus/target/release/isurus"))
+    return str(Path("/tmp/wave16/isurus/target/release/nc"))
 
 
 ISURUS = resolve_bin()

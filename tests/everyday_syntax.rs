@@ -46,7 +46,7 @@ fn isurus_files(name: &str, args: &[&str], files: &[(&str, &str)]) -> Output {
     for (file, src) in files {
         fs::write(dir.join(file), src).unwrap();
     }
-    let out = Command::new(env!("CARGO_BIN_EXE_isurus"))
+    let out = Command::new(env!("CARGO_BIN_EXE_nc"))
         .args(args)
         .arg(dir.join("main.nc"))
         .output()
@@ -129,7 +129,7 @@ fn assert_formats(name: &str, messy: &str, canonical: &str) {
     let file = dir.join("main.nc");
     fs::write(&file, messy).unwrap();
     let run = |args: &[&str]| {
-        Command::new(env!("CARGO_BIN_EXE_isurus"))
+        Command::new(env!("CARGO_BIN_EXE_nc"))
             .args(args)
             .arg(&file)
             .output()

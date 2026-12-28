@@ -141,7 +141,7 @@ static void get_peer_cn_client(SSL *ssl, char *out, size_t cap) {
 int main(void) {
     signal(SIGPIPE, SIG_IGN);
     char dir[128];
-    snprintf(dir, sizeof(dir), "/tmp/isurus_tlss_test_%ld", (long)getpid());
+    snprintf(dir, sizeof(dir), "/tmp/nc_tlss_test_%ld", (long)getpid());
     gen_certs(dir);
     printf("OpenSSL: %s\n", OpenSSL_version(OPENSSL_VERSION));
 

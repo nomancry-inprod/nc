@@ -56,9 +56,9 @@ Zero-capability (`allow = []`) pure RFC 9111 `Cache-Control` builder, parser, an
 ## Verification
 
 ```sh
-/tmp/isurus_320/target/release/isurus check
-/tmp/isurus_320/target/release/isurus audit
-/tmp/isurus_320/target/release/isurus test
+/tmp/nc_320/target/release/nc check
+/tmp/nc_320/target/release/nc audit
+/tmp/nc_320/target/release/nc test
 ```
 
 ## Capabilities

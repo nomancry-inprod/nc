@@ -28,20 +28,20 @@ for arg in "$@"; do
 done
 
 # Configurable paths (defaults match Phase A workspace layout)
-ISURUS_REPO="${ISURUS_REPO:-/tmp/isurus_320}"
+ISURUS_REPO="${ISURUS_REPO:-/tmp/nc_320}"
 if [[ -z "${ISURUS_BIN:-}" ]]; then
-  if [[ -x "${ISURUS_REPO}/target/release/isurus" ]]; then
-    ISURUS_BIN="${ISURUS_REPO}/target/release/isurus"
+  if [[ -x "${ISURUS_REPO}/target/release/nc" ]]; then
+    ISURUS_BIN="${ISURUS_REPO}/target/release/nc"
   elif command -v isurus >/dev/null 2>&1; then
     ISURUS_BIN="$(command -v isurus)"
   else
-    ISURUS_BIN="${ISURUS_REPO}/target/release/isurus"
+    ISURUS_BIN="${ISURUS_REPO}/target/release/nc"
   fi
 fi
 
 SQLITE_E2E_TEST="${SQLITE_E2E_TEST:-/tmp/phase_a_agents/a07/test_sqlite_e2e.nc}"
 POSTGRES_E2E_TEST="${POSTGRES_E2E_TEST:-/tmp/phase_a_agents/a08/test_postgres_e2e.nc}"
-SQLITE_DB_PATH="${SQLITE_DB_PATH:-/tmp/isurus_ci.db}"
+SQLITE_DB_PATH="${SQLITE_DB_PATH:-/tmp/nc_ci.db}"
 
 # Postgres defaults match .github/workflows/ci.yml db-integration job
 PGHOST="${PGHOST:-127.0.0.1}"

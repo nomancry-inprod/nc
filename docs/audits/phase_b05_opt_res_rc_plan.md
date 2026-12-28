@@ -1,6 +1,6 @@
 # Q04 Design & Line-by-Line Patch Plan: Phase B #5 (`opt[T]` / `res[T, E]` Perceus RC Safety)
 
-- **Repo**: `/tmp/isurus_320` (HEAD `cdd0c84`, read-only)
+- **Repo**: `/tmp/nc_320` (HEAD `cdd0c84`, read-only)
 - **Date**: 2026-12-23
 - **Companion patch**: `/tmp/phase_q_agents/q04/q04_rt_opt_res_helpers.patch` (strictly non-breaking opt-in macros in `runtime/isurus_rt.h` only; zero change to existing `ISURUS_DEFINE_OPT`, `ISURUS_DEFINE_RES`, or `src/codegen_c.rs`).
 - **Source audit**: `docs/audits/phase_b05_opt_res_rc_audit.md`
@@ -191,6 +191,6 @@ Run compiled C99 binaries with `-fsanitize=address,undefined -fno-omit-frame-poi
 ---
 
 ## 5. `UNVERIFIED / GAPS`
-- Did not apply the full `src/codegen_c.rs` / `src/perceus_opt.rs` changes or run `cargo test` / `ASan` / `LSan` (read-only mandate on `/tmp/isurus_320`).
+- Did not apply the full `src/codegen_c.rs` / `src/perceus_opt.rs` changes or run `cargo test` / `ASan` / `LSan` (read-only mandate on `/tmp/nc_320`).
 - Did not verify `Stmt::Return` (`src/codegen_c.rs:2611`) behavior for returning a borrowed pattern binding `bname` (not in `rc_scopes`) verbatim.
 - `q04_rt_opt_res_helpers.patch` adds opt-in macros only and has been checked with `git apply --check`.

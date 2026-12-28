@@ -46,18 +46,18 @@ cargo build --release
 cargo test --release
 
 # 2. Verify canonical formatting, manifest, audit, and proofs
-./target/release/isurus fmt --check examples/v02_modeling.nc
-./target/release/isurus fmt --check examples/v03_opt_res_vec.nc
-./target/release/isurus fmt --check examples/v04_stdlib_concurrency.nc
-./target/release/isurus fmt --check examples/v06_app_map.nc
-./target/release/isurus fmt --check examples/v07_proc_http.nc
-./target/release/isurus check --manifest examples/isurus_project/isurus.toml
-./target/release/isurus audit examples/v07_proc_http.nc
+./target/release/nc fmt --check examples/v02_modeling.nc
+./target/release/nc fmt --check examples/v03_opt_res_vec.nc
+./target/release/nc fmt --check examples/v04_stdlib_concurrency.nc
+./target/release/nc fmt --check examples/v06_app_map.nc
+./target/release/nc fmt --check examples/v07_proc_http.nc
+./target/release/nc check --manifest examples/isurus_project/isurus.toml
+./target/release/nc audit examples/v07_proc_http.nc
 
 # 3. Verify strict C99 runtime cleanliness (Unix)
-printf '#include "isurus_rt.h"\nint main(void) { isurus_print("ok"); return 0; }\n' > /tmp/isurus_strict.c
-cc -std=c99 -Wall -Wextra -Werror -pthread -I runtime /tmp/isurus_strict.c -o /tmp/isurus_strict && /tmp/isurus_strict
-rm -f /tmp/isurus_strict.c /tmp/isurus_strict
+printf '#include "isurus_rt.h"\nint main(void) { isurus_print("ok"); return 0; }\n' > /tmp/nc_strict.c
+cc -std=c99 -Wall -Wextra -Werror -pthread -I runtime /tmp/nc_strict.c -o /tmp/nc_strict && /tmp/nc_strict
+rm -f /tmp/nc_strict.c /tmp/nc_strict
 ```
 
 ## Using `nc` as an AI Agent

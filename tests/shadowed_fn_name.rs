@@ -12,7 +12,7 @@ fn a_local_may_shadow_a_function_name() {
          fn main() uses [IO] {\n let name: str = \"local\"\n print(name)\n}\n",
     )
     .unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_isurus")).arg("run").arg(&file).output().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_nc")).arg("run").arg(&file).output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "local");
     std::fs::remove_dir_all(dir).unwrap();
