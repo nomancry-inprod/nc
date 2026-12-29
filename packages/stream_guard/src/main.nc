@@ -9,7 +9,7 @@ pub fn main() -> i64 uses [IO] {
 
     print("=== stream_guard: Production Hardening Pack 1 (Pillars 1 & 3) ===")
 
-    // 1. Preflight doctor report (aligned with `isurus doctor --ai` JSON)
+    // 1. Preflight doctor report (aligned with `nc doctor --ai` JSON)
     let doc: DoctorReport = run_preflight_doctor(cfg, "OBSERVE", "stdio_jsonrpc", "2.8.0")
     print(str_concat("doctor: ", doctor_report_to_json(doc)))
 
@@ -76,7 +76,7 @@ pub fn main() -> i64 uses [IO] {
     return 0
 }
 
-// --- Unit Tests (`isurus test`) ---
+// --- Unit Tests (`nc test`) ---
 
 pub fn test_split_chunk_secret_caught() -> bool {
     let cfg: StreamConfig = default_stream_config()

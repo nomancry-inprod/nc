@@ -1,6 +1,6 @@
 mod nats_client
 
-// Pure-Isurus NATS Core Wire Protocol Codec & Subject Matcher
+// Pure-Nomancry NATS Core Wire Protocol Codec & Subject Matcher
 // Matches runtime/nc_nats_wire.h semantics:
 //   - Encoders: CONNECT, PUB, HPUB, SUB, UNSUB, PING, PONG
 //   - Server frame parser: INFO, MSG, HMSG, PING, PONG, +OK, -ERR

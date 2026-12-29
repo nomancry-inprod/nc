@@ -1,6 +1,6 @@
-mod isurus_iter
+mod nc_iter
 
-// Pure functional iterator & collection combinators for Isurus v3.2.0.
+// Pure functional iterator & collection combinators for Nomancry v3.2.0.
 // Zero capabilities (`uses []`): deterministic, side-effect-free, safe under
 // strict capability sandboxing.
 
@@ -305,7 +305,7 @@ pub fn minmax_i64(xs: vec[i64]) -> opt[MinMaxI64]
 }
 
 // ---------------------------------------------------------------------------
-// Unit tests (run with `isurus test`)
+// Unit tests (run with `nc test`)
 // ---------------------------------------------------------------------------
 
 pub fn test_chunk_i64() {

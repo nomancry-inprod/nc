@@ -1,5 +1,5 @@
-#ifndef ISURUS_H2_MUX_H
-#define ISURUS_H2_MUX_H
+#ifndef NC_H2_MUX_H
+#define NC_H2_MUX_H
 
 /*
  * nc_h2_mux.h - Self-contained RFC 7541 Appendix B Huffman Codec and
@@ -19,12 +19,12 @@ extern "C" {
 typedef struct {
     uint32_t code;
     uint8_t  bits;
-} isurus_hpack_huff_sym;
+} nc_hpack_huff_sym;
 
-#define ISURUS_HPACK_HUFF_SYM_COUNT 257U
-#define ISURUS_HPACK_HUFF_EOS       256U
+#define NC_HPACK_HUFF_SYM_COUNT 257U
+#define NC_HPACK_HUFF_EOS       256U
 
-static const isurus_hpack_huff_sym ISURUS_HPACK_HUFF_TABLE[ISURUS_HPACK_HUFF_SYM_COUNT] = {
+static const nc_hpack_huff_sym NC_HPACK_HUFF_TABLE[NC_HPACK_HUFF_SYM_COUNT] = {
     { 0x1ff8U,     13U }, /*   0 */
     { 0x7fffd8U,   23U }, /*   1 */
     { 0xfffffe2U,  28U }, /*   2 */
@@ -285,16 +285,16 @@ static const isurus_hpack_huff_sym ISURUS_HPACK_HUFF_TABLE[ISURUS_HPACK_HUFF_SYM
 };
 
 /* Compute exact encoded byte length without writing output. */
-static inline size_t isurus_hpack_huffman_encoded_len(const uint8_t* src, size_t src_len) {
+static inline size_t nc_hpack_huffman_encoded_len(const uint8_t* src, size_t src_len) {
     if (!src && src_len > 0U) return 0U;
     size_t bits = 0U;
     for (size_t i = 0U; i < src_len; i++) {
-        bits += (size_t)ISURUS_HPACK_HUFF_TABLE[src[i]].bits;
+        bits += (size_t)NC_HPACK_HUFF_TABLE[src[i]].bits;
     }
     return (bits + 7U) / 8U;
 }
 
-static inline int isurus_hpack_huffman_encode(
+static inline int nc_hpack_huffman_encode(
     const uint8_t* src,
     size_t         src_len,
     uint8_t*       dst,
@@ -302,18 +302,18 @@ static inline int isurus_hpack_huffman_encode(
     size_t*        out_len
 ) {
     if ((!src && src_len > 0U) || !dst || !out_len) {
-        return ISURUS_HPACK_ERR_ARG;
+        return NC_HPACK_ERR_ARG;
     }
     uint64_t acc = 0ULL;
     unsigned int nbits = 0U;
     size_t pos = 0U;
 
     for (size_t i = 0U; i < src_len; i++) {
-        const isurus_hpack_huff_sym sym = ISURUS_HPACK_HUFF_TABLE[src[i]];
+        const nc_hpack_huff_sym sym = NC_HPACK_HUFF_TABLE[src[i]];
         acc = (acc << sym.bits) | (uint64_t)sym.code;
         nbits += (unsigned int)sym.bits;
         while (nbits >= 8U) {
-            if (pos >= dst_cap) return ISURUS_HPACK_ERR_BUFFER;
+            if (pos >= dst_cap) return NC_HPACK_ERR_BUFFER;
             nbits -= 8U;
             dst[pos++] = (uint8_t)((acc >> nbits) & 0xFFU);
         }
@@ -325,17 +325,17 @@ static inline int isurus_hpack_huffman_encode(
     }
 
     if (nbits > 0U) {
-        if (pos >= dst_cap) return ISURUS_HPACK_ERR_BUFFER;
+        if (pos >= dst_cap) return NC_HPACK_ERR_BUFFER;
         unsigned int pad = 8U - nbits;
         uint8_t byte = (uint8_t)((acc << pad) | ((1ULL << pad) - 1ULL));
         dst[pos++] = byte;
     }
 
     *out_len = pos;
-    return ISURUS_HPACK_OK;
+    return NC_HPACK_OK;
 }
 
-static inline int isurus_hpack_huffman_decode(
+static inline int nc_hpack_huffman_decode(
     const uint8_t* src,
     size_t         src_len,
     uint8_t*       dst,
@@ -343,7 +343,7 @@ static inline int isurus_hpack_huffman_decode(
     size_t*        out_len
 ) {
     if ((!src && src_len > 0U) || (!dst && dst_cap > 0U) || !out_len) {
-        return ISURUS_HPACK_ERR_ARG;
+        return NC_HPACK_ERR_ARG;
     }
 
     uint64_t acc = 0ULL;
@@ -356,17 +356,17 @@ static inline int isurus_hpack_huffman_decode(
 
         while (nbits >= 5U) {
             bool matched = false;
-            for (size_t sym = 0U; sym < ISURUS_HPACK_HUFF_SYM_COUNT; sym++) {
-                const unsigned int slen = (unsigned int)ISURUS_HPACK_HUFF_TABLE[sym].bits;
+            for (size_t sym = 0U; sym < NC_HPACK_HUFF_SYM_COUNT; sym++) {
+                const unsigned int slen = (unsigned int)NC_HPACK_HUFF_TABLE[sym].bits;
                 if (slen > nbits) continue;
                 const uint32_t candidate = (uint32_t)((acc >> (nbits - slen)) & ((1ULL << slen) - 1ULL));
-                if (candidate == ISURUS_HPACK_HUFF_TABLE[sym].code) {
-                    if (sym == ISURUS_HPACK_HUFF_EOS) {
+                if (candidate == NC_HPACK_HUFF_TABLE[sym].code) {
+                    if (sym == NC_HPACK_HUFF_EOS) {
                         /* RFC 7541 Section 5.2: EOS in string literal is a decoding error. */
-                        return ISURUS_HPACK_ERR_HUFFMAN;
+                        return NC_HPACK_ERR_HUFFMAN;
                     }
                     if (pos >= dst_cap) {
-                        return ISURUS_HPACK_ERR_BUFFER;
+                        return NC_HPACK_ERR_BUFFER;
                     }
                     dst[pos++] = (uint8_t)sym;
                     nbits -= slen;
@@ -383,7 +383,7 @@ static inline int isurus_hpack_huffman_decode(
                 /* No valid symbol matched. If we already have >= 30 bits buffered,
                  * input cannot be a prefix of any valid code or EOS. */
                 if (nbits >= 30U) {
-                    return ISURUS_HPACK_ERR_HUFFMAN;
+                    return NC_HPACK_ERR_HUFFMAN;
                 }
                 break;
             }
@@ -392,21 +392,21 @@ static inline int isurus_hpack_huffman_decode(
 
     /* RFC 7541 Section 5.2: padding must be <= 7 bits and consist solely of 1s. */
     if (nbits > 7U) {
-        return ISURUS_HPACK_ERR_HUFFMAN;
+        return NC_HPACK_ERR_HUFFMAN;
     }
     if (nbits > 0U) {
         uint64_t mask = (1ULL << nbits) - 1ULL;
         if ((acc & mask) != mask) {
-            return ISURUS_HPACK_ERR_HUFFMAN;
+            return NC_HPACK_ERR_HUFFMAN;
         }
     }
 
     *out_len = pos;
-    return ISURUS_HPACK_OK;
+    return NC_HPACK_OK;
 }
 
 /* === RFC 7541 Section 5.2: String Literal Helpers Supporting H=0 & H=1 === */
-static inline int isurus_hpack_encode_str_huff(
+static inline int nc_hpack_encode_str_huff(
     const char* str,
     size_t      str_len,
     uint8_t*    dst,
@@ -414,21 +414,21 @@ static inline int isurus_hpack_encode_str_huff(
     size_t*     out_len
 ) {
     if ((!str && str_len > 0U) || !dst || !out_len) {
-        return ISURUS_HPACK_ERR_ARG;
+        return NC_HPACK_ERR_ARG;
     }
-    size_t enc_len = isurus_hpack_huffman_encoded_len((const uint8_t*)str, str_len);
+    size_t enc_len = nc_hpack_huffman_encoded_len((const uint8_t*)str, str_len);
     size_t int_len = 0U;
-    int rc = isurus_hpack_encode_int((uint64_t)enc_len, 7U, 0x80U, dst, dst_cap, &int_len);
-    if (rc != ISURUS_HPACK_OK) return rc;
+    int rc = nc_hpack_encode_int((uint64_t)enc_len, 7U, 0x80U, dst, dst_cap, &int_len);
+    if (rc != NC_HPACK_OK) return rc;
     size_t actual_len = 0U;
-    rc = isurus_hpack_huffman_encode(
+    rc = nc_hpack_huffman_encode(
         (const uint8_t*)str, str_len, dst + int_len, dst_cap - int_len, &actual_len);
-    if (rc != ISURUS_HPACK_OK) return rc;
+    if (rc != NC_HPACK_OK) return rc;
     *out_len = int_len + actual_len;
-    return ISURUS_HPACK_OK;
+    return NC_HPACK_OK;
 }
 
-static inline int isurus_hpack_decode_str_huff(
+static inline int nc_hpack_decode_str_huff(
     const uint8_t* src,
     size_t         src_len,
     char*          dst,
@@ -437,22 +437,22 @@ static inline int isurus_hpack_decode_str_huff(
     size_t*        out_consumed
 ) {
     if (!src || !out_str_len || !out_consumed || (!dst && dst_cap > 0U)) {
-        return ISURUS_HPACK_ERR_ARG;
+        return NC_HPACK_ERR_ARG;
     }
     if (src_len < 1U) {
-        return ISURUS_HPACK_ERR_TRUNCATED;
+        return NC_HPACK_ERR_TRUNCATED;
     }
     bool is_huff = (src[0] & 0x80U) != 0U;
     uint64_t slen = 0U;
     size_t int_consumed = 0U;
-    int rc = isurus_hpack_decode_int(src, src_len, 7U, &slen, &int_consumed);
-    if (rc != ISURUS_HPACK_OK) return rc;
+    int rc = nc_hpack_decode_int(src, src_len, 7U, &slen, &int_consumed);
+    if (rc != NC_HPACK_OK) return rc;
     if (slen > (uint64_t)(src_len - int_consumed)) {
-        return ISURUS_HPACK_ERR_TRUNCATED;
+        return NC_HPACK_ERR_TRUNCATED;
     }
     if (!is_huff) {
         if (slen > (uint64_t)dst_cap) {
-            return ISURUS_HPACK_ERR_BUFFER;
+            return NC_HPACK_ERR_BUFFER;
         }
         size_t copy_len = (size_t)slen;
         if (copy_len > 0U) {
@@ -460,30 +460,30 @@ static inline int isurus_hpack_decode_str_huff(
         }
         *out_str_len = copy_len;
         *out_consumed = int_consumed + copy_len;
-        return ISURUS_HPACK_OK;
+        return NC_HPACK_OK;
     }
     size_t decoded_len = 0U;
-    rc = isurus_hpack_huffman_decode(
+    rc = nc_hpack_huffman_decode(
         src + int_consumed, (size_t)slen, (uint8_t*)dst, dst_cap, &decoded_len);
-    if (rc != ISURUS_HPACK_OK) return rc;
+    if (rc != NC_HPACK_OK) return rc;
     *out_str_len = decoded_len;
     *out_consumed = int_consumed + (size_t)slen;
-    return ISURUS_HPACK_OK;
+    return NC_HPACK_OK;
 }
 
-static inline int isurus_hpack_decode_one_huff(
-    isurus_hpack_table*   tbl,
+static inline int nc_hpack_decode_one_huff(
+    nc_hpack_table*   tbl,
     const uint8_t*        src,
     size_t                src_len,
     char*                 name_buf,
     size_t                name_cap,
     char*                 val_buf,
     size_t                val_cap,
-    isurus_hpack_decoded* out,
+    nc_hpack_decoded* out,
     size_t*               out_consumed
 ) {
     if (!src || !out || !out_consumed || src_len < 1U) {
-        return ISURUS_HPACK_ERR_TRUNCATED;
+        return NC_HPACK_ERR_TRUNCATED;
     }
     memset(out, 0, sizeof(*out));
     uint8_t b0 = src[0];
@@ -492,37 +492,37 @@ static inline int isurus_hpack_decode_one_huff(
     if ((b0 & 0x80U) != 0U) {
         uint64_t idx = 0U;
         size_t consumed = 0U;
-        int rc = isurus_hpack_decode_int(src, src_len, 7U, &idx, &consumed);
-        if (rc != ISURUS_HPACK_OK) return rc;
+        int rc = nc_hpack_decode_int(src, src_len, 7U, &idx, &consumed);
+        if (rc != NC_HPACK_OK) return rc;
         const char* nm = NULL;
         const char* vl = NULL;
         size_t nl = 0U, vlen = 0U;
-        rc = isurus_hpack_lookup(tbl, idx, &nm, &nl, &vl, &vlen);
-        if (rc != ISURUS_HPACK_OK) return rc;
-        if (nl > name_cap || vlen > val_cap) return ISURUS_HPACK_ERR_BUFFER;
+        rc = nc_hpack_lookup(tbl, idx, &nm, &nl, &vl, &vlen);
+        if (rc != NC_HPACK_OK) return rc;
+        if (nl > name_cap || vlen > val_cap) return NC_HPACK_ERR_BUFFER;
         if (nl > 0U) memcpy(name_buf, nm, nl);
         if (vlen > 0U) memcpy(val_buf, vl, vlen);
         out->name_len = nl;
         out->value_len = vlen;
         *out_consumed = consumed;
-        return ISURUS_HPACK_OK;
+        return NC_HPACK_OK;
     }
 
     /* 6.3 Dynamic Table Size Update: 001xxxxx */
     if ((b0 & 0xE0U) == 0x20U) {
         uint64_t new_sz = 0U;
         size_t consumed = 0U;
-        int rc = isurus_hpack_decode_int(src, src_len, 5U, &new_sz, &consumed);
-        if (rc != ISURUS_HPACK_OK) return rc;
-        if (new_sz > (uint64_t)SIZE_MAX) return ISURUS_HPACK_ERR_OVERFLOW;
+        int rc = nc_hpack_decode_int(src, src_len, 5U, &new_sz, &consumed);
+        if (rc != NC_HPACK_OK) return rc;
+        if (new_sz > (uint64_t)SIZE_MAX) return NC_HPACK_ERR_OVERFLOW;
         if (tbl) {
-            rc = isurus_hpack_table_set_max_size(tbl, (size_t)new_sz);
-            if (rc != ISURUS_HPACK_OK) return rc;
+            rc = nc_hpack_table_set_max_size(tbl, (size_t)new_sz);
+            if (rc != NC_HPACK_OK) return rc;
         }
         out->is_table_size_update = true;
         out->new_table_size = (size_t)new_sz;
         *out_consumed = consumed;
-        return ISURUS_HPACK_OK;
+        return NC_HPACK_OK;
     }
 
     /* 6.2.1 Incremental Indexing (01xxxxxx), 6.2.2 Without (0000xxxx), 6.2.3 Never (0001xxxx) */
@@ -541,8 +541,8 @@ static inline int isurus_hpack_decode_one_huff(
     uint64_t name_idx = 0U;
     size_t pos = 0U;
     size_t n = 0U;
-    int rc = isurus_hpack_decode_int(src, src_len, prefix_bits, &name_idx, &n);
-    if (rc != ISURUS_HPACK_OK) return rc;
+    int rc = nc_hpack_decode_int(src, src_len, prefix_bits, &name_idx, &n);
+    if (rc != NC_HPACK_OK) return rc;
     pos += n;
 
     size_t nl = 0U;
@@ -550,75 +550,75 @@ static inline int isurus_hpack_decode_one_huff(
         const char* nm = NULL;
         const char* dummy_v = NULL;
         size_t dummy_vl = 0U;
-        rc = isurus_hpack_lookup(tbl, name_idx, &nm, &nl, &dummy_v, &dummy_vl);
-        if (rc != ISURUS_HPACK_OK) return rc;
-        if (nl > name_cap) return ISURUS_HPACK_ERR_BUFFER;
+        rc = nc_hpack_lookup(tbl, name_idx, &nm, &nl, &dummy_v, &dummy_vl);
+        if (rc != NC_HPACK_OK) return rc;
+        if (nl > name_cap) return NC_HPACK_ERR_BUFFER;
         if (nl > 0U) memcpy(name_buf, nm, nl);
     } else {
-        rc = isurus_hpack_decode_str_huff(src + pos, src_len - pos, name_buf, name_cap, &nl, &n);
-        if (rc != ISURUS_HPACK_OK) return rc;
+        rc = nc_hpack_decode_str_huff(src + pos, src_len - pos, name_buf, name_cap, &nl, &n);
+        if (rc != NC_HPACK_OK) return rc;
         pos += n;
     }
 
     size_t vlen = 0U;
-    rc = isurus_hpack_decode_str_huff(src + pos, src_len - pos, val_buf, val_cap, &vlen, &n);
-    if (rc != ISURUS_HPACK_OK) return rc;
+    rc = nc_hpack_decode_str_huff(src + pos, src_len - pos, val_buf, val_cap, &vlen, &n);
+    if (rc != NC_HPACK_OK) return rc;
     pos += n;
 
     if (add_to_table && tbl) {
-        rc = isurus_hpack_table_add(tbl, name_buf, nl, val_buf, vlen);
-        if (rc != ISURUS_HPACK_OK) return rc;
+        rc = nc_hpack_table_add(tbl, name_buf, nl, val_buf, vlen);
+        if (rc != NC_HPACK_OK) return rc;
     }
 
     out->name_len = nl;
     out->value_len = vlen;
     *out_consumed = pos;
-    return ISURUS_HPACK_OK;
+    return NC_HPACK_OK;
 }
 
 /* === RFC 9113: HTTP/2 Multiplexed Connection Engine === */
-#ifndef ISURUS_H2_MUX_MAX_STREAMS
-#define ISURUS_H2_MUX_MAX_STREAMS 64U
+#ifndef NC_H2_MUX_MAX_STREAMS
+#define NC_H2_MUX_MAX_STREAMS 64U
 #endif
 
 typedef enum {
-    ISURUS_H2_ROLE_CLIENT = 0,
-    ISURUS_H2_ROLE_SERVER = 1
-} isurus_h2_role_t;
+    NC_H2_ROLE_CLIENT = 0,
+    NC_H2_ROLE_SERVER = 1
+} nc_h2_role_t;
 
 typedef struct {
     bool             in_use;
-    isurus_h2_stream stream;
+    nc_h2_stream stream;
     uint32_t         bytes_received;
     uint32_t         bytes_sent;
     bool             headers_received;
     bool             end_stream_received;
     bool             end_stream_sent;
-} isurus_h2_mux_stream_t;
+} nc_h2_mux_stream_t;
 
-typedef struct isurus_h2_conn_s isurus_h2_conn_t;
+typedef struct nc_h2_conn_s nc_h2_conn_t;
 
 typedef struct {
-    void (*on_headers)(isurus_h2_conn_t* conn, uint32_t stream_id,
+    void (*on_headers)(nc_h2_conn_t* conn, uint32_t stream_id,
                        const uint8_t* header_block, size_t len, bool end_stream, void* ctx);
-    void (*on_data)(isurus_h2_conn_t* conn, uint32_t stream_id,
+    void (*on_data)(nc_h2_conn_t* conn, uint32_t stream_id,
                     const uint8_t* data, size_t len, bool end_stream, void* ctx);
-    void (*on_rst_stream)(isurus_h2_conn_t* conn, uint32_t stream_id,
-                          isurus_h2_error err, void* ctx);
-    void (*on_goaway)(isurus_h2_conn_t* conn, uint32_t last_stream_id,
-                      isurus_h2_error err, const uint8_t* debug, size_t debug_len, void* ctx);
-    void (*on_ping)(isurus_h2_conn_t* conn, const uint8_t opaque[8], bool is_ack, void* ctx);
-    void (*on_settings)(isurus_h2_conn_t* conn, bool is_ack, void* ctx);
-    void (*on_window_update)(isurus_h2_conn_t* conn, uint32_t stream_id,
+    void (*on_rst_stream)(nc_h2_conn_t* conn, uint32_t stream_id,
+                          nc_h2_error err, void* ctx);
+    void (*on_goaway)(nc_h2_conn_t* conn, uint32_t last_stream_id,
+                      nc_h2_error err, const uint8_t* debug, size_t debug_len, void* ctx);
+    void (*on_ping)(nc_h2_conn_t* conn, const uint8_t opaque[8], bool is_ack, void* ctx);
+    void (*on_settings)(nc_h2_conn_t* conn, bool is_ack, void* ctx);
+    void (*on_window_update)(nc_h2_conn_t* conn, uint32_t stream_id,
                              uint32_t increment, void* ctx);
     void* ctx;
-} isurus_h2_mux_callbacks_t;
+} nc_h2_mux_callbacks_t;
 
-struct isurus_h2_conn_s {
-    isurus_h2_role_t          role;
-    isurus_h2_conn            proto;
-    isurus_hpack_table        enc_table;
-    isurus_hpack_table        dec_table;
+struct nc_h2_conn_s {
+    nc_h2_role_t          role;
+    nc_h2_conn            proto;
+    nc_hpack_table        enc_table;
+    nc_hpack_table        dec_table;
     uint32_t                  local_max_concurrent_streams;
     uint32_t                  peer_max_concurrent_streams;
     uint32_t                  local_max_frame_size;
@@ -630,59 +630,59 @@ struct isurus_h2_conn_s {
     uint32_t                  next_local_stream_id;
     bool                      goaway_received;
     uint32_t                  goaway_recv_last_stream_id;
-    isurus_h2_error           goaway_recv_error;
+    nc_h2_error           goaway_recv_error;
     bool                      enable_push;
     uint32_t                  ping_ack_pending;
     uint8_t                   last_ping_opaque[8];
     bool                      settings_ack_pending;
     size_t                    active_stream_count;
-    isurus_h2_mux_stream_t    streams[ISURUS_H2_MUX_MAX_STREAMS];
-    isurus_h2_mux_callbacks_t cb;
+    nc_h2_mux_stream_t    streams[NC_H2_MUX_MAX_STREAMS];
+    nc_h2_mux_callbacks_t cb;
 };
 
-static inline void isurus_h2_mux_init(
-    isurus_h2_conn_t*                conn,
-    isurus_h2_role_t                 role,
+static inline void nc_h2_mux_init(
+    nc_h2_conn_t*                conn,
+    nc_h2_role_t                 role,
     uint32_t                         max_concurrent_streams,
-    const isurus_h2_mux_callbacks_t* cb
+    const nc_h2_mux_callbacks_t* cb
 ) {
     if (!conn) return;
     memset(conn, 0, sizeof(*conn));
     conn->role = role;
-    isurus_h2_conn_init(&conn->proto);
-    isurus_hpack_table_init(&conn->enc_table, ISURUS_H2_DEFAULT_HEADER_TABLE_SIZE);
-    isurus_hpack_table_init(&conn->dec_table, ISURUS_H2_DEFAULT_HEADER_TABLE_SIZE);
-    uint32_t mcs = max_concurrent_streams == 0U ? ISURUS_H2_MUX_MAX_STREAMS : max_concurrent_streams;
-    if (mcs > ISURUS_H2_MUX_MAX_STREAMS) mcs = ISURUS_H2_MUX_MAX_STREAMS;
+    nc_h2_conn_init(&conn->proto);
+    nc_hpack_table_init(&conn->enc_table, NC_H2_DEFAULT_HEADER_TABLE_SIZE);
+    nc_hpack_table_init(&conn->dec_table, NC_H2_DEFAULT_HEADER_TABLE_SIZE);
+    uint32_t mcs = max_concurrent_streams == 0U ? NC_H2_MUX_MAX_STREAMS : max_concurrent_streams;
+    if (mcs > NC_H2_MUX_MAX_STREAMS) mcs = NC_H2_MUX_MAX_STREAMS;
     conn->local_max_concurrent_streams = mcs;
-    conn->peer_max_concurrent_streams = ISURUS_H2_MUX_MAX_STREAMS;
-    conn->local_max_frame_size = ISURUS_H2_DEFAULT_MAX_FRAME_SIZE;
-    conn->peer_max_frame_size = ISURUS_H2_DEFAULT_MAX_FRAME_SIZE;
-    conn->peer_initial_window_size = (uint32_t)ISURUS_H2_DEFAULT_INITIAL_WINDOW_SIZE;
-    conn->local_initial_window_size = (uint32_t)ISURUS_H2_DEFAULT_INITIAL_WINDOW_SIZE;
-    conn->next_local_stream_id = (role == ISURUS_H2_ROLE_CLIENT) ? 1U : 2U;
-    conn->enable_push = (role == ISURUS_H2_ROLE_CLIENT);
+    conn->peer_max_concurrent_streams = NC_H2_MUX_MAX_STREAMS;
+    conn->local_max_frame_size = NC_H2_DEFAULT_MAX_FRAME_SIZE;
+    conn->peer_max_frame_size = NC_H2_DEFAULT_MAX_FRAME_SIZE;
+    conn->peer_initial_window_size = (uint32_t)NC_H2_DEFAULT_INITIAL_WINDOW_SIZE;
+    conn->local_initial_window_size = (uint32_t)NC_H2_DEFAULT_INITIAL_WINDOW_SIZE;
+    conn->next_local_stream_id = (role == NC_H2_ROLE_CLIENT) ? 1U : 2U;
+    conn->enable_push = (role == NC_H2_ROLE_CLIENT);
     if (cb) conn->cb = *cb;
 }
 
-static inline void isurus_h2_mux_free(isurus_h2_conn_t* conn) {
+static inline void nc_h2_mux_free(nc_h2_conn_t* conn) {
     if (!conn) return;
-    isurus_hpack_table_free(&conn->enc_table);
-    isurus_hpack_table_free(&conn->dec_table);
+    nc_hpack_table_free(&conn->enc_table);
+    nc_hpack_table_free(&conn->dec_table);
 }
 
-static inline bool isurus_h2_mux_is_active_state(isurus_h2_stream_state st) {
-    return st == ISURUS_H2_STATE_OPEN
-        || st == ISURUS_H2_STATE_HALF_CLOSED_LOCAL
-        || st == ISURUS_H2_STATE_HALF_CLOSED_REMOTE;
+static inline bool nc_h2_mux_is_active_state(nc_h2_stream_state st) {
+    return st == NC_H2_STATE_OPEN
+        || st == NC_H2_STATE_HALF_CLOSED_LOCAL
+        || st == NC_H2_STATE_HALF_CLOSED_REMOTE;
 }
 
-static inline isurus_h2_mux_stream_t* isurus_h2_mux_find_stream(
-    isurus_h2_conn_t* conn,
+static inline nc_h2_mux_stream_t* nc_h2_mux_find_stream(
+    nc_h2_conn_t* conn,
     uint32_t          stream_id
 ) {
     if (!conn || stream_id == 0U) return NULL;
-    for (size_t i = 0U; i < ISURUS_H2_MUX_MAX_STREAMS; i++) {
+    for (size_t i = 0U; i < NC_H2_MUX_MAX_STREAMS; i++) {
         if (conn->streams[i].in_use && conn->streams[i].stream.id == stream_id) {
             return &conn->streams[i];
         }
@@ -690,13 +690,13 @@ static inline isurus_h2_mux_stream_t* isurus_h2_mux_find_stream(
     return NULL;
 }
 
-static inline isurus_h2_mux_stream_t* isurus_h2_mux_alloc_stream(
-    isurus_h2_conn_t* conn,
+static inline nc_h2_mux_stream_t* nc_h2_mux_alloc_stream(
+    nc_h2_conn_t* conn,
     uint32_t          stream_id
 ) {
     if (!conn || stream_id == 0U) return NULL;
-    isurus_h2_mux_stream_t* slot = NULL;
-    for (size_t i = 0U; i < ISURUS_H2_MUX_MAX_STREAMS; i++) {
+    nc_h2_mux_stream_t* slot = NULL;
+    for (size_t i = 0U; i < NC_H2_MUX_MAX_STREAMS; i++) {
         if (!conn->streams[i].in_use) {
             slot = &conn->streams[i];
             break;
@@ -704,8 +704,8 @@ static inline isurus_h2_mux_stream_t* isurus_h2_mux_alloc_stream(
     }
     if (!slot) {
         /* Recycle a closed slot if table is full of completed streams. */
-        for (size_t i = 0U; i < ISURUS_H2_MUX_MAX_STREAMS; i++) {
-            if (conn->streams[i].in_use && conn->streams[i].stream.state == ISURUS_H2_STATE_CLOSED) {
+        for (size_t i = 0U; i < NC_H2_MUX_MAX_STREAMS; i++) {
+            if (conn->streams[i].in_use && conn->streams[i].stream.state == NC_H2_STATE_CLOSED) {
                 slot = &conn->streams[i];
                 break;
             }
@@ -714,128 +714,128 @@ static inline isurus_h2_mux_stream_t* isurus_h2_mux_alloc_stream(
     if (!slot) return NULL;
     memset(slot, 0, sizeof(*slot));
     slot->in_use = true;
-    isurus_h2_stream_init(&slot->stream, stream_id, &conn->proto);
+    nc_h2_stream_init(&slot->stream, stream_id, &conn->proto);
     slot->stream.send_window = (int64_t)conn->peer_initial_window_size;
     slot->stream.recv_window = (int64_t)conn->local_initial_window_size;
     return slot;
 }
 
-static inline void isurus_h2_mux_recount_active(isurus_h2_conn_t* conn) {
+static inline void nc_h2_mux_recount_active(nc_h2_conn_t* conn) {
     if (!conn) return;
     size_t n = 0U;
-    for (size_t i = 0U; i < ISURUS_H2_MUX_MAX_STREAMS; i++) {
-        if (conn->streams[i].in_use && isurus_h2_mux_is_active_state(conn->streams[i].stream.state)) {
+    for (size_t i = 0U; i < NC_H2_MUX_MAX_STREAMS; i++) {
+        if (conn->streams[i].in_use && nc_h2_mux_is_active_state(conn->streams[i].stream.state)) {
             n++;
         }
     }
     conn->active_stream_count = n;
 }
 
-static inline isurus_h2_error isurus_h2_mux_open_stream(
-    isurus_h2_conn_t* conn,
+static inline nc_h2_error nc_h2_mux_open_stream(
+    nc_h2_conn_t* conn,
     bool              end_stream,
     uint32_t*         out_stream_id
 ) {
-    if (!conn || !out_stream_id) return ISURUS_H2_PROTOCOL_ERROR;
+    if (!conn || !out_stream_id) return NC_H2_PROTOCOL_ERROR;
     if (conn->goaway_received || conn->proto.goaway_sent) {
-        return ISURUS_H2_REFUSED_STREAM;
+        return NC_H2_REFUSED_STREAM;
     }
     if (conn->active_stream_count >= (size_t)conn->peer_max_concurrent_streams) {
-        return ISURUS_H2_REFUSED_STREAM;
+        return NC_H2_REFUSED_STREAM;
     }
     uint32_t sid = conn->next_local_stream_id;
     if (sid > 0x7FFFFFFFU) {
-        return ISURUS_H2_PROTOCOL_ERROR;
+        return NC_H2_PROTOCOL_ERROR;
     }
-    isurus_h2_mux_stream_t* ms = isurus_h2_mux_alloc_stream(conn, sid);
+    nc_h2_mux_stream_t* ms = nc_h2_mux_alloc_stream(conn, sid);
     if (!ms) {
-        return ISURUS_H2_REFUSED_STREAM;
+        return NC_H2_REFUSED_STREAM;
     }
-    isurus_h2_error err = isurus_h2_stream_transition(&ms->stream, ISURUS_H2_EV_SEND_HEADERS, end_stream);
-    if (err != ISURUS_H2_NO_ERROR) {
+    nc_h2_error err = nc_h2_stream_transition(&ms->stream, NC_H2_EV_SEND_HEADERS, end_stream);
+    if (err != NC_H2_NO_ERROR) {
         ms->in_use = false;
         return err;
     }
     if (end_stream) ms->end_stream_sent = true;
     conn->last_local_stream_id = sid;
     conn->next_local_stream_id = sid + 2U;
-    isurus_h2_mux_recount_active(conn);
+    nc_h2_mux_recount_active(conn);
     *out_stream_id = sid;
-    return ISURUS_H2_NO_ERROR;
+    return NC_H2_NO_ERROR;
 }
 
-static inline isurus_h2_error isurus_h2_mux_send_data(
-    isurus_h2_conn_t* conn,
+static inline nc_h2_error nc_h2_mux_send_data(
+    nc_h2_conn_t* conn,
     uint32_t          stream_id,
     uint32_t          data_len,
     bool              end_stream
 ) {
-    if (!conn || stream_id == 0U) return ISURUS_H2_PROTOCOL_ERROR;
+    if (!conn || stream_id == 0U) return NC_H2_PROTOCOL_ERROR;
     if (data_len > conn->peer_max_frame_size) {
-        return ISURUS_H2_FRAME_SIZE_ERROR;
+        return NC_H2_FRAME_SIZE_ERROR;
     }
-    isurus_h2_mux_stream_t* ms = isurus_h2_mux_find_stream(conn, stream_id);
-    if (!ms) return ISURUS_H2_STREAM_CLOSED;
-    if (ms->stream.state != ISURUS_H2_STATE_OPEN
-        && ms->stream.state != ISURUS_H2_STATE_HALF_CLOSED_REMOTE) {
-        return ISURUS_H2_STREAM_CLOSED;
+    nc_h2_mux_stream_t* ms = nc_h2_mux_find_stream(conn, stream_id);
+    if (!ms) return NC_H2_STREAM_CLOSED;
+    if (ms->stream.state != NC_H2_STATE_OPEN
+        && ms->stream.state != NC_H2_STATE_HALF_CLOSED_REMOTE) {
+        return NC_H2_STREAM_CLOSED;
     }
     if (data_len > 0U) {
-        isurus_h2_error fce = isurus_h2_flow_consume_send(&conn->proto, &ms->stream, data_len);
-        if (fce != ISURUS_H2_NO_ERROR) return fce;
+        nc_h2_error fce = nc_h2_flow_consume_send(&conn->proto, &ms->stream, data_len);
+        if (fce != NC_H2_NO_ERROR) return fce;
         ms->bytes_sent += data_len;
     }
-    isurus_h2_error st_err = isurus_h2_stream_transition(&ms->stream, ISURUS_H2_EV_SEND_DATA, end_stream);
-    if (st_err != ISURUS_H2_NO_ERROR) return st_err;
+    nc_h2_error st_err = nc_h2_stream_transition(&ms->stream, NC_H2_EV_SEND_DATA, end_stream);
+    if (st_err != NC_H2_NO_ERROR) return st_err;
     if (end_stream) ms->end_stream_sent = true;
-    isurus_h2_mux_recount_active(conn);
-    return ISURUS_H2_NO_ERROR;
+    nc_h2_mux_recount_active(conn);
+    return NC_H2_NO_ERROR;
 }
 
-static inline isurus_h2_error isurus_h2_mux_send_window_update(
-    isurus_h2_conn_t* conn,
+static inline nc_h2_error nc_h2_mux_send_window_update(
+    nc_h2_conn_t* conn,
     uint32_t          stream_id,
     uint32_t          increment
 ) {
-    if (!conn) return ISURUS_H2_PROTOCOL_ERROR;
+    if (!conn) return NC_H2_PROTOCOL_ERROR;
     if (stream_id == 0U) {
-        return isurus_h2_flow_window_update_recv(&conn->proto, NULL, increment);
+        return nc_h2_flow_window_update_recv(&conn->proto, NULL, increment);
     }
-    isurus_h2_mux_stream_t* ms = isurus_h2_mux_find_stream(conn, stream_id);
-    if (!ms) return ISURUS_H2_STREAM_CLOSED;
-    return isurus_h2_flow_window_update_recv(&conn->proto, &ms->stream, increment);
+    nc_h2_mux_stream_t* ms = nc_h2_mux_find_stream(conn, stream_id);
+    if (!ms) return NC_H2_STREAM_CLOSED;
+    return nc_h2_flow_window_update_recv(&conn->proto, &ms->stream, increment);
 }
 
-static inline isurus_h2_error isurus_h2_mux_send_rst_stream(
-    isurus_h2_conn_t* conn,
+static inline nc_h2_error nc_h2_mux_send_rst_stream(
+    nc_h2_conn_t* conn,
     uint32_t          stream_id,
-    isurus_h2_error   err
+    nc_h2_error   err
 ) {
-    if (!conn || stream_id == 0U) return ISURUS_H2_PROTOCOL_ERROR;
-    isurus_h2_mux_stream_t* ms = isurus_h2_mux_find_stream(conn, stream_id);
-    if (!ms) return ISURUS_H2_STREAM_CLOSED;
+    if (!conn || stream_id == 0U) return NC_H2_PROTOCOL_ERROR;
+    nc_h2_mux_stream_t* ms = nc_h2_mux_find_stream(conn, stream_id);
+    if (!ms) return NC_H2_STREAM_CLOSED;
     ms->stream.rst_error = err;
-    isurus_h2_error rc = isurus_h2_stream_transition(&ms->stream, ISURUS_H2_EV_SEND_RST_STREAM, false);
-    isurus_h2_mux_recount_active(conn);
+    nc_h2_error rc = nc_h2_stream_transition(&ms->stream, NC_H2_EV_SEND_RST_STREAM, false);
+    nc_h2_mux_recount_active(conn);
     return rc;
 }
 
-static inline isurus_h2_error isurus_h2_mux_send_goaway(
-    isurus_h2_conn_t* conn,
+static inline nc_h2_error nc_h2_mux_send_goaway(
+    nc_h2_conn_t* conn,
     uint32_t          last_stream_id,
-    isurus_h2_error   err
+    nc_h2_error   err
 ) {
-    if (!conn) return ISURUS_H2_PROTOCOL_ERROR;
+    if (!conn) return NC_H2_PROTOCOL_ERROR;
     if (conn->proto.goaway_sent && last_stream_id > conn->proto.last_stream_id) {
-        return ISURUS_H2_PROTOCOL_ERROR;
+        return NC_H2_PROTOCOL_ERROR;
     }
     conn->proto.goaway_sent = true;
     conn->proto.last_stream_id = last_stream_id & 0x7FFFFFFFU;
     conn->proto.goaway_error = err;
-    return ISURUS_H2_NO_ERROR;
+    return NC_H2_NO_ERROR;
 }
 
-static inline isurus_h2_error isurus_h2_mux_encode_frame(
+static inline nc_h2_error nc_h2_mux_encode_frame(
     uint8_t        type,
     uint8_t        flags,
     uint32_t       stream_id,
@@ -846,343 +846,343 @@ static inline isurus_h2_error isurus_h2_mux_encode_frame(
     size_t*        out_len
 ) {
     if (!dst || !out_len || (!payload && payload_len > 0U)) {
-        return ISURUS_H2_PROTOCOL_ERROR;
+        return NC_H2_PROTOCOL_ERROR;
     }
-    if (payload_len > ISURUS_H2_MAX_FRAME_SIZE_LIMIT) {
-        return ISURUS_H2_FRAME_SIZE_ERROR;
+    if (payload_len > NC_H2_MAX_FRAME_SIZE_LIMIT) {
+        return NC_H2_FRAME_SIZE_ERROR;
     }
-    if (dst_cap < ISURUS_H2_FRAME_HDR_LEN + payload_len) {
-        return ISURUS_H2_FRAME_SIZE_ERROR;
+    if (dst_cap < NC_H2_FRAME_HDR_LEN + payload_len) {
+        return NC_H2_FRAME_SIZE_ERROR;
     }
-    isurus_h2_write_frame_hdr(dst, (uint32_t)payload_len, type, flags, stream_id);
+    nc_h2_write_frame_hdr(dst, (uint32_t)payload_len, type, flags, stream_id);
     if (payload_len > 0U) {
-        memcpy(dst + ISURUS_H2_FRAME_HDR_LEN, payload, payload_len);
+        memcpy(dst + NC_H2_FRAME_HDR_LEN, payload, payload_len);
     }
-    *out_len = ISURUS_H2_FRAME_HDR_LEN + payload_len;
-    return ISURUS_H2_NO_ERROR;
+    *out_len = NC_H2_FRAME_HDR_LEN + payload_len;
+    return NC_H2_NO_ERROR;
 }
 
-static inline uint32_t isurus_h2_mux_read_u24be(const uint8_t* src) {
+static inline uint32_t nc_h2_mux_read_u24be(const uint8_t* src) {
     return ((uint32_t)src[0] << 16)
          | ((uint32_t)src[1] << 8)
          | (uint32_t)src[2];
 }
 
-static inline uint16_t isurus_h2_mux_read_u16be(const uint8_t* src) {
+static inline uint16_t nc_h2_mux_read_u16be(const uint8_t* src) {
     return (uint16_t)(((uint16_t)src[0] << 8) | (uint16_t)src[1]);
 }
 
-static inline isurus_h2_error isurus_h2_mux_apply_settings(
-    isurus_h2_conn_t* conn,
+static inline nc_h2_error nc_h2_mux_apply_settings(
+    nc_h2_conn_t* conn,
     const uint8_t*    payload,
     size_t            payload_len
 ) {
     if (payload_len % 6U != 0U) {
-        return ISURUS_H2_FRAME_SIZE_ERROR;
+        return NC_H2_FRAME_SIZE_ERROR;
     }
     for (size_t off = 0U; off < payload_len; off += 6U) {
-        uint16_t id = isurus_h2_mux_read_u16be(payload + off);
-        uint32_t val = isurus_h2_read_u32be(payload + off + 2U);
+        uint16_t id = nc_h2_mux_read_u16be(payload + off);
+        uint32_t val = nc_h2_read_u32be(payload + off + 2U);
         switch (id) {
-        case ISURUS_H2_SETTINGS_HEADER_TABLE_SIZE:
-            isurus_hpack_table_set_protocol_max_size(&conn->enc_table, (size_t)val);
+        case NC_H2_SETTINGS_HEADER_TABLE_SIZE:
+            nc_hpack_table_set_protocol_max_size(&conn->enc_table, (size_t)val);
             break;
-        case ISURUS_H2_SETTINGS_ENABLE_PUSH:
-            if (val > 1U) return ISURUS_H2_PROTOCOL_ERROR;
+        case NC_H2_SETTINGS_ENABLE_PUSH:
+            if (val > 1U) return NC_H2_PROTOCOL_ERROR;
             conn->enable_push = (val == 1U);
             break;
-        case ISURUS_H2_SETTINGS_MAX_CONCURRENT_STREAMS:
+        case NC_H2_SETTINGS_MAX_CONCURRENT_STREAMS:
             conn->peer_max_concurrent_streams = val;
             break;
-        case ISURUS_H2_SETTINGS_INITIAL_WINDOW_SIZE: {
-            if (val > (uint32_t)ISURUS_H2_MAX_WINDOW_SIZE) {
-                return ISURUS_H2_FLOW_CONTROL_ERROR;
+        case NC_H2_SETTINGS_INITIAL_WINDOW_SIZE: {
+            if (val > (uint32_t)NC_H2_MAX_WINDOW_SIZE) {
+                return NC_H2_FLOW_CONTROL_ERROR;
             }
             uint32_t old_init = conn->peer_initial_window_size;
-            for (size_t i = 0U; i < ISURUS_H2_MUX_MAX_STREAMS; i++) {
+            for (size_t i = 0U; i < NC_H2_MUX_MAX_STREAMS; i++) {
                 if (conn->streams[i].in_use
-                    && isurus_h2_mux_is_active_state(conn->streams[i].stream.state)) {
-                    isurus_h2_error werr = isurus_h2_flow_apply_initial_window_size(
+                    && nc_h2_mux_is_active_state(conn->streams[i].stream.state)) {
+                    nc_h2_error werr = nc_h2_flow_apply_initial_window_size(
                         &conn->streams[i].stream, old_init, val);
-                    if (werr != ISURUS_H2_NO_ERROR) return werr;
+                    if (werr != NC_H2_NO_ERROR) return werr;
                 }
             }
             conn->peer_initial_window_size = val;
             break;
         }
-        case ISURUS_H2_SETTINGS_MAX_FRAME_SIZE:
-            if (val < ISURUS_H2_DEFAULT_MAX_FRAME_SIZE || val > ISURUS_H2_MAX_FRAME_SIZE_LIMIT) {
-                return ISURUS_H2_PROTOCOL_ERROR;
+        case NC_H2_SETTINGS_MAX_FRAME_SIZE:
+            if (val < NC_H2_DEFAULT_MAX_FRAME_SIZE || val > NC_H2_MAX_FRAME_SIZE_LIMIT) {
+                return NC_H2_PROTOCOL_ERROR;
             }
             conn->peer_max_frame_size = val;
             break;
-        case ISURUS_H2_SETTINGS_MAX_HEADER_LIST_SIZE:
+        case NC_H2_SETTINGS_MAX_HEADER_LIST_SIZE:
             break;
         default:
             /* Unknown setting identifier: ignore per RFC 9113 Section 6.5.2. */
             break;
         }
     }
-    return ISURUS_H2_NO_ERROR;
+    return NC_H2_NO_ERROR;
 }
 
-static inline isurus_h2_error isurus_h2_mux_dispatch_frame(
-    isurus_h2_conn_t* conn,
+static inline nc_h2_error nc_h2_mux_dispatch_frame(
+    nc_h2_conn_t* conn,
     const uint8_t*    buf,
     size_t            buf_len,
     size_t*           out_consumed
 ) {
-    if (!conn || !buf || !out_consumed) return ISURUS_H2_PROTOCOL_ERROR;
+    if (!conn || !buf || !out_consumed) return NC_H2_PROTOCOL_ERROR;
     *out_consumed = 0U;
-    if (buf_len < ISURUS_H2_FRAME_HDR_LEN) {
-        return ISURUS_H2_FRAME_SIZE_ERROR;
+    if (buf_len < NC_H2_FRAME_HDR_LEN) {
+        return NC_H2_FRAME_SIZE_ERROR;
     }
 
-    uint32_t length = isurus_h2_mux_read_u24be(buf);
+    uint32_t length = nc_h2_mux_read_u24be(buf);
     uint8_t type = buf[3];
     uint8_t flags = buf[4];
-    uint32_t stream_id = isurus_h2_read_u32be(buf + 5U) & 0x7FFFFFFFU;
+    uint32_t stream_id = nc_h2_read_u32be(buf + 5U) & 0x7FFFFFFFU;
 
     if (length > conn->local_max_frame_size) {
-        return ISURUS_H2_FRAME_SIZE_ERROR;
+        return NC_H2_FRAME_SIZE_ERROR;
     }
-    size_t total = ISURUS_H2_FRAME_HDR_LEN + (size_t)length;
+    size_t total = NC_H2_FRAME_HDR_LEN + (size_t)length;
     if (buf_len < total) {
-        return ISURUS_H2_FRAME_SIZE_ERROR;
+        return NC_H2_FRAME_SIZE_ERROR;
     }
 
-    const uint8_t* payload = buf + ISURUS_H2_FRAME_HDR_LEN;
+    const uint8_t* payload = buf + NC_H2_FRAME_HDR_LEN;
     *out_consumed = total;
 
     switch (type) {
-    case ISURUS_H2_FRAME_SETTINGS: {
-        if (stream_id != 0U) return ISURUS_H2_PROTOCOL_ERROR;
-        bool is_ack = (flags & ISURUS_H2_FLAG_ACK) != 0U;
+    case NC_H2_FRAME_SETTINGS: {
+        if (stream_id != 0U) return NC_H2_PROTOCOL_ERROR;
+        bool is_ack = (flags & NC_H2_FLAG_ACK) != 0U;
         if (is_ack) {
-            if (length != 0U) return ISURUS_H2_FRAME_SIZE_ERROR;
+            if (length != 0U) return NC_H2_FRAME_SIZE_ERROR;
             conn->settings_ack_pending = false;
         } else {
-            isurus_h2_error err = isurus_h2_mux_apply_settings(conn, payload, (size_t)length);
-            if (err != ISURUS_H2_NO_ERROR) return err;
+            nc_h2_error err = nc_h2_mux_apply_settings(conn, payload, (size_t)length);
+            if (err != NC_H2_NO_ERROR) return err;
             conn->settings_ack_pending = true;
         }
         if (conn->cb.on_settings) conn->cb.on_settings(conn, is_ack, conn->cb.ctx);
-        return ISURUS_H2_NO_ERROR;
+        return NC_H2_NO_ERROR;
     }
 
-    case ISURUS_H2_FRAME_PING: {
-        if (stream_id != 0U) return ISURUS_H2_PROTOCOL_ERROR;
-        if (length != 8U) return ISURUS_H2_FRAME_SIZE_ERROR;
-        bool is_ack = (flags & ISURUS_H2_FLAG_ACK) != 0U;
+    case NC_H2_FRAME_PING: {
+        if (stream_id != 0U) return NC_H2_PROTOCOL_ERROR;
+        if (length != 8U) return NC_H2_FRAME_SIZE_ERROR;
+        bool is_ack = (flags & NC_H2_FLAG_ACK) != 0U;
         memcpy(conn->last_ping_opaque, payload, 8U);
         if (!is_ack) {
             conn->ping_ack_pending++;
         }
         if (conn->cb.on_ping) conn->cb.on_ping(conn, payload, is_ack, conn->cb.ctx);
-        return ISURUS_H2_NO_ERROR;
+        return NC_H2_NO_ERROR;
     }
 
-    case ISURUS_H2_FRAME_HEADERS: {
-        if (stream_id == 0U) return ISURUS_H2_PROTOCOL_ERROR;
-        bool end_stream = (flags & ISURUS_H2_FLAG_END_STREAM) != 0U;
-        bool padded = (flags & ISURUS_H2_FLAG_PADDED) != 0U;
-        bool priority = (flags & ISURUS_H2_FLAG_PRIORITY) != 0U;
+    case NC_H2_FRAME_HEADERS: {
+        if (stream_id == 0U) return NC_H2_PROTOCOL_ERROR;
+        bool end_stream = (flags & NC_H2_FLAG_END_STREAM) != 0U;
+        bool padded = (flags & NC_H2_FLAG_PADDED) != 0U;
+        bool priority = (flags & NC_H2_FLAG_PRIORITY) != 0U;
 
         const uint8_t* hptr = payload;
         size_t hlen = (size_t)length;
         size_t pad_len = 0U;
         if (padded) {
-            if (hlen < 1U) return ISURUS_H2_PROTOCOL_ERROR;
+            if (hlen < 1U) return NC_H2_PROTOCOL_ERROR;
             pad_len = (size_t)hptr[0];
             hptr++;
             hlen--;
         }
         if (priority) {
-            if (hlen < 5U) return ISURUS_H2_PROTOCOL_ERROR;
+            if (hlen < 5U) return NC_H2_PROTOCOL_ERROR;
             hptr += 5U;
             hlen -= 5U;
         }
-        if (pad_len > hlen) return ISURUS_H2_PROTOCOL_ERROR;
+        if (pad_len > hlen) return NC_H2_PROTOCOL_ERROR;
         hlen -= pad_len;
 
-        isurus_h2_mux_stream_t* ms = isurus_h2_mux_find_stream(conn, stream_id);
+        nc_h2_mux_stream_t* ms = nc_h2_mux_find_stream(conn, stream_id);
         if (!ms) {
             /* If we already sent GOAWAY, ignore new peer streams above last_stream_id. */
             if (conn->proto.goaway_sent && stream_id > conn->proto.last_stream_id) {
-                return ISURUS_H2_NO_ERROR;
+                return NC_H2_NO_ERROR;
             }
             if (stream_id <= conn->last_remote_stream_id) {
-                return ISURUS_H2_PROTOCOL_ERROR;
+                return NC_H2_PROTOCOL_ERROR;
             }
             if (conn->active_stream_count >= (size_t)conn->local_max_concurrent_streams) {
-                return ISURUS_H2_REFUSED_STREAM;
+                return NC_H2_REFUSED_STREAM;
             }
-            ms = isurus_h2_mux_alloc_stream(conn, stream_id);
-            if (!ms) return ISURUS_H2_REFUSED_STREAM;
+            ms = nc_h2_mux_alloc_stream(conn, stream_id);
+            if (!ms) return NC_H2_REFUSED_STREAM;
             conn->last_remote_stream_id = stream_id;
         }
 
-        isurus_h2_error st_err = isurus_h2_stream_transition(
-            &ms->stream, ISURUS_H2_EV_RECV_HEADERS, end_stream);
-        if (st_err != ISURUS_H2_NO_ERROR) return st_err;
+        nc_h2_error st_err = nc_h2_stream_transition(
+            &ms->stream, NC_H2_EV_RECV_HEADERS, end_stream);
+        if (st_err != NC_H2_NO_ERROR) return st_err;
         ms->headers_received = true;
         if (end_stream) ms->end_stream_received = true;
-        isurus_h2_mux_recount_active(conn);
+        nc_h2_mux_recount_active(conn);
         if (conn->cb.on_headers) {
             conn->cb.on_headers(conn, stream_id, hptr, hlen, end_stream, conn->cb.ctx);
         }
-        return ISURUS_H2_NO_ERROR;
+        return NC_H2_NO_ERROR;
     }
 
-    case ISURUS_H2_FRAME_DATA: {
-        if (stream_id == 0U) return ISURUS_H2_PROTOCOL_ERROR;
-        bool end_stream = (flags & ISURUS_H2_FLAG_END_STREAM) != 0U;
-        bool padded = (flags & ISURUS_H2_FLAG_PADDED) != 0U;
+    case NC_H2_FRAME_DATA: {
+        if (stream_id == 0U) return NC_H2_PROTOCOL_ERROR;
+        bool end_stream = (flags & NC_H2_FLAG_END_STREAM) != 0U;
+        bool padded = (flags & NC_H2_FLAG_PADDED) != 0U;
 
         const uint8_t* dptr = payload;
         size_t dlen = (size_t)length;
         size_t pad_len = 0U;
         if (padded) {
-            if (dlen < 1U) return ISURUS_H2_PROTOCOL_ERROR;
+            if (dlen < 1U) return NC_H2_PROTOCOL_ERROR;
             pad_len = (size_t)dptr[0];
             dptr++;
             dlen--;
         }
-        if (pad_len > dlen) return ISURUS_H2_PROTOCOL_ERROR;
+        if (pad_len > dlen) return NC_H2_PROTOCOL_ERROR;
         dlen -= pad_len;
 
-        isurus_h2_mux_stream_t* ms = isurus_h2_mux_find_stream(conn, stream_id);
+        nc_h2_mux_stream_t* ms = nc_h2_mux_find_stream(conn, stream_id);
         if (!ms) {
             if (conn->proto.goaway_sent && stream_id > conn->proto.last_stream_id) {
-                return ISURUS_H2_NO_ERROR;
+                return NC_H2_NO_ERROR;
             }
             return (stream_id <= conn->last_remote_stream_id)
-                ? ISURUS_H2_STREAM_CLOSED
-                : ISURUS_H2_PROTOCOL_ERROR;
+                ? NC_H2_STREAM_CLOSED
+                : NC_H2_PROTOCOL_ERROR;
         }
 
         /* Enforce connection + per-stream receive flow control on the full
          * frame payload length (RFC 9113 Section 6.9.1: padding counts). */
         if (length > 0U) {
-            isurus_h2_error fce = isurus_h2_flow_consume_recv(&conn->proto, &ms->stream, length);
-            if (fce != ISURUS_H2_NO_ERROR) return fce;
+            nc_h2_error fce = nc_h2_flow_consume_recv(&conn->proto, &ms->stream, length);
+            if (fce != NC_H2_NO_ERROR) return fce;
         }
 
-        isurus_h2_error st_err = isurus_h2_stream_transition(
-            &ms->stream, ISURUS_H2_EV_RECV_DATA, end_stream);
-        if (st_err != ISURUS_H2_NO_ERROR) return st_err;
+        nc_h2_error st_err = nc_h2_stream_transition(
+            &ms->stream, NC_H2_EV_RECV_DATA, end_stream);
+        if (st_err != NC_H2_NO_ERROR) return st_err;
         ms->bytes_received += (uint32_t)dlen;
         if (end_stream) ms->end_stream_received = true;
-        isurus_h2_mux_recount_active(conn);
+        nc_h2_mux_recount_active(conn);
         if (conn->cb.on_data) {
             conn->cb.on_data(conn, stream_id, dptr, dlen, end_stream, conn->cb.ctx);
         }
-        return ISURUS_H2_NO_ERROR;
+        return NC_H2_NO_ERROR;
     }
 
-    case ISURUS_H2_FRAME_WINDOW_UPDATE: {
+    case NC_H2_FRAME_WINDOW_UPDATE: {
         uint32_t inc = 0U;
-        isurus_h2_error perr = isurus_h2_parse_window_update(payload, (size_t)length, &inc);
-        if (perr != ISURUS_H2_NO_ERROR) return perr;
-        isurus_h2_mux_stream_t* ms = NULL;
+        nc_h2_error perr = nc_h2_parse_window_update(payload, (size_t)length, &inc);
+        if (perr != NC_H2_NO_ERROR) return perr;
+        nc_h2_mux_stream_t* ms = NULL;
         if (stream_id != 0U) {
-            ms = isurus_h2_mux_find_stream(conn, stream_id);
+            ms = nc_h2_mux_find_stream(conn, stream_id);
             if (!ms) {
                 /* Window update for an idle stream is PROTOCOL_ERROR; closed stream is ignored. */
                 if (stream_id > conn->last_remote_stream_id && stream_id > conn->last_local_stream_id) {
-                    return ISURUS_H2_PROTOCOL_ERROR;
+                    return NC_H2_PROTOCOL_ERROR;
                 }
-                return ISURUS_H2_NO_ERROR;
+                return NC_H2_NO_ERROR;
             }
         }
-        isurus_h2_error werr = isurus_h2_flow_window_update_send(
+        nc_h2_error werr = nc_h2_flow_window_update_send(
             &conn->proto, ms ? &ms->stream : NULL, inc);
-        if (werr != ISURUS_H2_NO_ERROR) return werr;
+        if (werr != NC_H2_NO_ERROR) return werr;
         if (conn->cb.on_window_update) {
             conn->cb.on_window_update(conn, stream_id, inc, conn->cb.ctx);
         }
-        return ISURUS_H2_NO_ERROR;
+        return NC_H2_NO_ERROR;
     }
 
-    case ISURUS_H2_FRAME_RST_STREAM: {
-        if (stream_id == 0U) return ISURUS_H2_PROTOCOL_ERROR;
-        isurus_h2_error rst_err = ISURUS_H2_NO_ERROR;
-        isurus_h2_error perr = isurus_h2_parse_rst_stream(payload, (size_t)length, &rst_err);
-        if (perr != ISURUS_H2_NO_ERROR) return perr;
-        isurus_h2_mux_stream_t* ms = isurus_h2_mux_find_stream(conn, stream_id);
+    case NC_H2_FRAME_RST_STREAM: {
+        if (stream_id == 0U) return NC_H2_PROTOCOL_ERROR;
+        nc_h2_error rst_err = NC_H2_NO_ERROR;
+        nc_h2_error perr = nc_h2_parse_rst_stream(payload, (size_t)length, &rst_err);
+        if (perr != NC_H2_NO_ERROR) return perr;
+        nc_h2_mux_stream_t* ms = nc_h2_mux_find_stream(conn, stream_id);
         if (!ms) {
             if (stream_id > conn->last_remote_stream_id && stream_id > conn->last_local_stream_id) {
-                return ISURUS_H2_PROTOCOL_ERROR;
+                return NC_H2_PROTOCOL_ERROR;
             }
-            return ISURUS_H2_NO_ERROR;
+            return NC_H2_NO_ERROR;
         }
         ms->stream.rst_error = rst_err;
-        isurus_h2_error st_err = isurus_h2_stream_transition(
-            &ms->stream, ISURUS_H2_EV_RECV_RST_STREAM, false);
-        if (st_err != ISURUS_H2_NO_ERROR) return st_err;
-        isurus_h2_mux_recount_active(conn);
+        nc_h2_error st_err = nc_h2_stream_transition(
+            &ms->stream, NC_H2_EV_RECV_RST_STREAM, false);
+        if (st_err != NC_H2_NO_ERROR) return st_err;
+        nc_h2_mux_recount_active(conn);
         if (conn->cb.on_rst_stream) {
             conn->cb.on_rst_stream(conn, stream_id, rst_err, conn->cb.ctx);
         }
-        return ISURUS_H2_NO_ERROR;
+        return NC_H2_NO_ERROR;
     }
 
-    case ISURUS_H2_FRAME_GOAWAY: {
-        if (stream_id != 0U) return ISURUS_H2_PROTOCOL_ERROR;
+    case NC_H2_FRAME_GOAWAY: {
+        if (stream_id != 0U) return NC_H2_PROTOCOL_ERROR;
         uint32_t last_sid = 0U;
-        isurus_h2_error ga_err = ISURUS_H2_NO_ERROR;
-        isurus_h2_error perr = isurus_h2_parse_goaway(payload, (size_t)length, &last_sid, &ga_err);
-        if (perr != ISURUS_H2_NO_ERROR) return perr;
+        nc_h2_error ga_err = NC_H2_NO_ERROR;
+        nc_h2_error perr = nc_h2_parse_goaway(payload, (size_t)length, &last_sid, &ga_err);
+        if (perr != NC_H2_NO_ERROR) return perr;
         conn->goaway_received = true;
         conn->goaway_recv_last_stream_id = last_sid;
         conn->goaway_recv_error = ga_err;
         /* Close locally initiated streams whose ID exceeds last_stream_id. */
-        bool client_role = (conn->role == ISURUS_H2_ROLE_CLIENT);
-        for (size_t i = 0U; i < ISURUS_H2_MUX_MAX_STREAMS; i++) {
+        bool client_role = (conn->role == NC_H2_ROLE_CLIENT);
+        for (size_t i = 0U; i < NC_H2_MUX_MAX_STREAMS; i++) {
             if (!conn->streams[i].in_use) continue;
             uint32_t sid = conn->streams[i].stream.id;
             bool is_local = client_role ? ((sid & 1U) == 1U) : ((sid & 1U) == 0U);
-            if (is_local && sid > last_sid && conn->streams[i].stream.state != ISURUS_H2_STATE_CLOSED) {
-                conn->streams[i].stream.state = ISURUS_H2_STATE_CLOSED;
+            if (is_local && sid > last_sid && conn->streams[i].stream.state != NC_H2_STATE_CLOSED) {
+                conn->streams[i].stream.state = NC_H2_STATE_CLOSED;
                 conn->streams[i].stream.rst_error = ga_err;
             }
         }
-        isurus_h2_mux_recount_active(conn);
+        nc_h2_mux_recount_active(conn);
         if (conn->cb.on_goaway) {
             const uint8_t* dbg = (length > 8U) ? (payload + 8U) : NULL;
             size_t dbg_len = (length > 8U) ? ((size_t)length - 8U) : 0U;
             conn->cb.on_goaway(conn, last_sid, ga_err, dbg, dbg_len, conn->cb.ctx);
         }
-        return ISURUS_H2_NO_ERROR;
+        return NC_H2_NO_ERROR;
     }
 
-    case ISURUS_H2_FRAME_PRIORITY: {
-        if (stream_id == 0U) return ISURUS_H2_PROTOCOL_ERROR;
-        if (length != 5U) return ISURUS_H2_FRAME_SIZE_ERROR;
-        return ISURUS_H2_NO_ERROR;
+    case NC_H2_FRAME_PRIORITY: {
+        if (stream_id == 0U) return NC_H2_PROTOCOL_ERROR;
+        if (length != 5U) return NC_H2_FRAME_SIZE_ERROR;
+        return NC_H2_NO_ERROR;
     }
 
     default:
         /* RFC 9113 Section 4.1: unknown frame types MUST be ignored. */
-        return ISURUS_H2_NO_ERROR;
+        return NC_H2_NO_ERROR;
     }
 }
 
-static inline isurus_h2_error isurus_h2_mux_dispatch_buffer(
-    isurus_h2_conn_t* conn,
+static inline nc_h2_error nc_h2_mux_dispatch_buffer(
+    nc_h2_conn_t* conn,
     const uint8_t*    buf,
     size_t            buf_len,
     size_t*           out_consumed
 ) {
     if (!conn || !out_consumed || (!buf && buf_len > 0U)) {
-        return ISURUS_H2_PROTOCOL_ERROR;
+        return NC_H2_PROTOCOL_ERROR;
     }
     size_t pos = 0U;
     while (pos < buf_len) {
         size_t consumed = 0U;
-        isurus_h2_error err = isurus_h2_mux_dispatch_frame(
+        nc_h2_error err = nc_h2_mux_dispatch_frame(
             conn, buf + pos, buf_len - pos, &consumed);
-        if (err != ISURUS_H2_NO_ERROR) {
+        if (err != NC_H2_NO_ERROR) {
             *out_consumed = pos;
             return err;
         }
@@ -1190,11 +1190,11 @@ static inline isurus_h2_error isurus_h2_mux_dispatch_buffer(
         pos += consumed;
     }
     *out_consumed = pos;
-    return ISURUS_H2_NO_ERROR;
+    return NC_H2_NO_ERROR;
 }
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* ISURUS_H2_MUX_H */
+#endif /* NC_H2_MUX_H */

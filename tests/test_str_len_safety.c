@@ -14,43 +14,43 @@ static void* worker(void* arg) {
         assert(p != NULL);
         memset(p, 'x', n);
         p[n] = '\0';
-        isurus_str_own(p);
-        assert(isurus_str_len(p) == (int64_t)n);
-        assert(isurus_str_len(p) == (int64_t)n); /* TLS hit */
-        assert(isurus_str_len(NULL) == 0);
-        isurus_str_dec(p);
+        nc_str_own(p);
+        assert(nc_str_len(p) == (int64_t)n);
+        assert(nc_str_len(p) == (int64_t)n); /* TLS hit */
+        assert(nc_str_len(NULL) == 0);
+        nc_str_dec(p);
     }
     return NULL;
 }
 
 int main(void) {
-    isurus_str_rc_mt = 1;
+    nc_str_rc_mt = 1;
     /* Null and empty string */
-    assert(isurus_str_len(NULL) == 0);
-    assert(isurus_str_len("") == 0);
-    assert(isurus_str_len("hello") == 5);
-    assert(isurus_str_len("hello") == 5);
+    assert(nc_str_len(NULL) == 0);
+    assert(nc_str_len("") == 0);
+    assert(nc_str_len("hello") == 5);
+    assert(nc_str_len("hello") == 5);
 
-    /* Generation invalidation test: free + reuse via isurus_str_dec */
+    /* Generation invalidation test: free + reuse via nc_str_dec */
     char* a = (char*)malloc(64);
     memset(a, 'a', 10); a[10] = '\0';
-    isurus_str_own(a);
-    assert(isurus_str_len(a) == 10);
-    assert(isurus_str_len(a) == 10);
-    isurus_str_dec(a); /* bumps isurus_str_rc_len_gen and frees a */
+    nc_str_own(a);
+    assert(nc_str_len(a) == 10);
+    assert(nc_str_len(a) == 10);
+    nc_str_dec(a); /* bumps nc_str_rc_len_gen and frees a */
 
     char* b = (char*)malloc(64);
     memset(b, 'b', 42); b[42] = '\0';
-    isurus_str_own(b);
-    assert(isurus_str_len(b) == 42);
-    assert(isurus_str_len(b) == 42);
-    isurus_str_dec(b);
+    nc_str_own(b);
+    assert(nc_str_len(b) == 42);
+    assert(nc_str_len(b) == 42);
+    nc_str_dec(b);
 
     /* Eviction test (>4 strings) */
     const char* s[6] = {"a", "bb", "ccc", "dddd", "eeeee", "ffffff"};
     for (int r = 0; r < 10; r++) {
         for (int i = 0; i < 6; i++) {
-            assert(isurus_str_len(s[i]) == i + 1);
+            assert(nc_str_len(s[i]) == i + 1);
         }
     }
 
@@ -60,6 +60,6 @@ int main(void) {
     for (int i = 0; i < 4; i++) assert(pthread_create(&th[i], NULL, worker, &ids[i]) == 0);
     for (int i = 0; i < 4; i++) assert(pthread_join(th[i], NULL) == 0);
 
-    printf("ALL_TESTS_PASS (sizeof(tls)=%zu)\n", sizeof(isurus_str_len_tls_cache));
+    printf("ALL_TESTS_PASS (sizeof(tls)=%zu)\n", sizeof(nc_str_len_tls_cache));
     return 0;
 }

@@ -1,9 +1,9 @@
 /*
- * main.c — isurus-authd: Turnkey Zero-Trust Identity Provider Daemon
+ * main.c — nc-authd: Turnkey Zero-Trust Identity Provider Daemon
  *
  * Usage:
- *   ./isurus-authd --self-test
- *   ./isurus-authd --port 8080 [--data-dir /var/lib/isurus-authd]
+ *   ./nc-authd --self-test
+ *   ./nc-authd --port 8080 [--data-dir /var/lib/nc-authd]
  *
  * HTTP/1.1 Endpoints:
  *   GET  /                                  Service metadata JSON
@@ -156,7 +156,7 @@ static void handle_client(int fd, authd_state_t *s) {
 
     if (strcmp(method, "GET") == 0 && strcmp(path, "/") == 0) {
         n = snprintf(resp, sizeof(resp),
-                     "{\"service\":\"isurus-authd\",\"issuer\":\"%s\",\"rp_id\":\"%s\","
+                     "{\"service\":\"nc-authd\",\"issuer\":\"%s\",\"rp_id\":\"%s\","
                      "\"active_kid\":\"%s\",\"persistent\":%s,\"endpoints\":[\"/health\","
                      "\"/.well-known/jwks.json\",\"/.well-known/openid-configuration\","
                      "\"/oauth/refresh\",\"/oauth/revoke\",\"/oauth/introspect\","
@@ -218,8 +218,8 @@ static void handle_client(int fd, authd_state_t *s) {
     }
 
     if (strcmp(method, "POST") == 0 && strcmp(path, "/token/verify") == 0) {
-        isurus_jwt_header hdr;
-        isurus_jwt_claims cl;
+        nc_jwt_header hdr;
+        nc_jwt_claims cl;
         char aud[128];
         int rc;
         trim_ws_inplace(&body, &body_len);
@@ -247,7 +247,7 @@ static void handle_client(int fd, authd_state_t *s) {
         uint8_t der[4096];
         size_t der_len = 0u;
         char host[256];
-        isurus_x509_cert cert;
+        nc_x509_cert cert;
         int rc;
         if (!query_get(query, "host", host, sizeof(host))) host[0] = '\0';
         rc = authd_verify_mtls_pem(s, body, body_len, der, sizeof(der), &der_len,
@@ -269,7 +269,7 @@ static void handle_client(int fd, authd_state_t *s) {
     if (strcmp(method, "GET") == 0 && strcmp(path, "/authz/check") == 0) {
         char tenant[64], user[64], role[64], dept[64];
         char rtenant[64], res_name[64], action[64], res_env[32], mtls[16];
-        isurus_authz_decision_t dec;
+        nc_authz_decision_t dec;
         query_get(query, "tenant", tenant, sizeof(tenant));
         query_get(query, "user", user, sizeof(user));
         query_get(query, "role", role, sizeof(role));
@@ -286,7 +286,7 @@ static void handle_client(int fd, authd_state_t *s) {
                      "{\"allowed\":%s,\"reason\":\"%s\",\"matched_role\":\"%s\","
                      "\"matched_rule\":\"%s\"}",
                      dec.allowed ? "true" : "false",
-                     isurus_authz_reason_name(dec.reason_code),
+                     nc_authz_reason_name(dec.reason_code),
                      dec.matched_role, dec.matched_rule_id);
         send_http_response(fd, dec.allowed ? 200 : 403,
                            dec.allowed ? "OK" : "Forbidden",
@@ -330,10 +330,10 @@ int main(int argc, char **argv) {
     if (self_test) {
         int rc = authd_self_test();
         if (rc == 0) {
-            printf("isurus-authd --self-test: PASS (passkey+signCount, oauth2+pkce+csrf+totp, jwt+jwks, x509-mtls, rbac+abac)\n");
+            printf("nc-authd --self-test: PASS (passkey+signCount, oauth2+pkce+csrf+totp, jwt+jwks, x509-mtls, rbac+abac)\n");
             return 0;
         }
-        fprintf(stderr, "isurus-authd --self-test: FAIL (step %d)\n", rc);
+        fprintf(stderr, "nc-authd --self-test: FAIL (step %d)\n", rc);
         return 1;
     }
 
@@ -390,7 +390,7 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    printf("isurus-authd listening on http://127.0.0.1:%d (kid=%s, data_dir=%s)\n",
+    printf("nc-authd listening on http://127.0.0.1:%d (kid=%s, data_dir=%s)\n",
            port, s->active_kid, data_dir ? data_dir : "memory");
     fflush(stdout);
 

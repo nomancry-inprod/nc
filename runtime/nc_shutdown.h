@@ -1,5 +1,5 @@
-#ifndef ISURUS_SHUTDOWN_H
-#define ISURUS_SHUTDOWN_H
+#ifndef NC_SHUTDOWN_H
+#define NC_SHUTDOWN_H
 
 #if !defined(_WIN32) && !defined(_POSIX_C_SOURCE) && !defined(_GNU_SOURCE)
 #define _POSIX_C_SOURCE 200809L
@@ -33,28 +33,28 @@
 extern "C" {
 #endif
 
-#define ISURUS_SHUTDOWN_MAX_HOOKS 256
+#define NC_SHUTDOWN_MAX_HOOKS 256
 
 /* Lifecycle states for graceful shutdown. */
 typedef enum {
-    ISURUS_SHUTDOWN_RUNNING  = 0, /* Accepting new connections/requests. */
-    ISURUS_SHUTDOWN_DRAINING = 1, /* Stopped accepting; draining in-flight work. */
-    ISURUS_SHUTDOWN_STOPPED  = 2  /* Drain finished or forced; hooks executed. */
-} isurus_shutdown_state_t;
+    NC_SHUTDOWN_RUNNING  = 0, /* Accepting new connections/requests. */
+    NC_SHUTDOWN_DRAINING = 1, /* Stopped accepting; draining in-flight work. */
+    NC_SHUTDOWN_STOPPED  = 2  /* Drain finished or forced; hooks executed. */
+} nc_shutdown_state_t;
 
 /* Callback invoked during ordered shutdown hook execution. */
-typedef void (*isurus_shutdown_hook_fn)(void* ctx);
+typedef void (*nc_shutdown_hook_fn)(void* ctx);
 
 typedef struct {
-    isurus_shutdown_hook_fn fn;
+    nc_shutdown_hook_fn fn;
     void* ctx;
     int priority;     /* Lower value runs first (e.g., 10=listener, 50=workers, 90=db). */
     uint64_t order;   /* Registration sequence for FIFO tie-breaking. */
     const char* name; /* Optional static label (not owned). */
-} isurus_shutdown_hook_t;
+} nc_shutdown_hook_t;
 
 typedef struct {
-    isurus_shutdown_state_t state;
+    nc_shutdown_state_t state;
     int64_t in_flight;
     int64_t total_entered;
     int64_t total_rejected;
@@ -64,7 +64,7 @@ typedef struct {
     bool init_ok;
     bool monotonic_cv;
 
-    isurus_shutdown_hook_t* hooks;
+    nc_shutdown_hook_t* hooks;
     size_t hook_count;
     size_t hook_cap;
     uint64_t next_hook_order;
@@ -80,31 +80,31 @@ typedef struct {
     struct sigaction prev_sigint;
     struct sigaction prev_sigterm;
 #endif
-} isurus_shutdown_t;
+} nc_shutdown_t;
 
 /* --- Global async-signal-safe state --- */
 #ifdef _WIN32
-static volatile LONG isurus_shutdown_sig_flag = 0;
-static volatile LONG isurus_shutdown_sig_num = 0;
+static volatile LONG nc_shutdown_sig_flag = 0;
+static volatile LONG nc_shutdown_sig_num = 0;
 
-static BOOL WINAPI isurus_shutdown_win_handler(DWORD ctrl_type) {
+static BOOL WINAPI nc_shutdown_win_handler(DWORD ctrl_type) {
     if (ctrl_type == CTRL_C_EVENT || ctrl_type == CTRL_BREAK_EVENT || ctrl_type == CTRL_CLOSE_EVENT) {
-        InterlockedExchange(&isurus_shutdown_sig_num, (LONG)ctrl_type);
-        InterlockedExchange(&isurus_shutdown_sig_flag, 1);
+        InterlockedExchange(&nc_shutdown_sig_num, (LONG)ctrl_type);
+        InterlockedExchange(&nc_shutdown_sig_flag, 1);
         return TRUE;
     }
     return FALSE;
 }
 #else
-static volatile sig_atomic_t isurus_shutdown_sig_flag = 0;
-static volatile sig_atomic_t isurus_shutdown_sig_num = 0;
-static volatile sig_atomic_t isurus_shutdown_pipe_wfd = -1;
+static volatile sig_atomic_t nc_shutdown_sig_flag = 0;
+static volatile sig_atomic_t nc_shutdown_sig_num = 0;
+static volatile sig_atomic_t nc_shutdown_pipe_wfd = -1;
 
-static void isurus_shutdown_posix_handler(int sig) {
+static void nc_shutdown_posix_handler(int sig) {
     int saved_errno = errno;
-    int wfd = (int)isurus_shutdown_pipe_wfd;
-    isurus_shutdown_sig_num = (sig_atomic_t)sig;
-    isurus_shutdown_sig_flag = 1;
+    int wfd = (int)nc_shutdown_pipe_wfd;
+    nc_shutdown_sig_num = (sig_atomic_t)sig;
+    nc_shutdown_sig_flag = 1;
     if (wfd >= 0) {
         unsigned char b = (unsigned char)(sig & 0xFF);
         ssize_t n = write(wfd, &b, 1);
@@ -115,7 +115,7 @@ static void isurus_shutdown_posix_handler(int sig) {
 #endif
 
 /* --- Monotonic clock helpers --- */
-static inline int64_t isurus_shutdown_mono_ms(void) {
+static inline int64_t nc_shutdown_mono_ms(void) {
 #ifdef _WIN32
     return (int64_t)GetTickCount64();
 #else
@@ -127,8 +127,8 @@ static inline int64_t isurus_shutdown_mono_ms(void) {
 #endif
 }
 
-static inline int64_t isurus_shutdown_deadline_from_now(int64_t timeout_ms) {
-    int64_t now = isurus_shutdown_mono_ms();
+static inline int64_t nc_shutdown_deadline_from_now(int64_t timeout_ms) {
+    int64_t now = nc_shutdown_mono_ms();
     if (timeout_ms <= 0) {
         return now;
     }
@@ -139,7 +139,7 @@ static inline int64_t isurus_shutdown_deadline_from_now(int64_t timeout_ms) {
 }
 
 /* --- Internal lock helpers --- */
-static inline void isurus_shutdown_lock(isurus_shutdown_t* s) {
+static inline void nc_shutdown_lock(nc_shutdown_t* s) {
 #ifdef _WIN32
     EnterCriticalSection(&s->mu);
 #else
@@ -147,7 +147,7 @@ static inline void isurus_shutdown_lock(isurus_shutdown_t* s) {
 #endif
 }
 
-static inline void isurus_shutdown_unlock(isurus_shutdown_t* s) {
+static inline void nc_shutdown_unlock(nc_shutdown_t* s) {
 #ifdef _WIN32
     LeaveCriticalSection(&s->mu);
 #else
@@ -155,7 +155,7 @@ static inline void isurus_shutdown_unlock(isurus_shutdown_t* s) {
 #endif
 }
 
-static inline void isurus_shutdown_broadcast(isurus_shutdown_t* s) {
+static inline void nc_shutdown_broadcast(nc_shutdown_t* s) {
 #ifdef _WIN32
     WakeAllConditionVariable(&s->cv);
 #else
@@ -163,37 +163,37 @@ static inline void isurus_shutdown_broadcast(isurus_shutdown_t* s) {
 #endif
 }
 
-static inline bool isurus_shutdown_sig_flag_set(void) {
+static inline bool nc_shutdown_sig_flag_set(void) {
 #ifdef _WIN32
-    return InterlockedCompareExchange((volatile LONG*)&isurus_shutdown_sig_flag, 0, 0) != 0;
+    return InterlockedCompareExchange((volatile LONG*)&nc_shutdown_sig_flag, 0, 0) != 0;
 #else
-    return isurus_shutdown_sig_flag != 0;
+    return nc_shutdown_sig_flag != 0;
 #endif
 }
 
-static inline int isurus_shutdown_sig_flag_num(void) {
+static inline int nc_shutdown_sig_flag_num(void) {
 #ifdef _WIN32
-    return (int)InterlockedCompareExchange((volatile LONG*)&isurus_shutdown_sig_num, 0, 0);
+    return (int)InterlockedCompareExchange((volatile LONG*)&nc_shutdown_sig_num, 0, 0);
 #else
-    return (int)isurus_shutdown_sig_num;
+    return (int)nc_shutdown_sig_num;
 #endif
 }
 
 /* --- Signal registration / unregistration --- */
-static inline void isurus_shutdown_unregister_signals(isurus_shutdown_t* s) {
+static inline void nc_shutdown_unregister_signals(nc_shutdown_t* s) {
     if (!s || !s->init_ok || !s->signals_registered) {
         return;
     }
 #ifdef _WIN32
-    SetConsoleCtrlHandler(isurus_shutdown_win_handler, FALSE);
-    InterlockedExchange(&isurus_shutdown_sig_flag, 0);
-    InterlockedExchange(&isurus_shutdown_sig_num, 0);
+    SetConsoleCtrlHandler(nc_shutdown_win_handler, FALSE);
+    InterlockedExchange(&nc_shutdown_sig_flag, 0);
+    InterlockedExchange(&nc_shutdown_sig_num, 0);
 #else
     sigaction(SIGINT, &s->prev_sigint, NULL);
     sigaction(SIGTERM, &s->prev_sigterm, NULL);
-    isurus_shutdown_pipe_wfd = -1;
-    isurus_shutdown_sig_flag = 0;
-    isurus_shutdown_sig_num = 0;
+    nc_shutdown_pipe_wfd = -1;
+    nc_shutdown_sig_flag = 0;
+    nc_shutdown_sig_num = 0;
     if (s->wake_rfd >= 0) {
         close(s->wake_rfd);
         s->wake_rfd = -1;
@@ -206,7 +206,7 @@ static inline void isurus_shutdown_unregister_signals(isurus_shutdown_t* s) {
     s->signals_registered = false;
 }
 
-static inline int isurus_shutdown_register_signals(isurus_shutdown_t* s) {
+static inline int nc_shutdown_register_signals(nc_shutdown_t* s) {
     if (!s || !s->init_ok) {
         return -1;
     }
@@ -214,9 +214,9 @@ static inline int isurus_shutdown_register_signals(isurus_shutdown_t* s) {
         return 0;
     }
 #ifdef _WIN32
-    InterlockedExchange(&isurus_shutdown_sig_flag, 0);
-    InterlockedExchange(&isurus_shutdown_sig_num, 0);
-    if (!SetConsoleCtrlHandler(isurus_shutdown_win_handler, TRUE)) {
+    InterlockedExchange(&nc_shutdown_sig_flag, 0);
+    InterlockedExchange(&nc_shutdown_sig_num, 0);
+    if (!SetConsoleCtrlHandler(nc_shutdown_win_handler, TRUE)) {
         return -1;
     }
     s->signals_registered = true;
@@ -238,18 +238,18 @@ static inline int isurus_shutdown_register_signals(isurus_shutdown_t* s) {
     }
     s->wake_rfd = fds[0];
     s->wake_wfd = fds[1];
-    isurus_shutdown_sig_flag = 0;
-    isurus_shutdown_sig_num = 0;
-    isurus_shutdown_pipe_wfd = (sig_atomic_t)s->wake_wfd;
+    nc_shutdown_sig_flag = 0;
+    nc_shutdown_sig_num = 0;
+    nc_shutdown_pipe_wfd = (sig_atomic_t)s->wake_wfd;
 
     struct sigaction sa;
     memset(&sa, 0, sizeof(sa));
-    sa.sa_handler = isurus_shutdown_posix_handler;
+    sa.sa_handler = nc_shutdown_posix_handler;
     sigemptyset(&sa.sa_mask);
     sa.sa_flags = 0; /* Clear SA_RESTART so blocking accept/poll wakes immediately. */
 
     if (sigaction(SIGINT, &sa, &s->prev_sigint) != 0) {
-        isurus_shutdown_pipe_wfd = -1;
+        nc_shutdown_pipe_wfd = -1;
         close(s->wake_rfd);
         close(s->wake_wfd);
         s->wake_rfd = -1;
@@ -258,7 +258,7 @@ static inline int isurus_shutdown_register_signals(isurus_shutdown_t* s) {
     }
     if (sigaction(SIGTERM, &sa, &s->prev_sigterm) != 0) {
         sigaction(SIGINT, &s->prev_sigint, NULL);
-        isurus_shutdown_pipe_wfd = -1;
+        nc_shutdown_pipe_wfd = -1;
         close(s->wake_rfd);
         close(s->wake_wfd);
         s->wake_rfd = -1;
@@ -271,7 +271,7 @@ static inline int isurus_shutdown_register_signals(isurus_shutdown_t* s) {
 }
 
 /* Read end of the self-pipe for reactor integration (epoll/kqueue/poll). Returns -1 if unavailable. */
-static inline int isurus_shutdown_wake_fd(const isurus_shutdown_t* s) {
+static inline int nc_shutdown_wake_fd(const nc_shutdown_t* s) {
     if (!s || !s->init_ok) {
         return -1;
     }
@@ -283,12 +283,12 @@ static inline int isurus_shutdown_wake_fd(const isurus_shutdown_t* s) {
 }
 
 /* --- Init / destroy --- */
-static inline int isurus_shutdown_init(isurus_shutdown_t* s) {
+static inline int nc_shutdown_init(nc_shutdown_t* s) {
     if (!s) {
         return -1;
     }
     memset(s, 0, sizeof(*s));
-    s->state = ISURUS_SHUTDOWN_RUNNING;
+    s->state = NC_SHUTDOWN_RUNNING;
 #ifdef _WIN32
     InitializeCriticalSection(&s->mu);
     InitializeConditionVariable(&s->cv);
@@ -325,12 +325,12 @@ static inline int isurus_shutdown_init(isurus_shutdown_t* s) {
 #endif
 }
 
-static inline void isurus_shutdown_destroy(isurus_shutdown_t* s) {
+static inline void nc_shutdown_destroy(nc_shutdown_t* s) {
     if (!s || !s->init_ok) {
         return;
     }
     if (s->signals_registered) {
-        isurus_shutdown_unregister_signals(s);
+        nc_shutdown_unregister_signals(s);
     }
     free(s->hooks);
     s->hooks = NULL;
@@ -346,16 +346,16 @@ static inline void isurus_shutdown_destroy(isurus_shutdown_t* s) {
 }
 
 /* --- State transitions & signal polling --- */
-static inline void isurus_shutdown_begin(isurus_shutdown_t* s) {
+static inline void nc_shutdown_begin(nc_shutdown_t* s) {
     if (!s || !s->init_ok) {
         return;
     }
-    isurus_shutdown_lock(s);
-    if (s->state == ISURUS_SHUTDOWN_RUNNING) {
-        s->state = ISURUS_SHUTDOWN_DRAINING;
+    nc_shutdown_lock(s);
+    if (s->state == NC_SHUTDOWN_RUNNING) {
+        s->state = NC_SHUTDOWN_DRAINING;
     }
-    isurus_shutdown_broadcast(s);
-    isurus_shutdown_unlock(s);
+    nc_shutdown_broadcast(s);
+    nc_shutdown_unlock(s);
 #ifndef _WIN32
     if (s->wake_wfd >= 0) {
         unsigned char b = 1;
@@ -366,13 +366,13 @@ static inline void isurus_shutdown_begin(isurus_shutdown_t* s) {
 }
 
 /* Alias for readability at accept-loop call sites. */
-static inline void isurus_shutdown_stop_accept(isurus_shutdown_t* s) {
-    isurus_shutdown_begin(s);
+static inline void nc_shutdown_stop_accept(nc_shutdown_t* s) {
+    nc_shutdown_begin(s);
 }
 
 /* Drain pending bytes from self-pipe and transition to DRAINING if a signal arrived.
  * Returns the signal number (SIGINT/SIGTERM/CTRL_*_EVENT) if received, else 0. */
-static inline int isurus_shutdown_poll_signal(isurus_shutdown_t* s) {
+static inline int nc_shutdown_poll_signal(nc_shutdown_t* s) {
     if (!s || !s->init_ok) {
         return 0;
     }
@@ -384,101 +384,101 @@ static inline int isurus_shutdown_poll_signal(isurus_shutdown_t* s) {
         }
     }
 #endif
-    if (s->signals_registered && isurus_shutdown_sig_flag_set()) {
-        int sig = isurus_shutdown_sig_flag_num();
-        isurus_shutdown_lock(s);
+    if (s->signals_registered && nc_shutdown_sig_flag_set()) {
+        int sig = nc_shutdown_sig_flag_num();
+        nc_shutdown_lock(s);
         if (s->last_signal == 0) {
             s->last_signal = sig;
         }
-        if (s->state == ISURUS_SHUTDOWN_RUNNING) {
-            s->state = ISURUS_SHUTDOWN_DRAINING;
+        if (s->state == NC_SHUTDOWN_RUNNING) {
+            s->state = NC_SHUTDOWN_DRAINING;
         }
-        isurus_shutdown_broadcast(s);
-        isurus_shutdown_unlock(s);
+        nc_shutdown_broadcast(s);
+        nc_shutdown_unlock(s);
         return sig;
     }
     return 0;
 }
 
-static inline isurus_shutdown_state_t isurus_shutdown_state(isurus_shutdown_t* s) {
-    isurus_shutdown_state_t st;
+static inline nc_shutdown_state_t nc_shutdown_state(nc_shutdown_t* s) {
+    nc_shutdown_state_t st;
     if (!s || !s->init_ok) {
-        return ISURUS_SHUTDOWN_STOPPED;
+        return NC_SHUTDOWN_STOPPED;
     }
-    isurus_shutdown_lock(s);
-    if (s->state == ISURUS_SHUTDOWN_RUNNING && s->signals_registered && isurus_shutdown_sig_flag_set()) {
-        s->last_signal = isurus_shutdown_sig_flag_num();
-        s->state = ISURUS_SHUTDOWN_DRAINING;
+    nc_shutdown_lock(s);
+    if (s->state == NC_SHUTDOWN_RUNNING && s->signals_registered && nc_shutdown_sig_flag_set()) {
+        s->last_signal = nc_shutdown_sig_flag_num();
+        s->state = NC_SHUTDOWN_DRAINING;
     }
     st = s->state;
-    isurus_shutdown_unlock(s);
+    nc_shutdown_unlock(s);
     return st;
 }
 
-static inline bool isurus_shutdown_is_accepting(isurus_shutdown_t* s) {
-    return isurus_shutdown_state(s) == ISURUS_SHUTDOWN_RUNNING;
+static inline bool nc_shutdown_is_accepting(nc_shutdown_t* s) {
+    return nc_shutdown_state(s) == NC_SHUTDOWN_RUNNING;
 }
 
 /* --- In-flight request tracking --- */
-static inline bool isurus_shutdown_enter(isurus_shutdown_t* s) {
+static inline bool nc_shutdown_enter(nc_shutdown_t* s) {
     bool ok = false;
     if (!s || !s->init_ok) {
         return false;
     }
-    isurus_shutdown_lock(s);
-    if (s->state == ISURUS_SHUTDOWN_RUNNING && s->signals_registered && isurus_shutdown_sig_flag_set()) {
-        s->last_signal = isurus_shutdown_sig_flag_num();
-        s->state = ISURUS_SHUTDOWN_DRAINING;
+    nc_shutdown_lock(s);
+    if (s->state == NC_SHUTDOWN_RUNNING && s->signals_registered && nc_shutdown_sig_flag_set()) {
+        s->last_signal = nc_shutdown_sig_flag_num();
+        s->state = NC_SHUTDOWN_DRAINING;
     }
-    if (s->state == ISURUS_SHUTDOWN_RUNNING) {
+    if (s->state == NC_SHUTDOWN_RUNNING) {
         s->in_flight++;
         s->total_entered++;
         ok = true;
     } else {
         s->total_rejected++;
     }
-    isurus_shutdown_unlock(s);
+    nc_shutdown_unlock(s);
     return ok;
 }
 
-static inline void isurus_shutdown_leave(isurus_shutdown_t* s) {
+static inline void nc_shutdown_leave(nc_shutdown_t* s) {
     if (!s || !s->init_ok) {
         return;
     }
-    isurus_shutdown_lock(s);
+    nc_shutdown_lock(s);
     if (s->in_flight > 0) {
         s->in_flight--;
-        if (s->in_flight == 0 && s->state != ISURUS_SHUTDOWN_RUNNING) {
-            isurus_shutdown_broadcast(s);
+        if (s->in_flight == 0 && s->state != NC_SHUTDOWN_RUNNING) {
+            nc_shutdown_broadcast(s);
         }
     }
-    isurus_shutdown_unlock(s);
+    nc_shutdown_unlock(s);
 }
 
-static inline int64_t isurus_shutdown_in_flight(isurus_shutdown_t* s) {
+static inline int64_t nc_shutdown_in_flight(nc_shutdown_t* s) {
     int64_t count = 0;
     if (!s || !s->init_ok) {
         return 0;
     }
-    isurus_shutdown_lock(s);
+    nc_shutdown_lock(s);
     count = s->in_flight;
-    isurus_shutdown_unlock(s);
+    nc_shutdown_unlock(s);
     return count;
 }
 
 /* --- Drain until in_flight == 0 or monotonic deadline expires --- */
-static inline bool isurus_shutdown_drain_until(isurus_shutdown_t* s, int64_t deadline_ms) {
+static inline bool nc_shutdown_drain_until(nc_shutdown_t* s, int64_t deadline_ms) {
     if (!s || !s->init_ok) {
         return false;
     }
-    isurus_shutdown_lock(s);
-    if (s->state == ISURUS_SHUTDOWN_RUNNING) {
-        s->state = ISURUS_SHUTDOWN_DRAINING;
+    nc_shutdown_lock(s);
+    if (s->state == NC_SHUTDOWN_RUNNING) {
+        s->state = NC_SHUTDOWN_DRAINING;
     }
     while (s->in_flight > 0) {
-        int64_t now = isurus_shutdown_mono_ms();
+        int64_t now = nc_shutdown_mono_ms();
         if (now >= deadline_ms) {
-            isurus_shutdown_unlock(s);
+            nc_shutdown_unlock(s);
             return false;
         }
         int64_t rem_ms = deadline_ms - now;
@@ -499,7 +499,7 @@ static inline bool isurus_shutdown_drain_until(isurus_shutdown_t* s, int64_t dea
              * cap each wait slice to 50ms and re-check the monotonic deadline. */
             int64_t slice_ms = (rem_ms > 50LL) ? 50LL : rem_ms;
             if (clock_gettime(CLOCK_REALTIME, &ts) != 0) {
-                isurus_shutdown_unlock(s);
+                nc_shutdown_unlock(s);
                 return false;
             }
             ts.tv_sec += (time_t)(slice_ms / 1000LL);
@@ -512,21 +512,21 @@ static inline bool isurus_shutdown_drain_until(isurus_shutdown_t* s, int64_t dea
         }
 #endif
     }
-    isurus_shutdown_unlock(s);
+    nc_shutdown_unlock(s);
     return true;
 }
 
-static inline bool isurus_shutdown_drain(isurus_shutdown_t* s, int64_t timeout_ms) {
+static inline bool nc_shutdown_drain(nc_shutdown_t* s, int64_t timeout_ms) {
     if (!s || !s->init_ok) {
         return false;
     }
-    return isurus_shutdown_drain_until(s, isurus_shutdown_deadline_from_now(timeout_ms));
+    return nc_shutdown_drain_until(s, nc_shutdown_deadline_from_now(timeout_ms));
 }
 
 /* --- Ordered shutdown hook registry --- */
-static inline int isurus_shutdown_register_hook(
-    isurus_shutdown_t* s,
-    isurus_shutdown_hook_fn fn,
+static inline int nc_shutdown_register_hook(
+    nc_shutdown_t* s,
+    nc_shutdown_hook_fn fn,
     void* ctx,
     int priority,
     const char* name
@@ -534,58 +534,58 @@ static inline int isurus_shutdown_register_hook(
     if (!s || !s->init_ok || !fn) {
         return -1;
     }
-    isurus_shutdown_lock(s);
-    if (s->hooks_ran || s->hook_count >= ISURUS_SHUTDOWN_MAX_HOOKS) {
-        isurus_shutdown_unlock(s);
+    nc_shutdown_lock(s);
+    if (s->hooks_ran || s->hook_count >= NC_SHUTDOWN_MAX_HOOKS) {
+        nc_shutdown_unlock(s);
         return -1;
     }
     if (s->hook_count == s->hook_cap) {
         size_t new_cap = (s->hook_cap == 0) ? 8U : (s->hook_cap * 2U);
-        if (new_cap > ISURUS_SHUTDOWN_MAX_HOOKS) {
-            new_cap = ISURUS_SHUTDOWN_MAX_HOOKS;
+        if (new_cap > NC_SHUTDOWN_MAX_HOOKS) {
+            new_cap = NC_SHUTDOWN_MAX_HOOKS;
         }
-        isurus_shutdown_hook_t* resized = (isurus_shutdown_hook_t*)realloc(
-            s->hooks, new_cap * sizeof(isurus_shutdown_hook_t));
+        nc_shutdown_hook_t* resized = (nc_shutdown_hook_t*)realloc(
+            s->hooks, new_cap * sizeof(nc_shutdown_hook_t));
         if (!resized) {
-            isurus_shutdown_unlock(s);
+            nc_shutdown_unlock(s);
             return -1;
         }
         s->hooks = resized;
         s->hook_cap = new_cap;
     }
-    isurus_shutdown_hook_t* h = &s->hooks[s->hook_count++];
+    nc_shutdown_hook_t* h = &s->hooks[s->hook_count++];
     h->fn = fn;
     h->ctx = ctx;
     h->priority = priority;
     h->order = s->next_hook_order++;
     h->name = name;
-    isurus_shutdown_unlock(s);
+    nc_shutdown_unlock(s);
     return 0;
 }
 
 /* Executes registered hooks outside the mutex in (priority ASC, registration order ASC).
  * Idempotent: returns the number of hooks executed (0 on subsequent calls). */
-static inline size_t isurus_shutdown_run_hooks(isurus_shutdown_t* s) {
-    isurus_shutdown_hook_t* list = NULL;
+static inline size_t nc_shutdown_run_hooks(nc_shutdown_t* s) {
+    nc_shutdown_hook_t* list = NULL;
     size_t count = 0;
 
     if (!s || !s->init_ok) {
         return 0;
     }
-    isurus_shutdown_lock(s);
+    nc_shutdown_lock(s);
     if (s->hooks_ran) {
-        isurus_shutdown_unlock(s);
+        nc_shutdown_unlock(s);
         return 0;
     }
     s->hooks_ran = true;
-    s->state = ISURUS_SHUTDOWN_STOPPED;
-    isurus_shutdown_broadcast(s);
+    s->state = NC_SHUTDOWN_STOPPED;
+    nc_shutdown_broadcast(s);
     list = s->hooks;
     count = s->hook_count;
     s->hooks = NULL;
     s->hook_count = 0;
     s->hook_cap = 0;
-    isurus_shutdown_unlock(s);
+    nc_shutdown_unlock(s);
 
     if (!list || count == 0) {
         free(list);
@@ -594,10 +594,10 @@ static inline size_t isurus_shutdown_run_hooks(isurus_shutdown_t* s) {
 
     /* Stable insertion sort by (priority ASC, order ASC). */
     for (size_t i = 1; i < count; i++) {
-        isurus_shutdown_hook_t key = list[i];
+        nc_shutdown_hook_t key = list[i];
         size_t j = i;
         while (j > 0) {
-            const isurus_shutdown_hook_t* prev = &list[j - 1];
+            const nc_shutdown_hook_t* prev = &list[j - 1];
             bool after = (prev->priority > key.priority) ||
                          (prev->priority == key.priority && prev->order > key.order);
             if (!after) {
@@ -619,13 +619,13 @@ static inline size_t isurus_shutdown_run_hooks(isurus_shutdown_t* s) {
 }
 
 /* Convenience full shutdown sequence: stop accept -> drain(timeout_ms) -> run hooks. */
-static inline bool isurus_shutdown_execute(isurus_shutdown_t* s, int64_t timeout_ms) {
+static inline bool nc_shutdown_execute(nc_shutdown_t* s, int64_t timeout_ms) {
     if (!s || !s->init_ok) {
         return false;
     }
-    isurus_shutdown_begin(s);
-    bool drained = isurus_shutdown_drain(s, timeout_ms);
-    (void)isurus_shutdown_run_hooks(s);
+    nc_shutdown_begin(s);
+    bool drained = nc_shutdown_drain(s, timeout_ms);
+    (void)nc_shutdown_run_hooks(s);
     return drained;
 }
 
@@ -633,4 +633,4 @@ static inline bool isurus_shutdown_execute(isurus_shutdown_t* s, int64_t timeout
 }
 #endif
 
-#endif /* ISURUS_SHUTDOWN_H */
+#endif /* NC_SHUTDOWN_H */

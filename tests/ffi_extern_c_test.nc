@@ -51,7 +51,7 @@ extern "C" {
 }
 
 // Exported C-ABI function (unmangled symbol callable from C)
-pub extern "C" fn isurus_c_add(a: c_int, b: c_int) -> c_int {
+pub extern "C" fn nc_c_add(a: c_int, b: c_int) -> c_int {
     return a + b
 }
 
@@ -60,7 +60,7 @@ pub fn test_opaque_handles_and_c_strings() -> bool uses [FFI("mini_c_sdk")] {
     if ver != "mini_c_sdk/1.0.0-c99" {
         return false
     }
-    let ctx: MutPtr[MiniCtx] = mini_ctx_create(cstr_from_str("isurus-w16"))
+    let ctx: MutPtr[MiniCtx] = mini_ctx_create(cstr_from_str("nc-w16"))
     if ptr_is_null(ctx) {
         return false
     }
@@ -76,7 +76,7 @@ pub fn test_opaque_handles_and_c_strings() -> bool uses [FFI("mini_c_sdk")] {
     mini_cursor_close(cursor)
     mini_ctx_destroy(ctx)
 
-    return name == "isurus-w16" && (rc_tag as i64) == 0 && tag == "ffi-ok" && p0 == 10 && (rc_adv as i64) == 0 && p1 == 15
+    return name == "nc-w16" && (rc_tag as i64) == 0 && tag == "ffi-ok" && p0 == 10 && (rc_adv as i64) == 0 && p1 == 15
 }
 
 pub fn test_repr_c_structs_by_value() -> bool uses [FFI("mini_c_sdk")] {
@@ -91,7 +91,7 @@ pub fn test_repr_c_structs_by_value() -> bool uses [FFI("mini_c_sdk")] {
 pub fn test_variadic_and_errors() -> bool uses [FFI("mini_c_sdk")] {
     let total: c_int = mini_sum_variadic(4 as c_int, 10 as c_int, 20 as c_int, 30 as c_int, 40 as c_int)
     let ok_msg: str = str_from_cstr(mini_error_message(0 as c_int))
-    let exported: c_int = isurus_c_add(19 as c_int, 23 as c_int)
+    let exported: c_int = nc_c_add(19 as c_int, 23 as c_int)
     return (total as i64) == 100 && ok_msg == "ok" && (exported as i64) == 42
 }
 

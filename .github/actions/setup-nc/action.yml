@@ -1,5 +1,5 @@
-name: Setup Isurus
-description: Install the Isurus compiler from official benthica/isurus GitHub Releases with SHA-256 verification.
+name: Setup Nomancry
+description: Install the Nomancry compiler from official nomancry-inprod/nomancry GitHub Releases with SHA-256 verification.
 author: benthica
 branding:
   icon: terminal
@@ -11,7 +11,7 @@ inputs:
     required: false
     default: 'latest'
   prefix:
-    description: Installation prefix; binary is installed to <prefix>/bin/isurus (defaults to $HOME/.local).
+    description: Installation prefix; binary is installed to <prefix>/bin/nc (defaults to $HOME/.local).
     required: false
     default: ''
   allow-insecure:
@@ -24,7 +24,7 @@ outputs:
     description: Normalized version requested (latest or vX.Y.Z).
     value: ${{ steps.install.outputs.version }}
   binary-path:
-    description: Full path to the installed isurus binary.
+    description: Full path to the installed nc binary.
     value: ${{ steps.install.outputs.binary-path }}
   sha256-verified:
     description: Whether SHA256SUMS verification succeeded (true or false).
@@ -33,7 +33,7 @@ outputs:
 runs:
   using: composite
   steps:
-    - name: Install Isurus compiler
+    - name: Install Nomancry compiler
       id: install
       shell: bash
       env:
@@ -43,14 +43,14 @@ runs:
       run: |
         set -euo pipefail
 
-        REPO="benthica/isurus"
+        REPO="nomancry-inprod/nomancry"
 
         log() {
-          printf 'setup-isurus: %s\n' "$*" >&2
+          printf 'setup-nc: %s\n' "$*" >&2
         }
 
         die() {
-          printf 'setup-isurus: error: %s\n' "$*" >&2
+          printf 'setup-nc: error: %s\n' "$*" >&2
           exit 1
         }
 
@@ -98,12 +98,12 @@ runs:
           Linux)
             os_name="linux"
             archive_ext="tar.gz"
-            bin_name="isurus"
+            bin_name="nc"
             ;;
           Darwin)
             os_name="macos"
             archive_ext="tar.gz"
-            bin_name="isurus"
+            bin_name="nc"
             ;;
           MINGW*|MSYS*|CYGWIN*)
             os_name="windows"
@@ -133,7 +133,7 @@ runs:
           fi
           asset="nc-windows-x86_64.zip"
         else
-          asset="isurus-${os_name}-${arch_name}.${archive_ext}"
+          asset="nc-${os_name}-${arch_name}.${archive_ext}"
         fi
         if [ "$version" = "latest" ]; then
           base_url="https://github.com/$REPO/releases/latest/download"
@@ -236,9 +236,9 @@ runs:
                   ps_src="$(cygpath -w "$archive_path")"
                   ps_dst="$(cygpath -w "$dest_dir")"
                 fi
-                ISURUS_ZIP_SRC="$ps_src" ISURUS_ZIP_DST="$ps_dst" "$ps_bin" \
+                NC_ZIP_SRC="$ps_src" NC_ZIP_DST="$ps_dst" "$ps_bin" \
                   -NoProfile -NonInteractive -Command \
-                  'Expand-Archive -LiteralPath $env:ISURUS_ZIP_SRC -DestinationPath $env:ISURUS_ZIP_DST -Force'
+                  'Expand-Archive -LiteralPath $env:NC_ZIP_SRC -DestinationPath $env:NC_ZIP_DST -Force'
               fi
               ;;
             *)
@@ -249,7 +249,7 @@ runs:
 
         downloader="$(find_downloader)"
         sha_tool="$(find_sha256_tool)"
-        tmp_dir="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/setup-isurus.XXXXXX")"
+        tmp_dir="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/setup-nc.XXXXXX")"
         cleanup() {
           rm -rf "$tmp_dir"
         }

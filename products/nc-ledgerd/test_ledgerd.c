@@ -1,7 +1,7 @@
 /*
  * products/nc-ledgerd/test_ledgerd.c
  *
- * Comprehensive test suite for isurus-ledgerd under strict ISO C99 + ASan/UBSan.
+ * Comprehensive test suite for nc-ledgerd under strict ISO C99 + ASan/UBSan.
  */
 
 #if !defined(_WIN32) && !defined(_POSIX_C_SOURCE) && !defined(_GNU_SOURCE)
@@ -27,18 +27,18 @@
 
 static void seed_account(ledgerd_t *svc, const char *acct_id, const char *equity_id,
                          int64_t amount_minor, const char *idem_key, int64_t now_ms) {
-    isurus_ledger_leg_input_t legs[2];
+    nc_ledger_leg_input_t legs[2];
     uint64_t entry_id = 0ULL;
     uint64_t ob_id = 0ULL;
     uint64_t fence = 0ULL;
     bool replay = false;
 
-    assert(isurus_ledger_money_make(amount_minor, "USD", 2, &legs[0].amount) == ISURUS_LEDGER_OK);
-    assert(isurus_ledger_money_make(amount_minor, "USD", 2, &legs[1].amount) == ISURUS_LEDGER_OK);
+    assert(nc_ledger_money_make(amount_minor, "USD", 2, &legs[0].amount) == NC_LEDGER_OK);
+    assert(nc_ledger_money_make(amount_minor, "USD", 2, &legs[1].amount) == NC_LEDGER_OK);
     legs[0].account_id = acct_id;
-    legs[0].side = ISURUS_LEDGER_DEBIT;
+    legs[0].side = NC_LEDGER_DEBIT;
     legs[1].account_id = equity_id;
-    legs[1].side = ISURUS_LEDGER_CREDIT;
+    legs[1].side = NC_LEDGER_CREDIT;
 
     assert(ledgerd_post_entry(svc, idem_key, "seed", "seeder", 0ULL, now_ms,
                               legs, 2U, &entry_id, &ob_id, &fence, &replay) == LEDGERD_OK);
@@ -49,17 +49,17 @@ static void test_accounts_and_bankers_rounding(void) {
     ledgerd_t svc;
     int64_t fee = 0;
     int64_t net = 0;
-    isurus_money_t bal;
+    nc_money_t bal;
     ledgerd_transfer_req_t req;
     ledgerd_transfer_res_t res;
 
     assert(ledgerd_init(&svc, 64U) == LEDGERD_OK);
-    assert(ledgerd_create_account(&svc, "eq:open", "Equity", ISURUS_LEDGER_EQUITY, "USD", 2, false) == LEDGERD_OK);
-    assert(ledgerd_create_account(&svc, "acct:a", "Alice", ISURUS_LEDGER_ASSET, "USD", 2, false) == LEDGERD_OK);
-    assert(ledgerd_create_account(&svc, "acct:b", "Bob", ISURUS_LEDGER_ASSET, "USD", 2, false) == LEDGERD_OK);
-    assert(ledgerd_create_account(&svc, "acct:fee", "Fees", ISURUS_LEDGER_ASSET, "USD", 2, false) == LEDGERD_OK);
-    assert(ledgerd_create_account(&svc, "acct:a", "Dup", ISURUS_LEDGER_ASSET, "USD", 2, false) == LEDGERD_ERR_ACCOUNT_EXISTS);
-    assert(ledgerd_create_account(&svc, "acct:bad", "BadCCY", ISURUS_LEDGER_ASSET, "us", 2, false) == LEDGERD_ERR_INVALID_ARG);
+    assert(ledgerd_create_account(&svc, "eq:open", "Equity", NC_LEDGER_EQUITY, "USD", 2, false) == LEDGERD_OK);
+    assert(ledgerd_create_account(&svc, "acct:a", "Alice", NC_LEDGER_ASSET, "USD", 2, false) == LEDGERD_OK);
+    assert(ledgerd_create_account(&svc, "acct:b", "Bob", NC_LEDGER_ASSET, "USD", 2, false) == LEDGERD_OK);
+    assert(ledgerd_create_account(&svc, "acct:fee", "Fees", NC_LEDGER_ASSET, "USD", 2, false) == LEDGERD_OK);
+    assert(ledgerd_create_account(&svc, "acct:a", "Dup", NC_LEDGER_ASSET, "USD", 2, false) == LEDGERD_ERR_ACCOUNT_EXISTS);
+    assert(ledgerd_create_account(&svc, "acct:bad", "BadCCY", NC_LEDGER_ASSET, "us", 2, false) == LEDGERD_ERR_INVALID_ARG);
 
     /* Banker's rounding (ROUND_HALF_EVEN) exact half-cent tie cases at 5000 bps (50%): */
     assert(ledgerd_compute_fee_split(1, "USD", 2, 5000, &fee, &net) == LEDGERD_OK && fee == 0 && net == 1); /* 0.5 -> 0 */
@@ -85,11 +85,11 @@ static void test_accounts_and_bankers_rounding(void) {
 
     /* Idempotency replay must not change balances or emit a second outbox event */
     {
-        size_t ob_before = isurus_outbox_count_by_state(&svc.outbox, ISURUS_OUTBOX_STATE_PENDING);
+        size_t ob_before = nc_outbox_count_by_state(&svc.outbox, NC_OUTBOX_STATE_PENDING);
         ledgerd_transfer_res_t rep;
         assert(ledgerd_transfer(&svc, &req, &rep) == LEDGERD_ERR_DUPLICATE_KEY);
         assert(rep.idempotent_replay && rep.entry_id == res.entry_id);
-        assert(isurus_outbox_count_by_state(&svc.outbox, ISURUS_OUTBOX_STATE_PENDING) == ob_before);
+        assert(nc_outbox_count_by_state(&svc.outbox, NC_OUTBOX_STATE_PENDING) == ob_before);
     }
 
     assert(ledgerd_get_balance(&svc, "acct:a", &bal) == LEDGERD_OK && bal.amount_minor == 3995);
@@ -109,15 +109,15 @@ static void test_accounts_and_bankers_rounding(void) {
 
 static void test_dlock_fencing_split_brain(void) {
     ledgerd_t svc;
-    isurus_dlock_lease_t l1;
-    isurus_dlock_lease_t l2;
+    nc_dlock_lease_t l1;
+    nc_dlock_lease_t l2;
     ledgerd_transfer_req_t req;
     ledgerd_transfer_res_t res;
 
     assert(ledgerd_init(&svc, 32U) == LEDGERD_OK);
-    assert(ledgerd_create_account(&svc, "eq:open", "Equity", ISURUS_LEDGER_EQUITY, "USD", 2, false) == LEDGERD_OK);
-    assert(ledgerd_create_account(&svc, "acct:src", "Source", ISURUS_LEDGER_ASSET, "USD", 2, false) == LEDGERD_OK);
-    assert(ledgerd_create_account(&svc, "acct:dst", "Dest", ISURUS_LEDGER_ASSET, "USD", 2, false) == LEDGERD_OK);
+    assert(ledgerd_create_account(&svc, "eq:open", "Equity", NC_LEDGER_EQUITY, "USD", 2, false) == LEDGERD_OK);
+    assert(ledgerd_create_account(&svc, "acct:src", "Source", NC_LEDGER_ASSET, "USD", 2, false) == LEDGERD_OK);
+    assert(ledgerd_create_account(&svc, "acct:dst", "Dest", NC_LEDGER_ASSET, "USD", 2, false) == LEDGERD_OK);
     seed_account(&svc, "acct:src", "eq:open", 1000, "seed-fence", 2000);
 
     /* Worker 1 acquires lease, Worker 2 is blocked until TTL expires */
@@ -181,13 +181,13 @@ static void test_outbox_hmac_and_ssrf(void) {
     /* Public HTTPS URL is allowed */
     assert(ledgerd_register_webhook(&svc, "good", "https://webhooks.example.com/ledger", secret, strlen(secret)) == LEDGERD_OK);
 
-    assert(ledgerd_create_account(&svc, "eq:open", "Equity", ISURUS_LEDGER_EQUITY, "USD", 2, false) == LEDGERD_OK);
-    assert(ledgerd_create_account(&svc, "acct:x", "X", ISURUS_LEDGER_ASSET, "USD", 2, false) == LEDGERD_OK);
+    assert(ledgerd_create_account(&svc, "eq:open", "Equity", NC_LEDGER_EQUITY, "USD", 2, false) == LEDGERD_OK);
+    assert(ledgerd_create_account(&svc, "acct:x", "X", NC_LEDGER_ASSET, "USD", 2, false) == LEDGERD_OK);
     seed_account(&svc, "acct:x", "eq:open", 500, "seed-wh", 3000);
 
     processed = ledgerd_relay_outbox(&svc, 3010, ts, 16U, &deliveries);
     assert(processed == 1U && deliveries == 1U);
-    assert(isurus_outbox_count_by_state(&svc.outbox, ISURUS_OUTBOX_STATE_PUBLISHED) == 1U);
+    assert(nc_outbox_count_by_state(&svc.outbox, NC_OUTBOX_STATE_PUBLISHED) == 1U);
 
     /* Verify authentic Stripe-style HMAC-SHA256 signature */
     assert(ledgerd_verify_webhook_sig(
@@ -195,7 +195,7 @@ static void test_outbox_hmac_and_ssrf(void) {
         (const uint8_t *)secret, strlen(secret),
         (const uint8_t *)svc.deliveries[0].payload, svc.deliveries[0].payload_len,
         ts + 10, 300, &out_ts
-    ) == ISURUS_WH_OK && out_ts == ts);
+    ) == NC_WH_OK && out_ts == ts);
 
     /* Tampered payload fails constant-time verification */
     snprintf(tampered, sizeof(tampered), "%s ", svc.deliveries[0].payload);
@@ -204,7 +204,7 @@ static void test_outbox_hmac_and_ssrf(void) {
         (const uint8_t *)secret, strlen(secret),
         (const uint8_t *)tampered, strlen(tampered),
         ts + 10, 300, &out_ts
-    ) == ISURUS_WH_ERR_BAD_SIGNATURE);
+    ) == NC_WH_ERR_BAD_SIGNATURE);
 
     /* Expired timestamp fails verification */
     assert(ledgerd_verify_webhook_sig(
@@ -212,7 +212,7 @@ static void test_outbox_hmac_and_ssrf(void) {
         (const uint8_t *)secret, strlen(secret),
         (const uint8_t *)svc.deliveries[0].payload, svc.deliveries[0].payload_len,
         ts + 301, 300, &out_ts
-    ) == ISURUS_WH_ERR_TIMESTAMP_EXPIRED);
+    ) == NC_WH_ERR_TIMESTAMP_EXPIRED);
 
     ledgerd_destroy(&svc);
     printf("  [PASS] test_outbox_hmac_and_ssrf\n");
@@ -265,15 +265,15 @@ static void test_concurrent_transfers_and_trial_balance(void) {
     pthread_t th[4];
     worker_arg_t args[4];
     int i;
-    isurus_ledger_trial_balance_t tb;
-    isurus_money_t b1;
-    isurus_money_t b2;
+    nc_ledger_trial_balance_t tb;
+    nc_money_t b1;
+    nc_money_t b2;
     char audit_json[1024];
 
     assert(ledgerd_init(&svc, 512U) == LEDGERD_OK);
-    assert(ledgerd_create_account(&svc, "eq:open", "Equity", ISURUS_LEDGER_EQUITY, "USD", 2, false) == LEDGERD_OK);
-    assert(ledgerd_create_account(&svc, "acct:c1", "C1", ISURUS_LEDGER_ASSET, "USD", 2, false) == LEDGERD_OK);
-    assert(ledgerd_create_account(&svc, "acct:c2", "C2", ISURUS_LEDGER_ASSET, "USD", 2, false) == LEDGERD_OK);
+    assert(ledgerd_create_account(&svc, "eq:open", "Equity", NC_LEDGER_EQUITY, "USD", 2, false) == LEDGERD_OK);
+    assert(ledgerd_create_account(&svc, "acct:c1", "C1", NC_LEDGER_ASSET, "USD", 2, false) == LEDGERD_OK);
+    assert(ledgerd_create_account(&svc, "acct:c2", "C2", NC_LEDGER_ASSET, "USD", 2, false) == LEDGERD_OK);
     seed_account(&svc, "acct:c1", "eq:open", 10000, "seed-c1", 4000);
     seed_account(&svc, "acct:c2", "eq:open", 10000, "seed-c2", 4001);
 
@@ -325,20 +325,20 @@ static void test_http_router_and_rfc9457(void) {
     assert(ledgerd_handle_http_request(&svc, "POST", "/v1/accounts",
         "{\"id\":\"acct:u1\",\"type\":\"ASSET\",\"currency\":\"USD\",\"scale\":2}",
         &status, &ctype, body, sizeof(body)) == 0);
-    assert(status == 409 && strcmp(ctype, ISURUS_JSP_PROBLEM_MEDIA_TYPE) == 0);
+    assert(status == 409 && strcmp(ctype, NC_JSP_PROBLEM_MEDIA_TYPE) == 0);
     assert(strstr(body, "\"status\":409") != NULL && strstr(body, "account-exists") != NULL);
 
     /* SSRF blocked webhook returns 400 RFC 9457 problem */
     assert(ledgerd_handle_http_request(&svc, "POST", "/v1/webhooks",
         "{\"id\":\"bad\",\"url\":\"http://169.254.169.254/latest/meta-data/\",\"secret\":\"s3cr3t\"}",
         &status, &ctype, body, sizeof(body)) == 0);
-    assert(status == 400 && strcmp(ctype, ISURUS_JSP_PROBLEM_MEDIA_TYPE) == 0);
+    assert(status == 400 && strcmp(ctype, NC_JSP_PROBLEM_MEDIA_TYPE) == 0);
     assert(strstr(body, "ssrf-url-blocked") != NULL);
 
     /* Missing account returns 404 RFC 9457 problem */
     assert(ledgerd_handle_http_request(&svc, "GET", "/v1/accounts/acct:missing",
         NULL, &status, &ctype, body, sizeof(body)) == 0);
-    assert(status == 404 && strcmp(ctype, ISURUS_JSP_PROBLEM_MEDIA_TYPE) == 0);
+    assert(status == 404 && strcmp(ctype, NC_JSP_PROBLEM_MEDIA_TYPE) == 0);
 
     ledgerd_destroy(&svc);
     printf("  [PASS] test_http_router_and_rfc9457\n");
@@ -423,10 +423,10 @@ static void test_disk_journal_torn_tail_and_checkpoint(void) {
     ledger_disk_store_t store;
     ledgerd_transfer_req_t req;
     ledgerd_transfer_res_t res;
-    isurus_ledger_leg_input_t seed_legs[2];
+    nc_ledger_leg_input_t seed_legs[2];
     uint64_t seed_eid = 0ULL;
-    isurus_money_t bal;
-    isurus_ledger_trial_balance_t tb;
+    nc_money_t bal;
+    nc_ledger_trial_balance_t tb;
     char audit_json[1024];
     int fd;
     const uint8_t garbage[19] = { 0xDE, 0xAD, 0xBE, 0xEF, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 };
@@ -439,17 +439,17 @@ static void test_disk_journal_torn_tail_and_checkpoint(void) {
     assert(ledgerd_init(&svc, 64U) == LEDGERD_OK);
     assert(ledger_disk_open(&store, dir, &svc) == 0);
 
-    assert(ledger_disk_create_account(&store, &svc, "eq:open", "Equity", ISURUS_LEDGER_EQUITY, "USD", 2, false) == LEDGERD_OK);
-    assert(ledger_disk_create_account(&store, &svc, "acct:alice", "Alice", ISURUS_LEDGER_ASSET, "USD", 2, false) == LEDGERD_OK);
-    assert(ledger_disk_create_account(&store, &svc, "acct:bob", "Bob", ISURUS_LEDGER_ASSET, "USD", 2, false) == LEDGERD_OK);
-    assert(ledger_disk_create_account(&store, &svc, "acct:fees", "Fees", ISURUS_LEDGER_ASSET, "USD", 2, false) == LEDGERD_OK);
+    assert(ledger_disk_create_account(&store, &svc, "eq:open", "Equity", NC_LEDGER_EQUITY, "USD", 2, false) == LEDGERD_OK);
+    assert(ledger_disk_create_account(&store, &svc, "acct:alice", "Alice", NC_LEDGER_ASSET, "USD", 2, false) == LEDGERD_OK);
+    assert(ledger_disk_create_account(&store, &svc, "acct:bob", "Bob", NC_LEDGER_ASSET, "USD", 2, false) == LEDGERD_OK);
+    assert(ledger_disk_create_account(&store, &svc, "acct:fees", "Fees", NC_LEDGER_ASSET, "USD", 2, false) == LEDGERD_OK);
 
-    assert(isurus_ledger_money_make(10000, "USD", 2, &seed_legs[0].amount) == ISURUS_LEDGER_OK);
-    assert(isurus_ledger_money_make(10000, "USD", 2, &seed_legs[1].amount) == ISURUS_LEDGER_OK);
+    assert(nc_ledger_money_make(10000, "USD", 2, &seed_legs[0].amount) == NC_LEDGER_OK);
+    assert(nc_ledger_money_make(10000, "USD", 2, &seed_legs[1].amount) == NC_LEDGER_OK);
     seed_legs[0].account_id = "acct:alice";
-    seed_legs[0].side = ISURUS_LEDGER_DEBIT;
+    seed_legs[0].side = NC_LEDGER_DEBIT;
     seed_legs[1].account_id = "eq:open";
-    seed_legs[1].side = ISURUS_LEDGER_CREDIT;
+    seed_legs[1].side = NC_LEDGER_CREDIT;
     assert(ledger_disk_post_entry(&store, &svc, "wal-seed-1", "seed", "sys", 0ULL, 1000,
                                   seed_legs, 2U, &seed_eid, NULL, NULL, NULL) == LEDGERD_OK);
 
@@ -527,8 +527,8 @@ static void test_fork_sigkill_crash_recovery(void) {
     const int num_xfers = 50;
     ledgerd_t svc;
     ledger_disk_store_t store;
-    isurus_money_t bal;
-    isurus_ledger_trial_balance_t tb;
+    nc_money_t bal;
+    nc_ledger_trial_balance_t tb;
     char audit_json[1024];
 
     snprintf(dir, sizeof(dir), "/tmp/nc_ledgerd_kill9_%ld", (long)getpid());
@@ -541,7 +541,7 @@ static void test_fork_sigkill_crash_recovery(void) {
     if (pid == 0) {
         /* Child process: create accounts, seed, commit 50 fsync'd transfers, then hang for SIGKILL */
         int k;
-        isurus_ledger_leg_input_t seed_legs[2];
+        nc_ledger_leg_input_t seed_legs[2];
         uint64_t seed_eid = 0ULL;
         uint8_t sig_byte = 1U;
         (void)close(pipefd[0]);
@@ -549,21 +549,21 @@ static void test_fork_sigkill_crash_recovery(void) {
         if (ledgerd_init(&svc, 128U) != LEDGERD_OK) _exit(2);
         if (ledger_disk_open(&store, dir, &svc) != 0) _exit(3);
 
-        if (ledger_disk_create_account(&store, &svc, "eq:open", "Equity", ISURUS_LEDGER_EQUITY, "USD", 2, false) != LEDGERD_OK ||
-            ledger_disk_create_account(&store, &svc, "acct:alice", "Alice", ISURUS_LEDGER_ASSET, "USD", 2, false) != LEDGERD_OK ||
-            ledger_disk_create_account(&store, &svc, "acct:bob", "Bob", ISURUS_LEDGER_ASSET, "USD", 2, false) != LEDGERD_OK ||
-            ledger_disk_create_account(&store, &svc, "acct:fees", "Fees", ISURUS_LEDGER_ASSET, "USD", 2, false) != LEDGERD_OK) {
+        if (ledger_disk_create_account(&store, &svc, "eq:open", "Equity", NC_LEDGER_EQUITY, "USD", 2, false) != LEDGERD_OK ||
+            ledger_disk_create_account(&store, &svc, "acct:alice", "Alice", NC_LEDGER_ASSET, "USD", 2, false) != LEDGERD_OK ||
+            ledger_disk_create_account(&store, &svc, "acct:bob", "Bob", NC_LEDGER_ASSET, "USD", 2, false) != LEDGERD_OK ||
+            ledger_disk_create_account(&store, &svc, "acct:fees", "Fees", NC_LEDGER_ASSET, "USD", 2, false) != LEDGERD_OK) {
             _exit(4);
         }
 
-        if (isurus_ledger_money_make(100000, "USD", 2, &seed_legs[0].amount) != ISURUS_LEDGER_OK ||
-            isurus_ledger_money_make(100000, "USD", 2, &seed_legs[1].amount) != ISURUS_LEDGER_OK) {
+        if (nc_ledger_money_make(100000, "USD", 2, &seed_legs[0].amount) != NC_LEDGER_OK ||
+            nc_ledger_money_make(100000, "USD", 2, &seed_legs[1].amount) != NC_LEDGER_OK) {
             _exit(5);
         }
         seed_legs[0].account_id = "acct:alice";
-        seed_legs[0].side = ISURUS_LEDGER_DEBIT;
+        seed_legs[0].side = NC_LEDGER_DEBIT;
         seed_legs[1].account_id = "eq:open";
-        seed_legs[1].side = ISURUS_LEDGER_CREDIT;
+        seed_legs[1].side = NC_LEDGER_CREDIT;
         if (ledger_disk_post_entry(&store, &svc, "k9-seed", "seed", "child", 0ULL, 5000,
                                    seed_legs, 2U, &seed_eid, NULL, NULL, NULL) != LEDGERD_OK) {
             _exit(6);

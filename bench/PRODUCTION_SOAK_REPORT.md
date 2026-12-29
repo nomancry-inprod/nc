@@ -9,8 +9,8 @@
 
 | Test | Compile Flag | Result |
 | --- | --- | --- |
-| `tests/test_tls_server.c` | `-DISURUS_TLS_ENABLE_OPENSSL -lssl -lcrypto` | **PASS** (TLS 1.3, custom CA pass/fail, ALPN `h2`/`http/1.1`/none, server pref) |
-| `tests/test_tls_transport.c` | `-DISURUS_TLS_OPENSSL -lssl -lcrypto` | **PASS** (`3/3`: `alpn_csv_encoding`, `bad_args_and_errors`, `openssl_tls13_mtls_alpn_sni_and_reload`) |
+| `tests/test_tls_server.c` | `-DNC_TLS_ENABLE_OPENSSL -lssl -lcrypto` | **PASS** (TLS 1.3, custom CA pass/fail, ALPN `h2`/`http/1.1`/none, server pref) |
+| `tests/test_tls_transport.c` | `-DNC_TLS_OPENSSL -lssl -lcrypto` | **PASS** (`3/3`: `alpn_csv_encoding`, `bad_args_and_errors`, `openssl_tls13_mtls_alpn_sni_and_reload`) |
 
 ## 2. Live HTTP/1.1 Chunked + HTTP/2 Framing + Native TLS 1.3 Soak
 

@@ -35,7 +35,7 @@ done
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 REPO_ROOT="$(CDPATH= cd -- "${SCRIPT_DIR}/.." && pwd)"
-OUT_BIN="${TMPDIR:-/tmp}/isurus_fuzz_all_parsers"
+OUT_BIN="${TMPDIR:-/tmp}/nc_fuzz_all_parsers"
 
 echo "[run_fuzz] Static audit: checking for non-CT strcmp/strncmp/memcmp on MAC/tag comparisons..."
 if grep -nE "(strcmp|strncmp|memcmp)\s*\([^;]*(hmac|mac|tag|sig|digest|expected_sig|expected_hex)" \

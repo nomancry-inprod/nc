@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Wave 16 Track 08 E2E test suite for `isurus build --target wasm32-wasi|wasm32-browser`.
+ * Wave 16 Track 08 E2E test suite for `nc build --target wasm32-wasi|wasm32-browser`.
  *
  * Compiles all 4 programs in ./programs/, validates every binary with
  * WebAssembly.validate(), executes via nc_wasi_host.mjs, and asserts exact outputs.
@@ -18,16 +18,16 @@ import { runWasmBytes } from "../runtime/nc_wasi_host.mjs";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROGRAMS_DIR = path.join(__dirname, "wave16_wasm_programs");
 
-const ISURUS_BIN =
-  process.env.ISURUS_BIN ??
+const NC_BIN =
+  process.env.NC_BIN ??
   (fs.existsSync("target/release/nc")
     ? "target/release/nc"
-    : "/tmp/wave16/isurus/target/release/nc");
+    : "/tmp/wave16/nc/target/release/nc");
 
 const CASES = [
   {
     file: "hello_wasi.nc",
-    expectedStdout: "Hello from Isurus WASM!\n42\n",
+    expectedStdout: "Hello from Nomancry WASM!\n42\n",
     browserCall: null,
   },
   {
@@ -48,12 +48,12 @@ const CASES = [
 ];
 
 async function main() {
-  if (!fs.existsSync(ISURUS_BIN)) {
-    console.error(`ERROR: isurus binary not found at ${ISURUS_BIN} (set ISURUS_BIN)`);
+  if (!fs.existsSync(NC_BIN)) {
+    console.error(`ERROR: nc binary not found at ${NC_BIN} (set NC_BIN)`);
     process.exit(2);
   }
 
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "isurus_w16_wasm_e2e_"));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "nc_w16_wasm_e2e_"));
   try {
     for (const tc of CASES) {
       const srcPath = path.join(PROGRAMS_DIR, tc.file);
@@ -61,7 +61,7 @@ async function main() {
 
       // 1. WASI Preview 1 build + validate + execute
       const wasiOut = path.join(tmpDir, `${stem}.wasi.wasm`);
-      execFileSync(ISURUS_BIN, ["build", srcPath, "--target", "wasm32-wasi", "-o", wasiOut], {
+      execFileSync(NC_BIN, ["build", srcPath, "--target", "wasm32-wasi", "-o", wasiOut], {
         stdio: "pipe",
       });
       const wasiBytes = fs.readFileSync(wasiOut);
@@ -73,7 +73,7 @@ async function main() {
 
       // 2. Browser build + validate + execute
       const browserOut = path.join(tmpDir, `${stem}.browser.wasm`);
-      execFileSync(ISURUS_BIN, ["build", srcPath, "--target", "wasm32-browser", "-o", browserOut], {
+      execFileSync(NC_BIN, ["build", srcPath, "--target", "wasm32-browser", "-o", browserOut], {
         stdio: "pipe",
       });
       const browserBytes = fs.readFileSync(browserOut);

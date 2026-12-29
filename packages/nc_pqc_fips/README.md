@@ -1,4 +1,4 @@
-# `isurus_pqc_fips`
+# `nc_pqc_fips`
 
 Zero-capability (`allow = []`) pure Nomancry (`.nc`) helper package for FIPS 203
 (`ML-KEM-768`), FIPS 204 (`ML-DSA-65`), X-Wing (`draft-connolly-cfrg-xwing-kem-11`),

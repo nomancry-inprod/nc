@@ -2,9 +2,9 @@ import fs from 'node:fs/promises';
 
 const WASI_IMPORTS = {
   env: {
-      isurus_print: () => {},
-      isurus_print_i64: () => {},
-      isurus_print_f64: () => {},
+      nc_print: () => {},
+      nc_print_i64: () => {},
+      nc_print_f64: () => {},
     print_i64: () => {},
     print_str: () => {},
     println: () => {},
@@ -38,7 +38,7 @@ export default {
     }
 
     return Response.json({
-      service: 'isurus-wasm-edge',
+      service: 'nc-wasm-edge',
       endpoints: ['/fib?n=10', '/rate-limit?tokens=10&cost=1'],
     });
   },

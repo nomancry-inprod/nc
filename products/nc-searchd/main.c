@@ -1,8 +1,8 @@
-/* isurus-searchd — Hybrid Full-Text BM25 + Geospatial Discovery HTTP Server & CLI.
+/* nc-searchd — Hybrid Full-Text BM25 + Geospatial Discovery HTTP Server & CLI.
  *
  * Usage:
- *   isurus-searchd --self-test
- *   isurus-searchd --port <N> [--data-dir <path>]
+ *   nc-searchd --self-test
+ *   nc-searchd --port <N> [--data-dir <path>]
  *
  * Endpoints (when running with --port <N>):
  *   GET    /health
@@ -148,7 +148,7 @@ static void send_http(int fd, int status, const char* reason, const char* conten
         "Content-Type: %s\r\n"
         "Content-Length: %zu\r\n"
         "Connection: close\r\n"
-        "X-Powered-By: isurus-searchd\r\n"
+        "X-Powered-By: nc-searchd\r\n"
         "\r\n",
         status, reason, content_type, body_len);
     if (hlen > 0) {
@@ -160,17 +160,17 @@ static void send_http(int fd, int status, const char* reason, const char* conten
 }
 
 static void send_problem(int fd, int status, const char* reason, const char* type_uri, const char* title, const char* detail, const char* instance) {
-    char buf[ISURUS_SEARCHD_PROBLEM_BUF_SIZE];
+    char buf[NC_SEARCHD_PROBLEM_BUF_SIZE];
     size_t len = 0u;
-    (void)isurus_searchd_format_problem_json(
+    (void)nc_searchd_format_problem_json(
         status, type_uri, title, detail, instance, buf, sizeof(buf), &len);
-    send_http(fd, status, reason, ISURUS_JSP_PROBLEM_MEDIA_TYPE, buf, strlen(buf));
+    send_http(fd, status, reason, NC_JSP_PROBLEM_MEDIA_TYPE, buf, strlen(buf));
 }
 
 /* ============================================================================
  * Request dispatcher
  * ============================================================================ */
-static void handle_client(int fd, isurus_searchd_t* sd, const char* data_dir) {
+static void handle_client(int fd, nc_searchd_t* sd, const char* data_dir) {
     char* req = (char*)calloc(1u, SEARCHD_MAX_REQ_BUF + 1u);
     char* resp = NULL;
     size_t total_read = 0u;
@@ -210,7 +210,7 @@ static void handle_client(int fd, isurus_searchd_t* sd, const char* data_dir) {
     }
 
     if (total_read == 0u || !hdr_end) {
-        send_problem(fd, 400, "Bad Request", "urn:isurus:searchd:malformed-http",
+        send_problem(fd, 400, "Bad Request", "urn:nc:searchd:malformed-http",
                      "Malformed HTTP Request", "Could not parse HTTP request headers.", "/");
         free(req);
         close(fd);
@@ -220,15 +220,15 @@ static void handle_client(int fd, isurus_searchd_t* sd, const char* data_dir) {
     method[0] = '\0';
     target[0] = '\0';
     if (sscanf(req, "%15s %2047s", method, target) != 2) {
-        send_problem(fd, 400, "Bad Request", "urn:isurus:searchd:malformed-http",
+        send_problem(fd, 400, "Bad Request", "urn:nc:searchd:malformed-http",
                      "Malformed Request Line", "Expected METHOD TARGET HTTP/1.1.", "/");
         free(req);
         close(fd);
         return;
     }
 
-    if (isurus_http_path_has_traversal(target)) {
-        send_problem(fd, 400, "Bad Request", "urn:isurus:searchd:invalid-path",
+    if (nc_http_path_has_traversal(target)) {
+        send_problem(fd, 400, "Bad Request", "urn:nc:searchd:invalid-path",
                      "Invalid Path", "Path traversal sequences are not permitted.", target);
         free(req);
         close(fd);
@@ -244,14 +244,14 @@ static void handle_client(int fd, isurus_searchd_t* sd, const char* data_dir) {
             path[plen] = '\0';
             qs = qmark + 1;
         } else {
-            isurus_searchd__str_copy(path, sizeof(path), target);
+            nc_searchd__str_copy(path, sizeof(path), target);
         }
     }
     body = hdr_end + 4;
 
     resp = (char*)calloc(1u, SEARCHD_MAX_RESP_BUF);
     if (!resp) {
-        send_problem(fd, 500, "Internal Server Error", "urn:isurus:searchd:oom",
+        send_problem(fd, 500, "Internal Server Error", "urn:nc:searchd:oom",
                      "Out of Memory", "Server failed to allocate response buffer.", path);
         free(req);
         close(fd);
@@ -260,26 +260,26 @@ static void handle_client(int fd, isurus_searchd_t* sd, const char* data_dir) {
 
     if (strcmp(method, "GET") == 0 && strcmp(path, "/health") == 0) {
         int n = snprintf(resp, SEARCHD_MAX_RESP_BUF,
-                         "{\"status\":\"ok\",\"service\":\"isurus-searchd\","
+                         "{\"status\":\"ok\",\"service\":\"nc-searchd\","
                          "\"docs\":%zu,\"geohash_precision\":%d}",
-                         isurus_searchd_count(sd), sd->geohash_precision);
+                         nc_searchd_count(sd), sd->geohash_precision);
         if (n > 0) send_http(fd, 200, "OK", "application/json", resp, (size_t)n);
     } else if (strcmp(method, "GET") == 0 && strcmp(path, "/flags/eval") == 0) {
-        char subject[ISURUS_FF_MAX_ID] = "anon";
-        char region[ISURUS_FF_MAX_VAL] = "";
-        char tier[ISURUS_FF_MAX_VAL] = "";
-        isurus_searchd_weights_t w;
+        char subject[NC_FF_MAX_ID] = "anon";
+        char region[NC_FF_MAX_VAL] = "";
+        char tier[NC_FF_MAX_VAL] = "";
+        nc_searchd_weights_t w;
         int n;
         (void)query_get_param(qs, "subject", subject, sizeof(subject));
         (void)query_get_param(qs, "region", region, sizeof(region));
         (void)query_get_param(qs, "tier", tier, sizeof(tier));
-        isurus_searchd_resolve_weights(sd, subject, region, tier, NULL, &w);
+        nc_searchd_resolve_weights(sd, subject, region, tier, NULL, &w);
         n = snprintf(resp, SEARCHD_MAX_RESP_BUF,
                      "{\"flag\":\"%s\",\"subject\":\"%s\",\"variant\":\"%s\","
                      "\"reason\":\"%s\",\"bucket_bps\":%u,"
                      "\"text_weight\":%.4f,\"geo_weight\":%.4f,\"decay_scale_m\":%.2f}",
-                     ISURUS_SEARCHD_FLAG_KEY, subject, w.variant,
-                     isurus_ff_reason_name(w.reason), (unsigned)w.bucket_bps,
+                     NC_SEARCHD_FLAG_KEY, subject, w.variant,
+                     nc_ff_reason_name(w.reason), (unsigned)w.bucket_bps,
                      w.text_weight, w.geo_weight, w.decay_scale_m);
         if (n > 0) send_http(fd, 200, "OK", "application/json", resp, (size_t)n);
     } else if (strcmp(method, "GET") == 0 && strcmp(path, "/search") == 0) {
@@ -291,15 +291,15 @@ static void handle_client(int fd, isurus_searchd_t* sd, const char* data_dir) {
         char lonbuf[64] = "";
         char radbuf[64] = "";
         char limbuf[32] = "";
-        char subject[ISURUS_FF_MAX_ID] = "anon";
-        char region[ISURUS_FF_MAX_VAL] = "";
-        char tier[ISURUS_FF_MAX_VAL] = "";
-        char appver[ISURUS_FF_MAX_VAL] = "";
-        char prob[ISURUS_SEARCHD_PROBLEM_BUF_SIZE];
-        isurus_searchd_query_t q;
-        isurus_searchd_weights_t weights;
-        isurus_searchd_facets_t facets;
-        isurus_searchd_hit_t* hits = NULL;
+        char subject[NC_FF_MAX_ID] = "anon";
+        char region[NC_FF_MAX_VAL] = "";
+        char tier[NC_FF_MAX_VAL] = "";
+        char appver[NC_FF_MAX_VAL] = "";
+        char prob[NC_SEARCHD_PROBLEM_BUF_SIZE];
+        nc_searchd_query_t q;
+        nc_searchd_weights_t weights;
+        nc_searchd_facets_t facets;
+        nc_searchd_hit_t* hits = NULL;
         size_t total = 0u, max_hits;
         int n;
 
@@ -316,7 +316,7 @@ static void handle_client(int fd, isurus_searchd_t* sd, const char* data_dir) {
 
         q.query = qbuf;
         q.mode = (strcmp(modebuf, "and") == 0 || strcmp(modebuf, "AND") == 0)
-                     ? ISURUS_BM25_MODE_AND : ISURUS_BM25_MODE_OR;
+                     ? NC_BM25_MODE_AND : NC_BM25_MODE_OR;
         q.fuzzy = (strcmp(fuzzybuf, "1") == 0 || strcmp(fuzzybuf, "true") == 0);
         q.facets = facetsbuf[0] != '\0' ? facetsbuf : NULL;
         q.subject_key = subject;
@@ -342,7 +342,7 @@ static void handle_client(int fd, isurus_searchd_t* sd, const char* data_dir) {
                     !parse_strict_double(latbuf, &lat) ||
                     !parse_strict_double(lonbuf, &lon)) {
                     send_problem(fd, 400, "Bad Request",
-                                 "urn:isurus:searchd:invalid-coordinates",
+                                 "urn:nc:searchd:invalid-coordinates",
                                  "Invalid Coordinates",
                                  "Both lat and lon must be valid decimal numbers.",
                                  path);
@@ -350,7 +350,7 @@ static void handle_client(int fd, isurus_searchd_t* sd, const char* data_dir) {
                 }
                 if (has_rad && !parse_strict_double(radbuf, &rad)) {
                     send_problem(fd, 400, "Bad Request",
-                                 "urn:isurus:searchd:invalid-radius",
+                                 "urn:nc:searchd:invalid-radius",
                                  "Invalid Radius",
                                  "radius_m must be a valid decimal number.",
                                  path);
@@ -364,68 +364,68 @@ static void handle_client(int fd, isurus_searchd_t* sd, const char* data_dir) {
         }
 
         max_hits = q.limit;
-        hits = (isurus_searchd_hit_t*)calloc(max_hits, sizeof(isurus_searchd_hit_t));
+        hits = (nc_searchd_hit_t*)calloc(max_hits, sizeof(nc_searchd_hit_t));
         if (!hits) {
-            send_problem(fd, 500, "Internal Server Error", "urn:isurus:searchd:oom",
+            send_problem(fd, 500, "Internal Server Error", "urn:nc:searchd:oom",
                          "Out of Memory", "Failed to allocate hits buffer.", path);
             goto done;
         }
 
-        n = isurus_searchd_search_ex(sd, &q, hits, max_hits, &total, &weights,
+        n = nc_searchd_search_ex(sd, &q, hits, max_hits, &total, &weights,
                                      q.facets ? &facets : NULL, prob, sizeof(prob));
         if (n < 0) {
             free(hits);
-            send_http(fd, 400, "Bad Request", ISURUS_JSP_PROBLEM_MEDIA_TYPE, prob, strlen(prob));
+            send_http(fd, 400, "Bad Request", NC_JSP_PROBLEM_MEDIA_TYPE, prob, strlen(prob));
             goto done;
         }
 
         {
             size_t out_len = 0u;
-            int frc = isurus_searchd_format_results_json_ex(
+            int frc = nc_searchd_format_results_json_ex(
                 &q, &weights, q.facets ? &facets : NULL,
                 hits, (size_t)n, total, resp, SEARCHD_MAX_RESP_BUF, &out_len);
             free(hits);
-            if (frc != ISURUS_SEARCHD_OK) {
+            if (frc != NC_SEARCHD_OK) {
                 send_problem(fd, 500, "Internal Server Error",
-                             "urn:isurus:searchd:response-overflow",
+                             "urn:nc:searchd:response-overflow",
                              "Response Too Large", "Search response exceeded buffer.", path);
             } else {
                 send_http(fd, 200, "OK", "application/json", resp, strlen(resp));
             }
         }
     } else if (strcmp(method, "POST") == 0 && strcmp(path, "/docs") == 0) {
-        isurus_jsp_value_t* root = NULL;
-        isurus_jsp_parse_error_t perr;
-        isurus_jsp_status_t pst = isurus_jsp_parse(body, &root, &perr);
-        if (pst != ISURUS_JSP_OK || !root || root->type != ISURUS_JSP_OBJECT) {
-            if (root) isurus_jsp_value_free(root);
-            send_problem(fd, 400, "Bad Request", "urn:isurus:searchd:invalid-json",
+        nc_jsp_value_t* root = NULL;
+        nc_jsp_parse_error_t perr;
+        nc_jsp_status_t pst = nc_jsp_parse(body, &root, &perr);
+        if (pst != NC_JSP_OK || !root || root->type != NC_JSP_OBJECT) {
+            if (root) nc_jsp_value_free(root);
+            send_problem(fd, 400, "Bad Request", "urn:nc:searchd:invalid-json",
                          "Invalid JSON", "Expected a JSON object describing the document.", path);
             goto done;
         }
         {
-            isurus_jsp_value_t* v_id = isurus_jsp_object_get(root, "doc_id");
-            isurus_jsp_value_t* v_title = isurus_jsp_object_get(root, "title");
-            isurus_jsp_value_t* v_body = isurus_jsp_object_get(root, "body");
-            isurus_jsp_value_t* v_cat = isurus_jsp_object_get(root, "category");
-            isurus_jsp_value_t* v_tags = isurus_jsp_object_get(root, "tags");
-            isurus_jsp_value_t* v_lat = isurus_jsp_object_get(root, "lat");
-            isurus_jsp_value_t* v_lon = isurus_jsp_object_get(root, "lon");
-            const char* cat_s = (v_cat && v_cat->type == ISURUS_JSP_STRING) ? v_cat->as.string.data : "";
-            const char* tags_s = (v_tags && v_tags->type == ISURUS_JSP_STRING) ? v_tags->as.string.data : "";
+            nc_jsp_value_t* v_id = nc_jsp_object_get(root, "doc_id");
+            nc_jsp_value_t* v_title = nc_jsp_object_get(root, "title");
+            nc_jsp_value_t* v_body = nc_jsp_object_get(root, "body");
+            nc_jsp_value_t* v_cat = nc_jsp_object_get(root, "category");
+            nc_jsp_value_t* v_tags = nc_jsp_object_get(root, "tags");
+            nc_jsp_value_t* v_lat = nc_jsp_object_get(root, "lat");
+            nc_jsp_value_t* v_lon = nc_jsp_object_get(root, "lon");
+            const char* cat_s = (v_cat && v_cat->type == NC_JSP_STRING) ? v_cat->as.string.data : "";
+            const char* tags_s = (v_tags && v_tags->type == NC_JSP_STRING) ? v_tags->as.string.data : "";
             uint64_t doc_id;
             double lat, lon;
             int rc;
-            const isurus_searchd_doc_t* saved;
+            const nc_searchd_doc_t* saved;
 
-            if (!v_id || v_id->type != ISURUS_JSP_NUMBER || !v_id->as.number.is_int_repr ||
+            if (!v_id || v_id->type != NC_JSP_NUMBER || !v_id->as.number.is_int_repr ||
                 v_id->as.number.int_value < 0 ||
-                !v_title || v_title->type != ISURUS_JSP_STRING ||
-                !v_body || v_body->type != ISURUS_JSP_STRING ||
-                !v_lat || v_lat->type != ISURUS_JSP_NUMBER ||
-                !v_lon || v_lon->type != ISURUS_JSP_NUMBER) {
-                isurus_jsp_value_free(root);
-                send_problem(fd, 400, "Bad Request", "urn:isurus:searchd:invalid-document",
+                !v_title || v_title->type != NC_JSP_STRING ||
+                !v_body || v_body->type != NC_JSP_STRING ||
+                !v_lat || v_lat->type != NC_JSP_NUMBER ||
+                !v_lon || v_lon->type != NC_JSP_NUMBER) {
+                nc_jsp_value_free(root);
+                send_problem(fd, 400, "Bad Request", "urn:nc:searchd:invalid-document",
                              "Invalid Document",
                              "Required fields: doc_id (uint), title (string), body (string), lat (number), lon (number).",
                              path);
@@ -434,26 +434,26 @@ static void handle_client(int fd, isurus_searchd_t* sd, const char* data_dir) {
             doc_id = (uint64_t)v_id->as.number.int_value;
             lat = v_lat->as.number.value;
             lon = v_lon->as.number.value;
-            rc = isurus_searchd_upsert_ex(sd, doc_id, v_title->as.string.data,
+            rc = nc_searchd_upsert_ex(sd, doc_id, v_title->as.string.data,
                                           v_body->as.string.data, cat_s, tags_s, lat, lon);
-            isurus_jsp_value_free(root);
-            if (rc == ISURUS_SEARCHD_ERR_BAD_GEO) {
+            nc_jsp_value_free(root);
+            if (rc == NC_SEARCHD_ERR_BAD_GEO) {
                 send_problem(fd, 400, "Bad Request",
-                             "urn:isurus:searchd:invalid-coordinates",
+                             "urn:nc:searchd:invalid-coordinates",
                              "Invalid Coordinates",
                              "Latitude must be in [-90, 90] and longitude must be in [-180, 180].",
                              path);
                 goto done;
             }
-            if (rc != ISURUS_SEARCHD_OK) {
-                send_problem(fd, 500, "Internal Server Error", "urn:isurus:searchd:index-error",
+            if (rc != NC_SEARCHD_OK) {
+                send_problem(fd, 500, "Internal Server Error", "urn:nc:searchd:index-error",
                              "Indexing Error", "Failed to index document.", path);
                 goto done;
             }
             if (data_dir && data_dir[0] != '\0') {
-                (void)isurus_searchd_snapshot_save(sd, data_dir);
+                (void)nc_searchd_snapshot_save(sd, data_dir);
             }
-            saved = isurus_searchd_get(sd, doc_id);
+            saved = nc_searchd_get(sd, doc_id);
             {
                 int n = snprintf(resp, SEARCHD_MAX_RESP_BUF,
                                  "{\"status\":\"indexed\",\"doc_id\":%llu,\"geohash\":\"%s\"}",
@@ -464,15 +464,15 @@ static void handle_client(int fd, isurus_searchd_t* sd, const char* data_dir) {
     } else if (strcmp(method, "DELETE") == 0 && strncmp(path, "/docs/", 6u) == 0) {
         uint64_t doc_id = 0u;
         if (!parse_strict_u64(path + 6, &doc_id)) {
-            send_problem(fd, 400, "Bad Request", "urn:isurus:searchd:invalid-doc-id",
+            send_problem(fd, 400, "Bad Request", "urn:nc:searchd:invalid-doc-id",
                          "Invalid Document ID", "Expected numeric doc_id in /docs/<id>.", path);
-        } else if (isurus_searchd_remove(sd, doc_id) == ISURUS_SEARCHD_ERR_NOTFOUND) {
-            send_problem(fd, 404, "Not Found", "urn:isurus:searchd:not-found",
+        } else if (nc_searchd_remove(sd, doc_id) == NC_SEARCHD_ERR_NOTFOUND) {
+            send_problem(fd, 404, "Not Found", "urn:nc:searchd:not-found",
                          "Document Not Found", "No active document matches the requested doc_id.", path);
         } else {
             int n;
             if (data_dir && data_dir[0] != '\0') {
-                (void)isurus_searchd_snapshot_save(sd, data_dir);
+                (void)nc_searchd_snapshot_save(sd, data_dir);
             }
             n = snprintf(resp, SEARCHD_MAX_RESP_BUF,
                          "{\"status\":\"deleted\",\"doc_id\":%llu}",
@@ -480,7 +480,7 @@ static void handle_client(int fd, isurus_searchd_t* sd, const char* data_dir) {
             if (n > 0) send_http(fd, 200, "OK", "application/json", resp, (size_t)n);
         }
     } else {
-        send_problem(fd, 404, "Not Found", "urn:isurus:searchd:route-not-found",
+        send_problem(fd, 404, "Not Found", "urn:nc:searchd:route-not-found",
                      "Not Found", "Unknown endpoint.", path);
     }
 
@@ -494,29 +494,29 @@ done:
  * Self-test mode (--self-test)
  * ============================================================================ */
 static int run_self_test(void) {
-    isurus_searchd_t sd;
-    isurus_searchd_query_t q;
-    isurus_searchd_hit_t hits[16];
-    isurus_searchd_weights_t w;
-    char prob[ISURUS_SEARCHD_PROBLEM_BUF_SIZE];
+    nc_searchd_t sd;
+    nc_searchd_query_t q;
+    nc_searchd_hit_t hits[16];
+    nc_searchd_weights_t w;
+    char prob[NC_SEARCHD_PROBLEM_BUF_SIZE];
     char json[16384];
     size_t total = 0u, jlen = 0u;
     int n;
 
-    if (isurus_searchd_init(&sd, 7) != ISURUS_SEARCHD_OK) {
+    if (nc_searchd_init(&sd, 7) != NC_SEARCHD_OK) {
         fprintf(stderr, "FAIL: init\n");
         return 1;
     }
-    if (isurus_searchd_load_demo_data(&sd) != ISURUS_SEARCHD_OK) {
+    if (nc_searchd_load_demo_data(&sd) != NC_SEARCHD_OK) {
         fprintf(stderr, "FAIL: load_demo_data\n");
-        isurus_searchd_free(&sd);
+        nc_searchd_free(&sd);
         return 1;
     }
 
     /* 1. Hybrid BM25 + Geo search near Ari, Bangkok */
     memset(&q, 0, sizeof(q));
     q.query = "espresso";
-    q.mode = ISURUS_BM25_MODE_OR;
+    q.mode = NC_BM25_MODE_OR;
     q.has_geo = true;
     q.lat = 13.7796;
     q.lon = 100.5446;
@@ -524,10 +524,10 @@ static int run_self_test(void) {
     q.limit = 5u;
     q.subject_key = "selftest-user";
 
-    n = isurus_searchd_search(&sd, &q, hits, 16u, &total, &w, prob, sizeof(prob));
+    n = nc_searchd_search(&sd, &q, hits, 16u, &total, &w, prob, sizeof(prob));
     if (n <= 0 || hits[0].doc_id != 101u) {
         fprintf(stderr, "FAIL: expected Ari Espresso Bar (101) first, got n=%d\n", n);
-        isurus_searchd_free(&sd);
+        nc_searchd_free(&sd);
         return 1;
     }
     /* Shibuya (108) must be excluded by 6km radius filter */
@@ -536,43 +536,43 @@ static int run_self_test(void) {
         for (i = 0; i < n; i++) {
             if (hits[i].doc_id == 108u) {
                 fprintf(stderr, "FAIL: out-of-radius doc 108 leaked\n");
-                isurus_searchd_free(&sd);
+                nc_searchd_free(&sd);
                 return 1;
             }
         }
     }
 
-    if (isurus_searchd_format_results_json(&q, &w, hits, (size_t)n, total,
-                                           json, sizeof(json), &jlen) != ISURUS_SEARCHD_OK) {
+    if (nc_searchd_format_results_json(&q, &w, hits, (size_t)n, total,
+                                           json, sizeof(json), &jlen) != NC_SEARCHD_OK) {
         fprintf(stderr, "FAIL: format_results_json\n");
-        isurus_searchd_free(&sd);
+        nc_searchd_free(&sd);
         return 1;
     }
     {
-        isurus_jsp_value_t* parsed = NULL;
-        isurus_jsp_parse_error_t err;
-        if (isurus_jsp_parse(json, &parsed, &err) != ISURUS_JSP_OK || !parsed) {
+        nc_jsp_value_t* parsed = NULL;
+        nc_jsp_parse_error_t err;
+        if (nc_jsp_parse(json, &parsed, &err) != NC_JSP_OK || !parsed) {
             fprintf(stderr, "FAIL: emitted JSON failed strict parse\n");
-            isurus_searchd_free(&sd);
+            nc_searchd_free(&sd);
             return 1;
         }
-        isurus_jsp_value_free(parsed);
+        nc_jsp_value_free(parsed);
     }
 
     /* 2. Bad coordinates must return RFC 9457 Problem Details */
     q.lat = 123.45;
-    n = isurus_searchd_search(&sd, &q, hits, 16u, &total, &w, prob, sizeof(prob));
-    if (n != ISURUS_SEARCHD_ERR_BAD_GEO || strstr(prob, "\"status\":400") == NULL) {
+    n = nc_searchd_search(&sd, &q, hits, 16u, &total, &w, prob, sizeof(prob));
+    if (n != NC_SEARCHD_ERR_BAD_GEO || strstr(prob, "\"status\":400") == NULL) {
         fprintf(stderr, "FAIL: bad geo did not return RFC 9457 400 problem\n");
-        isurus_searchd_free(&sd);
+        nc_searchd_free(&sd);
         return 1;
     }
 
-    printf("isurus-searchd self-test PASS (docs=%zu, variant=%s, top_hit=%llu, geohash=%s, dist_m=%.1f)\n",
-           isurus_searchd_count(&sd), w.variant,
+    printf("nc-searchd self-test PASS (docs=%zu, variant=%s, top_hit=%llu, geohash=%s, dist_m=%.1f)\n",
+           nc_searchd_count(&sd), w.variant,
            (unsigned long long)hits[0].doc_id, hits[0].geohash, hits[0].distance_m);
 
-    isurus_searchd_free(&sd);
+    nc_searchd_free(&sd);
     return 0;
 }
 
@@ -580,7 +580,7 @@ static int run_self_test(void) {
  * Server loop
  * ============================================================================ */
 static int run_server(int port, const char* data_dir) {
-    isurus_searchd_t sd;
+    nc_searchd_t sd;
     int srv_fd, opt = 1;
     struct sockaddr_in addr;
 
@@ -589,28 +589,28 @@ static int run_server(int port, const char* data_dir) {
         return 1;
     }
 
-    if (isurus_searchd_init(&sd, 7) != ISURUS_SEARCHD_OK) {
-        fprintf(stderr, "Failed to initialize isurus-searchd\n");
+    if (nc_searchd_init(&sd, 7) != NC_SEARCHD_OK) {
+        fprintf(stderr, "Failed to initialize nc-searchd\n");
         return 1;
     }
 
     if (data_dir && data_dir[0] != '\0') {
-        int lrc = isurus_searchd_snapshot_load(&sd, data_dir);
-        if (lrc == ISURUS_SEARCHD_ERR_NOTFOUND) {
-            if (isurus_searchd_load_demo_data(&sd) != ISURUS_SEARCHD_OK ||
-                isurus_searchd_snapshot_save(&sd, data_dir) != ISURUS_SEARCHD_OK) {
+        int lrc = nc_searchd_snapshot_load(&sd, data_dir);
+        if (lrc == NC_SEARCHD_ERR_NOTFOUND) {
+            if (nc_searchd_load_demo_data(&sd) != NC_SEARCHD_OK ||
+                nc_searchd_snapshot_save(&sd, data_dir) != NC_SEARCHD_OK) {
                 fprintf(stderr, "Failed to seed and persist initial snapshot\n");
-                isurus_searchd_free(&sd);
+                nc_searchd_free(&sd);
                 return 1;
             }
-        } else if (lrc != ISURUS_SEARCHD_OK) {
+        } else if (lrc != NC_SEARCHD_OK) {
             fprintf(stderr, "Failed to load snapshot from %s (err=%d)\n", data_dir, lrc);
-            isurus_searchd_free(&sd);
+            nc_searchd_free(&sd);
             return 1;
         }
-    } else if (isurus_searchd_load_demo_data(&sd) != ISURUS_SEARCHD_OK) {
+    } else if (nc_searchd_load_demo_data(&sd) != NC_SEARCHD_OK) {
         fprintf(stderr, "Failed to load demo data\n");
-        isurus_searchd_free(&sd);
+        nc_searchd_free(&sd);
         return 1;
     }
 
@@ -620,7 +620,7 @@ static int run_server(int port, const char* data_dir) {
     srv_fd = socket(AF_INET, SOCK_STREAM, 0);
     if (srv_fd < 0) {
         perror("socket");
-        isurus_searchd_free(&sd);
+        nc_searchd_free(&sd);
         return 1;
     }
     (void)setsockopt(srv_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
@@ -633,18 +633,18 @@ static int run_server(int port, const char* data_dir) {
     if (bind(srv_fd, (struct sockaddr*)&addr, sizeof(addr)) < 0) {
         perror("bind");
         close(srv_fd);
-        isurus_searchd_free(&sd);
+        nc_searchd_free(&sd);
         return 1;
     }
     if (listen(srv_fd, 64) < 0) {
         perror("listen");
         close(srv_fd);
-        isurus_searchd_free(&sd);
+        nc_searchd_free(&sd);
         return 1;
     }
 
-    printf("isurus-searchd listening on http://127.0.0.1:%d (docs=%zu%s%s)\n",
-           port, isurus_searchd_count(&sd),
+    printf("nc-searchd listening on http://127.0.0.1:%d (docs=%zu%s%s)\n",
+           port, nc_searchd_count(&sd),
            data_dir ? ", data_dir=" : "",
            data_dir ? data_dir : "");
     fflush(stdout);
@@ -659,10 +659,10 @@ static int run_server(int port, const char* data_dir) {
     }
 
     if (data_dir && data_dir[0] != '\0') {
-        (void)isurus_searchd_snapshot_save(&sd, data_dir);
+        (void)nc_searchd_snapshot_save(&sd, data_dir);
     }
     close(srv_fd);
-    isurus_searchd_free(&sd);
+    nc_searchd_free(&sd);
     return 0;
 }
 

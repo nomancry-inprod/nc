@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Zero-dependency deterministic CycloneDX 1.5 JSON SBOM generator for Isurus.
+"""Zero-dependency deterministic CycloneDX 1.5 JSON SBOM generator for Nomancry.
 
-Scans an Isurus repository or package directory (`nc.toml`, `nc.lock`,
+Scans an Nomancry repository or package directory (`nc.toml`, `nc.lock`,
 `packages/*`), computes real SHA-256 hashes of each package's entry source
 file (e.g., `lib.nc`) and `nc.toml`, extracts capability policies from
 `[policy] allow`, cross-checks any `nc.lock` files on disk, and emits a
@@ -69,10 +69,10 @@ def collect_module_tree(entry_file: Path) -> dict[str, bytes]:
 
 
 def checksum_path_dep(entry_file: Path) -> str:
-    """Compute `isurus-dep-tree-v1` SHA-256 checksum matching `src/pkg.rs::hash_tree`."""
+    """Compute `nc-dep-tree-v1` SHA-256 checksum matching `src/pkg.rs::hash_tree`."""
     entries = collect_module_tree(entry_file)
     h = hashlib.sha256()
-    h.update(b"isurus-dep-tree-v1\n")
+    h.update(b"nc-dep-tree-v1\n")
     for key in sorted(entries):
         data = entries[key]
         h.update(key.encode("utf-8"))
@@ -133,9 +133,9 @@ def scan_lockfiles(root: Path) -> list[dict[str, Any]]:
 
 def detect_root_metadata(root: Path) -> tuple[str, str]:
     """Infer root repository/package name and version from Cargo.toml or nc.toml."""
-    isurus_toml = root / "nc.toml"
-    if isurus_toml.is_file():
-        data = load_toml(isurus_toml)
+    nc_toml = root / "nc.toml"
+    if nc_toml.is_file():
+        data = load_toml(nc_toml)
         pkg = data.get("package", {})
         return str(pkg.get("name", root.name)), str(pkg.get("version", "0.0.0"))
     cargo_toml = root / "Cargo.toml"
@@ -188,31 +188,31 @@ def build_component(
     dep_names = sorted(str(k) for k in deps_raw.keys()) if isinstance(deps_raw, dict) else []
 
     rel_manifest = manifest_path.relative_to(root).as_posix()
-    bom_ref = f"isurus:{name}@{version}"
+    bom_ref = f"nc:{name}@{version}"
     comp_type = "application" if Path(entry_rel).name == "main.nc" else "library"
 
     props: list[dict[str, str]] = [
-        {"name": "isurus:capabilities:allow", "value": ",".join(allow_caps) if allow_caps else "none"},
-        {"name": "isurus:capabilities:allow_count", "value": str(len(allow_caps))},
-        {"name": "isurus:entry", "value": entry_rel},
-        {"name": "isurus:manifest", "value": rel_manifest},
-        {"name": "isurus:sha256:entry", "value": entry_sha if entry_sha else "missing"},
-        {"name": "isurus:sha256:manifest", "value": manifest_sha},
+        {"name": "nc:capabilities:allow", "value": ",".join(allow_caps) if allow_caps else "none"},
+        {"name": "nc:capabilities:allow_count", "value": str(len(allow_caps))},
+        {"name": "nc:entry", "value": entry_rel},
+        {"name": "nc:manifest", "value": rel_manifest},
+        {"name": "nc:sha256:entry", "value": entry_sha if entry_sha else "missing"},
+        {"name": "nc:sha256:manifest", "value": manifest_sha},
     ]
 
     if deny_caps:
-        props.append({"name": "isurus:capabilities:deny", "value": ",".join(deny_caps)})
+        props.append({"name": "nc:capabilities:deny", "value": ",".join(deny_caps)})
 
     native = data.get("native")
     if isinstance(native, dict) and native.get("native_id"):
-        props.append({"name": "isurus:native:id", "value": str(native["native_id"])})
+        props.append({"name": "nc:native:id", "value": str(native["native_id"])})
 
     lock_matches = lock_index.get(name, [])
     if lock_matches and entry_sha:
         expected = checksum_path_dep(entry_path)
         mismatches = [m["lockfile"] for m in lock_matches if m["checksum"] and m["checksum"] != expected]
-        props.append({"name": "isurus:lock:references", "value": str(len(lock_matches))})
-        props.append({"name": "isurus:lock:verified", "value": "false" if mismatches else "true"})
+        props.append({"name": "nc:lock:references", "value": str(len(lock_matches))})
+        props.append({"name": "nc:lock:verified", "value": "false" if mismatches else "true"})
 
     props.sort(key=lambda p: (p["name"], p["value"]))
 
@@ -253,7 +253,7 @@ def generate_sbom(root: Path) -> dict[str, Any]:
     dependencies: list[dict[str, Any]] = []
     for comp in components:
         ref = comp["bom-ref"]
-        resolved = sorted(name_to_ref.get(d, f"isurus:{d}@unknown") for d in dep_map.get(ref, []))
+        resolved = sorted(name_to_ref.get(d, f"nc:{d}@unknown") for d in dep_map.get(ref, []))
         dep_entry: dict[str, Any] = {"ref": ref}
         if resolved:
             dep_entry["dependsOn"] = resolved
@@ -262,11 +262,11 @@ def generate_sbom(root: Path) -> dict[str, Any]:
     cap_summary: dict[str, int] = {}
     for comp in components:
         for prop in comp["properties"]:
-            if prop["name"] == "isurus:capabilities:allow" and prop["value"] != "none":
+            if prop["name"] == "nc:capabilities:allow" and prop["value"] != "none":
                 for cap in prop["value"].split(","):
                     cap_summary[cap] = cap_summary.get(cap, 0) + 1
 
-    root_ref = f"isurus-root:{root_name}@{root_version}"
+    root_ref = f"nc-root:{root_name}@{root_version}"
     digest_basis = json.dumps(
         {"root": root_ref, "components": components, "dependencies": dependencies},
         sort_keys=True,
@@ -275,9 +275,9 @@ def generate_sbom(root: Path) -> dict[str, Any]:
     serial = f"urn:uuid:{deterministic_uuid_from_hex(sha256_bytes(digest_basis))}"
 
     metadata_props = [
-        {"name": "isurus:capability_summary", "value": json.dumps(dict(sorted(cap_summary.items())), sort_keys=True)},
-        {"name": "isurus:component_count", "value": str(len(components))},
-        {"name": "isurus:lockfile_entries", "value": str(len(lock_entries))},
+        {"name": "nc:capability_summary", "value": json.dumps(dict(sorted(cap_summary.items())), sort_keys=True)},
+        {"name": "nc:component_count", "value": str(len(components))},
+        {"name": "nc:lockfile_entries", "value": str(len(lock_entries))},
     ]
 
     bom: dict[str, Any] = {
@@ -311,9 +311,9 @@ def generate_sbom(root: Path) -> dict[str, Any]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Generate a deterministic CycloneDX 1.5 JSON SBOM for an Isurus repo/package directory."
+        description="Generate a deterministic CycloneDX 1.5 JSON SBOM for an Nomancry repo/package directory."
     )
-    parser.add_argument("target", type=Path, help="Path to Isurus repo or package directory")
+    parser.add_argument("target", type=Path, help="Path to Nomancry repo or package directory")
     parser.add_argument("--out", type=Path, required=True, help="Output CycloneDX 1.5 JSON file path")
     args = parser.parse_args(argv)
 

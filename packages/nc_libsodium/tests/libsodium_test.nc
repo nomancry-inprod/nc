@@ -1,6 +1,6 @@
 mod libsodium_test
 
-use isurus_libsodium
+use nc_libsodium
 
 pub fn main() -> i64
     uses [FFI("sodium")]

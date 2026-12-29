@@ -14,7 +14,7 @@ Single-binary, zero-dependency ISO C99 key-value cache and durable storage serve
   - `COMPACT`: Flushes MemTable to L0 and compacts levels so bottommost level drops tombstones.
   - `SHARD <k>`: Ketama consistent-hash partition routing across configured shard nodes.
   - `INFO`: Prometheus exposition snapshot of command counters, LZ4 savings, WAL bytes, SSTable count, and MemTable size.
-- **Crash Recovery**: CRC32C-checked WAL replay via `isurus_kv_recover_from_wal()`.
+- **Crash Recovery**: CRC32C-checked WAL replay via `nc_kv_recover_from_wal()`.
 
 ## Build & Run
 

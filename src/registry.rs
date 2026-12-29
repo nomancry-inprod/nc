@@ -840,10 +840,10 @@ fn registry_cache_dir(project_dir: &Path, url: &str) -> PathBuf {
 }
 
 /// Resolves the effective registry URL from an explicit dependency override,
-/// `ISURUS_REGISTRY`, `ISURUS_REGISTRY_MIRROR`, or the built-in central registry default.
+/// `NC_REGISTRY`, `NC_REGISTRY_MIRROR`, or the built-in central registry default.
 pub fn effective_registry_url(explicit: Option<&str>) -> String {
-    let env_registry = std::env::var("ISURUS_REGISTRY").ok();
-    let env_mirror = std::env::var("ISURUS_REGISTRY_MIRROR").ok();
+    let env_registry = std::env::var("NC_REGISTRY").ok();
+    let env_mirror = std::env::var("NC_REGISTRY_MIRROR").ok();
     let mirrors = BTreeMap::new();
     crate::workspace::effective_registry_url_with_mirrors(
         explicit,
@@ -1054,7 +1054,7 @@ pub fn ensure_package_source(
                     record.name, record.version_str, record.git, record.rev, e
                 ),
             )
-            .with_patch("check network access and the registry record source URL, then re-run `isurus lock`"));
+            .with_patch("check network access and the registry record source URL, then re-run `nc lock`"));
         }
         let symlink_check = pkg::tree_has_symlink(&cache_dir);
         let actual = pkg::checksum_git_checkout(&cache_dir);
@@ -1144,7 +1144,7 @@ mod tests {
 
     #[test]
     fn test_signed_record_parses_and_payload_splits() {
-        let dir = std::env::temp_dir().join(format!("isurus_registry_parse_{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("nc_registry_parse_{}", std::process::id()));
         let pkg_dir = dir.join("packages").join("demo");
         fs::create_dir_all(&pkg_dir).unwrap();
         let path = pkg_dir.join("0.1.0.toml");
@@ -1161,7 +1161,7 @@ mod tests {
 
     #[test]
     fn test_signature_requires_schema_two() {
-        let dir = std::env::temp_dir().join(format!("isurus_registry_parse2_{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("nc_registry_parse2_{}", std::process::id()));
         let pkg_dir = dir.join("packages").join("demo");
         fs::create_dir_all(&pkg_dir).unwrap();
         let path = pkg_dir.join("0.1.0.toml");

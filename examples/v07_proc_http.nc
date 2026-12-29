@@ -3,7 +3,7 @@ mod v07_proc_http
 pub fn check_proc() -> res[str, str]
     uses [Proc]
 {
-    let out = proc_run("echo isurus-proc-ok")?
+    let out = proc_run("echo nc-proc-ok")?
     let code = proc_status("echo ok")?
     if code == 0 {
         return Ok(str_trim(out))
@@ -14,7 +14,7 @@ pub fn check_proc() -> res[str, str]
 pub fn check_http() -> res[str, str]
     uses [Env, Net.Http]
 {
-    match env_get("ISURUS_TEST_HTTP_URL") {
+    match env_get("NC_TEST_HTTP_URL") {
         Some(url) => {
             let body = http_get(url)?
             return Ok(body)

@@ -1,12 +1,12 @@
 use std::fs;
 use std::process::Command;
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
 fn write_tmp(name: &str, src: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("isurus_prove_for_range_{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nc_prove_for_range_{}", std::process::id()));
     let _ = fs::create_dir_all(&dir);
     let path = dir.join(name);
     fs::write(&path, src).expect("write temp .nc");
@@ -36,10 +36,10 @@ fn main() -> i64 { return 0 }
 #[test]
 fn prove_emit_smt2_for_range_with_multiple_invariants() {
     let f = write_tmp("for_range_ok.nc", FOR_RANGE_SRC);
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .args(["prove", "--emit-smt2", "--fn", "count_up", f.to_str().unwrap()])
         .output()
-        .expect("run isurus prove");
+        .expect("run nc prove");
     assert!(
         out.status.success(),
         "stderr:\n{}",
@@ -82,10 +82,10 @@ fn f(s: secret[i64]) -> i64 {
 fn main() -> i64 { return 0 }
 "#,
     );
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .args(["check", "--ai", secret.to_str().unwrap()])
         .output()
-        .expect("run isurus check --ai");
+        .expect("run nc check --ai");
     assert!(!out.status.success(), "secret invariant must be rejected");
     let text = String::from_utf8_lossy(&out.stdout);
     assert!(text.contains("E217_SECRET_IN_CONTROL_FLOW"), "{}", text);
@@ -103,10 +103,10 @@ fn f() -> i64 {
 fn main() -> i64 { return 0 }
 "#,
     );
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .args(["check", unbound.to_str().unwrap()])
         .output()
-        .expect("run isurus check");
+        .expect("run nc check");
     assert!(!out.status.success(), "unbound invariant var must be rejected");
     let text = format!(
         "{}{}",
@@ -132,10 +132,10 @@ fn f(xs: vec[i64]) -> i64 {
 fn main() -> i64 { return 0 }
 "#,
     );
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .args(["fmt", f.to_str().unwrap()])
         .output()
-        .expect("run isurus fmt");
+        .expect("run nc fmt");
     assert!(
         out.status.success(),
         "stderr:\n{}",
@@ -147,10 +147,10 @@ fn main() -> i64 { return 0 }
         "{}",
         formatted
     );
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .args(["fmt", "--check", f.to_str().unwrap()])
         .output()
-        .expect("run isurus fmt --check");
+        .expect("run nc fmt --check");
     assert!(
         out.status.success(),
         "stderr:\n{}\nstdout:\n{}",

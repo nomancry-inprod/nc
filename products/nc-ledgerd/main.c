@@ -1,13 +1,13 @@
 /*
  * products/nc-ledgerd/main.c
  *
- * Runnable CLI & HTTP/1.1 daemon for isurus-ledgerd
+ * Runnable CLI & HTTP/1.1 daemon for nc-ledgerd
  * (FinTech Double-Entry Ledger & Webhook Engine).
  *
  * Usage:
- *   isurus-ledgerd --self-test
- *   isurus-ledgerd --port <N> [--data-dir <dir>]
- *   isurus-ledgerd --help
+ *   nc-ledgerd --self-test
+ *   nc-ledgerd --port <N> [--data-dir <dir>]
+ *   nc-ledgerd --help
  */
 
 #if !defined(_WIN32) && !defined(_POSIX_C_SOURCE) && !defined(_GNU_SOURCE)
@@ -59,14 +59,14 @@ static const char *ledgerd_http_reason(int status) {
 static int run_self_test(void) {
     ledgerd_t svc;
     ledgerd_err_t err;
-    isurus_money_t bal;
-    isurus_ledger_trial_balance_t tb;
-    isurus_dlock_lease_t lease1;
-    isurus_dlock_lease_t lease2;
+    nc_money_t bal;
+    nc_ledger_trial_balance_t tb;
+    nc_dlock_lease_t lease1;
+    nc_dlock_lease_t lease2;
     ledgerd_transfer_req_t req;
     ledgerd_transfer_res_t res;
     ledgerd_transfer_res_t replay;
-    isurus_ledger_leg_input_t seed_legs[2];
+    nc_ledger_leg_input_t seed_legs[2];
     char audit_json[1024];
     char prob_json[1024];
     size_t deliveries = 0U;
@@ -83,7 +83,7 @@ static int run_self_test(void) {
     const char *ctype = NULL;
     char http_body[1024];
 
-    printf("[isurus-ledgerd] Running self-test...\n");
+    printf("[nc-ledgerd] Running self-test...\n");
 
     err = ledgerd_init(&svc, 128U);
     if (err != LEDGERD_OK) {
@@ -92,26 +92,26 @@ static int run_self_test(void) {
     }
 
     /* 1. Create accounts across Equity + Assets */
-    if (ledgerd_create_account(&svc, "equity:opening", "Opening Equity", ISURUS_LEDGER_EQUITY, "USD", 2, false) != LEDGERD_OK ||
-        ledgerd_create_account(&svc, "acct:alice", "Alice Wallet", ISURUS_LEDGER_ASSET, "USD", 2, false) != LEDGERD_OK ||
-        ledgerd_create_account(&svc, "acct:bob", "Bob Wallet", ISURUS_LEDGER_ASSET, "USD", 2, false) != LEDGERD_OK ||
-        ledgerd_create_account(&svc, "acct:fees", "Platform Fees", ISURUS_LEDGER_ASSET, "USD", 2, false) != LEDGERD_OK) {
+    if (ledgerd_create_account(&svc, "equity:opening", "Opening Equity", NC_LEDGER_EQUITY, "USD", 2, false) != LEDGERD_OK ||
+        ledgerd_create_account(&svc, "acct:alice", "Alice Wallet", NC_LEDGER_ASSET, "USD", 2, false) != LEDGERD_OK ||
+        ledgerd_create_account(&svc, "acct:bob", "Bob Wallet", NC_LEDGER_ASSET, "USD", 2, false) != LEDGERD_OK ||
+        ledgerd_create_account(&svc, "acct:fees", "Platform Fees", NC_LEDGER_ASSET, "USD", 2, false) != LEDGERD_OK) {
         fprintf(stderr, "FAIL: create accounts\n");
         ledgerd_destroy(&svc);
         return 1;
     }
 
     /* 2. Seed Alice with $100.00 (10000 minor) balanced against Opening Equity */
-    if (isurus_ledger_money_make(10000, "USD", 2, &seed_legs[0].amount) != ISURUS_LEDGER_OK ||
-        isurus_ledger_money_make(10000, "USD", 2, &seed_legs[1].amount) != ISURUS_LEDGER_OK) {
+    if (nc_ledger_money_make(10000, "USD", 2, &seed_legs[0].amount) != NC_LEDGER_OK ||
+        nc_ledger_money_make(10000, "USD", 2, &seed_legs[1].amount) != NC_LEDGER_OK) {
         fprintf(stderr, "FAIL: money_make\n");
         ledgerd_destroy(&svc);
         return 1;
     }
     seed_legs[0].account_id = "acct:alice";
-    seed_legs[0].side = ISURUS_LEDGER_DEBIT;
+    seed_legs[0].side = NC_LEDGER_DEBIT;
     seed_legs[1].account_id = "equity:opening";
-    seed_legs[1].side = ISURUS_LEDGER_CREDIT;
+    seed_legs[1].side = NC_LEDGER_CREDIT;
     err = ledgerd_post_entry(&svc, "idem-seed-1", "Initial deposit", "worker-a", 0ULL, now_ms,
                              seed_legs, 2U, &seed_entry_id, &seed_outbox_id, &seed_fence, &seed_replay);
     if (err != LEDGERD_OK || seed_entry_id == 0ULL) {
@@ -218,7 +218,7 @@ static int run_self_test(void) {
             svc.deliveries[0].payload_len,
             sign_ts + 5,
             300,
-            &verified_ts) != ISURUS_WH_OK || verified_ts != sign_ts) {
+            &verified_ts) != NC_WH_OK || verified_ts != sign_ts) {
         fprintf(stderr, "FAIL: Stripe HMAC-SHA256 webhook verification\n");
         ledgerd_destroy(&svc);
         return 1;
@@ -254,11 +254,11 @@ static int run_self_test(void) {
         return 1;
     }
 
-    printf("[isurus-ledgerd] PASS: accounts=4 entries=3 outbox_relayed=%zu deliveries=%zu\n",
+    printf("[nc-ledgerd] PASS: accounts=4 entries=3 outbox_relayed=%zu deliveries=%zu\n",
            processed, deliveries);
-    printf("[isurus-ledgerd] PASS: alice=%lld bob=980 fees=25 trial_balance=%s\n",
+    printf("[nc-ledgerd] PASS: alice=%lld bob=980 fees=25 trial_balance=%s\n",
            (long long)bal.amount_minor, audit_json);
-    printf("[isurus-ledgerd] PASS: problem_json=%s\n", prob_json);
+    printf("[nc-ledgerd] PASS: problem_json=%s\n", prob_json);
 
     ledgerd_destroy(&svc);
     return 0;
@@ -354,7 +354,7 @@ static int run_http_server(int port, const char *data_dir) {
             ledgerd_destroy(&svc);
             return 1;
         }
-        printf("[isurus-ledgerd] Durable store ready at %s (replayed=%llu truncated=%llu bytes)\n",
+        printf("[nc-ledgerd] Durable store ready at %s (replayed=%llu truncated=%llu bytes)\n",
                data_dir,
                (unsigned long long)store.wal_records_replayed,
                (unsigned long long)store.wal_truncated_bytes);
@@ -401,7 +401,7 @@ static int run_http_server(int port, const char *data_dir) {
         return 1;
     }
 
-    printf("[isurus-ledgerd] Listening on http://127.0.0.1:%d (non-blocking poll)\n", port);
+    printf("[nc-ledgerd] Listening on http://127.0.0.1:%d (non-blocking poll)\n", port);
     fflush(stdout);
 
     while (!g_stop) {
@@ -531,7 +531,7 @@ static int run_http_server(int port, const char *data_dir) {
                                      svc.ledger.entry_count > prev_entries)) {
                                     if (ledger_disk_sync_since(&store, &svc, prev_accts, prev_entries) != 0) {
                                         status = 500;
-                                        ctype = ISURUS_JSP_PROBLEM_MEDIA_TYPE;
+                                        ctype = NC_JSP_PROBLEM_MEDIA_TYPE;
                                         (void)ledgerd_format_problem_json(
                                             LEDGERD_ERR_INTERNAL,
                                             "Failed to fsync WAL journal record", path,
@@ -541,7 +541,7 @@ static int run_http_server(int port, const char *data_dir) {
                                 }
                             } else {
                                 status = 400;
-                                ctype = ISURUS_JSP_PROBLEM_MEDIA_TYPE;
+                                ctype = NC_JSP_PROBLEM_MEDIA_TYPE;
                                 (void)ledgerd_format_problem_json(
                                     LEDGERD_ERR_INVALID_ARG, "Malformed HTTP request line", "/",
                                     resp_body, sizeof(resp_body), NULL
@@ -626,7 +626,7 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[i], "--data-dir") == 0 && i + 1 < argc) {
             data_dir = argv[++i];
         } else if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
-            printf("Usage: isurus-ledgerd [--self-test | --port <N> [--data-dir <dir>]]\n");
+            printf("Usage: nc-ledgerd [--self-test | --port <N> [--data-dir <dir>]]\n");
             printf("  --self-test       Run end-to-end ledger, fencing, outbox, webhook & audit checks\n");
             printf("  --port <N>        Start non-blocking poll() HTTP/1.1 daemon on 127.0.0.1:<N>\n");
             printf("  --data-dir <dir>  Persist accounts & entries with fsync() WAL + atomic snapshots\n");

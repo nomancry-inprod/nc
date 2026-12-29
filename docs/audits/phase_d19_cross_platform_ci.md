@@ -37,9 +37,9 @@ Note: `runner.os` is currently used only in cache keys (`.github/workflows/ci.ym
 | 200-255 | `db-integration` | `runs-on: ubuntu-latest` | Entire job is Linux-only. Neither `ffi_sqlite` nor `ffi_postgres` C shims or E2E tests are compiled or executed on macOS or Windows. |
 | 203-216 | `services.postgres` | `postgres:16-alpine` container | GitHub-hosted macOS and Windows runners do not support Linux Docker `services:` containers directly. |
 | 220-221 | `Install SQLite and PostgreSQL dev libraries` | `sudo apt-get install -y libsqlite3-dev libpq-dev postgresql-client sqlite3` | Linux-only package manager command. |
-| 230-234 | Live CLI smoke test (`sqlite3`, `psql`) | Uses `/tmp/nc_ci.db` and `127.0.0.1:5432` | Linux-only (`$ISURUS_BIN` lacks `.exe` handling, `/tmp` assumes POSIX path). |
-| 244 | SQLite C shim compile/link | `cc -std=c99 -O2 -fPIC -shared ... -lsqlite3 -o /tmp/libisurus_sqlite3_shim.so` | Hardcoded `-fPIC` and `.so` extension; macOS uses `.dylib`, Windows uses `.dll` (and MSVC/MinGW flags). |
-| 246 | PostgreSQL C shim compile/link | `cc ... -I/usr/include/postgresql ... -lpq -o /tmp/libisurus_pq_shim.so` | Hardcoded `/usr/include/postgresql` and `.so` extension. |
+| 230-234 | Live CLI smoke test (`sqlite3`, `psql`) | Uses `/tmp/nc_ci.db` and `127.0.0.1:5432` | Linux-only (`$NC_BIN` lacks `.exe` handling, `/tmp` assumes POSIX path). |
+| 244 | SQLite C shim compile/link | `cc -std=c99 -O2 -fPIC -shared ... -lsqlite3 -o /tmp/libnc_sqlite3_shim.so` | Hardcoded `-fPIC` and `.so` extension; macOS uses `.dylib`, Windows uses `.dll` (and MSVC/MinGW flags). |
+| 246 | PostgreSQL C shim compile/link | `cc ... -I/usr/include/postgresql ... -lpq -o /tmp/libnc_pq_shim.so` | Hardcoded `/usr/include/postgresql` and `.so` extension. |
 | 248-255 | E2E build & run (`test_sqlite_e2e.nc`, `test_postgres_e2e.nc`) | Outputs `/tmp/test_sqlite_e2e` and `/tmp/test_postgres_e2e` | Not executed on macOS or Windows. |
 
 ### B. Focus-Area Code Parity Findings
@@ -50,7 +50,7 @@ Note: `runner.os` is currently used only in cache keys (`.github/workflows/ci.ym
 
 2. **`ffi_postgres` (`packages/ffi_postgres/`)**
    - `verify.sh:51-62` checks only `/usr/include/postgresql/libpq-fe.h` and `ldconfig -p | grep 'libpq\.so'`.
-   - `ci.yml:246` hardcodes `-I/usr/include/postgresql` and `-o /tmp/libisurus_pq_shim.so`. On macOS (`brew install libpq`), headers are at `$(brew --prefix libpq)/include` and libs at `$(brew --prefix libpq)/lib` (keg-only). On Windows, `libpq` is installed via `vcpkg` or PostgreSQL installer / Chocolatey.
+   - `ci.yml:246` hardcodes `-I/usr/include/postgresql` and `-o /tmp/libnc_pq_shim.so`. On macOS (`brew install libpq`), headers are at `$(brew --prefix libpq)/include` and libs at `$(brew --prefix libpq)/lib` (keg-only). On Windows, `libpq` is installed via `vcpkg` or PostgreSQL installer / Chocolatey.
    - `nc_pq_shim.c` uses standard C headers (`<ctype.h>`, `<inttypes.h>`, `<limits.h>`, `<stdint.h>`, `<stdio.h>`, `<stdlib.h>`, `<libpq-fe.h>`), portable once include/link flags are parameterized.
 
 3. **Reactor (`runtime/nc_rt.h`, `tests/`)**
@@ -78,17 +78,17 @@ Keep top-level `permissions: contents: read` unchanged. All changes below are ad
      - Linux: `sudo apt-get install -y libsqlite3-dev sqlite3`
      - macOS: `brew install sqlite` (export `SQLITE_INC="$(brew --prefix sqlite)/include"`, `SQLITE_LIB="$(brew --prefix sqlite)/lib"`)
      - Windows: `vcpkg install sqlite3:x64-windows` (or MSYS2 `pacman -S mingw-w64-x86_64-sqlite3`) and compile shim to `.dll` without `-fPIC`.
-   - Build & execute `packages/ffi_sqlite/test_sqlite_e2e.nc` on all 3 OSes using `$ISURUS_BIN` (handling `.exe`).
+   - Build & execute `packages/ffi_sqlite/test_sqlite_e2e.nc` on all 3 OSes using `$NC_BIN` (handling `.exe`).
 2. **Make `verify.sh` header/lib detection OS-aware:**
    - Update `packages/ffi_sqlite/verify.sh:47-58` and `packages/ffi_postgres/verify.sh:51-62` to check `uname -s` / Homebrew prefixes (`brew --prefix`) / `pkg-config` / `.dylib` / `.dll` in addition to `/usr/include` and `ldconfig -p`.
-   - Emit an explicit warning/annotation (or strict mode via env var `ISURUS_STRICT_VERIFY=1` in CI) so CI fails instead of silently printing `SKIP:`.
+   - Emit an explicit warning/annotation (or strict mode via env var `NC_STRICT_VERIFY=1` in CI) so CI fails instead of silently printing `SKIP:`.
 
 ### P2, Medium Effort (`ffi_postgres` & Line Maps)
 3. **Cross-platform `ffi_postgres` shim compile + live E2E:**
    - **Step 3a (Immediate, no DB service needed):** Compile/link `packages/ffi_postgres/nc_pq_shim.c` against `libpq` on `macos-15-intel` (`brew install libpq`, `-I$(brew --prefix libpq)/include -L$(brew --prefix libpq)/lib -lpq`, `.dylib`) and `windows-latest` (`vcpkg`/Postgres installer, `.dll`).
    - **Step 3b (Live Postgres E2E on macOS/Windows):** Run PostgreSQL natively via `brew services start postgresql@16` on macOS and `choco install postgresql` / bundled service on Windows (since GitHub-hosted macOS/Windows runners lack Linux Docker `services:` containers), then execute `packages/ffi_postgres/test_postgres_e2e.nc`.
 4. **Cross-platform line-map E2E verification:**
-   - In `src/line_map.rs`, add `#[cfg(target_os = "macos")]` test using `cc -g` + `dwarfdump --debug-line` (checks `isurus_dwarf_probe.nc` in dSYM/object debug info).
+   - In `src/line_map.rs`, add `#[cfg(target_os = "macos")]` test using `cc -g` + `dwarfdump --debug-line` (checks `nc_dwarf_probe.nc` in dSYM/object debug info).
    - Add `#[cfg(target_os = "windows")]` test using `clang`/`cc -g` + `llvm-pdbutil` or MSVC `cl /Zi` + `dumpbin` / symbol check (or assert `--debug` build emits `#line` directives in generated C via compiler flag check on Windows if PDB tooling is absent).
    - Add an explicit step in `ci.yml` `build-and-test` to run `cargo test --release --locked --lib line_map -- --nocapture` so failures surface clearly per OS.
 

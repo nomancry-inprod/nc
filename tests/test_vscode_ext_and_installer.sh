@@ -30,9 +30,9 @@ pkg = loaded["editors/vscode-nc/package.json"]
 for key in ("languages", "grammars", "snippets", "configuration"):
     assert key in pkg["contributes"], f"missing contributes.{key}"
 props = pkg["contributes"]["configuration"]["properties"]
-for setting in ("isurus.lsp.path", "isurus.lsp.enable", "isurus.formatOnSave"):
+for setting in ("nc.lsp.path", "nc.lsp.enable", "nc.formatOnSave"):
     assert setting in props, f"missing configuration setting: {setting}"
-assert "onLanguage:isurus" in pkg["activationEvents"], "missing activationEvent onLanguage:isurus"
+assert "onLanguage:nc" in pkg["activationEvents"], "missing activationEvent onLanguage:nc"
 print("  OK manifest: package.json schema checks passed")
 
 # Validate snippets
@@ -98,7 +98,7 @@ echo "  OK install.sh --dry-run"
 
 SRC_DRY_OUT="$(bash "$ROOT/scripts/install.sh" --from-source --prefix /tmp/nc-test-prefix --dry-run)"
 echo "$SRC_DRY_OUT" | grep -q "mode: from-source"
-echo "$SRC_DRY_OUT" | grep -q "/tmp/nc-test-prefix/bin/isurus"
+echo "$SRC_DRY_OUT" | grep -q "/tmp/nc-test-prefix/bin/nc"
 echo "  OK install.sh --from-source --dry-run"
 
 echo "==> Checking scripts/install.ps1 and docs/DISTRIBUTION_AND_IDE_GUIDE.md exist"

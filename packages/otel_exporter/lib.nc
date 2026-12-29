@@ -130,7 +130,7 @@ pub fn default_config(service_name: str, endpoint: str, max_batch_size: i64) -> 
 {
     return BatchConfig {
         service_name: service_name,
-        scope_name: "isurus.otel_exporter",
+        scope_name: "nc.otel_exporter",
         endpoint: endpoint,
         max_batch_size: max_batch_size,
     }

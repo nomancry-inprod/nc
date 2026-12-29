@@ -1,13 +1,13 @@
 /* thai_fuzzy_index.h — UTF-8 Thai/CJK Segmenter, Damerau-Levenshtein Fuzzy
  * Matching, Faceted Aggregations & CRC32-Checked On-Disk Snapshot Persistence
- * for isurus-searchd.
+ * for nc-searchd.
  *
  * Strict ISO C99, header-only, all functions static inline, zero external
  * dependencies, NO -lm required.
  */
 
-#ifndef ISURUS_SEARCHD_THAI_FUZZY_INDEX_H
-#define ISURUS_SEARCHD_THAI_FUZZY_INDEX_H
+#ifndef NC_SEARCHD_THAI_FUZZY_INDEX_H
+#define NC_SEARCHD_THAI_FUZZY_INDEX_H
 
 #if !defined(_WIN32) && !defined(_POSIX_C_SOURCE) && !defined(_GNU_SOURCE)
 #define _POSIX_C_SOURCE 200809L
@@ -41,42 +41,42 @@ extern "C" {
 #endif
 
 /* --- Constants --- */
-#define ISURUS_TFI_MAX_FUZZY_LEN     64u
-#define ISURUS_TFI_MAX_FACET_VAL     128u
-#define ISURUS_TFI_MAX_FACET_BUCKETS 64u
-#define ISURUS_TFI_MAX_SNAPSHOT_DOC  (1024u * 1024u)
-#define ISURUS_TFI_MAX_SNAPSHOT_SIZE (256u * 1024u * 1024u)
-#define ISURUS_TFI_SNAP_FILENAME     "searchd.snap"
-#define ISURUS_TFI_SNAP_TMP_FILENAME "searchd.snap.tmp"
-#define ISURUS_TFI_SNAP_MAGIC        "ISRDSNP1"
-#define ISURUS_TFI_SNAP_VERSION      1u
-#define ISURUS_TFI_SNAP_HEADER_SIZE  32u
+#define NC_TFI_MAX_FUZZY_LEN     64u
+#define NC_TFI_MAX_FACET_VAL     128u
+#define NC_TFI_MAX_FACET_BUCKETS 64u
+#define NC_TFI_MAX_SNAPSHOT_DOC  (1024u * 1024u)
+#define NC_TFI_MAX_SNAPSHOT_SIZE (256u * 1024u * 1024u)
+#define NC_TFI_SNAP_FILENAME     "searchd.snap"
+#define NC_TFI_SNAP_TMP_FILENAME "searchd.snap.tmp"
+#define NC_TFI_SNAP_MAGIC        "ISRDSNP1"
+#define NC_TFI_SNAP_VERSION      1u
+#define NC_TFI_SNAP_HEADER_SIZE  32u
 
 /* --- Status codes --- */
-#define ISURUS_TFI_OK          0
-#define ISURUS_TFI_ERR_ARG    (-1)
-#define ISURUS_TFI_ERR_NOMEM  (-2)
-#define ISURUS_TFI_ERR_IO     (-3)
-#define ISURUS_TFI_ERR_CORRUPT (-4)
-#define ISURUS_TFI_ERR_FORMAT (-5)
-#define ISURUS_TFI_ERR_NOENT  (-6)
+#define NC_TFI_OK          0
+#define NC_TFI_ERR_ARG    (-1)
+#define NC_TFI_ERR_NOMEM  (-2)
+#define NC_TFI_ERR_IO     (-3)
+#define NC_TFI_ERR_CORRUPT (-4)
+#define NC_TFI_ERR_FORMAT (-5)
+#define NC_TFI_ERR_NOENT  (-6)
 
 /* --- Facet aggregation types --- */
 typedef struct {
-    char   value[ISURUS_TFI_MAX_FACET_VAL];
+    char   value[NC_TFI_MAX_FACET_VAL];
     size_t count;
-} isurus_tfi_facet_bucket_t;
+} nc_tfi_facet_bucket_t;
 
 typedef struct {
     char                      field[32];
-    isurus_tfi_facet_bucket_t buckets[ISURUS_TFI_MAX_FACET_BUCKETS];
+    nc_tfi_facet_bucket_t buckets[NC_TFI_MAX_FACET_BUCKETS];
     size_t                    len;
-} isurus_tfi_facet_group_t;
+} nc_tfi_facet_group_t;
 
 /* ============================================================================
  * 1. IEEE 802.3 CRC32 (pure C99, zero external deps)
  * ============================================================================ */
-static inline uint32_t isurus_tfi_crc32_update(uint32_t crc, const unsigned char* data, size_t len) {
+static inline uint32_t nc_tfi_crc32_update(uint32_t crc, const unsigned char* data, size_t len) {
     size_t i;
     int bit;
     for (i = 0u; i < len; i++) {
@@ -89,15 +89,15 @@ static inline uint32_t isurus_tfi_crc32_update(uint32_t crc, const unsigned char
     return crc;
 }
 
-static inline uint32_t isurus_tfi_crc32(const void* data, size_t len) {
+static inline uint32_t nc_tfi_crc32(const void* data, size_t len) {
     if (!data && len > 0u) return 0u;
-    return ~isurus_tfi_crc32_update(0xFFFFFFFFu, (const unsigned char*)data, len);
+    return ~nc_tfi_crc32_update(0xFFFFFFFFu, (const unsigned char*)data, len);
 }
 
 /* ============================================================================
  * 2. Real UTF-8 Codepoint Decoder & Character Classifiers
  * ============================================================================ */
-static inline uint32_t isurus_tfi_utf8_decode(
+static inline uint32_t nc_tfi_utf8_decode(
     const char* s,
     size_t len,
     size_t pos,
@@ -160,11 +160,11 @@ static inline uint32_t isurus_tfi_utf8_decode(
     return 0xFFFDu; /* Replacement character for malformed byte */
 }
 
-static inline size_t isurus_tfi_utf8_strlen(const char* s, size_t byte_len) {
+static inline size_t nc_tfi_utf8_strlen(const char* s, size_t byte_len) {
     size_t pos = 0u, count = 0u;
     while (pos < byte_len) {
         size_t step = 0u;
-        (void)isurus_tfi_utf8_decode(s, byte_len, pos, &step);
+        (void)nc_tfi_utf8_decode(s, byte_len, pos, &step);
         if (step == 0u) break;
         pos += step;
         count++;
@@ -172,23 +172,23 @@ static inline size_t isurus_tfi_utf8_strlen(const char* s, size_t byte_len) {
     return count;
 }
 
-static inline bool isurus_tfi_is_ascii_alnum(uint32_t cp) {
+static inline bool nc_tfi_is_ascii_alnum(uint32_t cp) {
     return (cp >= '0' && cp <= '9') ||
            (cp >= 'A' && cp <= 'Z') ||
            (cp >= 'a' && cp <= 'z');
 }
 
-static inline bool isurus_tfi_is_thai(uint32_t cp) {
+static inline bool nc_tfi_is_thai(uint32_t cp) {
     return (cp >= 0x0E01u && cp <= 0x0E5Bu);
 }
 
-static inline bool isurus_tfi_is_thai_combining(uint32_t cp) {
+static inline bool nc_tfi_is_thai_combining(uint32_t cp) {
     return (cp == 0x0E31u) ||
            (cp >= 0x0E34u && cp <= 0x0E3Au) ||
            (cp >= 0x0E47u && cp <= 0x0E4Eu);
 }
 
-static inline bool isurus_tfi_is_cjk(uint32_t cp) {
+static inline bool nc_tfi_is_cjk(uint32_t cp) {
     return (cp >= 0x4E00u && cp <= 0x9FFFu) || /* CJK Unified Ideographs */
            (cp >= 0x3400u && cp <= 0x4DBFu) || /* CJK Unified Ext A */
            (cp >= 0x3040u && cp <= 0x309Fu) || /* Hiragana */
@@ -203,7 +203,7 @@ static inline bool isurus_tfi_is_cjk(uint32_t cp) {
  * Covers common commerce, food/drink, coffee, places, Thailand geography,
  * tech/software, and natural search-query words.
  * ============================================================================ */
-static inline const char* const* isurus_tfi_thai_dict(size_t* out_count) {
+static inline const char* const* nc_tfi_thai_dict(size_t* out_count) {
     static const char* const k_thai_dict[] = {
         /* Coffee, drinks & cafe */
         "กาแฟ", "ดริป", "เอสเพรสโซ", "ลาเต้", "คาปูชิโน", "อเมริกาโน",
@@ -246,9 +246,9 @@ static inline const char* const* isurus_tfi_thai_dict(size_t* out_count) {
     return k_thai_dict;
 }
 
-static inline size_t isurus_tfi_thai_dict_match_at(const char* s, size_t len, size_t pos) {
+static inline size_t nc_tfi_thai_dict_match_at(const char* s, size_t len, size_t pos) {
     size_t dict_n = 0u, i;
-    const char* const* dict = isurus_tfi_thai_dict(&dict_n);
+    const char* const* dict = nc_tfi_thai_dict(&dict_n);
     size_t best_len = 0u;
     size_t rem = len - pos;
 
@@ -262,20 +262,20 @@ static inline size_t isurus_tfi_thai_dict_match_at(const char* s, size_t len, si
 }
 
 /* Advance by one Thai grapheme cluster (base char + attached combining marks). */
-static inline size_t isurus_tfi_thai_next_cluster(const char* s, size_t len, size_t pos) {
+static inline size_t nc_tfi_thai_next_cluster(const char* s, size_t len, size_t pos) {
     size_t p = pos;
     size_t step = 0u;
     uint32_t cp;
 
     if (p >= len) return p;
-    cp = isurus_tfi_utf8_decode(s, len, p, &step);
-    if (step == 0u || !isurus_tfi_is_thai(cp)) return p;
+    cp = nc_tfi_utf8_decode(s, len, p, &step);
+    if (step == 0u || !nc_tfi_is_thai(cp)) return p;
     p += step;
 
     while (p < len) {
         size_t cstep = 0u;
-        uint32_t ccp = isurus_tfi_utf8_decode(s, len, p, &cstep);
-        if (cstep == 0u || !isurus_tfi_is_thai_combining(ccp)) break;
+        uint32_t ccp = nc_tfi_utf8_decode(s, len, p, &cstep);
+        if (cstep == 0u || !nc_tfi_is_thai_combining(ccp)) break;
         p += cstep;
     }
     return p;
@@ -287,9 +287,9 @@ typedef struct {
     size_t len;
     size_t cap;
     bool   oom;
-} isurus_tfi_strbuf_t;
+} nc_tfi_strbuf_t;
 
-static inline void isurus_tfi_sb_push_tok(isurus_tfi_strbuf_t* sb, const char* tok, size_t tok_len) {
+static inline void nc_tfi_sb_push_tok(nc_tfi_strbuf_t* sb, const char* tok, size_t tok_len) {
     size_t need;
     if (!sb || sb->oom || !tok || tok_len == 0u) return;
     need = sb->len + (sb->len > 0u ? 1u : 0u) + tok_len + 1u;
@@ -311,8 +311,8 @@ static inline void isurus_tfi_sb_push_tok(isurus_tfi_strbuf_t* sb, const char* t
     sb->data[sb->len] = '\0';
 }
 
-static inline void isurus_tfi_sb_push_tok_lower(
-    isurus_tfi_strbuf_t* sb,
+static inline void nc_tfi_sb_push_tok_lower(
+    nc_tfi_strbuf_t* sb,
     const char* tok,
     size_t tok_len,
     bool trailing_star
@@ -341,7 +341,7 @@ static inline void isurus_tfi_sb_push_tok_lower(
     sb->data[sb->len] = '\0';
 }
 
-static inline void isurus_tfi_sb_free(isurus_tfi_strbuf_t* sb) {
+static inline void nc_tfi_sb_free(nc_tfi_strbuf_t* sb) {
     if (!sb) return;
     free(sb->data);
     sb->data = NULL;
@@ -353,17 +353,17 @@ static inline void isurus_tfi_sb_free(isurus_tfi_strbuf_t* sb) {
 /* Segment a contiguous Thai span [start, end) using maximal matching with
  * cluster-bigram fallback for out-of-vocabulary Thai substrings.
  */
-static inline void isurus_tfi_segment_thai_span(
+static inline void nc_tfi_segment_thai_span(
     const char* s,
     size_t start,
     size_t end,
-    isurus_tfi_strbuf_t* sb
+    nc_tfi_strbuf_t* sb
 ) {
     size_t pos = start;
     while (pos < end && !sb->oom) {
-        size_t mlen = isurus_tfi_thai_dict_match_at(s, end, pos);
+        size_t mlen = nc_tfi_thai_dict_match_at(s, end, pos);
         if (mlen > 0u) {
-            isurus_tfi_sb_push_tok(sb, s + pos, mlen);
+            nc_tfi_sb_push_tok(sb, s + pos, mlen);
             pos += mlen;
         } else {
             /* OOV fallback: advance across contiguous unknown clusters,
@@ -372,15 +372,15 @@ static inline void isurus_tfi_segment_thai_span(
             size_t clusters[128];
             size_t nc = 0u;
             while (pos < end && nc < 127u) {
-                if (pos > oov_start && isurus_tfi_thai_dict_match_at(s, end, pos) > 0u) {
+                if (pos > oov_start && nc_tfi_thai_dict_match_at(s, end, pos) > 0u) {
                     break;
                 }
                 clusters[nc++] = pos;
                 {
-                    size_t next = isurus_tfi_thai_next_cluster(s, end, pos);
+                    size_t next = nc_tfi_thai_next_cluster(s, end, pos);
                     if (next <= pos) {
                         size_t step = 0u;
-                        (void)isurus_tfi_utf8_decode(s, end, pos, &step);
+                        (void)nc_tfi_utf8_decode(s, end, pos, &step);
                         pos += (step > 0u) ? step : 1u;
                     } else {
                         pos = next;
@@ -389,11 +389,11 @@ static inline void isurus_tfi_segment_thai_span(
             }
             clusters[nc] = pos;
             if (nc == 1u) {
-                isurus_tfi_sb_push_tok(sb, s + clusters[0], clusters[1] - clusters[0]);
+                nc_tfi_sb_push_tok(sb, s + clusters[0], clusters[1] - clusters[0]);
             } else {
                 size_t k;
                 for (k = 0u; k + 1u < nc; k++) {
-                    isurus_tfi_sb_push_tok(sb, s + clusters[k], clusters[k + 2u] - clusters[k]);
+                    nc_tfi_sb_push_tok(sb, s + clusters[k], clusters[k + 2u] - clusters[k]);
                 }
             }
         }
@@ -401,11 +401,11 @@ static inline void isurus_tfi_segment_thai_span(
 }
 
 /* Tokenize a contiguous CJK span [start, end) into overlapping codepoint bigrams. */
-static inline void isurus_tfi_segment_cjk_span(
+static inline void nc_tfi_segment_cjk_span(
     const char* s,
     size_t start,
     size_t end,
-    isurus_tfi_strbuf_t* sb
+    nc_tfi_strbuf_t* sb
 ) {
     size_t pos = start;
     size_t prev_pos = start;
@@ -414,10 +414,10 @@ static inline void isurus_tfi_segment_cjk_span(
 
     while (pos < end && !sb->oom) {
         size_t step = 0u;
-        (void)isurus_tfi_utf8_decode(s, end, pos, &step);
+        (void)nc_tfi_utf8_decode(s, end, pos, &step);
         if (step == 0u) break;
         if (count > 0u) {
-            isurus_tfi_sb_push_tok(sb, s + prev_pos, (pos + step) - prev_pos);
+            nc_tfi_sb_push_tok(sb, s + prev_pos, (pos + step) - prev_pos);
         }
         prev_pos = pos;
         prev_step = step;
@@ -425,16 +425,16 @@ static inline void isurus_tfi_segment_cjk_span(
         count++;
     }
     if (count == 1u && prev_step > 0u) {
-        isurus_tfi_sb_push_tok(sb, s + prev_pos, prev_step);
+        nc_tfi_sb_push_tok(sb, s + prev_pos, prev_step);
     }
 }
 
 /* Convert UTF-8 text (mixed English, Thai, CJK) into a newly allocated
- * space-separated normalized token string suitable for isurus_bm25_*.
+ * space-separated normalized token string suitable for nc_bm25_*.
  * Caller must free() the returned string.
  */
-static inline char* isurus_tfi_tokenize_alloc(const char* text, size_t len, bool allow_prefix) {
-    isurus_tfi_strbuf_t sb;
+static inline char* nc_tfi_tokenize_alloc(const char* text, size_t len, bool allow_prefix) {
+    nc_tfi_strbuf_t sb;
     size_t pos = 0u;
 
     memset(&sb, 0, sizeof(sb));
@@ -445,51 +445,51 @@ static inline char* isurus_tfi_tokenize_alloc(const char* text, size_t len, bool
 
     while (pos < len && !sb.oom) {
         size_t step = 0u;
-        uint32_t cp = isurus_tfi_utf8_decode(text, len, pos, &step);
+        uint32_t cp = nc_tfi_utf8_decode(text, len, pos, &step);
         if (step == 0u) break;
 
-        if (isurus_tfi_is_ascii_alnum(cp)) {
+        if (nc_tfi_is_ascii_alnum(cp)) {
             size_t start = pos;
             bool star = false;
             pos += step;
             while (pos < len) {
                 size_t nstep = 0u;
-                uint32_t ncp = isurus_tfi_utf8_decode(text, len, pos, &nstep);
-                if (nstep == 0u || !isurus_tfi_is_ascii_alnum(ncp)) break;
+                uint32_t ncp = nc_tfi_utf8_decode(text, len, pos, &nstep);
+                if (nstep == 0u || !nc_tfi_is_ascii_alnum(ncp)) break;
                 pos += nstep;
             }
             if (allow_prefix && pos < len && text[pos] == '*') {
                 star = true;
                 pos++;
             }
-            isurus_tfi_sb_push_tok_lower(&sb, text + start, pos - start - (star ? 1u : 0u), star);
-        } else if (isurus_tfi_is_thai(cp)) {
+            nc_tfi_sb_push_tok_lower(&sb, text + start, pos - start - (star ? 1u : 0u), star);
+        } else if (nc_tfi_is_thai(cp)) {
             size_t start = pos;
             pos += step;
             while (pos < len) {
                 size_t nstep = 0u;
-                uint32_t ncp = isurus_tfi_utf8_decode(text, len, pos, &nstep);
-                if (nstep == 0u || !isurus_tfi_is_thai(ncp)) break;
+                uint32_t ncp = nc_tfi_utf8_decode(text, len, pos, &nstep);
+                if (nstep == 0u || !nc_tfi_is_thai(ncp)) break;
                 pos += nstep;
             }
-            isurus_tfi_segment_thai_span(text, start, pos, &sb);
-        } else if (isurus_tfi_is_cjk(cp)) {
+            nc_tfi_segment_thai_span(text, start, pos, &sb);
+        } else if (nc_tfi_is_cjk(cp)) {
             size_t start = pos;
             pos += step;
             while (pos < len) {
                 size_t nstep = 0u;
-                uint32_t ncp = isurus_tfi_utf8_decode(text, len, pos, &nstep);
-                if (nstep == 0u || !isurus_tfi_is_cjk(ncp)) break;
+                uint32_t ncp = nc_tfi_utf8_decode(text, len, pos, &nstep);
+                if (nstep == 0u || !nc_tfi_is_cjk(ncp)) break;
                 pos += nstep;
             }
-            isurus_tfi_segment_cjk_span(text, start, pos, &sb);
+            nc_tfi_segment_cjk_span(text, start, pos, &sb);
         } else {
             pos += step;
         }
     }
 
     if (sb.oom) {
-        isurus_tfi_sb_free(&sb);
+        nc_tfi_sb_free(&sb);
         return NULL;
     }
     if (!sb.data) {
@@ -502,39 +502,39 @@ static inline char* isurus_tfi_tokenize_alloc(const char* text, size_t len, bool
  * 4. Damerau-Levenshtein Fuzzy/Typo Matching (Optimal String Alignment)
  *    Operates on decoded UTF-8 codepoints; zero heap allocation.
  * ============================================================================ */
-static inline int isurus_tfi_max_edit_dist(size_t cp_len) {
+static inline int nc_tfi_max_edit_dist(size_t cp_len) {
     if (cp_len <= 2u) return 0;
     if (cp_len <= 5u) return 1;
     return 2;
 }
 
-static inline double isurus_tfi_fuzzy_decay(int dist) {
+static inline double nc_tfi_fuzzy_decay(int dist) {
     if (dist <= 0) return 1.0;
     if (dist == 1) return 0.75;
     if (dist == 2) return 0.50;
     return 0.25;
 }
 
-static inline int isurus_tfi_damerau_levenshtein(
+static inline int nc_tfi_damerau_levenshtein(
     const char* a,
     size_t a_bytes,
     const char* b,
     size_t b_bytes,
     int max_dist
 ) {
-    uint32_t ca[ISURUS_TFI_MAX_FUZZY_LEN];
-    uint32_t cb[ISURUS_TFI_MAX_FUZZY_LEN];
-    int prev2[ISURUS_TFI_MAX_FUZZY_LEN + 1u];
-    int prev1[ISURUS_TFI_MAX_FUZZY_LEN + 1u];
-    int curr[ISURUS_TFI_MAX_FUZZY_LEN + 1u];
+    uint32_t ca[NC_TFI_MAX_FUZZY_LEN];
+    uint32_t cb[NC_TFI_MAX_FUZZY_LEN];
+    int prev2[NC_TFI_MAX_FUZZY_LEN + 1u];
+    int prev1[NC_TFI_MAX_FUZZY_LEN + 1u];
+    int curr[NC_TFI_MAX_FUZZY_LEN + 1u];
     size_t la = 0u, lb = 0u, pos, i, j;
 
     if (!a || !b) return max_dist + 1;
 
     pos = 0u;
-    while (pos < a_bytes && la < ISURUS_TFI_MAX_FUZZY_LEN) {
+    while (pos < a_bytes && la < NC_TFI_MAX_FUZZY_LEN) {
         size_t step = 0u;
-        uint32_t cp = isurus_tfi_utf8_decode(a, a_bytes, pos, &step);
+        uint32_t cp = nc_tfi_utf8_decode(a, a_bytes, pos, &step);
         if (step == 0u) break;
         if (cp >= 'A' && cp <= 'Z') cp += ('a' - 'A');
         ca[la++] = cp;
@@ -543,9 +543,9 @@ static inline int isurus_tfi_damerau_levenshtein(
     if (pos < a_bytes) return max_dist + 1;
 
     pos = 0u;
-    while (pos < b_bytes && lb < ISURUS_TFI_MAX_FUZZY_LEN) {
+    while (pos < b_bytes && lb < NC_TFI_MAX_FUZZY_LEN) {
         size_t step = 0u;
-        uint32_t cp = isurus_tfi_utf8_decode(b, b_bytes, pos, &step);
+        uint32_t cp = nc_tfi_utf8_decode(b, b_bytes, pos, &step);
         if (step == 0u) break;
         if (cp >= 'A' && cp <= 'Z') cp += ('a' - 'A');
         cb[lb++] = cp;
@@ -593,8 +593,8 @@ static inline int isurus_tfi_damerau_levenshtein(
 /* Score a single BM25 term into accumulator arrays with a multiplicative weight
  * (e.g., 1.0 for exact match, 0.75 for edit distance 1, 0.50 for edit distance 2).
  */
-static inline void isurus_tfi_score_term_weighted(
-    const isurus_bm25_index_t* idx,
+static inline void nc_tfi_score_term_weighted(
+    const nc_bm25_index_t* idx,
     size_t term_id,
     size_t q_idx,
     double weight,
@@ -602,16 +602,16 @@ static inline void isurus_tfi_score_term_weighted(
     size_t* last_q,
     uint32_t* match_count
 ) {
-    const isurus_bm25_term_t* t = &idx->terms[term_id];
+    const nc_bm25_term_t* t = &idx->terms[term_id];
     double idf;
     size_t p_idx;
 
     if (t->df == 0u || idx->doc_count == 0u || weight <= 0.0) return;
-    idf = isurus_bm25_idf(idx->doc_count, t->df);
+    idf = nc_bm25_idf(idx->doc_count, t->df);
 
     for (p_idx = 0u; p_idx < t->postings_len; p_idx++) {
-        const isurus_bm25_posting_t* p = &t->postings[p_idx];
-        const isurus_bm25_doc_t* d = &idx->docs[p->doc_slot];
+        const nc_bm25_posting_t* p = &t->postings[p_idx];
+        const nc_bm25_doc_t* d = &idx->docs[p->doc_slot];
         double tf, dl, denom, term_score;
 
         if (!d->active || d->gen != p->doc_gen) continue;
@@ -634,28 +634,28 @@ static inline void isurus_tfi_score_term_weighted(
 }
 
 /* Fuzzy-aware BM25 search over pre-tokenized query string. */
-static inline int isurus_tfi_bm25_search_fuzzy(
-    const isurus_bm25_index_t* idx,
+static inline int nc_tfi_bm25_search_fuzzy(
+    const nc_bm25_index_t* idx,
     const char* query,
-    isurus_bm25_mode_t mode,
+    nc_bm25_mode_t mode,
     bool fuzzy,
-    isurus_bm25_result_t* out_results,
+    nc_bm25_result_t* out_results,
     size_t max_results,
     size_t* out_total_matches
 ) {
-    isurus_bm25_qterm_t* qterms = NULL;
+    nc_bm25_qterm_t* qterms = NULL;
     size_t qlen = 0u, qcap = 0u;
     size_t pos = 0u, query_len;
     double* scores = NULL;
     size_t* last_q = NULL;
     uint32_t* match_count = NULL;
-    isurus_bm25_result_t* all_hits = NULL;
+    nc_bm25_result_t* all_hits = NULL;
     size_t hits_len = 0u;
     size_t i, j, to_copy;
 
     if (out_total_matches) *out_total_matches = 0u;
-    if (!idx || !query) return ISURUS_BM25_ERR_ARG;
-    if (max_results > 0u && !out_results) return ISURUS_BM25_ERR_ARG;
+    if (!idx || !query) return NC_BM25_ERR_ARG;
+    if (max_results > 0u && !out_results) return NC_BM25_ERR_ARG;
     if (idx->doc_count == 0u || idx->docs_len == 0u) return 0;
 
     query_len = strlen(query);
@@ -665,7 +665,7 @@ static inline int isurus_tfi_bm25_search_fuzzy(
         bool is_prefix = false;
         bool dup = false;
 
-        if (!isurus_bm25_next_token(query, query_len, &pos, true, &tok, &tok_len, &is_prefix)) {
+        if (!nc_bm25_next_token(query, query_len, &pos, true, &tok, &tok_len, &is_prefix)) {
             if (tok) free(tok);
             break;
         }
@@ -683,12 +683,12 @@ static inline int isurus_tfi_bm25_search_fuzzy(
         }
         if (qlen == qcap) {
             size_t new_cap = qcap == 0u ? 8u : qcap * 2u;
-            isurus_bm25_qterm_t* arr = (isurus_bm25_qterm_t*)realloc(qterms, new_cap * sizeof(isurus_bm25_qterm_t));
+            nc_bm25_qterm_t* arr = (nc_bm25_qterm_t*)realloc(qterms, new_cap * sizeof(nc_bm25_qterm_t));
             if (!arr) {
                 free(tok);
                 for (i = 0u; i < qlen; i++) free(qterms[i].tok);
                 free(qterms);
-                return ISURUS_BM25_ERR_NOMEM;
+                return NC_BM25_ERR_NOMEM;
             }
             qterms = arr;
             qcap = new_cap;
@@ -713,41 +713,41 @@ static inline int isurus_tfi_bm25_search_fuzzy(
         free(match_count);
         for (i = 0u; i < qlen; i++) free(qterms[i].tok);
         free(qterms);
-        return ISURUS_BM25_ERR_NOMEM;
+        return NC_BM25_ERR_NOMEM;
     }
 
     for (i = 0u; i < qlen; i++) {
         if (qterms[i].is_prefix) {
             for (j = 0u; j < idx->terms_len; j++) {
-                const isurus_bm25_term_t* t = &idx->terms[j];
+                const nc_bm25_term_t* t = &idx->terms[j];
                 if (t->df > 0u &&
                     t->term_len >= qterms[i].len &&
                     memcmp(t->term, qterms[i].tok, qterms[i].len) == 0) {
-                    isurus_tfi_score_term_weighted(idx, j, i, 1.0, scores, last_q, match_count);
+                    nc_tfi_score_term_weighted(idx, j, i, 1.0, scores, last_q, match_count);
                 }
             }
         } else {
-            uint64_t h = isurus_bm25_hash_bytes(qterms[i].tok, qterms[i].len);
+            uint64_t h = nc_bm25_hash_bytes(qterms[i].tok, qterms[i].len);
             size_t tid = 0u;
-            bool exact_found = isurus_bm25_term_find(idx, qterms[i].tok, qterms[i].len, h, &tid);
+            bool exact_found = nc_bm25_term_find(idx, qterms[i].tok, qterms[i].len, h, &tid);
             if (exact_found) {
-                isurus_tfi_score_term_weighted(idx, tid, i, 1.0, scores, last_q, match_count);
+                nc_tfi_score_term_weighted(idx, tid, i, 1.0, scores, last_q, match_count);
             }
             if (fuzzy) {
-                size_t cp_len = isurus_tfi_utf8_strlen(qterms[i].tok, qterms[i].len);
-                int max_d = isurus_tfi_max_edit_dist(cp_len);
+                size_t cp_len = nc_tfi_utf8_strlen(qterms[i].tok, qterms[i].len);
+                int max_d = nc_tfi_max_edit_dist(cp_len);
                 if (max_d > 0) {
                     for (j = 0u; j < idx->terms_len; j++) {
-                        const isurus_bm25_term_t* t = &idx->terms[j];
+                        const nc_bm25_term_t* t = &idx->terms[j];
                         int dist;
                         if (t->df == 0u) continue;
                         if (exact_found && j == tid) continue;
-                        dist = isurus_tfi_damerau_levenshtein(
+                        dist = nc_tfi_damerau_levenshtein(
                             qterms[i].tok, qterms[i].len,
                             t->term, t->term_len, max_d);
                         if (dist > 0 && dist <= max_d) {
-                            double w = isurus_tfi_fuzzy_decay(dist);
-                            isurus_tfi_score_term_weighted(idx, j, i, w, scores, last_q, match_count);
+                            double w = nc_tfi_fuzzy_decay(dist);
+                            nc_tfi_score_term_weighted(idx, j, i, w, scores, last_q, match_count);
                         }
                     }
                 }
@@ -755,19 +755,19 @@ static inline int isurus_tfi_bm25_search_fuzzy(
         }
     }
 
-    all_hits = (isurus_bm25_result_t*)malloc(idx->doc_count * sizeof(isurus_bm25_result_t));
+    all_hits = (nc_bm25_result_t*)malloc(idx->doc_count * sizeof(nc_bm25_result_t));
     if (!all_hits) {
         free(scores);
         free(last_q);
         free(match_count);
         for (i = 0u; i < qlen; i++) free(qterms[i].tok);
         free(qterms);
-        return ISURUS_BM25_ERR_NOMEM;
+        return NC_BM25_ERR_NOMEM;
     }
 
     for (i = 0u; i < idx->docs_len; i++) {
         if (!idx->docs[i].active) continue;
-        if (mode == ISURUS_BM25_MODE_AND) {
+        if (mode == NC_BM25_MODE_AND) {
             if ((size_t)match_count[i] == qlen) {
                 all_hits[hits_len].doc_id = idx->docs[i].doc_id;
                 all_hits[hits_len].score = scores[i];
@@ -783,13 +783,13 @@ static inline int isurus_tfi_bm25_search_fuzzy(
     }
 
     if (hits_len > 1u) {
-        qsort(all_hits, hits_len, sizeof(isurus_bm25_result_t), isurus_bm25_result_cmp);
+        qsort(all_hits, hits_len, sizeof(nc_bm25_result_t), nc_bm25_result_cmp);
     }
 
     if (out_total_matches) *out_total_matches = hits_len;
     to_copy = hits_len < max_results ? hits_len : max_results;
     if (to_copy > 0u && out_results) {
-        memcpy(out_results, all_hits, to_copy * sizeof(isurus_bm25_result_t));
+        memcpy(out_results, all_hits, to_copy * sizeof(nc_bm25_result_t));
     }
 
     free(all_hits);
@@ -804,17 +804,17 @@ static inline int isurus_tfi_bm25_search_fuzzy(
 /* ============================================================================
  * 5. Faceted Aggregation Helpers
  * ============================================================================ */
-static inline int isurus_tfi_facet_bucket_cmp(const void* a, const void* b) {
-    const isurus_tfi_facet_bucket_t* fa = (const isurus_tfi_facet_bucket_t*)a;
-    const isurus_tfi_facet_bucket_t* fb = (const isurus_tfi_facet_bucket_t*)b;
+static inline int nc_tfi_facet_bucket_cmp(const void* a, const void* b) {
+    const nc_tfi_facet_bucket_t* fa = (const nc_tfi_facet_bucket_t*)a;
+    const nc_tfi_facet_bucket_t* fb = (const nc_tfi_facet_bucket_t*)b;
     if (fa->count > fb->count) return -1;
     if (fa->count < fb->count) return 1;
     return strcmp(fa->value, fb->value);
 }
 
-static inline void isurus_tfi_facet_add(isurus_tfi_facet_group_t* g, const char* value, size_t vlen) {
+static inline void nc_tfi_facet_add(nc_tfi_facet_group_t* g, const char* value, size_t vlen) {
     size_t i;
-    char tmp[ISURUS_TFI_MAX_FACET_VAL];
+    char tmp[NC_TFI_MAX_FACET_VAL];
     if (!g || !value) return;
 
     while (vlen > 0u && (value[0] == ' ' || value[0] == '\t')) {
@@ -835,75 +835,75 @@ static inline void isurus_tfi_facet_add(isurus_tfi_facet_group_t* g, const char*
             return;
         }
     }
-    if (g->len < ISURUS_TFI_MAX_FACET_BUCKETS) {
+    if (g->len < NC_TFI_MAX_FACET_BUCKETS) {
         memcpy(g->buckets[g->len].value, tmp, vlen + 1u);
         g->buckets[g->len].count = 1u;
         g->len++;
     }
 }
 
-static inline void isurus_tfi_facet_add_csv(isurus_tfi_facet_group_t* g, const char* csv) {
+static inline void nc_tfi_facet_add_csv(nc_tfi_facet_group_t* g, const char* csv) {
     const char* p = csv;
     if (!g || !csv || csv[0] == '\0') return;
     while (*p != '\0') {
         const char* comma = strchr(p, ',');
         if (comma) {
-            isurus_tfi_facet_add(g, p, (size_t)(comma - p));
+            nc_tfi_facet_add(g, p, (size_t)(comma - p));
             p = comma + 1;
         } else {
-            isurus_tfi_facet_add(g, p, strlen(p));
+            nc_tfi_facet_add(g, p, strlen(p));
             break;
         }
     }
 }
 
-static inline void isurus_tfi_facet_sort(isurus_tfi_facet_group_t* g) {
+static inline void nc_tfi_facet_sort(nc_tfi_facet_group_t* g) {
     if (!g || g->len <= 1u) return;
-    qsort(g->buckets, g->len, sizeof(isurus_tfi_facet_bucket_t), isurus_tfi_facet_bucket_cmp);
+    qsort(g->buckets, g->len, sizeof(nc_tfi_facet_bucket_t), nc_tfi_facet_bucket_cmp);
 }
 
 /* ============================================================================
  * 6. Portable Little-Endian Serialization Helpers (for On-Disk Snapshot)
  * ============================================================================ */
-static inline void isurus_tfi_put_u32_le(unsigned char* p, uint32_t v) {
+static inline void nc_tfi_put_u32_le(unsigned char* p, uint32_t v) {
     p[0] = (unsigned char)(v & 0xFFu);
     p[1] = (unsigned char)((v >> 8) & 0xFFu);
     p[2] = (unsigned char)((v >> 16) & 0xFFu);
     p[3] = (unsigned char)((v >> 24) & 0xFFu);
 }
 
-static inline uint32_t isurus_tfi_get_u32_le(const unsigned char* p) {
+static inline uint32_t nc_tfi_get_u32_le(const unsigned char* p) {
     return ((uint32_t)p[0]) |
            ((uint32_t)p[1] << 8) |
            ((uint32_t)p[2] << 16) |
            ((uint32_t)p[3] << 24);
 }
 
-static inline void isurus_tfi_put_u64_le(unsigned char* p, uint64_t v) {
-    isurus_tfi_put_u32_le(p, (uint32_t)(v & 0xFFFFFFFFu));
-    isurus_tfi_put_u32_le(p + 4, (uint32_t)((v >> 32) & 0xFFFFFFFFu));
+static inline void nc_tfi_put_u64_le(unsigned char* p, uint64_t v) {
+    nc_tfi_put_u32_le(p, (uint32_t)(v & 0xFFFFFFFFu));
+    nc_tfi_put_u32_le(p + 4, (uint32_t)((v >> 32) & 0xFFFFFFFFu));
 }
 
-static inline uint64_t isurus_tfi_get_u64_le(const unsigned char* p) {
-    uint64_t lo = (uint64_t)isurus_tfi_get_u32_le(p);
-    uint64_t hi = (uint64_t)isurus_tfi_get_u32_le(p + 4);
+static inline uint64_t nc_tfi_get_u64_le(const unsigned char* p) {
+    uint64_t lo = (uint64_t)nc_tfi_get_u32_le(p);
+    uint64_t hi = (uint64_t)nc_tfi_get_u32_le(p + 4);
     return lo | (hi << 32);
 }
 
-static inline void isurus_tfi_put_f64_le(unsigned char* p, double v) {
+static inline void nc_tfi_put_f64_le(unsigned char* p, double v) {
     uint64_t bits = 0u;
     memcpy(&bits, &v, sizeof(bits));
-    isurus_tfi_put_u64_le(p, bits);
+    nc_tfi_put_u64_le(p, bits);
 }
 
-static inline double isurus_tfi_get_f64_le(const unsigned char* p) {
-    uint64_t bits = isurus_tfi_get_u64_le(p);
+static inline double nc_tfi_get_f64_le(const unsigned char* p) {
+    uint64_t bits = nc_tfi_get_u64_le(p);
     double v = 0.0;
     memcpy(&v, &bits, sizeof(v));
     return v;
 }
 
-static inline int isurus_tfi_build_path(
+static inline int nc_tfi_build_path(
     const char* dir,
     const char* filename,
     char* out,
@@ -912,30 +912,30 @@ static inline int isurus_tfi_build_path(
     size_t dlen, flen;
     bool need_slash;
     if (!dir || dir[0] == '\0' || !filename || !out || out_cap == 0u) {
-        return ISURUS_TFI_ERR_ARG;
+        return NC_TFI_ERR_ARG;
     }
     dlen = strlen(dir);
     flen = strlen(filename);
     need_slash = (dir[dlen - 1u] != '/');
     if (dlen + (need_slash ? 1u : 0u) + flen + 1u > out_cap) {
-        return ISURUS_TFI_ERR_ARG;
+        return NC_TFI_ERR_ARG;
     }
     memcpy(out, dir, dlen);
     if (need_slash) out[dlen++] = '/';
     memcpy(out + dlen, filename, flen + 1u);
-    return ISURUS_TFI_OK;
+    return NC_TFI_OK;
 }
 
-static inline int isurus_tfi_ensure_dir(const char* dir) {
+static inline int nc_tfi_ensure_dir(const char* dir) {
     struct stat st;
-    if (!dir || dir[0] == '\0') return ISURUS_TFI_ERR_ARG;
+    if (!dir || dir[0] == '\0') return NC_TFI_ERR_ARG;
     if (stat(dir, &st) == 0) {
-        return S_ISDIR(st.st_mode) ? ISURUS_TFI_OK : ISURUS_TFI_ERR_IO;
+        return S_ISDIR(st.st_mode) ? NC_TFI_OK : NC_TFI_ERR_IO;
     }
     if (mkdir(dir, 0755) == 0 || errno == EEXIST) {
-        return ISURUS_TFI_OK;
+        return NC_TFI_OK;
     }
-    return ISURUS_TFI_ERR_IO;
+    return NC_TFI_ERR_IO;
 }
 
 #ifdef __cplusplus
@@ -948,4 +948,4 @@ static inline int isurus_tfi_ensure_dir(const char* dir) {
 #pragma GCC diagnostic pop
 #endif
 
-#endif /* ISURUS_SEARCHD_THAI_FUZZY_INDEX_H */
+#endif /* NC_SEARCHD_THAI_FUZZY_INDEX_H */

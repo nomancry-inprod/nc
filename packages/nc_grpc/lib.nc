@@ -1,7 +1,7 @@
-mod isurus_grpc
+mod nc_grpc
 
 // gRPC Framing, Status, Timeout, Metadata, Trailers, Service Router & Envelopes
-// Pure 0-capability Isurus core library (`uses []`).
+// Pure 0-capability Nomancry core library (`uses []`).
 
 // ---------------------------------------------------------------------------
 // 1. Canonical gRPC Status Codes (0..=16)

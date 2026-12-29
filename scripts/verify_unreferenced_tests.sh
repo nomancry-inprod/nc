@@ -3,23 +3,23 @@ set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
-ISURUS_BIN="${ISURUS_BIN:-$ROOT/target/debug/nc}"
+NC_BIN="${NC_BIN:-$ROOT/target/debug/nc}"
 CC="${CC:-cc}"
 NODE="${NODE:-node}"
 PYTHON="${PYTHON:-python3}"
 JOBS="${TEST_JOBS:-3}"
-ISURUS_CC_FLAGS="${ISURUS_CC_FLAGS:--std=c99 -Wall -Wextra -Werror -pthread -fsanitize=address,undefined -fno-omit-frame-pointer}"
-export ISURUS_CC_FLAGS
+NC_CC_FLAGS="${NC_CC_FLAGS:--std=c99 -Wall -Wextra -Werror -pthread -fsanitize=address,undefined -fno-omit-frame-pointer}"
+export NC_CC_FLAGS
 if [[ ! "$JOBS" =~ ^[1-9][0-9]*$ ]]; then
   echo "TEST_JOBS must be a positive integer (got '$JOBS')" >&2
   exit 2
 fi
-if [[ ! -x "$ISURUS_BIN" ]]; then
-  echo "isurus binary not found/executable: $ISURUS_BIN" >&2
+if [[ ! -x "$NC_BIN" ]]; then
+  echo "nc binary not found/executable: $NC_BIN" >&2
   exit 2
 fi
 
-OUT="$(mktemp -d "${TMPDIR:-/tmp}/isurus-test-coverage.XXXXXX")"
+OUT="$(mktemp -d "${TMPDIR:-/tmp}/nc-test-coverage.XXXXXX")"
 trap 'rm -rf "$OUT"' EXIT
 
 # All supported test formats are discovered from tests/. A format that is not
@@ -89,9 +89,9 @@ run_test() {
         local variant_bin="$bin-$variant"
         if [[ "$variant" == openssl ]]; then
           case "$name" in
-            test_tls_server.c) variant_flags+=(-DISURUS_TLS_ENABLE_OPENSSL) ;;
+            test_tls_server.c) variant_flags+=(-DNC_TLS_ENABLE_OPENSSL) ;;
             test_tls_transport.c|tls_server_live_test.c)
-              variant_flags+=(-DISURUS_TLS_OPENSSL)
+              variant_flags+=(-DNC_TLS_OPENSSL)
               ;;
           esac
           variant_libs+=(-lssl -lcrypto)
@@ -104,30 +104,30 @@ run_test() {
     *.nc)
       case "$name" in
         ffi_extern_c_test.nc)
-          "$ISURUS_BIN" build --allow 'IO,FFI("mini_c_sdk"),FFI("z")' \
+          "$NC_BIN" build --allow 'IO,FFI("mini_c_sdk"),FFI("z")' \
             --c-source tests/fixtures/mini_c_sdk.c "$file" -o "$bin" && "$bin"
           ;;
         wave16_bench_test.nc)
-          "$ISURUS_BIN" bench --warmup 1 --samples 3 --json "$file"
+          "$NC_BIN" bench --warmup 1 --samples 3 --json "$file"
           ;;
         *)
-          "$ISURUS_BIN" test --allow 'IO,Env,Clock,Net,Net.Listen,Crypto.Rng' "$file"
+          "$NC_BIN" test --allow 'IO,Env,Clock,Net,Net.Listen,Crypto.Rng' "$file"
           ;;
       esac
       ;;
     *.py)
       case "$name" in
         lsp_code_actions_test.py|wave15_fmt_lsp_test.py|wave16_fmt_lsp_test.py|wave16_lsp_net_test.py)
-          ISURUS_BIN="$ISURUS_BIN" "$PYTHON" "$file" "$ISURUS_BIN"
+          NC_BIN="$NC_BIN" "$PYTHON" "$file" "$NC_BIN"
           ;;
-        *) ISURUS_BIN="$ISURUS_BIN" "$PYTHON" "$file" ;;
+        *) NC_BIN="$NC_BIN" "$PYTHON" "$file" ;;
       esac
       ;;
     *.mjs)
-      ISURUS_BIN="$ISURUS_BIN" "$NODE" "$file"
+      NC_BIN="$NC_BIN" "$NODE" "$file"
       ;;
     *.sh)
-      ISURUS_BIN="$ISURUS_BIN" bash "$file"
+      NC_BIN="$NC_BIN" bash "$file"
       ;;
     *)
       echo "No execution rule for $file" >&2

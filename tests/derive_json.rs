@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
@@ -21,7 +21,7 @@ struct TempCase {
 impl TempCase {
     fn new(label: &str) -> Self {
         let dir = std::env::temp_dir().join(format!(
-            "isurus_derive_json_{}_{}",
+            "nc_derive_json_{}_{}",
             label,
             std::process::id()
         ));
@@ -36,11 +36,11 @@ impl TempCase {
         path
     }
 
-    fn run_isurus(&self, subcmd: &str, file: &Path) -> std::process::Output {
-        Command::new(isurus_bin())
+    fn run_nc(&self, subcmd: &str, file: &Path) -> std::process::Output {
+        Command::new(nc_bin())
             .args([subcmd, file.to_str().expect("utf-8 fixture path")])
             .output()
-            .expect("invoke isurus binary")
+            .expect("invoke nc binary")
     }
 }
 
@@ -97,7 +97,7 @@ pub fn main() uses [IO] {
 }
 "#;
     let file = case.write_file("roundtrip.nc", src);
-    let out = case.run_isurus("run", &file);
+    let out = case.run_nc("run", &file);
     assert!(out.status.success(), "stderr: {}", stderr_norm(&out));
     let expected_json =
         r#"{"id":42,"score":3.5,"active":true,"name":"a\"b\\c\nd","inner":{"tag":"nested","count":-7}}"#;
@@ -129,7 +129,7 @@ pub fn main() uses [IO] {
 }
 "#;
     let file = case.write_file("extra_fields.nc", src);
-    let out = case.run_isurus("run", &file);
+    let out = case.run_nc("run", &file);
     assert!(out.status.success(), "stderr: {}", stderr_norm(&out));
     assert_eq!(stdout_norm(&out), "{\"id\":99,\"label\":\"ok\"}\n");
 }
@@ -152,7 +152,7 @@ pub fn main() uses [IO] {
 }
 "#;
     let file = case.write_file("missing_field.nc", src);
-    let out = case.run_isurus("run", &file);
+    let out = case.run_nc("run", &file);
     assert!(out.status.success(), "stderr: {}", stderr_norm(&out));
     assert_eq!(stdout_norm(&out), "err:\nmissing field: label\n");
 }
@@ -189,7 +189,7 @@ pub fn main() uses [IO] {
 }
 "#;
     let file = case.write_file("wrong_type.nc", src);
-    let out = case.run_isurus("run", &file);
+    let out = case.run_nc("run", &file);
     assert!(out.status.success(), "stderr: {}", stderr_norm(&out));
     assert_eq!(
         stdout_norm(&out),
@@ -205,7 +205,7 @@ pub fn main() uses [IO] {
 #[test]
 fn malformed_json_and_oversized_depth_return_err() {
     let case = TempCase::new("malformed_and_depth");
-    // ISURUS_MAX_JSON_DEPTH is 64 in runtime/nc_rt.h; nesting 70 levels exceeds it.
+    // NC_MAX_JSON_DEPTH is 64 in runtime/nc_rt.h; nesting 70 levels exceeds it.
     let deep = format!("{}{}{}", "{\"a\":".repeat(70), "1", "}".repeat(70)).replace('"', "\\\"");
     let src = format!(
         r#"mod derive_bad_json
@@ -231,7 +231,7 @@ pub fn main() uses [IO] {{
 "#
     );
     let file = case.write_file("malformed_and_depth.nc", &src);
-    let out = case.run_isurus("run", &file);
+    let out = case.run_nc("run", &file);
     assert!(out.status.success(), "stderr: {}", stderr_norm(&out));
     assert_eq!(
         stdout_norm(&out),
@@ -250,7 +250,7 @@ fn checker_rejects_unknown_derive_name() {
         "check_unknown.nc",
         "mod derive_unknown\n#[derive(Bogus)]\nstruct A { x: i64 }\n",
     );
-    let out = case.run_isurus("check", &file);
+    let out = case.run_nc("check", &file);
     assert!(!out.status.success(), "expected non-zero exit for unknown derive");
     let stderr = stderr_norm(&out);
     assert!(stderr.contains("E201_UNKNOWN_SYMBOL"), "stderr:\n{stderr}");
@@ -265,7 +265,7 @@ fn checker_rejects_linear_struct_derive() {
         "check_linear.nc",
         "mod derive_linear\n#[derive(Json)]\nlinear struct L { x: i64 }\n",
     );
-    let out = case.run_isurus("check", &file);
+    let out = case.run_nc("check", &file);
     assert!(!out.status.success(), "expected non-zero exit for linear struct derive");
     let stderr = stderr_norm(&out);
     assert!(stderr.contains("E202_TYPE_MISMATCH"), "stderr:\n{stderr}");
@@ -282,7 +282,7 @@ fn checker_rejects_generic_struct_derive() {
         "check_generic.nc",
         "mod derive_generic\n#[derive(Json)]\nstruct Box[T] { val: T }\n",
     );
-    let out = case.run_isurus("check", &file);
+    let out = case.run_nc("check", &file);
     assert!(!out.status.success(), "expected non-zero exit for generic struct derive");
     let stderr = stderr_norm(&out);
     assert!(stderr.contains("E202_TYPE_MISMATCH"), "stderr:\n{stderr}");
@@ -299,7 +299,7 @@ fn checker_rejects_secret_field_derive() {
         "check_secret.nc",
         "mod derive_secret\n#[derive(Json)]\nstruct S { key: secret[i64] }\n",
     );
-    let out = case.run_isurus("check", &file);
+    let out = case.run_nc("check", &file);
     assert!(!out.status.success(), "expected non-zero exit for secret[T] field derive");
     let stderr = stderr_norm(&out);
     assert!(stderr.contains("E202_TYPE_MISMATCH"), "stderr:\n{stderr}");
@@ -376,7 +376,7 @@ pub fn main() uses [IO] {
 }
 "#;
     let file = case.write_file("collections.nc", src);
-    let out = case.run_isurus("run", &file);
+    let out = case.run_nc("run", &file);
     assert!(out.status.success(), "stderr: {}", stderr_norm(&out));
     let encoded = r#"{"ids":[1,2,3],"names":["a","b"],"maybe":"hi","missing":null,"inner":{"tag":"solo","n":-9},"inners":[{"tag":"x","n":1},{"tag":"y","n":2}],"nested":[[4,5]],"opts":["p",null]}"#;
     let expected = format!(
@@ -392,7 +392,7 @@ fn checker_rejects_map_field_derive() {
         "check_map.nc",
         "mod derive_map\n#[derive(Json)]\nstruct V { items: map[i64, i64] }\n",
     );
-    let out = case.run_isurus("check", &file);
+    let out = case.run_nc("check", &file);
     assert!(!out.status.success(), "expected non-zero exit for map[K, V] field derive");
     let stderr = stderr_norm(&out);
     assert!(stderr.contains("E202_TYPE_MISMATCH"), "stderr:\n{stderr}");
@@ -474,7 +474,7 @@ pub fn main() uses [IO] {
 }
 "#;
     let file = case.write_file("enum_roundtrip.nc", src);
-    let out = case.run_isurus("run", &file);
+    let out = case.run_nc("run", &file);
     assert!(out.status.success(), "stderr: {}", stderr_norm(&out));
     let expected = concat!(
         "\"Ping\"\n",
@@ -535,7 +535,7 @@ pub fn main() uses [IO] {
 }
 "#;
     let file = case.write_file("enum_errors.nc", src);
-    let out = case.run_isurus("run", &file);
+    let out = case.run_nc("run", &file);
     assert!(out.status.success(), "stderr: {}", stderr_norm(&out));
     let expected = concat!(
         "unknown_unit:\nunknown enum variant\n",
@@ -614,7 +614,7 @@ pub fn main() uses [IO] {
 }
 "#;
     let file = case.write_file("unsigned_f32.nc", src);
-    let out = case.run_isurus("run", &file);
+    let out = case.run_nc("run", &file);
     assert!(out.status.success(), "stderr: {}", stderr_norm(&out));
     let expected = concat!(
         "{\"a\":255,\"b\":4294967295,\"c\":18446744073709551615,\"d\":1.5}\n",
@@ -675,7 +675,7 @@ pub fn main() uses [IO] {
 }
 "#;
     let file = case.write_file("map_str.nc", src);
-    let out = case.run_isurus("run", &file);
+    let out = case.run_nc("run", &file);
     assert!(out.status.success(), "stderr: {}", stderr_norm(&out));
     let expected = concat!(
         "{\"counts\":{\"alpha\":1,\"beta\":-2},\"entries\":{\"first\":{\"count\":10,\"label\":\"x\\\"y\"}}}\n",
@@ -693,7 +693,7 @@ fn checker_rejects_generic_and_secret_enum_derive() {
         "check_generic_enum.nc",
         "mod derive_gen_enum\n#[derive(Json)]\nenum Boxed[T] { Empty, Full(T) }\n",
     );
-    let out_gen = case.run_isurus("check", &generic_file);
+    let out_gen = case.run_nc("check", &generic_file);
     assert!(!out_gen.status.success());
     let stderr_gen = stderr_norm(&out_gen);
     assert!(stderr_gen.contains("E202_TYPE_MISMATCH"), "stderr:\n{stderr_gen}");
@@ -706,7 +706,7 @@ fn checker_rejects_generic_and_secret_enum_derive() {
         "check_secret_enum.nc",
         "mod derive_sec_enum\n#[derive(Json)]\nenum Tok { None, Key(secret[i64]) }\n",
     );
-    let out_sec = case.run_isurus("check", &secret_file);
+    let out_sec = case.run_nc("check", &secret_file);
     assert!(!out_sec.status.success());
     let stderr_sec = stderr_norm(&out_sec);
     assert!(stderr_sec.contains("E202_TYPE_MISMATCH"), "stderr:\n{stderr_sec}");
@@ -749,7 +749,7 @@ pub fn main() uses [IO] {
 "#
     .replace("uses [IO] {\n    show(", "uses [IO, Env] {\n    show(");
     let file = case.write_file("nul_utf8.nc", &src);
-    let out = case.run_isurus("run", &file);
+    let out = case.run_nc("run", &file);
     assert!(out.status.success(), "stderr: {}", stderr_norm(&out));
     assert!(
         stdout_norm(&out).starts_with(

@@ -54,7 +54,7 @@ fs_list_dir(path: str) -> res[vec[str], str]
   string like the existing `fs_*` errors.
 - POSIX: `opendir`/`readdir` with `d_name` validated as UTF-8; Windows:
   `FindFirstFileW`/`FindNextFileW` with `WideCharToMultiByte(CP_UTF8)`.
-  Handles closed on every path, including errors and `isurus_oom`.
+  Handles closed on every path, including errors and `nc_oom`.
 - Symlinks are returned as their own names and not followed. `allow_paths`
   remains lexical in v1; document that a symlinked directory inside an allowed
   root can point outside it, and schedule resolved-boundary enforcement as a

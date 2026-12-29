@@ -14,11 +14,11 @@
 #include "nc_rt.h"
 
 /* Exact helpers emitted by src/codegen_c.rs (lines 806-828) for #[derive(Json)] */
-static inline int isurus_json_isfinite(double x) {
+static inline int nc_json_isfinite(double x) {
     return x == x && (x - x) == 0.0;
 }
 
-static inline int isurus_jx_range_f64(const char* s, const char* e, double* out) {
+static inline int nc_jx_range_f64(const char* s, const char* e, double* out) {
     if (!s || !e || !out || s >= e) return 0;
     if (*s != '-' && (*s < '0' || *s > '9')) return 0;
     size_t n = (size_t)(e - s);
@@ -26,13 +26,13 @@ static inline int isurus_jx_range_f64(const char* s, const char* e, double* out)
     char* buf = stack_buf;
     if (n >= sizeof(stack_buf)) {
         buf = (char*)malloc(n + 1u);
-        if (!buf) isurus_oom();
+        if (!buf) nc_oom();
     }
     memcpy(buf, s, n);
     buf[n] = '\0';
     char* endp = NULL;
     double val = strtod(buf, &endp);
-    int ok = (endp == buf + n) && isurus_json_isfinite(val);
+    int ok = (endp == buf + n) && nc_json_isfinite(val);
     if (buf != stack_buf) free(buf);
     if (!ok) return 0;
     *out = val;
@@ -88,7 +88,7 @@ static size_t rng_range(size_t max_excl) {
 }
 
 static void check_decode_eq(const char* token, const char* expected, const char* msg) {
-    char* dec = isurus_jx_decode_string(token, token + strlen(token));
+    char* dec = nc_jx_decode_string(token, token + strlen(token));
     CHECK_STR_EQ(dec, expected, msg);
     free(dec);
 }
@@ -101,7 +101,7 @@ static char* utf8_or_replacement(const char* s) {
     while (i < n) {
         uint32_t cp = 0;
         size_t k = 0;
-        if (isurus_utf8_decode_strict((const unsigned char*)s + i, n - i, &cp, &k)) {
+        if (nc_utf8_decode_strict((const unsigned char*)s + i, n - i, &cp, &k)) {
             memcpy(out + j, s + i, k);
             i += k;
             j += k;
@@ -117,13 +117,13 @@ static char* utf8_or_replacement(const char* s) {
 
 static void test_nesting_depth(void) {
     const int depths[] = {
-        1, 2, 16, ISURUS_MAX_JSON_DEPTH - 1, ISURUS_MAX_JSON_DEPTH,
-        ISURUS_MAX_JSON_DEPTH + 1, ISURUS_MAX_JSON_DEPTH + 32, 256, 1024
+        1, 2, 16, NC_MAX_JSON_DEPTH - 1, NC_MAX_JSON_DEPTH,
+        NC_MAX_JSON_DEPTH + 1, NC_MAX_JSON_DEPTH + 32, 256, 1024
     };
     size_t i;
     for (i = 0; i < sizeof(depths) / sizeof(depths[0]); i++) {
         int d = depths[i];
-        int expect_valid = (d <= ISURUS_MAX_JSON_DEPTH) ? 1 : 0;
+        int expect_valid = (d <= NC_MAX_JSON_DEPTH) ? 1 : 0;
         size_t len = (size_t)d * 2u;
         char* arr = (char*)malloc(len + 1u);
         char* obj = (char*)malloc((size_t)d * 6u + 2u);
@@ -133,7 +133,7 @@ static void test_nesting_depth(void) {
         for (k = 0; k < d; k++) arr[k] = '[';
         for (k = 0; k < d; k++) arr[d + k] = ']';
         arr[len] = '\0';
-        CHECK((int)isurus_raw_json_is_valid(arr) == expect_valid,
+        CHECK((int)nc_raw_json_is_valid(arr) == expect_valid,
               expect_valid ? "nested array <= max depth valid" : "nested array > max depth rejected");
 
         {
@@ -145,7 +145,7 @@ static void test_nesting_depth(void) {
             obj[pos++] = '1';
             for (k = 0; k < d; k++) obj[pos++] = '}';
             obj[pos] = '\0';
-            CHECK((int)isurus_raw_json_is_valid(obj) == expect_valid,
+            CHECK((int)nc_raw_json_is_valid(obj) == expect_valid,
                   expect_valid ? "nested object <= max depth valid" : "nested object > max depth rejected");
         }
 
@@ -167,7 +167,7 @@ static void test_nesting_depth(void) {
                 mix[pos++] = ((k & 1) == 0) ? '}' : ']';
             }
             mix[pos] = '\0';
-            CHECK((int)isurus_raw_json_is_valid(mix) == expect_valid,
+            CHECK((int)nc_raw_json_is_valid(mix) == expect_valid,
                   expect_valid ? "mixed nesting <= max depth valid" : "mixed nesting > max depth rejected");
             free(mix);
         }
@@ -178,7 +178,7 @@ static void test_nesting_depth(void) {
 
     /* Deeply nested valid value rejected by obj_find when inner nesting > MAX_DEPTH */
     {
-        int d = ISURUS_MAX_JSON_DEPTH + 10;
+        int d = NC_MAX_JSON_DEPTH + 10;
         char* deep_obj = (char*)malloc((size_t)d * 2u + 32u);
         size_t pos = 0u;
         const char* vs = NULL;
@@ -191,15 +191,15 @@ static void test_nesting_depth(void) {
         for (k = 0; k < d; k++) deep_obj[pos++] = ']';
         deep_obj[pos++] = '}';
         deep_obj[pos] = '\0';
-        CHECK(!isurus_raw_json_is_valid(deep_obj), "deep object value rejected by validator");
-        CHECK(isurus_jx_obj_find(deep_obj, "x", &vs, &ve) == 0,
+        CHECK(!nc_raw_json_is_valid(deep_obj), "deep object value rejected by validator");
+        CHECK(nc_jx_obj_find(deep_obj, "x", &vs, &ve) == 0,
               "obj_find rejects over-deep value");
         free(deep_obj);
     }
 }
 
 static void test_malformed_unicode_and_escapes(void) {
-    /* Invalid escapes must be rejected by isurus_raw_json_is_valid */
+    /* Invalid escapes must be rejected by nc_raw_json_is_valid */
     const char* bad_strings[] = {
         "\"",
         "\"unterminated",
@@ -232,11 +232,11 @@ static void test_malformed_unicode_and_escapes(void) {
     };
     size_t i;
     for (i = 0; i < sizeof(bad_strings) / sizeof(bad_strings[0]); i++) {
-        CHECK(!isurus_raw_json_is_valid(bad_strings[i]), "malformed string/escape rejected");
+        CHECK(!nc_raw_json_is_valid(bad_strings[i]), "malformed string/escape rejected");
     }
 
     /* Valid escapes & unicode decoding */
-    CHECK(isurus_raw_json_is_valid("\"\\u0041\\u00e9\\u0E2A\\uD83D\\uDE00\""), "valid unicode escapes accepted");
+    CHECK(nc_raw_json_is_valid("\"\\u0041\\u00e9\\u0E2A\\uD83D\\uDE00\""), "valid unicode escapes accepted");
     check_decode_eq("\"\"", "", "decode empty string");
     check_decode_eq("\"\\\"\\\\\\/\\b\\f\\n\\r\\t\"", "\"\\/\b\f\n\r\t", "decode named escapes");
     check_decode_eq("\"\\u0041\"", "A", "decode ASCII \\u0041");
@@ -260,38 +260,38 @@ static void test_numbers_i64_and_f64(void) {
     double f = 0.0;
     int64_t iv = 0;
 
-    CHECK(isurus_json_isfinite(0.0), "isfinite 0.0");
-    CHECK(isurus_json_isfinite(-0.0), "isfinite -0.0");
-    CHECK(isurus_json_isfinite(1e-308), "isfinite 1e-308");
-    CHECK(isurus_json_isfinite(1.7976931348623157e308), "isfinite DBL_MAX");
-    CHECK(!isurus_json_isfinite(NAN), "isfinite rejects NaN");
-    CHECK(!isurus_json_isfinite(INFINITY), "isfinite rejects +Inf");
-    CHECK(!isurus_json_isfinite(-INFINITY), "isfinite rejects -Inf");
+    CHECK(nc_json_isfinite(0.0), "isfinite 0.0");
+    CHECK(nc_json_isfinite(-0.0), "isfinite -0.0");
+    CHECK(nc_json_isfinite(1e-308), "isfinite 1e-308");
+    CHECK(nc_json_isfinite(1.7976931348623157e308), "isfinite DBL_MAX");
+    CHECK(!nc_json_isfinite(NAN), "isfinite rejects NaN");
+    CHECK(!nc_json_isfinite(INFINITY), "isfinite rejects +Inf");
+    CHECK(!nc_json_isfinite(-INFINITY), "isfinite rejects -Inf");
 
     /* f64 special / extreme inputs */
-    CHECK(isurus_jx_range_f64("1e309", "1e309" + 5, &f) == 0, "f64 rejects 1e309 overflow");
-    CHECK(isurus_jx_range_f64("-1e309", "-1e309" + 6, &f) == 0, "f64 rejects -1e309 overflow");
-    CHECK(isurus_jx_range_f64("NaN", "NaN" + 3, &f) == 0, "f64 rejects NaN");
-    CHECK(isurus_jx_range_f64("nan", "nan" + 3, &f) == 0, "f64 rejects nan");
-    CHECK(isurus_jx_range_f64("Inf", "Inf" + 3, &f) == 0, "f64 rejects Inf");
-    CHECK(isurus_jx_range_f64("inf", "inf" + 3, &f) == 0, "f64 rejects inf");
-    CHECK(isurus_jx_range_f64("-Inf", "-Inf" + 4, &f) == 0, "f64 rejects -Inf");
-    CHECK(isurus_jx_range_f64("-Infinity", "-Infinity" + 9, &f) == 0, "f64 rejects -Infinity");
-    CHECK(isurus_jx_range_f64("+1.0", "+1.0" + 4, &f) == 0, "f64 rejects leading +");
-    CHECK(isurus_jx_range_f64(".5", ".5" + 2, &f) == 0, "f64 rejects leading dot");
-    CHECK(isurus_jx_range_f64("", "", &f) == 0, "f64 rejects empty slice");
-    CHECK(isurus_jx_range_f64(NULL, NULL, &f) == 0, "f64 rejects NULL");
+    CHECK(nc_jx_range_f64("1e309", "1e309" + 5, &f) == 0, "f64 rejects 1e309 overflow");
+    CHECK(nc_jx_range_f64("-1e309", "-1e309" + 6, &f) == 0, "f64 rejects -1e309 overflow");
+    CHECK(nc_jx_range_f64("NaN", "NaN" + 3, &f) == 0, "f64 rejects NaN");
+    CHECK(nc_jx_range_f64("nan", "nan" + 3, &f) == 0, "f64 rejects nan");
+    CHECK(nc_jx_range_f64("Inf", "Inf" + 3, &f) == 0, "f64 rejects Inf");
+    CHECK(nc_jx_range_f64("inf", "inf" + 3, &f) == 0, "f64 rejects inf");
+    CHECK(nc_jx_range_f64("-Inf", "-Inf" + 4, &f) == 0, "f64 rejects -Inf");
+    CHECK(nc_jx_range_f64("-Infinity", "-Infinity" + 9, &f) == 0, "f64 rejects -Infinity");
+    CHECK(nc_jx_range_f64("+1.0", "+1.0" + 4, &f) == 0, "f64 rejects leading +");
+    CHECK(nc_jx_range_f64(".5", ".5" + 2, &f) == 0, "f64 rejects leading dot");
+    CHECK(nc_jx_range_f64("", "", &f) == 0, "f64 rejects empty slice");
+    CHECK(nc_jx_range_f64(NULL, NULL, &f) == 0, "f64 rejects NULL");
 
-    CHECK(isurus_jx_range_f64("-0.0", "-0.0" + 4, &f) == 1 && f == 0.0, "f64 accepts -0.0");
+    CHECK(nc_jx_range_f64("-0.0", "-0.0" + 4, &f) == 1 && f == 0.0, "f64 accepts -0.0");
     CHECK(signbit(f) != 0, "f64 preserves signbit of -0.0");
-    CHECK(isurus_jx_range_f64("1e-308", "1e-308" + 6, &f) == 1 && f > 0.0 && isurus_json_isfinite(f),
+    CHECK(nc_jx_range_f64("1e-308", "1e-308" + 6, &f) == 1 && f > 0.0 && nc_json_isfinite(f),
           "f64 accepts 1e-308");
-    CHECK(isurus_jx_range_f64("1e-400", "1e-400" + 6, &f) == 1 && f == 0.0 && isurus_json_isfinite(f),
+    CHECK(nc_jx_range_f64("1e-400", "1e-400" + 6, &f) == 1 && f == 0.0 && nc_json_isfinite(f),
           "f64 underflows 1e-400 to finite 0.0");
-    CHECK(isurus_jx_range_f64("1.7976931348623157e308", "1.7976931348623157e308" + 22, &f) == 1,
+    CHECK(nc_jx_range_f64("1.7976931348623157e308", "1.7976931348623157e308" + 22, &f) == 1,
           "f64 accepts DBL_MAX");
 
-    /* Long numeric token > 128 bytes exercises heap malloc path in isurus_jx_range_f64 */
+    /* Long numeric token > 128 bytes exercises heap malloc path in nc_jx_range_f64 */
     {
         char long_num[200];
         memset(long_num, '0', 190);
@@ -299,23 +299,23 @@ static void test_numbers_i64_and_f64(void) {
         long_num[1] = '.';
         long_num[189] = '5';
         long_num[190] = '\0';
-        CHECK(isurus_jx_range_f64(long_num, long_num + 190, &f) == 1 && f >= 1.0 && f < 2.0,
+        CHECK(nc_jx_range_f64(long_num, long_num + 190, &f) == 1 && f >= 1.0 && f < 2.0,
               "f64 heap path (>= 128 bytes)");
     }
 
     /* Check C99 strtod hex float / leading-zero quirk when f64 called directly without validator */
     {
         double hx = 0.0;
-        int got_hex = isurus_jx_range_f64("0x1p0", "0x1p0" + 5, &hx);
-        int got_lz = isurus_jx_range_f64("01", "01" + 2, &hx);
+        int got_hex = nc_jx_range_f64("0x1p0", "0x1p0" + 5, &hx);
+        int got_lz = nc_jx_range_f64("01", "01" + 2, &hx);
         /* Note: validator rejects both; direct caller relies on validator first. */
-        CHECK(!isurus_raw_json_is_valid("0x1p0"), "validator rejects 0x1p0");
-        CHECK(!isurus_raw_json_is_valid("01"), "validator rejects leading-zero 01");
+        CHECK(!nc_raw_json_is_valid("0x1p0"), "validator rejects 0x1p0");
+        CHECK(!nc_raw_json_is_valid("01"), "validator rejects leading-zero 01");
         if (got_hex) {
-            fprintf(stderr, "NOTE: direct isurus_jx_range_f64(\"0x1p0\") accepted (strtod C99 hex float); validator blocks it.\n");
+            fprintf(stderr, "NOTE: direct nc_jx_range_f64(\"0x1p0\") accepted (strtod C99 hex float); validator blocks it.\n");
         }
         if (got_lz) {
-            fprintf(stderr, "NOTE: direct isurus_jx_range_f64(\"01\") accepted (strtod leading zero); validator blocks it.\n");
+            fprintf(stderr, "NOTE: direct nc_jx_range_f64(\"01\") accepted (strtod leading zero); validator blocks it.\n");
         }
     }
 
@@ -327,31 +327,31 @@ static void test_numbers_i64_and_f64(void) {
     };
     size_t i;
     for (i = 0; i < sizeof(bad_nums) / sizeof(bad_nums[0]); i++) {
-        CHECK(!isurus_raw_json_is_valid(bad_nums[i]), "malformed/truncated number rejected");
+        CHECK(!nc_raw_json_is_valid(bad_nums[i]), "malformed/truncated number rejected");
     }
 
     /* Valid JSON syntax even when overflowing double */
-    CHECK(isurus_raw_json_is_valid("1e309"), "validator allows syntactically valid 1e309");
-    CHECK(isurus_raw_json_is_valid("-0.0"), "validator allows -0.0");
-    CHECK(isurus_raw_json_is_valid("1e-308"), "validator allows 1e-308");
+    CHECK(nc_raw_json_is_valid("1e309"), "validator allows syntactically valid 1e309");
+    CHECK(nc_raw_json_is_valid("-0.0"), "validator allows -0.0");
+    CHECK(nc_raw_json_is_valid("1e-308"), "validator allows 1e-308");
 
     /* i64 boundary & rejection checks */
-    CHECK(isurus_jx_range_i64("0", "0" + 1, &iv) == 1 && iv == 0, "i64 0");
-    CHECK(isurus_jx_range_i64("-0", "-0" + 2, &iv) == 1 && iv == 0, "i64 -0");
-    CHECK(isurus_jx_range_i64("9223372036854775807", "9223372036854775807" + 19, &iv) == 1 && iv == INT64_MAX,
+    CHECK(nc_jx_range_i64("0", "0" + 1, &iv) == 1 && iv == 0, "i64 0");
+    CHECK(nc_jx_range_i64("-0", "-0" + 2, &iv) == 1 && iv == 0, "i64 -0");
+    CHECK(nc_jx_range_i64("9223372036854775807", "9223372036854775807" + 19, &iv) == 1 && iv == INT64_MAX,
           "i64 INT64_MAX");
-    CHECK(isurus_jx_range_i64("-9223372036854775808", "-9223372036854775808" + 20, &iv) == 1 && iv == INT64_MIN,
+    CHECK(nc_jx_range_i64("-9223372036854775808", "-9223372036854775808" + 20, &iv) == 1 && iv == INT64_MIN,
           "i64 INT64_MIN");
-    CHECK(isurus_jx_range_i64("9223372036854775808", "9223372036854775808" + 19, &iv) == 0,
+    CHECK(nc_jx_range_i64("9223372036854775808", "9223372036854775808" + 19, &iv) == 0,
           "i64 INT64_MAX+1 rejected");
-    CHECK(isurus_jx_range_i64("-9223372036854775809", "-9223372036854775809" + 20, &iv) == 0,
+    CHECK(nc_jx_range_i64("-9223372036854775809", "-9223372036854775809" + 20, &iv) == 0,
           "i64 INT64_MIN-1 rejected");
-    CHECK(isurus_jx_range_i64("01", "01" + 2, &iv) == 0, "i64 leading zero rejected");
-    CHECK(isurus_jx_range_i64("1.0", "1.0" + 3, &iv) == 0, "i64 fraction rejected");
-    CHECK(isurus_jx_range_i64("1e2", "1e2" + 3, &iv) == 0, "i64 exponent rejected");
-    CHECK(isurus_jx_range_i64("-", "-" + 1, &iv) == 0, "i64 bare minus rejected");
-    CHECK(isurus_jx_range_i64("", "", &iv) == 0, "i64 empty rejected");
-    CHECK(isurus_jx_range_i64(NULL, NULL, &iv) == 0, "i64 NULL rejected");
+    CHECK(nc_jx_range_i64("01", "01" + 2, &iv) == 0, "i64 leading zero rejected");
+    CHECK(nc_jx_range_i64("1.0", "1.0" + 3, &iv) == 0, "i64 fraction rejected");
+    CHECK(nc_jx_range_i64("1e2", "1e2" + 3, &iv) == 0, "i64 exponent rejected");
+    CHECK(nc_jx_range_i64("-", "-" + 1, &iv) == 0, "i64 bare minus rejected");
+    CHECK(nc_jx_range_i64("", "", &iv) == 0, "i64 empty rejected");
+    CHECK(nc_jx_range_i64(NULL, NULL, &iv) == 0, "i64 NULL rejected");
 }
 
 static void test_keys_duplicates_and_roundtrip(void) {
@@ -362,41 +362,41 @@ static void test_keys_duplicates_and_roundtrip(void) {
     /* Empty key */
     {
         const char* j = "{\"\":42,\"a\":1}";
-        CHECK(isurus_raw_json_is_valid(j), "empty key valid JSON");
-        CHECK(isurus_jx_obj_find(j, "", &vs, &ve) == 1, "obj_find finds empty key");
-        CHECK(isurus_jx_range_i64(vs, ve, &iv) == 1 && iv == 42, "empty key value == 42");
+        CHECK(nc_raw_json_is_valid(j), "empty key valid JSON");
+        CHECK(nc_jx_obj_find(j, "", &vs, &ve) == 1, "obj_find finds empty key");
+        CHECK(nc_jx_range_i64(vs, ve, &iv) == 1 && iv == 42, "empty key value == 42");
     }
 
     /* Escaped key lookup */
     {
         const char* j = "{\"\\u0061\":\"first\",\"b\\nc\":99}";
-        CHECK(isurus_raw_json_is_valid(j), "escaped keys valid JSON");
-        CHECK(isurus_jx_obj_find(j, "a", &vs, &ve) == 1, "obj_find matches \\u0061");
+        CHECK(nc_raw_json_is_valid(j), "escaped keys valid JSON");
+        CHECK(nc_jx_obj_find(j, "a", &vs, &ve) == 1, "obj_find matches \\u0061");
         {
-            char* s = isurus_jx_decode_string(vs, ve);
+            char* s = nc_jx_decode_string(vs, ve);
             CHECK_STR_EQ(s, "first", "escaped key value decoded");
             free(s);
         }
-        CHECK(isurus_jx_obj_find(j, "b\nc", &vs, &ve) == 1, "obj_find matches b\\nc");
-        CHECK(isurus_jx_range_i64(vs, ve, &iv) == 1 && iv == 99, "escaped key b\\nc value == 99");
+        CHECK(nc_jx_obj_find(j, "b\nc", &vs, &ve) == 1, "obj_find matches b\\nc");
+        CHECK(nc_jx_range_i64(vs, ve, &iv) == 1 && iv == 99, "escaped key b\\nc value == 99");
     }
 
     /* Duplicate keys: first-match semantics */
     {
         const char* j = "{\"k\":1,\"k\":2,\"k\":3}";
-        CHECK(isurus_raw_json_is_valid(j), "duplicate keys valid JSON");
-        CHECK(isurus_jx_obj_find(j, "k", &vs, &ve) == 1, "obj_find finds duplicate key");
-        CHECK(isurus_jx_range_i64(vs, ve, &iv) == 1 && iv == 1, "obj_find returns first duplicate value");
+        CHECK(nc_raw_json_is_valid(j), "duplicate keys valid JSON");
+        CHECK(nc_jx_obj_find(j, "k", &vs, &ve) == 1, "obj_find finds duplicate key");
+        CHECK(nc_jx_range_i64(vs, ve, &iv) == 1 && iv == 1, "obj_find returns first duplicate value");
     }
 
     /* Missing key / non-object / NULL */
-    CHECK(isurus_jx_obj_find(NULL, "a", &vs, &ve) == 0, "obj_find NULL json");
-    CHECK(isurus_jx_obj_find("{\"a\":1}", NULL, &vs, &ve) == 0, "obj_find NULL key");
-    CHECK(isurus_jx_obj_find("[1,2,3]", "0", &vs, &ve) == 0, "obj_find rejects array");
-    CHECK(isurus_jx_obj_find("{}", "a", &vs, &ve) == 0, "obj_find empty object");
-    CHECK(isurus_jx_obj_find("{\"a\":1}", "b", &vs, &ve) == 0, "obj_find missing key");
+    CHECK(nc_jx_obj_find(NULL, "a", &vs, &ve) == 0, "obj_find NULL json");
+    CHECK(nc_jx_obj_find("{\"a\":1}", NULL, &vs, &ve) == 0, "obj_find NULL key");
+    CHECK(nc_jx_obj_find("[1,2,3]", "0", &vs, &ve) == 0, "obj_find rejects array");
+    CHECK(nc_jx_obj_find("{}", "a", &vs, &ve) == 0, "obj_find empty object");
+    CHECK(nc_jx_obj_find("{\"a\":1}", "b", &vs, &ve) == 0, "obj_find missing key");
 
-    /* Round-trip isurus_strbuf_push_json_str -> isurus_raw_json_is_valid -> isurus_jx_decode_string */
+    /* Round-trip nc_strbuf_push_json_str -> nc_raw_json_is_valid -> nc_jx_decode_string */
     {
         const char* samples[] = {
             "",
@@ -408,19 +408,19 @@ static void test_keys_duplicates_and_roundtrip(void) {
         };
         size_t i;
         for (i = 0; i < sizeof(samples) / sizeof(samples[0]); i++) {
-            isurus_strbuf sb = isurus_strbuf_new();
+            nc_strbuf sb = nc_strbuf_new();
             char* enc = NULL;
             char* dec = NULL;
-            CHECK(isurus_strbuf_push_json_str(&sb, samples[i]) == 0, "roundtrip encode rc");
-            enc = isurus_strbuf_to_str(&sb);
-            CHECK(enc != NULL && isurus_raw_json_is_valid(enc), "roundtrip encoded is valid JSON");
+            CHECK(nc_strbuf_push_json_str(&sb, samples[i]) == 0, "roundtrip encode rc");
+            enc = nc_strbuf_to_str(&sb);
+            CHECK(enc != NULL && nc_raw_json_is_valid(enc), "roundtrip encoded is valid JSON");
             if (enc) {
-                dec = isurus_jx_decode_string(enc, enc + strlen(enc));
+                dec = nc_jx_decode_string(enc, enc + strlen(enc));
                 CHECK_STR_EQ(dec, samples[i], "roundtrip decoded equals original");
                 free(dec);
                 free(enc);
             }
-            isurus_strbuf_free(&sb);
+            nc_strbuf_free(&sb);
         }
     }
 }
@@ -458,29 +458,29 @@ static void test_prng_fuzz_1000(void) {
 
         /* Must never crash or trigger ASan/UBSan on arbitrary input */
         {
-            bool ok = isurus_raw_json_is_valid(buf);
+            bool ok = nc_raw_json_is_valid(buf);
             const char* vs = NULL;
             const char* ve = NULL;
             if (ok) {
                 valid_count++;
                 /* If valid object, verify obj_find + decoders remain memory-safe */
                 if (buf[0] == '{') {
-                    if (isurus_jx_obj_find(buf, "k", &vs, &ve)) {
+                    if (nc_jx_obj_find(buf, "k", &vs, &ve)) {
                         int64_t iv = 0;
                         double fv = 0.0;
-                        (void)isurus_jx_range_i64(vs, ve, &iv);
-                        (void)isurus_jx_range_f64(vs, ve, &fv);
+                        (void)nc_jx_range_i64(vs, ve, &iv);
+                        (void)nc_jx_range_f64(vs, ve, &fv);
                         if (*vs == '"' && ve > vs + 1 && *(ve - 1) == '"') {
-                            char* dec = isurus_jx_decode_string(vs, ve);
+                            char* dec = nc_jx_decode_string(vs, ve);
                             CHECK(dec != NULL, "fuzz valid string decode non-null");
                             free(dec);
                         }
                     }
-                    (void)isurus_jx_obj_find(buf, "", &vs, &ve);
+                    (void)nc_jx_obj_find(buf, "", &vs, &ve);
                 }
             } else {
                 /* Even on invalid JSON, obj_find must not crash or OOB */
-                (void)isurus_jx_obj_find(buf, "k", &vs, &ve);
+                (void)nc_jx_obj_find(buf, "k", &vs, &ve);
             }
         }
 
@@ -488,9 +488,9 @@ static void test_prng_fuzz_1000(void) {
         {
             int64_t iv = 0;
             double fv = 0.0;
-            (void)isurus_jx_range_i64(buf, buf + len, &iv);
-            if (isurus_jx_range_f64(buf, buf + len, &fv)) {
-                if (!isurus_json_isfinite(fv)) {
+            (void)nc_jx_range_i64(buf, buf + len, &iv);
+            if (nc_jx_range_f64(buf, buf + len, &fv)) {
+                if (!nc_json_isfinite(fv)) {
                     g_bugs_found++;
                     CHECK(0, "fuzz range_f64 returned non-finite double");
                 }
@@ -499,16 +499,16 @@ static void test_prng_fuzz_1000(void) {
 
         /* Fuzz strbuf_push_json_str roundtrip on arbitrary valid-UTF-8-ish / control strings */
         if (i < 300) {
-            isurus_strbuf sb = isurus_strbuf_new();
+            nc_strbuf sb = nc_strbuf_new();
             char* enc = NULL;
             char* dec = NULL;
-            if (isurus_strbuf_push_json_str(&sb, buf) == 0) {
-                enc = isurus_strbuf_to_str(&sb);
-                if (!enc || !isurus_raw_json_is_valid(enc)) {
+            if (nc_strbuf_push_json_str(&sb, buf) == 0) {
+                enc = nc_strbuf_to_str(&sb);
+                if (!enc || !nc_raw_json_is_valid(enc)) {
                     g_bugs_found++;
                     CHECK(0, "fuzz strbuf_push_json_str produced invalid JSON");
                 } else {
-                    dec = isurus_jx_decode_string(enc, enc + strlen(enc));
+                    dec = nc_jx_decode_string(enc, enc + strlen(enc));
                     /* Valid UTF-8 comes back unchanged; each other byte is U+FFFD. */
                     char* want = utf8_or_replacement(buf);
                     int same = dec && strcmp(dec, want) == 0;
@@ -521,7 +521,7 @@ static void test_prng_fuzz_1000(void) {
                 }
                 free(enc);
             }
-            isurus_strbuf_free(&sb);
+            nc_strbuf_free(&sb);
         }
     }
 

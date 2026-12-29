@@ -1,7 +1,7 @@
 {
   "name": "vscode-nc",
-  "displayName": "Isurus Language Support",
-  "description": "Syntax highlighting, snippets, zero-dependency LSP integration, native DAP debugging, docs, benchmarks, and Wasm build commands for the Isurus systems language.",
+  "displayName": "Nomancry Language Support",
+  "description": "Syntax highlighting, snippets, zero-dependency LSP integration, native DAP debugging, docs, benchmarks, and Wasm build commands for the Nomancry systems language.",
   "version": "3.4.0",
   "publisher": "benthica",
   "license": "MIT",
@@ -16,7 +16,7 @@
     "Debuggers"
   ],
   "keywords": [
-    "isurus",
+    "nc",
     "isr",
     "systems",
     "capabilities",
@@ -27,16 +27,16 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/benthica/isurus.git",
+    "url": "https://github.com/nomancry-inprod/nomancry.git",
     "directory": "editors/vscode-nc"
   },
-  "homepage": "https://benthica.github.io/isurus/",
+  "homepage": "https://benthica.github.io/nc/",
   "bugs": {
-    "url": "https://github.com/benthica/isurus/issues"
+    "url": "https://github.com/nomancry-inprod/nomancry/issues"
   },
   "activationEvents": [
-    "onLanguage:isurus",
-    "onDebugResolve:isurus"
+    "onLanguage:nc",
+    "onDebugResolve:nc"
   ],
   "main": "./src/extension.js",
   "scripts": {
@@ -46,7 +46,7 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "Syntax highlighting and snippets are available in untrusted workspaces. Spawning `isurus lsp` or `isurus dap` requires a trusted workspace."
+      "description": "Syntax highlighting and snippets are available in untrusted workspaces. Spawning `nc lsp` or `nc dap` requires a trusted workspace."
     },
     "virtualWorkspaces": {
       "supported": false
@@ -55,37 +55,37 @@
   "contributes": {
     "languages": [
       {
-        "id": "isurus",
-        "aliases": ["Isurus", "isurus"],
+        "id": "nc",
+        "aliases": ["Nomancry", "nc"],
         "extensions": [".nc"],
         "configuration": "./language-configuration.json"
       }
     ],
     "grammars": [
       {
-        "language": "isurus",
-        "scopeName": "source.isurus",
+        "language": "nc",
+        "scopeName": "source.nc",
         "path": "./syntaxes/nc.tmLanguage.json"
       }
     ],
     "snippets": [
       {
-        "language": "isurus",
+        "language": "nc",
         "path": "./snippets/nc.json"
       }
     ],
     "debuggers": [
       {
-        "type": "isurus",
-        "label": "Isurus Native Debugger (DAP)",
-        "languages": ["isurus"],
+        "type": "nc",
+        "label": "Nomancry Native Debugger (DAP)",
+        "languages": ["nc"],
         "configurationAttributes": {
           "launch": {
             "required": ["program"],
             "properties": {
               "program": {
                 "type": "string",
-                "description": "Absolute path to an Isurus `.nc` file or compiled binary.",
+                "description": "Absolute path to an Nomancry `.nc` file or compiled binary.",
                 "default": "${file}"
               },
               "args": {
@@ -113,7 +113,7 @@
             "properties": {
               "processId": {
                 "type": "number",
-                "description": "PID of the running Isurus process to attach to."
+                "description": "PID of the running Nomancry process to attach to."
               },
               "backend": {
                 "type": "string",
@@ -125,9 +125,9 @@
         },
         "initialConfigurations": [
           {
-            "type": "isurus",
+            "type": "nc",
             "request": "launch",
-            "name": "Isurus: Debug (Native DAP)",
+            "name": "Nomancry: Debug (Native DAP)",
             "program": "${file}",
             "stopOnEntry": true,
             "args": [],
@@ -137,12 +137,12 @@
         ],
         "configurationSnippets": [
           {
-            "label": "Isurus: Debug (Native DAP)",
-            "description": "Launch the current .nc file using the built-in `isurus dap` server.",
+            "label": "Nomancry: Debug (Native DAP)",
+            "description": "Launch the current .nc file using the built-in `nc dap` server.",
             "body": {
-              "type": "isurus",
+              "type": "nc",
               "request": "launch",
-              "name": "Isurus: Debug (Native DAP)",
+              "name": "Nomancry: Debug (Native DAP)",
               "program": "^\"\\${file}\"",
               "stopOnEntry": true,
               "args": [],
@@ -154,67 +154,67 @@
       }
     ],
     "configuration": {
-      "title": "Isurus",
+      "title": "Nomancry",
       "properties": {
-        "isurus.lsp.enable": {
+        "nc.lsp.enable": {
           "type": "boolean",
           "default": true,
-          "description": "Enable the built-in `isurus lsp` language server over stdio."
+          "description": "Enable the built-in `nc lsp` language server over stdio."
         },
-        "isurus.lsp.path": {
+        "nc.lsp.path": {
           "type": "string",
           "scope": "machine",
-          "default": "isurus",
-          "description": "Path to the `isurus` compiler binary (defaults to searching PATH)."
+          "default": "nc",
+          "description": "Path to the `nc` compiler binary (defaults to searching PATH)."
         },
-        "isurus.formatOnSave": {
+        "nc.formatOnSave": {
           "type": "boolean",
           "default": false,
           "description": "Automatically format `.nc` documents via `textDocument/formatting` on save."
         },
-        "isurus.debug.backend": {
+        "nc.debug.backend": {
           "type": "string",
           "enum": ["auto", "inspect", "gdb", "lldb"],
           "default": "auto",
-          "description": "Preferred backend for the native `isurus dap` debugger."
+          "description": "Preferred backend for the native `nc dap` debugger."
         },
-        "isurus.fmt.enable": {
+        "nc.fmt.enable": {
           "type": "boolean",
           "default": true,
-          "description": "Enable document formatting using `isurus fmt`."
+          "description": "Enable document formatting using `nc fmt`."
         },
-        "isurus.wasm.defaultTarget": {
+        "nc.wasm.defaultTarget": {
           "type": "string",
           "enum": ["wasm32-wasi", "wasm32-freestanding"],
           "default": "wasm32-wasi",
-          "description": "Default target triple for `isurus.buildWasm`."
+          "description": "Default target triple for `nc.buildWasm`."
         }
       }
     },
     "commands": [
       {
-        "command": "isurus.restartLsp",
-        "title": "Isurus: Restart Language Server"
+        "command": "nc.restartLsp",
+        "title": "Nomancry: Restart Language Server"
       },
       {
-        "command": "isurus.formatDocument",
-        "title": "Isurus: Format Document"
+        "command": "nc.formatDocument",
+        "title": "Nomancry: Format Document"
       },
       {
-        "command": "isurus.generateDocs",
-        "title": "Isurus: Generate Documentation Site"
+        "command": "nc.generateDocs",
+        "title": "Nomancry: Generate Documentation Site"
       },
       {
-        "command": "isurus.runBenchmarks",
-        "title": "Isurus: Run Benchmarks"
+        "command": "nc.runBenchmarks",
+        "title": "Nomancry: Run Benchmarks"
       },
       {
-        "command": "isurus.buildWasm",
-        "title": "Isurus: Build WebAssembly Target"
+        "command": "nc.buildWasm",
+        "title": "Nomancry: Build WebAssembly Target"
       },
       {
-        "command": "isurus.debugCurrentFile",
-        "title": "Isurus: Debug Current File (DAP)"
+        "command": "nc.debugCurrentFile",
+        "title": "Nomancry: Debug Current File (DAP)"
       }
     ]
   }

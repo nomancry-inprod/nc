@@ -1,4 +1,4 @@
-mod test_isurus_stack_auth
+mod test_nc_stack_auth
 import lib
 
 pub fn test_auth_helpers() -> bool {

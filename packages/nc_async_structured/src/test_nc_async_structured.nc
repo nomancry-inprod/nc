@@ -1,4 +1,4 @@
-mod test_isurus_async_structured
+mod test_nc_async_structured
 import lib
 
 pub fn test_retry_policy() -> bool {

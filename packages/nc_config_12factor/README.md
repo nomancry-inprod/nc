@@ -1,4 +1,4 @@
-# isurus_config_12factor
+# nc_config_12factor
 
 Pure zero-capability Nomancry 12-Factor App configuration parser & secret guard:
 - `.env` line parsing (ignores comments/blank lines, strips surrounding quotes)

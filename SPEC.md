@@ -33,7 +33,7 @@ nc run [--allow <caps>] [--deny <caps>] <file.nc>
 ```
 
 - **Seeded property tests & replay tokens**: `nc test` runs `test_*` unit tests and also exercises every pure `prop_*` (or `test_prop_*`) function with fuzzable scalar parameters and a `pre`/`post` contract using `--seeds N` deterministic inputs (default 64). Failures are shrunk to a smaller input and the report prints an `isr1_<16 hex>` replay token; pass the token to `nc test --seed <token>` or `nc fuzz --seed <token>` to reproduce the exact run. `nc fuzz` reports its seed as an `isr1_` token in human and `--ai` JSON output, and accepts decimal, `0x` hex, or `isr1_` values for `--seed`. Default seeds are stable across Linux, macOS, and Windows.
-- **Attestations (`nc.attest/v1`)**: `nc attest <file.nc>` checks the module and emits a deterministic key/value document containing `module`, `source_sha256` (exact file bytes), `compiler`, function/contract/property/invariant/secret-boundary counts, `capabilities`, and `ffi_scopes`. `--key <file>` or `ISURUS_SIGNING_KEY` appends an `[signature]` section with an ML-DSA-65 signature over the exact body bytes; `--out <file>` writes the document and `--ai` prints the equivalent JSON. `nc attest --verify <file.attest> [<file.nc>]` validates the schema and signature, rejects unsigned documents unless `--allow-unsigned` is passed, and checks the source digest when a source file is given (exit `1` on failure; `--ai` prints `{"ok":...}`). The MCP tool `isurus_attest` returns the unsigned JSON attestation for a module.
+- **Attestations (`nc.attest/v1`)**: `nc attest <file.nc>` checks the module and emits a deterministic key/value document containing `module`, `source_sha256` (exact file bytes), `compiler`, function/contract/property/invariant/secret-boundary counts, `capabilities`, and `ffi_scopes`. `--key <file>` or `NC_SIGNING_KEY` appends an `[signature]` section with an ML-DSA-65 signature over the exact body bytes; `--out <file>` writes the document and `--ai` prints the equivalent JSON. `nc attest --verify <file.attest> [<file.nc>]` validates the schema and signature, rejects unsigned documents unless `--allow-unsigned` is passed, and checks the source digest when a source file is given (exit `1` on failure; `--ai` prints `{"ok":...}`). The MCP tool `nc_attest` returns the unsigned JSON attestation for a module.
 
 ## v0.7 Additions
 - **Network & Process Stdlib**:
@@ -46,7 +46,7 @@ nc run [--allow <caps>] [--deny <caps>] <file.nc>
 
 
 ## v0.8-v1.0.0 Frozen Specification
-- **v0.8**: Pure `str_*` (`str_len`, `str_concat`, `str_contains`, `str_trim`, `str_eq`, `i64_to_str`) & `json_get` stdlib; built-in `nc test [--ai]` + `assert`/`assert_eq`/`assert_str_eq` + 8th MCP tool `isurus_test`; `Net.Listen` (`http_serve_once`).
+- **v0.8**: Pure `str_*` (`str_len`, `str_concat`, `str_contains`, `str_trim`, `str_eq`, `i64_to_str`) & `json_get` stdlib; built-in `nc test [--ai]` + `assert`/`assert_eq`/`assert_str_eq` + 8th MCP tool `nc_test`; `Net.Listen` (`http_serve_once`).
 - **v0.9**: Scoped runtime capability guards (`allow_hosts`, `allow_paths` in `nc.toml`); deterministic `nc.lock` lockfiles (`nc lock`) enforcing `[dep_caps]` budgets (`E214_DEPENDENCY_CAP_EXCEEDED`); zero-dependency `nc lsp` Language Server (`publishDiagnostics`, `hover`).
 - **v1.0.0 Stability Guarantee**: Grammar, capability identifiers, `--ai` JSON diagnostic schema (`E204`-`E214`), `nc.toml` / `nc.lock` schemas, and the 8-tool `nc mcp` JSON-RPC 2.0 interface are frozen for the `1.x` series.
 
@@ -95,7 +95,7 @@ The language syntax is unchanged. Native execution uses Windows threads and Wins
 Existing integer literals in the `i64` range still default to `i64` without an unsigned type context. The unsigned types and bitwise operators extend the language syntax.
 
 - **Checked `i64` arithmetic (no C signed-overflow UB)**:
-  - `+`, `-`, `*`, `/`, `%`, and unary `-` on `i64` lower to runtime helpers (`isurus_i64_add`, `isurus_i64_sub`, `isurus_i64_mul`, `isurus_i64_div`, `isurus_i64_mod`, `isurus_i64_neg`) instead of raw C operators.
+  - `+`, `-`, `*`, `/`, `%`, and unary `-` on `i64` lower to runtime helpers (`nc_i64_add`, `nc_i64_sub`, `nc_i64_mul`, `nc_i64_div`, `nc_i64_mod`, `nc_i64_neg`) instead of raw C operators.
   - Overflow, division/modulo by zero, and `INT64_MIN / -1` / `INT64_MIN % -1` / `-INT64_MIN` trap with exit code `106` and `NC ARITHMETIC FAILURE` on stderr.
   - `f64` operators and comparisons are unchanged.
 - **Explicit wrapping builtins (pure, no capability)**:
@@ -122,7 +122,7 @@ Existing integer literals in the `i64` range still default to `i64` without an u
 
 - `secret[T]`: wraps any value `T` with compile-time taint tracking (`secret(x)` to wrap, `declassify(x)` to explicitly unwrap).
 - `ct_eq(a, b) -> bool`: constant-time comparison for `secret[T]`, `bytes[N]`, `str`, and primitives.
-- Zeroize on drop: `isurus_zeroize` wipes `secret[T]` and `bytes[N]` locals on scope exit and early returns (`SecureZeroMemory` on Windows, volatile byte wipe + compiler barrier on Unix).
+- Zeroize on drop: `nc_zeroize` wipes `secret[T]` and `bytes[N]` locals on scope exit and early returns (`SecureZeroMemory` on Windows, volatile byte wipe + compiler barrier on Unix).
 - Diagnostics:
   - `E216_SECRET_LEAK`: secret value passed to an I/O, formatting, network, filesystem, or process sink.
   - `E217_SECRET_IN_CONTROL_FLOW`: secret value used in `if`/`while` condition, `match` scrutinee, ordering comparison, or collection index.
@@ -173,7 +173,7 @@ Existing integer literals in the `i64` range still default to `i64` without an u
 ## Safe C FFI & Runtime Stack Traces (v1.9)
 
 - `extern fn <name>(<params>) -> <ret> uses [FFI]` declares a foreign C function linked directly by symbol name. Omitting `uses [FFI]` is rejected with `E204_MISSING_CAPABILITY` (disallowed `FFI` capabilities under compiler or `[policy].allow_ffi` policy emit `E210_POLICY_DENIED_CAPABILITY`).
-- Debug and default builds, and `--release --stack-trace`, maintain a lightweight thread-local `.nc` call stack (`isurus_frame_push` / `isurus_frame_pop`) and print `Stack trace:` frames on contract (`101`), bounds (`102`), and arithmetic (`106`) failures. Plain `--release` builds report the same error and exit code without the frames, unless the program calls `backtrace_capture` or `backtrace_depth`. Under `--hardened` (`-DUR_HARDENED=1`), frame tracking compiles to a zero-oracle no-op.
+- Debug and default builds, and `--release --stack-trace`, maintain a lightweight thread-local `.nc` call stack (`nc_frame_push` / `nc_frame_pop`) and print `Stack trace:` frames on contract (`101`), bounds (`102`), and arithmetic (`106`) failures. Plain `--release` builds report the same error and exit code without the frames, unless the program calls `backtrace_capture` or `backtrace_depth`. Under `--hardened` (`-DUR_HARDENED=1`), frame tracking compiles to a zero-oracle no-op.
 
 ## Linear Types, Honeytokens & Deception Lures (v1.8)
 
@@ -186,7 +186,7 @@ Existing integer literals in the `i64` range still default to `i64` without an u
 ## v2.0.0 AI-Native, ML Integration & Bounded Autonomy
 
 - **AI & Autonomy Capabilities**: `AI.Infer`, `AI.Embed`, `AI.Tool`, and `Human.Approve` (all support static string-literal scopes such as `AI.Infer("llama3")`).
-- **`nc.toml` `[ai]` Policy (`E227_AI_POLICY_EXCEEDED`)**: `allow_models = [...]`, `local_only = true|false`, `max_tokens`, and `max_steps` enforced statically on scoped `AI.Infer`/`AI.Embed` declarations and at runtime via `ISURUS_POLICY_AI_ALLOW_MODELS` / `ISURUS_POLICY_AI_LOCAL_ONLY`.
+- **`nc.toml` `[ai]` Policy (`E227_AI_POLICY_EXCEEDED`)**: `allow_models = [...]`, `local_only = true|false`, `max_tokens`, and `max_steps` enforced statically on scoped `AI.Infer`/`AI.Embed` declarations and at runtime via `NC_POLICY_AI_ALLOW_MODELS` / `NC_POLICY_AI_LOCAL_ONLY`.
 - **AI & ML Builtins**:
   - `ai_infer(model: str, prompt: str) -> res[untrusted[str], str]` (`uses [AI.Infer]`): outputs are automatically tainted as `untrusted[str]` so prompt-injected responses cannot reach privileged sinks without validation (`E223_UNTRUSTED_SINK`), and `secret[T]` prompts are rejected (`E216_SECRET_LEAK`).
   - `ai_infer_retry(model: str, prompt: str, fallback_model: str, max_retries: i64) -> res[untrusted[str], str]` (`uses [AI.Infer]`): autonomous retry + fallback model execution.
@@ -194,11 +194,11 @@ Existing integer literals in the `i64` range still default to `i64` without an u
   - `human_approve(action: str, detail: str) -> bool` (`uses [Human.Approve]`) and pure `autonomy_budget_check(step: i64, max_steps: i64) -> bool`.
 - **Autonomy Gate & Context Packing**:
   - `nc audit --diff --autonomy-gate <old.nc> <new.nc>`: emits JSON `{"auto_approve":true|false,...}` and exits `0` when no new capabilities or contract regressions are introduced (exit `2` when human escalation is required).
-  - `nc context <file.nc> [<fn_name>]` and 9th MCP tool `isurus_context_pack`: emit minimal exact signatures, types, capabilities, and contracts for single-pass AI editing.
+  - `nc context <file.nc> [<fn_name>]` and 9th MCP tool `nc_context_pack`: emit minimal exact signatures, types, capabilities, and contracts for single-pass AI editing.
 
 ## v2.5 Deterministic Record & Replay, `uncertain[T]`, Capability Ratchet & Formal Prover
 
-- **Formal Contract Prover (`nc prove`)**: `nc prove [--emit-smt2 | --ai] [--fn <name>] <file.nc>` and 10th MCP tool `isurus_prove` translate pure integer/boolean `pre`/`post` contracts into SMT-LIB2 (`QF_NIA`) and optionally discharge them with `z3`. Single top-level `while` loops and integer range `for` loops with one or more `invariant` clauses are reduced to inductive obligations (`base_case`, `inductive_step`, `exit_condition`) instead of loop havoc; non-range `for` loops, nested loops, and unannotated loops remain conservative.
+- **Formal Contract Prover (`nc prove`)**: `nc prove [--emit-smt2 | --ai] [--fn <name>] <file.nc>` and 10th MCP tool `nc_prove` translate pure integer/boolean `pre`/`post` contracts into SMT-LIB2 (`QF_NIA`) and optionally discharge them with `z3`. Single top-level `while` loops and integer range `for` loops with one or more `invariant` clauses are reduced to inductive obligations (`base_case`, `inductive_step`, `exit_condition`) instead of loop havoc; non-range `for` loops, nested loops, and unannotated loops remain conservative.
 - **Deterministic Capability-Boundary Record & Replay**:
   - `nc run --record <trace.ytrace> <file.nc>` records every non-deterministic capability boundary (`Clock` via `clock_now_ms`, `Crypto.Rng` via `csprng_u64`, and `AI.Infer` via `ai_infer`/`ai_infer_retry`) into a line-delimited `.ytrace` file.
   - `nc replay <trace.ytrace> <file.nc>` replays the recorded boundary responses offline at zero API cost; sequence or capability mismatches abort with exit code `107`.
@@ -219,13 +219,13 @@ Existing integer literals in the `i64` range still default to `i64` without an u
   - `pqc_sign(sk: secret[str], msg: str) -> str`: produces a hybrid post-quantum signature over `msg` using `sk`.
   - `pqc_verify(pk_hex: str, msg: str, sig_hex: str) -> bool`: verifies a hybrid post-quantum signature in constant time (pure, no capability required).
 - **MCP v2 Server (12 Tools)**:
-  - `isurus_replay` (`trace_path`, `file_path`): invokes `nc replay <trace_path> <file_path>` and returns JSON `{ "ok": bool, "exit_code": i32, "stdout": "...", "stderr": "..." }`.
-  - `isurus_trace_diff` (`old_trace`, `new_trace`): compares two `.ytrace` recordings line-by-line (normalizing `\r\n`, including length mismatches) and returns JSON `{ "identical": bool, "old_events": N, "new_events": M, "diffs": [ { "index": i, "old": "...", "new": "..." } ] }`.
+  - `nc_replay` (`trace_path`, `file_path`): invokes `nc replay <trace_path> <file_path>` and returns JSON `{ "ok": bool, "exit_code": i32, "stdout": "...", "stderr": "..." }`.
+  - `nc_trace_diff` (`old_trace`, `new_trace`): compares two `.ytrace` recordings line-by-line (normalizing `\r\n`, including length mismatches) and returns JSON `{ "identical": bool, "old_events": N, "new_events": M, "diffs": [ { "index": i, "old": "...", "new": "..." } ] }`.
 
 ## v2.7 Package Registry, SemVer Resolution & Transitive Imports
 
-- **Registry Dependencies**: `nc.toml` `[dependencies]` accepts `{ version = "<semver range>" }` (optional `registry = "<url-or-dir>"`; otherwise `ISURUS_REGISTRY` or the default central registry). Path strings and `{ git = ..., tag|branch|rev = ... }` remain unchanged. Registry aliases must be valid package names and equal the canonical package name in v1.
-- **Git-Backed Registry Index**: the central registry (`github.com/nomancry-inprod/registry`, override with `ISURUS_REGISTRY`) is a Git repository with immutable records at `packages/<name>/<version>.toml` containing `schema = 1` or `schema = 2`, `name`, `version`, `git`, full 40-hex `rev`, `entry`, `checksum = "sha256:..."`, optional `[dependencies]` SemVer requirements, and for schema 2 a `[signature]` section (`algorithm = "ML-DSA-65"`, `public_key`, `sig`) over the exact record bytes preceding `[signature]`. `nc keygen` creates the signing key, `nc publish` writes a signed record, and `nc registry verify [--require-signature]` validates an index. Publication is reviewed via PR; local directory registries using the same layout are supported. See `registry/README.md`.
+- **Registry Dependencies**: `nc.toml` `[dependencies]` accepts `{ version = "<semver range>" }` (optional `registry = "<url-or-dir>"`; otherwise `NC_REGISTRY` or the default central registry). Path strings and `{ git = ..., tag|branch|rev = ... }` remain unchanged. Registry aliases must be valid package names and equal the canonical package name in v1.
+- **Git-Backed Registry Index**: the central registry (`github.com/nomancry-inprod/registry`, override with `NC_REGISTRY`) is a Git repository with immutable records at `packages/<name>/<version>.toml` containing `schema = 1` or `schema = 2`, `name`, `version`, `git`, full 40-hex `rev`, `entry`, `checksum = "sha256:..."`, optional `[dependencies]` SemVer requirements, and for schema 2 a `[signature]` section (`algorithm = "ML-DSA-65"`, `public_key`, `sig`) over the exact record bytes preceding `[signature]`. `nc keygen` creates the signing key, `nc publish` writes a signed record, and `nc registry verify [--require-signature]` validates an index. Publication is reviewed via PR; local directory registries using the same layout are supported. See `registry/README.md`.
 - **SemVer Resolution (`E251_PKG_SOLVE_FAILED`)**: pure-Rust SemVer 2.0.0 parsing and precedence, ranges (`1.2.3`, `=`, `>`, `>=`, `<`, `<=`, `^` incl. `0.x`/`0.0.x`, `~`, `*`/`x` wildcards, comma-separated AND, prerelease opt-in). The resolver selects one version per package, prefers still-valid lock pins, otherwise chooses deterministic highest matching versions with backtracking, and reports conflicts/cycles with chains.
 - **Lock Graph, Cache & Offline Verification**: `nc lock` resolves the transitive graph, fetches each package into `.nc/packages/<name>/<version>` at its pinned commit (git `core.autocrlf=false` for cross-OS checksum stability), verifies the SHA-256 tree checksum and manifest/name/version/entry/dependency agreement, rejects symlinks/unsafe paths, and records `version`, `checksum`, `git`, `rev`, `registry = "..."`, `dependencies = ["name@range"]`, and `capabilities`. `nc lock --check`, `nc check`, `nc build`, `nc run`, `nc test`, `nc fuzz`, `nc replay`, and `nc audit` verify the lock offline (`E249_PKG_CHECKSUM_MISMATCH` on tampering, `E240_PKG_FETCH_FAILED` when the cache is missing). `nc fetch` restores missing/tampered locked packages from pinned sources without consulting the registry index. `[dep_caps]` budgets (`E214_DEPENDENCY_CAP_EXCEEDED`) apply to every loaded module of direct and transitive registry packages.
 - **Scoped Import Injection (`E250_PKG_IMPORT_AMBIGUOUS`)**: the loader resolves an `import <name>` first to a sibling `<name>.nc` and otherwise to a declared dependency alias bound to the verified package entry for the importing package; aliases are scoped per package. A local sibling colliding with a different package target reports `E250_PKG_IMPORT_AMBIGUOUS`.
@@ -241,7 +241,7 @@ Existing integer literals in the `i64` range still default to `i64` without an u
   gitlib = { git = "https://host/repo.git", tag = "v1.2.3" }  # also: branch = "...", rev = "<sha>"
   ```
   `tag` (annotated or lightweight), `branch`, `rev`, or default `HEAD` resolve to an exact 40-hex commit via `git ls-remote` (all git invocations use argument vectors, never a shell). `nc lock` fetches the pinned commit into `.nc/deps/<name>` and writes `path`, `git`, `rev`, `reference` (`tag:...`/`branch:...`/`rev:...`/`HEAD`), `version`, `hash`, `checksum`, and `capabilities` into `nc.lock`. When the existing lockfile pins the same URL + requested reference and the cache already holds that commit, `nc lock` reuses the pin without network access (offline re-lock). `nc lock --check` never accesses the network; a missing/moved cache or modified checkout reports `E240_PKG_FETCH_FAILED` / `E242_PKG_VERSION_CONFLICT` / `E249_PKG_CHECKSUM_MISMATCH`. `[dep_caps]` budgets (`E214_DEPENDENCY_CAP_EXCEEDED`) apply to fetched git dependencies.
-- **Incremental Build Cache**: `nc build` caches compiled binaries in `<project>/.nc/cache/<fingerprint>.bin`, keyed by SHA-256 over compiler version, root + imported module source trees, path dependency trees, `nc.toml` and `nc.lock` content, effective policy macros, build flags (`--release`, `--hardened`, `--debug`, `--stack-trace`), `--target`, and the output path. On a hit the cached binary is copied to the output path and C compilation is skipped, printing `nc: cached build -> <out>` to stderr. Any input or flag change invalidates the entry. Cache writes use temp-file-then-rename. Disable with `nc build --no-cache` or `ISURUS_NO_CACHE=1`. The `.isr_hash` sidecar is still written for compatibility.
+- **Incremental Build Cache**: `nc build` caches compiled binaries in `<project>/.nc/cache/<fingerprint>.bin`, keyed by SHA-256 over compiler version, root + imported module source trees, path dependency trees, `nc.toml` and `nc.lock` content, effective policy macros, build flags (`--release`, `--hardened`, `--debug`, `--stack-trace`), `--target`, and the output path. On a hit the cached binary is copied to the output path and C compilation is skipped, printing `nc: cached build -> <out>` to stderr. Any input or flag change invalidates the entry. Cache writes use temp-file-then-rename. Disable with `nc build --no-cache` or `NC_NO_CACHE=1`. The `.isr_hash` sidecar is still written for compatibility.
 
 ## v2.6 Practical Standard Library: Strict JSON, CLI Flags & UTC Time
 
@@ -340,13 +340,13 @@ Existing integer literals in the `i64` range still default to `i64` without an u
   - Composites: nested `#[derive(Json)]` / `@derive(Json)` structs and enums, `opt[T]`, `vec[T]`, and `map[str, V]` (for supported element/value types `T`, `V`).
   - `str` values are JSON-escaped on encode and decoded on parse; `bool` values encode as `true`/`false` and require exact literal `true` or `false` tokens on decode.
   - `u8`, `u32`, and `u64` require exact integer JSON tokens within their unsigned bounds (`0..=255`, `0..=4294967295`, `0..=18446744073709551615`), rejecting negatives, fractions, leading zeros, and overflow.
-- **Floating-Point Non-Finite Handling (`f32` / `f64`)** (`src/codegen_c.rs`): Uses a portable C99 check (`isurus_json_isfinite`: `x == x && (x - x) == 0.0`, no `<math.h>`/`-lm` dependency).
+- **Floating-Point Non-Finite Handling (`f32` / `f64`)** (`src/codegen_c.rs`): Uses a portable C99 check (`nc_json_isfinite`: `x == x && (x - x) == 0.0`, no `<math.h>`/`-lm` dependency).
   - Encode: Finite `f64` values are formatted with `snprintf("%.17g")` (and `f32` with `snprintf("%.9g")`); non-finite values (`NaN`, `±Inf`) encode as JSON `null`.
   - Decode: Requires the raw token to start with `-` or `'0'..'9'`, consumes the entire token via `strtod`/`strtof`, and rejects non-finite results (including overflow to `±Inf`) as `invalid type for field: <field>`. Consequently, `null` encoded from a non-finite float is rejected on decode.
 - **Validation, Depth Limit & Unknown Fields** (`src/codegen_c.rs`, `runtime/nc_rt.h`):
-  - Top-level `<T>_from_json` first validates syntax via `isurus_raw_json_is_valid(raw)` (returns `Err("invalid json")` on malformed JSON or input exceeding `ISURUS_MAX_JSON_DEPTH`).
+  - Top-level `<T>_from_json` first validates syntax via `nc_raw_json_is_valid(raw)` (returns `Err("invalid json")` on malformed JSON or input exceeding `NC_MAX_JSON_DEPTH`).
   - Structs check for a root `'{'` (`Err("expected json object")`); enums accept a JSON string for unit variants or a single-key JSON object for payload variants (`Err("unknown enum variant")`, `Err("expected single-key object for enum")`, `Err("expected enum variant object")`, `Err("expected enum json string or object")`).
-  - Recursive nested decoding tracks `depth` against `ISURUS_MAX_JSON_DEPTH` (default `64` in `runtime/nc_rt.h`), returning `Err("json nesting depth exceeded")` when `depth >= ISURUS_MAX_JSON_DEPTH`.
+  - Recursive nested decoding tracks `depth` against `NC_MAX_JSON_DEPTH` (default `64` in `runtime/nc_rt.h`), returning `Err("json nesting depth exceeded")` when `depth >= NC_MAX_JSON_DEPTH`.
   - Missing required struct fields return `Err("missing field: <field>")`; field/payload type mismatches, and a `str` with an escaped U+0000, return `Err("invalid type for field: <field>")`. Unknown/extra JSON object fields on structs are silently ignored. On failure, already-decoded managed (RC) fields are released before returning `Err`.
 - **Rejected Targets & Types** (`src/checker.rs`):
   - `linear struct`: Rejected with `E202_TYPE_MISMATCH` (`#[derive(Json)] is not supported on linear struct '<S>'`).

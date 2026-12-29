@@ -2,7 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
@@ -21,7 +21,7 @@ struct TempCase {
 impl TempCase {
     fn new(label: &str) -> Self {
         let dir = std::env::temp_dir().join(format!(
-            "isurus_dho_sb_{}_{}",
+            "nc_dho_sb_{}_{}",
             label,
             std::process::id()
         ));
@@ -37,10 +37,10 @@ impl TempCase {
     }
 
     fn run_args(&self, args: &[&str]) -> std::process::Output {
-        Command::new(isurus_bin())
+        Command::new(nc_bin())
             .args(args)
             .output()
-            .expect("invoke isurus binary")
+            .expect("invoke nc binary")
     }
 }
 
@@ -201,14 +201,14 @@ fn main() uses [FFI] {
     let out_ffi = tc.run_args(&["emit-c", "--os-sandbox-strict", ffi_only.to_str().unwrap()]);
     assert!(out_ffi.status.success(), "stderr:\n{}", stderr_norm(&out_ffi));
     let c_ffi = stdout_norm(&out_ffi);
-    assert!(c_ffi.contains("ISURUS_OS_SANDBOX_H"), "missing sandbox header");
+    assert!(c_ffi.contains("NC_OS_SANDBOX_H"), "missing sandbox header");
     assert!(c_ffi.contains("sandbox_init_with_parameters"), "missing macOS Seatbelt backend");
     assert!(c_ffi.contains("CreateJobObjectA"), "missing Windows Job Object backend");
     assert!(c_ffi.contains("SetProcessMitigationPolicy"), "missing Windows mitigation backend");
     assert!(
-        c_ffi.contains("isurus_sandbox_apply(ISURUS_SANDBOX_ALLOW_NONE, (const char* const*)NULL, (size_t)0u, (const char* const*)NULL, (size_t)0u, 1)"),
+        c_ffi.contains("nc_sandbox_apply(NC_SANDBOX_ALLOW_NONE, (const char* const*)NULL, (size_t)0u, (const char* const*)NULL, (size_t)0u, 1)"),
         "expected ALLOW_NONE for FFI-only main, got:\n{}",
-        c_ffi.lines().filter(|l| l.contains("isurus_sandbox")).collect::<Vec<_>>().join("\n")
+        c_ffi.lines().filter(|l| l.contains("nc_sandbox")).collect::<Vec<_>>().join("\n")
     );
 
     let net_proc = tc.write_file(
@@ -222,9 +222,9 @@ fn main() uses [Net, Proc] {
     assert!(out_np.status.success(), "stderr:\n{}", stderr_norm(&out_np));
     let c_np = stdout_norm(&out_np);
     assert!(
-        c_np.contains("isurus_sandbox_apply(ISURUS_SANDBOX_ALLOW_NET | ISURUS_SANDBOX_ALLOW_PROC, (const char* const*)NULL, (size_t)0u, (const char* const*)NULL, (size_t)0u, 0)"),
+        c_np.contains("nc_sandbox_apply(NC_SANDBOX_ALLOW_NET | NC_SANDBOX_ALLOW_PROC, (const char* const*)NULL, (size_t)0u, (const char* const*)NULL, (size_t)0u, 0)"),
         "expected ALLOW_NET | ALLOW_PROC, got:\n{}",
-        c_np.lines().filter(|l| l.contains("isurus_sandbox")).collect::<Vec<_>>().join("\n")
+        c_np.lines().filter(|l| l.contains("nc_sandbox")).collect::<Vec<_>>().join("\n")
     );
 }
 
@@ -240,7 +240,7 @@ fn os_sandbox_strict_blocks_undeclared_ffi_socket_in_kernel() {
 #include <sys/socket.h>
 #include <unistd.h>
 
-int64_t isurus_test_try_socket(void) {
+int64_t nc_test_try_socket(void) {
     int fd = socket(AF_INET, SOCK_STREAM, 0);
     if (fd >= 0) {
         close(fd);
@@ -255,9 +255,9 @@ int64_t isurus_test_try_socket(void) {
     let blocked = tc.write_file(
         "blocked.nc",
         r#"mod sb_live_block
-extern "C" fn isurus_test_try_socket() -> i64 uses [FFI]
+extern "C" fn nc_test_try_socket() -> i64 uses [FFI]
 pub fn main() uses [IO, FFI] {
-    let rc = isurus_test_try_socket()
+    let rc = nc_test_try_socket()
     if rc == -1 { print("eperm_blocked_ok") } else { print(f"unexpected:{rc}") }
 }
 "#,
@@ -281,9 +281,9 @@ pub fn main() uses [IO, FFI] {
     let allowed = tc.write_file(
         "allowed.nc",
         r#"mod sb_live_allow
-extern "C" fn isurus_test_try_socket() -> i64 uses [FFI]
+extern "C" fn nc_test_try_socket() -> i64 uses [FFI]
 pub fn main() uses [IO, FFI, Net] {
-    let rc = isurus_test_try_socket()
+    let rc = nc_test_try_socket()
     if rc == 1 { print("allowed_ok") } else { print(f"unexpected:{rc}") }
 }
 "#,

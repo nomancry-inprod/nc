@@ -5,7 +5,7 @@ use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
@@ -16,7 +16,7 @@ struct TempDir {
 impl TempDir {
     fn new(label: &str) -> Self {
         let dir = std::env::temp_dir().join(format!(
-            "isurus_dev_watch_test_{}_{}",
+            "nc_dev_watch_test_{}_{}",
             label,
             std::process::id()
         ));
@@ -77,15 +77,15 @@ fn dev_once_builds_and_runs_cleanly() {
     )
     .expect("write app.nc");
 
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .args(["dev", "--once"])
         .arg(&main_isr)
         .output()
-        .expect("run isurus dev --once");
+        .expect("run nc dev --once");
 
     assert!(
         out.status.success(),
-        "isurus dev --once failed: {}",
+        "nc dev --once failed: {}",
         String::from_utf8_lossy(&out.stderr)
     );
     let stdout = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
@@ -106,13 +106,13 @@ fn dev_watch_reloads_on_edit_and_exits() {
     )
     .expect("write initial app.nc");
 
-    let mut child = Command::new(isurus_bin())
+    let mut child = Command::new(nc_bin())
         .args(["dev", "--watch", "--debounce-ms", "50", "--max-reloads", "1"])
         .arg(&main_isr)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("spawn isurus dev --watch");
+        .expect("spawn nc dev --watch");
 
     let (stdout_buf, stdout_thread) = spawn_pipe_collector(child.stdout.take().unwrap());
     let (stderr_buf, stderr_thread) = spawn_pipe_collector(child.stderr.take().unwrap());
@@ -132,7 +132,7 @@ fn dev_watch_reloads_on_edit_and_exits() {
     )
     .expect("update app.nc");
 
-    let status = child.wait().expect("wait on isurus dev");
+    let status = child.wait().expect("wait on nc dev");
     let _ = stdout_thread.join();
     let _ = stderr_thread.join();
 
@@ -140,7 +140,7 @@ fn dev_watch_reloads_on_edit_and_exits() {
     let stderr = stderr_buf.lock().unwrap().clone();
     assert!(
         status.success(),
-        "isurus dev --watch exited with {:?}\nstdout:\n{}\nstderr:\n{}",
+        "nc dev --watch exited with {:?}\nstdout:\n{}\nstderr:\n{}",
         status.code(),
         stdout,
         stderr
@@ -152,7 +152,7 @@ fn dev_watch_reloads_on_edit_and_exits() {
         stderr
     );
     assert!(
-        stderr.contains("[isurus dev] change detected in"),
+        stderr.contains("[nc dev] change detected in"),
         "expected rebuild banner in stderr, got:\n{}",
         stderr
     );
@@ -168,13 +168,13 @@ fn dev_watch_broken_edit_recovers_on_valid_edit() {
     )
     .expect("write initial app.nc");
 
-    let mut child = Command::new(isurus_bin())
+    let mut child = Command::new(nc_bin())
         .args(["dev", "--watch", "--debounce-ms", "50", "--max-reloads", "1"])
         .arg(&main_isr)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("spawn isurus dev --watch");
+        .expect("spawn nc dev --watch");
 
     let (stdout_buf, stdout_thread) = spawn_pipe_collector(child.stdout.take().unwrap());
     let (stderr_buf, stderr_thread) = spawn_pipe_collector(child.stderr.take().unwrap());
@@ -212,7 +212,7 @@ fn dev_watch_broken_edit_recovers_on_valid_edit() {
     )
     .expect("write fixed app.nc");
 
-    let status = child.wait().expect("wait on isurus dev");
+    let status = child.wait().expect("wait on nc dev");
     let _ = stdout_thread.join();
     let _ = stderr_thread.join();
 
@@ -220,7 +220,7 @@ fn dev_watch_broken_edit_recovers_on_valid_edit() {
     let stderr = stderr_buf.lock().unwrap().clone();
     assert!(
         status.success(),
-        "isurus dev --watch exited with {:?}\nstdout:\n{}\nstderr:\n{}",
+        "nc dev --watch exited with {:?}\nstdout:\n{}\nstderr:\n{}",
         status.code(),
         stdout,
         stderr

@@ -47,12 +47,12 @@ impl XorShift64Star {
     }
 }
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
 fn temp_dir(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("isurus_w13_t5_{name}_{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nc_w13_t5_{name}_{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("create temp dir");
     dir
@@ -79,7 +79,7 @@ fn is_rust_panic_or_crash(status: &std::process::ExitStatus, stderr: &str) -> bo
 }
 
 fn audit_seed() -> u64 {
-    std::env::var("ISURUS_FUZZ_SEED")
+    std::env::var("NC_FUZZ_SEED")
         .ok()
         .and_then(|s| {
             let t = s.trim();
@@ -455,12 +455,12 @@ fn fuzz_lexer_parser_checker_mutation_2000() {
                 if fs::write(&file_path, &payload).is_err() {
                     continue;
                 }
-                let out = Command::new(isurus_bin())
+                let out = Command::new(nc_bin())
                     .args(["check", "--no-manifest", file_path.to_str().unwrap()])
                     .stdout(Stdio::null())
                     .stderr(Stdio::piped())
                     .output()
-                    .expect("spawn isurus check");
+                    .expect("spawn nc check");
                 let stderr = String::from_utf8_lossy(&out.stderr);
                 if is_rust_panic_or_crash(&out.status, &stderr) {
                     let mut p = panics.lock().expect("lock panics");
@@ -683,26 +683,26 @@ fn fuzz_grammar_aware_codegen_120() {
         let c_path = dir.join(format!("gen_{i}.c"));
         fs::write(&isr_path, &src).expect("write generated .nc");
 
-        let chk = Command::new(isurus_bin())
+        let chk = Command::new(nc_bin())
             .args(["check", "--no-manifest", isr_path.to_str().unwrap()])
             .output()
-            .expect("isurus check");
+            .expect("nc check");
         if !chk.status.success() {
             failures.push(format!(
-                "gen_{i}: isurus check failed:\n{}\n--- source ---\n{}",
+                "gen_{i}: nc check failed:\n{}\n--- source ---\n{}",
                 String::from_utf8_lossy(&chk.stderr),
                 src
             ));
             continue;
         }
 
-        let emit = Command::new(isurus_bin())
+        let emit = Command::new(nc_bin())
             .args(["emit-c", isr_path.to_str().unwrap()])
             .output()
-            .expect("isurus emit-c");
+            .expect("nc emit-c");
         if !emit.status.success() {
             failures.push(format!(
-                "gen_{i}: isurus emit-c failed:\n{}\n--- source ---\n{}",
+                "gen_{i}: nc emit-c failed:\n{}\n--- source ---\n{}",
                 String::from_utf8_lossy(&emit.stderr),
                 src
             ));
@@ -1086,24 +1086,24 @@ fn run_asan_case(dir: &Path, case: &RcStressCase) -> Result<(), String> {
 
     fs::write(&isr_path, case.src).map_err(|e| format!("write .nc: {e}"))?;
 
-    let chk = Command::new(isurus_bin())
+    let chk = Command::new(nc_bin())
         .args(["check", "--no-manifest", isr_path.to_str().unwrap()])
         .output()
-        .map_err(|e| format!("spawn isurus check: {e}"))?;
+        .map_err(|e| format!("spawn nc check: {e}"))?;
     if !chk.status.success() {
         return Err(format!(
-            "isurus check failed:\n{}",
+            "nc check failed:\n{}",
             String::from_utf8_lossy(&chk.stderr)
         ));
     }
 
-    let emit = Command::new(isurus_bin())
+    let emit = Command::new(nc_bin())
         .args(["emit-c", isr_path.to_str().unwrap()])
         .output()
-        .map_err(|e| format!("spawn isurus emit-c: {e}"))?;
+        .map_err(|e| format!("spawn nc emit-c: {e}"))?;
     if !emit.status.success() {
         return Err(format!(
-            "isurus emit-c failed:\n{}",
+            "nc emit-c failed:\n{}",
             String::from_utf8_lossy(&emit.stderr)
         ));
     }

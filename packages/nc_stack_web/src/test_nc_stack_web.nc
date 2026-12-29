@@ -1,4 +1,4 @@
-mod test_isurus_stack_web
+mod test_nc_stack_web
 import lib
 
 pub fn test_web_helpers() -> bool {

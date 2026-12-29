@@ -1,4 +1,4 @@
-# isurus_oauth2_oidc
+# nc_oauth2_oidc
 
 Stable Nomancry standard-library package.
 

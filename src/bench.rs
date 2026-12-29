@@ -9,7 +9,7 @@ use crate::checker::TypeInfo;
 use crate::codegen_c;
 use crate::diag::json_escape;
 
-/// Configuration for running Isurus microbenchmarks (`isurus bench`).
+/// Configuration for running Nomancry microbenchmarks (`nc bench`).
 #[derive(Debug, Clone)]
 pub struct BenchConfig {
     /// Optional substring filter applied to discovered `bench_*` names.
@@ -434,7 +434,7 @@ impl BaselineReport {
 /// Uses POSIX `clock_gettime(CLOCK_MONOTONIC)` on Unix and `QueryPerformanceCounter` on Windows.
 /// Each entry in `bench_fns` is `(display_name, c_symbol_name)`.
 /// Emits lines formatted as:
-///   `ISURUS_BENCH_SAMPLE <name> <iters> <elapsed_ns>`
+///   `NC_BENCH_SAMPLE <name> <iters> <elapsed_ns>`
 pub fn generate_c_bench_driver(
     bench_fns: &[(String, String)],
     warmup_iters: u64,
@@ -444,10 +444,10 @@ pub fn generate_c_bench_driver(
     let mut out = String::new();
     out.push_str(
         r#"
-/* --- Isurus Wave 16 ISO C99 microbenchmark driver (zero -lm) --- */
+/* --- Nomancry Wave 16 ISO C99 microbenchmark driver (zero -lm) --- */
 #if defined(_WIN32)
 #  include <windows.h>
-static uint64_t isurus_bench_now_ns(void) {
+static uint64_t nc_bench_now_ns(void) {
     static LARGE_INTEGER freq = {0};
     LARGE_INTEGER counter;
     if (freq.QuadPart == 0) {
@@ -462,14 +462,14 @@ static uint64_t isurus_bench_now_ns(void) {
 #    define _POSIX_C_SOURCE 200809L
 #  endif
 #  include <time.h>
-static uint64_t isurus_bench_now_ns(void) {
+static uint64_t nc_bench_now_ns(void) {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (uint64_t)ts.tv_sec * 1000000000ULL + (uint64_t)ts.tv_nsec;
 }
 #endif
 
-static volatile uint64_t isurus_bench_sink = 0;
+static volatile uint64_t nc_bench_sink = 0;
 
 int main(void) {
 "#,
@@ -489,15 +489,15 @@ int main(void) {
         size_t s;
         for (i = 0ULL; i < warmup; ++i) {{
             {c_sym}();
-            isurus_bench_sink += 1ULL;
+            nc_bench_sink += 1ULL;
         }}
         while (iters < 100000000ULL) {{
-            uint64_t t0 = isurus_bench_now_ns();
+            uint64_t t0 = nc_bench_now_ns();
             for (i = 0ULL; i < iters; ++i) {{
                 {c_sym}();
-                isurus_bench_sink += 1ULL;
+                nc_bench_sink += 1ULL;
             }}
-            uint64_t dt = isurus_bench_now_ns() - t0;
+            uint64_t dt = nc_bench_now_ns() - t0;
             if (dt >= target_ns) {{
                 break;
             }}
@@ -515,13 +515,13 @@ int main(void) {
             }}
         }}
         for (s = 0; s < sample_count; ++s) {{
-            uint64_t t0 = isurus_bench_now_ns();
+            uint64_t t0 = nc_bench_now_ns();
             for (i = 0ULL; i < iters; ++i) {{
                 {c_sym}();
-                isurus_bench_sink += 1ULL;
+                nc_bench_sink += 1ULL;
             }}
-            uint64_t elapsed = isurus_bench_now_ns() - t0;
-            printf("ISURUS_BENCH_SAMPLE {name} %llu %llu\n",
+            uint64_t elapsed = nc_bench_now_ns() - t0;
+            printf("NC_BENCH_SAMPLE {name} %llu %llu\n",
                    (unsigned long long)iters,
                    (unsigned long long)elapsed);
         }}
@@ -533,7 +533,7 @@ int main(void) {
         ));
     }
 
-    out.push_str("    return (isurus_bench_sink == 0ULL) ? 0 : 0;\n}\n");
+    out.push_str("    return (nc_bench_sink == 0ULL) ? 0 : 0;\n}\n");
     out
 }
 
@@ -559,7 +559,7 @@ pub fn run_benchmarks(
 
     let bench_pairs: Vec<(String, String)> = names
         .iter()
-        .map(|n| (n.clone(), format!("isurus_fn_{}", n)))
+        .map(|n| (n.clone(), format!("nc_fn_{}", n)))
         .collect();
 
     let mut c_src = String::from(
@@ -578,8 +578,8 @@ pub fn run_benchmarks(
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or(0);
-    let tmp_c = env::temp_dir().join(format!("isurus_bench_{}_{}.c", pid, ts));
-    let tmp_bin = cc::exe_path(&env::temp_dir().join(format!("isurus_bench_{}_{}", pid, ts)));
+    let tmp_c = env::temp_dir().join(format!("nc_bench_{}_{}.c", pid, ts));
+    let tmp_bin = cc::exe_path(&env::temp_dir().join(format!("nc_bench_{}_{}", pid, ts)));
 
     fs::write(&tmp_c, &c_src).map_err(|e| format!("failed to write bench harness: {}", e))?;
 
@@ -612,14 +612,14 @@ pub fn run_benchmarks(
     })
 }
 
-/// Parses `ISURUS_BENCH_SAMPLE <name> <iters> <elapsed_ns>` lines emitted by the C driver.
+/// Parses `NC_BENCH_SAMPLE <name> <iters> <elapsed_ns>` lines emitted by the C driver.
 pub fn parse_bench_output(expected_names: &[String], stdout: &str) -> Vec<BenchResult> {
     let mut results: Vec<BenchResult> = Vec::with_capacity(expected_names.len());
     for name in expected_names {
         let mut samples_ns: Vec<f64> = Vec::new();
         let mut last_iters: u64 = 1;
         for line in stdout.lines() {
-            let Some(rest) = line.strip_prefix("ISURUS_BENCH_SAMPLE ") else {
+            let Some(rest) = line.strip_prefix("NC_BENCH_SAMPLE ") else {
                 continue;
             };
             let mut parts = rest.split_whitespace();
@@ -933,17 +933,17 @@ fn bench_beta() -> i64 {
 
     #[test]
     fn generates_strict_c99_driver_and_parses_output() {
-        let pairs = vec![("bench_add".to_string(), "isurus_fn_bench_add".to_string())];
+        let pairs = vec![("bench_add".to_string(), "nc_fn_bench_add".to_string())];
         let c = generate_c_bench_driver(&pairs, 50, 5, 10);
         assert!(c.contains("clock_gettime(CLOCK_MONOTONIC"));
         assert!(c.contains("QueryPerformanceCounter"));
-        assert!(c.contains("ISURUS_BENCH_SAMPLE bench_add %llu %llu"));
-        assert!(c.contains("isurus_fn_bench_add();"));
+        assert!(c.contains("NC_BENCH_SAMPLE bench_add %llu %llu"));
+        assert!(c.contains("nc_fn_bench_add();"));
 
         let fake_stdout = "\
-ISURUS_BENCH_SAMPLE bench_add 1000 50000
-ISURUS_BENCH_SAMPLE bench_add 1000 52000
-ISURUS_BENCH_SAMPLE bench_add 1000 48000
+NC_BENCH_SAMPLE bench_add 1000 50000
+NC_BENCH_SAMPLE bench_add 1000 52000
+NC_BENCH_SAMPLE bench_add 1000 48000
 ";
         let res = parse_bench_output(&["bench_add".to_string()], fake_stdout);
         assert_eq!(res.len(), 1);

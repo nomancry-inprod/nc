@@ -32,15 +32,15 @@ jobs:
         shell: pwsh
         run: |
           irm https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.ps1 | iex
-          "$env:LOCALAPPDATA\Programs\isurus" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          "$env:LOCALAPPDATA\Programs\nc" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Create and run a project
         shell: bash
         run: |
           set -eu
-          isurus --version
-          isurus init my_app
+          nc --version
+          nc init my_app
           cd my_app
-          test "$(isurus run | tr -d '\r')" = "hello from my_app"
+          test "$(nc run | tr -d '\r')" = "hello from my_app"
 
   homebrew-formula:
     runs-on: ubuntu-latest
@@ -55,8 +55,8 @@ jobs:
         run: |
           brew tap-new --no-git local/ci
           cp packaging/homebrew/nc.rb "$(brew --repository local/ci)/Formula/"
-          brew install local/ci/isurus
-          brew test local/ci/isurus
+          brew install local/ci/nc
+          brew test local/ci/nc
 
   scoop-manifest:
     runs-on: windows-latest
@@ -70,5 +70,5 @@ jobs:
           iex "& {$(irm get.scoop.sh)} -RunAsAdmin"
           $env:Path = "$env:USERPROFILE\scoop\shims;$env:Path"
           scoop install "$env:GITHUB_WORKSPACE\packaging\scoop\nc.json"
-          isurus --version
-          if ($LASTEXITCODE -ne 0) { throw "isurus --version failed" }
+          nc --version
+          if ($LASTEXITCODE -ne 0) { throw "nc --version failed" }

@@ -1,7 +1,7 @@
 use std::io::Write;
 use std::process::{Command, Stdio};
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
@@ -89,13 +89,13 @@ fn lsp_dx_e2e_full_lifecycle() {
     ]
     .join("\n");
 
-    let mut child = Command::new(isurus_bin())
+    let mut child = Command::new(nc_bin())
         .arg("lsp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("spawn isurus lsp");
+        .expect("spawn nc lsp");
 
     let payload = format!(
         "{}{}{}{}{}{}{}{}{}{}{}{}",
@@ -103,7 +103,7 @@ fn lsp_dx_e2e_full_lifecycle() {
         frame(r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}"#),
         // didOpen
         frame(&format!(
-            r#"{{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{{"textDocument":{{"uri":"{}","languageId":"isurus","version":1,"text":"{}"}}}}}}"#,
+            r#"{{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{{"textDocument":{{"uri":"{}","languageId":"nc","version":1,"text":"{}"}}}}}}"#,
             uri,
             json_escape_str(&src)
         )),
@@ -161,10 +161,10 @@ fn lsp_dx_e2e_full_lifecycle() {
         .expect("write LSP payload");
     drop(child.stdin.take());
 
-    let output = child.wait_with_output().expect("wait isurus lsp");
+    let output = child.wait_with_output().expect("wait nc lsp");
     assert!(
         output.status.success(),
-        "isurus lsp exited non-zero: {:?}",
+        "nc lsp exited non-zero: {:?}",
         output.status
     );
 

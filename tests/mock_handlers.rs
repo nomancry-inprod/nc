@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
@@ -25,7 +25,7 @@ impl TempCase {
     fn new(label: &str) -> Self {
         let id = COUNTER.fetch_add(1, Ordering::Relaxed);
         let dir = std::env::temp_dir().join(format!(
-            "isurus_mock_handlers_{}_{}_{}",
+            "nc_mock_handlers_{}_{}_{}",
             label,
             std::process::id(),
             id
@@ -41,12 +41,12 @@ impl TempCase {
         path
     }
 
-    fn run_isurus(&self, args: &[&str], file: &Path) -> std::process::Output {
-        Command::new(isurus_bin())
+    fn run_nc(&self, args: &[&str], file: &Path) -> std::process::Output {
+        Command::new(nc_bin())
             .args(args)
             .arg(file.to_str().expect("utf-8 fixture path"))
             .output()
-            .expect("invoke isurus binary")
+            .expect("invoke nc binary")
     }
 }
 
@@ -94,10 +94,10 @@ fn main() -> i64 {
 }
 "#;
     let file = tc.write_file("mock_fs.nc", src);
-    let out = tc.run_isurus(&["test"], &file);
+    let out = tc.run_nc(&["test"], &file);
     assert!(
         out.status.success(),
-        "isurus test failed:\nstdout:\n{}\nstderr:\n{}",
+        "nc test failed:\nstdout:\n{}\nstderr:\n{}",
         stdout_norm(&out),
         stderr_norm(&out)
     );
@@ -161,10 +161,10 @@ fn main() -> i64 {
 }
 "#;
     let file = tc.write_file("mock_clock_env.nc", src);
-    let out = tc.run_isurus(&["test"], &file);
+    let out = tc.run_nc(&["test"], &file);
     assert!(
         out.status.success(),
-        "isurus test failed:\nstdout:\n{}\nstderr:\n{}",
+        "nc test failed:\nstdout:\n{}\nstderr:\n{}",
         stdout_norm(&out),
         stderr_norm(&out)
     );
@@ -207,10 +207,10 @@ fn main() -> i64 {
 }
 "#;
     let file = tc.write_file("mock_early_ret.nc", src);
-    let out = tc.run_isurus(&["test"], &file);
+    let out = tc.run_nc(&["test"], &file);
     assert!(
         out.status.success(),
-        "isurus test failed:\nstdout:\n{}\nstderr:\n{}",
+        "nc test failed:\nstdout:\n{}\nstderr:\n{}",
         stdout_norm(&out),
         stderr_norm(&out)
     );
@@ -235,7 +235,7 @@ fn main() -> i64 {
 }
 "#;
     let secret_file = tc.write_file("mock_secret.nc", secret_src);
-    let out = tc.run_isurus(&["check", "--ai"], &secret_file);
+    let out = tc.run_nc(&["check", "--ai"], &secret_file);
     assert!(!out.status.success(), "expected secret leak check to fail");
     let combined = format!("{}\n{}", stdout_norm(&out), stderr_norm(&out));
     assert!(
@@ -260,7 +260,7 @@ fn main() -> i64 {
 }
 "#;
     let no_heap_file = tc.write_file("mock_no_heap.nc", no_heap_src);
-    let out2 = tc.run_isurus(&["check", "--ai"], &no_heap_file);
+    let out2 = tc.run_nc(&["check", "--ai"], &no_heap_file);
     assert!(!out2.status.success(), "expected #[no_heap] check to fail");
     let combined2 = format!("{}\n{}", stdout_norm(&out2), stderr_norm(&out2));
     assert!(

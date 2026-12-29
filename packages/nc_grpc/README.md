@@ -1,4 +1,4 @@
-# isurus_grpc
+# nc_grpc
 
 Stable Nomancry standard-library package.
 

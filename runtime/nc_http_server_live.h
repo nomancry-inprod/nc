@@ -1,8 +1,8 @@
-#ifndef ISURUS_HTTP_SERVER_LIVE_H
-#define ISURUS_HTTP_SERVER_LIVE_H
+#ifndef NC_HTTP_SERVER_LIVE_H
+#define NC_HTTP_SERVER_LIVE_H
 
 /*
- * Isurus Wave 14 Track 4 — Live HTTP/1.1 & WebSocket Server (Zero-Dep ISO C99)
+ * Nomancry Wave 14 Track 4 — Live HTTP/1.1 & WebSocket Server (Zero-Dep ISO C99)
  *
  * Strict ISO C99, header-only, all functions static inline, zero external
  * dependencies, no -lm required, cross-OS POSIX/Darwin/Win32 guards.
@@ -29,7 +29,7 @@
   #endif
 #endif
 
-#ifndef ISURUS_WS_FULL_H
+#ifndef NC_WS_FULL_H
   #include "nc_ws_full.h"
 #endif
 
@@ -43,11 +43,11 @@
 #ifdef _WIN32
   #include <winsock2.h>
   #include <ws2tcpip.h>
-  typedef SOCKET isurus_hs_sock_t;
-  #define ISURUS_HS_INVALID_SOCK INVALID_SOCKET
-  #define ISURUS_HS_SEND_FLAGS 0
-  static inline void isurus_hs_close_sock(isurus_hs_sock_t s) { closesocket(s); }
-  static inline int isurus_hs_wsa_init(void) {
+  typedef SOCKET nc_hs_sock_t;
+  #define NC_HS_INVALID_SOCK INVALID_SOCKET
+  #define NC_HS_SEND_FLAGS 0
+  static inline void nc_hs_close_sock(nc_hs_sock_t s) { closesocket(s); }
+  static inline int nc_hs_wsa_init(void) {
       static int initialized = 0;
       if (!initialized) {
           WSADATA wsa;
@@ -65,41 +65,41 @@
   #include <sys/time.h>
   #include <sys/types.h>
   #include <unistd.h>
-  typedef int isurus_hs_sock_t;
-  #define ISURUS_HS_INVALID_SOCK (-1)
+  typedef int nc_hs_sock_t;
+  #define NC_HS_INVALID_SOCK (-1)
   #ifdef MSG_NOSIGNAL
-    #define ISURUS_HS_SEND_FLAGS MSG_NOSIGNAL
+    #define NC_HS_SEND_FLAGS MSG_NOSIGNAL
   #else
-    #define ISURUS_HS_SEND_FLAGS 0
+    #define NC_HS_SEND_FLAGS 0
   #endif
-  static inline void isurus_hs_close_sock(isurus_hs_sock_t s) { close(s); }
-  static inline int isurus_hs_wsa_init(void) { return 0; }
+  static inline void nc_hs_close_sock(nc_hs_sock_t s) { close(s); }
+  static inline int nc_hs_wsa_init(void) { return 0; }
 #endif
 
 /* Safety & capacity limits */
-#define ISURUS_HTTP_SRV_MAX_SERVERS          64
-#define ISURUS_HTTP_SRV_MAX_CONNS            256
-#define ISURUS_HTTP_SRV_MAX_HEADER_BYTES     16384U
-#define ISURUS_HTTP_SRV_MAX_HEADERS          64
-#define ISURUS_HTTP_SRV_MAX_BODY_BYTES       (1024U * 1024U)
-#define ISURUS_HTTP_SRV_MAX_RESP_BODY        (4U * 1024U * 1024U)
-#define ISURUS_HTTP_SRV_MAX_METHOD           16U
-#define ISURUS_HTTP_SRV_MAX_PATH             2048U
-#define ISURUS_HTTP_SRV_MAX_QUERY            2048U
-#define ISURUS_HTTP_SRV_DEFAULT_TIMEOUT_MS   5000
+#define NC_HTTP_SRV_MAX_SERVERS          64
+#define NC_HTTP_SRV_MAX_CONNS            256
+#define NC_HTTP_SRV_MAX_HEADER_BYTES     16384U
+#define NC_HTTP_SRV_MAX_HEADERS          64
+#define NC_HTTP_SRV_MAX_BODY_BYTES       (1024U * 1024U)
+#define NC_HTTP_SRV_MAX_RESP_BODY        (4U * 1024U * 1024U)
+#define NC_HTTP_SRV_MAX_METHOD           16U
+#define NC_HTTP_SRV_MAX_PATH             2048U
+#define NC_HTTP_SRV_MAX_QUERY            2048U
+#define NC_HTTP_SRV_DEFAULT_TIMEOUT_MS   5000
 
 typedef struct {
     char name[64];
     char value[256];
-} isurus_http_hdr_t;
+} nc_http_hdr_t;
 
 typedef struct {
     int conn_id;
-    char method[ISURUS_HTTP_SRV_MAX_METHOD];
-    char path[ISURUS_HTTP_SRV_MAX_PATH];
-    char query[ISURUS_HTTP_SRV_MAX_QUERY];
+    char method[NC_HTTP_SRV_MAX_METHOD];
+    char path[NC_HTTP_SRV_MAX_PATH];
+    char query[NC_HTTP_SRV_MAX_QUERY];
     char version[16];
-    isurus_http_hdr_t headers[ISURUS_HTTP_SRV_MAX_HEADERS];
+    nc_http_hdr_t headers[NC_HTTP_SRV_MAX_HEADERS];
     int header_count;
     char *body;
     size_t body_len;
@@ -107,37 +107,37 @@ typedef struct {
     int keep_alive;
     int is_ws_upgrade;
     char ws_key[64];
-} isurus_http_req_t;
+} nc_http_req_t;
 
 typedef struct {
     int in_use;
-    isurus_hs_sock_t fd;
+    nc_hs_sock_t fd;
     uint16_t port;
-} isurus_http_srv_slot_t;
+} nc_http_srv_slot_t;
 
 typedef struct {
     int in_use;
-    isurus_hs_sock_t fd;
+    nc_hs_sock_t fd;
     int srv_id;
     int keep_alive;
     int is_ws;
-} isurus_http_conn_slot_t;
+} nc_http_conn_slot_t;
 
 /* ---------- Table accessors (strict C99, header-only) ---------- */
 
-static inline isurus_http_srv_slot_t *isurus_http_srv_table(void) {
-    static isurus_http_srv_slot_t tbl[ISURUS_HTTP_SRV_MAX_SERVERS];
+static inline nc_http_srv_slot_t *nc_http_srv_table(void) {
+    static nc_http_srv_slot_t tbl[NC_HTTP_SRV_MAX_SERVERS];
     return tbl;
 }
 
-static inline isurus_http_conn_slot_t *isurus_http_conn_table(void) {
-    static isurus_http_conn_slot_t tbl[ISURUS_HTTP_SRV_MAX_CONNS];
+static inline nc_http_conn_slot_t *nc_http_conn_table(void) {
+    static nc_http_conn_slot_t tbl[NC_HTTP_SRV_MAX_CONNS];
     return tbl;
 }
 
 /* ---------- String & socket helpers ---------- */
 
-static inline char *isurus_hs_dup_len(const char *s, size_t len) {
+static inline char *nc_hs_dup_len(const char *s, size_t len) {
     char *out = (char *)malloc(len + 1U);
     if (!out) return NULL;
     if (len > 0U && s) memcpy(out, s, len);
@@ -145,12 +145,12 @@ static inline char *isurus_hs_dup_len(const char *s, size_t len) {
     return out;
 }
 
-static inline char *isurus_hs_dup_cstr(const char *s) {
+static inline char *nc_hs_dup_cstr(const char *s) {
     if (!s) s = "";
-    return isurus_hs_dup_len(s, strlen(s));
+    return nc_hs_dup_len(s, strlen(s));
 }
 
-static inline int isurus_hs_streq_ci(const char *a, const char *b) {
+static inline int nc_hs_streq_ci(const char *a, const char *b) {
     if (!a || !b) return 0;
     while (*a && *b) {
         if (tolower((unsigned char)*a) != tolower((unsigned char)*b)) return 0;
@@ -160,7 +160,7 @@ static inline int isurus_hs_streq_ci(const char *a, const char *b) {
     return (*a == '\0' && *b == '\0');
 }
 
-static inline int isurus_hs_has_crlf(const char *s) {
+static inline int nc_hs_has_crlf(const char *s) {
     if (!s) return 0;
     for (; *s; s++) {
         if (*s == '\r' || *s == '\n') return 1;
@@ -168,7 +168,7 @@ static inline int isurus_hs_has_crlf(const char *s) {
     return 0;
 }
 
-static inline void isurus_hs_set_sock_timeout(isurus_hs_sock_t fd, int timeout_ms) {
+static inline void nc_hs_set_sock_timeout(nc_hs_sock_t fd, int timeout_ms) {
     if (timeout_ms <= 0) return;
 #ifdef _WIN32
     DWORD tv = (DWORD)timeout_ms;
@@ -183,7 +183,7 @@ static inline void isurus_hs_set_sock_timeout(isurus_hs_sock_t fd, int timeout_m
 #endif
 }
 
-static inline int isurus_hs_wait_readable(isurus_hs_sock_t fd, int timeout_ms) {
+static inline int nc_hs_wait_readable(nc_hs_sock_t fd, int timeout_ms) {
     fd_set rfds;
     struct timeval tv;
     struct timeval *tvp = NULL;
@@ -209,16 +209,16 @@ static inline int isurus_hs_wait_readable(isurus_hs_sock_t fd, int timeout_ms) {
     return (rc > 0 && FD_ISSET(fd, &rfds)) ? 1 : 0;
 }
 
-static inline int isurus_hs_send_all(isurus_hs_sock_t fd, const void *buf, size_t len) {
+static inline int nc_hs_send_all(nc_hs_sock_t fd, const void *buf, size_t len) {
     const uint8_t *p = (const uint8_t *)buf;
     size_t sent = 0U;
     while (sent < len) {
         size_t remain = len - sent;
         int chunk = (remain > (size_t)1048576U) ? 1048576 : (int)remain;
 #ifdef _WIN32
-        int s = send(fd, (const char *)(p + sent), chunk, ISURUS_HS_SEND_FLAGS);
+        int s = send(fd, (const char *)(p + sent), chunk, NC_HS_SEND_FLAGS);
 #else
-        ssize_t s = send(fd, p + sent, (size_t)chunk, ISURUS_HS_SEND_FLAGS);
+        ssize_t s = send(fd, p + sent, (size_t)chunk, NC_HS_SEND_FLAGS);
         if (s < 0 && errno == EINTR) continue;
 #endif
         if (s <= 0) return -1;
@@ -227,7 +227,7 @@ static inline int isurus_hs_send_all(isurus_hs_sock_t fd, const void *buf, size_
     return 0;
 }
 
-static inline const char *isurus_hs_status_text(int64_t status) {
+static inline const char *nc_hs_status_text(int64_t status) {
     switch (status) {
         case 101: return "Switching Protocols";
         case 200: return "OK";
@@ -254,18 +254,18 @@ static inline const char *isurus_hs_status_text(int64_t status) {
 
 /* ---------- Request helpers ---------- */
 
-static inline void isurus_http_req_free(isurus_http_req_t *req) {
+static inline void nc_http_req_free(nc_http_req_t *req) {
     if (!req) return;
     free(req->body);
     req->body = NULL;
     req->body_len = 0U;
 }
 
-static inline const char *isurus_http_req_header(const isurus_http_req_t *req, const char *name) {
+static inline const char *nc_http_req_header(const nc_http_req_t *req, const char *name) {
     int i;
     if (!req || !name) return NULL;
     for (i = 0; i < req->header_count; i++) {
-        if (isurus_hs_streq_ci(req->headers[i].name, name)) {
+        if (nc_hs_streq_ci(req->headers[i].name, name)) {
             return req->headers[i].value;
         }
     }
@@ -274,13 +274,13 @@ static inline const char *isurus_http_req_header(const isurus_http_req_t *req, c
 
 /* ---------- Server lifecycle ---------- */
 
-static inline int64_t isurus_http_srv_bind(const char *host, int64_t port) {
-    isurus_http_srv_slot_t *tbl = isurus_http_srv_table();
+static inline int64_t nc_http_srv_bind(const char *host, int64_t port) {
+    nc_http_srv_slot_t *tbl = nc_http_srv_table();
     struct sockaddr_in addr;
     const char *bind_ip = host;
     int slot = -1;
     int i;
-    isurus_hs_sock_t fd;
+    nc_hs_sock_t fd;
     int opt = 1;
 #ifdef _WIN32
     int addr_len;
@@ -289,13 +289,13 @@ static inline int64_t isurus_http_srv_bind(const char *host, int64_t port) {
 #endif
 
     if (port < 0 || port > 65535) return -1;
-    if (isurus_hs_wsa_init() != 0) return -1;
+    if (nc_hs_wsa_init() != 0) return -1;
 
     if (!bind_ip || bind_ip[0] == '\0' || strcmp(bind_ip, "localhost") == 0) {
         bind_ip = "127.0.0.1";
     }
 
-    for (i = 0; i < ISURUS_HTTP_SRV_MAX_SERVERS; i++) {
+    for (i = 0; i < NC_HTTP_SRV_MAX_SERVERS; i++) {
         if (!tbl[i].in_use) {
             slot = i;
             break;
@@ -311,7 +311,7 @@ static inline int64_t isurus_http_srv_bind(const char *host, int64_t port) {
     }
 
     fd = socket(AF_INET, SOCK_STREAM, 0);
-    if (fd == ISURUS_HS_INVALID_SOCK) return -1;
+    if (fd == NC_HS_INVALID_SOCK) return -1;
 
 #ifdef _WIN32
     setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, (const char *)&opt, (int)sizeof(opt));
@@ -320,17 +320,17 @@ static inline int64_t isurus_http_srv_bind(const char *host, int64_t port) {
 #endif
 
     if (bind(fd, (struct sockaddr *)&addr, sizeof(addr)) != 0) {
-        isurus_hs_close_sock(fd);
+        nc_hs_close_sock(fd);
         return -1;
     }
     if (listen(fd, 64) != 0) {
-        isurus_hs_close_sock(fd);
+        nc_hs_close_sock(fd);
         return -1;
     }
 
     addr_len = sizeof(addr);
     if (getsockname(fd, (struct sockaddr *)&addr, &addr_len) != 0) {
-        isurus_hs_close_sock(fd);
+        nc_hs_close_sock(fd);
         return -1;
     }
 
@@ -340,19 +340,19 @@ static inline int64_t isurus_http_srv_bind(const char *host, int64_t port) {
     return (int64_t)slot;
 }
 
-static inline int64_t isurus_http_srv_port(int64_t srv_id) {
-    isurus_http_srv_slot_t *tbl = isurus_http_srv_table();
-    if (srv_id < 0 || srv_id >= ISURUS_HTTP_SRV_MAX_SERVERS) return -1;
+static inline int64_t nc_http_srv_port(int64_t srv_id) {
+    nc_http_srv_slot_t *tbl = nc_http_srv_table();
+    if (srv_id < 0 || srv_id >= NC_HTTP_SRV_MAX_SERVERS) return -1;
     if (!tbl[srv_id].in_use) return -1;
     return (int64_t)tbl[srv_id].port;
 }
 
-static inline int isurus_http_srv_conn_close(int64_t conn_id) {
-    isurus_http_conn_slot_t *ctbl = isurus_http_conn_table();
-    if (conn_id < 0 || conn_id >= ISURUS_HTTP_SRV_MAX_CONNS) return 0;
+static inline int nc_http_srv_conn_close(int64_t conn_id) {
+    nc_http_conn_slot_t *ctbl = nc_http_conn_table();
+    if (conn_id < 0 || conn_id >= NC_HTTP_SRV_MAX_CONNS) return 0;
     if (!ctbl[conn_id].in_use) return 0;
-    isurus_hs_close_sock(ctbl[conn_id].fd);
-    ctbl[conn_id].fd = ISURUS_HS_INVALID_SOCK;
+    nc_hs_close_sock(ctbl[conn_id].fd);
+    ctbl[conn_id].fd = NC_HS_INVALID_SOCK;
     ctbl[conn_id].in_use = 0;
     ctbl[conn_id].srv_id = -1;
     ctbl[conn_id].keep_alive = 0;
@@ -360,48 +360,48 @@ static inline int isurus_http_srv_conn_close(int64_t conn_id) {
     return 1;
 }
 
-static inline int isurus_http_srv_close(int64_t srv_id) {
-    isurus_http_srv_slot_t *tbl = isurus_http_srv_table();
-    if (srv_id < 0 || srv_id >= ISURUS_HTTP_SRV_MAX_SERVERS) return 0;
+static inline int nc_http_srv_close(int64_t srv_id) {
+    nc_http_srv_slot_t *tbl = nc_http_srv_table();
+    if (srv_id < 0 || srv_id >= NC_HTTP_SRV_MAX_SERVERS) return 0;
     if (!tbl[srv_id].in_use) return 0;
-    isurus_hs_close_sock(tbl[srv_id].fd);
-    tbl[srv_id].fd = ISURUS_HS_INVALID_SOCK;
+    nc_hs_close_sock(tbl[srv_id].fd);
+    tbl[srv_id].fd = NC_HS_INVALID_SOCK;
     tbl[srv_id].port = 0;
     tbl[srv_id].in_use = 0;
     return 1;
 }
 
-static inline int isurus_http_srv_accept_conn(int64_t srv_id, int64_t timeout_ms) {
-    isurus_http_srv_slot_t *tbl = isurus_http_srv_table();
-    isurus_http_conn_slot_t *ctbl = isurus_http_conn_table();
-    isurus_hs_sock_t cfd;
+static inline int nc_http_srv_accept_conn(int64_t srv_id, int64_t timeout_ms) {
+    nc_http_srv_slot_t *tbl = nc_http_srv_table();
+    nc_http_conn_slot_t *ctbl = nc_http_conn_table();
+    nc_hs_sock_t cfd;
     int wait_ms;
     int slot = -1;
     int i;
 
-    if (srv_id < 0 || srv_id >= ISURUS_HTTP_SRV_MAX_SERVERS) return -1;
+    if (srv_id < 0 || srv_id >= NC_HTTP_SRV_MAX_SERVERS) return -1;
     if (!tbl[srv_id].in_use) return -1;
 
     wait_ms = (timeout_ms < 0) ? -1 : (timeout_ms > 2147483647 ? 2147483647 : (int)timeout_ms);
-    if (!isurus_hs_wait_readable(tbl[srv_id].fd, wait_ms)) {
+    if (!nc_hs_wait_readable(tbl[srv_id].fd, wait_ms)) {
         return -1;
     }
 
     cfd = accept(tbl[srv_id].fd, NULL, NULL);
-    if (cfd == ISURUS_HS_INVALID_SOCK) return -1;
+    if (cfd == NC_HS_INVALID_SOCK) return -1;
 
-    for (i = 0; i < ISURUS_HTTP_SRV_MAX_CONNS; i++) {
+    for (i = 0; i < NC_HTTP_SRV_MAX_CONNS; i++) {
         if (!ctbl[i].in_use) {
             slot = i;
             break;
         }
     }
     if (slot < 0) {
-        isurus_hs_close_sock(cfd);
+        nc_hs_close_sock(cfd);
         return -1;
     }
 
-    isurus_hs_set_sock_timeout(cfd, ISURUS_HTTP_SRV_DEFAULT_TIMEOUT_MS);
+    nc_hs_set_sock_timeout(cfd, NC_HTTP_SRV_DEFAULT_TIMEOUT_MS);
 #if defined(__APPLE__)
     {
         int on = 1;
@@ -419,10 +419,10 @@ static inline int isurus_http_srv_accept_conn(int64_t srv_id, int64_t timeout_ms
 
 /* ---------- HTTP/1.1 request parsing ---------- */
 
-static inline int isurus_http_srv_parse_headers(
+static inline int nc_http_srv_parse_headers(
     const char *hdr_buf,
     size_t hdr_len,
-    isurus_http_req_t *out
+    nc_http_req_t *out
 ) {
     size_t pos = 0U;
     size_t line_end = 0U;
@@ -446,13 +446,13 @@ static inline int isurus_http_srv_parse_headers(
     if (mlen >= sizeof(out->method)) return -1;
     memcpy(out->method, hdr_buf, mlen);
     out->method[mlen] = '\0';
-    if (isurus_wsf_has_ctl(out->method, mlen)) return -1;
+    if (nc_wsf_has_ctl(out->method, mlen)) return -1;
 
     sp2 = (const char *)memchr(sp1 + 1, ' ', line_end - (size_t)(sp1 + 1 - hdr_buf));
     if (!sp2 || sp2 == sp1 + 1) return -1;
     tlen = (size_t)(sp2 - (sp1 + 1));
-    if (tlen >= ISURUS_HTTP_SRV_MAX_PATH + ISURUS_HTTP_SRV_MAX_QUERY) return -1;
-    if (isurus_wsf_has_ctl(sp1 + 1, tlen)) return -1;
+    if (tlen >= NC_HTTP_SRV_MAX_PATH + NC_HTTP_SRV_MAX_QUERY) return -1;
+    if (nc_wsf_has_ctl(sp1 + 1, tlen)) return -1;
 
     qmark = (const char *)memchr(sp1 + 1, '?', tlen);
     if (qmark) {
@@ -507,12 +507,12 @@ static inline int isurus_http_srv_parse_headers(
         while (ve > vs && (hdr_buf[ve - 1U] == ' ' || hdr_buf[ve - 1U] == '\t')) ve--;
         hval_len = ve - vs;
 
-        if (isurus_wsf_has_ctl(hdr_buf + pos, nlen) || isurus_wsf_has_ctl(hdr_buf + vs, hval_len)) {
+        if (nc_wsf_has_ctl(hdr_buf + pos, nlen) || nc_wsf_has_ctl(hdr_buf + vs, hval_len)) {
             return -1;
         }
 
-        if (out->header_count < ISURUS_HTTP_SRV_MAX_HEADERS) {
-            isurus_http_hdr_t *h = &out->headers[out->header_count];
+        if (out->header_count < NC_HTTP_SRV_MAX_HEADERS) {
+            nc_http_hdr_t *h = &out->headers[out->header_count];
             size_t cn = (nlen < sizeof(h->name) - 1U) ? nlen : (sizeof(h->name) - 1U);
             size_t cv = (hval_len < sizeof(h->value) - 1U) ? hval_len : (sizeof(h->value) - 1U);
             memcpy(h->name, hdr_buf + pos, cn);
@@ -521,17 +521,17 @@ static inline int isurus_http_srv_parse_headers(
             h->value[cv] = '\0';
             out->header_count++;
 
-            if (isurus_hs_streq_ci(h->name, "Content-Length")) {
+            if (nc_hs_streq_ci(h->name, "Content-Length")) {
                 char *endp = NULL;
                 unsigned long val = strtoul(h->value, &endp, 10);
-                if (!endp || *endp != '\0' || val > ISURUS_HTTP_SRV_MAX_BODY_BYTES) {
+                if (!endp || *endp != '\0' || val > NC_HTTP_SRV_MAX_BODY_BYTES) {
                     return -1;
                 }
                 out->content_length = (size_t)val;
-            } else if (isurus_hs_streq_ci(h->name, "Connection")) {
-                if (isurus_wsf_contains_ci_token(h->value, strlen(h->value), "close")) {
+            } else if (nc_hs_streq_ci(h->name, "Connection")) {
+                if (nc_wsf_contains_ci_token(h->value, strlen(h->value), "close")) {
                     out->keep_alive = 0;
-                } else if (isurus_wsf_contains_ci_token(h->value, strlen(h->value), "keep-alive")) {
+                } else if (nc_wsf_contains_ci_token(h->value, strlen(h->value), "keep-alive")) {
                     out->keep_alive = 1;
                 }
             }
@@ -543,24 +543,24 @@ static inline int isurus_http_srv_parse_headers(
     /* Check RFC 6455 WebSocket upgrade request */
     out->is_ws_upgrade = 0;
     out->ws_key[0] = '\0';
-    if (isurus_wsf_parse_client_handshake(hdr_buf, hdr_len, out->ws_key) == ISURUS_WSF_OK) {
+    if (nc_wsf_parse_client_handshake(hdr_buf, hdr_len, out->ws_key) == NC_WSF_OK) {
         out->is_ws_upgrade = 1;
     }
     return 0;
 }
 
-static inline int isurus_http_srv_read_req(int64_t conn_id, isurus_http_req_t *out, int timeout_ms) {
-    isurus_http_conn_slot_t *ctbl = isurus_http_conn_table();
-    isurus_hs_sock_t fd;
+static inline int nc_http_srv_read_req(int64_t conn_id, nc_http_req_t *out, int timeout_ms) {
+    nc_http_conn_slot_t *ctbl = nc_http_conn_table();
+    nc_hs_sock_t fd;
     char *raw = NULL;
     size_t got = 0U;
     size_t cap = 4096U;
     const char *sep = NULL;
     size_t hdr_total;
     size_t body_have;
-    int eff_timeout = (timeout_ms > 0) ? timeout_ms : ISURUS_HTTP_SRV_DEFAULT_TIMEOUT_MS;
+    int eff_timeout = (timeout_ms > 0) ? timeout_ms : NC_HTTP_SRV_DEFAULT_TIMEOUT_MS;
 
-    if (!out || conn_id < 0 || conn_id >= ISURUS_HTTP_SRV_MAX_CONNS) return -1;
+    if (!out || conn_id < 0 || conn_id >= NC_HTTP_SRV_MAX_CONNS) return -1;
     if (!ctbl[conn_id].in_use) return -1;
     memset(out, 0, sizeof(*out));
     out->conn_id = (int)conn_id;
@@ -574,8 +574,8 @@ static inline int isurus_http_srv_read_req(int64_t conn_id, isurus_http_req_t *o
         if (got + 1U >= cap) {
             size_t new_cap = cap * 2U;
             char *next;
-            if (new_cap > ISURUS_HTTP_SRV_MAX_HEADER_BYTES + 1U) {
-                new_cap = ISURUS_HTTP_SRV_MAX_HEADER_BYTES + 1U;
+            if (new_cap > NC_HTTP_SRV_MAX_HEADER_BYTES + 1U) {
+                new_cap = NC_HTTP_SRV_MAX_HEADER_BYTES + 1U;
             }
             if (new_cap <= cap) {
                 free(raw);
@@ -589,7 +589,7 @@ static inline int isurus_http_srv_read_req(int64_t conn_id, isurus_http_req_t *o
             raw = next;
             cap = new_cap;
         }
-        if (!isurus_hs_wait_readable(fd, eff_timeout)) {
+        if (!nc_hs_wait_readable(fd, eff_timeout)) {
             free(raw);
             return -1;
         }
@@ -612,12 +612,12 @@ static inline int isurus_http_srv_read_req(int64_t conn_id, isurus_http_req_t *o
     }
 
     hdr_total = (size_t)(sep - raw) + 4U;
-    if (hdr_total > ISURUS_HTTP_SRV_MAX_HEADER_BYTES) {
+    if (hdr_total > NC_HTTP_SRV_MAX_HEADER_BYTES) {
         free(raw);
         return -1;
     }
 
-    if (isurus_http_srv_parse_headers(raw, hdr_total, out) != 0) {
+    if (nc_http_srv_parse_headers(raw, hdr_total, out) != 0) {
         free(raw);
         return -1;
     }
@@ -634,8 +634,8 @@ static inline int isurus_http_srv_read_req(int64_t conn_id, isurus_http_req_t *o
         if (copied > 0U) memcpy(out->body, raw + hdr_total, copied);
         while (copied < need) {
             size_t rem = need - copied;
-            if (!isurus_hs_wait_readable(fd, eff_timeout)) {
-                isurus_http_req_free(out);
+            if (!nc_hs_wait_readable(fd, eff_timeout)) {
+                nc_http_req_free(out);
                 free(raw);
                 return -1;
             }
@@ -646,7 +646,7 @@ static inline int isurus_http_srv_read_req(int64_t conn_id, isurus_http_req_t *o
             if (r < 0 && errno == EINTR) continue;
 #endif
             if (r <= 0) {
-                isurus_http_req_free(out);
+                nc_http_req_free(out);
                 free(raw);
                 return -1;
             }
@@ -655,7 +655,7 @@ static inline int isurus_http_srv_read_req(int64_t conn_id, isurus_http_req_t *o
         out->body[need] = '\0';
         out->body_len = need;
     } else {
-        out->body = isurus_hs_dup_len("", 0U);
+        out->body = nc_hs_dup_len("", 0U);
         out->body_len = 0U;
     }
 
@@ -666,7 +666,7 @@ static inline int isurus_http_srv_read_req(int64_t conn_id, isurus_http_req_t *o
 
 /* ---------- HTTP/1.1 response writer ---------- */
 
-static inline int isurus_http_srv_respond_ex(
+static inline int nc_http_srv_respond_ex(
     int64_t conn_id,
     int64_t status,
     const char *content_type,
@@ -674,18 +674,18 @@ static inline int isurus_http_srv_respond_ex(
     size_t body_len,
     int keep_alive
 ) {
-    isurus_http_conn_slot_t *ctbl = isurus_http_conn_table();
+    nc_http_conn_slot_t *ctbl = nc_http_conn_table();
     char hdr[512];
     int hlen;
     const char *ct = (content_type && content_type[0] != '\0') ? content_type : "text/plain; charset=utf-8";
     const char *conn_val = keep_alive ? "keep-alive" : "close";
     int ok = 0;
 
-    if (conn_id < 0 || conn_id >= ISURUS_HTTP_SRV_MAX_CONNS) return 0;
+    if (conn_id < 0 || conn_id >= NC_HTTP_SRV_MAX_CONNS) return 0;
     if (!ctbl[conn_id].in_use) return 0;
     if (status < 100 || status > 599) status = 500;
-    if (body_len > ISURUS_HTTP_SRV_MAX_RESP_BODY) return 0;
-    if (isurus_hs_has_crlf(ct)) return 0;
+    if (body_len > NC_HTTP_SRV_MAX_RESP_BODY) return 0;
+    if (nc_hs_has_crlf(ct)) return 0;
 
     hlen = snprintf(
         hdr,
@@ -695,50 +695,50 @@ static inline int isurus_http_srv_respond_ex(
         "Content-Length: %lu\r\n"
         "Connection: %s\r\n\r\n",
         (long long)status,
-        isurus_hs_status_text(status),
+        nc_hs_status_text(status),
         ct,
         (unsigned long)body_len,
         conn_val
     );
     if (hlen > 0 && (size_t)hlen < sizeof(hdr)) {
-        if (isurus_hs_send_all(ctbl[conn_id].fd, hdr, (size_t)hlen) == 0) {
-            if (body_len == 0U || (body && isurus_hs_send_all(ctbl[conn_id].fd, body, body_len) == 0)) {
+        if (nc_hs_send_all(ctbl[conn_id].fd, hdr, (size_t)hlen) == 0) {
+            if (body_len == 0U || (body && nc_hs_send_all(ctbl[conn_id].fd, body, body_len) == 0)) {
                 ok = 1;
             }
         }
     }
 
     if (!keep_alive || !ok) {
-        isurus_http_srv_conn_close(conn_id);
+        nc_http_srv_conn_close(conn_id);
     }
     return ok;
 }
 
-static inline int isurus_http_srv_respond(
+static inline int nc_http_srv_respond(
     int64_t conn_id,
     int64_t status,
     const char *content_type,
     const char *body
 ) {
     const char *b = body ? body : "";
-    return isurus_http_srv_respond_ex(conn_id, status, content_type, b, strlen(b), 0);
+    return nc_http_srv_respond_ex(conn_id, status, content_type, b, strlen(b), 0);
 }
 
 /* ---------- WebSocket RFC 6455 server helpers ---------- */
 
-static inline int isurus_http_srv_ws_accept(int64_t conn_id, const char *client_key) {
-    isurus_http_conn_slot_t *ctbl = isurus_http_conn_table();
+static inline int nc_http_srv_ws_accept(int64_t conn_id, const char *client_key) {
+    nc_http_conn_slot_t *ctbl = nc_http_conn_table();
     char resp[256];
     size_t resp_len = 0U;
 
-    if (conn_id < 0 || conn_id >= ISURUS_HTTP_SRV_MAX_CONNS || !client_key) return 0;
+    if (conn_id < 0 || conn_id >= NC_HTTP_SRV_MAX_CONNS || !client_key) return 0;
     if (!ctbl[conn_id].in_use) return 0;
 
-    if (isurus_wsf_build_server_handshake(client_key, resp, sizeof(resp), &resp_len) != ISURUS_WSF_OK) {
+    if (nc_wsf_build_server_handshake(client_key, resp, sizeof(resp), &resp_len) != NC_WSF_OK) {
         return 0;
     }
-    if (isurus_hs_send_all(ctbl[conn_id].fd, resp, resp_len) != 0) {
-        isurus_http_srv_conn_close(conn_id);
+    if (nc_hs_send_all(ctbl[conn_id].fd, resp, resp_len) != 0) {
+        nc_http_srv_conn_close(conn_id);
         return 0;
     }
     ctbl[conn_id].is_ws = 1;
@@ -746,24 +746,24 @@ static inline int isurus_http_srv_ws_accept(int64_t conn_id, const char *client_
     return 1;
 }
 
-static inline int isurus_http_srv_ws_send_text(int64_t conn_id, const char *text, size_t len) {
-    isurus_http_conn_slot_t *ctbl = isurus_http_conn_table();
+static inline int nc_http_srv_ws_send_text(int64_t conn_id, const char *text, size_t len) {
+    nc_http_conn_slot_t *ctbl = nc_http_conn_table();
     uint8_t *frame;
     size_t cap;
     size_t flen = 0U;
     int rc;
 
-    if (conn_id < 0 || conn_id >= ISURUS_HTTP_SRV_MAX_CONNS) return 0;
+    if (conn_id < 0 || conn_id >= NC_HTTP_SRV_MAX_CONNS) return 0;
     if (!ctbl[conn_id].in_use) return 0;
     if (!text && len > 0U) return 0;
-    if (len > ISURUS_HTTP_SRV_MAX_BODY_BYTES) return 0;
+    if (len > NC_HTTP_SRV_MAX_BODY_BYTES) return 0;
 
     cap = len + 16U;
     frame = (uint8_t *)malloc(cap);
     if (!frame) return 0;
 
-    rc = isurus_wsf_encode_frame(
-        ISURUS_WSF_OP_TEXT,
+    rc = nc_wsf_encode_frame(
+        NC_WSF_OP_TEXT,
         true,
         false,
         NULL,
@@ -773,36 +773,36 @@ static inline int isurus_http_srv_ws_send_text(int64_t conn_id, const char *text
         cap,
         &flen
     );
-    if (rc != ISURUS_WSF_OK) {
+    if (rc != NC_WSF_OK) {
         free(frame);
         return 0;
     }
 
-    rc = isurus_hs_send_all(ctbl[conn_id].fd, frame, flen);
+    rc = nc_hs_send_all(ctbl[conn_id].fd, frame, flen);
     free(frame);
     return (rc == 0) ? 1 : 0;
 }
 
-static inline int isurus_http_srv_ws_recv_text(
+static inline int nc_http_srv_ws_recv_text(
     int64_t conn_id,
     char *out,
     size_t out_cap,
     size_t *out_len,
     int timeout_ms
 ) {
-    isurus_http_conn_slot_t *ctbl = isurus_http_conn_table();
+    nc_http_conn_slot_t *ctbl = nc_http_conn_table();
     uint8_t buf[4096];
     size_t got = 0U;
-    int eff_timeout = (timeout_ms > 0) ? timeout_ms : ISURUS_HTTP_SRV_DEFAULT_TIMEOUT_MS;
+    int eff_timeout = (timeout_ms > 0) ? timeout_ms : NC_HTTP_SRV_DEFAULT_TIMEOUT_MS;
 
-    if (!out || out_cap == 0U || conn_id < 0 || conn_id >= ISURUS_HTTP_SRV_MAX_CONNS) return -1;
+    if (!out || out_cap == 0U || conn_id < 0 || conn_id >= NC_HTTP_SRV_MAX_CONNS) return -1;
     if (!ctbl[conn_id].in_use) return -1;
 
     for (;;) {
-        isurus_wsf_frame_header hdr;
+        nc_wsf_frame_header hdr;
         int prc;
 
-        if (!isurus_hs_wait_readable(ctbl[conn_id].fd, eff_timeout)) {
+        if (!nc_hs_wait_readable(ctbl[conn_id].fd, eff_timeout)) {
             return -1;
         }
         if (got >= sizeof(buf)) return -1;
@@ -817,11 +817,11 @@ static inline int isurus_http_srv_ws_recv_text(
             got += (size_t)r;
         }
 
-        prc = isurus_wsf_parse_frame_header(buf, got, ISURUS_WSF_ROLE_SERVER, sizeof(buf), &hdr);
-        if (prc == ISURUS_WSF_ERR_INCOMPLETE) {
+        prc = nc_wsf_parse_frame_header(buf, got, NC_WSF_ROLE_SERVER, sizeof(buf), &hdr);
+        if (prc == NC_WSF_ERR_INCOMPLETE) {
             continue;
         }
-        if (prc != ISURUS_WSF_OK) {
+        if (prc != NC_WSF_OK) {
             return -1;
         }
 
@@ -829,13 +829,13 @@ static inline int isurus_http_srv_ws_recv_text(
             uint8_t *payload = buf + hdr.header_len;
             size_t plen = (size_t)hdr.payload_len;
             if (hdr.masked) {
-                isurus_wsf_apply_mask(payload, plen, hdr.mask);
+                nc_wsf_apply_mask(payload, plen, hdr.mask);
             }
-            if (hdr.opcode == ISURUS_WSF_OP_PING) {
+            if (hdr.opcode == NC_WSF_OP_PING) {
                 uint8_t pong[140];
                 size_t pong_len = 0U;
-                if (isurus_wsf_encode_frame(ISURUS_WSF_OP_PONG, true, false, NULL, payload, plen, pong, sizeof(pong), &pong_len) == ISURUS_WSF_OK) {
-                    (void)isurus_hs_send_all(ctbl[conn_id].fd, pong, pong_len);
+                if (nc_wsf_encode_frame(NC_WSF_OP_PONG, true, false, NULL, payload, plen, pong, sizeof(pong), &pong_len) == NC_WSF_OK) {
+                    (void)nc_hs_send_all(ctbl[conn_id].fd, pong, pong_len);
                 }
                 if (got > hdr.frame_len) {
                     memmove(buf, buf + hdr.frame_len, got - hdr.frame_len);
@@ -843,19 +843,19 @@ static inline int isurus_http_srv_ws_recv_text(
                 got -= hdr.frame_len;
                 continue;
             }
-            if (hdr.opcode == ISURUS_WSF_OP_CLOSE) {
+            if (hdr.opcode == NC_WSF_OP_CLOSE) {
                 uint8_t close_f[140];
                 size_t close_len = 0U;
-                if (isurus_wsf_encode_close(false, NULL, ISURUS_WSF_CLOSE_NORMAL, "", close_f, sizeof(close_f), &close_len) == ISURUS_WSF_OK) {
-                    (void)isurus_hs_send_all(ctbl[conn_id].fd, close_f, close_len);
+                if (nc_wsf_encode_close(false, NULL, NC_WSF_CLOSE_NORMAL, "", close_f, sizeof(close_f), &close_len) == NC_WSF_OK) {
+                    (void)nc_hs_send_all(ctbl[conn_id].fd, close_f, close_len);
                 }
                 if (out_len) *out_len = 0U;
                 out[0] = '\0';
                 return 0;
             }
-            if (hdr.opcode == ISURUS_WSF_OP_TEXT) {
+            if (hdr.opcode == NC_WSF_OP_TEXT) {
                 if (plen >= out_cap) return -1;
-                if (!isurus_wsf_is_valid_utf8(payload, plen)) return -1;
+                if (!nc_wsf_is_valid_utf8(payload, plen)) return -1;
                 if (plen > 0U) memcpy(out, payload, plen);
                 out[plen] = '\0';
                 if (out_len) *out_len = plen;
@@ -866,12 +866,12 @@ static inline int isurus_http_srv_ws_recv_text(
     }
 }
 
-static inline int isurus_http_srv_ws_echo_once(int64_t conn_id, int timeout_ms) {
+static inline int nc_http_srv_ws_echo_once(int64_t conn_id, int timeout_ms) {
     char msg[2048];
     size_t len = 0U;
-    int rc = isurus_http_srv_ws_recv_text(conn_id, msg, sizeof(msg), &len, timeout_ms);
+    int rc = nc_http_srv_ws_recv_text(conn_id, msg, sizeof(msg), &len, timeout_ms);
     if (rc <= 0) return rc;
-    return isurus_http_srv_ws_send_text(conn_id, msg, len);
+    return nc_http_srv_ws_send_text(conn_id, msg, len);
 }
 
 /* ---------- `.nc` built-in bridge helper ---------- */
@@ -881,29 +881,29 @@ static inline int isurus_http_srv_ws_echo_once(int64_t conn_id, int timeout_ms) 
  * and returns a malloc'd string formatted as "conn_id|METHOD|PATH|BODY".
  * Returns a malloc'd empty string "" on timeout or error.
  */
-static inline char *isurus_http_srv_accept_str(int64_t srv_id, int64_t timeout_ms) {
+static inline char *nc_http_srv_accept_str(int64_t srv_id, int64_t timeout_ms) {
     int conn_id;
-    isurus_http_req_t req;
+    nc_http_req_t req;
     char prefix[32];
     size_t total;
     char *out;
 
-    conn_id = isurus_http_srv_accept_conn(srv_id, timeout_ms);
+    conn_id = nc_http_srv_accept_conn(srv_id, timeout_ms);
     if (conn_id < 0) {
-        return isurus_hs_dup_cstr("");
+        return nc_hs_dup_cstr("");
     }
-    if (isurus_http_srv_read_req((int64_t)conn_id, &req, ISURUS_HTTP_SRV_DEFAULT_TIMEOUT_MS) != 0) {
-        isurus_http_srv_conn_close((int64_t)conn_id);
-        return isurus_hs_dup_cstr("");
+    if (nc_http_srv_read_req((int64_t)conn_id, &req, NC_HTTP_SRV_DEFAULT_TIMEOUT_MS) != 0) {
+        nc_http_srv_conn_close((int64_t)conn_id);
+        return nc_hs_dup_cstr("");
     }
 
     snprintf(prefix, sizeof(prefix), "%d", conn_id);
     total = strlen(prefix) + 1U + strlen(req.method) + 1U + strlen(req.path) + 1U + req.body_len;
     out = (char *)malloc(total + 1U);
     if (!out) {
-        isurus_http_req_free(&req);
-        isurus_http_srv_conn_close((int64_t)conn_id);
-        return isurus_hs_dup_cstr("");
+        nc_http_req_free(&req);
+        nc_http_srv_conn_close((int64_t)conn_id);
+        return nc_hs_dup_cstr("");
     }
 
     {
@@ -925,8 +925,8 @@ static inline char *isurus_http_srv_accept_str(int64_t srv_id, int64_t timeout_m
         out[p] = '\0';
     }
 
-    isurus_http_req_free(&req);
+    nc_http_req_free(&req);
     return out;
 }
 
-#endif /* ISURUS_HTTP_SERVER_LIVE_H */
+#endif /* NC_HTTP_SERVER_LIVE_H */

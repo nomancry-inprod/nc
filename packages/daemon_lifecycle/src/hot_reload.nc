@@ -21,7 +21,7 @@ pub struct PolicySnapshotManager {
 }
 
 pub fn policy_canonical_payload(generation: i64, allowlist_csv: str, blocklist_csv: str) -> str {
-    let p1: str = str_concat("isurus-policy-v1|gen=", i64_to_str(generation))
+    let p1: str = str_concat("nc-policy-v1|gen=", i64_to_str(generation))
     let p2: str = str_concat(p1, "|allow=")
     let p3: str = str_concat(p2, allowlist_csv)
     let p4: str = str_concat(p3, "|block=")

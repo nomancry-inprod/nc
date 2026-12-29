@@ -15,7 +15,7 @@
 
 ## 1. Fuzzing Methodology
 
-All randomness uses an in-file deterministic `xorshift64*` PRNG (zero external crates; `Cargo.toml` `[dependencies]` remains empty). The seed can be overridden via `ISURUS_FUZZ_SEED=<u64|0xhex>`.
+All randomness uses an in-file deterministic `xorshift64*` PRNG (zero external crates; `Cargo.toml` `[dependencies]` remains empty). The seed can be overridden via `NC_FUZZ_SEED=<u64|0xhex>`.
 
 ### Suite 1, Lexer/Parser/Checker Mutation Fuzzer (`2,048` inputs)
 - **Seed corpus:** 12 valid `.nc` programs covering functions, `uses [IO]`, `pre`/`post` contracts, structs with heap `str` fields, enums + `match`, `res` + `?`, `opt` + `.unwrap_or()`, `vec[str]`, `map[str, str]`, nested `while`/`continue`/`break`, generic annotations, and string escapes.
@@ -55,24 +55,24 @@ ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:hal
 
 | Case | Status | Notes |
 | --- | --- | --- |
-| `01_vec_str_get_first_last_unwrap_or_loop` | **FAIL (Bug #1)** | `cc` compile error: `__isurus_stmp_13` undeclared |
-| `02_map_str_insert_overwrite_get_unwrap_or` | **FAIL (Bug #1)** | `cc` compile error: `__isurus_stmp_7` undeclared |
+| `01_vec_str_get_first_last_unwrap_or_loop` | **FAIL (Bug #1)** | `cc` compile error: `__nc_stmp_13` undeclared |
+| `02_map_str_insert_overwrite_get_unwrap_or` | **FAIL (Bug #1)** | `cc` compile error: `__nc_stmp_7` undeclared |
 | `03_early_try_return_with_locals` | PASS | 0 ASan/UBSan/LSan errors |
 | `04_reassign_mut_str_and_vec_in_loops` | PASS | 0 ASan/UBSan/LSan errors |
 | `05_struct_heap_str_pass_and_return` | PASS | 0 ASan/UBSan/LSan errors |
 | `06_nested_opt_res_match_unwrap_or` | PASS | 0 ASan/UBSan/LSan errors |
 | `07_temp_vec_first_last_unwrap_or` | **FAIL (Bug #2)** | LSan: **20,480 bytes leaked in 640 allocations** |
-| `08_temp_map_get_unwrap_or` | **FAIL (Bug #1)** | `cc` compile error: `__isurus_stmp_7` undeclared |
-| `09_empty_vec_first_last_dynamic_default` | **FAIL (Bug #1)** | `cc` compile error: `__isurus_stmp_4`, `__isurus_stmp_8` undeclared |
+| `08_temp_map_get_unwrap_or` | **FAIL (Bug #1)** | `cc` compile error: `__nc_stmp_7` undeclared |
+| `09_empty_vec_first_last_dynamic_default` | **FAIL (Bug #1)** | `cc` compile error: `__nc_stmp_4`, `__nc_stmp_8` undeclared |
 | `10_loop_break_continue_live_rc` | PASS | 0 ASan/UBSan/LSan errors |
-| `11_res_err_unwrap_or_dynamic_default` | **FAIL (Bug #1)** | `cc` compile error: `__isurus_stmp_6` undeclared |
+| `11_res_err_unwrap_or_dynamic_default` | **FAIL (Bug #1)** | `cc` compile error: `__nc_stmp_6` undeclared |
 | `12_str_methods_on_dynamic_temporaries` | PASS | 0 ASan/UBSan/LSan errors |
 
 ## 2. Real Compiler & Perceus RC Bugs Discovered
 
 Per Track 5 isolation rules, `src/codegen_c.rs` was **not** modified in this branch; exact reproducers and proposed fixes are documented below for integration.
 
-### Bug #1, Out-of-scope `isurus_str_dec(__isurus_stmp_N)` in `.unwrap_or(<dynamic_str>)`
+### Bug #1, Out-of-scope `nc_str_dec(__nc_stmp_N)` in `.unwrap_or(<dynamic_str>)`
 - **Affected locations:** `src/codegen_c.rs` lines 6983-7017 (`(Type::Opt(elem), "unwrap_or")`) and lines 7018-7052 (`(Type::Res(ok_ty, _), "unwrap_or")`).
 - **Triggered by:** Cases `01`, `02`, `08`, `09`, `11` (whenever `args[0]` creates a temporary dynamic `str`, such as `str_concat("miss_", i64_to_str(i))`).
 - **Minimal reproducer:**
@@ -86,17 +86,17 @@ Per Track 5 isolation rules, `src/codegen_c.rs` was **not** modified in this bra
   ```
 - **Emitted C99 (buggy):**
   ```c
-  if (__isurus_opt_uwo_2.is_some) {
-      __isurus_opt_val_3 = isurus_str_inc(__isurus_opt_uwo_2.value);
+  if (__nc_opt_uwo_2.is_some) {
+      __nc_opt_val_3 = nc_str_inc(__nc_opt_uwo_2.value);
   } else {
-      isurus_str __isurus_stmp_4 = isurus_i64_to_str(((int64_t)1LL));
-      __isurus_opt_val_3 = isurus_str_concat("miss_", __isurus_stmp_4);
+      nc_str __nc_stmp_4 = nc_i64_to_str(((int64_t)1LL));
+      __nc_opt_val_3 = nc_str_concat("miss_", __nc_stmp_4);
   }
-  isurus_str d = __isurus_opt_val_3;
-  isurus_str_dec(__isurus_stmp_4); /* ERROR: undeclared outside else block */
+  nc_str d = __nc_opt_val_3;
+  nc_str_dec(__nc_stmp_4); /* ERROR: undeclared outside else block */
   ```
-- **Root cause:** `emit_expr(&args[0], f, indent + 1, &mut def_prelude)` records `__isurus_stmp_4` in the enclosing statement's temporary string cleanup queue instead of flushing those `isurus_str_dec(...)` calls inside the `else { ... }` block before the closing brace.
-- **Proposed fix:** Snapshot/drain the temporary string cleanup list (`pending_str_temps` / `str_temps`) around `self.emit_expr(&args[0], ...)` inside both `Opt::unwrap_or` and `Res::unwrap_or`, emitting `isurus_str_dec(...)` for any temps created in `args[0]` at the end of the `else { ... }` block before `}`.
+- **Root cause:** `emit_expr(&args[0], f, indent + 1, &mut def_prelude)` records `__nc_stmp_4` in the enclosing statement's temporary string cleanup queue instead of flushing those `nc_str_dec(...)` calls inside the `else { ... }` block before the closing brace.
+- **Proposed fix:** Snapshot/drain the temporary string cleanup list (`pending_str_temps` / `str_temps`) around `self.emit_expr(&args[0], ...)` inside both `Opt::unwrap_or` and `Res::unwrap_or`, emitting `nc_str_dec(...)` for any temps created in `args[0]` at the end of the `else { ... }` block before `}`.
 
 ### Bug #2, Perceus RC Leak & Double Evaluation on Temporary `vec[str]` in `.first()` / `.last()` / `.get()`
 - **Affected locations:** `src/codegen_c.rs` lines 6818-6825 (`(Type::Vec(_), "first")` and `(Type::Vec(_), "last")`).
@@ -116,12 +116,12 @@ Per Track 5 isolation rules, `src/codegen_c.rs` was **not** modified in this bra
   ```
 - **Emitted C99 (buggy):**
   ```c
-  int64_t __isurus_vlen_4 = isurus_vec_str_len(isurus_fn_make_vec(((int64_t)1LL)));
-  isurus_opt_str __isurus_opt_uwo_5 = (__isurus_vlen_4 > 0 ? isurus_vec_str_get(isurus_fn_make_vec(((int64_t)1LL)), __isurus_vlen_4 - 1) : isurus_vec_str_get(isurus_fn_make_vec(((int64_t)1LL)), -1));
+  int64_t __nc_vlen_4 = nc_vec_str_len(nc_fn_make_vec(((int64_t)1LL)));
+  nc_opt_str __nc_opt_uwo_5 = (__nc_vlen_4 > 0 ? nc_vec_str_get(nc_fn_make_vec(((int64_t)1LL)), __nc_vlen_4 - 1) : nc_vec_str_get(nc_fn_make_vec(((int64_t)1LL)), -1));
   ```
 - **Root cause:**
-  1. The owned temporary `isurus_vec_str` returned by `make_vec(i)` is never materialized into a local temp and never released with `isurus_vec_str_dec(...)`.
-  2. In `.last()`, `{rc}` is interpolated into both `isurus_vec_str_len({rc})` and the ternary `isurus_vec_str_get({rc}, ...)`, evaluating the receiver expression **twice**.
+  1. The owned temporary `nc_vec_str` returned by `make_vec(i)` is never materialized into a local temp and never released with `nc_vec_str_dec(...)`.
+  2. In `.last()`, `{rc}` is interpolated into both `nc_vec_str_len({rc})` and the ternary `nc_vec_str_get({rc}, ...)`, evaluating the receiver expression **twice**.
 - **Proposed fix:** In `(Type::Vec(_), "first")`, `(Type::Vec(_), "last")`, and `(Type::Vec(_), "get")` (and similarly `Map::get`), when `!Self::is_borrowed_alias(&receiver.kind)`, materialize `receiver` once into a temp `let vtmp = self.fresh_tmp("vrecv");` and schedule `vc_dec(vtmp)` at the end of the enclosing statement (after any returned `opt` element has been retained by `unwrap_or` / `match` / binding).
 
 ## 3. Running the Audit
@@ -129,7 +129,7 @@ Per Track 5 isolation rules, `src/codegen_c.rs` was **not** modified in this bra
 ```sh
 ./scripts/run_compiler_fuzz_audit.sh
 # Or with a custom seed:
-ISURUS_FUZZ_SEED=0xdeadbeef ./scripts/run_compiler_fuzz_audit.sh
+NC_FUZZ_SEED=0xdeadbeef ./scripts/run_compiler_fuzz_audit.sh
 ```
 
 ## Integration Resolution (Verified)

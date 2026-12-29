@@ -95,7 +95,7 @@ static int kv_client_flush_out(kv_client_t* c) {
     return 0;
 }
 
-static int kv_client_on_read(isurus_kv_server_t* srv, kv_client_t* c) {
+static int kv_client_on_read(nc_kv_server_t* srv, kv_client_t* c) {
     uint8_t tmp[4096];
 
     for (;;) {
@@ -130,22 +130,22 @@ static int kv_client_on_read(isurus_kv_server_t* srv, kv_client_t* c) {
     }
 
     while (c->in_len > 0u) {
-        isurus_kv_outbuf_t out;
+        nc_kv_outbuf_t out;
         size_t consumed = 0u;
         int rc;
-        isurus_kv_outbuf_init(&out);
-        rc = isurus_kv_dispatch_resp(srv, c->in_buf, c->in_len, &consumed, &out);
-        if (rc == ISURUS_RESP_INCOMPLETE) {
-            isurus_kv_outbuf_free(&out);
+        nc_kv_outbuf_init(&out);
+        rc = nc_kv_dispatch_resp(srv, c->in_buf, c->in_len, &consumed, &out);
+        if (rc == NC_RESP_INCOMPLETE) {
+            nc_kv_outbuf_free(&out);
             break;
         }
         if (out.len > 0u) {
             if (kv_client_append_out(c, out.data, out.len) != 0) {
-                isurus_kv_outbuf_free(&out);
+                nc_kv_outbuf_free(&out);
                 return -1;
             }
         }
-        isurus_kv_outbuf_free(&out);
+        nc_kv_outbuf_free(&out);
         if (consumed == 0u || consumed > c->in_len) {
             c->in_len = 0u;
             break;
@@ -160,8 +160,8 @@ static int kv_client_on_read(isurus_kv_server_t* srv, kv_client_t* c) {
 }
 
 static int kv_run_tcp_server(int port, const char* data_dir) {
-    isurus_kv_server_t srv;
-    isurus_lsm_wal_replay_report_t rep;
+    nc_kv_server_t srv;
+    nc_lsm_wal_replay_report_t rep;
     struct sockaddr_in addr;
     kv_client_t clients[KV_MAX_CLIENTS];
     struct pollfd pfds[KV_MAX_CLIENTS + 1];
@@ -177,12 +177,12 @@ static int kv_run_tcp_server(int port, const char* data_dir) {
     }
 
     if (port <= 0 || port > 65535) {
-        fprintf(stderr, "isurus-kv: invalid port %d\n", port);
+        fprintf(stderr, "nc-kv: invalid port %d\n", port);
         return 1;
     }
-    if (isurus_kv_server_init_disk(&srv, data_dir, ISURUS_KV_DEFAULT_LZ4_THRESH,
-                                   NULL, 0u, &rep) != ISURUS_KV_OK) {
-        fprintf(stderr, "isurus-kv: failed to initialize server (data_dir=%s)\n",
+    if (nc_kv_server_init_disk(&srv, data_dir, NC_KV_DEFAULT_LZ4_THRESH,
+                                   NULL, 0u, &rep) != NC_KV_OK) {
+        fprintf(stderr, "nc-kv: failed to initialize server (data_dir=%s)\n",
                 data_dir ? data_dir : "(memory)");
         return 1;
     }
@@ -190,14 +190,14 @@ static int kv_run_tcp_server(int port, const char* data_dir) {
     sfd = socket(AF_INET, SOCK_STREAM, 0);
     if (sfd < 0) {
         perror("socket");
-        isurus_kv_server_free(&srv);
+        nc_kv_server_free(&srv);
         return 1;
     }
     (void)setsockopt(sfd, SOL_SOCKET, SO_REUSEADDR, &opt, (socklen_t)sizeof(opt));
     if (kv_set_nonblock(sfd) != 0) {
         perror("fcntl");
         close(sfd);
-        isurus_kv_server_free(&srv);
+        nc_kv_server_free(&srv);
         return 1;
     }
 
@@ -209,25 +209,25 @@ static int kv_run_tcp_server(int port, const char* data_dir) {
     if (bind(sfd, (struct sockaddr*)&addr, (socklen_t)sizeof(addr)) != 0) {
         perror("bind");
         close(sfd);
-        isurus_kv_server_free(&srv);
+        nc_kv_server_free(&srv);
         return 1;
     }
     if (listen(sfd, 32) != 0) {
         perror("listen");
         close(sfd);
-        isurus_kv_server_free(&srv);
+        nc_kv_server_free(&srv);
         return 1;
     }
 
     signal(SIGINT, kv_on_signal);
     signal(SIGTERM, kv_on_signal);
     if (data_dir && data_dir[0]) {
-        printf("isurus-kv listening on 127.0.0.1:%d (RESP3, poll, data_dir=%s, replayed=%lu, truncated=%lu)\n",
+        printf("nc-kv listening on 127.0.0.1:%d (RESP3, poll, data_dir=%s, replayed=%lu, truncated=%lu)\n",
                port, data_dir,
                (unsigned long)rep.records_replayed,
                (unsigned long)srv.disk.last_truncated_bytes);
     } else {
-        printf("isurus-kv listening on 127.0.0.1:%d (RESP3, poll, in-memory)\n", port);
+        printf("nc-kv listening on 127.0.0.1:%d (RESP3, poll, in-memory)\n", port);
     }
     fflush(stdout);
 
@@ -263,7 +263,7 @@ static int kv_run_tcp_server(int port, const char* data_dir) {
         }
 
         /* Periodic TTL sweep on each poll cycle */
-        (void)isurus_kv_sweep_expired(&srv, 64u);
+        (void)nc_kv_sweep_expired(&srv, 64u);
 
         if (ready == 0) {
             continue;
@@ -323,52 +323,52 @@ static int kv_run_tcp_server(int port, const char* data_dir) {
         kv_client_reset(&clients[i]);
     }
     close(sfd);
-    isurus_kv_server_free(&srv);
+    nc_kv_server_free(&srv);
     return 0;
 }
 
 static int kv_encode_resp_cmd(const char* const* parts,
                               size_t nparts,
-                              isurus_kv_outbuf_t* out) {
+                              nc_kv_outbuf_t* out) {
     size_t i;
-    int rc = isurus_kv_resp_array_hdr(out, nparts);
-    if (rc != ISURUS_KV_OK) return rc;
+    int rc = nc_kv_resp_array_hdr(out, nparts);
+    if (rc != NC_KV_OK) return rc;
     for (i = 0u; i < nparts; i++) {
-        rc = isurus_kv_resp_bulk(out, parts[i], strlen(parts[i]));
-        if (rc != ISURUS_KV_OK) return rc;
+        rc = nc_kv_resp_bulk(out, parts[i], strlen(parts[i]));
+        if (rc != NC_KV_OK) return rc;
     }
-    return ISURUS_KV_OK;
+    return NC_KV_OK;
 }
 
-static int kv_self_test_exec(isurus_kv_server_t* srv,
+static int kv_self_test_exec(nc_kv_server_t* srv,
                              const char* const* parts,
                              size_t nparts,
-                             isurus_kv_outbuf_t* resp) {
-    isurus_kv_outbuf_t req;
+                             nc_kv_outbuf_t* resp) {
+    nc_kv_outbuf_t req;
     size_t consumed = 0u;
     int rc;
 
-    isurus_kv_outbuf_init(&req);
-    isurus_kv_outbuf_init(resp);
-    if (kv_encode_resp_cmd(parts, nparts, &req) != ISURUS_KV_OK) {
-        isurus_kv_outbuf_free(&req);
+    nc_kv_outbuf_init(&req);
+    nc_kv_outbuf_init(resp);
+    if (kv_encode_resp_cmd(parts, nparts, &req) != NC_KV_OK) {
+        nc_kv_outbuf_free(&req);
         return -1;
     }
-    rc = isurus_kv_dispatch_resp(srv, (const uint8_t*)req.data, req.len,
+    rc = nc_kv_dispatch_resp(srv, (const uint8_t*)req.data, req.len,
                                  &consumed, resp);
-    if (rc != ISURUS_KV_OK || consumed != req.len) {
-        isurus_kv_outbuf_free(&req);
+    if (rc != NC_KV_OK || consumed != req.len) {
+        nc_kv_outbuf_free(&req);
         return -1;
     }
-    isurus_kv_outbuf_free(&req);
+    nc_kv_outbuf_free(&req);
     return 0;
 }
 
 static int kv_run_self_test(void) {
-    isurus_kv_server_t srv;
-    isurus_kv_server_t recovered;
-    isurus_kv_outbuf_t resp;
-    isurus_lsm_wal_replay_report_t rep;
+    nc_kv_server_t srv;
+    nc_kv_server_t recovered;
+    nc_kv_outbuf_t resp;
+    nc_lsm_wal_replay_report_t rep;
     memset(&rep, 0, sizeof(rep));
     char large_val[2048];
     uint8_t* got = NULL;
@@ -395,7 +395,7 @@ static int kv_run_self_test(void) {
     set_big[1] = "blob:lz4";
     set_big[2] = large_val;
 
-    if (isurus_kv_server_init(&srv, 64u, NULL, 0u) != ISURUS_KV_OK) {
+    if (nc_kv_server_init(&srv, 64u, NULL, 0u) != NC_KV_OK) {
         fprintf(stderr, "self-test: init failed\n");
         return 1;
     }
@@ -404,18 +404,18 @@ static int kv_run_self_test(void) {
         !resp.data || strcmp(resp.data, "+PONG\r\n") != 0) {
         fprintf(stderr, "self-test: PING failed (len=%lu data='%s')\n",
                 (unsigned long)resp.len, resp.data ? resp.data : "(null)");
-        isurus_kv_outbuf_free(&resp);
-        isurus_kv_server_free(&srv);
+        nc_kv_outbuf_free(&resp);
+        nc_kv_server_free(&srv);
         return 1;
     }
-    isurus_kv_outbuf_free(&resp);
+    nc_kv_outbuf_free(&resp);
 
     if (kv_self_test_exec(&srv, set_a, 3u, &resp) != 0 || strcmp(resp.data, "+OK\r\n") != 0) goto fail;
-    isurus_kv_outbuf_free(&resp);
+    nc_kv_outbuf_free(&resp);
     if (kv_self_test_exec(&srv, set_b, 3u, &resp) != 0 || strcmp(resp.data, "+OK\r\n") != 0) goto fail;
-    isurus_kv_outbuf_free(&resp);
+    nc_kv_outbuf_free(&resp);
     if (kv_self_test_exec(&srv, set_c, 3u, &resp) != 0 || strcmp(resp.data, "+OK\r\n") != 0) goto fail;
-    isurus_kv_outbuf_free(&resp);
+    nc_kv_outbuf_free(&resp);
 
     if (kv_self_test_exec(&srv, set_big, 3u, &resp) != 0 ||
         strcmp(resp.data, "+OK\r\n") != 0 ||
@@ -423,28 +423,28 @@ static int kv_run_self_test(void) {
         fprintf(stderr, "self-test: LZ4 SET failed\n");
         goto fail;
     }
-    isurus_kv_outbuf_free(&resp);
+    nc_kv_outbuf_free(&resp);
 
     if (kv_self_test_exec(&srv, get_a, 2u, &resp) != 0 ||
         strcmp(resp.data, "$5\r\nalice\r\n") != 0) {
         fprintf(stderr, "self-test: GET user:1 failed\n");
         goto fail;
     }
-    isurus_kv_outbuf_free(&resp);
+    nc_kv_outbuf_free(&resp);
 
     if (kv_self_test_exec(&srv, del_b, 2u, &resp) != 0 ||
         strcmp(resp.data, ":1\r\n") != 0) {
         fprintf(stderr, "self-test: DEL user:2 failed\n");
         goto fail;
     }
-    isurus_kv_outbuf_free(&resp);
+    nc_kv_outbuf_free(&resp);
 
     if (kv_self_test_exec(&srv, get_b, 2u, &resp) != 0 ||
         strcmp(resp.data, "_\r\n") != 0) {
         fprintf(stderr, "self-test: GET deleted user:2 failed\n");
         goto fail;
     }
-    isurus_kv_outbuf_free(&resp);
+    nc_kv_outbuf_free(&resp);
 
     if (kv_self_test_exec(&srv, scan_u, 3u, &resp) != 0 ||
         strstr(resp.data, "*4\r\n") != resp.data ||
@@ -453,75 +453,75 @@ static int kv_run_self_test(void) {
         fprintf(stderr, "self-test: SCAN failed: %s\n", resp.data ? resp.data : "(null)");
         goto fail;
     }
-    isurus_kv_outbuf_free(&resp);
+    nc_kv_outbuf_free(&resp);
 
     if (kv_self_test_exec(&srv, compact_cmd, 1u, &resp) != 0 ||
         strcmp(resp.data, "+OK\r\n") != 0) {
         fprintf(stderr, "self-test: COMPACT failed\n");
         goto fail;
     }
-    isurus_kv_outbuf_free(&resp);
+    nc_kv_outbuf_free(&resp);
 
     if (kv_self_test_exec(&srv, shard_cmd, 2u, &resp) != 0 ||
         !strstr(resp.data, "shard-")) {
         fprintf(stderr, "self-test: SHARD failed\n");
         goto fail;
     }
-    isurus_kv_outbuf_free(&resp);
+    nc_kv_outbuf_free(&resp);
 
     if (kv_self_test_exec(&srv, info_cmd, 1u, &resp) != 0 ||
-        !strstr(resp.data, "isurus_kv_commands_total") ||
-        !strstr(resp.data, "isurus_kv_lz4_bytes_saved_total")) {
+        !strstr(resp.data, "nc_kv_commands_total") ||
+        !strstr(resp.data, "nc_kv_lz4_bytes_saved_total")) {
         fprintf(stderr, "self-test: INFO failed\n");
         goto fail;
     }
-    isurus_kv_outbuf_free(&resp);
+    nc_kv_outbuf_free(&resp);
 
     /* WAL crash-recovery replay into fresh instance */
-    if (isurus_kv_server_init(&recovered, 64u, NULL, 0u) != ISURUS_KV_OK) {
+    if (nc_kv_server_init(&recovered, 64u, NULL, 0u) != NC_KV_OK) {
         fprintf(stderr, "self-test: recovered init failed\n");
-        isurus_kv_server_free(&srv);
+        nc_kv_server_free(&srv);
         return 1;
     }
-    if (isurus_kv_recover_from_wal(&recovered, srv.db.wal.data, srv.db.wal.len, &rep) != ISURUS_KV_OK ||
+    if (nc_kv_recover_from_wal(&recovered, srv.db.wal.data, srv.db.wal.len, &rep) != NC_KV_OK ||
         rep.records_replayed != 5u || rep.max_seq != 5u || rep.had_torn_tail) {
         fprintf(stderr, "self-test: WAL recovery failed (replayed=%lu max_seq=%llu)\n",
                 (unsigned long)rep.records_replayed,
                 (unsigned long long)rep.max_seq);
-        isurus_kv_server_free(&recovered);
-        isurus_kv_server_free(&srv);
+        nc_kv_server_free(&recovered);
+        nc_kv_server_free(&srv);
         return 1;
     }
-    if (isurus_kv_get(&recovered, (const uint8_t*)"blob:lz4", 8u, &got, &got_len) != ISURUS_KV_OK ||
+    if (nc_kv_get(&recovered, (const uint8_t*)"blob:lz4", 8u, &got, &got_len) != NC_KV_OK ||
         got_len != strlen(large_val) || memcmp(got, large_val, got_len) != 0) {
         fprintf(stderr, "self-test: recovered LZ4 GET mismatch\n");
         free(got);
-        isurus_kv_server_free(&recovered);
-        isurus_kv_server_free(&srv);
+        nc_kv_server_free(&recovered);
+        nc_kv_server_free(&srv);
         return 1;
     }
     free(got);
-    if (isurus_kv_get(&recovered, (const uint8_t*)"user:2", 6u, &got, &got_len) != ISURUS_KV_NOT_FOUND) {
+    if (nc_kv_get(&recovered, (const uint8_t*)"user:2", 6u, &got, &got_len) != NC_KV_NOT_FOUND) {
         fprintf(stderr, "self-test: recovered tombstone not honored\n");
         free(got);
-        isurus_kv_server_free(&recovered);
-        isurus_kv_server_free(&srv);
+        nc_kv_server_free(&recovered);
+        nc_kv_server_free(&srv);
         return 1;
     }
 
-    printf("isurus-kv self-test PASS (replayed=%lu max_seq=%llu lz4_saved=%llu bytes compactions=%llu)\n",
+    printf("nc-kv self-test PASS (replayed=%lu max_seq=%llu lz4_saved=%llu bytes compactions=%llu)\n",
            (unsigned long)rep.records_replayed,
            (unsigned long long)rep.max_seq,
            (unsigned long long)srv.bytes_saved,
            (unsigned long long)srv.compactions_done);
 
-    isurus_kv_server_free(&recovered);
-    isurus_kv_server_free(&srv);
+    nc_kv_server_free(&recovered);
+    nc_kv_server_free(&srv);
     return 0;
 
 fail:
-    isurus_kv_outbuf_free(&resp);
-    isurus_kv_server_free(&srv);
+    nc_kv_outbuf_free(&resp);
+    nc_kv_server_free(&srv);
     return 1;
 }
 
@@ -539,10 +539,10 @@ int main(int argc, char** argv) {
         } else if (strcmp(argv[i], "--data-dir") == 0 && i + 1 < argc) {
             data_dir = argv[++i];
         } else if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
-            printf("Usage: isurus-kv [--port <N>] [--data-dir <dir>] [--self-test]\n");
+            printf("Usage: nc-kv [--port <N>] [--data-dir <dir>] [--self-test]\n");
             return 0;
         } else {
-            fprintf(stderr, "isurus-kv: unknown argument '%s'\n", argv[i]);
+            fprintf(stderr, "nc-kv: unknown argument '%s'\n", argv[i]);
             return 1;
         }
     }

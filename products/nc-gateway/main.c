@@ -1,8 +1,8 @@
 /*
- * Isurus API Gateway & Edge Proxy - CLI / HTTP Server
+ * Nomancry API Gateway & Edge Proxy - CLI / HTTP Server
  *
  * Flags:
- *   --port <N>               Listen on 127.0.0.1:<N> (default: $ISURUS_GW_PORT or 8080)
+ *   --port <N>               Listen on 127.0.0.1:<N> (default: $NC_GW_PORT or 8080)
  *   --upstream <h:p,h:p,...> Enable reverse proxy forwarding to upstream pool
  *   --tls-cert <pem>         Optional TLS certificate PEM file (validated at startup)
  *   --tls-key <pem>          Optional TLS private key PEM file (validated at startup)
@@ -64,7 +64,7 @@ typedef struct {
     size_t          in_len;
     char            client_ip[64];
     int             is_ws;
-    isurus_wsf_conn ws_conn;
+    nc_wsf_conn ws_conn;
 } gw_client_slot_t;
 
 static int gw_expect(int cond, const char *label) {
@@ -77,9 +77,9 @@ static int gw_expect(int cond, const char *label) {
 }
 
 static int run_self_test(void) {
-    isurus_gw_state_t gw;
-    isurus_gw_request_t req;
-    isurus_gw_response_t resp;
+    nc_gw_state_t gw;
+    nc_gw_request_t req;
+    nc_gw_response_t resp;
     char tok_hs[1024];
     char tok_ed[1024];
     char auth_hs[1100];
@@ -87,19 +87,19 @@ static int run_self_test(void) {
     int64_t now_ms = 1766700000LL * 1000LL;
     int fails = 0;
 
-    if (isurus_gw_init(&gw, 1.0, 2.0, 0) != 0) {
-        fprintf(stderr, "[FAIL] isurus_gw_init\n");
+    if (nc_gw_init(&gw, 1.0, 2.0, 0) != 0) {
+        fprintf(stderr, "[FAIL] nc_gw_init\n");
         return 1;
     }
 
-    if (isurus_gw_mint_hs256_token(&gw, "alice", now_ms / 1000, 300, tok_hs, sizeof(tok_hs)) != ISURUS_JWT_OK) {
+    if (nc_gw_mint_hs256_token(&gw, "alice", now_ms / 1000, 300, tok_hs, sizeof(tok_hs)) != NC_JWT_OK) {
         fprintf(stderr, "[FAIL] mint HS256 token\n");
-        isurus_gw_destroy(&gw);
+        nc_gw_destroy(&gw);
         return 1;
     }
-    if (isurus_gw_mint_ed25519_token(&gw, "bob", now_ms / 1000, 300, tok_ed, sizeof(tok_ed)) != ISURUS_JWT_OK) {
+    if (nc_gw_mint_ed25519_token(&gw, "bob", now_ms / 1000, 300, tok_ed, sizeof(tok_ed)) != NC_JWT_OK) {
         fprintf(stderr, "[FAIL] mint Ed25519 token\n");
-        isurus_gw_destroy(&gw);
+        nc_gw_destroy(&gw);
         return 1;
     }
     snprintf(auth_hs, sizeof(auth_hs), "Bearer %s", tok_hs);
@@ -107,39 +107,39 @@ static int run_self_test(void) {
 
     /* 1. GET /healthz */
     memset(&req, 0, sizeof(req));
-    isurus_gw_copy_str(req.method, sizeof(req.method), "GET");
-    isurus_gw_copy_str(req.path, sizeof(req.path), "/healthz");
+    nc_gw_copy_str(req.method, sizeof(req.method), "GET");
+    nc_gw_copy_str(req.path, sizeof(req.path), "/healthz");
     req.now_ms = now_ms;
-    isurus_gw_handle_request(&gw, &req, &resp);
+    nc_gw_handle_request(&gw, &req, &resp);
     fails += gw_expect(resp.status == 200 && strstr(resp.body, "\"ok\"") != NULL, "GET /healthz -> 200");
 
     /* 2. GET /readyz */
     memset(&req, 0, sizeof(req));
-    isurus_gw_copy_str(req.method, sizeof(req.method), "GET");
-    isurus_gw_copy_str(req.path, sizeof(req.path), "/readyz");
+    nc_gw_copy_str(req.method, sizeof(req.method), "GET");
+    nc_gw_copy_str(req.path, sizeof(req.path), "/readyz");
     req.now_ms = now_ms;
-    isurus_gw_handle_request(&gw, &req, &resp);
+    nc_gw_handle_request(&gw, &req, &resp);
     fails += gw_expect(resp.status == 200 && strstr(resp.body, "\"ready\"") != NULL, "GET /readyz -> 200");
 
     /* 3. Unauthenticated GET /v1/orders/ord-100 -> 401 RFC 9457 */
     memset(&req, 0, sizeof(req));
-    isurus_gw_copy_str(req.method, sizeof(req.method), "GET");
-    isurus_gw_copy_str(req.path, sizeof(req.path), "/v1/orders/ord-100");
+    nc_gw_copy_str(req.method, sizeof(req.method), "GET");
+    nc_gw_copy_str(req.path, sizeof(req.path), "/v1/orders/ord-100");
     req.now_ms = now_ms;
-    isurus_gw_handle_request(&gw, &req, &resp);
+    nc_gw_handle_request(&gw, &req, &resp);
     fails += gw_expect(resp.status == 401 &&
                        strcmp(resp.content_type, "application/problem+json") == 0,
                        "unauthenticated GET /v1/orders/ord-100 -> 401 problem+json");
 
     /* 4. Cross-tenant GET /v1/orders/ord-200 by tenant-a -> 403 RFC 9457 */
     memset(&req, 0, sizeof(req));
-    isurus_gw_copy_str(req.method, sizeof(req.method), "GET");
-    isurus_gw_copy_str(req.path, sizeof(req.path), "/v1/orders/ord-200");
-    isurus_gw_copy_str(req.authorization, sizeof(req.authorization), auth_hs);
-    isurus_gw_copy_str(req.tenant_id, sizeof(req.tenant_id), "tenant-a");
-    isurus_gw_copy_str(req.role, sizeof(req.role), "reader");
+    nc_gw_copy_str(req.method, sizeof(req.method), "GET");
+    nc_gw_copy_str(req.path, sizeof(req.path), "/v1/orders/ord-200");
+    nc_gw_copy_str(req.authorization, sizeof(req.authorization), auth_hs);
+    nc_gw_copy_str(req.tenant_id, sizeof(req.tenant_id), "tenant-a");
+    nc_gw_copy_str(req.role, sizeof(req.role), "reader");
     req.now_ms = now_ms;
-    isurus_gw_handle_request(&gw, &req, &resp);
+    nc_gw_handle_request(&gw, &req, &resp);
     fails += gw_expect(resp.status == 403 &&
                        strcmp(resp.content_type, "application/problem+json") == 0,
                        "cross-tenant GET /v1/orders/ord-200 -> 403 problem+json");
@@ -148,15 +148,15 @@ static int run_self_test(void) {
     {
         const char *bad_json = "{\"id\":\"ord-bad\",\"amount_cents\":-5,\"currency\":\"US\"}";
         memset(&req, 0, sizeof(req));
-        isurus_gw_copy_str(req.method, sizeof(req.method), "POST");
-        isurus_gw_copy_str(req.path, sizeof(req.path), "/v1/orders");
-        isurus_gw_copy_str(req.authorization, sizeof(req.authorization), auth_hs);
-        isurus_gw_copy_str(req.tenant_id, sizeof(req.tenant_id), "tenant-a");
-        isurus_gw_copy_str(req.role, sizeof(req.role), "writer");
+        nc_gw_copy_str(req.method, sizeof(req.method), "POST");
+        nc_gw_copy_str(req.path, sizeof(req.path), "/v1/orders");
+        nc_gw_copy_str(req.authorization, sizeof(req.authorization), auth_hs);
+        nc_gw_copy_str(req.tenant_id, sizeof(req.tenant_id), "tenant-a");
+        nc_gw_copy_str(req.role, sizeof(req.role), "writer");
         req.body = bad_json;
         req.body_len = strlen(bad_json);
         req.now_ms = now_ms;
-        isurus_gw_handle_request(&gw, &req, &resp);
+        nc_gw_handle_request(&gw, &req, &resp);
         fails += gw_expect(resp.status == 400 &&
                            strcmp(resp.content_type, "application/problem+json") == 0 &&
                            strstr(resp.body, "\"errors\"") != NULL,
@@ -165,26 +165,26 @@ static int run_self_test(void) {
 
     /* 6. Rate limit 429 on 3rd tenant-a request within burst=2 */
     memset(&req, 0, sizeof(req));
-    isurus_gw_copy_str(req.method, sizeof(req.method), "GET");
-    isurus_gw_copy_str(req.path, sizeof(req.path), "/v1/orders/ord-100");
-    isurus_gw_copy_str(req.authorization, sizeof(req.authorization), auth_hs);
-    isurus_gw_copy_str(req.tenant_id, sizeof(req.tenant_id), "tenant-a");
-    isurus_gw_copy_str(req.role, sizeof(req.role), "reader");
+    nc_gw_copy_str(req.method, sizeof(req.method), "GET");
+    nc_gw_copy_str(req.path, sizeof(req.path), "/v1/orders/ord-100");
+    nc_gw_copy_str(req.authorization, sizeof(req.authorization), auth_hs);
+    nc_gw_copy_str(req.tenant_id, sizeof(req.tenant_id), "tenant-a");
+    nc_gw_copy_str(req.role, sizeof(req.role), "reader");
     req.now_ms = now_ms;
-    isurus_gw_handle_request(&gw, &req, &resp);
+    nc_gw_handle_request(&gw, &req, &resp);
     fails += gw_expect(resp.status == 429 && resp.retry_after_sec >= 1 &&
                        strcmp(resp.content_type, "application/problem+json") == 0,
                        "rate-limit exceeded -> 429 problem+json with Retry-After");
 
     /* 7. Valid 200 GET /v1/orders/ord-200 with Ed25519 JWT for tenant-b */
     memset(&req, 0, sizeof(req));
-    isurus_gw_copy_str(req.method, sizeof(req.method), "GET");
-    isurus_gw_copy_str(req.path, sizeof(req.path), "/v1/orders/ord-200");
-    isurus_gw_copy_str(req.authorization, sizeof(req.authorization), auth_ed);
-    isurus_gw_copy_str(req.tenant_id, sizeof(req.tenant_id), "tenant-b");
-    isurus_gw_copy_str(req.role, sizeof(req.role), "reader");
+    nc_gw_copy_str(req.method, sizeof(req.method), "GET");
+    nc_gw_copy_str(req.path, sizeof(req.path), "/v1/orders/ord-200");
+    nc_gw_copy_str(req.authorization, sizeof(req.authorization), auth_ed);
+    nc_gw_copy_str(req.tenant_id, sizeof(req.tenant_id), "tenant-b");
+    nc_gw_copy_str(req.role, sizeof(req.role), "reader");
     req.now_ms = now_ms;
-    isurus_gw_handle_request(&gw, &req, &resp);
+    nc_gw_handle_request(&gw, &req, &resp);
     fails += gw_expect(resp.status == 200 && strstr(resp.body, "\"ord-200\"") != NULL,
                        "valid Ed25519 GET /v1/orders/ord-200 -> 200");
 
@@ -192,25 +192,25 @@ static int run_self_test(void) {
     {
         const char *good_json = "{\"id\":\"ord-201\",\"item\":\"edge-sensor\",\"amount_cents\":15000,\"currency\":\"USD\"}";
         memset(&req, 0, sizeof(req));
-        isurus_gw_copy_str(req.method, sizeof(req.method), "POST");
-        isurus_gw_copy_str(req.path, sizeof(req.path), "/v1/orders");
-        isurus_gw_copy_str(req.authorization, sizeof(req.authorization), auth_ed);
-        isurus_gw_copy_str(req.tenant_id, sizeof(req.tenant_id), "tenant-b");
-        isurus_gw_copy_str(req.role, sizeof(req.role), "writer");
+        nc_gw_copy_str(req.method, sizeof(req.method), "POST");
+        nc_gw_copy_str(req.path, sizeof(req.path), "/v1/orders");
+        nc_gw_copy_str(req.authorization, sizeof(req.authorization), auth_ed);
+        nc_gw_copy_str(req.tenant_id, sizeof(req.tenant_id), "tenant-b");
+        nc_gw_copy_str(req.role, sizeof(req.role), "writer");
         req.body = good_json;
         req.body_len = strlen(good_json);
         req.now_ms = now_ms;
-        isurus_gw_handle_request(&gw, &req, &resp);
+        nc_gw_handle_request(&gw, &req, &resp);
         fails += gw_expect(resp.status == 200 && strstr(resp.body, "\"ord-201\"") != NULL,
                            "valid schema POST /v1/orders -> 200");
     }
 
     /* 9. GET /metrics */
     memset(&req, 0, sizeof(req));
-    isurus_gw_copy_str(req.method, sizeof(req.method), "GET");
-    isurus_gw_copy_str(req.path, sizeof(req.path), "/metrics");
+    nc_gw_copy_str(req.method, sizeof(req.method), "GET");
+    nc_gw_copy_str(req.path, sizeof(req.path), "/metrics");
     req.now_ms = now_ms;
-    isurus_gw_handle_request(&gw, &req, &resp);
+    nc_gw_handle_request(&gw, &req, &resp);
     fails += gw_expect(resp.status == 200 &&
                        strstr(resp.body, "gateway_requests_total") != NULL &&
                        strstr(resp.body, "gateway_errors_total") != NULL,
@@ -218,10 +218,10 @@ static int run_self_test(void) {
 
     /* 10. GET /openapi.json */
     memset(&req, 0, sizeof(req));
-    isurus_gw_copy_str(req.method, sizeof(req.method), "GET");
-    isurus_gw_copy_str(req.path, sizeof(req.path), "/openapi.json");
+    nc_gw_copy_str(req.method, sizeof(req.method), "GET");
+    nc_gw_copy_str(req.path, sizeof(req.path), "/openapi.json");
     req.now_ms = now_ms;
-    isurus_gw_handle_request(&gw, &req, &resp);
+    nc_gw_handle_request(&gw, &req, &resp);
     fails += gw_expect(resp.status == 200 &&
                        strstr(resp.body, "\"openapi\":\"3.1.0\"") != NULL &&
                        strstr(resp.body, "/v1/orders") != NULL,
@@ -233,7 +233,7 @@ static int run_self_test(void) {
         size_t log_len = 0u;
         int saw_redacted = 0;
         int saw_raw_tok = 0;
-        while (isurus_log_ring_pop(&gw.logger, log_line, sizeof(log_line), &log_len) == ISURUS_LOG_OK) {
+        while (nc_log_ring_pop(&gw.logger, log_line, sizeof(log_line), &log_len) == NC_LOG_OK) {
             if (strstr(log_line, "[REDACTED]") != NULL) saw_redacted = 1;
             if (strstr(log_line, tok_hs) != NULL || strstr(log_line, tok_ed) != NULL) saw_raw_tok = 1;
         }
@@ -241,12 +241,12 @@ static int run_self_test(void) {
                            "structured JSON access logs redact Authorization/JWT tokens");
     }
 
-    isurus_gw_destroy(&gw);
+    nc_gw_destroy(&gw);
     if (fails != 0) {
-        fprintf(stderr, "isurus-gateway self-test FAILED (%d checks)\n", fails);
+        fprintf(stderr, "nc-gateway self-test FAILED (%d checks)\n", fails);
         return 1;
     }
-    printf("isurus-gateway self-test PASSED (11/11 checks)\n");
+    printf("nc-gateway self-test PASSED (11/11 checks)\n");
     return 0;
 }
 
@@ -263,7 +263,7 @@ static int gw_is_local_route(const char *path) {
 
 static void gw_close_client_slot(gw_client_slot_t *slot) {
     if (slot->is_ws) {
-        isurus_wsf_conn_free(&slot->ws_conn);
+        nc_wsf_conn_free(&slot->ws_conn);
         slot->is_ws = 0;
     }
     if (slot->fd != GW_INVALID_SOCK) {
@@ -274,22 +274,22 @@ static void gw_close_client_slot(gw_client_slot_t *slot) {
 }
 
 /* Returns 1 if connection should remain open (upgraded WebSocket), 0 to close */
-static int gw_process_client_request(isurus_gw_state_t *gw,
-                                     isurus_gw_proxy_pool_t *proxy,
-                                     isurus_gw_sse_hub_t *sse_hub,
+static int gw_process_client_request(nc_gw_state_t *gw,
+                                     nc_gw_proxy_pool_t *proxy,
+                                     nc_gw_sse_hub_t *sse_hub,
                                      gw_client_slot_t *slot) {
-    char resp_buf[ISURUS_GW_RESP_BODY_CAP + 1024u];
-    isurus_gw_request_t req;
-    isurus_gw_response_t resp;
+    char resp_buf[NC_GW_RESP_BODY_CAP + 1024u];
+    nc_gw_request_t req;
+    nc_gw_response_t resp;
     size_t rlen;
 
-    if (isurus_gw_ws_is_upgrade_request(slot->in_buf, slot->in_len)) {
+    if (nc_gw_ws_is_upgrade_request(slot->in_buf, slot->in_len)) {
         size_t ws_len = 0u;
-        if (isurus_gw_ws_build_upgrade_response(slot->in_buf, slot->in_len,
+        if (nc_gw_ws_build_upgrade_response(slot->in_buf, slot->in_len,
                                                 resp_buf, sizeof(resp_buf),
-                                                &ws_len) == ISURUS_WSF_OK) {
-            (void)isurus_gw_send_all(slot->fd, resp_buf, ws_len, 2000);
-            isurus_wsf_conn_init(&slot->ws_conn, ISURUS_WSF_ROLE_SERVER, ISURUS_GW_WS_MAX_FRAME);
+                                                &ws_len) == NC_WSF_OK) {
+            (void)nc_gw_send_all(slot->fd, resp_buf, ws_len, 2000);
+            nc_wsf_conn_init(&slot->ws_conn, NC_WSF_ROLE_SERVER, NC_GW_WS_MAX_FRAME);
             slot->is_ws = 1;
             slot->in_len = 0u;
             return 1;
@@ -297,44 +297,44 @@ static int gw_process_client_request(isurus_gw_state_t *gw,
     }
 
     if (sse_hub && sse_hub->initialized &&
-        isurus_gw_sse_is_events_request(slot->in_buf, slot->in_len)) {
+        nc_gw_sse_is_events_request(slot->in_buf, slot->in_len)) {
         size_t sse_len = 0u;
-        if (isurus_gw_sse_handle_raw_request(sse_hub, slot->in_buf, slot->in_len,
+        if (nc_gw_sse_handle_raw_request(sse_hub, slot->in_buf, slot->in_len,
                                              3000, resp_buf, sizeof(resp_buf),
-                                             &sse_len) == ISURUS_SSE_OK) {
-            (void)isurus_gw_send_all(slot->fd, resp_buf, sse_len, 2000);
+                                             &sse_len) == NC_SSE_OK) {
+            (void)nc_gw_send_all(slot->fd, resp_buf, sse_len, 2000);
             return 0;
         }
     }
 
-    if (isurus_gw_parse_http_request(slot->in_buf, slot->in_len, &req) == 0) {
+    if (nc_gw_parse_http_request(slot->in_buf, slot->in_len, &req) == 0) {
         if (slot->client_ip[0] != '\0') {
-            isurus_gw_copy_str(req.client_ip, sizeof(req.client_ip), slot->client_ip);
+            nc_gw_copy_str(req.client_ip, sizeof(req.client_ip), slot->client_ip);
         }
         if (proxy && proxy->upstream_count > 0u && !gw_is_local_route(req.path)) {
-            (void)isurus_gw_proxy_forward(proxy, &req, &resp);
+            (void)nc_gw_proxy_forward(proxy, &req, &resp);
         } else {
-            isurus_gw_handle_request(gw, &req, &resp);
+            nc_gw_handle_request(gw, &req, &resp);
         }
     } else {
         memset(&resp, 0, sizeof(resp));
-        isurus_gw_set_problem(&resp, 400, "Bad Request",
-                              "https://isurus.local/problems/bad-http",
+        nc_gw_set_problem(&resp, 400, "Bad Request",
+                              "https://nc.local/problems/bad-http",
                               "Bad Request", "Malformed HTTP/1.1 request", "/", NULL);
     }
-    rlen = isurus_gw_format_http_response(&resp, resp_buf, sizeof(resp_buf));
+    rlen = nc_gw_format_http_response(&resp, resp_buf, sizeof(resp_buf));
     if (rlen > 0u) {
-        (void)isurus_gw_send_all(slot->fd, resp_buf, rlen, 2000);
+        (void)nc_gw_send_all(slot->fd, resp_buf, rlen, 2000);
     }
     return 0;
 }
 
 static int run_server(int port,
                       const char *upstream_csv,
-                      const isurus_gw_tls_config_t *tls_cfg) {
-    isurus_gw_state_t gw;
-    isurus_gw_proxy_pool_t proxy;
-    isurus_gw_sse_hub_t sse_hub;
+                      const nc_gw_tls_config_t *tls_cfg) {
+    nc_gw_state_t gw;
+    nc_gw_proxy_pool_t proxy;
+    nc_gw_sse_hub_t sse_hub;
     gw_sock_t lfd = GW_INVALID_SOCK;
     struct sockaddr_in addr;
     gw_client_slot_t clients[GW_MAX_CLIENTS];
@@ -356,44 +356,44 @@ static int run_server(int port,
     signal(SIGPIPE, SIG_IGN);
 #endif
 
-    if (isurus_gw_init(&gw, 20.0, 40.0, 1) != 0) {
+    if (nc_gw_init(&gw, 20.0, 40.0, 1) != 0) {
         fprintf(stderr, "failed to initialize gateway\n");
         return 1;
     }
     if (port > 0) gw.port = port;
 
-    if (isurus_gw_sse_hub_init(&sse_hub, ISURUS_GW_SSE_HISTORY_CAP, ISURUS_GW_SSE_SUB_QUEUE_CAP) != ISURUS_SSE_OK) {
+    if (nc_gw_sse_hub_init(&sse_hub, NC_GW_SSE_HISTORY_CAP, NC_GW_SSE_SUB_QUEUE_CAP) != NC_SSE_OK) {
         fprintf(stderr, "failed to initialize SSE event hub\n");
-        isurus_gw_destroy(&gw);
+        nc_gw_destroy(&gw);
         return 1;
     }
     {
         const char *boot_payload = "{\"status\":\"started\"}";
-        (void)isurus_gw_sse_hub_publish(&sse_hub, "1", "gateway",
+        (void)nc_gw_sse_hub_publish(&sse_hub, "1", "gateway",
                                         boot_payload, strlen(boot_payload),
                                         NULL, 0u);
     }
 
-    if (isurus_gw_proxy_init(&proxy, NULL) != 0) {
+    if (nc_gw_proxy_init(&proxy, NULL) != 0) {
         fprintf(stderr, "failed to initialize proxy pool\n");
-        isurus_gw_sse_hub_destroy(&sse_hub);
-        isurus_gw_destroy(&gw);
+        nc_gw_sse_hub_destroy(&sse_hub);
+        nc_gw_destroy(&gw);
         return 1;
     }
     if (upstream_csv && upstream_csv[0] != '\0') {
-        int added = isurus_gw_proxy_parse_upstreams(&proxy, upstream_csv);
+        int added = nc_gw_proxy_parse_upstreams(&proxy, upstream_csv);
         if (added <= 0) {
             fprintf(stderr, "invalid --upstream list: %s\n", upstream_csv);
-            isurus_gw_proxy_destroy(&proxy);
-            isurus_gw_sse_hub_destroy(&sse_hub);
-            isurus_gw_destroy(&gw);
+            nc_gw_proxy_destroy(&proxy);
+            nc_gw_sse_hub_destroy(&sse_hub);
+            nc_gw_destroy(&gw);
             return 2;
         }
-        printf("isurus-gateway configured %d upstream(s): %s\n", added, upstream_csv);
+        printf("nc-gateway configured %d upstream(s): %s\n", added, upstream_csv);
     }
 
     if (tls_cfg && tls_cfg->enabled) {
-        printf("isurus-gateway TLS PEM config validated (cert=%s key=%s; plaintext listener until TLS termination layer attached)\n",
+        printf("nc-gateway TLS PEM config validated (cert=%s key=%s; plaintext listener until TLS termination layer attached)\n",
                tls_cfg->cert_path, tls_cfg->key_path);
     }
 
@@ -407,13 +407,13 @@ static int run_server(int port,
     lfd = socket(AF_INET, SOCK_STREAM, 0);
     if (lfd == GW_INVALID_SOCK) {
         fprintf(stderr, "socket() failed\n");
-        isurus_gw_proxy_destroy(&proxy);
-        isurus_gw_sse_hub_destroy(&sse_hub);
-        isurus_gw_destroy(&gw);
+        nc_gw_proxy_destroy(&proxy);
+        nc_gw_sse_hub_destroy(&sse_hub);
+        nc_gw_destroy(&gw);
         return 1;
     }
     (void)setsockopt(lfd, SOL_SOCKET, SO_REUSEADDR, (const char *)&opt, sizeof(opt));
-    (void)isurus_gw_sock_set_nonblock(lfd, 1);
+    (void)nc_gw_sock_set_nonblock(lfd, 1);
 
     memset(&addr, 0, sizeof(addr));
     addr.sin_family = AF_INET;
@@ -423,13 +423,13 @@ static int run_server(int port,
     if (bind(lfd, (struct sockaddr *)&addr, sizeof(addr)) != 0 || listen(lfd, 64) != 0) {
         fprintf(stderr, "bind/listen on 127.0.0.1:%d failed\n", gw.port);
         gw_close_sock(lfd);
-        isurus_gw_proxy_destroy(&proxy);
-        isurus_gw_sse_hub_destroy(&sse_hub);
-        isurus_gw_destroy(&gw);
+        nc_gw_proxy_destroy(&proxy);
+        nc_gw_sse_hub_destroy(&sse_hub);
+        nc_gw_destroy(&gw);
         return 1;
     }
 
-    printf("isurus-gateway listening on http://127.0.0.1:%d (non-blocking poll)\n", gw.port);
+    printf("nc-gateway listening on http://127.0.0.1:%d (non-blocking poll)\n", gw.port);
     fflush(stdout);
 
     while (!g_stop) {
@@ -438,13 +438,13 @@ static int run_server(int port,
 
         if (g_reload_count != last_reload) {
             last_reload = g_reload_count;
-            fprintf(stderr, "isurus-gateway received SIGHUP (reload #%ld), refreshing pool\n",
+            fprintf(stderr, "nc-gateway received SIGHUP (reload #%ld), refreshing pool\n",
                     (long)last_reload);
-            isurus_gw_proxy_clear_pool_conns(&proxy);
+            nc_gw_proxy_clear_pool_conns(&proxy);
             for (i = 0u; i < proxy.upstream_count; i++) {
                 proxy.upstreams[i].healthy = 1;
                 proxy.upstreams[i].consecutive_errors = 0u;
-                if (proxy.upstreams[i].cb) isurus_cb_reset(proxy.upstreams[i].cb);
+                if (proxy.upstreams[i].cb) nc_cb_reset(proxy.upstreams[i].cb);
             }
         }
 
@@ -483,12 +483,12 @@ static int run_server(int port,
                 gw_sock_t cfd = accept(lfd, (struct sockaddr *)&caddr, &clen);
                 int placed = 0;
                 if (cfd == GW_INVALID_SOCK) break;
-                (void)isurus_gw_sock_set_nonblock(cfd, 1);
+                (void)nc_gw_sock_set_nonblock(cfd, 1);
                 for (i = 0u; i < GW_MAX_CLIENTS; i++) {
                     if (clients[i].fd == GW_INVALID_SOCK) {
                         clients[i].fd = cfd;
                         clients[i].in_len = 0u;
-                        isurus_gw_copy_str(clients[i].client_ip, sizeof(clients[i].client_ip),
+                        nc_gw_copy_str(clients[i].client_ip, sizeof(clients[i].client_ip),
                                            inet_ntoa(caddr.sin_addr));
                         placed = 1;
                         break;
@@ -523,15 +523,15 @@ static int run_server(int port,
                         uint8_t ws_out[GW_CLIENT_BUF_CAP];
                         size_t ws_out_len = 0u;
                         size_t consumed = 0u;
-                        isurus_wsf_event_type ev_type = ISURUS_WSF_EVENT_NONE;
-                        int wrc = isurus_gw_ws_echo_frame(&clients[i].ws_conn,
+                        nc_wsf_event_type ev_type = NC_WSF_EVENT_NONE;
+                        int wrc = nc_gw_ws_echo_frame(&clients[i].ws_conn,
                                                           (const uint8_t *)clients[i].in_buf,
                                                           clients[i].in_len,
                                                           ws_out, sizeof(ws_out),
                                                           &ws_out_len, &consumed, &ev_type);
-                        if (wrc == ISURUS_WSF_OK) {
+                        if (wrc == NC_WSF_OK) {
                             if (ws_out_len > 0u) {
-                                (void)isurus_gw_send_all(clients[i].fd, (const char *)ws_out,
+                                (void)nc_gw_send_all(clients[i].fd, (const char *)ws_out,
                                                          ws_out_len, 2000);
                             }
                             if (consumed > 0u && consumed < clients[i].in_len) {
@@ -541,10 +541,10 @@ static int run_server(int port,
                             } else if (consumed >= clients[i].in_len) {
                                 clients[i].in_len = 0u;
                             }
-                            if (ev_type == ISURUS_WSF_EVENT_CLOSE) {
+                            if (ev_type == NC_WSF_EVENT_CLOSE) {
                                 gw_close_client_slot(&clients[i]);
                             }
-                        } else if (wrc != ISURUS_WSF_ERR_INCOMPLETE) {
+                        } else if (wrc != NC_WSF_ERR_INCOMPLETE) {
                             gw_close_client_slot(&clients[i]);
                         }
                     } else {
@@ -555,7 +555,7 @@ static int run_server(int port,
                             }
                         }
                     }
-                } else if (nread == 0 || !isurus_gw_sock_would_block()) {
+                } else if (nread == 0 || !nc_gw_sock_would_block()) {
                     gw_close_client_slot(&clients[i]);
                 }
             } else {
@@ -568,9 +568,9 @@ static int run_server(int port,
         gw_close_client_slot(&clients[i]);
     }
     gw_close_sock(lfd);
-    isurus_gw_proxy_destroy(&proxy);
-    isurus_gw_sse_hub_destroy(&sse_hub);
-    isurus_gw_destroy(&gw);
+    nc_gw_proxy_destroy(&proxy);
+    nc_gw_sse_hub_destroy(&sse_hub);
+    nc_gw_destroy(&gw);
 #ifdef _WIN32
     WSACleanup();
 #endif
@@ -583,14 +583,14 @@ int main(int argc, char **argv) {
     const char *upstream_csv = NULL;
     const char *tls_cert = NULL;
     const char *tls_key = NULL;
-    isurus_gw_tls_config_t tls_cfg;
+    nc_gw_tls_config_t tls_cfg;
     char tls_err[256];
 
     for (i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--self-test") == 0) {
             return run_self_test();
         } else if (strcmp(argv[i], "--openapi") == 0) {
-            puts(isurus_gw_openapi_spec());
+            puts(nc_gw_openapi_spec());
             return 0;
         } else if (strcmp(argv[i], "--port") == 0 && i + 1 < argc) {
             port = atoi(argv[++i]);
@@ -608,7 +608,7 @@ int main(int argc, char **argv) {
         }
     }
 
-    if (isurus_gw_tls_config_validate(&tls_cfg, tls_cert, tls_key,
+    if (nc_gw_tls_config_validate(&tls_cfg, tls_cert, tls_key,
                                       tls_err, sizeof(tls_err)) != 0) {
         fprintf(stderr, "invalid TLS configuration: %s\n", tls_err);
         return 2;

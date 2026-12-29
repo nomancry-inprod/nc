@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Linux load & soak test harness for Isurus HTTP/1.1 chunked, HTTP/2 framing, and native TLS.
+"""Linux load & soak test harness for Nomancry HTTP/1.1 chunked, HTTP/2 framing, and native TLS.
 
 Pure Python 3 stdlib (no third-party packages). Measures:
   - Throughput (req/s), success/error counts
@@ -9,7 +9,7 @@ Pure Python 3 stdlib (no third-party packages). Measures:
   - OLS slope & monotonic-leak heuristic on RSS and FD count
 
 Comparison hooks:
-  --target isurus-c99   Build & run bench/soak/soak_server.c (chunked + h2c + optional OpenSSL TLS)
+  --target nc-c99   Build & run bench/soak/soak_server.c (chunked + h2c + optional OpenSSL TLS)
   --target c99          Build & run bench/http_baselines/c99_server.c (HTTP/1.1 /health,/json)
   --target rust         Build & run bench/http_baselines/rust_server.rs (if rustc is available)
   --target go           Build & run bench/http_baselines/go_server.go (if go is available)
@@ -322,7 +322,7 @@ def worker_h2c(port: int, stop_at: float, use_tls: bool, out_lats: list, out_err
             raw = socket.create_connection(("127.0.0.1", port), timeout=3.0)
             sock = ctx.wrap_socket(raw, server_hostname="127.0.0.1") if use_tls else raw
             # Preface + SETTINGS + PING + HEADERS (stream 1)
-            ping_data = b"ISURUS26"
+            ping_data = b"NC26"
             req_bytes = (
                 H2_PREFACE
                 + h2_pack_frame(H2_FRAME_SETTINGS, 0, 0, b"")
@@ -404,7 +404,7 @@ def run_phase(name: str, worker_fn, concurrency: int, duration_s: float, pid: in
     }
 
 
-def compile_isurus_soak(repo: Path, build_dir: Path, with_tls: bool):
+def compile_nc_soak(repo: Path, build_dir: Path, with_tls: bool):
     out_bin = build_dir / ("soak_server_tls" if with_tls else "soak_server")
     cmd = [
         "cc",
@@ -421,7 +421,7 @@ def compile_isurus_soak(repo: Path, build_dir: Path, with_tls: bool):
         str(out_bin),
     ]
     if with_tls:
-        cmd.insert(2, "-DISURUS_TLS_ENABLE_OPENSSL")
+        cmd.insert(2, "-DNC_TLS_ENABLE_OPENSSL")
         cmd.extend(["-lssl", "-lcrypto"])
     subprocess.run(cmd, check=True)
     return out_bin
@@ -437,7 +437,7 @@ def compile_tls_client_probe(repo: Path, build_dir: Path):
         "-Wextra",
         "-Werror",
         "-pthread",
-        "-DISURUS_TLS_ENABLE_OPENSSL",
+        "-DNC_TLS_ENABLE_OPENSSL",
         "-I",
         str(repo / "runtime"),
         str(repo / "bench" / "soak" / "tls_client_probe.c"),
@@ -451,15 +451,15 @@ def compile_tls_client_probe(repo: Path, build_dir: Path):
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Linux load & soak harness for Isurus HTTP/1.1 chunked, HTTP/2 framing, and TLS")
-    ap.add_argument("--target", choices=["isurus-c99", "c99", "rust", "go", "custom"], default="isurus-c99")
+    ap = argparse.ArgumentParser(description="Linux load & soak harness for Nomancry HTTP/1.1 chunked, HTTP/2 framing, and TLS")
+    ap.add_argument("--target", choices=["nc-c99", "c99", "rust", "go", "custom"], default="nc-c99")
     ap.add_argument("--cmd", default=None, help="Custom server command with {port} placeholder (for --target custom)")
     ap.add_argument("--duration", type=float, default=3.0, help="Duration per phase in seconds (default: 3.0)")
     ap.add_argument("--concurrency", type=int, default=8, help="Concurrent workers per phase (default: 8)")
     ap.add_argument("--sample-interval", type=float, default=0.5, help="RSS/FD polling interval in seconds")
     ap.add_argument("--max-rss-slope", type=float, default=128.0, help="KiB/s slope threshold for leak flag")
     ap.add_argument("--max-fd-slope", type=float, default=0.5, help="fd/s slope threshold for leak flag")
-    ap.add_argument("--tls", action="store_true", help="Also run OpenSSL TLS soak phase when available (isurus-c99)")
+    ap.add_argument("--tls", action="store_true", help="Also run OpenSSL TLS soak phase when available (nc-c99)")
     ap.add_argument("--tls-probe-iters", type=int, default=60, help="Iterations for C99 ffi_tls client probe")
     ap.add_argument("--fail-on-leak", action="store_true", help="Exit non-zero if RSS or FD leak detected")
     ap.add_argument("--json-out", default=None, help="Write full JSON report to path")
@@ -477,14 +477,14 @@ def main() -> int:
         "checks": {},
     }
 
-    with tempfile.TemporaryDirectory(prefix="isurus_soak_") as td:
+    with tempfile.TemporaryDirectory(prefix="nc_soak_") as td:
         build_dir = Path(td)
         port = find_free_port()
         proc = None
 
         try:
-            if args.target == "isurus-c99":
-                srv_bin = compile_isurus_soak(repo, build_dir, with_tls=False)
+            if args.target == "nc-c99":
+                srv_bin = compile_nc_soak(repo, build_dir, with_tls=False)
                 proc = subprocess.Popen(
                     [str(srv_bin), "--port", str(port)],
                     stdout=subprocess.PIPE,
@@ -542,7 +542,7 @@ def main() -> int:
                     if not openssl_dev:
                         report["checks"]["tls_phase"] = "skipped: /usr/include/openssl/ssl.h not found"
                     else:
-                        tls_bin = compile_isurus_soak(repo, build_dir, with_tls=True)
+                        tls_bin = compile_nc_soak(repo, build_dir, with_tls=True)
                         cert, key = generate_self_signed_cert(build_dir)
                         tls_port = find_free_port()
                         proc = subprocess.Popen(

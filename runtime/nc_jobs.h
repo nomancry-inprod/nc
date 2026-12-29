@@ -1,5 +1,5 @@
-#ifndef ISURUS_JOBS_H
-#define ISURUS_JOBS_H
+#ifndef NC_JOBS_H
+#define NC_JOBS_H
 
 /*
  * C99 background job queue with priority ordering (experimental runtime surface),
@@ -8,7 +8,7 @@
  * Queue (DLQ), and a 5-field POSIX/UTC cron expression parser + next-fire
  * scheduler.
  *
- * Part of benthica/isurus Wave 3 #25.
+ * Part of nomancry-inprod/nomancry Wave 3 #25.
  * Compiles cleanly under strict ISO C99 (-std=c99 -Wall -Wextra -Werror -pthread)
  * on Linux, macOS, and Windows (MSVC/MinGW/Clang) with zero external deps.
  */
@@ -44,31 +44,31 @@ extern "C" {
 
 /* --- Constants & Status Codes --- */
 
-#define ISURUS_JOB_MAX_KEY_LEN 128
+#define NC_JOB_MAX_KEY_LEN 128
 
 typedef enum {
-    ISURUS_JOB_ERR       = -1,
-    ISURUS_JOB_OK        =  0,
-    ISURUS_JOB_EMPTY     =  1,
-    ISURUS_JOB_DUP       =  2,
-    ISURUS_JOB_FULL      =  3,
-    ISURUS_JOB_NOT_FOUND =  4,
-    ISURUS_JOB_BAD_LEASE =  5,
-    ISURUS_JOB_BAD_STATE =  6,
-    ISURUS_JOB_SHUTDOWN  =  7,
-    ISURUS_JOB_DLQ       =  8
-} isurus_job_status_t;
+    NC_JOB_ERR       = -1,
+    NC_JOB_OK        =  0,
+    NC_JOB_EMPTY     =  1,
+    NC_JOB_DUP       =  2,
+    NC_JOB_FULL      =  3,
+    NC_JOB_NOT_FOUND =  4,
+    NC_JOB_BAD_LEASE =  5,
+    NC_JOB_BAD_STATE =  6,
+    NC_JOB_SHUTDOWN  =  7,
+    NC_JOB_DLQ       =  8
+} nc_job_status_t;
 
 typedef enum {
-    ISURUS_JOB_STATE_PENDING   = 0,
-    ISURUS_JOB_STATE_LEASED    = 1,
-    ISURUS_JOB_STATE_DLQ       = 2,
-    ISURUS_JOB_STATE_COMPLETED = 3
-} isurus_job_state_t;
+    NC_JOB_STATE_PENDING   = 0,
+    NC_JOB_STATE_LEASED    = 1,
+    NC_JOB_STATE_DLQ       = 2,
+    NC_JOB_STATE_COMPLETED = 3
+} nc_job_state_t;
 
 /* --- Deterministic PRNG & Backoff Helpers --- */
 
-static inline uint64_t isurus_job_xorshift64s(uint64_t* state) {
+static inline uint64_t nc_job_xorshift64s(uint64_t* state) {
     uint64_t x;
     if (!state) return 0;
     x = *state;
@@ -86,7 +86,7 @@ static inline uint64_t isurus_job_xorshift64s(uint64_t* state) {
  *   cap = min(max_ms, base_ms * 2^(attempt - 1))
  *   delay = rng % (cap + 1)
  */
-static inline int64_t isurus_job_backoff_ms(int64_t base_ms,
+static inline int64_t nc_job_backoff_ms(int64_t base_ms,
                                             int64_t max_ms,
                                             uint32_t attempt,
                                             uint64_t* rng_state) {
@@ -118,14 +118,14 @@ static inline int64_t isurus_job_backoff_ms(int64_t base_ms,
 
     if (cap == 0) return 0;
     if (!rng_state) return (int64_t)cap;
-    r = isurus_job_xorshift64s(rng_state);
+    r = nc_job_xorshift64s(rng_state);
     if (cap == UINT64_MAX) return (int64_t)(r & (uint64_t)INT64_MAX);
     return (int64_t)(r % (cap + 1ULL));
 }
 
 /* --- Monotonic / Saturating Time Helpers --- */
 
-static inline int64_t isurus_job_mono_ms(void) {
+static inline int64_t nc_job_mono_ms(void) {
 #ifdef _WIN32
     return (int64_t)GetTickCount64();
 #else
@@ -137,7 +137,7 @@ static inline int64_t isurus_job_mono_ms(void) {
 #endif
 }
 
-static inline int64_t isurus_job_add_ms(int64_t base, int64_t delta) {
+static inline int64_t nc_job_add_ms(int64_t base, int64_t delta) {
     if (delta <= 0) return base;
     if (base > INT64_MAX - delta) return INT64_MAX;
     return base + delta;
@@ -153,7 +153,7 @@ typedef struct {
     uint64_t jitter_seed;
     size_t   max_active_jobs; /* 0 = unlimited */
     bool     dedup_completed; /* true = keep acked idempotency keys */
-} isurus_jobq_config_t;
+} nc_jobq_config_t;
 
 typedef struct {
     uint64_t id;
@@ -162,13 +162,13 @@ typedef struct {
     int32_t  priority;       /* Higher value dequeues first. */
     uint32_t attempts;
     uint32_t max_attempts;
-    isurus_job_state_t state;
+    nc_job_state_t state;
     int64_t  available_at_ms;
     int64_t  lease_expires_at_ms;
-    char     idempotency_key[ISURUS_JOB_MAX_KEY_LEN];
+    char     idempotency_key[NC_JOB_MAX_KEY_LEN];
     void*    payload;
     size_t   payload_len;
-} isurus_job_t;
+} nc_job_t;
 
 /* Caller-facing view returned by dequeue (payload copied into caller buffer or owned). */
 typedef struct {
@@ -178,10 +178,10 @@ typedef struct {
     uint32_t attempts;
     uint32_t max_attempts;
     int64_t  lease_expires_at_ms;
-    char     idempotency_key[ISURUS_JOB_MAX_KEY_LEN];
+    char     idempotency_key[NC_JOB_MAX_KEY_LEN];
     void*    payload;     /* Heap-allocated copy; caller frees with free(). */
     size_t   payload_len;
-} isurus_job_lease_t;
+} nc_job_lease_t;
 
 typedef struct {
     size_t   pending;
@@ -194,14 +194,14 @@ typedef struct {
     uint64_t expired_requeued;
     uint64_t dlq_moved;
     uint64_t dlq_requeued;
-} isurus_jobq_stats_t;
+} nc_jobq_stats_t;
 
 typedef struct {
     char* key;
-} isurus_job_key_entry_t;
+} nc_job_key_entry_t;
 
 typedef struct {
-    isurus_jobq_config_t cfg;
+    nc_jobq_config_t cfg;
     uint64_t rng_state;
     uint64_t next_job_id;
     uint64_t next_lease_id;
@@ -209,11 +209,11 @@ typedef struct {
     bool     shutdown;
     bool     init_ok;
 
-    isurus_job_t* jobs;
+    nc_job_t* jobs;
     size_t        job_count;
     size_t        job_cap;
 
-    isurus_job_key_entry_t* seen_keys;
+    nc_job_key_entry_t* seen_keys;
     size_t                  seen_count;
     size_t                  seen_cap;
 
@@ -232,11 +232,11 @@ typedef struct {
     pthread_mutex_t    mu;
     pthread_cond_t     cv;
 #endif
-} isurus_jobq_t;
+} nc_jobq_t;
 
 /* --- Internal Lock Helpers --- */
 
-static inline void isurus_jobq_lock(isurus_jobq_t* q) {
+static inline void nc_jobq_lock(nc_jobq_t* q) {
 #ifdef _WIN32
     EnterCriticalSection(&q->mu);
 #else
@@ -244,7 +244,7 @@ static inline void isurus_jobq_lock(isurus_jobq_t* q) {
 #endif
 }
 
-static inline void isurus_jobq_unlock(isurus_jobq_t* q) {
+static inline void nc_jobq_unlock(nc_jobq_t* q) {
 #ifdef _WIN32
     LeaveCriticalSection(&q->mu);
 #else
@@ -252,7 +252,7 @@ static inline void isurus_jobq_unlock(isurus_jobq_t* q) {
 #endif
 }
 
-static inline void isurus_jobq_broadcast(isurus_jobq_t* q) {
+static inline void nc_jobq_broadcast(nc_jobq_t* q) {
 #ifdef _WIN32
     WakeAllConditionVariable(&q->cv);
 #else
@@ -260,7 +260,7 @@ static inline void isurus_jobq_broadcast(isurus_jobq_t* q) {
 #endif
 }
 
-static inline void isurus_jobq_signal(isurus_jobq_t* q) {
+static inline void nc_jobq_signal(nc_jobq_t* q) {
 #ifdef _WIN32
     WakeConditionVariable(&q->cv);
 #else
@@ -268,7 +268,7 @@ static inline void isurus_jobq_signal(isurus_jobq_t* q) {
 #endif
 }
 
-static inline int isurus_jobq_wait_ms(isurus_jobq_t* q, int64_t timeout_ms) {
+static inline int nc_jobq_wait_ms(nc_jobq_t* q, int64_t timeout_ms) {
 #ifdef _WIN32
     DWORD ms;
     if (timeout_ms < 0) {
@@ -302,7 +302,7 @@ static inline int isurus_jobq_wait_ms(isurus_jobq_t* q, int64_t timeout_ms) {
 
 /* --- Internal Helpers --- */
 
-static inline bool isurus_jobq_key_exists_locked(const isurus_jobq_t* q, const char* key) {
+static inline bool nc_jobq_key_exists_locked(const nc_jobq_t* q, const char* key) {
     size_t i;
     if (!key || key[0] == '\0') return false;
     for (i = 0; i < q->job_count; i++) {
@@ -321,14 +321,14 @@ static inline bool isurus_jobq_key_exists_locked(const isurus_jobq_t* q, const c
     return false;
 }
 
-static inline int isurus_jobq_remember_key_locked(isurus_jobq_t* q, const char* key) {
+static inline int nc_jobq_remember_key_locked(nc_jobq_t* q, const char* key) {
     size_t len;
     char* copy;
     if (!key || key[0] == '\0' || !q->cfg.dedup_completed) return 0;
     if (q->seen_count == q->seen_cap) {
         size_t new_cap = (q->seen_cap == 0) ? 16 : q->seen_cap * 2;
-        isurus_job_key_entry_t* arr = (isurus_job_key_entry_t*)realloc(
-            q->seen_keys, new_cap * sizeof(isurus_job_key_entry_t));
+        nc_job_key_entry_t* arr = (nc_job_key_entry_t*)realloc(
+            q->seen_keys, new_cap * sizeof(nc_job_key_entry_t));
         if (!arr) return -1;
         q->seen_keys = arr;
         q->seen_cap = new_cap;
@@ -341,7 +341,7 @@ static inline int isurus_jobq_remember_key_locked(isurus_jobq_t* q, const char* 
     return 0;
 }
 
-static inline ptrdiff_t isurus_jobq_find_idx_locked(const isurus_jobq_t* q, uint64_t job_id) {
+static inline ptrdiff_t nc_jobq_find_idx_locked(const nc_jobq_t* q, uint64_t job_id) {
     size_t i;
     for (i = 0; i < q->job_count; i++) {
         if (q->jobs[i].id == job_id) return (ptrdiff_t)i;
@@ -349,7 +349,7 @@ static inline ptrdiff_t isurus_jobq_find_idx_locked(const isurus_jobq_t* q, uint
     return -1;
 }
 
-static inline void isurus_jobq_remove_idx_locked(isurus_jobq_t* q, size_t idx) {
+static inline void nc_jobq_remove_idx_locked(nc_jobq_t* q, size_t idx) {
     free(q->jobs[idx].payload);
     q->jobs[idx].payload = NULL;
     if (idx + 1 < q->job_count) {
@@ -358,19 +358,19 @@ static inline void isurus_jobq_remove_idx_locked(isurus_jobq_t* q, size_t idx) {
     q->job_count--;
 }
 
-static inline bool isurus_jobq_better_candidate(const isurus_job_t* a, const isurus_job_t* b) {
+static inline bool nc_jobq_better_candidate(const nc_job_t* a, const nc_job_t* b) {
     if (a->priority != b->priority) return a->priority > b->priority;
     return a->seq < b->seq;
 }
 
-static inline int isurus_jobq_find_next_pending_locked(const isurus_jobq_t* q, int64_t now_ms) {
+static inline int nc_jobq_find_next_pending_locked(const nc_jobq_t* q, int64_t now_ms) {
     int best = -1;
     size_t i;
     for (i = 0; i < q->job_count; i++) {
-        const isurus_job_t* j = &q->jobs[i];
-        if (j->state != ISURUS_JOB_STATE_PENDING) continue;
+        const nc_job_t* j = &q->jobs[i];
+        if (j->state != NC_JOB_STATE_PENDING) continue;
         if (j->available_at_ms > now_ms) continue;
-        if (best < 0 || isurus_jobq_better_candidate(j, &q->jobs[best])) {
+        if (best < 0 || nc_jobq_better_candidate(j, &q->jobs[best])) {
             best = (int)i;
         }
     }
@@ -379,8 +379,8 @@ static inline int isurus_jobq_find_next_pending_locked(const isurus_jobq_t* q, i
 
 /* --- Public Job Queue API --- */
 
-static inline isurus_jobq_config_t isurus_jobq_default_config(void) {
-    isurus_jobq_config_t cfg;
+static inline nc_jobq_config_t nc_jobq_default_config(void) {
+    nc_jobq_config_t cfg;
     cfg.base_backoff_ms      = 100;
     cfg.max_backoff_ms       = 30000;
     cfg.default_lease_ms     = 30000;
@@ -391,10 +391,10 @@ static inline isurus_jobq_config_t isurus_jobq_default_config(void) {
     return cfg;
 }
 
-static inline int isurus_jobq_init(isurus_jobq_t* q, const isurus_jobq_config_t* cfg) {
-    if (!q) return ISURUS_JOB_ERR;
+static inline int nc_jobq_init(nc_jobq_t* q, const nc_jobq_config_t* cfg) {
+    if (!q) return NC_JOB_ERR;
     memset(q, 0, sizeof(*q));
-    q->cfg = cfg ? *cfg : isurus_jobq_default_config();
+    q->cfg = cfg ? *cfg : nc_jobq_default_config();
     if (q->cfg.default_max_attempts == 0) q->cfg.default_max_attempts = 1;
     if (q->cfg.default_lease_ms <= 0) q->cfg.default_lease_ms = 30000;
     if (q->cfg.base_backoff_ms < 0) q->cfg.base_backoff_ms = 0;
@@ -410,28 +410,28 @@ static inline int isurus_jobq_init(isurus_jobq_t* q, const isurus_jobq_config_t*
     InitializeCriticalSection(&q->mu);
     InitializeConditionVariable(&q->cv);
 #else
-    if (pthread_mutex_init(&q->mu, NULL) != 0) return ISURUS_JOB_ERR;
+    if (pthread_mutex_init(&q->mu, NULL) != 0) return NC_JOB_ERR;
     if (pthread_cond_init(&q->cv, NULL) != 0) {
         pthread_mutex_destroy(&q->mu);
-        return ISURUS_JOB_ERR;
+        return NC_JOB_ERR;
     }
 #endif
     q->init_ok = true;
-    return ISURUS_JOB_OK;
+    return NC_JOB_OK;
 }
 
-static inline void isurus_jobq_shutdown(isurus_jobq_t* q) {
+static inline void nc_jobq_shutdown(nc_jobq_t* q) {
     if (!q || !q->init_ok) return;
-    isurus_jobq_lock(q);
+    nc_jobq_lock(q);
     q->shutdown = true;
-    isurus_jobq_broadcast(q);
-    isurus_jobq_unlock(q);
+    nc_jobq_broadcast(q);
+    nc_jobq_unlock(q);
 }
 
-static inline void isurus_jobq_destroy(isurus_jobq_t* q) {
+static inline void nc_jobq_destroy(nc_jobq_t* q) {
     size_t i;
     if (!q || !q->init_ok) return;
-    isurus_jobq_lock(q);
+    nc_jobq_lock(q);
     for (i = 0; i < q->job_count; i++) {
         free(q->jobs[i].payload);
     }
@@ -447,7 +447,7 @@ static inline void isurus_jobq_destroy(isurus_jobq_t* q) {
     q->seen_keys = NULL;
     q->seen_count = 0;
     q->seen_cap = 0;
-    isurus_jobq_unlock(q);
+    nc_jobq_unlock(q);
 
 #ifdef _WIN32
     DeleteCriticalSection(&q->mu);
@@ -458,14 +458,14 @@ static inline void isurus_jobq_destroy(isurus_jobq_t* q) {
     q->init_ok = false;
 }
 
-static inline void isurus_job_lease_free(isurus_job_lease_t* lease) {
+static inline void nc_job_lease_free(nc_job_lease_t* lease) {
     if (!lease) return;
     free(lease->payload);
     lease->payload = NULL;
     lease->payload_len = 0;
 }
 
-static inline isurus_job_status_t isurus_jobq_enqueue(isurus_jobq_t* q,
+static inline nc_job_status_t nc_jobq_enqueue(nc_jobq_t* q,
                                                       int32_t priority,
                                                       const char* idempotency_key,
                                                       const void* payload,
@@ -473,46 +473,46 @@ static inline isurus_job_status_t isurus_jobq_enqueue(isurus_jobq_t* q,
                                                       uint32_t max_attempts,
                                                       int64_t available_at_ms,
                                                       uint64_t* out_job_id) {
-    isurus_job_t* j;
+    nc_job_t* j;
     void* buf = NULL;
     size_t key_len = 0;
 
-    if (!q || !q->init_ok) return ISURUS_JOB_ERR;
-    if (payload_len > 0 && !payload) return ISURUS_JOB_ERR;
+    if (!q || !q->init_ok) return NC_JOB_ERR;
+    if (payload_len > 0 && !payload) return NC_JOB_ERR;
     if (idempotency_key) {
         key_len = strlen(idempotency_key);
-        if (key_len >= ISURUS_JOB_MAX_KEY_LEN) return ISURUS_JOB_ERR;
+        if (key_len >= NC_JOB_MAX_KEY_LEN) return NC_JOB_ERR;
     }
 
-    isurus_jobq_lock(q);
+    nc_jobq_lock(q);
     if (q->shutdown) {
-        isurus_jobq_unlock(q);
-        return ISURUS_JOB_SHUTDOWN;
+        nc_jobq_unlock(q);
+        return NC_JOB_SHUTDOWN;
     }
-    if (idempotency_key && key_len > 0 && isurus_jobq_key_exists_locked(q, idempotency_key)) {
+    if (idempotency_key && key_len > 0 && nc_jobq_key_exists_locked(q, idempotency_key)) {
         q->stats_deduped++;
-        isurus_jobq_unlock(q);
-        return ISURUS_JOB_DUP;
+        nc_jobq_unlock(q);
+        return NC_JOB_DUP;
     }
     if (q->cfg.max_active_jobs > 0 && q->job_count >= q->cfg.max_active_jobs) {
-        isurus_jobq_unlock(q);
-        return ISURUS_JOB_FULL;
+        nc_jobq_unlock(q);
+        return NC_JOB_FULL;
     }
     if (payload_len > 0) {
         buf = malloc(payload_len);
         if (!buf) {
-            isurus_jobq_unlock(q);
-            return ISURUS_JOB_ERR;
+            nc_jobq_unlock(q);
+            return NC_JOB_ERR;
         }
         memcpy(buf, payload, payload_len);
     }
     if (q->job_count == q->job_cap) {
         size_t new_cap = (q->job_cap == 0) ? 16 : q->job_cap * 2;
-        isurus_job_t* arr = (isurus_job_t*)realloc(q->jobs, new_cap * sizeof(isurus_job_t));
+        nc_job_t* arr = (nc_job_t*)realloc(q->jobs, new_cap * sizeof(nc_job_t));
         if (!arr) {
             free(buf);
-            isurus_jobq_unlock(q);
-            return ISURUS_JOB_ERR;
+            nc_jobq_unlock(q);
+            return NC_JOB_ERR;
         }
         q->jobs = arr;
         q->job_cap = new_cap;
@@ -525,7 +525,7 @@ static inline isurus_job_status_t isurus_jobq_enqueue(isurus_jobq_t* q,
     j->priority        = priority;
     j->attempts        = 0;
     j->max_attempts    = (max_attempts > 0) ? max_attempts : q->cfg.default_max_attempts;
-    j->state           = ISURUS_JOB_STATE_PENDING;
+    j->state           = NC_JOB_STATE_PENDING;
     j->available_at_ms = available_at_ms;
     j->payload         = buf;
     j->payload_len     = payload_len;
@@ -535,33 +535,33 @@ static inline isurus_job_status_t isurus_jobq_enqueue(isurus_jobq_t* q,
 
     q->stats_enqueued++;
     if (out_job_id) *out_job_id = j->id;
-    isurus_jobq_signal(q);
-    isurus_jobq_unlock(q);
-    return ISURUS_JOB_OK;
+    nc_jobq_signal(q);
+    nc_jobq_unlock(q);
+    return NC_JOB_OK;
 }
 
-static inline isurus_job_status_t isurus_jobq_dequeue_locked(isurus_jobq_t* q,
+static inline nc_job_status_t nc_jobq_dequeue_locked(nc_jobq_t* q,
                                                              int64_t now_ms,
                                                              int64_t lease_ms,
-                                                             isurus_job_lease_t* out) {
+                                                             nc_job_lease_t* out) {
     int idx;
-    isurus_job_t* j;
+    nc_job_t* j;
     void* copy = NULL;
 
-    idx = isurus_jobq_find_next_pending_locked(q, now_ms);
-    if (idx < 0) return ISURUS_JOB_EMPTY;
+    idx = nc_jobq_find_next_pending_locked(q, now_ms);
+    if (idx < 0) return NC_JOB_EMPTY;
 
     j = &q->jobs[idx];
     if (j->payload_len > 0 && j->payload) {
         copy = malloc(j->payload_len);
-        if (!copy) return ISURUS_JOB_ERR;
+        if (!copy) return NC_JOB_ERR;
         memcpy(copy, j->payload, j->payload_len);
     }
 
-    j->state               = ISURUS_JOB_STATE_LEASED;
+    j->state               = NC_JOB_STATE_LEASED;
     j->attempts           += 1;
     j->lease_id            = q->next_lease_id++;
-    j->lease_expires_at_ms = isurus_job_add_ms(
+    j->lease_expires_at_ms = nc_job_add_ms(
         now_ms, (lease_ms > 0) ? lease_ms : q->cfg.default_lease_ms);
 
     memset(out, 0, sizeof(*out));
@@ -573,108 +573,108 @@ static inline isurus_job_status_t isurus_jobq_dequeue_locked(isurus_jobq_t* q,
     out->lease_expires_at_ms = j->lease_expires_at_ms;
     out->payload             = copy;
     out->payload_len         = j->payload_len;
-    memcpy(out->idempotency_key, j->idempotency_key, ISURUS_JOB_MAX_KEY_LEN);
-    return ISURUS_JOB_OK;
+    memcpy(out->idempotency_key, j->idempotency_key, NC_JOB_MAX_KEY_LEN);
+    return NC_JOB_OK;
 }
 
-static inline isurus_job_status_t isurus_jobq_dequeue(isurus_jobq_t* q,
+static inline nc_job_status_t nc_jobq_dequeue(nc_jobq_t* q,
                                                       int64_t now_ms,
                                                       int64_t lease_ms,
-                                                      isurus_job_lease_t* out) {
-    isurus_job_status_t st;
-    if (!q || !q->init_ok || !out) return ISURUS_JOB_ERR;
-    isurus_jobq_lock(q);
-    st = isurus_jobq_dequeue_locked(q, now_ms, lease_ms, out);
-    isurus_jobq_unlock(q);
+                                                      nc_job_lease_t* out) {
+    nc_job_status_t st;
+    if (!q || !q->init_ok || !out) return NC_JOB_ERR;
+    nc_jobq_lock(q);
+    st = nc_jobq_dequeue_locked(q, now_ms, lease_ms, out);
+    nc_jobq_unlock(q);
     return st;
 }
 
-static inline isurus_job_status_t isurus_jobq_dequeue_wait(isurus_jobq_t* q,
+static inline nc_job_status_t nc_jobq_dequeue_wait(nc_jobq_t* q,
                                                            int64_t lease_ms,
                                                            int64_t timeout_ms,
-                                                           isurus_job_lease_t* out) {
+                                                           nc_job_lease_t* out) {
     int64_t deadline;
-    isurus_job_status_t st;
-    if (!q || !q->init_ok || !out) return ISURUS_JOB_ERR;
-    deadline = (timeout_ms >= 0) ? isurus_job_add_ms(isurus_job_mono_ms(), timeout_ms) : -1;
+    nc_job_status_t st;
+    if (!q || !q->init_ok || !out) return NC_JOB_ERR;
+    deadline = (timeout_ms >= 0) ? nc_job_add_ms(nc_job_mono_ms(), timeout_ms) : -1;
 
-    isurus_jobq_lock(q);
+    nc_jobq_lock(q);
     for (;;) {
-        int64_t now = isurus_job_mono_ms();
-        st = isurus_jobq_dequeue_locked(q, now, lease_ms, out);
-        if (st == ISURUS_JOB_OK || st == ISURUS_JOB_ERR) {
-            isurus_jobq_unlock(q);
+        int64_t now = nc_job_mono_ms();
+        st = nc_jobq_dequeue_locked(q, now, lease_ms, out);
+        if (st == NC_JOB_OK || st == NC_JOB_ERR) {
+            nc_jobq_unlock(q);
             return st;
         }
         if (q->shutdown) {
-            isurus_jobq_unlock(q);
-            return ISURUS_JOB_SHUTDOWN;
+            nc_jobq_unlock(q);
+            return NC_JOB_SHUTDOWN;
         }
         if (deadline >= 0) {
             int64_t rem = deadline - now;
             if (rem <= 0) {
-                isurus_jobq_unlock(q);
-                return ISURUS_JOB_EMPTY;
+                nc_jobq_unlock(q);
+                return NC_JOB_EMPTY;
             }
-            (void)isurus_jobq_wait_ms(q, rem);
+            (void)nc_jobq_wait_ms(q, rem);
         } else {
-            (void)isurus_jobq_wait_ms(q, -1);
+            (void)nc_jobq_wait_ms(q, -1);
         }
     }
 }
 
-static inline isurus_job_status_t isurus_jobq_ack(isurus_jobq_t* q,
+static inline nc_job_status_t nc_jobq_ack(nc_jobq_t* q,
                                                   uint64_t job_id,
                                                   uint64_t lease_id) {
     ptrdiff_t idx;
-    isurus_job_t* j;
-    if (!q || !q->init_ok) return ISURUS_JOB_ERR;
-    isurus_jobq_lock(q);
-    idx = isurus_jobq_find_idx_locked(q, job_id);
+    nc_job_t* j;
+    if (!q || !q->init_ok) return NC_JOB_ERR;
+    nc_jobq_lock(q);
+    idx = nc_jobq_find_idx_locked(q, job_id);
     if (idx < 0) {
-        isurus_jobq_unlock(q);
-        return ISURUS_JOB_NOT_FOUND;
+        nc_jobq_unlock(q);
+        return NC_JOB_NOT_FOUND;
     }
     j = &q->jobs[idx];
-    if (j->state != ISURUS_JOB_STATE_LEASED) {
-        isurus_jobq_unlock(q);
-        return ISURUS_JOB_BAD_STATE;
+    if (j->state != NC_JOB_STATE_LEASED) {
+        nc_jobq_unlock(q);
+        return NC_JOB_BAD_STATE;
     }
     if (j->lease_id != lease_id) {
-        isurus_jobq_unlock(q);
-        return ISURUS_JOB_BAD_LEASE;
+        nc_jobq_unlock(q);
+        return NC_JOB_BAD_LEASE;
     }
     if (j->idempotency_key[0] != '\0' && q->cfg.dedup_completed) {
-        (void)isurus_jobq_remember_key_locked(q, j->idempotency_key);
+        (void)nc_jobq_remember_key_locked(q, j->idempotency_key);
     }
-    isurus_jobq_remove_idx_locked(q, (size_t)idx);
+    nc_jobq_remove_idx_locked(q, (size_t)idx);
     q->stats_completed++;
-    isurus_jobq_unlock(q);
-    return ISURUS_JOB_OK;
+    nc_jobq_unlock(q);
+    return NC_JOB_OK;
 }
 
-static inline isurus_job_status_t isurus_jobq_nack(isurus_jobq_t* q,
+static inline nc_job_status_t nc_jobq_nack(nc_jobq_t* q,
                                                    uint64_t job_id,
                                                    uint64_t lease_id,
                                                    int64_t now_ms,
                                                    int64_t* out_backoff_ms) {
     ptrdiff_t idx;
-    isurus_job_t* j;
-    if (!q || !q->init_ok) return ISURUS_JOB_ERR;
-    isurus_jobq_lock(q);
-    idx = isurus_jobq_find_idx_locked(q, job_id);
+    nc_job_t* j;
+    if (!q || !q->init_ok) return NC_JOB_ERR;
+    nc_jobq_lock(q);
+    idx = nc_jobq_find_idx_locked(q, job_id);
     if (idx < 0) {
-        isurus_jobq_unlock(q);
-        return ISURUS_JOB_NOT_FOUND;
+        nc_jobq_unlock(q);
+        return NC_JOB_NOT_FOUND;
     }
     j = &q->jobs[idx];
-    if (j->state != ISURUS_JOB_STATE_LEASED) {
-        isurus_jobq_unlock(q);
-        return ISURUS_JOB_BAD_STATE;
+    if (j->state != NC_JOB_STATE_LEASED) {
+        nc_jobq_unlock(q);
+        return NC_JOB_BAD_STATE;
     }
     if (j->lease_id != lease_id) {
-        isurus_jobq_unlock(q);
-        return ISURUS_JOB_BAD_LEASE;
+        nc_jobq_unlock(q);
+        return NC_JOB_BAD_LEASE;
     }
 
     q->stats_nacked++;
@@ -682,150 +682,150 @@ static inline isurus_job_status_t isurus_jobq_nack(isurus_jobq_t* q,
     j->lease_expires_at_ms = 0;
 
     if (j->attempts >= j->max_attempts) {
-        j->state = ISURUS_JOB_STATE_DLQ;
+        j->state = NC_JOB_STATE_DLQ;
         j->available_at_ms = 0;
         q->stats_dlq_moved++;
         if (out_backoff_ms) *out_backoff_ms = 0;
-        isurus_jobq_unlock(q);
-        return ISURUS_JOB_DLQ;
+        nc_jobq_unlock(q);
+        return NC_JOB_DLQ;
     }
 
     {
-        int64_t delay = isurus_job_backoff_ms(
+        int64_t delay = nc_job_backoff_ms(
             q->cfg.base_backoff_ms, q->cfg.max_backoff_ms, j->attempts, &q->rng_state);
-        j->state = ISURUS_JOB_STATE_PENDING;
-        j->available_at_ms = isurus_job_add_ms(now_ms, delay);
+        j->state = NC_JOB_STATE_PENDING;
+        j->available_at_ms = nc_job_add_ms(now_ms, delay);
         if (out_backoff_ms) *out_backoff_ms = delay;
     }
-    isurus_jobq_signal(q);
-    isurus_jobq_unlock(q);
-    return ISURUS_JOB_OK;
+    nc_jobq_signal(q);
+    nc_jobq_unlock(q);
+    return NC_JOB_OK;
 }
 
-static inline isurus_job_status_t isurus_jobq_extend_lease(isurus_jobq_t* q,
+static inline nc_job_status_t nc_jobq_extend_lease(nc_jobq_t* q,
                                                            uint64_t job_id,
                                                            uint64_t lease_id,
                                                            int64_t now_ms,
                                                            int64_t extra_ms,
                                                            int64_t* out_expires_at_ms) {
     ptrdiff_t idx;
-    isurus_job_t* j;
+    nc_job_t* j;
     int64_t base;
-    if (!q || !q->init_ok || extra_ms <= 0) return ISURUS_JOB_ERR;
-    isurus_jobq_lock(q);
-    idx = isurus_jobq_find_idx_locked(q, job_id);
+    if (!q || !q->init_ok || extra_ms <= 0) return NC_JOB_ERR;
+    nc_jobq_lock(q);
+    idx = nc_jobq_find_idx_locked(q, job_id);
     if (idx < 0) {
-        isurus_jobq_unlock(q);
-        return ISURUS_JOB_NOT_FOUND;
+        nc_jobq_unlock(q);
+        return NC_JOB_NOT_FOUND;
     }
     j = &q->jobs[idx];
-    if (j->state != ISURUS_JOB_STATE_LEASED) {
-        isurus_jobq_unlock(q);
-        return ISURUS_JOB_BAD_STATE;
+    if (j->state != NC_JOB_STATE_LEASED) {
+        nc_jobq_unlock(q);
+        return NC_JOB_BAD_STATE;
     }
     if (j->lease_id != lease_id) {
-        isurus_jobq_unlock(q);
-        return ISURUS_JOB_BAD_LEASE;
+        nc_jobq_unlock(q);
+        return NC_JOB_BAD_LEASE;
     }
     base = (j->lease_expires_at_ms > now_ms) ? j->lease_expires_at_ms : now_ms;
-    j->lease_expires_at_ms = isurus_job_add_ms(base, extra_ms);
+    j->lease_expires_at_ms = nc_job_add_ms(base, extra_ms);
     if (out_expires_at_ms) *out_expires_at_ms = j->lease_expires_at_ms;
-    isurus_jobq_unlock(q);
-    return ISURUS_JOB_OK;
+    nc_jobq_unlock(q);
+    return NC_JOB_OK;
 }
 
-static inline size_t isurus_jobq_requeue_expired_leases(isurus_jobq_t* q, int64_t now_ms) {
+static inline size_t nc_jobq_requeue_expired_leases(nc_jobq_t* q, int64_t now_ms) {
     size_t i;
     size_t affected = 0;
     if (!q || !q->init_ok) return 0;
-    isurus_jobq_lock(q);
+    nc_jobq_lock(q);
     for (i = 0; i < q->job_count; i++) {
-        isurus_job_t* j = &q->jobs[i];
-        if (j->state != ISURUS_JOB_STATE_LEASED) continue;
+        nc_job_t* j = &q->jobs[i];
+        if (j->state != NC_JOB_STATE_LEASED) continue;
         if (j->lease_expires_at_ms > now_ms) continue;
         j->lease_id = 0;
         j->lease_expires_at_ms = 0;
         if (j->attempts >= j->max_attempts) {
-            j->state = ISURUS_JOB_STATE_DLQ;
+            j->state = NC_JOB_STATE_DLQ;
             j->available_at_ms = 0;
             q->stats_dlq_moved++;
         } else {
-            j->state = ISURUS_JOB_STATE_PENDING;
+            j->state = NC_JOB_STATE_PENDING;
             j->available_at_ms = now_ms;
             q->stats_expired_requeued++;
         }
         affected++;
     }
-    if (affected > 0) isurus_jobq_broadcast(q);
-    isurus_jobq_unlock(q);
+    if (affected > 0) nc_jobq_broadcast(q);
+    nc_jobq_unlock(q);
     return affected;
 }
 
-static inline size_t isurus_jobq_dlq_count(isurus_jobq_t* q) {
+static inline size_t nc_jobq_dlq_count(nc_jobq_t* q) {
     size_t i;
     size_t count = 0;
     if (!q || !q->init_ok) return 0;
-    isurus_jobq_lock(q);
+    nc_jobq_lock(q);
     for (i = 0; i < q->job_count; i++) {
-        if (q->jobs[i].state == ISURUS_JOB_STATE_DLQ) count++;
+        if (q->jobs[i].state == NC_JOB_STATE_DLQ) count++;
     }
-    isurus_jobq_unlock(q);
+    nc_jobq_unlock(q);
     return count;
 }
 
-static inline size_t isurus_jobq_dlq_list(isurus_jobq_t* q, uint64_t* out_ids, size_t cap) {
+static inline size_t nc_jobq_dlq_list(nc_jobq_t* q, uint64_t* out_ids, size_t cap) {
     size_t i;
     size_t count = 0;
     if (!q || !q->init_ok || !out_ids || cap == 0) return 0;
-    isurus_jobq_lock(q);
+    nc_jobq_lock(q);
     for (i = 0; i < q->job_count && count < cap; i++) {
-        if (q->jobs[i].state == ISURUS_JOB_STATE_DLQ) {
+        if (q->jobs[i].state == NC_JOB_STATE_DLQ) {
             out_ids[count++] = q->jobs[i].id;
         }
     }
-    isurus_jobq_unlock(q);
+    nc_jobq_unlock(q);
     return count;
 }
 
-static inline isurus_job_status_t isurus_jobq_dlq_requeue(isurus_jobq_t* q,
+static inline nc_job_status_t nc_jobq_dlq_requeue(nc_jobq_t* q,
                                                           uint64_t job_id,
                                                           int64_t now_ms) {
     ptrdiff_t idx;
-    isurus_job_t* j;
-    if (!q || !q->init_ok) return ISURUS_JOB_ERR;
-    isurus_jobq_lock(q);
-    idx = isurus_jobq_find_idx_locked(q, job_id);
+    nc_job_t* j;
+    if (!q || !q->init_ok) return NC_JOB_ERR;
+    nc_jobq_lock(q);
+    idx = nc_jobq_find_idx_locked(q, job_id);
     if (idx < 0) {
-        isurus_jobq_unlock(q);
-        return ISURUS_JOB_NOT_FOUND;
+        nc_jobq_unlock(q);
+        return NC_JOB_NOT_FOUND;
     }
     j = &q->jobs[idx];
-    if (j->state != ISURUS_JOB_STATE_DLQ) {
-        isurus_jobq_unlock(q);
-        return ISURUS_JOB_BAD_STATE;
+    if (j->state != NC_JOB_STATE_DLQ) {
+        nc_jobq_unlock(q);
+        return NC_JOB_BAD_STATE;
     }
-    j->state               = ISURUS_JOB_STATE_PENDING;
+    j->state               = NC_JOB_STATE_PENDING;
     j->attempts            = 0;
     j->lease_id            = 0;
     j->lease_expires_at_ms = 0;
     j->available_at_ms     = now_ms;
     j->seq                 = q->next_seq++;
     q->stats_dlq_requeued++;
-    isurus_jobq_signal(q);
-    isurus_jobq_unlock(q);
-    return ISURUS_JOB_OK;
+    nc_jobq_signal(q);
+    nc_jobq_unlock(q);
+    return NC_JOB_OK;
 }
 
-static inline void isurus_jobq_stats(isurus_jobq_t* q, isurus_jobq_stats_t* out) {
+static inline void nc_jobq_stats(nc_jobq_t* q, nc_jobq_stats_t* out) {
     size_t i;
     if (!q || !q->init_ok || !out) return;
     memset(out, 0, sizeof(*out));
-    isurus_jobq_lock(q);
+    nc_jobq_lock(q);
     for (i = 0; i < q->job_count; i++) {
         switch (q->jobs[i].state) {
-            case ISURUS_JOB_STATE_PENDING: out->pending++; break;
-            case ISURUS_JOB_STATE_LEASED:  out->leased++;  break;
-            case ISURUS_JOB_STATE_DLQ:     out->dlq++;     break;
+            case NC_JOB_STATE_PENDING: out->pending++; break;
+            case NC_JOB_STATE_LEASED:  out->leased++;  break;
+            case NC_JOB_STATE_DLQ:     out->dlq++;     break;
             default: break;
         }
     }
@@ -836,7 +836,7 @@ static inline void isurus_jobq_stats(isurus_jobq_t* q, isurus_jobq_stats_t* out)
     out->expired_requeued = q->stats_expired_requeued;
     out->dlq_moved        = q->stats_dlq_moved;
     out->dlq_requeued     = q->stats_dlq_requeued;
-    isurus_jobq_unlock(q);
+    nc_jobq_unlock(q);
 }
 
 /* --- 5-Field POSIX/UTC Cron Expression Parser & Scheduler --- */
@@ -849,20 +849,20 @@ typedef struct {
     uint8_t  dow;      /* bits 0..6 (0 = Sunday) */
     bool     dom_wild; /* true if dom field started with '*' */
     bool     dow_wild; /* true if dow field started with '*' */
-} isurus_cron_t;
+} nc_cron_t;
 
-static inline bool isurus_cron_is_space(char c) {
+static inline bool nc_cron_is_space(char c) {
     return c == ' ' || c == '\t' || c == '\r' || c == '\n';
 }
 
-static inline bool isurus_cron_is_digit(char c) {
+static inline bool nc_cron_is_digit(char c) {
     return c >= '0' && c <= '9';
 }
 
-static inline int isurus_cron_parse_uint(const char** p, int* out) {
+static inline int nc_cron_parse_uint(const char** p, int* out) {
     int val = 0;
     int digits = 0;
-    while (isurus_cron_is_digit(**p)) {
+    while (nc_cron_is_digit(**p)) {
         val = val * 10 + (**p - '0');
         if (val > 1000) return -1;
         (*p)++;
@@ -873,7 +873,7 @@ static inline int isurus_cron_parse_uint(const char** p, int* out) {
     return 0;
 }
 
-static inline int isurus_cron_parse_field(const char* tok,
+static inline int nc_cron_parse_field(const char* tok,
                                           int min_val,
                                           int max_val,
                                           bool is_dow,
@@ -898,11 +898,11 @@ static inline int isurus_cron_parse_field(const char* tok,
             end = is_dow ? 6 : max_val;
             if (*p == '-') return -1;
         } else {
-            if (isurus_cron_parse_uint(&p, &start) != 0) return -1;
+            if (nc_cron_parse_uint(&p, &start) != 0) return -1;
             if (start < min_val || start > max_val) return -1;
             if (*p == '-') {
                 p++;
-                if (isurus_cron_parse_uint(&p, &end) != 0) return -1;
+                if (nc_cron_parse_uint(&p, &end) != 0) return -1;
                 if (end < min_val || end > max_val || end < start) return -1;
             } else if (*p == '/') {
                 end = max_val;
@@ -913,7 +913,7 @@ static inline int isurus_cron_parse_field(const char* tok,
 
         if (*p == '/') {
             p++;
-            if (isurus_cron_parse_uint(&p, &step) != 0 || step <= 0) return -1;
+            if (nc_cron_parse_uint(&p, &step) != 0 || step <= 0) return -1;
         }
 
         for (v = start; v <= end; v += step) {
@@ -933,7 +933,7 @@ static inline int isurus_cron_parse_field(const char* tok,
     return 0;
 }
 
-static inline int isurus_cron_parse(const char* expr, isurus_cron_t* out) {
+static inline int nc_cron_parse(const char* expr, nc_cron_t* out) {
     char fields[5][64];
     const char* p;
     int f;
@@ -946,49 +946,49 @@ static inline int isurus_cron_parse(const char* expr, isurus_cron_t* out) {
     p = expr;
     for (f = 0; f < 5; f++) {
         size_t len = 0;
-        while (*p && isurus_cron_is_space(*p)) p++;
+        while (*p && nc_cron_is_space(*p)) p++;
         if (!*p) return -1;
-        while (*p && !isurus_cron_is_space(*p)) {
+        while (*p && !nc_cron_is_space(*p)) {
             if (len >= sizeof(fields[0]) - 1) return -1;
             fields[f][len++] = *p++;
         }
         fields[f][len] = '\0';
     }
-    while (*p && isurus_cron_is_space(*p)) p++;
+    while (*p && nc_cron_is_space(*p)) p++;
     if (*p != '\0') return -1; /* More than 5 fields. */
 
-    if (isurus_cron_parse_field(fields[0], 0, 59, false, &mask, NULL) != 0) return -1;
+    if (nc_cron_parse_field(fields[0], 0, 59, false, &mask, NULL) != 0) return -1;
     out->minutes = mask;
 
-    if (isurus_cron_parse_field(fields[1], 0, 23, false, &mask, NULL) != 0) return -1;
+    if (nc_cron_parse_field(fields[1], 0, 23, false, &mask, NULL) != 0) return -1;
     out->hours = (uint32_t)mask;
 
-    if (isurus_cron_parse_field(fields[2], 1, 31, false, &mask, &wild) != 0) return -1;
+    if (nc_cron_parse_field(fields[2], 1, 31, false, &mask, &wild) != 0) return -1;
     out->dom = (uint32_t)mask;
     out->dom_wild = wild;
 
-    if (isurus_cron_parse_field(fields[3], 1, 12, false, &mask, NULL) != 0) return -1;
+    if (nc_cron_parse_field(fields[3], 1, 12, false, &mask, NULL) != 0) return -1;
     out->months = (uint16_t)mask;
 
-    if (isurus_cron_parse_field(fields[4], 0, 7, true, &mask, &wild) != 0) return -1;
+    if (nc_cron_parse_field(fields[4], 0, 7, true, &mask, &wild) != 0) return -1;
     out->dow = (uint8_t)mask;
     out->dow_wild = wild;
 
     return 0;
 }
 
-static inline bool isurus_cron_is_leap_year(int64_t y) {
+static inline bool nc_cron_is_leap_year(int64_t y) {
     return (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0);
 }
 
-static inline int isurus_cron_days_in_month(int64_t y, int m) {
+static inline int nc_cron_days_in_month(int64_t y, int m) {
     static const int dim[13] = { 0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
-    if (m == 2 && isurus_cron_is_leap_year(y)) return 29;
+    if (m == 2 && nc_cron_is_leap_year(y)) return 29;
     return dim[m];
 }
 
 /* Howard Hinnant's Gregorian calendar conversions (exact, TZ-independent). */
-static inline int64_t isurus_cron_days_from_civil(int64_t y, unsigned m, unsigned d) {
+static inline int64_t nc_cron_days_from_civil(int64_t y, unsigned m, unsigned d) {
     int64_t era;
     unsigned yoe, doy, doe;
     y -= (m <= 2);
@@ -999,7 +999,7 @@ static inline int64_t isurus_cron_days_from_civil(int64_t y, unsigned m, unsigne
     return era * 146097LL + (int64_t)doe - 719468LL;
 }
 
-static inline void isurus_cron_civil_from_days(int64_t z, int64_t* out_y, int* out_m, int* out_d) {
+static inline void nc_cron_civil_from_days(int64_t z, int64_t* out_y, int* out_m, int* out_d) {
     int64_t era;
     unsigned doe, yoe, doy, mp;
     z += 719468LL;
@@ -1014,14 +1014,14 @@ static inline void isurus_cron_civil_from_days(int64_t z, int64_t* out_y, int* o
     *out_y += (*out_m <= 2);
 }
 
-static inline int isurus_cron_dow_from_days(int64_t z) {
+static inline int nc_cron_dow_from_days(int64_t z) {
     /* 1970-01-01 (z = 0) was Thursday (4). */
     int64_t r = (z + 4LL) % 7LL;
     if (r < 0) r += 7LL;
     return (int)r;
 }
 
-static inline bool isurus_cron_day_matches(const isurus_cron_t* cron, int d, int dow) {
+static inline bool nc_cron_day_matches(const nc_cron_t* cron, int d, int dow) {
     bool dom_ok = ((cron->dom >> (unsigned)d) & 1U) != 0;
     bool dow_ok = ((cron->dow >> (unsigned)dow) & 1U) != 0;
     if (cron->dom_wild && cron->dow_wild) return dom_ok && dow_ok;
@@ -1034,7 +1034,7 @@ static inline bool isurus_cron_day_matches(const isurus_cron_t* cron, int d, int
  * whole minutes). Searches up to 400 years ahead to handle Feb 29 + weekday
  * combinations including century non-leap years.
  */
-static inline int isurus_cron_next_utc(const isurus_cron_t* cron,
+static inline int nc_cron_next_utc(const nc_cron_t* cron,
                                        int64_t after_epoch_s,
                                        int64_t* out_epoch_s) {
     int64_t start_min;
@@ -1059,7 +1059,7 @@ static inline int isurus_cron_next_utc(const isurus_cron_t* cron,
     sod  = start_min - days * 1440LL;
     hour = (int)(sod / 60LL);
     min  = (int)(sod % 60LL);
-    isurus_cron_civil_from_days(days, &y, &m, &d);
+    nc_cron_civil_from_days(days, &y, &m, &d);
     max_y = y + 400LL;
 
     while (y <= max_y) {
@@ -1070,7 +1070,7 @@ static inline int isurus_cron_next_utc(const isurus_cron_t* cron,
             continue;
         }
 
-        if (d > isurus_cron_days_in_month(y, m)) {
+        if (d > nc_cron_days_in_month(y, m)) {
             m++;
             if (m > 12) { m = 1; y++; }
             d = 1; hour = 0; min = 0;
@@ -1078,9 +1078,9 @@ static inline int isurus_cron_next_utc(const isurus_cron_t* cron,
         }
 
         {
-            int64_t z = isurus_cron_days_from_civil(y, (unsigned)m, (unsigned)d);
-            int dow = isurus_cron_dow_from_days(z);
-            if (!isurus_cron_day_matches(cron, d, dow)) {
+            int64_t z = nc_cron_days_from_civil(y, (unsigned)m, (unsigned)d);
+            int dow = nc_cron_dow_from_days(z);
+            if (!nc_cron_day_matches(cron, d, dow)) {
                 d++;
                 hour = 0; min = 0;
                 continue;
@@ -1115,4 +1115,4 @@ static inline int isurus_cron_next_utc(const isurus_cron_t* cron,
 }
 #endif
 
-#endif /* ISURUS_JOBS_H */
+#endif /* NC_JOBS_H */

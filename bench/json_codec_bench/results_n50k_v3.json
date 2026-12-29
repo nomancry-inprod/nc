@@ -1,5 +1,5 @@
 {
-  "isurus_orig": {
+  "nc_orig": {
     "n_iters": 50000,
     "checksum": "3663890",
     "warmup": {
@@ -68,7 +68,7 @@
     "max_rss_kb_median": 33844,
     "max_rss_kb_max": 33864
   },
-  "isurus_v3": {
+  "nc_v3": {
     "n_iters": 50000,
     "checksum": "3663890",
     "warmup": {

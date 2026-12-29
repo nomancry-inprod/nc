@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Isurus v3.1 Performance & Regression Benchmark Harness
+Nomancry v3.1 Performance & Regression Benchmark Harness
 ------------------------------------------------------
 Zero-dependency Python 3 benchmark measuring:
   (a) C99 SIMD vs scalar throughput (f32 dot product + parity check)
   (b) `#line` + debug-symbol (`-g`) build & runtime overhead
-  (c) `isurus check --ai` latency across small / medium / large `.nc` samples
+  (c) `nc check --ai` latency across small / medium / large `.nc` samples
 
 Outputs a clean Markdown results table to stdout (and optional `--output`).
 """
@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import List, Optional, Tuple
 
 
-DEFAULT_REPO = Path("/tmp/v31_base/isurus")
+DEFAULT_REPO = Path("/tmp/v31_base/nc")
 
 
 def detect_cc() -> Optional[str]:
@@ -36,7 +36,7 @@ def detect_cc() -> Optional[str]:
     return None
 
 
-def detect_isurus(repo: Path, explicit: Optional[str]) -> Optional[Path]:
+def detect_nc(repo: Path, explicit: Optional[str]) -> Optional[Path]:
     if explicit:
         p = Path(explicit)
         return p if p.exists() else None
@@ -44,7 +44,7 @@ def detect_isurus(repo: Path, explicit: Optional[str]) -> Optional[Path]:
         p = repo / rel
         if p.exists():
             return p
-    found = shutil.which("isurus")
+    found = shutil.which("nc")
     return Path(found) if found else None
 
 
@@ -73,7 +73,7 @@ SIMD_BENCH_C = r"""
 
 #if defined(__AVX2__)
 #include <immintrin.h>
-#define ISURUS_SIMD_TAG "AVX2"
+#define NC_SIMD_TAG "AVX2"
 static float dot_simd(const float *a, const float *b, size_t n) {
     __m256 acc = _mm256_setzero_ps();
     size_t i = 0;
@@ -90,7 +90,7 @@ static float dot_simd(const float *a, const float *b, size_t n) {
 }
 #elif defined(__SSE2__)
 #include <emmintrin.h>
-#define ISURUS_SIMD_TAG "SSE2"
+#define NC_SIMD_TAG "SSE2"
 static float dot_simd(const float *a, const float *b, size_t n) {
     __m128 acc = _mm_setzero_ps();
     size_t i = 0;
@@ -107,7 +107,7 @@ static float dot_simd(const float *a, const float *b, size_t n) {
 }
 #elif defined(__ARM_NEON)
 #include <arm_neon.h>
-#define ISURUS_SIMD_TAG "NEON"
+#define NC_SIMD_TAG "NEON"
 static float dot_simd(const float *a, const float *b, size_t n) {
     float32x4_t acc = vdupq_n_f32(0.0f);
     size_t i = 0;
@@ -123,7 +123,7 @@ static float dot_simd(const float *a, const float *b, size_t n) {
     return sum;
 }
 #else
-#define ISURUS_SIMD_TAG "unrolled-4x"
+#define NC_SIMD_TAG "unrolled-4x"
 static float dot_simd(const float *a, const float *b, size_t n) {
     float s0 = 0.0f, s1 = 0.0f, s2 = 0.0f, s3 = 0.0f;
     size_t i = 0;
@@ -178,7 +178,7 @@ int main(int argc, char **argv) {
         total_ms += dt;
     }
     double avg_ms = total_ms / (double)iters;
-    printf("%s %.6f %.6f %.6f\n", ISURUS_SIMD_TAG, avg_ms, best_ms, (double)sink);
+    printf("%s %.6f %.6f %.6f\n", NC_SIMD_TAG, avg_ms, best_ms, (double)sink);
     free(a);
     free(b);
     return 0;
@@ -347,7 +347,7 @@ def bench_line_debug_overhead(cc: str, num_funcs: int = 80, compile_runs: int = 
 
 
 # ---------------------------------------------------------------------------
-# (c) `isurus check` Latency Across `.nc` Samples
+# (c) `nc check` Latency Across `.nc` Samples
 # ---------------------------------------------------------------------------
 
 def pick_isr_samples(repo: Path) -> List[Tuple[str, Path]]:
@@ -372,9 +372,9 @@ def pick_isr_samples(repo: Path) -> List[Tuple[str, Path]]:
     return samples
 
 
-def bench_isurus_check(isurus_bin: Optional[Path], repo: Path, runs: int = 5) -> dict:
-    if isurus_bin is None:
-        return {"status": "SKIPPED", "detail": "isurus binary not found (build via `cargo build --release` or pass --isurus-bin)"}
+def bench_nc_check(nc_bin: Optional[Path], repo: Path, runs: int = 5) -> dict:
+    if nc_bin is None:
+        return {"status": "SKIPPED", "detail": "nc binary not found (build via `cargo build --release` or pass --nc-bin)"}
 
     samples = pick_isr_samples(repo)
     with tempfile.TemporaryDirectory() as td:
@@ -388,7 +388,7 @@ def bench_isurus_check(isurus_bin: Optional[Path], repo: Path, runs: int = 5) ->
             timings = []
             last_rc = 0
             for _ in range(runs):
-                rc, _, _, dt_ms = run_cmd([str(isurus_bin), "check", "--ai", str(path)], cwd=repo)
+                rc, _, _, dt_ms = run_cmd([str(nc_bin), "check", "--ai", str(path)], cwd=repo)
                 last_rc = rc
                 timings.append(dt_ms)
             results.append(
@@ -402,7 +402,7 @@ def bench_isurus_check(isurus_bin: Optional[Path], repo: Path, runs: int = 5) ->
                     "exit_code": last_rc,
                 }
             )
-    return {"status": "OK", "bin": str(isurus_bin), "samples": results}
+    return {"status": "OK", "bin": str(nc_bin), "samples": results}
 
 
 # ---------------------------------------------------------------------------
@@ -412,7 +412,7 @@ def bench_isurus_check(isurus_bin: Optional[Path], repo: Path, runs: int = 5) ->
 def render_markdown(cc: Optional[str], simd: dict, line_dbg: dict, check: dict) -> str:
     env_line = f"Host: `{platform.system()} {platform.machine()}` · Python `{platform.python_version()}` · CC: `{cc or 'none'}`"
     out = [
-        "# Isurus v3.1 Performance Benchmark Results",
+        "# Nomancry v3.1 Performance Benchmark Results",
         "",
         env_line,
         "",
@@ -455,17 +455,17 @@ def render_markdown(cc: Optional[str], simd: dict, line_dbg: dict, check: dict) 
     else:
         out.append(f"| (b) `#line` + `-g` Overhead | — | — | {line_dbg.get('detail', 'skipped')} | ≤ +25% / +2% | {line_dbg.get('status', 'SKIPPED')} |")
 
-    # (c) isurus check latency
+    # (c) nc check latency
     if check.get("status") == "OK":
         targets = {"small": "≤ 2.0 ms", "medium": "≤ 3.5 ms", "large": "≤ 25.0 ms"}
         for s in check["samples"]:
             out.append(
-                f"| (c) `isurus check --ai` ({s['tier']}) | `{s['file']}` ({s['bytes']} B) | p50 (min–max) | "
+                f"| (c) `nc check --ai` ({s['tier']}) | `{s['file']}` ({s['bytes']} B) | p50 (min–max) | "
                 f"**{s['p50_ms']:.2f} ms** ({s['min_ms']:.2f}–{s['max_ms']:.2f} ms) | {targets.get(s['tier'], '—')} | OK |"
             )
     else:
         out.append(
-            f"| (c) `isurus check --ai` | `.nc` samples | p50 | "
+            f"| (c) `nc check --ai` | `.nc` samples | p50 | "
             f"{check.get('detail', 'binary not found')} | ≤ 2.0 / 3.5 / 25.0 ms | SKIPPED |"
         )
 
@@ -481,9 +481,9 @@ def render_markdown(cc: Optional[str], simd: dict, line_dbg: dict, check: dict) 
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Isurus v3.1 performance benchmark harness")
-    parser.add_argument("--repo", type=Path, default=DEFAULT_REPO, help="Path to isurus repository root")
-    parser.add_argument("--isurus-bin", type=str, default=None, help="Explicit path to isurus binary")
+    parser = argparse.ArgumentParser(description="Nomancry v3.1 performance benchmark harness")
+    parser.add_argument("--repo", type=Path, default=DEFAULT_REPO, help="Path to nc repository root")
+    parser.add_argument("--nc-bin", type=str, default=None, help="Explicit path to nc binary")
     parser.add_argument("--n-elems", type=int, default=1_048_576, help="Vector length for SIMD dot-product benchmark")
     parser.add_argument("--iters", type=int, default=20, help="Loop iterations for SIMD dot-product benchmark")
     parser.add_argument("--runs", type=int, default=5, help="Repeated runs for compile / check latency medians")
@@ -493,7 +493,7 @@ def main() -> int:
 
     repo = args.repo if args.repo.exists() else Path(__file__).resolve().parent.parent
     cc = detect_cc()
-    isurus_bin = detect_isurus(repo, args.isurus_bin)
+    nc_bin = detect_nc(repo, args.nc_bin)
 
     if cc:
         simd = bench_simd_vs_scalar(cc, args.n_elems, args.iters)
@@ -502,7 +502,7 @@ def main() -> int:
         simd = {"status": "SKIPPED", "detail": "C99 compiler not found"}
         line_dbg = {"status": "SKIPPED", "detail": "C99 compiler not found"}
 
-    check = bench_isurus_check(isurus_bin, repo, runs=args.runs)
+    check = bench_nc_check(nc_bin, repo, runs=args.runs)
     report = render_markdown(cc, simd, line_dbg, check)
 
     if args.output:

@@ -1,4 +1,4 @@
-# isurus_http_resilient
+# nc_http_resilient
 
 Pure zero-capability Nomancry library for resilient HTTP client policies:
 - Exponential backoff with bounded cap (`pre`/`post` contracts)

@@ -27,7 +27,7 @@ title: Self-repair benchmark
 
 - **Invariants caught automatically**: Nomancry `nc mcp` caught 10 of 10; `rustc` caught 3 of 10.
 - **Deterministic repair**: Nomancry resolved 10 of 10 tasks in a single round (100%).
-- **Wall-clock loop time**: Nomancry completed all 10 check, test, and fuzz loops in 333.1 ms vs 906.1 ms for `rustc` (`isurus_check` over stdio MCP takes 0.3-0.4 ms per call).
+- **Wall-clock loop time**: Nomancry completed all 10 check, test, and fuzz loops in 333.1 ms vs 906.1 ms for `rustc` (`nc_check` over stdio MCP takes 0.3-0.4 ms per call).
 
 ## Reproduce locally
 

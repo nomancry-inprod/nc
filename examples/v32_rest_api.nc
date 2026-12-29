@@ -119,10 +119,10 @@ pub fn dispatch_request(raw_req: str) -> str {
     let status = status_for_route(route_id)
 
     if route_id == 1 {
-        return http_json(status, json_ok("isurus-rest-api", "healthy"))
+        return http_json(status, json_ok("nc-rest-api", "healthy"))
     }
     if route_id == 2 {
-        return http_json(status, json_ok("isurus-rest-api", "v32 starter"))
+        return http_json(status, json_ok("nc-rest-api", "v32 starter"))
     }
     if route_id == 3 {
         match http_route_param("/api/v1/items/:id", path, "id") {

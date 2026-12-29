@@ -54,19 +54,19 @@ int main(void) {
     pthread_t th;
     assert(pthread_create(&th, NULL, mock_http_server, &lfd) == 0);
 
-    isurus_http_resp_t resp;
+    nc_http_resp_t resp;
     /* 1. SSRF private-IP block test */
-    assert(isurus_http_request("127.0.0.1", port, "GET", "/", NULL, NULL, 1, 2000, &resp) == -2);
+    assert(nc_http_request("127.0.0.1", port, "GET", "/", NULL, NULL, 1, 2000, &resp) == -2);
     /* 2. CRLF header injection block test */
-    assert(isurus_http_request("127.0.0.1", port, "GET", "/bad\r\nX-Inject: 1", NULL, NULL, 0, 2000, &resp) == -3);
+    assert(nc_http_request("127.0.0.1", port, "GET", "/bad\r\nX-Inject: 1", NULL, NULL, 0, 2000, &resp) == -3);
     /* 3. Live POST JSON test */
-    assert(isurus_http_request("127.0.0.1", port, "POST", "/v1/orders",
+    assert(nc_http_request("127.0.0.1", port, "POST", "/v1/orders",
                                "Content-Type: application/json\r\n", "{\"qty\":2}", 0, 3000, &resp) == 0);
     assert(resp.status_code == 201);
     assert(strcmp(resp.content_type, "application/json") == 0);
     assert(strcmp(resp.body, "{\"id\":\"ord-901\"}") == 0);
     /* 4. Live chunked Transfer-Encoding test */
-    assert(isurus_http_request("127.0.0.1", port, "GET", "/chunked", NULL, NULL, 0, 3000, &resp) == 0);
+    assert(nc_http_request("127.0.0.1", port, "GET", "/chunked", NULL, NULL, 0, 3000, &resp) == 0);
     assert(resp.status_code == 200);
     assert(resp.was_chunked == 1);
     assert(strncmp(resp.body, "{\"ok\":true}", 11) == 0);

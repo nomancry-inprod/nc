@@ -1,6 +1,6 @@
-/* isurus-telemetryd: Gorilla Time-Series & Observability Collector Core (strict ISO C99).
+/* nc-telemetryd: Gorilla Time-Series & Observability Collector Core (strict ISO C99).
  *
- * Composes existing Isurus runtime headers with zero external dependencies and NO -lm:
+ * Composes existing Nomancry runtime headers with zero external dependencies and NO -lm:
  *   - runtime/nc_tsdb.h     : Gorilla delta-of-delta + IEEE-754 XOR TSDB & rollups
  *   - runtime/nc_sketches.h : 1KB HyperLogLog (p=10), Bloom filter, reservoir quantiles
  *   - runtime/nc_metrics.h  : Thread-safe Prometheus/OpenMetrics self-observability
@@ -12,8 +12,8 @@
  *   cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread
  */
 
-#ifndef ISURUS_TELEMETRYD_CORE_H
-#define ISURUS_TELEMETRYD_CORE_H
+#ifndef NC_TELEMETRYD_CORE_H
+#define NC_TELEMETRYD_CORE_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -60,8 +60,8 @@ typedef struct {
     char metric[TELEMETRYD_MAX_NAME_LEN];
     char tenant[TELEMETRYD_MAX_LABEL_LEN];
     char service[TELEMETRYD_MAX_LABEL_LEN];
-    isurus_tsdb_series_t tsdb;
-    isurus_quantiles_t quantiles;
+    nc_tsdb_series_t tsdb;
+    nc_quantiles_t quantiles;
 } telemetryd_series_entry_t;
 
 typedef struct {
@@ -76,7 +76,7 @@ typedef struct {
     double unique_tenants_est;
     double unique_services_est;
     uint64_t bloom_inserts;
-    isurus_quantile_summary_t latency;
+    nc_quantile_summary_t latency;
 } telemetryd_stats_t;
 
 typedef struct {
@@ -84,27 +84,27 @@ typedef struct {
     size_t series_count;
     size_t chunk_capacity;
 
-    isurus_hll_t tenant_hll;          /* Fixed 1 KB (p=10, 1024 registers) */
-    isurus_hll_t service_hll;         /* Fixed 1 KB (p=10, 1024 registers) */
-    isurus_bloom_t entity_bloom;      /* Tracks "tenant:service" pairs */
-    isurus_quantiles_t latency_q;     /* Streaming latency p50/p90/p95/p99/p99.9 */
+    nc_hll_t tenant_hll;          /* Fixed 1 KB (p=10, 1024 registers) */
+    nc_hll_t service_hll;         /* Fixed 1 KB (p=10, 1024 registers) */
+    nc_bloom_t entity_bloom;      /* Tracks "tenant:service" pairs */
+    nc_quantiles_t latency_q;     /* Streaming latency p50/p90/p95/p99/p99.9 */
 
     uint64_t samples_ingested;
     uint64_t samples_rejected;
     uint64_t queries_served;
     uint64_t snapshots_exported;
 
-    isurus_metrics_reg_t prom_reg;
-    isurus_metric_t* m_ingested_total;
-    isurus_metric_t* m_rejected_total;
-    isurus_metric_t* m_queries_total;
-    isurus_metric_t* m_snapshots_total;
-    isurus_metric_t* m_active_series;
-    isurus_metric_t* m_raw_bytes;
-    isurus_metric_t* m_compressed_bytes;
-    isurus_metric_t* m_unique_tenants;
-    isurus_metric_t* m_unique_services;
-    isurus_metric_t* m_latency_ms;
+    nc_metrics_reg_t prom_reg;
+    nc_metric_t* m_ingested_total;
+    nc_metric_t* m_rejected_total;
+    nc_metric_t* m_queries_total;
+    nc_metric_t* m_snapshots_total;
+    nc_metric_t* m_active_series;
+    nc_metric_t* m_raw_bytes;
+    nc_metric_t* m_compressed_bytes;
+    nc_metric_t* m_unique_tenants;
+    nc_metric_t* m_unique_services;
+    nc_metric_t* m_latency_ms;
     int initialized;
 } telemetryd_t;
 
@@ -143,27 +143,27 @@ static inline int telemetryd_str_ieq_(const char* a, const char* b) {
     return (*a == '\0' && *b == '\0');
 }
 
-static inline int telemetryd_parse_agg(const char* name, isurus_tsdb_agg_t* out) {
+static inline int telemetryd_parse_agg(const char* name, nc_tsdb_agg_t* out) {
     if (!name || !out) {
         return TELEMETRYD_ERR_ARG;
     }
-    if (telemetryd_str_ieq_(name, "MIN"))   { *out = ISURUS_TSDB_AGG_MIN;   return TELEMETRYD_OK; }
-    if (telemetryd_str_ieq_(name, "MAX"))   { *out = ISURUS_TSDB_AGG_MAX;   return TELEMETRYD_OK; }
-    if (telemetryd_str_ieq_(name, "AVG"))   { *out = ISURUS_TSDB_AGG_AVG;   return TELEMETRYD_OK; }
-    if (telemetryd_str_ieq_(name, "SUM"))   { *out = ISURUS_TSDB_AGG_SUM;   return TELEMETRYD_OK; }
-    if (telemetryd_str_ieq_(name, "COUNT")) { *out = ISURUS_TSDB_AGG_COUNT; return TELEMETRYD_OK; }
-    if (telemetryd_str_ieq_(name, "RATE"))  { *out = ISURUS_TSDB_AGG_RATE;  return TELEMETRYD_OK; }
+    if (telemetryd_str_ieq_(name, "MIN"))   { *out = NC_TSDB_AGG_MIN;   return TELEMETRYD_OK; }
+    if (telemetryd_str_ieq_(name, "MAX"))   { *out = NC_TSDB_AGG_MAX;   return TELEMETRYD_OK; }
+    if (telemetryd_str_ieq_(name, "AVG"))   { *out = NC_TSDB_AGG_AVG;   return TELEMETRYD_OK; }
+    if (telemetryd_str_ieq_(name, "SUM"))   { *out = NC_TSDB_AGG_SUM;   return TELEMETRYD_OK; }
+    if (telemetryd_str_ieq_(name, "COUNT")) { *out = NC_TSDB_AGG_COUNT; return TELEMETRYD_OK; }
+    if (telemetryd_str_ieq_(name, "RATE"))  { *out = NC_TSDB_AGG_RATE;  return TELEMETRYD_OK; }
     return TELEMETRYD_ERR_ARG;
 }
 
-static inline const char* telemetryd_agg_name(isurus_tsdb_agg_t agg) {
+static inline const char* telemetryd_agg_name(nc_tsdb_agg_t agg) {
     switch (agg) {
-        case ISURUS_TSDB_AGG_MIN:   return "MIN";
-        case ISURUS_TSDB_AGG_MAX:   return "MAX";
-        case ISURUS_TSDB_AGG_AVG:   return "AVG";
-        case ISURUS_TSDB_AGG_SUM:   return "SUM";
-        case ISURUS_TSDB_AGG_COUNT: return "COUNT";
-        case ISURUS_TSDB_AGG_RATE:  return "RATE";
+        case NC_TSDB_AGG_MIN:   return "MIN";
+        case NC_TSDB_AGG_MAX:   return "MAX";
+        case NC_TSDB_AGG_AVG:   return "AVG";
+        case NC_TSDB_AGG_SUM:   return "SUM";
+        case NC_TSDB_AGG_COUNT: return "COUNT";
+        case NC_TSDB_AGG_RATE:  return "RATE";
         default:                    return "UNKNOWN";
     }
 }
@@ -408,57 +408,57 @@ static inline int telemetryd_init(telemetryd_t* td) {
     memset(td, 0, sizeof(*td));
     td->chunk_capacity = TELEMETRYD_DEFAULT_CHUNK_CAP;
 
-    isurus_hll_init(&td->tenant_hll);
-    isurus_hll_init(&td->service_hll);
+    nc_hll_init(&td->tenant_hll);
+    nc_hll_init(&td->service_hll);
 
-    rc = isurus_bloom_init(&td->entity_bloom,
+    rc = nc_bloom_init(&td->entity_bloom,
                            TELEMETRYD_DEFAULT_BLOOM_BITS,
                            TELEMETRYD_DEFAULT_BLOOM_HASHES);
-    if (rc != ISURUS_SKETCH_OK) {
+    if (rc != NC_SKETCH_OK) {
         return TELEMETRYD_ERR_NOMEM;
     }
 
-    rc = isurus_quantiles_init(&td->latency_q, TELEMETRYD_DEFAULT_QUANTILE_CAP);
-    if (rc != ISURUS_SKETCH_OK) {
-        isurus_bloom_destroy(&td->entity_bloom);
+    rc = nc_quantiles_init(&td->latency_q, TELEMETRYD_DEFAULT_QUANTILE_CAP);
+    if (rc != NC_SKETCH_OK) {
+        nc_bloom_destroy(&td->entity_bloom);
         return TELEMETRYD_ERR_NOMEM;
     }
 
-    rc = isurus_metrics_init(&td->prom_reg);
-    if (rc != ISURUS_METRICS_OK) {
-        isurus_quantiles_destroy(&td->latency_q);
-        isurus_bloom_destroy(&td->entity_bloom);
+    rc = nc_metrics_init(&td->prom_reg);
+    if (rc != NC_METRICS_OK) {
+        nc_quantiles_destroy(&td->latency_q);
+        nc_bloom_destroy(&td->entity_bloom);
         return TELEMETRYD_ERR_NOMEM;
     }
 
-    td->m_ingested_total = isurus_metrics_counter(
+    td->m_ingested_total = nc_metrics_counter(
         &td->prom_reg, "telemetryd_samples_ingested_total",
         "Total telemetry samples ingested into Gorilla TSDB.", NULL, 0);
-    td->m_rejected_total = isurus_metrics_counter(
+    td->m_rejected_total = nc_metrics_counter(
         &td->prom_reg, "telemetryd_samples_rejected_total",
         "Total telemetry samples rejected (out-of-order or capacity).", NULL, 0);
-    td->m_queries_total = isurus_metrics_counter(
+    td->m_queries_total = nc_metrics_counter(
         &td->prom_reg, "telemetryd_queries_total",
         "Total time-range and rollup queries served.", NULL, 0);
-    td->m_snapshots_total = isurus_metrics_counter(
+    td->m_snapshots_total = nc_metrics_counter(
         &td->prom_reg, "telemetryd_snapshots_exported_total",
         "Total Gzip-compressed snapshots exported.", NULL, 0);
-    td->m_active_series = isurus_metrics_gauge(
+    td->m_active_series = nc_metrics_gauge(
         &td->prom_reg, "telemetryd_active_series",
         "Number of active Gorilla TSDB series.", NULL, 0);
-    td->m_raw_bytes = isurus_metrics_gauge(
+    td->m_raw_bytes = nc_metrics_gauge(
         &td->prom_reg, "telemetryd_tsdb_raw_bytes",
         "Total uncompressed sample bytes stored across all series.", NULL, 0);
-    td->m_compressed_bytes = isurus_metrics_gauge(
+    td->m_compressed_bytes = nc_metrics_gauge(
         &td->prom_reg, "telemetryd_tsdb_compressed_bytes",
         "Total Gorilla-compressed bytes stored across all series.", NULL, 0);
-    td->m_unique_tenants = isurus_metrics_gauge(
+    td->m_unique_tenants = nc_metrics_gauge(
         &td->prom_reg, "telemetryd_unique_tenants_estimate",
         "HyperLogLog (1KB) estimate of unique tenants.", NULL, 0);
-    td->m_unique_services = isurus_metrics_gauge(
+    td->m_unique_services = nc_metrics_gauge(
         &td->prom_reg, "telemetryd_unique_services_estimate",
         "HyperLogLog (1KB) estimate of unique services.", NULL, 0);
-    td->m_latency_ms = isurus_metrics_histogram(
+    td->m_latency_ms = nc_metrics_histogram(
         &td->prom_reg, "telemetryd_ingest_latency_ms",
         "Observed ingest/operation latency in milliseconds.", NULL, 0,
         latency_buckets, sizeof(latency_buckets) / sizeof(latency_buckets[0]));
@@ -467,9 +467,9 @@ static inline int telemetryd_init(telemetryd_t* td) {
         !td->m_snapshots_total || !td->m_active_series || !td->m_raw_bytes ||
         !td->m_compressed_bytes || !td->m_unique_tenants || !td->m_unique_services ||
         !td->m_latency_ms) {
-        isurus_metrics_destroy(&td->prom_reg);
-        isurus_quantiles_destroy(&td->latency_q);
-        isurus_bloom_destroy(&td->entity_bloom);
+        nc_metrics_destroy(&td->prom_reg);
+        nc_quantiles_destroy(&td->latency_q);
+        nc_bloom_destroy(&td->entity_bloom);
         return TELEMETRYD_ERR_NOMEM;
     }
 
@@ -484,14 +484,14 @@ static inline void telemetryd_destroy(telemetryd_t* td) {
     }
     for (i = 0; i < TELEMETRYD_MAX_SERIES; i++) {
         if (td->series[i].in_use) {
-            isurus_tsdb_series_destroy(&td->series[i].tsdb);
-            isurus_quantiles_destroy(&td->series[i].quantiles);
+            nc_tsdb_series_destroy(&td->series[i].tsdb);
+            nc_quantiles_destroy(&td->series[i].quantiles);
             td->series[i].in_use = 0;
         }
     }
-    isurus_bloom_destroy(&td->entity_bloom);
-    isurus_quantiles_destroy(&td->latency_q);
-    isurus_metrics_destroy(&td->prom_reg);
+    nc_bloom_destroy(&td->entity_bloom);
+    nc_quantiles_destroy(&td->latency_q);
+    nc_metrics_destroy(&td->prom_reg);
     memset(td, 0, sizeof(*td));
 }
 
@@ -536,12 +536,12 @@ static inline telemetryd_series_entry_t* telemetryd_get_or_create_series_(
                 if (err_out) *err_out = TELEMETRYD_ERR_ARG;
                 return NULL;
             }
-            if (isurus_tsdb_series_init(&e->tsdb, td->chunk_capacity) != ISURUS_TSDB_OK) {
+            if (nc_tsdb_series_init(&e->tsdb, td->chunk_capacity) != NC_TSDB_OK) {
                 if (err_out) *err_out = TELEMETRYD_ERR_NOMEM;
                 return NULL;
             }
-            if (isurus_quantiles_init(&e->quantiles, 512u) != ISURUS_SKETCH_OK) {
-                isurus_tsdb_series_destroy(&e->tsdb);
+            if (nc_quantiles_init(&e->quantiles, 512u) != NC_SKETCH_OK) {
+                nc_tsdb_series_destroy(&e->tsdb);
                 if (err_out) *err_out = TELEMETRYD_ERR_NOMEM;
                 return NULL;
             }
@@ -561,15 +561,15 @@ static inline void telemetryd_refresh_prom_gauges_(telemetryd_t* td) {
     size_t comp_bytes = 0;
     for (i = 0; i < TELEMETRYD_MAX_SERIES; i++) {
         if (td->series[i].in_use) {
-            raw_bytes += isurus_tsdb_series_raw_bytes(&td->series[i].tsdb);
-            comp_bytes += isurus_tsdb_series_compressed_bytes(&td->series[i].tsdb);
+            raw_bytes += nc_tsdb_series_raw_bytes(&td->series[i].tsdb);
+            comp_bytes += nc_tsdb_series_compressed_bytes(&td->series[i].tsdb);
         }
     }
-    (void)isurus_gauge_set(td->m_active_series, (double)td->series_count);
-    (void)isurus_gauge_set(td->m_raw_bytes, (double)raw_bytes);
-    (void)isurus_gauge_set(td->m_compressed_bytes, (double)comp_bytes);
-    (void)isurus_gauge_set(td->m_unique_tenants, isurus_hll_count(&td->tenant_hll));
-    (void)isurus_gauge_set(td->m_unique_services, isurus_hll_count(&td->service_hll));
+    (void)nc_gauge_set(td->m_active_series, (double)td->series_count);
+    (void)nc_gauge_set(td->m_raw_bytes, (double)raw_bytes);
+    (void)nc_gauge_set(td->m_compressed_bytes, (double)comp_bytes);
+    (void)nc_gauge_set(td->m_unique_tenants, nc_hll_count(&td->tenant_hll));
+    (void)nc_gauge_set(td->m_unique_services, nc_hll_count(&td->service_hll));
 }
 
 /* ---- Metric Ingest Pipeline ---- */
@@ -594,31 +594,31 @@ static inline int telemetryd_ingest(telemetryd_t* td,
     e = telemetryd_get_or_create_series_(td, metric, tenant, service, &err);
     if (!e) {
         td->samples_rejected++;
-        (void)isurus_counter_inc(td->m_rejected_total);
+        (void)nc_counter_inc(td->m_rejected_total);
         return err;
     }
 
-    rc = isurus_tsdb_series_append(&e->tsdb, ts, value);
-    if (rc != ISURUS_TSDB_OK) {
+    rc = nc_tsdb_series_append(&e->tsdb, ts, value);
+    if (rc != NC_TSDB_OK) {
         td->samples_rejected++;
-        (void)isurus_counter_inc(td->m_rejected_total);
-        return (rc == ISURUS_TSDB_ERR_OOO) ? TELEMETRYD_ERR_OOO : TELEMETRYD_ERR_NOMEM;
+        (void)nc_counter_inc(td->m_rejected_total);
+        return (rc == NC_TSDB_ERR_OOO) ? TELEMETRYD_ERR_OOO : TELEMETRYD_ERR_NOMEM;
     }
 
-    (void)isurus_hll_add_str(&td->tenant_hll, tenant);
-    (void)isurus_hll_add_str(&td->service_hll, service);
+    (void)nc_hll_add_str(&td->tenant_hll, tenant);
+    (void)nc_hll_add_str(&td->service_hll, service);
     if (telemetryd_make_entity_key_(entity_key, sizeof(entity_key), tenant, service) == TELEMETRYD_OK) {
-        (void)isurus_bloom_add_str(&td->entity_bloom, entity_key);
+        (void)nc_bloom_add_str(&td->entity_bloom, entity_key);
     }
 
     if (latency_ms >= 0.0) {
-        (void)isurus_quantiles_record(&td->latency_q, latency_ms);
-        (void)isurus_quantiles_record(&e->quantiles, latency_ms);
-        (void)isurus_histogram_observe(td->m_latency_ms, latency_ms);
+        (void)nc_quantiles_record(&td->latency_q, latency_ms);
+        (void)nc_quantiles_record(&e->quantiles, latency_ms);
+        (void)nc_histogram_observe(td->m_latency_ms, latency_ms);
     }
 
     td->samples_ingested++;
-    (void)isurus_counter_inc(td->m_ingested_total);
+    (void)nc_counter_inc(td->m_ingested_total);
     return TELEMETRYD_OK;
 }
 
@@ -668,7 +668,7 @@ static inline int telemetryd_has_entity(const telemetryd_t* td,
     if (telemetryd_make_entity_key_(key, sizeof(key), tenant, service) != TELEMETRYD_OK) {
         return 0;
     }
-    return isurus_bloom_might_contain_str(&td->entity_bloom, key);
+    return nc_bloom_might_contain_str(&td->entity_bloom, key);
 }
 
 static inline int telemetryd_query_raw(telemetryd_t* td,
@@ -677,7 +677,7 @@ static inline int telemetryd_query_raw(telemetryd_t* td,
                                        const char* service,
                                        int64_t start_ts,
                                        int64_t end_ts,
-                                       isurus_tsdb_sample_t* out_samples,
+                                       nc_tsdb_sample_t* out_samples,
                                        size_t max_out,
                                        size_t* out_count) {
     telemetryd_series_entry_t* e;
@@ -691,10 +691,10 @@ static inline int telemetryd_query_raw(telemetryd_t* td,
         return TELEMETRYD_ERR_NOT_FOUND;
     }
     td->queries_served++;
-    (void)isurus_counter_inc(td->m_queries_total);
-    rc = isurus_tsdb_series_query(&e->tsdb, start_ts, end_ts, out_samples, max_out, out_count);
-    if (rc == ISURUS_TSDB_OK) return TELEMETRYD_OK;
-    if (rc == ISURUS_TSDB_ERR_FULL) return TELEMETRYD_ERR_FULL;
+    (void)nc_counter_inc(td->m_queries_total);
+    rc = nc_tsdb_series_query(&e->tsdb, start_ts, end_ts, out_samples, max_out, out_count);
+    if (rc == NC_TSDB_OK) return TELEMETRYD_OK;
+    if (rc == NC_TSDB_ERR_FULL) return TELEMETRYD_ERR_FULL;
     return TELEMETRYD_ERR_ARG;
 }
 
@@ -705,8 +705,8 @@ static inline int telemetryd_query_rollup(telemetryd_t* td,
                                           int64_t start_ts,
                                           int64_t end_ts,
                                           int64_t bucket_width,
-                                          isurus_tsdb_agg_t agg,
-                                          isurus_tsdb_bucket_t* out_buckets,
+                                          nc_tsdb_agg_t agg,
+                                          nc_tsdb_bucket_t* out_buckets,
                                           size_t max_buckets,
                                           size_t* out_count) {
     telemetryd_series_entry_t* e;
@@ -720,11 +720,11 @@ static inline int telemetryd_query_rollup(telemetryd_t* td,
         return TELEMETRYD_ERR_NOT_FOUND;
     }
     td->queries_served++;
-    (void)isurus_counter_inc(td->m_queries_total);
-    rc = isurus_tsdb_series_rollup(&e->tsdb, start_ts, end_ts, bucket_width, agg,
+    (void)nc_counter_inc(td->m_queries_total);
+    rc = nc_tsdb_series_rollup(&e->tsdb, start_ts, end_ts, bucket_width, agg,
                                    out_buckets, max_buckets, out_count);
-    if (rc == ISURUS_TSDB_OK) return TELEMETRYD_OK;
-    if (rc == ISURUS_TSDB_ERR_FULL) return TELEMETRYD_ERR_FULL;
+    if (rc == NC_TSDB_OK) return TELEMETRYD_OK;
+    if (rc == NC_TSDB_ERR_FULL) return TELEMETRYD_ERR_FULL;
     return TELEMETRYD_ERR_ARG;
 }
 
@@ -741,17 +741,17 @@ static inline int telemetryd_get_stats(telemetryd_t* td, telemetryd_stats_t* out
     out->snapshots_exported = td->snapshots_exported;
     for (i = 0; i < TELEMETRYD_MAX_SERIES; i++) {
         if (td->series[i].in_use) {
-            out->tsdb_raw_bytes += isurus_tsdb_series_raw_bytes(&td->series[i].tsdb);
-            out->tsdb_compressed_bytes += isurus_tsdb_series_compressed_bytes(&td->series[i].tsdb);
+            out->tsdb_raw_bytes += nc_tsdb_series_raw_bytes(&td->series[i].tsdb);
+            out->tsdb_compressed_bytes += nc_tsdb_series_compressed_bytes(&td->series[i].tsdb);
         }
     }
     if (out->tsdb_raw_bytes > 0) {
         out->compression_ratio = (double)out->tsdb_compressed_bytes / (double)out->tsdb_raw_bytes;
     }
-    out->unique_tenants_est = isurus_hll_count(&td->tenant_hll);
-    out->unique_services_est = isurus_hll_count(&td->service_hll);
+    out->unique_tenants_est = nc_hll_count(&td->tenant_hll);
+    out->unique_services_est = nc_hll_count(&td->service_hll);
     out->bloom_inserts = td->entity_bloom.count;
-    (void)isurus_quantiles_snapshot(&td->latency_q, &out->latency);
+    (void)nc_quantiles_snapshot(&td->latency_q, &out->latency);
     return TELEMETRYD_OK;
 }
 
@@ -763,7 +763,7 @@ static inline size_t telemetryd_render_metrics(telemetryd_t* td, char* buf, size
         return 0;
     }
     telemetryd_refresh_prom_gauges_(td);
-    return isurus_metrics_render(&td->prom_reg, buf, cap);
+    return nc_metrics_render(&td->prom_reg, buf, cap);
 }
 
 static inline char* telemetryd_render_metrics_alloc(telemetryd_t* td, size_t* out_len) {
@@ -772,7 +772,7 @@ static inline char* telemetryd_render_metrics_alloc(telemetryd_t* td, size_t* ou
         return NULL;
     }
     telemetryd_refresh_prom_gauges_(td);
-    return isurus_metrics_render_alloc(&td->prom_reg, out_len);
+    return nc_metrics_render_alloc(&td->prom_reg, out_len);
 }
 
 static inline int telemetryd_render_stats_json(telemetryd_t* td, char* buf, size_t cap) {
@@ -818,8 +818,8 @@ static inline int telemetryd_render_stats_json(telemetryd_t* td, char* buf, size
 static inline int telemetryd_render_rollup_json(const char* metric,
                                                 const char* tenant,
                                                 const char* service,
-                                                isurus_tsdb_agg_t agg,
-                                                const isurus_tsdb_bucket_t* buckets,
+                                                nc_tsdb_agg_t agg,
+                                                const nc_tsdb_bucket_t* buckets,
                                                 size_t count,
                                                 char* buf,
                                                 size_t cap) {
@@ -895,7 +895,7 @@ static inline int telemetryd_export_snapshot_json(telemetryd_t* td,
     (void)telemetryd_get_stats(td, &st);
     {
         int n = snprintf(tmp, sizeof(tmp),
-            "{\"format\":\"isurus-telemetryd-snapshot-v1\",\"samples_ingested\":%llu,"
+            "{\"format\":\"nc-telemetryd-snapshot-v1\",\"samples_ingested\":%llu,"
             "\"active_series\":%lu,\"unique_tenants_est\":%.2f,\"unique_services_est\":%.2f,"
             "\"latency_p50_ms\":%.3f,\"latency_p95_ms\":%.3f,\"latency_p99_ms\":%.3f,\"series\":[",
             (unsigned long long)st.samples_ingested,
@@ -935,12 +935,12 @@ static inline int telemetryd_export_snapshot_json(telemetryd_t* td,
         }
 
         for (c_idx = 0; c_idx < e->tsdb.num_chunks; c_idx++) {
-            isurus_tsdb_decoder_t dec;
+            nc_tsdb_decoder_t dec;
             int64_t ts = 0;
             double val = 0.0;
-            int rc = isurus_tsdb_decoder_init(&dec, &e->tsdb.chunks[c_idx]);
-            if (rc != ISURUS_TSDB_OK) continue;
-            while (isurus_tsdb_decoder_next(&dec, &ts, &val) == ISURUS_TSDB_OK) {
+            int rc = nc_tsdb_decoder_init(&dec, &e->tsdb.chunks[c_idx]);
+            if (rc != NC_TSDB_OK) continue;
+            while (nc_tsdb_decoder_next(&dec, &ts, &val) == NC_TSDB_OK) {
                 int n = snprintf(tmp, sizeof(tmp), "%s[%lld,%.6f]",
                                  first_sample ? "" : ",", (long long)ts, val);
                 first_sample = 0;
@@ -989,23 +989,23 @@ static inline int telemetryd_export_snapshot_gzip(telemetryd_t* td,
         return rc;
     }
 
-    gz_cap = isurus_cmp_gzip_compress_bound(raw_len);
+    gz_cap = nc_cmp_gzip_compress_bound(raw_len);
     gz_buf = (uint8_t*)malloc(gz_cap);
     if (!gz_buf) {
         free(raw_json);
         return TELEMETRYD_ERR_NOMEM;
     }
 
-    rc = isurus_cmp_gzip_compress((const uint8_t*)raw_json, raw_len,
+    rc = nc_cmp_gzip_compress((const uint8_t*)raw_json, raw_len,
                                   gz_buf, gz_cap, &gz_len);
     free(raw_json);
-    if (rc != ISURUS_CMP_OK) {
+    if (rc != NC_CMP_OK) {
         free(gz_buf);
         return TELEMETRYD_ERR_COMPRESS;
     }
 
     td->snapshots_exported++;
-    (void)isurus_counter_inc(td->m_snapshots_total);
+    (void)nc_counter_inc(td->m_snapshots_total);
 
     *out_gz = gz_buf;
     *out_gz_len = gz_len;
@@ -1023,4 +1023,4 @@ static inline int telemetryd_export_snapshot_gzip(telemetryd_t* td,
 }
 #endif
 
-#endif /* ISURUS_TELEMETRYD_CORE_H */
+#endif /* NC_TELEMETRYD_CORE_H */

@@ -16,8 +16,8 @@ Nomancry already contains a partial baseline for function types and non-capturin
 | `src/ast.rs` | `Type::Fn(Vec<Type>, Box<Type>, Vec<String>)` (line 31), `Type::display()` (lines 60-67), `Type::c_mangled()` (lines 100-107), `ExprKind::Closure { params, ret_ty, uses, body }` (lines 443-448). | `Type::is_rc()` (lines 111-113) only matches `Type::Vec(_) \| Type::Map(_, _)` and omits `Type::Fn` once fat-pointer closure environments become RC-managed. No `captures` metadata slot or `is_capturing` flag is carried from checker to codegen. |
 | `src/parser.rs` | Parses `Type::Fn` in type positions as `fn(T1, T2) -> R [uses [...]]` with sorted/deduped `uses` (lines 315-350). Parses closure expressions as `fn(x: T1, y: T2) -> R [uses [...]] { ... }` (lines 1379-1431). | No shorthand `\|x\| ...` or optional parameter-name syntax in `Type::Fn` (e.g., `fn(x: i64) -> i64`). `uses` on closure *expressions* is neither sorted nor deduped (unlike `Type::Fn` at lines 346-347). |
 | `src/checker.rs` | `fn_types_assignable` (lines 77-90) checks contravariant params, covariant return, and capability subset (`uses`). Indirect calls via `Type::Fn` locals check arity, types, and `E204_MISSING_CAPABILITY` / `E221_CAPABILITY_SCOPE_EXCEEDED` (lines 3211-3250). Closure checking enforces `E239_CLOSURE_CAP_ESCAPE` (lines 4860-4872), linear capture move `E237_CLOSURE_CAPTURE_MOVE` (lines 4878-4895), and `E238_CLOSURE_NON_SEND_CAPTURE` on `spawn` (lines 2158-2172, 2472-2477). | **(1) Purity leak:** lines 4899-4901 guard `if !uses.is_empty()` before overwriting `self.allowed_caps`, so a pure closure (`uses []`) silently inherits enclosing capabilities. **(2) Free-variable bugs:** `collect_free_vars_expr` (lines 5052-5114) misses `ExprKind::EnumLit`, does not bind `MatchExprArm` pattern variables, and records module-level `Call` callees as free variables; `collect_free_vars_stmt` (lines 5116-5185) misses `Stmt::Scope` and `Stmt::Spawn`. **(3) Ownership gaps:** no rejection of mutable variable captures, no cycle prevention for closures stored inside containers or self-assigned, and `non_send_closures` only tracks direct `let f = fn(...)` bindings (lost on alias/reassign/return). **(4) Equality vs. assignability:** `Stmt::Let` / `Stmt::Assign` still need uniform `fn_types_assignable` checks across all assignment/return positions (and `c_mangled()` erases `uses`). |
-| `src/codegen_c.rs` | Emits `typedef <ret> (*isurus_fn_<ps>_to_<r>)(<ps>);` (lines 621-627). Lowers `ExprKind::Closure` to `static <ret> closure_N(<params>) { ... }` pushed to `self.trampolines` (lines 3085-3136, inserted at lines 1016-1019). | **(1) No `env` lowering:** any reference to an outer local variable produces an undeclared C identifier and fails to compile. **(2) Missing RC/zeroize cleanup:** `ExprKind::Closure` body emission (lines 3101-3129) does not pop/emit `rc_scopes` or `zeroize_scopes` on fallthrough (unlike regular functions at lines 995-1007). **(3) No fat pointer ABI:** cannot mix non-capturing function pointers and capturing closures under a single `Type::Fn` representation. |
-| `runtime/nc_rt.h` | Perceus-style non-atomic header `typedef struct { uint64_t rc; } isurus_rc_hdr;` (lines 1467-1469). `isurus_rc_live_allocs` and `isurus_rc_in_place_reuses` counters (lines 98-99, 534-539). `ISURUS_NOOP_RC` and macro-based `vec`/`map` RC templates (lines 1500-1555). `isurus_oom()` exits 103 (lines 1461-1464). | No closure environment base header or generic RC drop vtable (`void (*drop)(void*)`) for heterogeneous captured environments. |
+| `src/codegen_c.rs` | Emits `typedef <ret> (*nc_fn_<ps>_to_<r>)(<ps>);` (lines 621-627). Lowers `ExprKind::Closure` to `static <ret> closure_N(<params>) { ... }` pushed to `self.trampolines` (lines 3085-3136, inserted at lines 1016-1019). | **(1) No `env` lowering:** any reference to an outer local variable produces an undeclared C identifier and fails to compile. **(2) Missing RC/zeroize cleanup:** `ExprKind::Closure` body emission (lines 3101-3129) does not pop/emit `rc_scopes` or `zeroize_scopes` on fallthrough (unlike regular functions at lines 995-1007). **(3) No fat pointer ABI:** cannot mix non-capturing function pointers and capturing closures under a single `Type::Fn` representation. |
+| `runtime/nc_rt.h` | Perceus-style non-atomic header `typedef struct { uint64_t rc; } nc_rc_hdr;` (lines 1467-1469). `nc_rc_live_allocs` and `nc_rc_in_place_reuses` counters (lines 98-99, 534-539). `NC_NOOP_RC` and macro-based `vec`/`map` RC templates (lines 1500-1555). `nc_oom()` exits 103 (lines 1461-1464). | No closure environment base header or generic RC drop vtable (`void (*drop)(void*)`) for heterogeneous captured environments. |
 
 ---
 
@@ -86,7 +86,7 @@ Minimal, additive AST changes to support Phase 1 cleanly and Phase 2 without bre
      Keeping capture resolution in `TypeInfo` avoids polluting `src/ast.rs` and mirrors how `TypeInfo.expr_types` and `TypeInfo.let_types` already pass resolved data to `src/codegen_c.rs`.
 2. **RC classification (`src/ast.rs:111-113`):**
    - **Phase 1 (non-capturing fn ptrs only):** `Type::is_rc()` stays `matches!(self, Type::Vec(_) | Type::Map(_, _))`.
-   - **Phase 2 (fat-pointer closures with RC env):** Update `Type::is_rc()` to include `Type::Fn(_, _, _)`. Null `env` pointers (`env == NULL`, used for non-capturing functions and top-level fn values) are treated as immortal no-ops in `inc`/`dec`, matching `ISURUS_STR_IMMORTAL` semantics.
+   - **Phase 2 (fat-pointer closures with RC env):** Update `Type::is_rc()` to include `Type::Fn(_, _, _)`. Null `env` pointers (`env == NULL`, used for non-capturing functions and top-level fn values) are treated as immortal no-ops in `inc`/`dec`, matching `NC_STR_IMMORTAL` semantics.
 
 ---
 
@@ -98,7 +98,7 @@ No GCC nested functions, no executable stack trampolines, no compiler-specific e
 Retains the existing zero-overhead representation already emitted at `src/codegen_c.rs:621-627`:
 
 ```c
-typedef int64_t (*isurus_fn_i64_i64_to_i64)(int64_t, int64_t);
+typedef int64_t (*nc_fn_i64_i64_to_i64)(int64_t, int64_t);
 
 static int64_t closure_0(int64_t a, int64_t b) {
     int64_t _ret = a + b;
@@ -115,30 +115,30 @@ Every `Type::Fn(params, ret, _)` lowers to a uniform 2-word value struct (`16 by
 
 **In `runtime/nc_rt.h`:**
 ```c
-/* Base header for heap-allocated closure environments (matches isurus_rc_hdr layout). */
-typedef void (*isurus_env_drop_fn)(void *env);
+/* Base header for heap-allocated closure environments (matches nc_rc_hdr layout). */
+typedef void (*nc_env_drop_fn)(void *env);
 
 typedef struct {
-    isurus_rc_hdr hdr;      /* Perceus non-atomic refcount (starts at 1) */
-    isurus_env_drop_fn drop; /* Releases captured RC/str fields & zeroes secrets */
-} isurus_closure_env_hdr;
+    nc_rc_hdr hdr;      /* Perceus non-atomic refcount (starts at 1) */
+    nc_env_drop_fn drop; /* Releases captured RC/str fields & zeroes secrets */
+} nc_closure_env_hdr;
 
-static inline void *isurus_closure_env_inc(void *env) {
+static inline void *nc_closure_env_inc(void *env) {
     if (env) {
-        ((isurus_closure_env_hdr *)env)->hdr.rc++;
+        ((nc_closure_env_hdr *)env)->hdr.rc++;
     }
     return env;
 }
 
-static inline void isurus_closure_env_dec(void *env) {
+static inline void nc_closure_env_dec(void *env) {
     if (!env) return;
-    isurus_closure_env_hdr *h = (isurus_closure_env_hdr *)env;
+    nc_closure_env_hdr *h = (nc_closure_env_hdr *)env;
     if (h->hdr.rc > 1) {
         h->hdr.rc--;
     } else {
         if (h->drop) h->drop(env);
         free(env);
-        isurus_rc_live_allocs--;
+        nc_rc_live_allocs--;
     }
 }
 ```
@@ -148,14 +148,14 @@ static inline void isurus_closure_env_dec(void *env) {
 typedef struct {
     int64_t (*fn)(void *env, int64_t a, int64_t b);
     void *env; /* NULL for non-capturing closures and top-level fn adapters */
-} isurus_fn_i64_i64_to_i64;
+} nc_fn_i64_i64_to_i64;
 
-static inline isurus_fn_i64_i64_to_i64 isurus_fn_i64_i64_to_i64_inc(isurus_fn_i64_i64_to_i64 c) {
-    isurus_closure_env_inc(c.env);
+static inline nc_fn_i64_i64_to_i64 nc_fn_i64_i64_to_i64_inc(nc_fn_i64_i64_to_i64 c) {
+    nc_closure_env_inc(c.env);
     return c;
 }
-static inline void isurus_fn_i64_i64_to_i64_dec(isurus_fn_i64_i64_to_i64 c) {
-    isurus_closure_env_dec(c.env);
+static inline void nc_fn_i64_i64_to_i64_dec(nc_fn_i64_i64_to_i64 c) {
+    nc_closure_env_dec(c.env);
 }
 ```
 
@@ -164,37 +164,37 @@ Given `let k: i64 = 10; let s: str = ...; let f = fn(x: i64) -> i64 { return x +
 
 ```c
 typedef struct {
-    isurus_closure_env_hdr base;
+    nc_closure_env_hdr base;
     int64_t k;
-} isurus_env_closure_1;
+} nc_env_closure_1;
 
-static void isurus_env_drop_closure_1(void *raw) {
-    isurus_env_closure_1 *e = (isurus_env_closure_1 *)raw;
+static void nc_env_drop_closure_1(void *raw) {
+    nc_env_closure_1 *e = (nc_env_closure_1 *)raw;
     /* For each captured RC / str field: <ty>_dec(e->field); */
-    /* For each captured secret field: isurus_secret_barrier + isurus_zeroize */
+    /* For each captured secret field: nc_secret_barrier + nc_zeroize */
     (void)e;
 }
 
 static int64_t closure_1(void *raw, int64_t x) {
-    isurus_env_closure_1 *e = (isurus_env_closure_1 *)raw;
+    nc_env_closure_1 *e = (nc_env_closure_1 *)raw;
     int64_t k = e->k;
     /* Body emitted with normal rc_scopes & zeroize_scopes cleanup */
     return x + k;
 }
 
 /* At closure creation site: */
-isurus_env_closure_1 *_env_1 = (isurus_env_closure_1 *)malloc(sizeof(isurus_env_closure_1));
-if (!_env_1) isurus_oom();
+nc_env_closure_1 *_env_1 = (nc_env_closure_1 *)malloc(sizeof(nc_env_closure_1));
+if (!_env_1) nc_oom();
 _env_1->base.hdr.rc = 1;
-_env_1->base.drop = isurus_env_drop_closure_1;
-_env_1->k = k; /* For RC/str captures: isurus_T_inc(cap) */
-isurus_rc_live_allocs++;
-isurus_fn_i64_to_i64 _c_1 = { closure_1, (void *)_env_1 };
+_env_1->base.drop = nc_env_drop_closure_1;
+_env_1->k = k; /* For RC/str captures: nc_T_inc(cap) */
+nc_rc_live_allocs++;
+nc_fn_i64_to_i64 _c_1 = { closure_1, (void *)_env_1 };
 ```
 
 **Non-capturing closure & top-level function adapter:**
 - Non-capturing closure: `static int64_t closure_0(void *raw, int64_t x) { (void)raw; ... }` with `{ closure_0, NULL }`. Zero heap allocation, zero RC traffic.
-- Top-level function `foo(i64) -> i64`: emit one thin adapter `static int64_t isurus_fnwrap_foo(void *raw, int64_t a0) { (void)raw; return foo(a0); }` with `{ isurus_fnwrap_foo, NULL }`.
+- Top-level function `foo(i64) -> i64`: emit one thin adapter `static int64_t nc_fnwrap_foo(void *raw, int64_t a0) { (void)raw; return foo(a0); }` with `{ nc_fnwrap_foo, NULL }`.
 - **Call site:** `c.fn(c.env, a, b)`. (If `c` is a complex expression, evaluate it once into a temp first.)
 - **Return & early-exit cleanup:** Reuse the exact `emit_rc_scope_drops` + `zeroize_scopes` logic from regular functions (fixing the existing omission at `src/codegen_c.rs:3129`).
 
@@ -205,8 +205,8 @@ isurus_fn_i64_to_i64 _c_1 = { closure_1, (void *)_env_1 };
 ### 5.1 Capture Semantics (Immutable-by-Value / Shared RC Only)
 - **No escaping mutable borrows:** All captures in Phase 2 are **immutable snapshots** taken at closure creation time.
   - Scalar / value types (`i64`, `u8`, `u32`, `u64`, `f32`, `f64`, `bool`, non-RC structs/enums): copied by value into `env`.
-  - RC / owned types (`vec[T]`, `map[K, V]`, `str`, `fn(...)`): captured by incrementing RC (`_inc`) on creation and decrementing (`_dec`) in `isurus_env_drop_*`. Because `vec`/`map` use Perceus Copy-on-Write (`ensure_unique` when `rc > 1`), mutation outside the closure cannot alias or corrupt the snapshot inside the closure.
-  - `secret[T]`: captured by value; `isurus_env_drop_*` runs `isurus_secret_barrier` + `isurus_zeroize` before `free(env)`.
+  - RC / owned types (`vec[T]`, `map[K, V]`, `str`, `fn(...)`): captured by incrementing RC (`_inc`) on creation and decrementing (`_dec`) in `nc_env_drop_*`. Because `vec`/`map` use Perceus Copy-on-Write (`ensure_unique` when `rc > 1`), mutation outside the closure cannot alias or corrupt the snapshot inside the closure.
+  - `secret[T]`: captured by value; `nc_env_drop_*` runs `nc_secret_barrier` + `nc_zeroize` before `free(env)`.
   - `linear` structs: moved into the closure environment (existing `E237_CLOSURE_CAPTURE_MOVE`).
 - **Ban capturing mutable bindings directly:** If a free variable is declared `let mut x`, reject capture with `E250_CLOSURE_MUT_CAPTURE` (or require explicit immutable binding `let x_snap = x;` prior to closure creation). This eliminates any expectation of shared mutable state without a heap cell/borrow checker.
 
@@ -287,7 +287,7 @@ New codes reserved for Gap 2A:
 4. **Tests:** Add checker & C99 compile-run tests covering pure vs. `uses [...]` closures, `E239`, `E249`, scoped `FFI("...")` closure propagation, named-fn decay, and RC-clean fallthrough with `-std=c99 -pedantic -Wall -Wextra`.
 
 ### Phase 2, Immutable-Capture Closures (`env` Struct + Fat Pointer)
-1. **`runtime/nc_rt.h`:** Add `isurus_env_drop_fn`, `isurus_closure_env_hdr`, `isurus_closure_env_inc`, `isurus_closure_env_dec`.
+1. **`runtime/nc_rt.h`:** Add `nc_env_drop_fn`, `nc_closure_env_hdr`, `nc_closure_env_inc`, `nc_closure_env_dec`.
 2. **`src/ast.rs`:** Update `Type::is_rc()` to include `Type::Fn(_, _, _)`.
 3. **`src/checker.rs`:**
    - Replace `E249` with `TypeInfo.closure_captures` population.
@@ -295,11 +295,11 @@ New codes reserved for Gap 2A:
    - Propagate `non_send_closures` across `let` aliases and assignments.
 4. **`src/codegen_c.rs`:**
    - Switch `Type::Fn` typedef to fat pointer `{ fn, env }`.
-   - Emit `isurus_env_closure_N`, `isurus_env_drop_closure_N`, and `closure_N(void *raw, ...)` with `_inc`/`_dec` and secret zeroization.
-   - Emit `isurus_fnwrap_<name>` adapters for top-level functions used as values.
-   - Wire `isurus_fn_*_inc` / `isurus_fn_*_dec` into `rc_scopes`, `vec[fn(...)]`, `map[K, fn(...)]`, and struct drops.
+   - Emit `nc_env_closure_N`, `nc_env_drop_closure_N`, and `closure_N(void *raw, ...)` with `_inc`/`_dec` and secret zeroization.
+   - Emit `nc_fnwrap_<name>` adapters for top-level functions used as values.
+   - Wire `nc_fn_*_inc` / `nc_fn_*_dec` into `rc_scopes`, `vec[fn(...)]`, `map[K, fn(...)]`, and struct drops.
 5. **Optional syntax sugar:** Enable `|x: i64| expr` and contextual `|x| expr` desugaring to `ExprKind::Closure`.
-6. **Tests:** Verify `isurus_rc_live() == 0` at exit for capturing closures, returned closures, closures stored in `vec[fn(...)]`, COW isolation when outer `vec` is mutated after capture, secret zeroize-on-drop, and rejection tests for `E250`-`E252`.
+6. **Tests:** Verify `nc_rc_live() == 0` at exit for capturing closures, returned closures, closures stored in `vec[fn(...)]`, COW isolation when outer `vec` is mutated after capture, secret zeroize-on-drop, and rejection tests for `E250`-`E252`.
 
 ### Phase 3 (Future, Out of Scope Here)
 - YDIR backend support (`src/codegen_ydir.rs`) for non-capturing pure closures.

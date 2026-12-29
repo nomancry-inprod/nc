@@ -38,11 +38,11 @@ fn can_elide_bnd(span: crate::ast::Span) -> bool {
     })
 }
 
-/// Isurus Dev IR schema version emitted by this module.
+/// Nomancry Dev IR schema version emitted by this module.
 pub const YDIR_VERSION: u32 = 1;
 
 /// Exit status defined by the Cranelift backend spec for unsupported IR constructs,
-/// signaling core `isurus` to fall back to the C99 backend.
+/// signaling core `nc` to fall back to the C99 backend.
 pub const UNSUPPORTED_EXIT_CODE: i32 = 75;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -312,7 +312,7 @@ fn expr_fallback_reason(expr: &Expr) -> Option<String> {
     }
 }
 
-/// Emit Isurus Dev IR v1 JSON for a checked, monomorphized module.
+/// Emit Nomancry Dev IR v1 JSON for a checked, monomorphized module.
 pub fn emit_ydir_json(module: &Module, type_info: &TypeInfo) -> Result<String, YdirError> {
     if let Some(reason) = needs_c99_fallback(module) {
         return Err(YdirError::C99Fallback(reason));

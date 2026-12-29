@@ -83,7 +83,7 @@ Nomancry includes a zero-dependency package manager and a content-addressed SHA-
 nc add mathlib --path ../mathlib
 
 # Or add a versioned dependency shorthand
-nc add isurus_http_resilient@^1.0.0
+nc add nc_http_resilient@^1.0.0
 
 # Remove a dependency and prune nc.lock
 nc remove mathlib

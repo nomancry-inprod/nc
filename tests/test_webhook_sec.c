@@ -32,37 +32,37 @@ static int g_passed = 0;
     } while (0)
 
 static int test_sha256_and_hmac_vectors(void) {
-    uint8_t digest[ISURUS_WH_SHA256_LEN];
-    char hex[ISURUS_WH_SHA256_HEX_LEN];
+    uint8_t digest[NC_WH_SHA256_LEN];
+    char hex[NC_WH_SHA256_HEX_LEN];
 
     /* FIPS 180-4 SHA-256("") */
-    isurus_wh_sha256((const uint8_t *)"", 0, digest);
-    CHECK(isurus_wh_to_hex(digest, sizeof(digest), hex, sizeof(hex)) == ISURUS_WH_OK);
+    nc_wh_sha256((const uint8_t *)"", 0, digest);
+    CHECK(nc_wh_to_hex(digest, sizeof(digest), hex, sizeof(hex)) == NC_WH_OK);
     CHECK(strcmp(hex,
         "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855") == 0);
 
     /* FIPS 180-4 SHA-256("abc") */
-    isurus_wh_sha256((const uint8_t *)"abc", 3, digest);
-    CHECK(isurus_wh_to_hex(digest, sizeof(digest), hex, sizeof(hex)) == ISURUS_WH_OK);
+    nc_wh_sha256((const uint8_t *)"abc", 3, digest);
+    CHECK(nc_wh_to_hex(digest, sizeof(digest), hex, sizeof(hex)) == NC_WH_OK);
     CHECK(strcmp(hex,
         "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad") == 0);
 
     /* RFC 4231 Test Case 2: key="Jefe", data="what do ya want for nothing?" */
-    isurus_wh_hmac_sha256(
+    nc_wh_hmac_sha256(
         (const uint8_t *)"Jefe", 4,
         (const uint8_t *)"what do ya want for nothing?", 28,
         digest
     );
-    CHECK(isurus_wh_to_hex(digest, sizeof(digest), hex, sizeof(hex)) == ISURUS_WH_OK);
+    CHECK(nc_wh_to_hex(digest, sizeof(digest), hex, sizeof(hex)) == NC_WH_OK);
     CHECK(strcmp(hex,
         "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843") == 0);
 
     /* Constant-time hex compare */
-    CHECK(isurus_wh_ct_hexeq(hex,
+    CHECK(nc_wh_ct_hexeq(hex,
         "5BDCC146BF60754E6A042426089575C75A003F089D2739839DEC58B964EC3843", 64));
-    CHECK(!isurus_wh_ct_hexeq(hex,
+    CHECK(!nc_wh_ct_hexeq(hex,
         "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3844", 64));
-    CHECK(!isurus_wh_ct_hexeq("zzzz", "zzzz", 4));
+    CHECK(!nc_wh_ct_hexeq("zzzz", "zzzz", 4));
 
     return 0;
 }
@@ -78,76 +78,76 @@ static int test_stripe_sign_verify_and_rotation(void) {
     int64_t out_ts = 0;
 
     /* Single sign & verify */
-    CHECK(isurus_wh_stripe_sign(
+    CHECK(nc_wh_stripe_sign(
         new_secret, sizeof(new_secret) - 1, ts, payload, payload_len,
-        hdr, sizeof(hdr)) == ISURUS_WH_OK);
+        hdr, sizeof(hdr)) == NC_WH_OK);
     CHECK(strncmp(hdr, "t=1700000000,v1=", 16) == 0);
-    CHECK(isurus_wh_stripe_verify(
+    CHECK(nc_wh_stripe_verify(
         hdr, new_secret, sizeof(new_secret) - 1, payload, payload_len,
-        ts + 10, 0, &out_ts) == ISURUS_WH_OK);
+        ts + 10, 0, &out_ts) == NC_WH_OK);
     CHECK(out_ts == ts);
 
     /* Tampered payload */
-    CHECK(isurus_wh_stripe_verify(
+    CHECK(nc_wh_stripe_verify(
         hdr, new_secret, sizeof(new_secret) - 1,
         (const uint8_t *)"{\"id\":\"evt_2\"}", 14,
-        ts, 300, NULL) == ISURUS_WH_ERR_BAD_SIGNATURE);
+        ts, 300, NULL) == NC_WH_ERR_BAD_SIGNATURE);
 
     /* Wrong secret */
-    CHECK(isurus_wh_stripe_verify(
+    CHECK(nc_wh_stripe_verify(
         hdr, bad_secret, sizeof(bad_secret) - 1, payload, payload_len,
-        ts, 300, NULL) == ISURUS_WH_ERR_BAD_SIGNATURE);
+        ts, 300, NULL) == NC_WH_ERR_BAD_SIGNATURE);
 
     /* Multi-signature key rotation */
     {
         const uint8_t *keys[2] = { old_secret, new_secret };
         const size_t lens[2] = { sizeof(old_secret) - 1, sizeof(new_secret) - 1 };
-        CHECK(isurus_wh_stripe_sign_multi(
+        CHECK(nc_wh_stripe_sign_multi(
             keys, lens, 2, ts, payload, payload_len,
-            hdr, sizeof(hdr)) == ISURUS_WH_OK);
-        CHECK(isurus_wh_stripe_verify(
+            hdr, sizeof(hdr)) == NC_WH_OK);
+        CHECK(nc_wh_stripe_verify(
             hdr, old_secret, sizeof(old_secret) - 1, payload, payload_len,
-            ts, 300, NULL) == ISURUS_WH_OK);
-        CHECK(isurus_wh_stripe_verify(
+            ts, 300, NULL) == NC_WH_OK);
+        CHECK(nc_wh_stripe_verify(
             hdr, new_secret, sizeof(new_secret) - 1, payload, payload_len,
-            ts, 300, NULL) == ISURUS_WH_OK);
-        CHECK(isurus_wh_stripe_verify(
+            ts, 300, NULL) == NC_WH_OK);
+        CHECK(nc_wh_stripe_verify(
             hdr, bad_secret, sizeof(bad_secret) - 1, payload, payload_len,
-            ts, 300, NULL) == ISURUS_WH_ERR_BAD_SIGNATURE);
+            ts, 300, NULL) == NC_WH_ERR_BAD_SIGNATURE);
     }
 
     /* Expired and future timestamp rejection (default 300s) */
-    CHECK(isurus_wh_stripe_verify(
+    CHECK(nc_wh_stripe_verify(
         hdr, new_secret, sizeof(new_secret) - 1, payload, payload_len,
-        ts + 300, 0, NULL) == ISURUS_WH_OK);
-    CHECK(isurus_wh_stripe_verify(
+        ts + 300, 0, NULL) == NC_WH_OK);
+    CHECK(nc_wh_stripe_verify(
         hdr, new_secret, sizeof(new_secret) - 1, payload, payload_len,
-        ts + 301, 0, NULL) == ISURUS_WH_ERR_TIMESTAMP_EXPIRED);
-    CHECK(isurus_wh_stripe_verify(
+        ts + 301, 0, NULL) == NC_WH_ERR_TIMESTAMP_EXPIRED);
+    CHECK(nc_wh_stripe_verify(
         hdr, new_secret, sizeof(new_secret) - 1, payload, payload_len,
-        ts - 300, 0, NULL) == ISURUS_WH_OK);
-    CHECK(isurus_wh_stripe_verify(
+        ts - 300, 0, NULL) == NC_WH_OK);
+    CHECK(nc_wh_stripe_verify(
         hdr, new_secret, sizeof(new_secret) - 1, payload, payload_len,
-        ts - 301, 0, NULL) == ISURUS_WH_ERR_TIMESTAMP_FUTURE);
+        ts - 301, 0, NULL) == NC_WH_ERR_TIMESTAMP_FUTURE);
 
     /* Custom tight tolerance window (60s) */
-    CHECK(isurus_wh_stripe_verify(
+    CHECK(nc_wh_stripe_verify(
         hdr, new_secret, sizeof(new_secret) - 1, payload, payload_len,
-        ts + 61, 60, NULL) == ISURUS_WH_ERR_TIMESTAMP_EXPIRED);
-    CHECK(isurus_wh_stripe_verify(
+        ts + 61, 60, NULL) == NC_WH_ERR_TIMESTAMP_EXPIRED);
+    CHECK(nc_wh_stripe_verify(
         hdr, new_secret, sizeof(new_secret) - 1, payload, payload_len,
-        ts - 61, 60, NULL) == ISURUS_WH_ERR_TIMESTAMP_FUTURE);
+        ts - 61, 60, NULL) == NC_WH_ERR_TIMESTAMP_FUTURE);
 
     /* Malformed headers */
-    CHECK(isurus_wh_stripe_verify(
+    CHECK(nc_wh_stripe_verify(
         "v1=deadbeef", new_secret, sizeof(new_secret) - 1, payload, payload_len,
-        ts, 300, NULL) == ISURUS_WH_ERR_BAD_FORMAT);
-    CHECK(isurus_wh_stripe_verify(
+        ts, 300, NULL) == NC_WH_ERR_BAD_FORMAT);
+    CHECK(nc_wh_stripe_verify(
         "t=1700000000", new_secret, sizeof(new_secret) - 1, payload, payload_len,
-        ts, 300, NULL) == ISURUS_WH_ERR_BAD_FORMAT);
-    CHECK(isurus_wh_stripe_verify(
+        ts, 300, NULL) == NC_WH_ERR_BAD_FORMAT);
+    CHECK(nc_wh_stripe_verify(
         "t=-5,v1=deadbeef", new_secret, sizeof(new_secret) - 1, payload, payload_len,
-        ts, 300, NULL) == ISURUS_WH_ERR_BAD_FORMAT);
+        ts, 300, NULL) == NC_WH_ERR_BAD_FORMAT);
 
     return 0;
 }
@@ -157,63 +157,63 @@ static int test_github_sign_verify(void) {
     const uint8_t payload[] = "Hello, World!";
     char hdr[128];
 
-    CHECK(isurus_wh_github_sign(
+    CHECK(nc_wh_github_sign(
         secret, sizeof(secret) - 1, payload, sizeof(payload) - 1,
-        hdr, sizeof(hdr)) == ISURUS_WH_OK);
+        hdr, sizeof(hdr)) == NC_WH_OK);
     /* Official GitHub docs HMAC-SHA256 test vector */
     CHECK(strcmp(hdr,
         "sha256=757107ea0eb2509fc211221cce984b8a37570b6d7586c22c46f4379c8b043e17") == 0);
-    CHECK(isurus_wh_github_verify(
-        hdr, secret, sizeof(secret) - 1, payload, sizeof(payload) - 1) == ISURUS_WH_OK);
+    CHECK(nc_wh_github_verify(
+        hdr, secret, sizeof(secret) - 1, payload, sizeof(payload) - 1) == NC_WH_OK);
 
-    CHECK(isurus_wh_github_verify(
+    CHECK(nc_wh_github_verify(
         hdr, secret, sizeof(secret) - 1,
-        (const uint8_t *)"Hello, world!", 13) == ISURUS_WH_ERR_BAD_SIGNATURE);
-    CHECK(isurus_wh_github_verify(
+        (const uint8_t *)"Hello, world!", 13) == NC_WH_ERR_BAD_SIGNATURE);
+    CHECK(nc_wh_github_verify(
         "sha1=757107ea0eb2509fc211221cce984b8a37570b6d7586c22c46f4379c8b043e17",
-        secret, sizeof(secret) - 1, payload, sizeof(payload) - 1) == ISURUS_WH_ERR_BAD_FORMAT);
-    CHECK(isurus_wh_github_verify(
+        secret, sizeof(secret) - 1, payload, sizeof(payload) - 1) == NC_WH_ERR_BAD_FORMAT);
+    CHECK(nc_wh_github_verify(
         "sha256=abcd",
-        secret, sizeof(secret) - 1, payload, sizeof(payload) - 1) == ISURUS_WH_ERR_BAD_FORMAT);
+        secret, sizeof(secret) - 1, payload, sizeof(payload) - 1) == NC_WH_ERR_BAD_FORMAT);
 
     return 0;
 }
 
 static int test_replay_ring(void) {
-    isurus_wh_replay_entry_t backing[4];
-    isurus_wh_replay_ring_t ring;
+    nc_wh_replay_entry_t backing[4];
+    nc_wh_replay_ring_t ring;
 
-    CHECK(isurus_wh_replay_init(&ring, backing, 4, 60) == ISURUS_WH_OK);
+    CHECK(nc_wh_replay_init(&ring, backing, 4, 60) == NC_WH_OK);
 
     /* First delivery accepted, duplicate rejected */
-    CHECK(isurus_wh_replay_check_and_add(&ring, "evt_1", 1000, 0) == ISURUS_WH_OK);
-    CHECK(isurus_wh_replay_check_and_add(&ring, "evt_1", 1010, 0) == ISURUS_WH_ERR_REPLAY);
-    CHECK(isurus_wh_replay_active_count(&ring, 1010) == 1);
+    CHECK(nc_wh_replay_check_and_add(&ring, "evt_1", 1000, 0) == NC_WH_OK);
+    CHECK(nc_wh_replay_check_and_add(&ring, "evt_1", 1010, 0) == NC_WH_ERR_REPLAY);
+    CHECK(nc_wh_replay_active_count(&ring, 1010) == 1);
 
     /* Expired entry evicted and allowed again */
-    CHECK(isurus_wh_replay_check_and_add(&ring, "evt_1", 1060, 0) == ISURUS_WH_OK);
-    CHECK(isurus_wh_replay_active_count(&ring, 1060) == 1);
+    CHECK(nc_wh_replay_check_and_add(&ring, "evt_1", 1060, 0) == NC_WH_OK);
+    CHECK(nc_wh_replay_active_count(&ring, 1060) == 1);
 
     /* Bounded capacity wrap-around */
-    CHECK(isurus_wh_replay_check_and_add(&ring, "evt_2", 1061, 0) == ISURUS_WH_OK);
-    CHECK(isurus_wh_replay_check_and_add(&ring, "evt_3", 1062, 0) == ISURUS_WH_OK);
-    CHECK(isurus_wh_replay_check_and_add(&ring, "evt_4", 1063, 0) == ISURUS_WH_OK);
-    CHECK(isurus_wh_replay_active_count(&ring, 1063) == 4);
+    CHECK(nc_wh_replay_check_and_add(&ring, "evt_2", 1061, 0) == NC_WH_OK);
+    CHECK(nc_wh_replay_check_and_add(&ring, "evt_3", 1062, 0) == NC_WH_OK);
+    CHECK(nc_wh_replay_check_and_add(&ring, "evt_4", 1063, 0) == NC_WH_OK);
+    CHECK(nc_wh_replay_active_count(&ring, 1063) == 4);
     /* evt_5 overwrites oldest slot (evt_1) */
-    CHECK(isurus_wh_replay_check_and_add(&ring, "evt_5", 1064, 0) == ISURUS_WH_OK);
-    CHECK(isurus_wh_replay_check_and_add(&ring, "evt_2", 1065, 0) == ISURUS_WH_ERR_REPLAY);
-    CHECK(isurus_wh_replay_check_and_add(&ring, "evt_1", 1065, 0) == ISURUS_WH_OK);
+    CHECK(nc_wh_replay_check_and_add(&ring, "evt_5", 1064, 0) == NC_WH_OK);
+    CHECK(nc_wh_replay_check_and_add(&ring, "evt_2", 1065, 0) == NC_WH_ERR_REPLAY);
+    CHECK(nc_wh_replay_check_and_add(&ring, "evt_1", 1065, 0) == NC_WH_OK);
 
     /* Empty/oversize event ID rejected */
-    CHECK(isurus_wh_replay_check_and_add(&ring, "", 1070, 0) == ISURUS_WH_ERR_INVALID_ARG);
-    isurus_wh_replay_reset(&ring);
-    CHECK(isurus_wh_replay_active_count(&ring, 1070) == 0);
+    CHECK(nc_wh_replay_check_and_add(&ring, "", 1070, 0) == NC_WH_ERR_INVALID_ARG);
+    nc_wh_replay_reset(&ring);
+    CHECK(nc_wh_replay_active_count(&ring, 1070) == 0);
 
     return 0;
 }
 
 static int test_ssrf_validator(void) {
-    isurus_wh_ssrf_config_t cfg = isurus_wh_ssrf_default_config();
+    nc_wh_ssrf_config_t cfg = nc_wh_ssrf_default_config();
     static const char *const k_blocked_urls[] = {
         /* Loopback */
         "https://127.0.0.1/hook",
@@ -273,34 +273,34 @@ static int test_ssrf_validator(void) {
     size_t i;
 
     for (i = 0; i < sizeof(k_blocked_urls) / sizeof(k_blocked_urls[0]); i++) {
-        CHECK(isurus_wh_validate_url(k_blocked_urls[i], &cfg) == ISURUS_WH_ERR_SSRF_BLOCKED_IP);
+        CHECK(nc_wh_validate_url(k_blocked_urls[i], &cfg) == NC_WH_ERR_SSRF_BLOCKED_IP);
     }
 
     for (i = 0; i < sizeof(k_allowed_urls) / sizeof(k_allowed_urls[0]); i++) {
-        CHECK(isurus_wh_validate_url(k_allowed_urls[i], &cfg) == ISURUS_WH_OK);
+        CHECK(nc_wh_validate_url(k_allowed_urls[i], &cfg) == NC_WH_OK);
     }
 
     /* Non-HTTPS schemes rejected by default */
-    CHECK(isurus_wh_validate_url("http://93.184.216.34/hook", &cfg) == ISURUS_WH_ERR_SSRF_SCHEME);
-    CHECK(isurus_wh_validate_url("file:///etc/passwd", &cfg) == ISURUS_WH_ERR_SSRF_SCHEME);
-    CHECK(isurus_wh_validate_url("gopher://127.0.0.1:6379/_INFO", &cfg) == ISURUS_WH_ERR_SSRF_SCHEME);
+    CHECK(nc_wh_validate_url("http://93.184.216.34/hook", &cfg) == NC_WH_ERR_SSRF_SCHEME);
+    CHECK(nc_wh_validate_url("file:///etc/passwd", &cfg) == NC_WH_ERR_SSRF_SCHEME);
+    CHECK(nc_wh_validate_url("gopher://127.0.0.1:6379/_INFO", &cfg) == NC_WH_ERR_SSRF_SCHEME);
 
     /* Userinfo `@` bypass rejected */
-    CHECK(isurus_wh_validate_url("https://example.com@127.0.0.1/hook", &cfg) == ISURUS_WH_ERR_SSRF_HOST);
+    CHECK(nc_wh_validate_url("https://example.com@127.0.0.1/hook", &cfg) == NC_WH_ERR_SSRF_HOST);
 
     /* Direct IP validator */
-    CHECK(isurus_wh_validate_ip("::ffff:169.254.169.254", &cfg) == ISURUS_WH_ERR_SSRF_BLOCKED_IP);
-    CHECK(isurus_wh_validate_ip("::ffff:127.0.0.1", &cfg) == ISURUS_WH_ERR_SSRF_BLOCKED_IP);
-    CHECK(isurus_wh_validate_ip("93.184.216.34", &cfg) == ISURUS_WH_OK);
+    CHECK(nc_wh_validate_ip("::ffff:169.254.169.254", &cfg) == NC_WH_ERR_SSRF_BLOCKED_IP);
+    CHECK(nc_wh_validate_ip("::ffff:127.0.0.1", &cfg) == NC_WH_ERR_SSRF_BLOCKED_IP);
+    CHECK(nc_wh_validate_ip("93.184.216.34", &cfg) == NC_WH_OK);
 
     /* Configurable `allow_http` still blocks private/metadata IPs */
     cfg.allow_http = true;
-    CHECK(isurus_wh_validate_url("http://93.184.216.34/hook", &cfg) == ISURUS_WH_OK);
-    CHECK(isurus_wh_validate_url("http://169.254.169.254/latest/meta-data/", &cfg)
-          == ISURUS_WH_ERR_SSRF_BLOCKED_IP);
+    CHECK(nc_wh_validate_url("http://93.184.216.34/hook", &cfg) == NC_WH_OK);
+    CHECK(nc_wh_validate_url("http://169.254.169.254/latest/meta-data/", &cfg)
+          == NC_WH_ERR_SSRF_BLOCKED_IP);
 
     /* Verify co-inclusion with nc_rt.h works cleanly */
-    CHECK(isurus_ct_eq_mem("abc", "abc", 3));
+    CHECK(nc_ct_eq_mem("abc", "abc", 3));
 
     return 0;
 }

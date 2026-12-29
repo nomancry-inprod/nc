@@ -194,89 +194,89 @@ impl JitCompiler {
         let mut builder = JITBuilder::with_isa(isa, cranelift_module::default_libcall_names());
 
         // Register all runtime C-ABI symbols.
-        builder.symbol("isurus_rt_struct_alloc", rt::isurus_rt_struct_alloc as *const u8);
-        builder.symbol("isurus_rt_enum_alloc", rt::isurus_rt_enum_alloc as *const u8);
-        builder.symbol("isurus_rt_str_from_utf8", rt::isurus_rt_str_from_utf8 as *const u8);
-        builder.symbol("isurus_rt_str_concat", rt::isurus_rt_str_concat as *const u8);
-        builder.symbol("isurus_rt_str_len", rt::isurus_rt_str_len as *const u8);
-        builder.symbol("isurus_rt_str_eq", rt::isurus_rt_str_eq as *const u8);
-        builder.symbol("isurus_rt_str_contains", rt::isurus_rt_str_contains as *const u8);
-        builder.symbol("isurus_rt_i64_to_str", rt::isurus_rt_i64_to_str as *const u8);
-        builder.symbol("isurus_rt_f64_to_str", rt::isurus_rt_f64_to_str as *const u8);
-        builder.symbol("isurus_rt_bool_to_str", rt::isurus_rt_bool_to_str as *const u8);
-        builder.symbol("isurus_rt_vec_new", rt::isurus_rt_vec_new as *const u8);
-        builder.symbol("isurus_rt_vec_clone", rt::isurus_rt_vec_clone as *const u8);
-        builder.symbol("isurus_rt_vec_push", rt::isurus_rt_vec_push as *const u8);
-        builder.symbol("isurus_rt_vec_pop", rt::isurus_rt_vec_pop as *const u8);
-        builder.symbol("isurus_rt_vec_get", rt::isurus_rt_vec_get as *const u8);
-        builder.symbol("isurus_rt_vec_get_unchecked", rt::isurus_rt_vec_get_unchecked as *const u8);
-        builder.symbol("isurus_rt_vec_set", rt::isurus_rt_vec_set as *const u8);
-        builder.symbol("isurus_rt_vec_len", rt::isurus_rt_vec_len as *const u8);
-        builder.symbol("isurus_rt_vec_clear", rt::isurus_rt_vec_clear as *const u8);
-        builder.symbol("isurus_rt_map_new", rt::isurus_rt_map_new as *const u8);
-        builder.symbol("isurus_rt_map_clone", rt::isurus_rt_map_clone as *const u8);
-        builder.symbol("isurus_rt_map_set_str", rt::isurus_rt_map_set_str as *const u8);
-        builder.symbol("isurus_rt_map_get_str", rt::isurus_rt_map_get_str as *const u8);
-        builder.symbol("isurus_rt_map_has_str", rt::isurus_rt_map_has_str as *const u8);
-        builder.symbol("isurus_rt_map_remove_str", rt::isurus_rt_map_remove_str as *const u8);
-        builder.symbol("isurus_rt_map_set_i64", rt::isurus_rt_map_set_i64 as *const u8);
-        builder.symbol("isurus_rt_map_get_i64", rt::isurus_rt_map_get_i64 as *const u8);
-        builder.symbol("isurus_rt_map_has_i64", rt::isurus_rt_map_has_i64 as *const u8);
-        builder.symbol("isurus_rt_map_len", rt::isurus_rt_map_len as *const u8);
-        builder.symbol("isurus_rt_println_str", rt::isurus_rt_println_str as *const u8);
-        builder.symbol("isurus_rt_print_str", rt::isurus_rt_print_str as *const u8);
-        builder.symbol("isurus_rt_print_i64", rt::isurus_rt_print_i64 as *const u8);
-        builder.symbol("isurus_rt_print_u64", rt::isurus_rt_print_u64 as *const u8);
-        builder.symbol("isurus_rt_print_f64", rt::isurus_rt_print_f64 as *const u8);
-        builder.symbol("isurus_rt_print_bool", rt::isurus_rt_print_bool as *const u8);
-        builder.symbol("isurus_rt_assert", rt::isurus_rt_assert as *const u8);
-        builder.symbol("isurus_rt_assert_eq_i64", rt::isurus_rt_assert_eq_i64 as *const u8);
-        builder.symbol("isurus_rt_assert_eq_str", rt::isurus_rt_assert_eq_str as *const u8);
-        builder.symbol("isurus_rt_arith_trap", rt::isurus_rt_arith_trap as *const u8);
+        builder.symbol("nc_rt_struct_alloc", rt::nc_rt_struct_alloc as *const u8);
+        builder.symbol("nc_rt_enum_alloc", rt::nc_rt_enum_alloc as *const u8);
+        builder.symbol("nc_rt_str_from_utf8", rt::nc_rt_str_from_utf8 as *const u8);
+        builder.symbol("nc_rt_str_concat", rt::nc_rt_str_concat as *const u8);
+        builder.symbol("nc_rt_str_len", rt::nc_rt_str_len as *const u8);
+        builder.symbol("nc_rt_str_eq", rt::nc_rt_str_eq as *const u8);
+        builder.symbol("nc_rt_str_contains", rt::nc_rt_str_contains as *const u8);
+        builder.symbol("nc_rt_i64_to_str", rt::nc_rt_i64_to_str as *const u8);
+        builder.symbol("nc_rt_f64_to_str", rt::nc_rt_f64_to_str as *const u8);
+        builder.symbol("nc_rt_bool_to_str", rt::nc_rt_bool_to_str as *const u8);
+        builder.symbol("nc_rt_vec_new", rt::nc_rt_vec_new as *const u8);
+        builder.symbol("nc_rt_vec_clone", rt::nc_rt_vec_clone as *const u8);
+        builder.symbol("nc_rt_vec_push", rt::nc_rt_vec_push as *const u8);
+        builder.symbol("nc_rt_vec_pop", rt::nc_rt_vec_pop as *const u8);
+        builder.symbol("nc_rt_vec_get", rt::nc_rt_vec_get as *const u8);
+        builder.symbol("nc_rt_vec_get_unchecked", rt::nc_rt_vec_get_unchecked as *const u8);
+        builder.symbol("nc_rt_vec_set", rt::nc_rt_vec_set as *const u8);
+        builder.symbol("nc_rt_vec_len", rt::nc_rt_vec_len as *const u8);
+        builder.symbol("nc_rt_vec_clear", rt::nc_rt_vec_clear as *const u8);
+        builder.symbol("nc_rt_map_new", rt::nc_rt_map_new as *const u8);
+        builder.symbol("nc_rt_map_clone", rt::nc_rt_map_clone as *const u8);
+        builder.symbol("nc_rt_map_set_str", rt::nc_rt_map_set_str as *const u8);
+        builder.symbol("nc_rt_map_get_str", rt::nc_rt_map_get_str as *const u8);
+        builder.symbol("nc_rt_map_has_str", rt::nc_rt_map_has_str as *const u8);
+        builder.symbol("nc_rt_map_remove_str", rt::nc_rt_map_remove_str as *const u8);
+        builder.symbol("nc_rt_map_set_i64", rt::nc_rt_map_set_i64 as *const u8);
+        builder.symbol("nc_rt_map_get_i64", rt::nc_rt_map_get_i64 as *const u8);
+        builder.symbol("nc_rt_map_has_i64", rt::nc_rt_map_has_i64 as *const u8);
+        builder.symbol("nc_rt_map_len", rt::nc_rt_map_len as *const u8);
+        builder.symbol("nc_rt_println_str", rt::nc_rt_println_str as *const u8);
+        builder.symbol("nc_rt_print_str", rt::nc_rt_print_str as *const u8);
+        builder.symbol("nc_rt_print_i64", rt::nc_rt_print_i64 as *const u8);
+        builder.symbol("nc_rt_print_u64", rt::nc_rt_print_u64 as *const u8);
+        builder.symbol("nc_rt_print_f64", rt::nc_rt_print_f64 as *const u8);
+        builder.symbol("nc_rt_print_bool", rt::nc_rt_print_bool as *const u8);
+        builder.symbol("nc_rt_assert", rt::nc_rt_assert as *const u8);
+        builder.symbol("nc_rt_assert_eq_i64", rt::nc_rt_assert_eq_i64 as *const u8);
+        builder.symbol("nc_rt_assert_eq_str", rt::nc_rt_assert_eq_str as *const u8);
+        builder.symbol("nc_rt_arith_trap", rt::nc_rt_arith_trap as *const u8);
 
         let mut module = JITModule::new(builder);
         let ptr_ty = module.target_config().pointer_type();
 
         let rt = RtSyms {
-            struct_alloc: decl_rt(&mut module, "isurus_rt_struct_alloc", &[types::I64], Some(types::I64))?,
-            enum_alloc: decl_rt(&mut module, "isurus_rt_enum_alloc", &[types::I64, types::I64], Some(types::I64))?,
-            str_from_utf8: decl_rt(&mut module, "isurus_rt_str_from_utf8", &[ptr_ty, types::I64], Some(types::I64))?,
-            str_concat: decl_rt(&mut module, "isurus_rt_str_concat", &[types::I64, types::I64], Some(types::I64))?,
-            str_len: decl_rt(&mut module, "isurus_rt_str_len", &[types::I64], Some(types::I64))?,
-            str_eq: decl_rt(&mut module, "isurus_rt_str_eq", &[types::I64, types::I64], Some(types::I64))?,
-            str_contains: decl_rt(&mut module, "isurus_rt_str_contains", &[types::I64, types::I64], Some(types::I64))?,
-            i64_to_str: decl_rt(&mut module, "isurus_rt_i64_to_str", &[types::I64], Some(types::I64))?,
-            f64_to_str: decl_rt(&mut module, "isurus_rt_f64_to_str", &[types::F64], Some(types::I64))?,
-            bool_to_str: decl_rt(&mut module, "isurus_rt_bool_to_str", &[types::I64], Some(types::I64))?,
-            vec_new: decl_rt(&mut module, "isurus_rt_vec_new", &[], Some(types::I64))?,
-            vec_clone: decl_rt(&mut module, "isurus_rt_vec_clone", &[types::I64], Some(types::I64))?,
-            vec_push: decl_rt(&mut module, "isurus_rt_vec_push", &[types::I64, types::I64], None)?,
-            vec_pop: decl_rt(&mut module, "isurus_rt_vec_pop", &[types::I64], Some(types::I64))?,
-            vec_get: decl_rt(&mut module, "isurus_rt_vec_get", &[types::I64, types::I64], Some(types::I64))?,
-            vec_get_unchecked: decl_rt(&mut module, "isurus_rt_vec_get_unchecked", &[types::I64, types::I64], Some(types::I64))?,
-            vec_set: decl_rt(&mut module, "isurus_rt_vec_set", &[types::I64, types::I64, types::I64], None)?,
-            vec_len: decl_rt(&mut module, "isurus_rt_vec_len", &[types::I64], Some(types::I64))?,
-            vec_clear: decl_rt(&mut module, "isurus_rt_vec_clear", &[types::I64], None)?,
-            map_new: decl_rt(&mut module, "isurus_rt_map_new", &[], Some(types::I64))?,
-            map_clone: decl_rt(&mut module, "isurus_rt_map_clone", &[types::I64], Some(types::I64))?,
-            map_set_str: decl_rt(&mut module, "isurus_rt_map_set_str", &[types::I64, types::I64, types::I64], None)?,
-            map_get_str: decl_rt(&mut module, "isurus_rt_map_get_str", &[types::I64, types::I64], Some(types::I64))?,
-            map_has_str: decl_rt(&mut module, "isurus_rt_map_has_str", &[types::I64, types::I64], Some(types::I64))?,
-            map_remove_str: decl_rt(&mut module, "isurus_rt_map_remove_str", &[types::I64, types::I64], Some(types::I64))?,
-            map_set_i64: decl_rt(&mut module, "isurus_rt_map_set_i64", &[types::I64, types::I64, types::I64], None)?,
-            map_get_i64: decl_rt(&mut module, "isurus_rt_map_get_i64", &[types::I64, types::I64], Some(types::I64))?,
-            map_has_i64: decl_rt(&mut module, "isurus_rt_map_has_i64", &[types::I64, types::I64], Some(types::I64))?,
-            map_len: decl_rt(&mut module, "isurus_rt_map_len", &[types::I64], Some(types::I64))?,
-            println_str: decl_rt(&mut module, "isurus_rt_println_str", &[types::I64], None)?,
-            print_str: decl_rt(&mut module, "isurus_rt_print_str", &[types::I64], None)?,
-            print_i64: decl_rt(&mut module, "isurus_rt_print_i64", &[types::I64], None)?,
-            print_u64: decl_rt(&mut module, "isurus_rt_print_u64", &[types::I64], None)?,
-            print_f64: decl_rt(&mut module, "isurus_rt_print_f64", &[types::F64], None)?,
-            print_bool: decl_rt(&mut module, "isurus_rt_print_bool", &[types::I64], None)?,
-            assert_fn: decl_rt(&mut module, "isurus_rt_assert", &[types::I64], None)?,
-            assert_eq_i64: decl_rt(&mut module, "isurus_rt_assert_eq_i64", &[types::I64, types::I64], None)?,
-            assert_eq_str: decl_rt(&mut module, "isurus_rt_assert_eq_str", &[types::I64, types::I64], None)?,
-            arith_trap: decl_rt(&mut module, "isurus_rt_arith_trap", &[types::I64], None)?,
+            struct_alloc: decl_rt(&mut module, "nc_rt_struct_alloc", &[types::I64], Some(types::I64))?,
+            enum_alloc: decl_rt(&mut module, "nc_rt_enum_alloc", &[types::I64, types::I64], Some(types::I64))?,
+            str_from_utf8: decl_rt(&mut module, "nc_rt_str_from_utf8", &[ptr_ty, types::I64], Some(types::I64))?,
+            str_concat: decl_rt(&mut module, "nc_rt_str_concat", &[types::I64, types::I64], Some(types::I64))?,
+            str_len: decl_rt(&mut module, "nc_rt_str_len", &[types::I64], Some(types::I64))?,
+            str_eq: decl_rt(&mut module, "nc_rt_str_eq", &[types::I64, types::I64], Some(types::I64))?,
+            str_contains: decl_rt(&mut module, "nc_rt_str_contains", &[types::I64, types::I64], Some(types::I64))?,
+            i64_to_str: decl_rt(&mut module, "nc_rt_i64_to_str", &[types::I64], Some(types::I64))?,
+            f64_to_str: decl_rt(&mut module, "nc_rt_f64_to_str", &[types::F64], Some(types::I64))?,
+            bool_to_str: decl_rt(&mut module, "nc_rt_bool_to_str", &[types::I64], Some(types::I64))?,
+            vec_new: decl_rt(&mut module, "nc_rt_vec_new", &[], Some(types::I64))?,
+            vec_clone: decl_rt(&mut module, "nc_rt_vec_clone", &[types::I64], Some(types::I64))?,
+            vec_push: decl_rt(&mut module, "nc_rt_vec_push", &[types::I64, types::I64], None)?,
+            vec_pop: decl_rt(&mut module, "nc_rt_vec_pop", &[types::I64], Some(types::I64))?,
+            vec_get: decl_rt(&mut module, "nc_rt_vec_get", &[types::I64, types::I64], Some(types::I64))?,
+            vec_get_unchecked: decl_rt(&mut module, "nc_rt_vec_get_unchecked", &[types::I64, types::I64], Some(types::I64))?,
+            vec_set: decl_rt(&mut module, "nc_rt_vec_set", &[types::I64, types::I64, types::I64], None)?,
+            vec_len: decl_rt(&mut module, "nc_rt_vec_len", &[types::I64], Some(types::I64))?,
+            vec_clear: decl_rt(&mut module, "nc_rt_vec_clear", &[types::I64], None)?,
+            map_new: decl_rt(&mut module, "nc_rt_map_new", &[], Some(types::I64))?,
+            map_clone: decl_rt(&mut module, "nc_rt_map_clone", &[types::I64], Some(types::I64))?,
+            map_set_str: decl_rt(&mut module, "nc_rt_map_set_str", &[types::I64, types::I64, types::I64], None)?,
+            map_get_str: decl_rt(&mut module, "nc_rt_map_get_str", &[types::I64, types::I64], Some(types::I64))?,
+            map_has_str: decl_rt(&mut module, "nc_rt_map_has_str", &[types::I64, types::I64], Some(types::I64))?,
+            map_remove_str: decl_rt(&mut module, "nc_rt_map_remove_str", &[types::I64, types::I64], Some(types::I64))?,
+            map_set_i64: decl_rt(&mut module, "nc_rt_map_set_i64", &[types::I64, types::I64, types::I64], None)?,
+            map_get_i64: decl_rt(&mut module, "nc_rt_map_get_i64", &[types::I64, types::I64], Some(types::I64))?,
+            map_has_i64: decl_rt(&mut module, "nc_rt_map_has_i64", &[types::I64, types::I64], Some(types::I64))?,
+            map_len: decl_rt(&mut module, "nc_rt_map_len", &[types::I64], Some(types::I64))?,
+            println_str: decl_rt(&mut module, "nc_rt_println_str", &[types::I64], None)?,
+            print_str: decl_rt(&mut module, "nc_rt_print_str", &[types::I64], None)?,
+            print_i64: decl_rt(&mut module, "nc_rt_print_i64", &[types::I64], None)?,
+            print_u64: decl_rt(&mut module, "nc_rt_print_u64", &[types::I64], None)?,
+            print_f64: decl_rt(&mut module, "nc_rt_print_f64", &[types::F64], None)?,
+            print_bool: decl_rt(&mut module, "nc_rt_print_bool", &[types::I64], None)?,
+            assert_fn: decl_rt(&mut module, "nc_rt_assert", &[types::I64], None)?,
+            assert_eq_i64: decl_rt(&mut module, "nc_rt_assert_eq_i64", &[types::I64, types::I64], None)?,
+            assert_eq_str: decl_rt(&mut module, "nc_rt_assert_eq_str", &[types::I64, types::I64], None)?,
+            arith_trap: decl_rt(&mut module, "nc_rt_arith_trap", &[types::I64], None)?,
         };
 
         let mut struct_fields: HashMap<String, HashMap<String, usize>> = HashMap::new();
@@ -342,7 +342,7 @@ impl JitCompiler {
                 sig.params.push(AbiParam::new(pt.cl_type()));
             }
             sig.returns.push(AbiParam::new(ret_ty.cl_type()));
-            let sym_name = format!("__isurus_fn_{}", f.name);
+            let sym_name = format!("__nc_fn_{}", f.name);
             let id = self
                 .module
                 .declare_function(&sym_name, Linkage::Local, &sig)
@@ -466,7 +466,7 @@ impl JitCompiler {
     }
 
     fn intern_str_data(&mut self, text: &str) -> Result<cranelift_module::DataId, JitError> {
-        let name = format!("__isurus_str_{}", self.next_str_id);
+        let name = format!("__nc_str_{}", self.next_str_id);
         self.next_str_id += 1;
         let data_id = self
             .module
@@ -1858,7 +1858,7 @@ pub fn jit_run_module(ydir: &YdirModule, entry: &str) -> Result<i64, JitError> {
         )));
     }
     let code_ptr = compiler.module.get_finalized_function(entry_id);
-    if std::env::var_os("ISURUS_JIT_VERIFY").is_some() {
+    if std::env::var_os("NC_JIT_VERIFY").is_some() {
         eprintln!("nc-cranelift: executing native JIT");
     }
     if matches!(ret_ty, JTy::F64) {

@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 static COUNTER: AtomicU64 = AtomicU64::new(0);
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
@@ -30,7 +30,7 @@ impl TempDirGuard {
     fn new(label: &str) -> Self {
         let id = COUNTER.fetch_add(1, Ordering::Relaxed);
         let dir = std::env::temp_dir().join(format!(
-            "isurus_web_safe_repl_{}_{}_{}",
+            "nc_web_safe_repl_{}_{}_{}",
             label,
             std::process::id(),
             id
@@ -49,11 +49,11 @@ impl Drop for TempDirGuard {
 
 #[test]
 fn html_safe_builtin_tests_pass() {
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .current_dir(repo_root())
         .args(["test", "packages/html_safe/lib.nc"])
         .output()
-        .expect("run isurus test on packages/html_safe/lib.nc");
+        .expect("run nc test on packages/html_safe/lib.nc");
     assert!(
         out.status.success(),
         "html_safe tests failed:\nstdout:\n{}\nstderr:\n{}",
@@ -93,11 +93,11 @@ pub fn main() uses [IO] {
 }
 ";
     fs::write(tmp.dir.join("main.nc"), bad_src).expect("write bad main.nc");
-    let bad_out = Command::new(isurus_bin())
+    let bad_out = Command::new(nc_bin())
         .current_dir(&tmp.dir)
         .args(["check", "--manifest", "nc.toml"])
         .output()
-        .expect("run isurus check on bad main.nc");
+        .expect("run nc check on bad main.nc");
     assert!(
         !bad_out.status.success(),
         "expected untrusted[str] passed to html_tag to fail check"
@@ -124,11 +124,11 @@ pub fn main() uses [IO] {
 }
 ";
     fs::write(tmp.dir.join("main.nc"), good_src).expect("write good main.nc");
-    let good_out = Command::new(isurus_bin())
+    let good_out = Command::new(nc_bin())
         .current_dir(&tmp.dir)
         .args(["run", "--manifest", "nc.toml"])
         .output()
-        .expect("run isurus run on good main.nc");
+        .expect("run nc run on good main.nc");
     assert!(
         good_out.status.success(),
         "expected sanitized main.nc to run cleanly, stderr:\n{}",
@@ -190,7 +190,7 @@ pub fn main() uses [IO] {
 }
 ";
     fs::write(tmp.dir.join("main.nc"), e2e_src).expect("write e2e main.nc");
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .current_dir(&tmp.dir)
         .args(["run", "--manifest", "nc.toml"])
         .output()
@@ -216,13 +216,13 @@ pub fn main() uses [IO] {
 
 #[test]
 fn repl_piped_stdin_evaluates_expressions_and_type() {
-    let mut child = Command::new(isurus_bin())
+    let mut child = Command::new(nc_bin())
         .arg("repl")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("spawn isurus repl");
+        .expect("spawn nc repl");
 
     {
         let stdin = child.stdin.as_mut().expect("open repl stdin");
@@ -231,7 +231,7 @@ fn repl_piped_stdin_evaluates_expressions_and_type() {
             .expect("write to repl stdin");
     }
 
-    let out = child.wait_with_output().expect("wait for isurus repl");
+    let out = child.wait_with_output().expect("wait for nc repl");
     assert!(
         out.status.success(),
         "repl failed:\nstdout:\n{}\nstderr:\n{}",
@@ -252,10 +252,10 @@ fn repl_script_mode_and_clear_command() {
     )
     .expect("write repl script");
 
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .args(["repl", "--script", &script_path.to_string_lossy()])
         .output()
-        .expect("run isurus repl --script");
+        .expect("run nc repl --script");
     assert!(
         out.status.success(),
         "repl --script failed:\nstdout:\n{}\nstderr:\n{}",

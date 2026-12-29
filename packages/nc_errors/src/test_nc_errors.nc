@@ -1,4 +1,4 @@
-mod test_isurus_errors
+mod test_nc_errors
 import lib
 
 pub fn test_error_kind_defaults() -> bool {

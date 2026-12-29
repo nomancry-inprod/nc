@@ -1,15 +1,15 @@
-mod isurus_std_stack
+mod nc_std_stack
 
-// Isurus Unified Standard-Stack Ergonomic Facade (`isurus_std_stack`)
+// Nomancry Unified Standard-Stack Ergonomic Facade (`nc_std_stack`)
 //
-// Zero-capability (`allow = []`) pure Isurus facade mirroring the flat C99
+// Zero-capability (`allow = []`) pure Nomancry facade mirroring the flat C99
 // runtime bridge (`runtime/nc_isr_bridge.h`, 54-module `nc_stack.h`):
 //   - HTTP API responses (`#[derive(Json)]`, path-safe route matching)
 //   - TLS config validation (min version, PEM pair markers, ALPN guard)
 //   - KV RESP3 command building (GET, SET, SET PX with CRLF rejection)
 //   - Search query normalization (trim, collapse whitespace, lowercase ASCII)
 //   - Ledger transfers (banker's rounding fee + balance-conservation contracts)
-//   - Built-in `test_*` unit tests runnable via `isurus test`
+//   - Built-in `test_*` unit tests runnable via `nc test`
 
 // ---------------------------------------------------------------------------
 // 1. Typed Facade Models (`#[derive(Json)]`)
@@ -407,7 +407,7 @@ pub fn plan_ledger_transfer(
 }
 
 // ---------------------------------------------------------------------------
-// 7. Built-in Unit Tests (`isurus test`)
+// 7. Built-in Unit Tests (`nc test`)
 // ---------------------------------------------------------------------------
 
 pub fn test_http_api_responses_and_routes() {
@@ -502,7 +502,7 @@ pub fn test_kv_resp3_command_builders() {
 }
 
 pub fn test_search_query_normalization() {
-    assert_str_eq(normalize_search_query("  Isurus   C99\tSDK\n"), "isurus c99 sdk")
+    assert_str_eq(normalize_search_query("  Nomancry   C99\tSDK\n"), "nc c99 sdk")
     assert_str_eq(normalize_search_query("   \t\n  "), "")
     let terms = search_query_terms("  Native  Runtime\tBridge ")
     assert_eq(terms.len(), 3)

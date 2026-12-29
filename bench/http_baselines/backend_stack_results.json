@@ -20,13 +20,13 @@
     "cpu_governor": "unavailable",
     "cpu_affinity": "none",
     "compilers": {
-      "isurus": "target\\release\\isurus.exe",
+      "nc": "target\\release\\nc.exe",
       "cc": null,
       "rustc": "rustc",
       "go": "go"
     },
     "versions": {
-      "isurus": "isurus 3.2.0 (e9a8140 2026-12-25)",
+      "nc": "nc 3.2.0 (e9a8140 2026-12-25)",
       "cc": null,
       "rustc": "rustc 1.96.1 (31fca3adb 2026-06-26)",
       "go": "go version go1.24.1 windows/amd64"
@@ -37,7 +37,7 @@
   },
   "results": [
     {
-      "target": "isurus",
+      "target": "nc",
       "mode": "keep-alive",
       "concurrency": 1,
       "rps": 2475.614,
@@ -50,7 +50,7 @@
       "reason": null
     },
     {
-      "target": "isurus",
+      "target": "nc",
       "mode": "keep-alive",
       "concurrency": 16,
       "rps": 4129.837,
@@ -63,7 +63,7 @@
       "reason": null
     },
     {
-      "target": "isurus",
+      "target": "nc",
       "mode": "keep-alive",
       "concurrency": 64,
       "rps": 3834.215,
@@ -76,7 +76,7 @@
       "reason": null
     },
     {
-      "target": "isurus",
+      "target": "nc",
       "mode": "close",
       "concurrency": 1,
       "rps": 299.413,
@@ -89,7 +89,7 @@
       "reason": null
     },
     {
-      "target": "isurus",
+      "target": "nc",
       "mode": "close",
       "concurrency": 16,
       "rps": 1814.678,
@@ -102,7 +102,7 @@
       "reason": null
     },
     {
-      "target": "isurus",
+      "target": "nc",
       "mode": "close",
       "concurrency": 64,
       "rps": 1659.046,

@@ -145,7 +145,7 @@ static int do_http_request(const struct bench_config *cfg) {
     rlen = snprintf(req, sizeof(req),
                     "GET %s HTTP/1.1\r\n"
                     "Host: %s:%d\r\n"
-                    "User-Agent: isurus-tcp-loadgen/1.0\r\n"
+                    "User-Agent: nc-tcp-loadgen/1.0\r\n"
                     "Connection: close\r\n\r\n",
                     cfg->path, cfg->host, cfg->port);
     if (rlen <= 0 || (size_t)rlen >= sizeof(req)) {

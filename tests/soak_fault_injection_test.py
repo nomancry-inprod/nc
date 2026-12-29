@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fault-injection stress test against the live Isurus C99 soak server (plaintext + TLS 1.3).
+"""Fault-injection stress test against the live Nomancry C99 soak server (plaintext + TLS 1.3).
 
 Injects adversarial/faulty client behaviors concurrently with healthy requests:
   1. Abrupt TCP RST mid-request (SO_LINGER {1, 0})
@@ -117,7 +117,7 @@ def healthy_worker(port: int, count: int, errors: list):
 
 
 def main():
-    with tempfile.TemporaryDirectory(prefix="isurus_fault_soak_") as tmp:
+    with tempfile.TemporaryDirectory(prefix="nc_fault_soak_") as tmp:
         srv_bin = Path(tmp) / "soak_server"
         subprocess.run(
             [

@@ -1,20 +1,20 @@
-#ifndef ISURUS_ISR_BRIDGE_H
-#define ISURUS_ISR_BRIDGE_H
+#ifndef NC_ISR_BRIDGE_H
+#define NC_ISR_BRIDGE_H
 
 /*
- * Isurus Native `.nc` <-> C99 54-Module Runtime Bridge
+ * Nomancry Native `.nc` <-> C99 54-Module Runtime Bridge
  *
  * Strict ISO C99, header-only, all functions static inline, zero external
  * dependencies, no -lm required, cross-OS POSIX/Darwin/Win32 guards.
  *
  * Provides clean flat C-ABI-friendly bridge functions wrapping key
  * `nc_stack.h` capabilities:
- *   - isurus_bridge_sdk_capabilities_json(...)
- *   - isurus_bridge_http_route_match(...)
- *   - isurus_bridge_kv_resp3_encode_set(...)
- *   - isurus_bridge_kv_resp3_encode_get(...)
- *   - isurus_bridge_ledger_calc_fee_bps(...)
- *   - isurus_bridge_tls_validate_pem_pair(...)
+ *   - nc_bridge_sdk_capabilities_json(...)
+ *   - nc_bridge_http_route_match(...)
+ *   - nc_bridge_kv_resp3_encode_set(...)
+ *   - nc_bridge_kv_resp3_encode_get(...)
+ *   - nc_bridge_ledger_calc_fee_bps(...)
+ *   - nc_bridge_tls_validate_pem_pair(...)
  */
 
 #ifndef _WIN32
@@ -29,19 +29,19 @@
 #include "nc_stack.h"
 
 /* Bridge status codes (flat C-ABI friendly). */
-#define ISURUS_BRIDGE_OK            0
-#define ISURUS_BRIDGE_ERR_ARG      -1
-#define ISURUS_BRIDGE_ERR_BUF      -2
-#define ISURUS_BRIDGE_ERR_OVERFLOW -3
-#define ISURUS_BRIDGE_ERR_DISABLED -4
-#define ISURUS_BRIDGE_ERR_FORMAT   -5
-#define ISURUS_BRIDGE_ERR_UNSAFE   -6
+#define NC_BRIDGE_OK            0
+#define NC_BRIDGE_ERR_ARG      -1
+#define NC_BRIDGE_ERR_BUF      -2
+#define NC_BRIDGE_ERR_OVERFLOW -3
+#define NC_BRIDGE_ERR_DISABLED -4
+#define NC_BRIDGE_ERR_FORMAT   -5
+#define NC_BRIDGE_ERR_UNSAFE   -6
 
 /* ---------------------------------------------------------------------------
  * Internal helpers
  * --------------------------------------------------------------------------- */
 
-static inline int isurus_bridge_has_crlf(const char *s) {
+static inline int nc_bridge_has_crlf(const char *s) {
     const unsigned char *p;
     if (!s) {
         return 0;
@@ -54,7 +54,7 @@ static inline int isurus_bridge_has_crlf(const char *s) {
     return 0;
 }
 
-static inline int isurus_bridge_is_unsafe_path(const char *path) {
+static inline int nc_bridge_is_unsafe_path(const char *path) {
     const char *p;
     if (!path || path[0] != '/') {
         return 1;
@@ -76,7 +76,7 @@ static inline int isurus_bridge_is_unsafe_path(const char *path) {
     return 0;
 }
 
-static inline int isurus_bridge_is_b64_char(unsigned char c) {
+static inline int nc_bridge_is_b64_char(unsigned char c) {
     return (c >= 'A' && c <= 'Z') ||
            (c >= 'a' && c <= 'z') ||
            (c >= '0' && c <= '9') ||
@@ -84,7 +84,7 @@ static inline int isurus_bridge_is_b64_char(unsigned char c) {
            c == '\r' || c == '\n' || c == ' ' || c == '\t';
 }
 
-static inline int isurus_bridge_pem_has_valid_block(
+static inline int nc_bridge_pem_has_valid_block(
     const char *pem,
     const char *begin_marker,
     const char *end_marker
@@ -109,7 +109,7 @@ static inline int isurus_bridge_pem_has_valid_block(
     }
     for (p = b + b_len; p < e; p++) {
         unsigned char c = (unsigned char)*p;
-        if (!isurus_bridge_is_b64_char(c)) {
+        if (!nc_bridge_is_b64_char(c)) {
             return 0;
         }
         if (c != '\r' && c != '\n' && c != ' ' && c != '\t') {
@@ -126,16 +126,16 @@ static inline int isurus_bridge_pem_has_valid_block(
 /*
  * Writes the unified runtime SDK capabilities JSON into `buf` (NUL-terminated).
  * Returns the byte length written (excluding NUL) on success, or negative
- * error code (ISURUS_BRIDGE_ERR_ARG / ISURUS_BRIDGE_ERR_BUF) on failure.
+ * error code (NC_BRIDGE_ERR_ARG / NC_BRIDGE_ERR_BUF) on failure.
  */
-static inline int isurus_bridge_sdk_capabilities_json(char *buf, size_t cap) {
+static inline int nc_bridge_sdk_capabilities_json(char *buf, size_t cap) {
     int n;
     if (!buf || cap == 0u) {
-        return ISURUS_BRIDGE_ERR_ARG;
+        return NC_BRIDGE_ERR_ARG;
     }
-    n = isurus_stack_capabilities_json(buf, cap);
+    n = nc_stack_capabilities_json(buf, cap);
     if (n < 0) {
-        return ISURUS_BRIDGE_ERR_BUF;
+        return NC_BRIDGE_ERR_BUF;
     }
     return n;
 }
@@ -147,20 +147,20 @@ static inline int isurus_bridge_sdk_capabilities_json(char *buf, size_t cap) {
 /*
  * Matches `path` against `pattern` (e.g. "/v1/items/:id").
  * Rejects NULL/empty inputs and unsafe/traversal paths.
- * Returns 1 on match, 0 on mismatch or unsafe path, ISURUS_BRIDGE_ERR_ARG (-1)
+ * Returns 1 on match, 0 on mismatch or unsafe path, NC_BRIDGE_ERR_ARG (-1)
  * if either pointer is NULL.
  */
-static inline int isurus_bridge_http_route_match(
+static inline int nc_bridge_http_route_match(
     const char *pattern,
     const char *path
 ) {
     if (!pattern || !path) {
-        return ISURUS_BRIDGE_ERR_ARG;
+        return NC_BRIDGE_ERR_ARG;
     }
-    if (pattern[0] != '/' || isurus_bridge_is_unsafe_path(path)) {
+    if (pattern[0] != '/' || nc_bridge_is_unsafe_path(path)) {
         return 0;
     }
-    return isurus_http_route_match((isurus_str)pattern, (isurus_str)path) ? 1 : 0;
+    return nc_http_route_match((nc_str)pattern, (nc_str)path) ? 1 : 0;
 }
 
 /* ---------------------------------------------------------------------------
@@ -170,9 +170,9 @@ static inline int isurus_bridge_http_route_match(
 /*
  * Encodes a RESP3 SET command (optionally with PX `ttl_ms` when `ttl_ms > 0`)
  * as a NUL-terminated string into `buf`.
- * Returns ISURUS_BRIDGE_OK (0) on success, or a negative error code.
+ * Returns NC_BRIDGE_OK (0) on success, or a negative error code.
  */
-static inline int isurus_bridge_kv_resp3_encode_set(
+static inline int nc_bridge_kv_resp3_encode_set(
     char *buf,
     size_t cap,
     size_t *out_len,
@@ -180,23 +180,23 @@ static inline int isurus_bridge_kv_resp3_encode_set(
     const char *value,
     uint64_t ttl_ms
 ) {
-#if ISURUS_STACK_HAS_STORAGE
+#if NC_STACK_HAS_STORAGE
     size_t key_len;
     size_t val_len;
     size_t encoded_len = 0u;
     int rc;
 
     if (!buf || cap == 0u || !key || !value) {
-        return ISURUS_BRIDGE_ERR_ARG;
+        return NC_BRIDGE_ERR_ARG;
     }
     key_len = strlen(key);
-    if (key_len == 0u || isurus_bridge_has_crlf(key)) {
-        return ISURUS_BRIDGE_ERR_UNSAFE;
+    if (key_len == 0u || nc_bridge_has_crlf(key)) {
+        return NC_BRIDGE_ERR_UNSAFE;
     }
     val_len = strlen(value);
 
     /* Reserve 1 byte for trailing NUL terminator. */
-    rc = isurus_resp_encode_set(
+    rc = nc_resp_encode_set(
         (uint8_t *)buf,
         cap - 1u,
         &encoded_len,
@@ -206,15 +206,15 @@ static inline int isurus_bridge_kv_resp3_encode_set(
         val_len,
         ttl_ms
     );
-    if (rc != ISURUS_RESP_OK) {
+    if (rc != NC_RESP_OK) {
         buf[0] = '\0';
-        return ISURUS_BRIDGE_ERR_BUF;
+        return NC_BRIDGE_ERR_BUF;
     }
     buf[encoded_len] = '\0';
     if (out_len) {
         *out_len = encoded_len;
     }
-    return ISURUS_BRIDGE_OK;
+    return NC_BRIDGE_OK;
 #else
     (void)buf;
     (void)cap;
@@ -222,55 +222,55 @@ static inline int isurus_bridge_kv_resp3_encode_set(
     (void)key;
     (void)value;
     (void)ttl_ms;
-    return ISURUS_BRIDGE_ERR_DISABLED;
+    return NC_BRIDGE_ERR_DISABLED;
 #endif
 }
 
 /*
  * Encodes a RESP3 GET command as a NUL-terminated string into `buf`.
- * Returns ISURUS_BRIDGE_OK (0) on success, or a negative error code.
+ * Returns NC_BRIDGE_OK (0) on success, or a negative error code.
  */
-static inline int isurus_bridge_kv_resp3_encode_get(
+static inline int nc_bridge_kv_resp3_encode_get(
     char *buf,
     size_t cap,
     size_t *out_len,
     const char *key
 ) {
-#if ISURUS_STACK_HAS_STORAGE
+#if NC_STACK_HAS_STORAGE
     size_t key_len;
     size_t encoded_len = 0u;
     int rc;
 
     if (!buf || cap == 0u || !key) {
-        return ISURUS_BRIDGE_ERR_ARG;
+        return NC_BRIDGE_ERR_ARG;
     }
     key_len = strlen(key);
-    if (key_len == 0u || isurus_bridge_has_crlf(key)) {
-        return ISURUS_BRIDGE_ERR_UNSAFE;
+    if (key_len == 0u || nc_bridge_has_crlf(key)) {
+        return NC_BRIDGE_ERR_UNSAFE;
     }
 
-    rc = isurus_resp_encode_get(
+    rc = nc_resp_encode_get(
         (uint8_t *)buf,
         cap - 1u,
         &encoded_len,
         key,
         key_len
     );
-    if (rc != ISURUS_RESP_OK) {
+    if (rc != NC_RESP_OK) {
         buf[0] = '\0';
-        return ISURUS_BRIDGE_ERR_BUF;
+        return NC_BRIDGE_ERR_BUF;
     }
     buf[encoded_len] = '\0';
     if (out_len) {
         *out_len = encoded_len;
     }
-    return ISURUS_BRIDGE_OK;
+    return NC_BRIDGE_OK;
 #else
     (void)buf;
     (void)cap;
     (void)out_len;
     (void)key;
-    return ISURUS_BRIDGE_ERR_DISABLED;
+    return NC_BRIDGE_ERR_DISABLED;
 #endif
 }
 
@@ -280,49 +280,49 @@ static inline int isurus_bridge_kv_resp3_encode_get(
 
 /*
  * Computes fee = round_half_even(amount_minor * fee_bps / 10000) using
- * `isurus_ledger_money_mul_bps()` from `nc_ledger.h`.
+ * `nc_ledger_money_mul_bps()` from `nc_ledger.h`.
  * Guarantees fee + net == amount_minor for valid inputs.
- * Returns ISURUS_BRIDGE_OK (0) on success, or a negative error code.
+ * Returns NC_BRIDGE_OK (0) on success, or a negative error code.
  */
-static inline int isurus_bridge_ledger_calc_fee_bps(
+static inline int nc_bridge_ledger_calc_fee_bps(
     int64_t amount_minor,
     int64_t fee_bps,
     int64_t *out_fee_minor,
     int64_t *out_net_minor
 ) {
-#if ISURUS_STACK_HAS_FINTECH
-    isurus_money_t gross;
-    isurus_money_t fee;
-    isurus_ledger_err_t err;
+#if NC_STACK_HAS_FINTECH
+    nc_money_t gross;
+    nc_money_t fee;
+    nc_ledger_err_t err;
 
     if (!out_fee_minor || amount_minor < 0 || fee_bps < 0 || fee_bps > 10000) {
-        return ISURUS_BRIDGE_ERR_ARG;
+        return NC_BRIDGE_ERR_ARG;
     }
-    err = isurus_ledger_money_make(amount_minor, "USD", 2u, &gross);
-    if (err != ISURUS_LEDGER_OK) {
-        return ISURUS_BRIDGE_ERR_ARG;
+    err = nc_ledger_money_make(amount_minor, "USD", 2u, &gross);
+    if (err != NC_LEDGER_OK) {
+        return NC_BRIDGE_ERR_ARG;
     }
-    err = isurus_ledger_money_mul_bps(gross, fee_bps, &fee);
-    if (err == ISURUS_LEDGER_ERR_OVERFLOW) {
-        return ISURUS_BRIDGE_ERR_OVERFLOW;
+    err = nc_ledger_money_mul_bps(gross, fee_bps, &fee);
+    if (err == NC_LEDGER_ERR_OVERFLOW) {
+        return NC_BRIDGE_ERR_OVERFLOW;
     }
-    if (err != ISURUS_LEDGER_OK) {
-        return ISURUS_BRIDGE_ERR_ARG;
+    if (err != NC_LEDGER_OK) {
+        return NC_BRIDGE_ERR_ARG;
     }
     if (fee.amount_minor < 0 || fee.amount_minor > amount_minor) {
-        return ISURUS_BRIDGE_ERR_OVERFLOW;
+        return NC_BRIDGE_ERR_OVERFLOW;
     }
     *out_fee_minor = fee.amount_minor;
     if (out_net_minor) {
         *out_net_minor = amount_minor - fee.amount_minor;
     }
-    return ISURUS_BRIDGE_OK;
+    return NC_BRIDGE_OK;
 #else
     (void)amount_minor;
     (void)fee_bps;
     (void)out_fee_minor;
     (void)out_net_minor;
-    return ISURUS_BRIDGE_ERR_DISABLED;
+    return NC_BRIDGE_ERR_DISABLED;
 #endif
 }
 
@@ -335,11 +335,11 @@ static inline int isurus_bridge_ledger_calc_fee_bps(
  * requiring OpenSSL or external dependencies.
  * Accepts standard PKCS#8 ("PRIVATE KEY"), PKCS#1 ("RSA PRIVATE KEY"),
  * SEC1 ("EC PRIVATE KEY"), and Ed25519/modern PEM private key blocks.
- * Returns ISURUS_BRIDGE_OK (0) when both PEM blocks are structurally valid,
- * ISURUS_BRIDGE_ERR_ARG (-1) on NULL/empty input, or ISURUS_BRIDGE_ERR_FORMAT
+ * Returns NC_BRIDGE_OK (0) when both PEM blocks are structurally valid,
+ * NC_BRIDGE_ERR_ARG (-1) on NULL/empty input, or NC_BRIDGE_ERR_FORMAT
  * (-5) when headers/footers/base64 body are invalid.
  */
-static inline int isurus_bridge_tls_validate_pem_pair(
+static inline int nc_bridge_tls_validate_pem_pair(
     const char *cert_pem,
     const char *key_pem
 ) {
@@ -347,39 +347,39 @@ static inline int isurus_bridge_tls_validate_pem_pair(
     int key_ok;
 
     if (!cert_pem || !key_pem || cert_pem[0] == '\0' || key_pem[0] == '\0') {
-        return ISURUS_BRIDGE_ERR_ARG;
+        return NC_BRIDGE_ERR_ARG;
     }
 
-    cert_ok = isurus_bridge_pem_has_valid_block(
+    cert_ok = nc_bridge_pem_has_valid_block(
         cert_pem,
         "-----BEGIN CERTIFICATE-----",
         "-----END CERTIFICATE-----"
     );
     if (!cert_ok) {
-        return ISURUS_BRIDGE_ERR_FORMAT;
+        return NC_BRIDGE_ERR_FORMAT;
     }
 
     key_ok =
-        isurus_bridge_pem_has_valid_block(
+        nc_bridge_pem_has_valid_block(
             key_pem,
             "-----BEGIN PRIVATE KEY-----",
             "-----END PRIVATE KEY-----"
         ) ||
-        isurus_bridge_pem_has_valid_block(
+        nc_bridge_pem_has_valid_block(
             key_pem,
             "-----BEGIN RSA PRIVATE KEY-----",
             "-----END RSA PRIVATE KEY-----"
         ) ||
-        isurus_bridge_pem_has_valid_block(
+        nc_bridge_pem_has_valid_block(
             key_pem,
             "-----BEGIN EC PRIVATE KEY-----",
             "-----END EC PRIVATE KEY-----"
         );
     if (!key_ok) {
-        return ISURUS_BRIDGE_ERR_FORMAT;
+        return NC_BRIDGE_ERR_FORMAT;
     }
 
-    return ISURUS_BRIDGE_OK;
+    return NC_BRIDGE_OK;
 }
 
-#endif /* ISURUS_ISR_BRIDGE_H */
+#endif /* NC_ISR_BRIDGE_H */

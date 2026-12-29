@@ -52,7 +52,7 @@ nc dap
 - Supports `initialize`, `launch`, `attach`, `setBreakpoints`, `configurationDone`, `threads`, `stackTrace`, `scopes`, `variables`, `evaluate`, `continue`, `next`, `stepIn`, `stepOut`, `pause`, `disconnect`, and `terminate`.
 - Uses `gdb --interpreter=mi3` when requested for native binaries and falls back cleanly to built-in deterministic `.nc` line-map inspection mode when `gdb` is unavailable.
 - Includes the **Nomancry C99 Pretty Formatter** for `str`/`IsrStr`, `vec`/`IsrVec`, `Option`, `Result`, `dyn Trait`, `IsrTask`, `Map`, and Perceus RC headers.
-- Security invariant: `secret[T]` (`isurus_secret_*`) values are always redacted as `<REDACTED secret[T]>` with zero child fields exposed.
+- Security invariant: `secret[T]` (`nc_secret_*`) values are always redacted as `<REDACTED secret[T]>` with zero child fields exposed.
 
 ## 5. GDB & LLDB Pretty Printers v2
 
@@ -70,7 +70,7 @@ Both Python modules expose pure-stdlib standalone formatting functions for direc
 Updated manifests and handlers for both `editors/vscode/` and `editors/vscode-nc/`:
 
 - Debugger contribution: `type: "nc"`, `label: "Nomancry Native Debugger (DAP)"`, `launch`/`attach` schemas, `initialConfigurations`, and `configurationSnippets`.
-- `IsurusDebugAdapterDescriptorFactory` spawning `nc dap` + `IsurusDebugConfigurationProvider` for zero-config F5 debugging.
+- `NomancryDebugAdapterDescriptorFactory` spawning `nc dap` + `NomancryDebugConfigurationProvider` for zero-config F5 debugging.
 - DX commands: `nc.formatDocument`, `nc.generateDocs`, `nc.runBenchmarks`, `nc.buildWasm`, `nc.debugCurrentFile`.
 - Settings: `nc.debug.backend`, `nc.fmt.enable`, `nc.wasm.defaultTarget`.
 - Zero new npm runtime dependencies.

@@ -13,7 +13,7 @@ if [[ "${1:-}" == "--asan" ]]; then
   USE_ASAN=1
 fi
 
-OUT_DIR="$(mktemp -d "${TMPDIR:-/tmp}/isurus_prod_verify.XXXXXX")"
+OUT_DIR="$(mktemp -d "${TMPDIR:-/tmp}/nc_prod_verify.XXXXXX")"
 trap 'rm -rf "$OUT_DIR"' EXIT
 
 BASE_FLAGS=(-std=c99 -O2 -Wall -Wextra -Werror -pthread -Iruntime -Iruntime/vendor)

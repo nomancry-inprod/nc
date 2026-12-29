@@ -1,7 +1,7 @@
 mod url_query
 
 // Pure zero-capability RFC 3986 percent-encoding/decoding and safe query-string
-// parser/builder for Isurus.
+// parser/builder for Nomancry.
 //
 // Security properties:
 // - Zero capabilities (`uses []` / `[policy] allow = []`)

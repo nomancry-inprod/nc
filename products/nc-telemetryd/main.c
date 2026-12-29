@@ -1,8 +1,8 @@
-/* isurus-telemetryd: Turnkey Gorilla Time-Series & Observability Collector CLI/HTTP Server.
+/* nc-telemetryd: Turnkey Gorilla Time-Series & Observability Collector CLI/HTTP Server.
  *
  * Usage:
- *   isurus-telemetryd --self-test
- *   isurus-telemetryd --port 9095
+ *   nc-telemetryd --self-test
+ *   nc-telemetryd --port 9095
  */
 
 #define _POSIX_C_SOURCE 200809L
@@ -32,7 +32,7 @@ static void handle_sig_(int sig) {
 static int run_self_test(void) {
     telemetryd_t td;
     telemetryd_stats_t st;
-    isurus_tsdb_bucket_t buckets[16];
+    nc_tsdb_bucket_t buckets[16];
     size_t bcount = 0;
     uint8_t* gz = NULL;
     size_t gz_len = 0;
@@ -99,9 +99,9 @@ static int run_self_test(void) {
 
     /* 5. Rollup checks: MIN, MAX, AVG, SUM, RATE */
     {
-        isurus_tsdb_agg_t aggs[5] = {
-            ISURUS_TSDB_AGG_MIN, ISURUS_TSDB_AGG_MAX, ISURUS_TSDB_AGG_AVG,
-            ISURUS_TSDB_AGG_SUM, ISURUS_TSDB_AGG_RATE
+        nc_tsdb_agg_t aggs[5] = {
+            NC_TSDB_AGG_MIN, NC_TSDB_AGG_MAX, NC_TSDB_AGG_AVG,
+            NC_TSDB_AGG_SUM, NC_TSDB_AGG_RATE
         };
         int a;
         for (a = 0; a < 5; a++) {
@@ -157,7 +157,7 @@ static int run_self_test(void) {
     }
     roundtrip = (uint8_t*)malloc(raw_json_len + 1u);
     if (!roundtrip ||
-        isurus_cmp_gzip_decompress(gz, gz_len, roundtrip, raw_json_len + 1u, &rt_len) != ISURUS_CMP_OK ||
+        nc_cmp_gzip_decompress(gz, gz_len, roundtrip, raw_json_len + 1u, &rt_len) != NC_CMP_OK ||
         rt_len != raw_json_len) {
         fprintf(stderr, "[self-test] FAIL: gzip roundtrip mismatch\n");
         free(roundtrip);
@@ -166,7 +166,7 @@ static int run_self_test(void) {
         return 1;
     }
     roundtrip[rt_len] = '\0';
-    if (!strstr((const char*)roundtrip, "isurus-telemetryd-snapshot-v1") ||
+    if (!strstr((const char*)roundtrip, "nc-telemetryd-snapshot-v1") ||
         !strstr((const char*)roundtrip, "req_counter")) {
         fprintf(stderr, "[self-test] FAIL: gzip snapshot content missing\n");
         free(roundtrip);
@@ -248,7 +248,7 @@ static int run_self_test(void) {
         }
     }
 
-    printf("isurus-telemetryd self-test: PASS "
+    printf("nc-telemetryd self-test: PASS "
            "(series=%lu, ingested=%llu, rejected=%llu, raw=%luB, gorilla=%luB, ratio=%.3f, "
            "tenants_est=%.1f, services_est=%.1f, p50=%.2fms, p95=%.2fms, p99=%.2fms, "
            "gz_snapshot=%luB/%luB)\n",
@@ -390,7 +390,7 @@ static void handle_client_(int cfd, telemetryd_t* td, alert_engine_t* alerts) {
     if (body) body += 4;
 
     if (strcmp(method, "GET") == 0 && strcmp(path, "/health") == 0) {
-        const char* ok = "{\"status\":\"ok\",\"service\":\"isurus-telemetryd\"}\n";
+        const char* ok = "{\"status\":\"ok\",\"service\":\"nc-telemetryd\"}\n";
         send_http_resp_(cfd, 200, "OK", "application/json", NULL, ok, strlen(ok));
     } else if (strcmp(method, "POST") == 0 && strcmp(path, "/ingest") == 0) {
         int rc;
@@ -417,8 +417,8 @@ static void handle_client_(int cfd, telemetryd_t* td, alert_engine_t* alerts) {
         char agg_str[16];
         char tmp[64];
         int64_t start_ts = 0, end_ts = 0, step = 60;
-        isurus_tsdb_agg_t agg = ISURUS_TSDB_AGG_AVG;
-        isurus_tsdb_bucket_t buckets[256];
+        nc_tsdb_agg_t agg = NC_TSDB_AGG_AVG;
+        nc_tsdb_bucket_t buckets[256];
         size_t bcount = 0;
         char out[8192];
         int rc;
@@ -611,7 +611,7 @@ static int run_server(int port, const char* data_dir, int64_t retention_seconds)
         return 1;
     }
 
-    printf("isurus-telemetryd listening on http://127.0.0.1:%d\n", port);
+    printf("nc-telemetryd listening on http://127.0.0.1:%d\n", port);
     fflush(stdout);
 
     while (!g_stop) {

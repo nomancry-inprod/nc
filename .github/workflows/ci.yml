@@ -76,16 +76,16 @@ jobs:
           if [ "$RUNNER_OS" = Windows ]; then companion="$companion.exe"; fi
           test -f "$companion"
           if [ "$RUNNER_OS" = Windows ]; then companion="$(cygpath -w "$companion")"; fi
-          ISURUS_CRANELIFT="$companion" ISURUS_REQUIRE_CRANELIFT=1 \
+          NC_CRANELIFT="$companion" NC_REQUIRE_CRANELIFT=1 \
             cargo test --locked --test backend_parity -- --nocapture
-          isurus="./target/debug/nc"
-          if [ "$RUNNER_OS" = Windows ]; then isurus="$isurus.exe"; fi
-          ISURUS_CRANELIFT="$companion" python3 bench/backend_compare.py \
-            --isurus "$isurus" --cranelift "$companion" --runs 2
+          nc="./target/debug/nc"
+          if [ "$RUNNER_OS" = Windows ]; then nc="$nc.exe"; fi
+          NC_CRANELIFT="$companion" python3 bench/backend_compare.py \
+            --nc "$nc" --cranelift "$companion" --runs 2
       - name: Run C99 ASan/UBSan and TSan fuzz cases
         if: runner.os == 'Linux'
         run: |
-          python3 bench/compiler_fuzz.py --isurus ./target/debug/nc \
+          python3 bench/compiler_fuzz.py --nc ./target/debug/nc \
             --cranelift ./tools/nc-cranelift/target/release/nc-cranelift \
             --cc gcc --iterations 12 --sanitizers all \
             --artifacts "$RUNNER_TEMP/backend-fuzz"
@@ -123,7 +123,7 @@ jobs:
           ASAN_OPTIONS: detect_leaks=0:halt_on_error=1
           TSAN_OPTIONS: halt_on_error=1
         run: |
-          python3 bench/compiler_fuzz.py --isurus ./target/debug/nc \
+          python3 bench/compiler_fuzz.py --nc ./target/debug/nc \
             --cranelift ./tools/nc-cranelift/target/x86_64-unknown-linux-gnu/debug/nc-cranelift \
             --iterations 12 --native-only --sanitizers none \
             --artifacts "$RUNNER_TEMP/native-jit-fuzz"
@@ -174,7 +174,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends -qq z3 libssl-dev
 
-      - name: Build isurus compiler (single shared build)
+      - name: Build nc compiler (single shared build)
         run: cargo build --locked --bin nc
 
       - name: Verify Notes API without a socket
@@ -226,26 +226,26 @@ jobs:
         timeout-minutes: 4
         run: |
           set -euo pipefail
-          ISURUS_BIN="./target/debug/nc"
+          NC_BIN="./target/debug/nc"
 
-          "$ISURUS_BIN" fmt --check examples/v02_modeling.nc
-          "$ISURUS_BIN" fmt --check examples/v03_opt_res_vec.nc
-          "$ISURUS_BIN" fmt --check examples/v04_stdlib_concurrency.nc
-          "$ISURUS_BIN" fmt --check examples/v06_app_map.nc
-          "$ISURUS_BIN" fmt --check examples/v07_proc_http.nc
-          "$ISURUS_BIN" check --manifest examples/nc_project/nc.toml
-          "$ISURUS_BIN" audit examples/v07_proc_http.nc
-          "$ISURUS_BIN" check examples/v32_rest_api.nc
-          "$ISURUS_BIN" audit examples/v32_rest_api.nc
-          "$ISURUS_BIN" check examples/v32_verified_daemon.nc
-          "$ISURUS_BIN" audit examples/v32_verified_daemon.nc
-          "$ISURUS_BIN" check examples/loop_invariant_proof.nc
-          "$ISURUS_BIN" prove --emit-smt2 --ieee754 examples/contracts.nc >/dev/null
-          "$ISURUS_BIN" prove --emit-smt2 examples/loop_invariant_proof.nc >/dev/null
+          "$NC_BIN" fmt --check examples/v02_modeling.nc
+          "$NC_BIN" fmt --check examples/v03_opt_res_vec.nc
+          "$NC_BIN" fmt --check examples/v04_stdlib_concurrency.nc
+          "$NC_BIN" fmt --check examples/v06_app_map.nc
+          "$NC_BIN" fmt --check examples/v07_proc_http.nc
+          "$NC_BIN" check --manifest examples/nc_project/nc.toml
+          "$NC_BIN" audit examples/v07_proc_http.nc
+          "$NC_BIN" check examples/v32_rest_api.nc
+          "$NC_BIN" audit examples/v32_rest_api.nc
+          "$NC_BIN" check examples/v32_verified_daemon.nc
+          "$NC_BIN" audit examples/v32_verified_daemon.nc
+          "$NC_BIN" check examples/loop_invariant_proof.nc
+          "$NC_BIN" prove --emit-smt2 --ieee754 examples/contracts.nc >/dev/null
+          "$NC_BIN" prove --emit-smt2 examples/loop_invariant_proof.nc >/dev/null
           if command -v z3 >/dev/null 2>&1; then
-            "$ISURUS_BIN" prove examples/contracts.nc
-            "$ISURUS_BIN" prove --ieee754 examples/contracts.nc
-            "$ISURUS_BIN" prove examples/loop_invariant_proof.nc
+            "$NC_BIN" prove examples/contracts.nc
+            "$NC_BIN" prove --ieee754 examples/contracts.nc
+            "$NC_BIN" prove examples/loop_invariant_proof.nc
           fi
 
           # Run standalone test files in parallel across all available cores
@@ -260,69 +260,69 @@ jobs:
             packages/db_migrate/test_db_migrate.nc \
             packages/http_client/test_http_client.nc \
             examples/api_service_kit/test_service.nc \
-            | xargs -P "$(nproc)" -I {} "$ISURUS_BIN" test "{}"
+            | xargs -P "$(nproc)" -I {} "$NC_BIN" test "{}"
 
           # Run manifest packages (check + audit + test) in parallel
           run_pkg() {
             local pkg="$1"
             if [ -f "packages/$pkg/nc.toml" ]; then
-              "$ISURUS_BIN" check --manifest "packages/$pkg/nc.toml"
-              "$ISURUS_BIN" audit --manifest "packages/$pkg/nc.toml"
-              "$ISURUS_BIN" test "packages/$pkg/test_${pkg}.nc"
+              "$NC_BIN" check --manifest "packages/$pkg/nc.toml"
+              "$NC_BIN" audit --manifest "packages/$pkg/nc.toml"
+              "$NC_BIN" test "packages/$pkg/test_${pkg}.nc"
             fi
           }
           export -f run_pkg
-          export ISURUS_BIN
+          export NC_BIN
           printf '%s\n' \
             db_pool db_async db_tx redis_client redis_resp3 redis_cache otel_exporter nats_client s3_client sql_builder db_health db_retry otel_trace auth_claims http_problem rate_limit \
             cors_policy csp_headers webhook_sig idempotency_store url_query cookie_policy pagination retry_budget http_etag content_negotiation http_cache_control jwt_policy http_range health_probe http_date csrf_policy circuit_breaker structured_log http_forwarded mime_sniff tenant_isolation oauth_scope audit_event ip_cidr url_ssrf_guard json_patch_guard graphql_guard sbom_manifest http_basic_auth api_key_policy sql_guard http_redirect_guard password_policy feature_flags secrets_env_guard webhook_hmac_policy http_security_headers rate_limit_key http_method_override path_traversal_guard email_header_guard log_redaction jsonrpc yaml md diff sse multipart session_manage cli_args http_router \
             | xargs -P "$(nproc)" -I {} bash -c 'run_pkg "$@"' _ {}
-          "$ISURUS_BIN" test "packages/html_safe/test_html_safe.nc"
-          "$ISURUS_BIN" test --no-manifest "packages/nc_protobuf/test_protobuf.nc"
-          "$ISURUS_BIN" test "packages/worker_scheduler/test_worker_scheduler.nc"
-          "$ISURUS_BIN" test --no-manifest "packages/nc_async_std/tests/async_std_test.nc"
-          "$ISURUS_BIN" test --manifest "packages/daemon_lifecycle/nc.toml" # packages/daemon_lifecycle/src/main.nc
-          "$ISURUS_BIN" test --manifest "packages/ops_telemetry/nc.toml" # packages/ops_telemetry/src/main.nc
-          "$ISURUS_BIN" test --manifest "packages/stream_guard/nc.toml" # packages/stream_guard/src/main.nc
-          "$ISURUS_BIN" test --link-lib z "packages/nc_zlib/src/test_nc_zlib.nc"
-          "$ISURUS_BIN" test --manifest "packages/ffi_tls/nc.toml" "packages/ffi_tls/test_ffi_tls.nc"
-          "$ISURUS_BIN" test --manifest "packages/nc_ffi/nc.toml" "packages/nc_ffi/src/test_nc_ffi.nc"
-          "$ISURUS_BIN" test "packages/http_server/test_http_server.nc"
-          "$ISURUS_BIN" test "packages/nc_async_structured/src/test_nc_async_structured.nc"
-          "$ISURUS_BIN" test "packages/nc_concurrency/src/test_nc_concurrency.nc"
-          "$ISURUS_BIN" test "packages/nc_config_12factor/src/test_nc_config_12factor.nc"
-          "$ISURUS_BIN" test "packages/nc_errors/src/test_nc_errors.nc"
-          "$ISURUS_BIN" test "packages/nc_grpc/test_grpc.nc"
-          "$ISURUS_BIN" test "packages/nc_h2_tls/src/test_nc_h2_tls.nc"
-          "$ISURUS_BIN" test "packages/nc_http_resilient/src/test_nc_http_resilient.nc"
-          "$ISURUS_BIN" test "packages/nc_iter/src/test_nc_iter.nc"
-          "$ISURUS_BIN" test "packages/nc_net_server/src/test_nc_net_server.nc"
-          "$ISURUS_BIN" test "packages/nc_oauth2_oidc/test_oauth2_oidc.nc"
-          "$ISURUS_BIN" test "packages/nc_observability/src/test_nc_observability.nc"
-          "$ISURUS_BIN" test "packages/nc_orm/src/test_nc_orm.nc"
-          "$ISURUS_BIN" test "packages/nc_pqc_fips/src/test_nc_pqc_fips.nc"
-          "$ISURUS_BIN" test "packages/nc_sql_migrate/test_migrate.nc"
-          "$ISURUS_BIN" test "packages/nc_sql_query/test_query.nc"
-          "$ISURUS_BIN" test "packages/nc_stack_auth/src/test_nc_stack_auth.nc"
-          "$ISURUS_BIN" test "packages/nc_stack_kv/src/test_nc_stack_kv.nc"
-          "$ISURUS_BIN" test "packages/nc_stack_web/src/test_nc_stack_web.nc"
-          "$ISURUS_BIN" test "packages/nc_std_stack/src/test_nc_std_stack.nc"
-          "$ISURUS_BIN" test "packages/kv_wal/test_kv_wal.nc"
-          "$ISURUS_BIN" test "packages/micro_mind/test_micro_mind.nc"
-          "$ISURUS_BIN" test "packages/openapi_spec/test_openapi_spec.nc"
-          "$ISURUS_BIN" test "packages/sse/test_sse.nc"
-          "$ISURUS_BIN" test "packages/tenant_isolation/test_tenant_isolation.nc"
-          "$ISURUS_BIN" test "packages/web_health/test_web_health.nc"
-          "$ISURUS_BIN" test "packages/webhook_hmac_policy/test_webhook_hmac_policy.nc"
-          "$ISURUS_BIN" test "packages/nc_otel_otlp/test_otel_otlp.nc"
+          "$NC_BIN" test "packages/html_safe/test_html_safe.nc"
+          "$NC_BIN" test --no-manifest "packages/nc_protobuf/test_protobuf.nc"
+          "$NC_BIN" test "packages/worker_scheduler/test_worker_scheduler.nc"
+          "$NC_BIN" test --no-manifest "packages/nc_async_std/tests/async_std_test.nc"
+          "$NC_BIN" test --manifest "packages/daemon_lifecycle/nc.toml" # packages/daemon_lifecycle/src/main.nc
+          "$NC_BIN" test --manifest "packages/ops_telemetry/nc.toml" # packages/ops_telemetry/src/main.nc
+          "$NC_BIN" test --manifest "packages/stream_guard/nc.toml" # packages/stream_guard/src/main.nc
+          "$NC_BIN" test --link-lib z "packages/nc_zlib/src/test_nc_zlib.nc"
+          "$NC_BIN" test --manifest "packages/ffi_tls/nc.toml" "packages/ffi_tls/test_ffi_tls.nc"
+          "$NC_BIN" test --manifest "packages/nc_ffi/nc.toml" "packages/nc_ffi/src/test_nc_ffi.nc"
+          "$NC_BIN" test "packages/http_server/test_http_server.nc"
+          "$NC_BIN" test "packages/nc_async_structured/src/test_nc_async_structured.nc"
+          "$NC_BIN" test "packages/nc_concurrency/src/test_nc_concurrency.nc"
+          "$NC_BIN" test "packages/nc_config_12factor/src/test_nc_config_12factor.nc"
+          "$NC_BIN" test "packages/nc_errors/src/test_nc_errors.nc"
+          "$NC_BIN" test "packages/nc_grpc/test_grpc.nc"
+          "$NC_BIN" test "packages/nc_h2_tls/src/test_nc_h2_tls.nc"
+          "$NC_BIN" test "packages/nc_http_resilient/src/test_nc_http_resilient.nc"
+          "$NC_BIN" test "packages/nc_iter/src/test_nc_iter.nc"
+          "$NC_BIN" test "packages/nc_net_server/src/test_nc_net_server.nc"
+          "$NC_BIN" test "packages/nc_oauth2_oidc/test_oauth2_oidc.nc"
+          "$NC_BIN" test "packages/nc_observability/src/test_nc_observability.nc"
+          "$NC_BIN" test "packages/nc_orm/src/test_nc_orm.nc"
+          "$NC_BIN" test "packages/nc_pqc_fips/src/test_nc_pqc_fips.nc"
+          "$NC_BIN" test "packages/nc_sql_migrate/test_migrate.nc"
+          "$NC_BIN" test "packages/nc_sql_query/test_query.nc"
+          "$NC_BIN" test "packages/nc_stack_auth/src/test_nc_stack_auth.nc"
+          "$NC_BIN" test "packages/nc_stack_kv/src/test_nc_stack_kv.nc"
+          "$NC_BIN" test "packages/nc_stack_web/src/test_nc_stack_web.nc"
+          "$NC_BIN" test "packages/nc_std_stack/src/test_nc_std_stack.nc"
+          "$NC_BIN" test "packages/kv_wal/test_kv_wal.nc"
+          "$NC_BIN" test "packages/micro_mind/test_micro_mind.nc"
+          "$NC_BIN" test "packages/openapi_spec/test_openapi_spec.nc"
+          "$NC_BIN" test "packages/sse/test_sse.nc"
+          "$NC_BIN" test "packages/tenant_isolation/test_tenant_isolation.nc"
+          "$NC_BIN" test "packages/web_health/test_web_health.nc"
+          "$NC_BIN" test "packages/webhook_hmac_policy/test_webhook_hmac_policy.nc"
+          "$NC_BIN" test "packages/nc_otel_otlp/test_otel_otlp.nc"
 
           # Run example kits in parallel
           run_kit() {
             local kit="$1"
             if [ -f "examples/$kit/nc.toml" ]; then
-              "$ISURUS_BIN" check --manifest "examples/$kit/nc.toml"
-              "$ISURUS_BIN" audit --manifest "examples/$kit/nc.toml"
-              "$ISURUS_BIN" test "examples/$kit/test_${kit}.nc"
+              "$NC_BIN" check --manifest "examples/$kit/nc.toml"
+              "$NC_BIN" audit --manifest "examples/$kit/nc.toml"
+              "$NC_BIN" test "examples/$kit/test_${kit}.nc"
             fi
           }
           export -f run_kit
@@ -330,15 +330,15 @@ jobs:
             security_gateway_kit api_web_edge_kit http_conditional_kit zero_trust_edge_kit defense_in_depth_kit appsec_pipeline_kit \
             | xargs -P "$(nproc)" -I {} bash -c 'run_kit "$@"' _ {}
 
-          "$ISURUS_BIN" check --manifest examples/agent_tools/nc.toml
-          "$ISURUS_BIN" audit --manifest examples/agent_tools/nc.toml
-          "$ISURUS_BIN" test --manifest examples/agent_tools/nc.toml examples/agent_tools/test_agent_tools.nc
+          "$NC_BIN" check --manifest examples/agent_tools/nc.toml
+          "$NC_BIN" audit --manifest examples/agent_tools/nc.toml
+          "$NC_BIN" test --manifest examples/agent_tools/nc.toml examples/agent_tools/test_agent_tools.nc
 
       - name: Run Perceus RC & C99 ASan/UBSan/LSan suites in parallel
         shell: bash
         timeout-minutes: 5
         env:
-          ISURUS_CC_FLAGS: "-fsanitize=address,undefined -fno-omit-frame-pointer -Wall -Wextra -Werror"
+          NC_CC_FLAGS: "-fsanitize=address,undefined -fno-omit-frame-pointer -Wall -Wextra -Werror"
           ASAN_OPTIONS: "detect_leaks=1:halt_on_error=1:allocator_may_return_null=1"
           UBSAN_OPTIONS: "print_stacktrace=1:halt_on_error=1"
         run: |
@@ -356,7 +356,7 @@ jobs:
           # Compile & run C99 ASan/UBSan tests in parallel across all cores
           cat << 'CMDS' | xargs -P "$(nproc)" -I {} bash -c 'set -euo pipefail; {}'
           cc -std=c99 -Wall -Wextra -Werror -O2 -g -fsanitize=address,undefined,leak bench/test_simd_adv.c -lm -o /tmp/adv_vec && /tmp/adv_vec
-          cc -std=c99 -Wall -Wextra -Werror -pedantic-errors -DISURUS_SIMD_SCALAR -O2 -g -fsanitize=address,undefined,leak bench/test_simd_adv.c -lm -o /tmp/adv_scalar && /tmp/adv_scalar
+          cc -std=c99 -Wall -Wextra -Werror -pedantic-errors -DNC_SIMD_SCALAR -O2 -g -fsanitize=address,undefined,leak bench/test_simd_adv.c -lm -o /tmp/adv_scalar && /tmp/adv_scalar
           cc -std=c99 -O2 -Wall -Wextra -Werror -Iruntime tests/test_rt_safety.c -o /tmp/test_rt_safety && /tmp/test_rt_safety
           cc -std=c99 -D_POSIX_C_SOURCE=200809L -O2 -Wall -Wextra -Werror -pthread -Iruntime tests/test_str_len_safety.c -o /tmp/test_str_len_safety && /tmp/test_str_len_safety
           gcc -O1 -g -std=c99 -D_POSIX_C_SOURCE=200809L -fsanitize=address,undefined -Iruntime tests/test_json_get_fuzz.c -o /tmp/test_json_get_fuzz && /tmp/test_json_get_fuzz
@@ -369,11 +369,11 @@ jobs:
           gcc -O1 -g -std=c99 -D_POSIX_C_SOURCE=200809L -fsanitize=address,undefined -pthread -Iruntime tests/test_worker_scheduler.c -o /tmp/test_worker_scheduler && /tmp/test_worker_scheduler
           gcc -O1 -g -std=c99 -D_POSIX_C_SOURCE=200809L -fsanitize=address,undefined -Iruntime tests/test_ws_full.c -o /tmp/test_ws_full && /tmp/test_ws_full
           gcc -O1 -g -std=c99 -D_POSIX_C_SOURCE=200809L -fsanitize=address,undefined -Iruntime tests/test_crypto_audited.c runtime/vendor/monocypher.c -o /tmp/test_crypto_audited && /tmp/test_crypto_audited
-          gcc -O1 -g -std=c99 -D_POSIX_C_SOURCE=200809L -DISURUS_HEAP_PROF_THREADSAFE -fsanitize=address,undefined -pthread -Iruntime tests/test_heap_prof.c -o /tmp/test_heap_prof && /tmp/test_heap_prof
+          gcc -O1 -g -std=c99 -D_POSIX_C_SOURCE=200809L -DNC_HEAP_PROF_THREADSAFE -fsanitize=address,undefined -pthread -Iruntime tests/test_heap_prof.c -o /tmp/test_heap_prof && /tmp/test_heap_prof
           gcc -O1 -g -std=c99 -D_POSIX_C_SOURCE=200809L -fsanitize=address,undefined -pthread -Iruntime tests/test_h2_proto.c -o /tmp/test_h2_proto && /tmp/test_h2_proto
           gcc -O1 -g -std=c99 -D_POSIX_C_SOURCE=200809L -fsanitize=address,undefined -Iruntime tests/test_rt_audited_bridge.c -o /tmp/test_rt_audited_bridge_default && /tmp/test_rt_audited_bridge_default
-          gcc -O1 -g -std=c99 -D_POSIX_C_SOURCE=200809L -DISURUS_USE_AUDITED_CRYPTO -fsanitize=address,undefined -Iruntime tests/test_rt_audited_bridge.c runtime/vendor/monocypher.c -o /tmp/test_rt_audited_bridge_audited && /tmp/test_rt_audited_bridge_audited
-          gcc -O1 -g -std=c99 -D_POSIX_C_SOURCE=200809L -DISURUS_HEAP_PROF_THREADSAFE -fsanitize=address,undefined -pthread -Iruntime tests/test_prod_runtime_e2e.c runtime/vendor/monocypher.c -lm -o /tmp/test_prod_runtime_e2e && /tmp/test_prod_runtime_e2e
+          gcc -O1 -g -std=c99 -D_POSIX_C_SOURCE=200809L -DNC_USE_AUDITED_CRYPTO -fsanitize=address,undefined -Iruntime tests/test_rt_audited_bridge.c runtime/vendor/monocypher.c -o /tmp/test_rt_audited_bridge_audited && /tmp/test_rt_audited_bridge_audited
+          gcc -O1 -g -std=c99 -D_POSIX_C_SOURCE=200809L -DNC_HEAP_PROF_THREADSAFE -fsanitize=address,undefined -pthread -Iruntime tests/test_prod_runtime_e2e.c runtime/vendor/monocypher.c -lm -o /tmp/test_prod_runtime_e2e && /tmp/test_prod_runtime_e2e
           cc -std=c99 -O1 -g -fsanitize=address,undefined -Wall -Wextra -Werror -pthread -Iruntime tests/test_async_runtime_c99.c -o /tmp/test_async_runtime && /tmp/test_async_runtime
           cc -std=c99 -O1 -g -fsanitize=address,undefined -Wall -Wextra -Werror -pthread -Iruntime tests/test_conn_pool_and_https_c99.c -o /tmp/test_conn_pool_https && /tmp/test_conn_pool_https
           CMDS
@@ -387,7 +387,7 @@ jobs:
           UBSAN_OPTIONS: "print_stacktrace=1:halt_on_error=1"
         run: bash scripts/verify_unreferenced_tests.sh
 
-      - name: Upload compiled isurus binary for downstream jobs
+      - name: Upload compiled nc binary for downstream jobs
         if: github.event_name == 'push' || inputs.run_db_integration == true
         uses: actions/upload-artifact@v4
         with:
@@ -397,7 +397,7 @@ jobs:
 
   db-integration:
     name: Linux DB Integration (Postgres + Redis + SQLite)
-    # Runs on push to main or explicit manual dispatch; reuses prebuilt isurus binary (zero Rust compile).
+    # Runs on push to main or explicit manual dispatch; reuses prebuilt nc binary (zero Rust compile).
     if: github.event_name == 'push' || inputs.run_db_integration == true
     needs: [ ci-linux ]
     runs-on: ubuntu-latest
@@ -406,13 +406,13 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_USER: isurus
-          POSTGRES_PASSWORD: isurus_ci_password
-          POSTGRES_DB: isurus_ci
+          POSTGRES_USER: nc
+          POSTGRES_PASSWORD: nc_ci_password
+          POSTGRES_DB: nc_ci
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U isurus -d isurus_ci"
+          --health-cmd "pg_isready -U nc -d nc_ci"
           --health-interval 3s
           --health-timeout 3s
           --health-retries 10
@@ -440,33 +440,33 @@ jobs:
         run: |
           chmod +x bin/nc
           PGBIN="$(pg_config --bindir)"
-          ISURUS="$PWD/bin/nc" PGBIN="$PGBIN" SKIP_LOAD=1 CHECK_DB_RECOVERY=1 bash examples/backend_api/run.sh nc
+          NC="$PWD/bin/nc" PGBIN="$PGBIN" SKIP_LOAD=1 CHECK_DB_RECOVERY=1 bash examples/backend_api/run.sh nc
       - name: Verify SQLite, PostgreSQL, and Redis live E2E
         shell: bash
         env:
-          DATABASE_URL: "postgresql://isurus:isurus_ci_password@127.0.0.1:5432/isurus_ci?sslmode=disable"
-          PGPASSWORD: isurus_ci_password
+          DATABASE_URL: "postgresql://nc:nc_ci_password@127.0.0.1:5432/nc_ci?sslmode=disable"
+          PGPASSWORD: nc_ci_password
         run: |
           set -euo pipefail
           chmod +x bin/nc
-          ISURUS_BIN="$(pwd)/bin/nc"
-          (cd packages/ffi_sqlite && sh verify.sh "$ISURUS_BIN")
-          (cd packages/ffi_postgres && sh verify.sh "$ISURUS_BIN")
+          NC_BIN="$(pwd)/bin/nc"
+          (cd packages/ffi_sqlite && sh verify.sh "$NC_BIN")
+          (cd packages/ffi_postgres && sh verify.sh "$NC_BIN")
           sqlite3 /tmp/nc_ci.db "CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT); INSERT INTO items (name) VALUES ('ok'); SELECT name FROM items;" | grep -qx "ok"
-          psql -h 127.0.0.1 -U isurus -d isurus_ci -v ON_ERROR_STOP=1 -c "CREATE TABLE IF NOT EXISTS items (id SERIAL PRIMARY KEY, name TEXT); INSERT INTO items (name) VALUES ('ok'); SELECT name FROM items LIMIT 1;" | grep -q "ok"
+          psql -h 127.0.0.1 -U nc -d nc_ci -v ON_ERROR_STOP=1 -c "CREATE TABLE IF NOT EXISTS items (id SERIAL PRIMARY KEY, name TEXT); INSERT INTO items (name) VALUES ('ok'); SELECT name FROM items LIMIT 1;" | grep -q "ok"
 
-          cc -std=c99 -O2 -fPIC -shared -Wall -Wextra -Wpedantic -Werror -DSQLITE_OMIT_LOAD_EXTENSION=1 -DSQLITE_DQS=0 packages/ffi_sqlite/nc_sqlite3_shim.c -lsqlite3 -o /tmp/libisurus_sqlite3_shim.so
-          cc -std=c99 -O2 -fPIC -shared -Wall -Wextra -Wpedantic -Werror -DISURUS_PG_SSLMODE_VERIFY_DEFAULT=1 -I/usr/include/postgresql packages/ffi_postgres/nc_pq_shim.c -lpq -o /tmp/libisurus_pq_shim.so
+          cc -std=c99 -O2 -fPIC -shared -Wall -Wextra -Wpedantic -Werror -DSQLITE_OMIT_LOAD_EXTENSION=1 -DSQLITE_DQS=0 packages/ffi_sqlite/nc_sqlite3_shim.c -lsqlite3 -o /tmp/libnc_sqlite3_shim.so
+          cc -std=c99 -O2 -fPIC -shared -Wall -Wextra -Wpedantic -Werror -DNC_PG_SSLMODE_VERIFY_DEFAULT=1 -I/usr/include/postgresql packages/ffi_postgres/nc_pq_shim.c -lpq -o /tmp/libnc_pq_shim.so
 
-          ISURUS_CC_LINK_FLAGS="-L/tmp -lisurus_sqlite3_shim -Wl,-rpath,/tmp" \
-            "$ISURUS_BIN" build --manifest packages/ffi_sqlite/nc.toml packages/ffi_sqlite/test_sqlite_e2e.nc -o /tmp/test_sqlite_e2e
+          NC_CC_LINK_FLAGS="-L/tmp -lnc_sqlite3_shim -Wl,-rpath,/tmp" \
+            "$NC_BIN" build --manifest packages/ffi_sqlite/nc.toml packages/ffi_sqlite/test_sqlite_e2e.nc -o /tmp/test_sqlite_e2e
           /tmp/test_sqlite_e2e
 
-          ISURUS_CC_LINK_FLAGS="-L/tmp -lisurus_pq_shim -Wl,-rpath,/tmp" \
-            "$ISURUS_BIN" build --manifest packages/ffi_postgres/nc.toml --allow 'IO,Env,FFI("pq")' packages/ffi_postgres/test_postgres_e2e.nc -o /tmp/test_postgres_e2e
+          NC_CC_LINK_FLAGS="-L/tmp -lnc_pq_shim -Wl,-rpath,/tmp" \
+            "$NC_BIN" build --manifest packages/ffi_postgres/nc.toml --allow 'IO,Env,FFI("pq")' packages/ffi_postgres/test_postgres_e2e.nc -o /tmp/test_postgres_e2e
           /tmp/test_postgres_e2e
 
-          "$ISURUS_BIN" test --allow Net.Listen packages/redis_client/test_redis_live_e2e.nc
+          "$NC_BIN" test --allow Net.Listen packages/redis_client/test_redis_live_e2e.nc
 
   cross-os-smoke:
     name: Cross-OS Smoke (${{ matrix.os }})

@@ -37,86 +37,86 @@ jobs:
             macos-parity-dev-o1-
       - name: Install sqlite, libpq, postgresql@16, and z3 (no auto-update)
         run: brew install sqlite libpq postgresql@16 z3
-      - name: Build isurus compiler once & run line_map tests
+      - name: Build nc compiler once & run line_map tests
         run: |
           cargo build --locked --bin nc
           cargo test --locked --bin nc line_map
       - name: Verify SQLite + Postgres shims, Z3 proofs, and dSYM line-map
         shell: bash
         env:
-          PGPASSWORD: isurus_ci_password
+          PGPASSWORD: nc_ci_password
         run: |
           set -euo pipefail
-          ISURUS_BIN="$(pwd)/target/debug/nc"
+          NC_BIN="$(pwd)/target/debug/nc"
           LIBPQ_PREFIX="$(brew --prefix libpq)"
           PG_PREFIX="$(brew --prefix postgresql@16)"
           export PATH="$PG_PREFIX/bin:$LIBPQ_PREFIX/bin:$PATH"
 
           # 1. Z3 proof suite
-          "$ISURUS_BIN" prove examples/contracts.nc
-          "$ISURUS_BIN" prove --ieee754 examples/contracts.nc
-          "$ISURUS_BIN" prove examples/loop_invariant_proof.nc
+          "$NC_BIN" prove examples/contracts.nc
+          "$NC_BIN" prove --ieee754 examples/contracts.nc
+          "$NC_BIN" prove examples/loop_invariant_proof.nc
 
           # 2. SQLite C shim (.dylib) E2E
           cc -std=c99 -O2 -fPIC -dynamiclib -Wall -Wextra -Werror \
             -DSQLITE_OMIT_LOAD_EXTENSION=1 -DSQLITE_DQS=0 \
-            -install_name @rpath/libisurus_sqlite3_shim.dylib \
+            -install_name @rpath/libnc_sqlite3_shim.dylib \
             packages/ffi_sqlite/nc_sqlite3_shim.c -lsqlite3 \
-            -o "$RUNNER_TEMP/libisurus_sqlite3_shim.dylib"
-          ISURUS_CC_LINK_FLAGS="-L$RUNNER_TEMP -lisurus_sqlite3_shim -Wl,-rpath,$RUNNER_TEMP" \
-            "$ISURUS_BIN" build --manifest packages/ffi_sqlite/nc.toml \
+            -o "$RUNNER_TEMP/libnc_sqlite3_shim.dylib"
+          NC_CC_LINK_FLAGS="-L$RUNNER_TEMP -lnc_sqlite3_shim -Wl,-rpath,$RUNNER_TEMP" \
+            "$NC_BIN" build --manifest packages/ffi_sqlite/nc.toml \
             packages/ffi_sqlite/test_sqlite_e2e.nc -o "$RUNNER_TEMP/test_sqlite_e2e"
           "$RUNNER_TEMP/test_sqlite_e2e"
 
           # 3. PostgreSQL C shim (.dylib) + ephemeral Postgres 16 E2E
           cc -std=c99 -O2 -fPIC -dynamiclib -Wall -Wextra -Werror \
-            -DISURUS_PG_SSLMODE_VERIFY_DEFAULT=1 \
+            -DNC_PG_SSLMODE_VERIFY_DEFAULT=1 \
             -I"$LIBPQ_PREFIX/include" \
-            -install_name @rpath/libisurus_pq_shim.dylib \
+            -install_name @rpath/libnc_pq_shim.dylib \
             packages/ffi_postgres/nc_pq_shim.c \
             -L"$LIBPQ_PREFIX/lib" -lpq \
-            -o "$RUNNER_TEMP/libisurus_pq_shim.dylib"
+            -o "$RUNNER_TEMP/libnc_pq_shim.dylib"
           PGDATA="$RUNNER_TEMP/pgdata"
-          initdb -D "$PGDATA" -U isurus --auth=trust --no-sync
+          initdb -D "$PGDATA" -U nc --auth=trust --no-sync
           pg_ctl -D "$PGDATA" -o "-p 5432 -k $RUNNER_TEMP" -l "$RUNNER_TEMP/pg.log" start
           trap 'pg_ctl -D "$PGDATA" stop -m fast || true' EXIT
-          createdb -h 127.0.0.1 -p 5432 -U isurus isurus_ci
-          psql -h 127.0.0.1 -p 5432 -U isurus -d isurus_ci -v ON_ERROR_STOP=1 \
+          createdb -h 127.0.0.1 -p 5432 -U nc nc_ci
+          psql -h 127.0.0.1 -p 5432 -U nc -d nc_ci -v ON_ERROR_STOP=1 \
             -c "CREATE TABLE IF NOT EXISTS items (id SERIAL PRIMARY KEY, name TEXT); INSERT INTO items (name) VALUES ('ok');"
-          export DATABASE_URL="postgresql://isurus:isurus_ci_password@127.0.0.1:5432/isurus_ci?sslmode=disable"
-          ISURUS_CC_LINK_FLAGS="-L$RUNNER_TEMP -lisurus_pq_shim -L$LIBPQ_PREFIX/lib -Wl,-rpath,$RUNNER_TEMP -Wl,-rpath,$LIBPQ_PREFIX/lib" \
-            "$ISURUS_BIN" build --manifest packages/ffi_postgres/nc.toml \
+          export DATABASE_URL="postgresql://nc:nc_ci_password@127.0.0.1:5432/nc_ci?sslmode=disable"
+          NC_CC_LINK_FLAGS="-L$RUNNER_TEMP -lnc_pq_shim -L$LIBPQ_PREFIX/lib -Wl,-rpath,$RUNNER_TEMP -Wl,-rpath,$LIBPQ_PREFIX/lib" \
+            "$NC_BIN" build --manifest packages/ffi_postgres/nc.toml \
             --allow 'IO,Env,FFI("pq")' \
             packages/ffi_postgres/test_postgres_e2e.nc -o "$RUNNER_TEMP/test_postgres_e2e"
           "$RUNNER_TEMP/test_postgres_e2e"
 
           # 4. dSYM DWARF line-map E2E
-          WORK="$RUNNER_TEMP/isurus_dsym_probe"
+          WORK="$RUNNER_TEMP/nc_dsym_probe"
           mkdir -p "$WORK"
           cat > "$WORK/probe.c" << 'EOF'
           #include <stdint.h>
-          #line 1 "isurus_dsym_probe.nc"
+          #line 1 "nc_dsym_probe.nc"
           static int64_t helper(int64_t x) { return x + 1; }
-          #line 5 "isurus_dsym_probe.nc"
+          #line 5 "nc_dsym_probe.nc"
           int main(void) { return (int)(helper(41) - 42); }
           EOF
           cc -g -std=c99 -O0 -c "$WORK/probe.c" -o "$WORK/probe.o"
           cc -g "$WORK/probe.o" -o "$WORK/probe"
           dsymutil "$WORK/probe" -o "$WORK/probe.dSYM"
           "$WORK/probe"
-          dwarfdump --debug-line "$WORK/probe.dSYM" | grep -q "isurus_dsym_probe.nc"
+          dwarfdump --debug-line "$WORK/probe.dSYM" | grep -q "nc_dsym_probe.nc"
 
       - name: Verify Wave 16/17 C99 portability, Crypto KATs, FFI, C10K & WASM on macOS
         shell: bash
         run: |
           set -euo pipefail
-          ISURUS_BIN="$(pwd)/target/debug/nc"
+          NC_BIN="$(pwd)/target/debug/nc"
           cc -std=c99 -O2 -Wall -Wextra -Werror -pthread -Iruntime tests/cross_c99_portability_test.c -o "$RUNNER_TEMP/cross_c99" && "$RUNNER_TEMP/cross_c99"
           cc -std=c99 -O2 -Wall -Wextra -Werror -pthread -Iruntime tests/ffi_runtime_safety_test.c -o "$RUNNER_TEMP/ffi_safety" && "$RUNNER_TEMP/ffi_safety"
           cc -std=c99 -O2 -Wall -Wextra -Werror -pthread -Iruntime tests/c10k_reactor_test.c -o "$RUNNER_TEMP/c10k_test" && "$RUNNER_TEMP/c10k_test"
           cc -std=c99 -O2 -Wall -Wextra -Werror -pthread -Iruntime tests/test_crypto_audited.c runtime/vendor/monocypher.c -o "$RUNNER_TEMP/crypto_kat" && "$RUNNER_TEMP/crypto_kat"
-          "$ISURUS_BIN" targets --json > /dev/null
-          "$ISURUS_BIN" build examples/nc_wasm_edge/edge_handler.nc --target wasm32-browser -o "$RUNNER_TEMP/edge_handler.wasm"
+          "$NC_BIN" targets --json > /dev/null
+          "$NC_BIN" build examples/nc_wasm_edge/edge_handler.nc --target wasm32-browser -o "$RUNNER_TEMP/edge_handler.wasm"
 
   windows-parity:
     name: Windows Parity (DB shims + Z3 + PDB line-map)
@@ -134,7 +134,7 @@ jobs:
           key: windows-parity-dev-o1-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'build.rs') }}
           restore-keys: |
             windows-parity-dev-o1-
-      - name: Build isurus compiler once & run line_map tests
+      - name: Build nc compiler once & run line_map tests
         run: |
           cargo build --locked --bin nc
           cargo test --locked --bin nc line_map
@@ -151,24 +151,24 @@ jobs:
             $binDir = Get-ChildItem -Path $extractDir -Recurse -Filter "z3.exe" | Select-Object -First 1 -ExpandProperty DirectoryName
             $env:PATH = "$binDir;$env:PATH"
           }
-          $isurusBin = Join-Path (Get-Location) "target\debug\nc.exe"
-          & $isurusBin prove examples/contracts.nc
-          & $isurusBin prove --ieee754 examples/contracts.nc
-          & $isurusBin prove examples/loop_invariant_proof.nc
+          $ncBin = Join-Path (Get-Location) "target\debug\nc.exe"
+          & $ncBin prove examples/contracts.nc
+          & $ncBin prove --ieee754 examples/contracts.nc
+          & $ncBin prove examples/loop_invariant_proof.nc
       - name: Verify MSVC /Zi PDB line mapping
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $work = Join-Path $env:RUNNER_TEMP "isurus_pdb_probe"
+          $work = Join-Path $env:RUNNER_TEMP "nc_pdb_probe"
           New-Item -ItemType Directory -Path $work -Force | Out-Null
           $cFile = Join-Path $work "probe.c"
           $exeFile = Join-Path $work "probe.exe"
           $pdbFile = Join-Path $work "probe.pdb"
           @'
           #include <stdint.h>
-          #line 1 "isurus_pdb_probe.nc"
+          #line 1 "nc_pdb_probe.nc"
           int64_t helper(int64_t x) { return x + 1; }
-          #line 5 "isurus_pdb_probe.nc"
+          #line 5 "nc_pdb_probe.nc"
           int main(void) { return (int)(helper(41) - 42); }
           '@ | Set-Content -Path $cFile -Encoding Ascii
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
@@ -179,11 +179,11 @@ jobs:
           & $exeFile
           if ($LASTEXITCODE -ne 0) { throw "probe.exe returned non-zero" }
           $raw = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($pdbFile))
-          if (-not ($raw -match "isurus_pdb_probe\.nc")) { throw "Expected isurus_pdb_probe.nc in PDB" }
+          if (-not ($raw -match "nc_pdb_probe\.nc")) { throw "Expected nc_pdb_probe.nc in PDB" }
       - name: Verify Wave 16/17 targets, WASM & C99 portability on Windows
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $isurusBin = Join-Path (Get-Location) "target\debug\nc.exe"
-          & $isurusBin targets --json | Out-Null
-          & $isurusBin build examples/nc_wasm_edge/edge_handler.nc --target wasm32-browser -o (Join-Path $env:RUNNER_TEMP "edge_handler.wasm")
+          $ncBin = Join-Path (Get-Location) "target\debug\nc.exe"
+          & $ncBin targets --json | Out-Null
+          & $ncBin build examples/nc_wasm_edge/edge_handler.nc --target wasm32-browser -o (Join-Path $env:RUNNER_TEMP "edge_handler.wasm")

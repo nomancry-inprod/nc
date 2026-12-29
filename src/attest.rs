@@ -1,5 +1,5 @@
-//! `isurus attest`: deterministic, optionally ML-DSA-65-signed quality
-//! attestations for an Isurus source file.
+//! `nc attest`: deterministic, optionally ML-DSA-65-signed quality
+//! attestations for an Nomancry source file.
 //!
 //! An attestation records the source SHA-256, capability surface, contract and
 //! property counts, and secret-boundary metrics. The canonical text format is
@@ -14,7 +14,7 @@ use crate::sha256::sha256_hex;
 use crate::{mldsa_host, publish};
 use std::collections::BTreeSet;
 
-pub const SCHEMA: &str = "isurus.attest/v1";
+pub const SCHEMA: &str = "nc.attest/v1";
 pub const SIGNATURE_MARKER: &str = "\n[signature]\n";
 
 #[derive(Debug, Clone, PartialEq, Eq)]

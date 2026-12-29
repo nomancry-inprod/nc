@@ -85,7 +85,7 @@ pub fn resync_canonical_payload(
     ratchet_digest_hex: str,
     challenge_digest_hex: str,
 ) -> str {
-    let p1: str = str_concat("isurus-resync-v1|node=", node_id)
+    let p1: str = str_concat("nc-resync-v1|node=", node_id)
     let p2: str = str_concat(p1, "|sid=")
     let p3: str = str_concat(p2, session_id)
     let p4: str = str_concat(p3, "|epoch=")
@@ -106,7 +106,7 @@ pub fn resync_challenge_digest(
     nonce_hex: str,
     ratchet_digest_hex: str,
 ) -> str {
-    let p1: str = str_concat("isurus-resync-ch-v1|node=", node_id)
+    let p1: str = str_concat("nc-resync-ch-v1|node=", node_id)
     let p2: str = str_concat(p1, "|sid=")
     let p3: str = str_concat(p2, session_id)
     let p4: str = str_concat(p3, "|last=")

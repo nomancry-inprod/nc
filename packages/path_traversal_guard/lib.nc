@@ -1,6 +1,6 @@
 mod path_traversal_guard
 
-// Pure zero-capability relative file/asset path validator and normalizer for Isurus.
+// Pure zero-capability relative file/asset path validator and normalizer for Nomancry.
 //
 // Security properties:
 // - Zero capabilities (`uses []` / `[policy] allow = []`)

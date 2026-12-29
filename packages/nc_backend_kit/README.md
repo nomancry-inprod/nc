@@ -1,4 +1,4 @@
-# isurus_backend_kit
+# nc_backend_kit
 
 Production backend starter kit for Nomancry (`v3.5.0+`), combining:
 

@@ -2,22 +2,22 @@
 
 - **Repo**: `/tmp/nc_320` (HEAD `cdd0c84`, read-only)
 - **Date**: 2026-12-23
-- **Companion patch**: `/tmp/phase_q_agents/q04/q04_rt_opt_res_helpers.patch` (strictly non-breaking opt-in macros in `runtime/nc_rt.h` only; zero change to existing `ISURUS_DEFINE_OPT`, `ISURUS_DEFINE_RES`, or `src/codegen_c.rs`).
+- **Companion patch**: `/tmp/phase_q_agents/q04/q04_rt_opt_res_helpers.patch` (strictly non-breaking opt-in macros in `runtime/nc_rt.h` only; zero change to existing `NC_DEFINE_OPT`, `NC_DEFINE_RES`, or `src/codegen_c.rs`).
 - **Source audit**: `docs/audits/phase_b05_opt_res_rc_audit.md`
 
 ---
 
 ## 1. Exact C Macro Signatures (`runtime/nc_rt.h`)
 
-`ISURUS_DEFINE_OPT` (`runtime/nc_rt.h:1898-1908`) and `ISURUS_DEFINE_RES` (`runtime/nc_rt.h:1911-1924`) remain unchanged so unmanaged `opt[i64]` / `res[i64, bool]` and existing callers are unaffected. Add four opt-in value-struct RC macros immediately after each template:
+`NC_DEFINE_OPT` (`runtime/nc_rt.h:1898-1908`) and `NC_DEFINE_RES` (`runtime/nc_rt.h:1911-1924`) remain unchanged so unmanaged `opt[i64]` / `res[i64, bool]` and existing callers are unaffected. Add four opt-in value-struct RC macros immediately after each template:
 
 ```c
 /* Opt-in Perceus-RC value-struct helpers for opt[T] when T is managed */
-#define ISURUS_DEFINE_OPT_RC_DECL(NAME) \
+#define NC_DEFINE_OPT_RC_DECL(NAME) \
     static inline NAME NAME##_inc(NAME o); \
     static inline void NAME##_dec(NAME o);
 
-#define ISURUS_DEFINE_OPT_RC(NAME, T_INC, T_DEC) \
+#define NC_DEFINE_OPT_RC(NAME, T_INC, T_DEC) \
     static inline NAME NAME##_inc(NAME o) { \
         if (o.is_some) { T_INC(o.value); } \
         return o; \
@@ -27,11 +27,11 @@
     }
 
 /* Opt-in Perceus-RC value-struct helpers for res[T, E] when T and/or E is managed */
-#define ISURUS_DEFINE_RES_RC_DECL(NAME) \
+#define NC_DEFINE_RES_RC_DECL(NAME) \
     static inline NAME NAME##_inc(NAME r); \
     static inline void NAME##_dec(NAME r);
 
-#define ISURUS_DEFINE_RES_RC(NAME, T_INC, T_DEC, E_INC, E_DEC) \
+#define NC_DEFINE_RES_RC(NAME, T_INC, T_DEC, E_INC, E_DEC) \
     static inline NAME NAME##_inc(NAME r) { \
         if (r.is_ok) { T_INC(r.data.ok); } else { E_INC(r.data.err); } \
         return r; \
@@ -42,10 +42,10 @@
 ```
 
 Design notes:
-- Matches the value-struct RC convention already used by `isurus_struct_S_inc`/`_dec` (`src/codegen_c.rs:1564-1593`).
-- `ISURUS_NOOP_RC(x)` (`((void)(x))`, line 1927) can be passed for the unmanaged arm of `res[T, E]` (e.g. `res[i64, str]` passes `ISURUS_NOOP_RC, ISURUS_NOOP_RC, isurus_str_inc, isurus_str_dec`).
-- Forward declarations (`*_RC_DECL`) are emitted immediately after `ISURUS_DEFINE_OPT` / `ISURUS_DEFINE_RES` so `ISURUS_DEFINE_VEC`, `ISURUS_DEFINE_MAP`, and `rc_structs` can reference `NAME_inc`/`NAME_dec` regardless of C99 emission order.
-- Body definitions (`ISURUS_DEFINE_OPT_RC` / `ISURUS_DEFINE_RES_RC`) are emitted **after** section `4b` (`rc_structs`, `src/codegen_c.rs:1596`) so that `{inner_c}_inc`/`_dec` for managed user structs and nested `opt[res[...]]` are already in scope.
+- Matches the value-struct RC convention already used by `nc_struct_S_inc`/`_dec` (`src/codegen_c.rs:1564-1593`).
+- `NC_NOOP_RC(x)` (`((void)(x))`, line 1927) can be passed for the unmanaged arm of `res[T, E]` (e.g. `res[i64, str]` passes `NC_NOOP_RC, NC_NOOP_RC, nc_str_inc, nc_str_dec`).
+- Forward declarations (`*_RC_DECL`) are emitted immediately after `NC_DEFINE_OPT` / `NC_DEFINE_RES` so `NC_DEFINE_VEC`, `NC_DEFINE_MAP`, and `rc_structs` can reference `NAME_inc`/`NAME_dec` regardless of C99 emission order.
+- Body definitions (`NC_DEFINE_OPT_RC` / `NC_DEFINE_RES_RC`) are emitted **after** section `4b` (`rc_structs`, `src/codegen_c.rs:1596`) so that `{inner_c}_inc`/`_dec` for managed user structs and nested `opt[res[...]]` are already in scope.
 
 ---
 
@@ -79,9 +79,9 @@ Design notes:
    - In `Type::Opt(inner)` (after line 901):
      ```rust
      if self.is_managed_ty(inner) {
-         self.out.push_str(&format!("ISURUS_DEFINE_OPT_RC_DECL({})\n", name));
+         self.out.push_str(&format!("NC_DEFINE_OPT_RC_DECL({})\n", name));
          self.pending_opt_res_rc_defs.push(format!(
-             "ISURUS_DEFINE_OPT_RC({}, {}_inc, {}_dec)\n",
+             "NC_DEFINE_OPT_RC({}, {}_inc, {}_dec)\n",
              name, inner_c, inner_c
          ));
      }
@@ -94,16 +94,16 @@ Design notes:
          let (ok_inc, ok_dec) = if ok_m {
              (format!("{ok_c}_inc"), format!("{ok_c}_dec"))
          } else {
-             ("ISURUS_NOOP_RC".to_string(), "ISURUS_NOOP_RC".to_string())
+             ("NC_NOOP_RC".to_string(), "NC_NOOP_RC".to_string())
          };
          let (err_inc, err_dec) = if err_m {
              (format!("{err_c}_inc"), format!("{err_c}_dec"))
          } else {
-             ("ISURUS_NOOP_RC".to_string(), "ISURUS_NOOP_RC".to_string())
+             ("NC_NOOP_RC".to_string(), "NC_NOOP_RC".to_string())
          };
-         self.out.push_str(&format!("ISURUS_DEFINE_RES_RC_DECL({})\n", name));
+         self.out.push_str(&format!("NC_DEFINE_RES_RC_DECL({})\n", name));
          self.pending_opt_res_rc_defs.push(format!(
-             "ISURUS_DEFINE_RES_RC({}, {}, {}, {}, {})\n",
+             "NC_DEFINE_RES_RC({}, {}, {}, {}, {})\n",
              name, ok_inc, ok_dec, err_inc, err_dec
          ));
      }
@@ -124,15 +124,15 @@ Design notes:
    This handles arbitrarily nested `opt[opt[str]]`, `opt[res[str, MyStruct]]`, etc.
 
 5. **`Stmt::Assign` RC filter (`src/codegen_c.rs:2178-2183`)**
-   Add the missing `isurus_opt_` and `isurus_res_` prefixes so reassigning `let mut x: opt[str]` or `let mut r: res[str, str]` decrefs the previous value:
+   Add the missing `nc_opt_` and `nc_res_` prefixes so reassigning `let mut x: opt[str]` or `let mut r: res[str, str]` decrefs the previous value:
    ```rust
    if let Some(ct) = rc_ct.filter(|c| {
-       c == "isurus_str"
-           || c.starts_with("isurus_struct_")
-           || c.starts_with("isurus_vec_")
-           || c.starts_with("isurus_map_")
-           || c.starts_with("isurus_opt_")
-           || c.starts_with("isurus_res_")
+       c == "nc_str"
+           || c.starts_with("nc_struct_")
+           || c.starts_with("nc_vec_")
+           || c.starts_with("nc_map_")
+           || c.starts_with("nc_opt_")
+           || c.starts_with("nc_res_")
    }) {
    ```
 

@@ -16,34 +16,34 @@ static void fuzz_one_input(const uint8_t *data, size_t size) {
     }
 
     /* 1. Feed arbitrary bytes into NATS streaming wire parser */
-    isurus_nats_parser_t parser;
-    isurus_nats_parser_init(&parser, 4096U, 1024U);
-    isurus_nats_frame_t frame;
+    nc_nats_parser_t parser;
+    nc_nats_parser_init(&parser, 4096U, 1024U);
+    nc_nats_frame_t frame;
     memset(&frame, 0, sizeof(frame));
     size_t consumed = 0U;
-    (void)isurus_nats_parser_feed(&parser, data, size, &consumed, &frame);
-    isurus_nats_frame_free(&frame);
-    isurus_nats_parser_destroy(&parser);
+    (void)nc_nats_parser_feed(&parser, data, size, &consumed, &frame);
+    nc_nats_frame_free(&frame);
+    nc_nats_parser_destroy(&parser);
 
     /* 2. Fuzz NATS subject validation & injection defense */
     char subj[128];
     size_t slen = size < (sizeof(subj) - 1U) ? size : (sizeof(subj) - 1U);
     memcpy(subj, data, slen);
     subj[slen] = '\0';
-    (void)isurus_nats_validate_subject(subj, slen, 0);
-    (void)isurus_nats_validate_subject(subj, slen, 1);
+    (void)nc_nats_validate_subject(subj, slen, 0);
+    (void)nc_nats_validate_subject(subj, slen, 1);
 
     /* 3. Fuzz OS sandbox path allowlist verifier (must never allow traversal or UNC) */
     const char *ro[] = {"/etc/ssl", "/usr/share/ca-certificates"};
-    const char *rw[] = {"/var/lib/isurus"};
-    (void)isurus_sandbox_check_fs_path(subj, 0, ro, 2U, rw, 1U);
-    (void)isurus_sandbox_check_fs_path(subj, 1, ro, 2U, rw, 1U);
+    const char *rw[] = {"/var/lib/nc"};
+    (void)nc_sandbox_check_fs_path(subj, 0, ro, 2U, rw, 1U);
+    (void)nc_sandbox_check_fs_path(subj, 1, ro, 2U, rw, 1U);
 
     /* 4. Verify secret zeroization clears every byte */
     uint8_t secret_buf[64];
     size_t klen = size < sizeof(secret_buf) ? size : sizeof(secret_buf);
     memcpy(secret_buf, data, klen);
-    isurus_sigv4_zeroize(secret_buf, klen);
+    nc_sigv4_zeroize(secret_buf, klen);
     for (size_t i = 0U; i < klen; i++) {
         if (secret_buf[i] != 0U) {
             abort();
@@ -51,7 +51,7 @@ static void fuzz_one_input(const uint8_t *data, size_t size) {
     }
 }
 
-#ifdef ISURUS_LIBFUZZER
+#ifdef NC_LIBFUZZER
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_one_input(data, size);
     return 0;
@@ -67,7 +67,7 @@ int main(void) {
         "PING\r\n",
         "PONG\r\n",
         "orders.*\r\nPUB evil 0\r\n\r\n",
-        "/var/lib/isurus/../../etc/shadow",
+        "/var/lib/nc/../../etc/shadow",
         "\\\\server\\share\\secret",
         "//unc/path",
         "",

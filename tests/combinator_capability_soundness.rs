@@ -1,23 +1,23 @@
 use std::fs;
 use std::process::Command;
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
 fn check_source(name: &str, src: &str) -> (bool, String) {
     let dir = std::env::temp_dir().join(format!(
-        "isurus_cap_comb_{}_{}",
+        "nc_cap_comb_{}_{}",
         name,
         std::process::id()
     ));
     let _ = fs::create_dir_all(&dir);
     let file = dir.join(format!("{name}.nc"));
     fs::write(&file, src).expect("write test .nc");
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .args(["check", file.to_str().unwrap()])
         .output()
-        .expect("run isurus check");
+        .expect("run nc check");
     let _ = fs::remove_dir_all(&dir);
     let combined = format!(
         "{}\n{}",

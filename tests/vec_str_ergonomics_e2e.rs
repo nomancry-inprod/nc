@@ -1,8 +1,8 @@
 use std::fs;
 use std::process::Command;
 
-fn run_isurus_test(name: &str, src: &str) {
-    let dir = std::env::temp_dir().join(format!("isurus_vec_str_e2e_{}_{}", name, std::process::id()));
+fn run_nc_test(name: &str, src: &str) {
+    let dir = std::env::temp_dir().join(format!("nc_vec_str_e2e_{}_{}", name, std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let file = dir.join("main.nc");
@@ -13,11 +13,11 @@ fn run_isurus_test(name: &str, src: &str) {
         .arg("test")
         .arg(&file)
         .output()
-        .expect("run isurus test");
+        .expect("run nc test");
     let _ = fs::remove_dir_all(&dir);
     assert!(
         out.status.success(),
-        "isurus test failed for {name}:\nstdout:\n{}\nstderr:\n{}",
+        "nc test failed for {name}:\nstdout:\n{}\nstderr:\n{}",
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
     );
@@ -49,7 +49,7 @@ pub fn test_vec_and_map_ergonomics() {
     assert(!m.is_empty())
 }
 "#;
-    run_isurus_test("vec_map", src);
+    run_nc_test("vec_map", src);
 }
 
 #[test]
@@ -70,5 +70,5 @@ pub fn test_str_methods() {
     assert(!path.contains("ord-999"))
 }
 "#;
-    run_isurus_test("str_methods", src);
+    run_nc_test("str_methods", src);
 }

@@ -1,7 +1,7 @@
 # PQC FIPS Migration Guide (`pqc_*` → FIPS 203/204 & Hybrid)
 
 This guide covers migrating downstream repositories (`sonar`, `veil`, `seabox`)
-from legacy transitional `isurus_pqc_*` / `pqc_*` helpers in `runtime/nc_rt.h`
+from legacy transitional `nc_pqc_*` / `pqc_*` helpers in `runtime/nc_rt.h`
 (custom domain-separated BLAKE2b-256 placeholders, **not** lattice PQC) to the
 real vendored FIPS 203, FIPS 204, X-Wing, and Hybrid Ed25519+ML-DSA-65
 primitives in Nomancry.
@@ -10,15 +10,15 @@ primitives in Nomancry.
 
 | Legacy API (BLAKE2b stub) | Target FIPS / Hybrid API | Target Runtime Header | Key / Output Sizes |
 |---|---|---|---|
-| `pqc_kem_keygen()` / `isurus_pqc_kem_keygen()` | `crypto_mlkem768_keygen()` (`pqc_mlkem_*` alias) | `runtime/nc_mlkem.h` (`mlkem-native` v2.1.0) | pk=`1184` B, sk=`2400` B |
-| `pqc_kem_encap(pk)` / `isurus_pqc_kem_encap()` | `crypto_mlkem768_encapsulate(pk)` (`pqc_mlkem_*` alias) | `runtime/nc_mlkem.h` | ct=`1088` B, ss=`32` B |
-| `pqc_kem_decap(sk, ct)` / `isurus_pqc_kem_decap_raw()` | `crypto_mlkem768_decapsulate(sk, ct)` (`pqc_mlkem_*` alias) | `runtime/nc_mlkem.h` | ss=`32` B (implicit reject on bad `ct`) |
+| `pqc_kem_keygen()` / `nc_pqc_kem_keygen()` | `crypto_mlkem768_keygen()` (`pqc_mlkem_*` alias) | `runtime/nc_mlkem.h` (`mlkem-native` v2.1.0) | pk=`1184` B, sk=`2400` B |
+| `pqc_kem_encap(pk)` / `nc_pqc_kem_encap()` | `crypto_mlkem768_encapsulate(pk)` (`pqc_mlkem_*` alias) | `runtime/nc_mlkem.h` | ct=`1088` B, ss=`32` B |
+| `pqc_kem_decap(sk, ct)` / `nc_pqc_kem_decap_raw()` | `crypto_mlkem768_decapsulate(sk, ct)` (`pqc_mlkem_*` alias) | `runtime/nc_mlkem.h` | ss=`32` B (implicit reject on bad `ct`) |
 | `pqc_kem_*` (when hybrid classical+PQC desired) | `crypto_xwing_keygen()` / `encapsulate()` / `decapsulate()` (`pqc_xwing_*` alias) | `runtime/nc_xwing.h` (`draft-connolly-cfrg-xwing-kem-11`) | pk=`1216` B, sk=`32` B seed, ct=`1120` B, ss=`32` B |
-| `pqc_sign(sk, msg)` / `isurus_pqc_sign()` | `crypto_mldsa65_sign(sk, msg)` (`pqc_mldsa_*` alias) | `runtime/nc_mldsa.h` (`mldsa-native` v2.1.0) | pk=`1952` B, sk=`4032` B, sig=`3309` B |
-| `pqc_verify(pk, msg, sig)` / `isurus_pqc_verify()` | `crypto_mldsa65_verify(pk, msg, sig)` (`pqc_mldsa_*` alias) | `runtime/nc_mldsa.h` | `bool` |
+| `pqc_sign(sk, msg)` / `nc_pqc_sign()` | `crypto_mldsa65_sign(sk, msg)` (`pqc_mldsa_*` alias) | `runtime/nc_mldsa.h` (`mldsa-native` v2.1.0) | pk=`1952` B, sk=`4032` B, sig=`3309` B |
+| `pqc_verify(pk, msg, sig)` / `nc_pqc_verify()` | `crypto_mldsa65_verify(pk, msg, sig)` (`pqc_mldsa_*` alias) | `runtime/nc_mldsa.h` | `bool` |
 | Dual classical + PQC signing | `crypto_hybrid_sig_keygen()` / `sign()` / `verify()` | `runtime/nc_hybrid_sig.h` (Ed25519 + ML-DSA-65) | pk=`1984` B, sk=`4064` B, sig=`3381` B (`"YHDSIG1\0"`) |
 
-> **Security note:** Legacy `isurus_pqc_*` uses 32-byte BLAKE2b-256 values encoded
+> **Security note:** Legacy `nc_pqc_*` uses 32-byte BLAKE2b-256 values encoded
 > as 64-char hex strings. It must **not** be used for post-quantum security in
 > production.
 

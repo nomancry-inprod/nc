@@ -357,7 +357,7 @@ pub fn check_replay_id(
 // ── Constant-time digest comparison ───────────────────────────────────────────
 
 // Compares two 64-character lowercase hex HMAC digests in constant time using
-// Isurus's built-in `ct_eq` intrinsic. Fails closed on CRLF, wrong length,
+// Nomancry's built-in `ct_eq` intrinsic. Fails closed on CRLF, wrong length,
 // uppercase hex, or non-hex input.
 pub fn digest_ct_eq(expected_hex: str, provided_hex: str) -> bool
     uses []

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Integration test for Isurus LSP codeAction and inlayHint over stdio JSON-RPC."""
+"""Integration test for Nomancry LSP codeAction and inlayHint over stdio JSON-RPC."""
 
 import json
 import os
@@ -19,7 +19,7 @@ def recv_msg(proc):
     while True:
         line = proc.stdout.readline()
         if not line:
-            raise EOFError("Unexpected EOF from isurus lsp stdout")
+            raise EOFError("Unexpected EOF from nc lsp stdout")
         text = line.decode("ascii", errors="replace").strip()
         if text == "":
             break
@@ -36,10 +36,10 @@ def main():
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
         "target",
         "debug",
-        "isurus",
+        "nc",
     )
     if not os.path.exists(binary):
-        raise FileNotFoundError(f"isurus binary not found: {binary}")
+        raise FileNotFoundError(f"nc binary not found: {binary}")
 
     proc = subprocess.Popen(
         [binary, "lsp"],
@@ -79,7 +79,7 @@ def main():
             "params": {
                 "textDocument": {
                     "uri": uri,
-                    "languageId": "isurus",
+                    "languageId": "nc",
                     "version": 1,
                     "text": src,
                 }

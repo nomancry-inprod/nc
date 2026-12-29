@@ -1,6 +1,6 @@
 mod http_method_override
 
-// Pure zero-capability HTTP method override & idempotency classifier for Isurus.
+// Pure zero-capability HTTP method override & idempotency classifier for Nomancry.
 // Implements:
 // - Allowlist-only method override strictly from POST to PUT, PATCH, or DELETE
 // - Never allows GET, HEAD, OPTIONS, PUT, PATCH, or DELETE to override/escalate

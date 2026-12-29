@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
-fn isurus_bin() -> PathBuf {
+fn nc_bin() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_nc"))
 }
 
@@ -13,7 +13,7 @@ fn fresh_temp_dir(tag: &str) -> PathBuf {
         .unwrap()
         .as_nanos();
     let dir = std::env::temp_dir().join(format!(
-        "isurus_pkg_inc_e2e_{}_{}_{}",
+        "nc_pkg_inc_e2e_{}_{}_{}",
         tag,
         std::process::id(),
         nanos
@@ -22,12 +22,12 @@ fn fresh_temp_dir(tag: &str) -> PathBuf {
     dir
 }
 
-fn run_isurus(cwd: &Path, args: &[&str]) -> std::process::Output {
-    Command::new(isurus_bin())
+fn run_nc(cwd: &Path, args: &[&str]) -> std::process::Output {
+    Command::new(nc_bin())
         .current_dir(cwd)
         .args(args)
         .output()
-        .expect("failed to run isurus")
+        .expect("failed to run nc")
 }
 
 #[test]
@@ -60,11 +60,11 @@ fn pkg_add_lock_tamper_and_remove_e2e() {
     )
     .unwrap();
 
-    // 1. isurus add mathlib --path ../mathlib
-    let add_out = run_isurus(&app_dir, &["add", "mathlib", "--path", "../mathlib"]);
+    // 1. nc add mathlib --path ../mathlib
+    let add_out = run_nc(&app_dir, &["add", "mathlib", "--path", "../mathlib"]);
     assert!(
         add_out.status.success(),
-        "isurus add failed:\nstdout: {}\nstderr: {}",
+        "nc add failed:\nstdout: {}\nstderr: {}",
         String::from_utf8_lossy(&add_out.stdout),
         String::from_utf8_lossy(&add_out.stderr)
     );
@@ -73,21 +73,21 @@ fn pkg_add_lock_tamper_and_remove_e2e() {
     let lock_text = fs::read_to_string(app_dir.join("nc.lock")).unwrap();
     assert!(lock_text.contains("sha256:"), "nc.lock missing sha256:\n{}", lock_text);
 
-    // 2. isurus check --locked & isurus build --locked
-    let chk = run_isurus(&app_dir, &["check", "--locked", "src/main.nc"]);
+    // 2. nc check --locked & nc build --locked
+    let chk = run_nc(&app_dir, &["check", "--locked", "src/main.nc"]);
     assert!(
         chk.status.success(),
-        "isurus check --locked failed:\n{}",
+        "nc check --locked failed:\n{}",
         String::from_utf8_lossy(&chk.stderr)
     );
     let bin_path = app_dir.join("app_bin");
-    let bld = run_isurus(
+    let bld = run_nc(
         &app_dir,
         &["build", "--locked", "src/main.nc", "-o", bin_path.to_str().unwrap()],
     );
     assert!(
         bld.status.success(),
-        "isurus build --locked failed:\n{}",
+        "nc build --locked failed:\n{}",
         String::from_utf8_lossy(&bld.stderr)
     );
     let run_out = Command::new(&bin_path).output().unwrap();
@@ -100,7 +100,7 @@ fn pkg_add_lock_tamper_and_remove_e2e() {
         "mod mathlib\npub fn add_magic(x: i64) -> i64 {\n    return x + 99\n}\n",
     )
     .unwrap();
-    let tampered = run_isurus(&app_dir, &["check", "--locked", "src/main.nc"]);
+    let tampered = run_nc(&app_dir, &["check", "--locked", "src/main.nc"]);
     assert!(
         !tampered.status.success(),
         "expected tampered dependency to fail --locked"
@@ -112,10 +112,10 @@ fn pkg_add_lock_tamper_and_remove_e2e() {
         "mod mathlib\npub fn add_magic(x: i64) -> i64 {\n    return x + 40\n}\n",
     )
     .unwrap();
-    let rm_out = run_isurus(&app_dir, &["remove", "mathlib"]);
+    let rm_out = run_nc(&app_dir, &["remove", "mathlib"]);
     assert!(
         rm_out.status.success(),
-        "isurus remove failed:\n{}",
+        "nc remove failed:\n{}",
         String::from_utf8_lossy(&rm_out.stderr)
     );
     let toml_after = fs::read_to_string(app_dir.join("nc.toml")).unwrap();
@@ -148,7 +148,7 @@ fn incremental_build_cache_hit_invalidation_and_no_cache() {
 
     // 1. Cold build
     let t0 = Instant::now();
-    let cold = run_isurus(
+    let cold = run_nc(
         &root,
         &["build", "src/main.nc", "-o", bin_path.to_str().unwrap()],
     );
@@ -163,7 +163,7 @@ fn incremental_build_cache_hit_invalidation_and_no_cache() {
 
     // 2. Cached build (must hit cache and skip C compilation)
     let t1 = Instant::now();
-    let cached = run_isurus(
+    let cached = run_nc(
         &root,
         &["build", "src/main.nc", "-o", bin_path.to_str().unwrap()],
     );
@@ -184,7 +184,7 @@ fn incremental_build_cache_hit_invalidation_and_no_cache() {
         "mod helper\npub fn version_tag() -> str {\n    return \"v2\"\n}\n",
     )
     .unwrap();
-    let rebuilt = run_isurus(
+    let rebuilt = run_nc(
         &root,
         &["build", "src/main.nc", "-o", bin_path.to_str().unwrap()],
     );
@@ -193,7 +193,7 @@ fn incremental_build_cache_hit_invalidation_and_no_cache() {
     assert_eq!(String::from_utf8_lossy(&out3.stdout).trim(), "v2");
 
     // 4. --no-cache bypasses cache cleanly
-    let nocache = run_isurus(
+    let nocache = run_nc(
         &root,
         &[
             "build",
@@ -224,9 +224,9 @@ fn build_cache_depends_on_compiler_flags() {
     let build = |flags: Option<&str>| {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_nc"));
         cmd.current_dir(&root).args(["build", "a.nc", "-o", "a_bin"]);
-        cmd.env_remove("ISURUS_CC_FLAGS").env_remove("ISURUS_NO_CACHE");
+        cmd.env_remove("NC_CC_FLAGS").env_remove("NC_NO_CACHE");
         if let Some(f) = flags {
-            cmd.env("ISURUS_CC_FLAGS", f);
+            cmd.env("NC_CC_FLAGS", f);
         }
         let out = cmd.output().unwrap();
         let err = String::from_utf8_lossy(&out.stderr).into_owned();
@@ -235,8 +235,8 @@ fn build_cache_depends_on_compiler_flags() {
     };
     assert!(!build(None));
     assert!(build(None), "the same build is reused");
-    assert!(!build(Some("-DISURUS_CACHE_PROBE=1")), "new flags rebuild");
-    assert!(build(Some("-DISURUS_CACHE_PROBE=1")), "the same flags are reused");
+    assert!(!build(Some("-DNC_CACHE_PROBE=1")), "new flags rebuild");
+    assert!(build(Some("-DNC_CACHE_PROBE=1")), "the same flags are reused");
     assert!(build(None), "going back finds the first build");
     let _ = fs::remove_dir_all(&root);
 }

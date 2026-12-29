@@ -133,8 +133,8 @@ pub fn is_alg_allowed(alg: str, allowed_algs: vec[str]) -> bool
     return false
 }
 
-// Constant-time token/secret comparison backed by Isurus's built-in `ct_eq`
-// intrinsic (`isurus_ct_eq_str`). Rejects empty `expected` secrets.
+// Constant-time token/secret comparison backed by Nomancry's built-in `ct_eq`
+// intrinsic (`nc_ct_eq_str`). Rejects empty `expected` secrets.
 pub fn token_ct_eq(expected: str, provided: str) -> bool
     uses []
 {

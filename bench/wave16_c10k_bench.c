@@ -6,9 +6,9 @@
  * Strict ISO C99 (-std=c99 -O2 -Wall -Wextra -Werror -pthread), zero -lm.
  * Modes:
  *   --c10k              Hold 10,000 live loopback sockets + measure RSS/conn + active req/s
- *   --server PORT       Run Isurus C99 epoll HTTP/1.1 keep-alive server on 127.0.0.1:PORT
+ *   --server PORT       Run Nomancry C99 epoll HTTP/1.1 keep-alive server on 127.0.0.1:PORT
  *   --client PORT C N   Run non-blocking epoll HTTP/1.1 keep-alive load gen (C conns, N reqs)
- *   --tls               (when compiled with -DISURUS_TLS_OPENSSL) Live TLS 1.3 handshake + HTTPS KA
+ *   --tls               (when compiled with -DNC_TLS_OPENSSL) Live TLS 1.3 handshake + HTTPS KA
  */
 #define _POSIX_C_SOURCE 200809L
 #include <stdint.h>
@@ -30,7 +30,7 @@
 #include <netinet/tcp.h>
 #include <arpa/inet.h>
 
-#ifdef ISURUS_TLS_OPENSSL
+#ifdef NC_TLS_OPENSSL
 #include <openssl/ssl.h>
 #include <openssl/err.h>
 #endif
@@ -328,7 +328,7 @@ static int run_c10k_benchmark(void) {
     return 0;
 }
 
-#ifdef ISURUS_TLS_OPENSSL
+#ifdef NC_TLS_OPENSSL
 typedef struct {
     int lfd;
     SSL_CTX *ctx;
@@ -483,7 +483,7 @@ int main(int argc, char **argv) {
                done, rps, (unsigned long long)p50, (unsigned long long)p99);
         return 0;
     }
-#ifdef ISURUS_TLS_OPENSSL
+#ifdef NC_TLS_OPENSSL
     if (argc >= 2 && strcmp(argv[1], "--tls") == 0) {
         return run_tls_bench();
     }

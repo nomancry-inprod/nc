@@ -1,4 +1,4 @@
-mod test_isurus_net_server
+mod test_nc_net_server
 import lib
 
 pub fn test_default_server_config() -> bool {

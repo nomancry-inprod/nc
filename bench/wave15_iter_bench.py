@@ -3,7 +3,7 @@
 
 Compares:
   1. C99 eager multi-pass (intermediate heap allocations per stage)
-  2. C99 fused single-pass (zero intermediate allocations, matching Isurus `.iter()`)
+  2. C99 fused single-pass (zero intermediate allocations, matching Nomancry `.iter()`)
   3. Python 3 list-comprehension (eager) vs generator expression (lazy)
   4. Node.js `.slice().filter().map().slice().reduce()` (eager) vs fused loop
 

@@ -152,7 +152,7 @@ pub struct OrderRecord {
 Note the differences from `serde`:
 - Generic syntax uses square brackets (`res[T, E]`, `opt[T]`, `map[str, str]`, `vec[T]`).
 - `secret[T]` fields and `linear struct` types are rejected at compile time with `E202_TYPE_MISMATCH` to prevent accidental secret serialization.
-- Top-level `<T>_from_json` validates RFC 8259 syntax and enforces `ISURUS_MAX_JSON_DEPTH` (default `64`).
+- Top-level `<T>_from_json` validates RFC 8259 syntax and enforces `NC_MAX_JSON_DEPTH` (default `64`).
 
 ### 2.2 `Result` / `Option` Matching & Ownership
 

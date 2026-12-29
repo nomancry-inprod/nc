@@ -1,5 +1,5 @@
 //! Portable SIMD type definitions, builtin signatures, and C99 emission helpers
-//! for Isurus v3.1 (Track 1: Peak Performance).
+//! for Nomancry v3.1 (Track 1: Peak Performance).
 //!
 //! Zero external dependencies (Rust `std` only). Mirrors the descriptor pattern
 //! used by `src/pqc.rs` so it can be wired directly into `checker.rs` and
@@ -9,11 +9,11 @@
 /// Fixed-width SIMD vector types exposed by `runtime/nc_simd.h`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SimdType {
-    /// 4 x f32 (128-bit) -> `isurus_vec4f`
+    /// 4 x f32 (128-bit) -> `nc_vec4f`
     Vec4f,
-    /// 8 x f32 (256-bit; paired SSE2 `vec4f` on x86 without AVX) -> `isurus_vec8f`
+    /// 8 x f32 (256-bit; paired SSE2 `vec4f` on x86 without AVX) -> `nc_vec8f`
     Vec8f,
-    /// 4 x i32 (128-bit) -> `isurus_vec4i`
+    /// 4 x i32 (128-bit) -> `nc_vec4i`
     Vec4i,
 }
 
@@ -21,7 +21,7 @@ impl SimdType {
     /// All supported SIMD vector types.
     pub const ALL: [SimdType; 3] = [SimdType::Vec4f, SimdType::Vec8f, SimdType::Vec4i];
 
-    /// Isurus surface type name.
+    /// Nomancry surface type name.
     pub fn name(self) -> &'static str {
         match self {
             SimdType::Vec4f => "Vec4f",
@@ -33,9 +33,9 @@ impl SimdType {
     /// Corresponding C99 typedef name in `nc_simd.h`.
     pub fn c_name(self) -> &'static str {
         match self {
-            SimdType::Vec4f => "isurus_vec4f",
-            SimdType::Vec8f => "isurus_vec8f",
-            SimdType::Vec4i => "isurus_vec4i",
+            SimdType::Vec4f => "nc_vec4f",
+            SimdType::Vec8f => "nc_vec8f",
+            SimdType::Vec4i => "nc_vec4i",
         }
     }
 
@@ -179,13 +179,13 @@ pub struct SimdBuiltin {
     pub ret: SimdValueType,
 }
 
-/// Look up a SIMD builtin by its Isurus surface name (e.g. `simd_vec4f_fma`).
+/// Look up a SIMD builtin by its Nomancry surface name (e.g. `simd_vec4f_fma`).
 pub fn lookup_builtin(name: &str) -> Option<SimdBuiltin> {
     let rest = name.strip_prefix("simd_")?;
     let (ty_str, op_str) = rest.split_once('_')?;
     let vec_type = SimdType::from_name(ty_str)?;
     let op = SimdOp::from_suffix(op_str)?;
-    let (isurus_name, c_fn) = canonical_names(vec_type, op);
+    let (nc_name, c_fn) = canonical_names(vec_type, op);
     let scalar = match vec_type {
         SimdType::Vec4f | SimdType::Vec8f => SimdValueType::ScalarF32,
         SimdType::Vec4i => SimdValueType::ScalarI32,
@@ -213,48 +213,48 @@ pub fn lookup_builtin(name: &str) -> Option<SimdBuiltin> {
     Some(SimdBuiltin {
         vec_type,
         op,
-        name: isurus_name,
+        name: nc_name,
         c_fn,
         params,
         ret,
     })
 }
 
-/// Returns true if `name` is a recognized Isurus SIMD builtin.
+/// Returns true if `name` is a recognized Nomancry SIMD builtin.
 pub fn is_simd_builtin(name: &str) -> bool {
     lookup_builtin(name).is_some()
 }
 
-/// Canonical `(isurus_name, c_fn_name)` pair for a `(SimdType, SimdOp)`.
+/// Canonical `(nc_name, c_fn_name)` pair for a `(SimdType, SimdOp)`.
 pub fn canonical_names(ty: SimdType, op: SimdOp) -> (&'static str, &'static str) {
     match (ty, op) {
-        (SimdType::Vec4f, SimdOp::Splat) => ("simd_vec4f_splat", "isurus_vec4f_splat"),
-        (SimdType::Vec4f, SimdOp::Load) => ("simd_vec4f_load", "isurus_vec4f_load"),
-        (SimdType::Vec4f, SimdOp::Store) => ("simd_vec4f_store", "isurus_vec4f_store"),
-        (SimdType::Vec4f, SimdOp::Add) => ("simd_vec4f_add", "isurus_vec4f_add"),
-        (SimdType::Vec4f, SimdOp::Sub) => ("simd_vec4f_sub", "isurus_vec4f_sub"),
-        (SimdType::Vec4f, SimdOp::Mul) => ("simd_vec4f_mul", "isurus_vec4f_mul"),
-        (SimdType::Vec4f, SimdOp::Fma) => ("simd_vec4f_fma", "isurus_vec4f_fma"),
-        (SimdType::Vec4f, SimdOp::Hsum) => ("simd_vec4f_hsum", "isurus_vec4f_hsum"),
-        (SimdType::Vec4f, SimdOp::Dot) => ("simd_vec4f_dot", "isurus_vec4f_dot"),
-        (SimdType::Vec8f, SimdOp::Splat) => ("simd_vec8f_splat", "isurus_vec8f_splat"),
-        (SimdType::Vec8f, SimdOp::Load) => ("simd_vec8f_load", "isurus_vec8f_load"),
-        (SimdType::Vec8f, SimdOp::Store) => ("simd_vec8f_store", "isurus_vec8f_store"),
-        (SimdType::Vec8f, SimdOp::Add) => ("simd_vec8f_add", "isurus_vec8f_add"),
-        (SimdType::Vec8f, SimdOp::Sub) => ("simd_vec8f_sub", "isurus_vec8f_sub"),
-        (SimdType::Vec8f, SimdOp::Mul) => ("simd_vec8f_mul", "isurus_vec8f_mul"),
-        (SimdType::Vec8f, SimdOp::Fma) => ("simd_vec8f_fma", "isurus_vec8f_fma"),
-        (SimdType::Vec8f, SimdOp::Hsum) => ("simd_vec8f_hsum", "isurus_vec8f_hsum"),
-        (SimdType::Vec8f, SimdOp::Dot) => ("simd_vec8f_dot", "isurus_vec8f_dot"),
-        (SimdType::Vec4i, SimdOp::Splat) => ("simd_vec4i_splat", "isurus_vec4i_splat"),
-        (SimdType::Vec4i, SimdOp::Load) => ("simd_vec4i_load", "isurus_vec4i_load"),
-        (SimdType::Vec4i, SimdOp::Store) => ("simd_vec4i_store", "isurus_vec4i_store"),
-        (SimdType::Vec4i, SimdOp::Add) => ("simd_vec4i_add", "isurus_vec4i_add"),
-        (SimdType::Vec4i, SimdOp::Sub) => ("simd_vec4i_sub", "isurus_vec4i_sub"),
-        (SimdType::Vec4i, SimdOp::Mul) => ("simd_vec4i_mul", "isurus_vec4i_mul"),
-        (SimdType::Vec4i, SimdOp::Fma) => ("simd_vec4i_fma", "isurus_vec4i_fma"),
-        (SimdType::Vec4i, SimdOp::Hsum) => ("simd_vec4i_hsum", "isurus_vec4i_hsum"),
-        (SimdType::Vec4i, SimdOp::Dot) => ("simd_vec4i_dot", "isurus_vec4i_dot"),
+        (SimdType::Vec4f, SimdOp::Splat) => ("simd_vec4f_splat", "nc_vec4f_splat"),
+        (SimdType::Vec4f, SimdOp::Load) => ("simd_vec4f_load", "nc_vec4f_load"),
+        (SimdType::Vec4f, SimdOp::Store) => ("simd_vec4f_store", "nc_vec4f_store"),
+        (SimdType::Vec4f, SimdOp::Add) => ("simd_vec4f_add", "nc_vec4f_add"),
+        (SimdType::Vec4f, SimdOp::Sub) => ("simd_vec4f_sub", "nc_vec4f_sub"),
+        (SimdType::Vec4f, SimdOp::Mul) => ("simd_vec4f_mul", "nc_vec4f_mul"),
+        (SimdType::Vec4f, SimdOp::Fma) => ("simd_vec4f_fma", "nc_vec4f_fma"),
+        (SimdType::Vec4f, SimdOp::Hsum) => ("simd_vec4f_hsum", "nc_vec4f_hsum"),
+        (SimdType::Vec4f, SimdOp::Dot) => ("simd_vec4f_dot", "nc_vec4f_dot"),
+        (SimdType::Vec8f, SimdOp::Splat) => ("simd_vec8f_splat", "nc_vec8f_splat"),
+        (SimdType::Vec8f, SimdOp::Load) => ("simd_vec8f_load", "nc_vec8f_load"),
+        (SimdType::Vec8f, SimdOp::Store) => ("simd_vec8f_store", "nc_vec8f_store"),
+        (SimdType::Vec8f, SimdOp::Add) => ("simd_vec8f_add", "nc_vec8f_add"),
+        (SimdType::Vec8f, SimdOp::Sub) => ("simd_vec8f_sub", "nc_vec8f_sub"),
+        (SimdType::Vec8f, SimdOp::Mul) => ("simd_vec8f_mul", "nc_vec8f_mul"),
+        (SimdType::Vec8f, SimdOp::Fma) => ("simd_vec8f_fma", "nc_vec8f_fma"),
+        (SimdType::Vec8f, SimdOp::Hsum) => ("simd_vec8f_hsum", "nc_vec8f_hsum"),
+        (SimdType::Vec8f, SimdOp::Dot) => ("simd_vec8f_dot", "nc_vec8f_dot"),
+        (SimdType::Vec4i, SimdOp::Splat) => ("simd_vec4i_splat", "nc_vec4i_splat"),
+        (SimdType::Vec4i, SimdOp::Load) => ("simd_vec4i_load", "nc_vec4i_load"),
+        (SimdType::Vec4i, SimdOp::Store) => ("simd_vec4i_store", "nc_vec4i_store"),
+        (SimdType::Vec4i, SimdOp::Add) => ("simd_vec4i_add", "nc_vec4i_add"),
+        (SimdType::Vec4i, SimdOp::Sub) => ("simd_vec4i_sub", "nc_vec4i_sub"),
+        (SimdType::Vec4i, SimdOp::Mul) => ("simd_vec4i_mul", "nc_vec4i_mul"),
+        (SimdType::Vec4i, SimdOp::Fma) => ("simd_vec4i_fma", "nc_vec4i_fma"),
+        (SimdType::Vec4i, SimdOp::Hsum) => ("simd_vec4i_hsum", "nc_vec4i_hsum"),
+        (SimdType::Vec4i, SimdOp::Dot) => ("simd_vec4i_dot", "nc_vec4i_dot"),
     }
 }
 
@@ -302,17 +302,17 @@ mod tests {
     fn type_metadata_is_consistent() {
         assert_eq!(SimdType::Vec4f.lanes(), 4);
         assert_eq!(SimdType::Vec4f.byte_size(), 16);
-        assert_eq!(SimdType::Vec4f.c_name(), "isurus_vec4f");
+        assert_eq!(SimdType::Vec4f.c_name(), "nc_vec4f");
         assert_eq!(SimdType::Vec4f.c_elem_type(), "float");
 
         assert_eq!(SimdType::Vec8f.lanes(), 8);
         assert_eq!(SimdType::Vec8f.byte_size(), 32);
-        assert_eq!(SimdType::Vec8f.c_name(), "isurus_vec8f");
+        assert_eq!(SimdType::Vec8f.c_name(), "nc_vec8f");
         assert_eq!(SimdType::Vec8f.c_elem_type(), "float");
 
         assert_eq!(SimdType::Vec4i.lanes(), 4);
         assert_eq!(SimdType::Vec4i.byte_size(), 16);
-        assert_eq!(SimdType::Vec4i.c_name(), "isurus_vec4i");
+        assert_eq!(SimdType::Vec4i.c_name(), "nc_vec4i");
         assert_eq!(SimdType::Vec4i.c_elem_type(), "int32_t");
     }
 
@@ -323,7 +323,7 @@ mod tests {
         for name in names {
             let b = lookup_builtin(name).expect("builtin should resolve");
             assert_eq!(b.name, name);
-            assert!(b.c_fn.starts_with("isurus_"));
+            assert!(b.c_fn.starts_with("nc_"));
             assert!(is_simd_builtin(name));
         }
         assert!(!is_simd_builtin("simd_vec16f_add"));
@@ -335,7 +335,7 @@ mod tests {
         let fma = lookup_builtin("simd_vec8f_fma").unwrap();
         assert_eq!(fma.params.len(), 3);
         assert_eq!(fma.ret, SimdValueType::Vector(SimdType::Vec8f));
-        assert_eq!(fma.ret.c_type(), "isurus_vec8f");
+        assert_eq!(fma.ret.c_type(), "nc_vec8f");
 
         let dot = lookup_builtin("simd_vec4i_dot").unwrap();
         assert_eq!(dot.params.len(), 2);
@@ -351,13 +351,13 @@ mod tests {
     fn emit_c_helpers_format_correctly() {
         let add = lookup_builtin("simd_vec4f_add").unwrap();
         let call = emit_c_call(&add, &["a".into(), "b".into()]).unwrap();
-        assert_eq!(call, "isurus_vec4f_add(a, b)");
+        assert_eq!(call, "nc_vec4f_add(a, b)");
 
         let err = emit_c_call(&add, &["a".into()]);
         assert!(err.is_err());
 
         let decl = emit_c_splat_decl(SimdType::Vec8f, "acc", "0.0f");
-        assert_eq!(decl, "isurus_vec8f acc = isurus_vec8f_splat(0.0f);");
+        assert_eq!(decl, "nc_vec8f acc = nc_vec8f_splat(0.0f);");
         assert_eq!(emit_c_include(), "#include \"nc_simd.h\"\n");
     }
 }

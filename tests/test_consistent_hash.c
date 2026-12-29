@@ -27,18 +27,18 @@ static int test_jump_hash(void) {
     memset(counts, 0, sizeof(counts));
 
     /* Invalid and trivial bucket counts */
-    CHECK(isurus_chash_jump(42ULL, 0) == -1, "jump num_buckets=0 must return -1");
-    CHECK(isurus_chash_jump(42ULL, -1) == -1, "jump num_buckets=-1 must return -1");
-    CHECK(isurus_chash_jump(42ULL, -100) == -1, "jump num_buckets=-100 must return -1");
-    CHECK(isurus_chash_jump(0ULL, 1) == 0, "jump num_buckets=1 must return 0");
-    CHECK(isurus_chash_jump(0xDEADBEEFCAFEBABEULL, 1) == 0, "jump num_buckets=1 always 0");
+    CHECK(nc_chash_jump(42ULL, 0) == -1, "jump num_buckets=0 must return -1");
+    CHECK(nc_chash_jump(42ULL, -1) == -1, "jump num_buckets=-1 must return -1");
+    CHECK(nc_chash_jump(42ULL, -100) == -1, "jump num_buckets=-100 must return -1");
+    CHECK(nc_chash_jump(0ULL, 1) == 0, "jump num_buckets=1 must return 0");
+    CHECK(nc_chash_jump(0xDEADBEEFCAFEBABEULL, 1) == 0, "jump num_buckets=1 always 0");
 
     /* Determinism, uniformity, and minimal movement N -> N+1 */
     for (k = 0; k < total_keys; k++) {
-        uint64_t key = isurus_chash_splitmix64(k);
-        int32_t b1 = isurus_chash_jump(key, n);
-        int32_t b2 = isurus_chash_jump(key, n);
-        int32_t b_next = isurus_chash_jump(key, n + 1);
+        uint64_t key = nc_chash_splitmix64(k);
+        int32_t b1 = nc_chash_jump(key, n);
+        int32_t b2 = nc_chash_jump(key, n);
+        int32_t b_next = nc_chash_jump(key, n + 1);
 
         CHECK(b1 == b2, "jump must be deterministic");
         CHECK(b1 >= 0 && b1 < n, "jump bucket out of range [0, N-1]");
@@ -71,52 +71,52 @@ static int test_jump_hash(void) {
 }
 
 static int test_ketama_errors(void) {
-    isurus_chash_ring_t ring;
+    nc_chash_ring_t ring;
     const char* out = NULL;
     const char* reps[4];
     size_t out_count = 99;
 
-    CHECK(isurus_chash_ring_init(NULL, 160) == ISURUS_CHASH_ERR_ARG,
+    CHECK(nc_chash_ring_init(NULL, 160) == NC_CHASH_ERR_ARG,
           "ring_init NULL must fail");
-    CHECK(isurus_chash_ring_init(&ring, 0) == ISURUS_CHASH_OK,
+    CHECK(nc_chash_ring_init(&ring, 0) == NC_CHASH_OK,
           "ring_init default vnodes must succeed");
-    CHECK(isurus_chash_ring_node_count(&ring) == 0, "empty ring node_count == 0");
-    CHECK(isurus_chash_ring_vnode_count(&ring) == 0, "empty ring vnode_count == 0");
+    CHECK(nc_chash_ring_node_count(&ring) == 0, "empty ring node_count == 0");
+    CHECK(nc_chash_ring_vnode_count(&ring) == 0, "empty ring vnode_count == 0");
 
-    CHECK(isurus_chash_ring_get_hash(&ring, 123ULL, &out) == ISURUS_CHASH_ERR_EMPTY,
+    CHECK(nc_chash_ring_get_hash(&ring, 123ULL, &out) == NC_CHASH_ERR_EMPTY,
           "empty ring get_hash returns ERR_EMPTY");
-    CHECK(isurus_chash_ring_get_str(&ring, "k", &out) == ISURUS_CHASH_ERR_EMPTY,
+    CHECK(nc_chash_ring_get_str(&ring, "k", &out) == NC_CHASH_ERR_EMPTY,
           "empty ring get_str returns ERR_EMPTY");
-    CHECK(isurus_chash_ring_get(&ring, "k", 1, &out) == ISURUS_CHASH_ERR_EMPTY,
+    CHECK(nc_chash_ring_get(&ring, "k", 1, &out) == NC_CHASH_ERR_EMPTY,
           "empty ring get returns ERR_EMPTY");
-    CHECK(isurus_chash_ring_get_replicas_str(&ring, "k", 3, reps, &out_count) == ISURUS_CHASH_ERR_EMPTY,
+    CHECK(nc_chash_ring_get_replicas_str(&ring, "k", 3, reps, &out_count) == NC_CHASH_ERR_EMPTY,
           "empty ring get_replicas returns ERR_EMPTY");
     CHECK(out_count == 0, "empty ring get_replicas sets out_count=0");
 
     /* k==0 succeeds with 0 replicas even on empty ring */
-    CHECK(isurus_chash_ring_get_replicas_str(&ring, "k", 0, NULL, &out_count) == ISURUS_CHASH_OK,
+    CHECK(nc_chash_ring_get_replicas_str(&ring, "k", 0, NULL, &out_count) == NC_CHASH_OK,
           "get_replicas k==0 returns OK");
     CHECK(out_count == 0, "get_replicas k==0 sets out_count=0");
 
     /* Invalid add/remove args */
-    CHECK(isurus_chash_ring_add(&ring, NULL, 1) == ISURUS_CHASH_ERR_ARG,
+    CHECK(nc_chash_ring_add(&ring, NULL, 1) == NC_CHASH_ERR_ARG,
           "add NULL node_id fails");
-    CHECK(isurus_chash_ring_add(&ring, "", 1) == ISURUS_CHASH_ERR_ARG,
+    CHECK(nc_chash_ring_add(&ring, "", 1) == NC_CHASH_ERR_ARG,
           "add empty node_id fails");
-    CHECK(isurus_chash_ring_add(&ring, "n1", 0) == ISURUS_CHASH_ERR_ARG,
+    CHECK(nc_chash_ring_add(&ring, "n1", 0) == NC_CHASH_ERR_ARG,
           "add weight=0 fails");
-    CHECK(isurus_chash_ring_add(&ring, "n1", 1) == ISURUS_CHASH_OK,
+    CHECK(nc_chash_ring_add(&ring, "n1", 1) == NC_CHASH_OK,
           "add valid node succeeds");
-    CHECK(isurus_chash_ring_add(&ring, "n1", 2) == ISURUS_CHASH_ERR_EXISTS,
+    CHECK(nc_chash_ring_add(&ring, "n1", 2) == NC_CHASH_ERR_EXISTS,
           "duplicate add returns ERR_EXISTS");
-    CHECK(isurus_chash_ring_remove(&ring, "missing") == ISURUS_CHASH_ERR_NOT_FOUND,
+    CHECK(nc_chash_ring_remove(&ring, "missing") == NC_CHASH_ERR_NOT_FOUND,
           "remove missing node returns ERR_NOT_FOUND");
-    CHECK(isurus_chash_ring_remove(&ring, "n1") == ISURUS_CHASH_OK,
+    CHECK(nc_chash_ring_remove(&ring, "n1") == NC_CHASH_OK,
           "remove existing node succeeds");
-    CHECK(isurus_chash_ring_get_str(&ring, "k", &out) == ISURUS_CHASH_ERR_EMPTY,
+    CHECK(nc_chash_ring_get_str(&ring, "k", &out) == NC_CHASH_ERR_EMPTY,
           "ring empty again after removing sole node");
 
-    isurus_chash_ring_free(&ring);
+    nc_chash_ring_free(&ring);
     printf("  [PASS] ketama_errors\n");
     return 0;
 }
@@ -138,16 +138,16 @@ static int test_ketama_uniformity_and_replicas(void) {
     const size_t n = 5;
     const size_t total_keys = 50000;
     uint64_t counts[5];
-    isurus_chash_ring_t ring;
+    nc_chash_ring_t ring;
     size_t i;
 
     memset(counts, 0, sizeof(counts));
-    CHECK(isurus_chash_ring_init(&ring, 160) == ISURUS_CHASH_OK, "ring init ok");
+    CHECK(nc_chash_ring_init(&ring, 160) == NC_CHASH_OK, "ring init ok");
     for (i = 0; i < n; i++) {
-        CHECK(isurus_chash_ring_add(&ring, nodes[i], 1) == ISURUS_CHASH_OK, "add equal node");
+        CHECK(nc_chash_ring_add(&ring, nodes[i], 1) == NC_CHASH_OK, "add equal node");
     }
-    CHECK(isurus_chash_ring_node_count(&ring) == 5, "node_count == 5");
-    CHECK(isurus_chash_ring_vnode_count(&ring) == 800, "vnode_count == 800");
+    CHECK(nc_chash_ring_node_count(&ring) == 5, "node_count == 5");
+    CHECK(nc_chash_ring_vnode_count(&ring) == 800, "vnode_count == 800");
 
     for (i = 0; i < total_keys; i++) {
         char keybuf[32];
@@ -158,7 +158,7 @@ static int test_ketama_uniformity_and_replicas(void) {
         int idx;
 
         snprintf(keybuf, sizeof(keybuf), "item:%lu", (unsigned long)i);
-        CHECK(isurus_chash_ring_get_str(&ring, keybuf, &owner) == ISURUS_CHASH_OK,
+        CHECK(nc_chash_ring_get_str(&ring, keybuf, &owner) == NC_CHASH_OK,
               "ring get_str ok");
         idx = find_name_idx(owner, nodes, n);
         CHECK(idx >= 0, "owner must be known node");
@@ -166,7 +166,7 @@ static int test_ketama_uniformity_and_replicas(void) {
 
         if (i < 1000) {
             /* Request k=3 replicas: must be distinct and start with owner */
-            CHECK(isurus_chash_ring_get_replicas_str(&ring, keybuf, 3, reps, &rcount) == ISURUS_CHASH_OK,
+            CHECK(nc_chash_ring_get_replicas_str(&ring, keybuf, 3, reps, &rcount) == NC_CHASH_OK,
                   "get_replicas k=3 ok");
             CHECK(rcount == 3, "get_replicas k=3 returns 3");
             CHECK(strcmp(reps[0], owner) == 0, "first replica matches get()");
@@ -178,7 +178,7 @@ static int test_ketama_uniformity_and_replicas(void) {
             }
 
             /* Request k=8 > n=5: capped at 5 distinct physical nodes */
-            CHECK(isurus_chash_ring_get_replicas_str(&ring, keybuf, 8, reps, &rcount) == ISURUS_CHASH_OK,
+            CHECK(nc_chash_ring_get_replicas_str(&ring, keybuf, 8, reps, &rcount) == NC_CHASH_OK,
                   "get_replicas k>N ok");
             CHECK(rcount == n, "get_replicas k>N capped at N");
             for (a = 0; a < rcount; a++) {
@@ -196,7 +196,7 @@ static int test_ketama_uniformity_and_replicas(void) {
               "ketama equal-weight distribution reasonable");
     }
 
-    isurus_chash_ring_free(&ring);
+    nc_chash_ring_free(&ring);
     printf("  [PASS] ketama_uniformity_and_replicas (%llu, %llu, %llu, %llu, %llu)\n",
            (unsigned long long)counts[0],
            (unsigned long long)counts[1],
@@ -209,22 +209,22 @@ static int test_ketama_uniformity_and_replicas(void) {
 static int test_ketama_weights_and_churn(void) {
     static const char* const wnodes[3] = {"small", "medium", "large"};
     uint64_t wcounts[3] = {0, 0, 0};
-    isurus_chash_ring_t ring;
+    nc_chash_ring_t ring;
     size_t i;
     const size_t total_keys = 70000;
 
     /* Weight proportionality: 1 : 2 : 4 */
-    CHECK(isurus_chash_ring_init(&ring, 200) == ISURUS_CHASH_OK, "wring init");
-    CHECK(isurus_chash_ring_add(&ring, wnodes[0], 1) == ISURUS_CHASH_OK, "add w=1");
-    CHECK(isurus_chash_ring_add(&ring, wnodes[1], 2) == ISURUS_CHASH_OK, "add w=2");
-    CHECK(isurus_chash_ring_add(&ring, wnodes[2], 4) == ISURUS_CHASH_OK, "add w=4");
+    CHECK(nc_chash_ring_init(&ring, 200) == NC_CHASH_OK, "wring init");
+    CHECK(nc_chash_ring_add(&ring, wnodes[0], 1) == NC_CHASH_OK, "add w=1");
+    CHECK(nc_chash_ring_add(&ring, wnodes[1], 2) == NC_CHASH_OK, "add w=2");
+    CHECK(nc_chash_ring_add(&ring, wnodes[2], 4) == NC_CHASH_OK, "add w=4");
 
     for (i = 0; i < total_keys; i++) {
         char keybuf[32];
         const char* owner = NULL;
         int idx;
         snprintf(keybuf, sizeof(keybuf), "wkey:%lu", (unsigned long)i);
-        CHECK(isurus_chash_ring_get_str(&ring, keybuf, &owner) == ISURUS_CHASH_OK,
+        CHECK(nc_chash_ring_get_str(&ring, keybuf, &owner) == NC_CHASH_OK,
               "weighted get_str ok");
         idx = find_name_idx(owner, wnodes, 3);
         CHECK(idx >= 0, "weighted owner valid");
@@ -235,7 +235,7 @@ static int test_ketama_weights_and_churn(void) {
     CHECK(wcounts[0] >= 7500ULL && wcounts[0] <= 12500ULL, "weight 1 share ~1/7");
     CHECK(wcounts[1] >= 16500ULL && wcounts[1] <= 23500ULL, "weight 2 share ~2/7");
     CHECK(wcounts[2] >= 35500ULL && wcounts[2] <= 44500ULL, "weight 4 share ~4/7");
-    isurus_chash_ring_free(&ring);
+    nc_chash_ring_free(&ring);
 
     /* Removal churn: 10 equal nodes, remove 1 -> ~1/10 keys move */
     {
@@ -246,30 +246,30 @@ static int test_ketama_weights_and_churn(void) {
         size_t moved = 0;
         size_t moved_unexpected = 0;
 
-        CHECK(isurus_chash_ring_init(&ring, 160) == ISURUS_CHASH_OK, "churn ring init");
+        CHECK(nc_chash_ring_init(&ring, 160) == NC_CHASH_OK, "churn ring init");
         for (i = 0; i < n; i++) {
             snprintf(names[i], sizeof(names[i]), "node-%lu", (unsigned long)i);
-            CHECK(isurus_chash_ring_add(&ring, names[i], 1) == ISURUS_CHASH_OK, "add churn node");
+            CHECK(nc_chash_ring_add(&ring, names[i], 1) == NC_CHASH_OK, "add churn node");
         }
         for (i = 0; i < churn_keys; i++) {
             char keybuf[32];
             const char* owner = NULL;
             snprintf(keybuf, sizeof(keybuf), "ck:%lu", (unsigned long)i);
-            CHECK(isurus_chash_ring_get_str(&ring, keybuf, &owner) == ISURUS_CHASH_OK,
+            CHECK(nc_chash_ring_get_str(&ring, keybuf, &owner) == NC_CHASH_OK,
                   "churn before lookup");
             strncpy(before[i], owner, sizeof(before[i]) - 1);
             before[i][sizeof(before[i]) - 1] = '\0';
         }
 
-        CHECK(isurus_chash_ring_remove(&ring, "node-3") == ISURUS_CHASH_OK,
+        CHECK(nc_chash_ring_remove(&ring, "node-3") == NC_CHASH_OK,
               "remove node-3");
-        CHECK(isurus_chash_ring_node_count(&ring) == 9, "node_count == 9 after removal");
+        CHECK(nc_chash_ring_node_count(&ring) == 9, "node_count == 9 after removal");
 
         for (i = 0; i < churn_keys; i++) {
             char keybuf[32];
             const char* owner = NULL;
             snprintf(keybuf, sizeof(keybuf), "ck:%lu", (unsigned long)i);
-            CHECK(isurus_chash_ring_get_str(&ring, keybuf, &owner) == ISURUS_CHASH_OK,
+            CHECK(nc_chash_ring_get_str(&ring, keybuf, &owner) == NC_CHASH_OK,
                   "churn after lookup");
             CHECK(strcmp(owner, "node-3") != 0, "removed node never returned");
             if (strcmp(owner, before[i]) != 0) {
@@ -286,7 +286,7 @@ static int test_ketama_weights_and_churn(void) {
         CHECK(moved >= 1400 && moved <= 2600,
               "removal churn ~1/N");
 
-        isurus_chash_ring_free(&ring);
+        nc_chash_ring_free(&ring);
         printf("  [PASS] ketama_weights_and_churn (w=%llu:%llu:%llu, churn=%lu/%lu)\n",
                (unsigned long long)wcounts[0],
                (unsigned long long)wcounts[1],
@@ -318,12 +318,12 @@ static int test_hrw_rendezvous(void) {
     const size_t total_keys = 12000;
 
     /* Empty & arg errors */
-    CHECK(isurus_chash_hrw_pick("k", 1, NULL, 0, NULL, &pick_a) == ISURUS_CHASH_ERR_EMPTY,
+    CHECK(nc_chash_hrw_pick("k", 1, NULL, 0, NULL, &pick_a) == NC_CHASH_ERR_EMPTY,
           "hrw_pick empty returns ERR_EMPTY");
-    CHECK(isurus_chash_hrw_top_k("k", 1, NULL, 0, 3, NULL, top_a, &cnt_a) == ISURUS_CHASH_ERR_EMPTY,
+    CHECK(nc_chash_hrw_top_k("k", 1, NULL, 0, 3, NULL, top_a, &cnt_a) == NC_CHASH_ERR_EMPTY,
           "hrw_top_k empty returns ERR_EMPTY");
     CHECK(cnt_a == 0, "hrw_top_k empty sets out_count=0");
-    CHECK(isurus_chash_hrw_top_k("k", 1, nodes_a, 6, 0, NULL, NULL, &cnt_a) == ISURUS_CHASH_OK,
+    CHECK(nc_chash_hrw_top_k("k", 1, nodes_a, 6, 0, NULL, NULL, &cnt_a) == NC_CHASH_OK,
           "hrw_top_k k=0 returns OK");
     CHECK(cnt_a == 0, "hrw_top_k k=0 sets out_count=0");
 
@@ -336,17 +336,17 @@ static int test_hrw_rendezvous(void) {
         snprintf(keybuf, sizeof(keybuf), "hrw:%lu", (unsigned long)i);
         klen = strlen(keybuf);
 
-        CHECK(isurus_chash_hrw_pick(keybuf, klen, nodes_a, 6, &idx_a, &pick_a) == ISURUS_CHASH_OK,
+        CHECK(nc_chash_hrw_pick(keybuf, klen, nodes_a, 6, &idx_a, &pick_a) == NC_CHASH_OK,
               "hrw_pick a ok");
         CHECK(strcmp(nodes_a[idx_a], pick_a) == 0, "hrw_pick idx matches node");
-        CHECK(isurus_chash_hrw_pick(keybuf, klen, nodes_b, 6, NULL, &pick_b) == ISURUS_CHASH_OK,
+        CHECK(nc_chash_hrw_pick(keybuf, klen, nodes_b, 6, NULL, &pick_b) == NC_CHASH_OK,
               "hrw_pick b ok");
         CHECK(strcmp(pick_a, pick_b) == 0, "hrw_pick must be permutation-invariant");
 
         if (i < 500) {
-            CHECK(isurus_chash_hrw_top_k(keybuf, klen, nodes_a, 6, 4, NULL, top_a, &cnt_a) == ISURUS_CHASH_OK,
+            CHECK(nc_chash_hrw_top_k(keybuf, klen, nodes_a, 6, 4, NULL, top_a, &cnt_a) == NC_CHASH_OK,
                   "hrw_top_k a ok");
-            CHECK(isurus_chash_hrw_top_k(keybuf, klen, nodes_b, 6, 4, NULL, top_b, &cnt_b) == ISURUS_CHASH_OK,
+            CHECK(nc_chash_hrw_top_k(keybuf, klen, nodes_b, 6, 4, NULL, top_b, &cnt_b) == NC_CHASH_OK,
                   "hrw_top_k b ok");
             CHECK(cnt_a == 4 && cnt_b == 4, "hrw_top_k returns k");
             CHECK(strcmp(top_a[0], pick_a) == 0, "top_k[0] matches pick");
@@ -361,7 +361,7 @@ static int test_hrw_rendezvous(void) {
             }
         }
 
-        CHECK(isurus_chash_hrw_pick(keybuf, klen, nodes_minus, 5, NULL, &pick_minus) == ISURUS_CHASH_OK,
+        CHECK(nc_chash_hrw_pick(keybuf, klen, nodes_minus, 5, NULL, &pick_minus) == NC_CHASH_OK,
               "hrw_pick minus ok");
         if (strcmp(pick_minus, pick_a) != 0) {
             moved++;
@@ -388,7 +388,7 @@ static int test_hrw_rendezvous(void) {
             snprintf(big_names[i], sizeof(big_names[i]), "srv-%02lu", (unsigned long)i);
             big_ptrs[i] = big_names[i];
         }
-        CHECK(isurus_chash_hrw_top_k("big-key", 7, big_ptrs, 80, 70, big_idx, big_out, &big_count) == ISURUS_CHASH_OK,
+        CHECK(nc_chash_hrw_top_k("big-key", 7, big_ptrs, 80, 70, big_idx, big_out, &big_count) == NC_CHASH_OK,
               "hrw_top_k k=70 heap path ok");
         CHECK(big_count == 70, "hrw_top_k k=70 returns 70");
         for (i = 0; i < big_count; i++) {

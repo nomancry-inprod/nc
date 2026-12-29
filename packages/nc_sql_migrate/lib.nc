@@ -1,8 +1,8 @@
-mod isurus_sql_migrate
+mod nc_sql_migrate
 
-// Pure Isurus (`.nc`) SQLite & Postgres Schema Migration Engine
+// Pure Nomancry (`.nc`) SQLite & Postgres Schema Migration Engine
 // Zero-capability (`uses []`) library providing:
-//   - Dialect-specific bootstrap DDL (`_isurus_schema_migrations`)
+//   - Dialect-specific bootstrap DDL (`_nc_schema_migrations`)
 //   - Dialect-specific transaction & locking wrappers (`BEGIN IMMEDIATE` / `pg_advisory_xact_lock`)
 //   - Deterministic FNV-1a-style hex checksum computation for drift detection
 //   - Registry validation (duplicate versions, non-positive versions, empty SQL, missing down SQL warnings)
@@ -265,10 +265,10 @@ pub fn bootstrap_ddl(dialect: DbDialect) -> str
 {
     match dialect {
         DbDialect.Sqlite => {
-            return "CREATE TABLE IF NOT EXISTS _isurus_schema_migrations (\n    version INTEGER PRIMARY KEY,\n    name TEXT NOT NULL,\n    checksum TEXT NOT NULL,\n    applied_at INTEGER NOT NULL\n);"
+            return "CREATE TABLE IF NOT EXISTS _nc_schema_migrations (\n    version INTEGER PRIMARY KEY,\n    name TEXT NOT NULL,\n    checksum TEXT NOT NULL,\n    applied_at INTEGER NOT NULL\n);"
         }
         DbDialect.Postgres => {
-            return "CREATE TABLE IF NOT EXISTS _isurus_schema_migrations (\n    version BIGINT PRIMARY KEY,\n    name TEXT NOT NULL,\n    checksum TEXT NOT NULL,\n    applied_at BIGINT NOT NULL\n);"
+            return "CREATE TABLE IF NOT EXISTS _nc_schema_migrations (\n    version BIGINT PRIMARY KEY,\n    name TEXT NOT NULL,\n    checksum TEXT NOT NULL,\n    applied_at BIGINT NOT NULL\n);"
         }
     }
 }
@@ -554,12 +554,12 @@ fn render_tracking_insert(dialect: DbDialect, version: i64, name: str, checksum:
     let c_esc = escape_sql_literal(checksum)
     match dialect {
         DbDialect.Sqlite => {
-            let p1 = str_concat("INSERT OR IGNORE INTO _isurus_schema_migrations (version, name, checksum, applied_at) VALUES (", v_str)
+            let p1 = str_concat("INSERT OR IGNORE INTO _nc_schema_migrations (version, name, checksum, applied_at) VALUES (", v_str)
             let p2 = str_concat(p1, str_concat(", '", str_concat(n_esc, "', '")))
             return str_concat(p2, str_concat(c_esc, "', CAST(strftime('%s','now') AS INTEGER));"))
         }
         DbDialect.Postgres => {
-            let p1 = str_concat("INSERT INTO _isurus_schema_migrations (version, name, checksum, applied_at) VALUES (", v_str)
+            let p1 = str_concat("INSERT INTO _nc_schema_migrations (version, name, checksum, applied_at) VALUES (", v_str)
             let p2 = str_concat(p1, str_concat(", '", str_concat(n_esc, "', '")))
             return str_concat(p2, str_concat(c_esc, "', EXTRACT(EPOCH FROM NOW())::BIGINT) ON CONFLICT (version) DO NOTHING;"))
         }
@@ -570,7 +570,7 @@ fn render_tracking_delete(version: i64) -> str
     uses []
 {
     return str_concat(
-        str_concat("DELETE FROM _isurus_schema_migrations WHERE version = ", i64_to_str(version)),
+        str_concat("DELETE FROM _nc_schema_migrations WHERE version = ", i64_to_str(version)),
         ";",
     )
 }
@@ -580,7 +580,7 @@ fn render_tracking_delete(version: i64) -> str
 pub fn render_migration_script(dialect: DbDialect, steps: vec[MigrationStep]) -> str
     uses []
 {
-    let header = str_concat("-- isurus_sql_migrate script (", str_concat(dialect_name(dialect), ")\n"))
+    let header = str_concat("-- nc_sql_migrate script (", str_concat(dialect_name(dialect), ")\n"))
     let ddl = str_concat(bootstrap_ddl(dialect), "\n")
     if steps.len() == 0 {
         return str_concat(str_concat(header, ddl), "-- No pending migrations (idempotent no-op)\n")

@@ -48,7 +48,7 @@ static void sleep_ms_exact(long ms) {
 }
 
 static void test_reactor_mod_linux_or_posix(void) {
-    int64_t rx = isurus_reactor_new();
+    int64_t rx = nc_reactor_new();
     check_true("reactor_new returns valid handle", rx >= 0);
     if (rx < 0) {
         return;
@@ -56,27 +56,27 @@ static void test_reactor_mod_linux_or_posix(void) {
 
     /* 1. Invalid rx / fd arguments must return -1. */
     check_eq_i64("reactor_mod invalid rx (-1, 0)",
-                 isurus_reactor_mod(-1, 0, ISURUS_IO_READ), -1);
+                 nc_reactor_mod(-1, 0, NC_IO_READ), -1);
     check_eq_i64("reactor_mod invalid fd (rx, -1)",
-                 isurus_reactor_mod(rx, -1, ISURUS_IO_READ), -1);
+                 nc_reactor_mod(rx, -1, NC_IO_READ), -1);
     check_eq_i64("reactor_mod invalid rx and fd (-1, -1)",
-                 isurus_reactor_mod(-1, -1, ISURUS_IO_WRITE), -1);
+                 nc_reactor_mod(-1, -1, NC_IO_WRITE), -1);
     check_eq_i64("reactor_add invalid rx (-1, 0)",
-                 isurus_reactor_add(-1, 0, ISURUS_IO_READ), -1);
+                 nc_reactor_add(-1, 0, NC_IO_READ), -1);
     check_eq_i64("reactor_add invalid fd (rx, -1)",
-                 isurus_reactor_add(rx, -1, ISURUS_IO_READ), -1);
+                 nc_reactor_add(rx, -1, NC_IO_READ), -1);
 
     int pfd[2] = {-1, -1};
     int pr = pipe(pfd);
     check_eq_i64("pipe creation succeeds", pr, 0);
     if (pr != 0) {
-        isurus_reactor_close(rx);
+        nc_reactor_close(rx);
         return;
     }
 
     /* 2. mod on unregistered fd returns -1 (ENOENT on epoll). */
     errno = 0;
-    int64_t mod_unreg = isurus_reactor_mod(rx, pfd[1], ISURUS_IO_WRITE);
+    int64_t mod_unreg = nc_reactor_mod(rx, pfd[1], NC_IO_WRITE);
     int mod_unreg_errno = errno;
     check_eq_i64("reactor_mod on unregistered fd returns -1", mod_unreg, -1);
 #if defined(__linux__)
@@ -86,11 +86,11 @@ static void test_reactor_mod_linux_or_posix(void) {
 #endif
 
     /* 3. Initial add succeeds; duplicate add fails (EEXIST on epoll); mod succeeds. */
-    check_eq_i64("reactor_add pipe write-end with ISURUS_IO_READ",
-                 isurus_reactor_add(rx, pfd[1], ISURUS_IO_READ), 0);
+    check_eq_i64("reactor_add pipe write-end with NC_IO_READ",
+                 nc_reactor_add(rx, pfd[1], NC_IO_READ), 0);
 
     errno = 0;
-    int64_t dup_add = isurus_reactor_add(rx, pfd[1], ISURUS_IO_WRITE);
+    int64_t dup_add = nc_reactor_add(rx, pfd[1], NC_IO_WRITE);
     int dup_add_errno = errno;
     check_eq_i64("duplicate reactor_add fails with -1", dup_add, -1);
 #if defined(__linux__)
@@ -99,30 +99,30 @@ static void test_reactor_mod_linux_or_posix(void) {
     (void)dup_add_errno;
 #endif
 
-    /* 4. Pipe write-end watching ISURUS_IO_READ should not fire as readable. */
-    int64_t ev_fd = isurus_reactor_poll_events(rx, 20);
-    check_eq_i64("poll with ISURUS_IO_READ on pipe write-end times out (0)", ev_fd, 0);
+    /* 4. Pipe write-end watching NC_IO_READ should not fire as readable. */
+    int64_t ev_fd = nc_reactor_poll_events(rx, 20);
+    check_eq_i64("poll with NC_IO_READ on pipe write-end times out (0)", ev_fd, 0);
 
-    /* Switch interest from ISURUS_IO_READ -> ISURUS_IO_WRITE. */
-    check_eq_i64("reactor_mod switches interest to ISURUS_IO_WRITE",
-                 isurus_reactor_mod(rx, pfd[1], ISURUS_IO_WRITE), 0);
+    /* Switch interest from NC_IO_READ -> NC_IO_WRITE. */
+    check_eq_i64("reactor_mod switches interest to NC_IO_WRITE",
+                 nc_reactor_mod(rx, pfd[1], NC_IO_WRITE), 0);
 
-    ev_fd = isurus_reactor_poll_events(rx, 200);
-    int64_t mask = isurus_reactor_last_events();
-    check_eq_i64("poll after mod to ISURUS_IO_WRITE returns write-end fd", ev_fd, (int64_t)pfd[1]);
-    check_true("last_events includes ISURUS_IO_WRITE", (mask & ISURUS_IO_WRITE) != 0);
-    check_true("last_events excludes ISURUS_IO_READ", (mask & ISURUS_IO_READ) == 0);
+    ev_fd = nc_reactor_poll_events(rx, 200);
+    int64_t mask = nc_reactor_last_events();
+    check_eq_i64("poll after mod to NC_IO_WRITE returns write-end fd", ev_fd, (int64_t)pfd[1]);
+    check_true("last_events includes NC_IO_WRITE", (mask & NC_IO_WRITE) != 0);
+    check_true("last_events excludes NC_IO_READ", (mask & NC_IO_READ) == 0);
 
-    /* Switch back to ISURUS_IO_READ to confirm ISURUS_IO_WRITE was replaced. */
-    check_eq_i64("reactor_mod switches interest back to ISURUS_IO_READ",
-                 isurus_reactor_mod(rx, pfd[1], ISURUS_IO_READ), 0);
-    ev_fd = isurus_reactor_poll_events(rx, 20);
-    check_eq_i64("poll after mod back to ISURUS_IO_READ times out (0)", ev_fd, 0);
+    /* Switch back to NC_IO_READ to confirm NC_IO_WRITE was replaced. */
+    check_eq_i64("reactor_mod switches interest back to NC_IO_READ",
+                 nc_reactor_mod(rx, pfd[1], NC_IO_READ), 0);
+    ev_fd = nc_reactor_poll_events(rx, 20);
+    check_eq_i64("poll after mod back to NC_IO_READ times out (0)", ev_fd, 0);
 
     /* Delete fd and confirm mod fails again. */
-    check_eq_i64("reactor_del removes pipe write-end", isurus_reactor_del(rx, pfd[1]), 0);
+    check_eq_i64("reactor_del removes pipe write-end", nc_reactor_del(rx, pfd[1]), 0);
     errno = 0;
-    int64_t mod_after_del = isurus_reactor_mod(rx, pfd[1], ISURUS_IO_WRITE);
+    int64_t mod_after_del = nc_reactor_mod(rx, pfd[1], NC_IO_WRITE);
     int mod_after_del_errno = errno;
     check_eq_i64("reactor_mod after del returns -1", mod_after_del, -1);
 #if defined(__linux__)
@@ -133,29 +133,29 @@ static void test_reactor_mod_linux_or_posix(void) {
 
     close(pfd[0]);
     close(pfd[1]);
-    isurus_reactor_close(rx);
+    nc_reactor_close(rx);
 }
 
 static void test_mono_ms_and_deadline(void) {
-    int64_t t0 = isurus_mono_ms();
-    check_true("isurus_mono_ms returns positive value", t0 > 0);
+    int64_t t0 = nc_mono_ms();
+    check_true("nc_mono_ms returns positive value", t0 > 0);
 
     sleep_ms_exact(25);
-    int64_t t1 = isurus_mono_ms();
-    check_true("isurus_mono_ms is monotonic (t1 >= t0)", t1 >= t0);
-    check_true("isurus_mono_ms advances across 25ms sleep (delta >= 15ms)", (t1 - t0) >= 15);
+    int64_t t1 = nc_mono_ms();
+    check_true("nc_mono_ms is monotonic (t1 >= t0)", t1 >= t0);
+    check_true("nc_mono_ms advances across 25ms sleep (delta >= 15ms)", (t1 - t0) >= 15);
 
     /* Deadline edge cases: <= 0 means no deadline (never expired). */
-    check_eq_i64("isurus_deadline_expired(0) == 0", isurus_deadline_expired(0), 0);
-    check_eq_i64("isurus_deadline_expired(-1) == 0", isurus_deadline_expired(-1), 0);
-    check_eq_i64("isurus_deadline_expired(INT64_MIN) == 0", isurus_deadline_expired(INT64_MIN), 0);
+    check_eq_i64("nc_deadline_expired(0) == 0", nc_deadline_expired(0), 0);
+    check_eq_i64("nc_deadline_expired(-1) == 0", nc_deadline_expired(-1), 0);
+    check_eq_i64("nc_deadline_expired(INT64_MIN) == 0", nc_deadline_expired(INT64_MIN), 0);
 
     /* Past, immediate, and future deadlines. */
-    int64_t now = isurus_mono_ms();
-    check_eq_i64("isurus_deadline_expired(now - 1) == 1", isurus_deadline_expired(now - 1), 1);
-    check_eq_i64("isurus_deadline_expired(now) == 1", isurus_deadline_expired(now), 1);
-    check_eq_i64("isurus_deadline_expired(now + 60000) == 0",
-                 isurus_deadline_expired(now + 60000), 0);
+    int64_t now = nc_mono_ms();
+    check_eq_i64("nc_deadline_expired(now - 1) == 1", nc_deadline_expired(now - 1), 1);
+    check_eq_i64("nc_deadline_expired(now) == 1", nc_deadline_expired(now), 1);
+    check_eq_i64("nc_deadline_expired(now + 60000) == 0",
+                 nc_deadline_expired(now + 60000), 0);
 }
 
 int main(void) {

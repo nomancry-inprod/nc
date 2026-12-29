@@ -3,11 +3,11 @@ set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 REPO_ROOT="$(CDPATH= cd -- "${SCRIPT_DIR}/.." && pwd)"
-OUT_DIR="$(mktemp -d "${TMPDIR:-/tmp}/isurus_sanitizers.XXXXXX")"
+OUT_DIR="$(mktemp -d "${TMPDIR:-/tmp}/nc_sanitizers.XXXXXX")"
 trap 'rm -rf "${OUT_DIR}"' EXIT INT TERM
 
-ITERS="${ISURUS_FUZZ_ITERS:-10000}"
-SEED="${ISURUS_FUZZ_SEED:-0x1337C0DE}"
+ITERS="${NC_FUZZ_ITERS:-10000}"
+SEED="${NC_FUZZ_SEED:-0x1337C0DE}"
 CC_BIN="${CC:-cc}"
 
 BASE_CFLAGS="-std=c99 -O2 -Wall -Wextra -Werror -pthread -I${REPO_ROOT}/runtime"
@@ -24,7 +24,7 @@ cat > "${OUT_DIR}/strict_check.c" <<'EOF'
 #include "nc_redis_client.h"
 #include "nc_log_otel.h"
 int main(void) {
-    (void)isurus_sandbox_probe();
+    (void)nc_sandbox_probe();
     return 0;
 }
 EOF

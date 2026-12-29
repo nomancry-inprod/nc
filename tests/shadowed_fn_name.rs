@@ -3,7 +3,7 @@ use std::process::Command;
 /// A local with the same name as a top-level function is the local.
 #[test]
 fn a_local_may_shadow_a_function_name() {
-    let dir = std::env::temp_dir().join(format!("isurus_shadow_{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nc_shadow_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("p.nc");
     std::fs::write(

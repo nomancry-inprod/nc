@@ -2,7 +2,7 @@
 """Integration test for Wave 16 C FFI fmt idempotency and LSP features.
 
 Verifies:
-  1. `isurus fmt` idempotency and `--check` on Wave 16 FFI syntax:
+  1. `nc fmt` idempotency and `--check` on Wave 16 FFI syntax:
      - `#[link(lib = "...")]`, `#[repr(C)]`
      - `opaque type Foo;`
      - `extern "C" { ... }` blocks and variadic `...` params
@@ -69,7 +69,7 @@ def recv_msg(proc):
     while True:
         line = proc.stdout.readline()
         if not line:
-            raise EOFError("Unexpected EOF from isurus lsp stdout")
+            raise EOFError("Unexpected EOF from nc lsp stdout")
         text = line.decode("ascii", errors="replace").strip()
         if text == "":
             break
@@ -82,7 +82,7 @@ def recv_msg(proc):
 
 
 def check_fmt_idempotent(binary):
-    with tempfile.TemporaryDirectory(prefix="isurus_w16_fmt_") as tmpdir:
+    with tempfile.TemporaryDirectory(prefix="nc_w16_fmt_") as tmpdir:
         path = os.path.join(tmpdir, "wave16_ffi_demo.nc")
         with open(path, "w", encoding="utf-8") as f:
             f.write(WAVE16_SAMPLE)
@@ -140,7 +140,7 @@ def check_lsp_wave16(binary):
             "params": {
                 "textDocument": {
                     "uri": uri,
-                    "languageId": "isurus",
+                    "languageId": "nc",
                     "version": 1,
                     "text": WAVE16_SAMPLE,
                 }
@@ -257,7 +257,7 @@ def check_tm_grammar(repo_root):
     with open(grammar_path, "r", encoding="utf-8") as f:
         text = f.read()
     data = json.loads(text)
-    assert data.get("scopeName") == "source.isurus"
+    assert data.get("scopeName") == "source.nc"
     for token in ("opaque", "extern", "Ptr", "MutPtr", "c_int", "c_str", "c_size"):
         assert token in text, f"missing Wave 16 grammar token {token!r} in {grammar_path}"
 
@@ -265,9 +265,9 @@ def check_tm_grammar(repo_root):
 def main():
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     binary = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
-        repo_root, "target", "debug", "isurus"
+        repo_root, "target", "debug", "nc"
     )
-    assert os.path.exists(binary), f"isurus binary not found: {binary}"
+    assert os.path.exists(binary), f"nc binary not found: {binary}"
 
     check_fmt_idempotent(binary)
     check_lsp_wave16(binary)

@@ -1,19 +1,19 @@
-mod isurus_server_workers
+mod nc_server_workers
 
 // Multi-worker HTTP/1.1 keep-alive server using structured concurrency (scope/spawn)
 // with one non-blocking reactor event loop per worker thread sharing the listener fd.
 //
 // Reactor event flags (matches runtime/nc_rt.h):
-//   ISURUS_IO_READ  = 1
-//   ISURUS_IO_WRITE = 2
-//   ISURUS_IO_ERR   = 4
-//   ISURUS_IO_HUP   = 8
+//   NC_IO_READ  = 1
+//   NC_IO_WRITE = 2
+//   NC_IO_ERR   = 4
+//   NC_IO_HUP   = 8
 //
 // Recv status codes (matches runtime/nc_rt.h):
-//   ISURUS_RECV_OK     =  1
-//   ISURUS_RECV_EAGAIN =  0
-//   ISURUS_RECV_EOF    = -1
-//   ISURUS_RECV_ERR    = -2
+//   NC_RECV_OK     =  1
+//   NC_RECV_EAGAIN =  0
+//   NC_RECV_EOF    = -1
+//   NC_RECV_ERR    = -2
 #[no_heap]
 pub fn is_valid_port(port: i64) -> bool
     pre  port >= 0
@@ -159,13 +159,13 @@ pub fn reactor_worker(worker_id: i64, listen_fd: i64, poll_timeout_ms: i64) -> i
 {
     let rx = reactor_new()
     if rx < 0 {
-        print(str_format_i64("isurus_server_workers: reactor_new failed on worker ", worker_id, ""))
+        print(str_format_i64("nc_server_workers: reactor_new failed on worker ", worker_id, ""))
         return 0
     }
     let rc_add = reactor_add(rx, listen_fd, 1)
     if rc_add < 0 {
         reactor_close(rx)
-        print(str_format_i64("isurus_server_workers: reactor_add failed on worker ", worker_id, ""))
+        print(str_format_i64("nc_server_workers: reactor_add failed on worker ", worker_id, ""))
         return 0
     }
     let resp_health_ka = http_format_response_ka(200, "OK", "application/json", "{\"status\":\"ok\"}", true)
@@ -273,7 +273,7 @@ pub fn serve_workers(port: i64, num_workers: i64, poll_timeout_ms: i64) -> res[i
         tcp_close(listen_fd)
         return Err("failed to set listen socket non-blocking")
     }
-    print(str_format_i64("isurus_server_workers: listening on http://127.0.0.1:", port, ""))
+    print(str_format_i64("nc_server_workers: listening on http://127.0.0.1:", port, ""))
     signal_trap_int()
     scope {
         let mut i: i64 = 0

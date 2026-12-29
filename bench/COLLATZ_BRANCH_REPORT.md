@@ -11,7 +11,7 @@
 ## Key Findings
 
 1. **A05 patch already present in `/tmp/nc_320/runtime/nc_rt.h`**
-   - Lines 252-328 already define `ISURUS_UNLIKELY(x)` and `ISURUS_COLD_NORETURN` and apply them to `isurus_arith_fail` and `isurus_i64_{add,sub,mul,div,mod,neg}`.
+   - Lines 252-328 already define `NC_UNLIKELY(x)` and `NC_COLD_NORETURN` and apply them to `nc_arith_fail` and `nc_i64_{add,sub,mul,div,mod,neg}`.
    - Baseline gap measured in this session: `c99_if -O2` **43.262 ms** vs `rust_baseline` **31.997 ms** (**11.265 ms**, **1.35x**).
 
 2. **Why ternary C99 fails on GCC 12.2 (confirmed by `objdump`)**
@@ -24,15 +24,15 @@
      - `-O2`: **36.062 ms** median (**1.13x** vs Rust; saves **7.200 ms** vs `c99_if -O2`)
      - `-O3`: **34.635 ms** median (**1.08x** vs Rust; saves **8.912 ms** vs `c99_if -O3`)
    - Note: `c99_bitmask_xor` (**41.335 ms** `-O2`) and `c99_bitmask_arith` (**56.935 ms** `-O2`) are slower due to longer serial dependency chains / `imul`.
-   - With checked overflow exit-106 semantics (`c99_checked_bitmask`), median drops from `isurus_after_hints -O2` **51.076 ms** (**1.60x**) to **48.006 ms** (**1.50x**, **-3.070 ms**).
+   - With checked overflow exit-106 semantics (`c99_checked_bitmask`), median drops from `nc_after_hints -O2` **51.076 ms** (**1.60x**) to **48.006 ms** (**1.50x**, **-3.070 ms**).
 
 4. **x86_64 inline `cmovne` matches Rust exactly**
    - `c99_cmov_asm` emits `testq $1, %rax; cmovneq %rsi, %rdx` and achieves **32.105 ms** (`-O2 -march=native`, **1.00x**) / **33.025 ms** (`-O2`, **1.03x**) / **32.619 ms** (`-O3`, **1.02x**).
-   - With checked overflow (`c99_checked_cmov_asm`): **44.149 ms** (`-O2`, **1.38x**) / **43.092 ms** (`-O2 -march=native`, **1.35x**), closing **6.927-7.984 ms** vs `isurus_after_hints -O2`.
+   - With checked overflow (`c99_checked_cmov_asm`): **44.149 ms** (`-O2`, **1.38x**) / **43.092 ms** (`-O2 -march=native`, **1.35x**), closing **6.927-7.984 ms** vs `nc_after_hints -O2`.
 
 5. **`-O2` vs `-O3` and `-march=native` note**
-   - `-O3` helped `c99_bitmask_and` (**36.062 -> 34.635 ms** median, though with one 80.674 ms outlier), was neutral/slightly slower on `c99_if` and `c99_ternary`, and **regressed** `isurus_after_hints` (**51.076 -> 55.814 ms**; inner loop instructions were identical apart from alignment).
-   - `-march=native` yielded modest gains (~0.1-1.4 ms) and breaks binary portability across CPUs; do **not** enable by default in `src/cc.rs`. Users can opt in via `ISURUS_CC_FLAGS="-march=native"` (already supported at `src/cc.rs:632`).
+   - `-O3` helped `c99_bitmask_and` (**36.062 -> 34.635 ms** median, though with one 80.674 ms outlier), was neutral/slightly slower on `c99_if` and `c99_ternary`, and **regressed** `nc_after_hints` (**51.076 -> 55.814 ms**; inner loop instructions were identical apart from alignment).
+   - `-march=native` yielded modest gains (~0.1-1.4 ms) and breaks binary portability across CPUs; do **not** enable by default in `src/cc.rs`. Users can opt in via `NC_CC_FLAGS="-march=native"` (already supported at `src/cc.rs:632`).
 
 ## Benchmark Results (`N=200000`, 1 warmup + 5 timed runs, stdout=`22938602`)
 
@@ -73,18 +73,18 @@
 | `c99_checked_cmov_asm` | `-std=c99 -O3` | 43.277 | 44.478 | 45.163 | 47.068 | 1.39x | 1 | 4 |
 | `c99_checked_cmov_asm` | `-std=c99 -O2 -march=native` | 42.208 | 43.092 | 43.178 | 44.063 | 1.35x | 1 | 4 |
 | `c99_checked_cmov_asm` | `-std=c99 -O3 -march=native` | 42.718 | 43.346 | 43.280 | 43.568 | 1.35x | 1 | 4 |
-| `isurus_after_hints` | `-std=c99 -O2` | 49.761 | 51.076 | 50.827 | 51.143 | 1.60x | 0 | 0* |
-| `isurus_after_hints` | `-std=c99 -O3` | 55.594 | 55.814 | 56.781 | 60.576 | 1.74x | 0 | 0* |
-| `isurus_after_hints` | `-std=c99 -O2 -march=native` | 49.347 | 49.778 | 49.737 | 50.155 | 1.56x | 0 | 0* |
-| `isurus_after_hints` | `-std=c99 -O3 -march=native` | 57.080 | 57.519 | 58.287 | 61.751 | 1.80x | 0 | 0* |
+| `nc_after_hints` | `-std=c99 -O2` | 49.761 | 51.076 | 50.827 | 51.143 | 1.60x | 0 | 0* |
+| `nc_after_hints` | `-std=c99 -O3` | 55.594 | 55.814 | 56.781 | 60.576 | 1.74x | 0 | 0* |
+| `nc_after_hints` | `-std=c99 -O2 -march=native` | 49.347 | 49.778 | 49.737 | 50.155 | 1.56x | 0 | 0* |
+| `nc_after_hints` | `-std=c99 -O3 -march=native` | 57.080 | 57.519 | 58.287 | 61.751 | 1.80x | 0 | 0* |
 
-*Note: Automated `jcc` regex matched 0 on `isurus_after_hints` due to symbol line parsing, but manual `objdump -d` confirmed `test $0x1,%dil; je` branch plus `jo` overflow jumps in `isurus_fn_collatz_steps`.*
+*Note: Automated `jcc` regex matched 0 on `nc_after_hints` due to symbol line parsing, but manual `objdump -d` confirmed `test $0x1,%dil; je` branch plus `jo` overflow jumps in `nc_fn_collatz_steps`.*
 
 ## Recommended Minimal Patch (`cc_opt.patch`)
 
 - In `src/cc.rs` (`detect_compiler`, line 544), change non-Windows candidate order from `["cc", "clang", "gcc", "zig", "tcc"]` to `["clang", "cc", "gcc", "zig", "tcc"]`, matching Windows so LLVM/Clang (which emits `cmovne`) is preferred whenever installed without hurting portability or changing GCC-only hosts.
 - Verified cleanly with `patch --dry-run -p1 -d /tmp/nc_320 < /tmp/phase_d_agents/d04/cc_opt.patch` (`checking file src/cc.rs`).
-- **Not changed in `cc.rs`:** default optimization level stays `-O2` (since `-O3` regressed `isurus_after_hints` from 51.076 ms to 55.814 ms) and `-march=native` remains opt-in via `ISURUS_CC_FLAGS`.
+- **Not changed in `cc.rs`:** default optimization level stays `-O2` (since `-O3` regressed `nc_after_hints` from 51.076 ms to 55.814 ms) and `-march=native` remains opt-in via `NC_CC_FLAGS`.
 
 ## Follow-Up Codegen Option (if GCC parity is desired without Clang)
 

@@ -1,4 +1,4 @@
-# isurus_observability
+# nc_observability
 
 Pure zero-capability Nomancry observability library:
 - W3C `traceparent` parser/validator (`00-<32hex>-<16hex>-<2hex>`)

@@ -35,7 +35,7 @@ static uint64_t fixed_clock_ms(void* ud) {
 }
 
 typedef struct {
-    char   lines[64][ISURUS_LOG_MAX_LINE];
+    char   lines[64][NC_LOG_MAX_LINE];
     size_t count;
     int    verify_only;
     int    bad_format;
@@ -43,7 +43,7 @@ typedef struct {
 } capture_sink_t;
 
 static void capture_sink(
-    isurus_log_level_t level,
+    nc_log_level_t level,
     const char* json_line,
     size_t len,
     void* user_data
@@ -62,7 +62,7 @@ static void capture_sink(
         return;
     }
     if (cap->count < 64u) {
-        size_t copy_len = (len < ISURUS_LOG_MAX_LINE - 1u) ? len : (ISURUS_LOG_MAX_LINE - 1u);
+        size_t copy_len = (len < NC_LOG_MAX_LINE - 1u) ? len : (NC_LOG_MAX_LINE - 1u);
         memcpy(cap->lines[cap->count], json_line, copy_len);
         cap->lines[cap->count][copy_len] = '\0';
     }
@@ -87,68 +87,68 @@ static void test_traceparent_parse_format_child(void) {
         "00-4bf92f3577b34da6a3ce929d0e0e473g-00f067aa0ba902b7-01", /* non-hex */
         "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902bz-01"  /* non-hex */
     };
-    isurus_trace_ctx_t ctx, child, fresh;
-    char formatted[ISURUS_TRACEPARENT_BUF_LEN];
-    char child_fmt[ISURUS_TRACEPARENT_BUF_LEN];
+    nc_trace_ctx_t ctx, child, fresh;
+    char formatted[NC_TRACEPARENT_BUF_LEN];
+    char child_fmt[NC_TRACEPARENT_BUF_LEN];
     size_t i;
 
-    assert(isurus_trace_parse(valid_tp, &ctx) == ISURUS_LOG_OK);
-    assert(isurus_trace_is_valid(&ctx) == 1);
+    assert(nc_trace_parse(valid_tp, &ctx) == NC_LOG_OK);
+    assert(nc_trace_is_valid(&ctx) == 1);
     assert(ctx.version == 0x00u);
     assert(ctx.flags == 0x01u);
-    assert(isurus_trace_format(&ctx, formatted) == ISURUS_LOG_OK);
+    assert(nc_trace_format(&ctx, formatted) == NC_LOG_OK);
     assert(strcmp(formatted, valid_tp) == 0);
 
     for (i = 0; i < sizeof(invalid_cases) / sizeof(invalid_cases[0]); i++) {
-        assert(isurus_trace_parse(invalid_cases[i], &ctx) == ISURUS_LOG_ERR_TRACE);
-        assert(isurus_trace_is_valid(&ctx) == 0);
+        assert(nc_trace_parse(invalid_cases[i], &ctx) == NC_LOG_ERR_TRACE);
+        assert(nc_trace_is_valid(&ctx) == 0);
     }
 
     /* Re-parse valid and derive child span */
-    assert(isurus_trace_parse(valid_tp, &ctx) == ISURUS_LOG_OK);
-    assert(isurus_trace_child(&ctx, &child) == ISURUS_LOG_OK);
-    assert(isurus_trace_is_valid(&child) == 1);
+    assert(nc_trace_parse(valid_tp, &ctx) == NC_LOG_OK);
+    assert(nc_trace_child(&ctx, &child) == NC_LOG_OK);
+    assert(nc_trace_is_valid(&child) == 1);
     assert(child.version == ctx.version);
     assert(child.flags == ctx.flags);
     assert(memcmp(child.trace_id, ctx.trace_id, 16u) == 0);
     assert(memcmp(child.span_id, ctx.span_id, 8u) != 0);
-    assert(isurus_trace_format(&child, child_fmt) == ISURUS_LOG_OK);
-    assert(strlen(child_fmt) == ISURUS_TRACEPARENT_LEN);
+    assert(nc_trace_format(&child, child_fmt) == NC_LOG_OK);
+    assert(strlen(child_fmt) == NC_TRACEPARENT_LEN);
     assert(strncmp(child_fmt, valid_tp, 36u) == 0);
 
     /* Fresh root trace */
-    assert(isurus_trace_new(&fresh, 0x01u) == ISURUS_LOG_OK);
-    assert(isurus_trace_is_valid(&fresh) == 1);
-    assert(isurus_trace_format(&fresh, formatted) == ISURUS_LOG_OK);
-    assert(strlen(formatted) == ISURUS_TRACEPARENT_LEN);
+    assert(nc_trace_new(&fresh, 0x01u) == NC_LOG_OK);
+    assert(nc_trace_is_valid(&fresh) == 1);
+    assert(nc_trace_format(&fresh, formatted) == NC_LOG_OK);
+    assert(strlen(formatted) == NC_TRACEPARENT_LEN);
 
     printf("PASS test_traceparent_parse_format_child\n");
 }
 
 static void test_json_escaping_and_typed_fields(void) {
     const char* valid_tp = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
-    isurus_trace_ctx_t ctx;
-    isurus_log_field_t fields[7];
-    char buf[ISURUS_LOG_MAX_LINE];
+    nc_trace_ctx_t ctx;
+    nc_log_field_t fields[7];
+    char buf[NC_LOG_MAX_LINE];
     char tiny[24];
     size_t len = 0u;
     int rc;
 
-    assert(isurus_trace_parse(valid_tp, &ctx) == ISURUS_LOG_OK);
+    assert(nc_trace_parse(valid_tp, &ctx) == NC_LOG_OK);
 
-    fields[0] = isurus_log_str("esc", "a\"b\\c\nd\re\tf\bg\fh\x01i\x1fj");
-    fields[1] = isurus_log_i64("delta", -42);
-    fields[2] = isurus_log_u64("bytes", 9876543210ULL);
-    fields[3] = isurus_log_f64("ratio", 3.25);
-    fields[4] = isurus_log_f64("bad_f", NAN);
-    fields[5] = isurus_log_bool("ok", 1);
-    fields[6] = isurus_log_bool("dry_run", 0);
+    fields[0] = nc_log_str("esc", "a\"b\\c\nd\re\tf\bg\fh\x01i\x1fj");
+    fields[1] = nc_log_i64("delta", -42);
+    fields[2] = nc_log_u64("bytes", 9876543210ULL);
+    fields[3] = nc_log_f64("ratio", 3.25);
+    fields[4] = nc_log_f64("bad_f", NAN);
+    fields[5] = nc_log_bool("ok", 1);
+    fields[6] = nc_log_bool("dry_run", 0);
 
-    rc = isurus_log_format_json(
-        buf, sizeof(buf), ISURUS_LOG_INFO, 1735200000123ULL, &ctx,
+    rc = nc_log_format_json(
+        buf, sizeof(buf), NC_LOG_INFO, 1735200000123ULL, &ctx,
         "req \"quoted\"\nline2\x07", fields, 7u, &len
     );
-    assert(rc == ISURUS_LOG_OK);
+    assert(rc == NC_LOG_OK);
     assert(len == strlen(buf));
 
     assert_contains(buf, "\"level\":\"INFO\"", "level");
@@ -165,10 +165,10 @@ static void test_json_escaping_and_typed_fields(void) {
     assert_contains(buf, "\"dry_run\":false", "bool false");
 
     /* Truncation safety */
-    rc = isurus_log_format_json(
-        tiny, sizeof(tiny), ISURUS_LOG_WARN, 1ULL, NULL, "hello world", NULL, 0u, &len
+    rc = nc_log_format_json(
+        tiny, sizeof(tiny), NC_LOG_WARN, 1ULL, NULL, "hello world", NULL, 0u, &len
     );
-    assert(rc == ISURUS_LOG_ERR_TRUNC);
+    assert(rc == NC_LOG_ERR_TRUNC);
     assert(len < sizeof(tiny));
     assert(tiny[len] == '\0');
 
@@ -176,34 +176,34 @@ static void test_json_escaping_and_typed_fields(void) {
 }
 
 static void test_pii_and_secret_redaction(void) {
-    isurus_log_field_t fields[15];
-    char buf[ISURUS_LOG_MAX_LINE];
+    nc_log_field_t fields[15];
+    char buf[NC_LOG_MAX_LINE];
     size_t len = 0u;
     const char* jwt = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U";
     int rc;
 
-    fields[0]  = isurus_log_str("Authorization", "Basic abcdef");
-    fields[1]  = isurus_log_str("password", "hunter2");
-    fields[2]  = isurus_log_str("PASSWD", "s3cr3t");
-    fields[3]  = isurus_log_str("Secret", "my_secret");
-    fields[4]  = isurus_log_str("TOKEN", "tok_123");
-    fields[5]  = isurus_log_str("api_key", "sk_live_abc");
-    fields[6]  = isurus_log_str("ApiKey", "ak_live_xyz");
-    fields[7]  = isurus_log_str("cookie", "sid=999");
-    fields[8]  = isurus_log_str("Set-Cookie", "sid=888; HttpOnly");
-    fields[9]  = isurus_log_str("PRIVATE_KEY", "-----BEGIN KEY-----");
-    fields[10] = isurus_log_i64("SSN", 123456789);
-    fields[11] = isurus_log_str("header_val", "Bearer my_bearer_token_42");
-    fields[12] = isurus_log_str("lower_hdr", "bearer another_secret_99");
-    fields[13] = isurus_log_str("raw_jwt", jwt);
-    fields[14] = isurus_log_str("service", "billing-api");
+    fields[0]  = nc_log_str("Authorization", "Basic abcdef");
+    fields[1]  = nc_log_str("password", "hunter2");
+    fields[2]  = nc_log_str("PASSWD", "s3cr3t");
+    fields[3]  = nc_log_str("Secret", "my_secret");
+    fields[4]  = nc_log_str("TOKEN", "tok_123");
+    fields[5]  = nc_log_str("api_key", "sk_live_abc");
+    fields[6]  = nc_log_str("ApiKey", "ak_live_xyz");
+    fields[7]  = nc_log_str("cookie", "sid=999");
+    fields[8]  = nc_log_str("Set-Cookie", "sid=888; HttpOnly");
+    fields[9]  = nc_log_str("PRIVATE_KEY", "-----BEGIN KEY-----");
+    fields[10] = nc_log_i64("SSN", 123456789);
+    fields[11] = nc_log_str("header_val", "Bearer my_bearer_token_42");
+    fields[12] = nc_log_str("lower_hdr", "bearer another_secret_99");
+    fields[13] = nc_log_str("raw_jwt", jwt);
+    fields[14] = nc_log_str("service", "billing-api");
 
-    rc = isurus_log_format_json(
-        buf, sizeof(buf), ISURUS_LOG_WARN, 42ULL, NULL,
+    rc = nc_log_format_json(
+        buf, sizeof(buf), NC_LOG_WARN, 42ULL, NULL,
         "auth failed with Bearer msg_secret_tok and jwt eyJhbGciOiJIUzI1NiJ9.eyJ1IjoxfQ.sig123 done",
         fields, 15u, &len
     );
-    assert(rc == ISURUS_LOG_OK);
+    assert(rc == NC_LOG_OK);
 
     assert_contains(buf, "\"Authorization\":\"[REDACTED]\"", "auth key");
     assert_contains(buf, "\"password\":\"[REDACTED]\"", "password key");
@@ -237,60 +237,60 @@ static void test_pii_and_secret_redaction(void) {
 
 static void test_level_filtering_and_ring_buffer(void) {
     capture_sink_t cap;
-    isurus_logger_t logger;
-    isurus_log_ring_t ring;
+    nc_logger_t logger;
+    nc_log_ring_t ring;
     char storage[3][256];
     char out[256];
     size_t len = 0u;
 
     memset(&cap, 0, sizeof(cap));
-    assert(isurus_log_init(&logger, ISURUS_LOG_WARN, capture_sink, &cap) == ISURUS_LOG_OK);
-    isurus_log_set_clock(&logger, fixed_clock_ms, NULL);
+    assert(nc_log_init(&logger, NC_LOG_WARN, capture_sink, &cap) == NC_LOG_OK);
+    nc_log_set_clock(&logger, fixed_clock_ms, NULL);
 
-    assert(isurus_log_ring_init(&ring, &storage[0][0], 3u, 256u) == ISURUS_LOG_OK);
-    isurus_log_set_ring(&logger, &ring);
+    assert(nc_log_ring_init(&ring, &storage[0][0], 3u, 256u) == NC_LOG_OK);
+    nc_log_set_ring(&logger, &ring);
 
     /* Filtered out */
-    assert(isurus_log_write(&logger, ISURUS_LOG_DEBUG, NULL, "dbg", NULL, 0u) == ISURUS_LOG_OK);
-    assert(isurus_log_write(&logger, ISURUS_LOG_INFO, NULL, "info", NULL, 0u) == ISURUS_LOG_OK);
+    assert(nc_log_write(&logger, NC_LOG_DEBUG, NULL, "dbg", NULL, 0u) == NC_LOG_OK);
+    assert(nc_log_write(&logger, NC_LOG_INFO, NULL, "info", NULL, 0u) == NC_LOG_OK);
     assert(cap.count == 0u);
-    assert(isurus_log_ring_count(&logger) == 0u);
+    assert(nc_log_ring_count(&logger) == 0u);
 
     /* Emitted (3 fill the ring, 2 drop) */
-    assert(isurus_log_write(&logger, ISURUS_LOG_WARN, NULL, "m1", NULL, 0u) == ISURUS_LOG_OK);
-    assert(isurus_log_write(&logger, ISURUS_LOG_ERROR, NULL, "m2", NULL, 0u) == ISURUS_LOG_OK);
-    assert(isurus_log_write(&logger, ISURUS_LOG_WARN, NULL, "m3", NULL, 0u) == ISURUS_LOG_OK);
-    assert(isurus_log_write(&logger, ISURUS_LOG_ERROR, NULL, "m4", NULL, 0u) == ISURUS_LOG_ERR_FULL);
-    assert(isurus_log_write(&logger, ISURUS_LOG_ERROR, NULL, "m5", NULL, 0u) == ISURUS_LOG_ERR_FULL);
+    assert(nc_log_write(&logger, NC_LOG_WARN, NULL, "m1", NULL, 0u) == NC_LOG_OK);
+    assert(nc_log_write(&logger, NC_LOG_ERROR, NULL, "m2", NULL, 0u) == NC_LOG_OK);
+    assert(nc_log_write(&logger, NC_LOG_WARN, NULL, "m3", NULL, 0u) == NC_LOG_OK);
+    assert(nc_log_write(&logger, NC_LOG_ERROR, NULL, "m4", NULL, 0u) == NC_LOG_ERR_FULL);
+    assert(nc_log_write(&logger, NC_LOG_ERROR, NULL, "m5", NULL, 0u) == NC_LOG_ERR_FULL);
 
     assert(cap.count == 5u);
-    assert(isurus_log_ring_count(&logger) == 3u);
-    assert(isurus_log_ring_dropped(&logger) == 2u);
+    assert(nc_log_ring_count(&logger) == 3u);
+    assert(nc_log_ring_dropped(&logger) == 2u);
 
-    assert(isurus_log_ring_pop(&logger, out, sizeof(out), &len) == ISURUS_LOG_OK);
+    assert(nc_log_ring_pop(&logger, out, sizeof(out), &len) == NC_LOG_OK);
     assert_contains(out, "\"msg\":\"m1\"", "ring fifo 1");
     assert_contains(out, "\"ts_ms\":1735200000123", "fixed clock");
 
-    assert(isurus_log_ring_pop(&logger, out, sizeof(out), &len) == ISURUS_LOG_OK);
+    assert(nc_log_ring_pop(&logger, out, sizeof(out), &len) == NC_LOG_OK);
     assert_contains(out, "\"msg\":\"m2\"", "ring fifo 2");
 
-    assert(isurus_log_ring_pop(&logger, out, sizeof(out), &len) == ISURUS_LOG_OK);
+    assert(nc_log_ring_pop(&logger, out, sizeof(out), &len) == NC_LOG_OK);
     assert_contains(out, "\"msg\":\"m3\"", "ring fifo 3");
 
-    assert(isurus_log_ring_pop(&logger, out, sizeof(out), &len) == ISURUS_LOG_ERR_EMPTY);
+    assert(nc_log_ring_pop(&logger, out, sizeof(out), &len) == NC_LOG_ERR_EMPTY);
 
     /* Lower min_level dynamically */
-    isurus_log_set_level(&logger, ISURUS_LOG_DEBUG);
-    assert(isurus_log_write(&logger, ISURUS_LOG_DEBUG, NULL, "dbg_now", NULL, 0u) == ISURUS_LOG_OK);
+    nc_log_set_level(&logger, NC_LOG_DEBUG);
+    assert(nc_log_write(&logger, NC_LOG_DEBUG, NULL, "dbg_now", NULL, 0u) == NC_LOG_OK);
     assert(cap.count == 6u);
-    assert(isurus_log_ring_count(&logger) == 1u);
+    assert(nc_log_ring_count(&logger) == 1u);
 
-    isurus_log_destroy(&logger);
+    nc_log_destroy(&logger);
     printf("PASS test_level_filtering_and_ring_buffer\n");
 }
 
 typedef struct {
-    isurus_logger_t* logger;
+    nc_logger_t* logger;
     int tid;
     int iters;
 } thread_arg_t;
@@ -301,20 +301,20 @@ static DWORD WINAPI worker_fn(LPVOID argp) {
 static void* worker_fn(void* argp) {
 #endif
     thread_arg_t* arg = (thread_arg_t*)argp;
-    isurus_trace_ctx_t root, child;
+    nc_trace_ctx_t root, child;
     int i;
 
-    assert(isurus_trace_new(&root, 0x01u) == ISURUS_LOG_OK);
+    assert(nc_trace_new(&root, 0x01u) == NC_LOG_OK);
     for (i = 0; i < arg->iters; i++) {
-        isurus_log_field_t fields[3];
-        assert(isurus_trace_child(&root, &child) == ISURUS_LOG_OK);
-        fields[0] = isurus_log_i64("tid", arg->tid);
-        fields[1] = isurus_log_i64("iter", i);
-        fields[2] = isurus_log_str("secret", "super-secret-value");
-        assert(isurus_log_write(
-            arg->logger, ISURUS_LOG_INFO, &child,
+        nc_log_field_t fields[3];
+        assert(nc_trace_child(&root, &child) == NC_LOG_OK);
+        fields[0] = nc_log_i64("tid", arg->tid);
+        fields[1] = nc_log_i64("iter", i);
+        fields[2] = nc_log_str("secret", "super-secret-value");
+        assert(nc_log_write(
+            arg->logger, NC_LOG_INFO, &child,
             "worker step Bearer tok_live_999", fields, 3u
-        ) == ISURUS_LOG_OK);
+        ) == NC_LOG_OK);
     }
 #ifdef _WIN32
     return 0;
@@ -326,7 +326,7 @@ static void* worker_fn(void* argp) {
 static void test_concurrent_8_threads(void) {
     enum { NTHREADS = 8, ITERS = 250 };
     capture_sink_t cap;
-    isurus_logger_t logger;
+    nc_logger_t logger;
     thread_arg_t args[NTHREADS];
 #ifdef _WIN32
     HANDLE threads[NTHREADS];
@@ -337,7 +337,7 @@ static void test_concurrent_8_threads(void) {
 
     memset(&cap, 0, sizeof(cap));
     cap.verify_only = 1;
-    assert(isurus_log_init(&logger, ISURUS_LOG_INFO, capture_sink, &cap) == ISURUS_LOG_OK);
+    assert(nc_log_init(&logger, NC_LOG_INFO, capture_sink, &cap) == NC_LOG_OK);
 
     for (i = 0; i < NTHREADS; i++) {
         args[i].logger = &logger;
@@ -364,13 +364,13 @@ static void test_concurrent_8_threads(void) {
     assert(cap.bad_format == 0);
     assert(cap.leaked_secret == 0);
 
-    isurus_log_destroy(&logger);
+    nc_log_destroy(&logger);
     printf("PASS test_concurrent_8_threads (%zu lines, 0 malformed, 0 leaked)\n", cap.count);
 }
 
 int main(void) {
     /* Confirm co-inclusion with nc_rt.h works cleanly */
-    isurus_log_level_t lvl = ISURUS_LOG_INFO;
+    nc_log_level_t lvl = NC_LOG_INFO;
     (void)lvl;
 
     test_traceparent_parse_format_child();

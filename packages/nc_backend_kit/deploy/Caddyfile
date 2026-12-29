@@ -12,7 +12,7 @@ api.example.com {
         X-Frame-Options "DENY"
     }
 
-    reverse_proxy isurus-api:8080 {
+    reverse_proxy nc-api:8080 {
         health_uri /healthz
         health_interval 10s
         health_timeout 2s

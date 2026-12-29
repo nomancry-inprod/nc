@@ -89,5 +89,5 @@ This scorecard compares the **current** `nomancry-inprod/nc` Wave 8/9 C99 produc
 
 1. **Non-blocking event loop & HTTP keep-alive (`nc-gateway`, `nc-kv`, `nc-authd`):** Replace blocking single-threaded `accept()` loops with `epoll` (Linux) / `kqueue` (BSD/macOS) or a bounded worker pool to eliminate the 49.6 ms head-of-line stall observed under 4 concurrent RESP3 clients and lift HTTP throughput past `Connection: close` limits.
 2. **Graceful shutdown with `sigaction`:** Use `sigaction()` without `SA_RESTART` on `SIGTERM`/`SIGINT` so blocking syscalls reliably wake and drain cleanly without requiring `SIGKILL` fallback.
-3. **Wire TLS 1.3 / mTLS directly in daemon entrypoints:** Integrate the existing `nc_tls_server.h` and `nc_x509_der.h` runtime modules into the live listener loops (with OpenSSL opt-in already available via `-DISURUS_TLS_ENABLE_OPENSSL`).
+3. **Wire TLS 1.3 / mTLS directly in daemon entrypoints:** Integrate the existing `nc_tls_server.h` and `nc_x509_der.h` runtime modules into the live listener loops (with OpenSSL opt-in already available via `-DNC_TLS_ENABLE_OPENSSL`).
 4. **Extend live TCP benchmarks to all 7 Wave 8 products:** Add workloads for `nc-authd`, `nc-ledgerd`, `nc-telemetryd`, `nc-searchd`, and `nc-mq`, plus side-by-side Go/Rust/Python baseline harnesses on the same host.

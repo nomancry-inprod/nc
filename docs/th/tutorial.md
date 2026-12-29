@@ -143,7 +143,7 @@ nc build --debug contracts.nc -o contracts
 
 ## 5. ระบบความปลอดภัยระดับ Type: `secret[T]`, `untrusted[T]`, `canary[T]` และ `linear`
 
-- `secret[T]` (`E216`/`E217`/`E220`): ห้ามพิมพ์หรือเอาไปใช้ในเงื่อนไข เปรียบเทียบแบบ constant-time (`==`/`!=`, `ct_eq`) และล้างหน่วยความจำอัตโนมัติเมื่อออกจาก scope (`isurus_zeroize`)
+- `secret[T]` (`E216`/`E217`/`E220`): ห้ามพิมพ์หรือเอาไปใช้ในเงื่อนไข เปรียบเทียบแบบ constant-time (`==`/`!=`, `ct_eq`) และล้างหน่วยความจำอัตโนมัติเมื่อออกจาก scope (`nc_zeroize`)
 - `untrusted[T]` (`E223`): ห้ามส่งข้อมูลภายนอกเข้า `FS.*`, `Proc`, หรือ `Net.*` จนกว่าจะผ่านการตรวจสอบและเรียก `trust(...)`
 - `linear struct` (`E219`): บังคับใช้ครั้งเดียว กันการใช้ nonce หรือ resource ซ้ำ
 - `canary[T]` (`E224`/`E225`/`E226`): แยก honeytoken ออกจากความลับจริงและห้ามถือ capability สำคัญ

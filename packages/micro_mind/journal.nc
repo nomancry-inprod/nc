@@ -4,7 +4,7 @@ import kv_wal
 
 // M2: tamper-evident learning memory and model checkpoint journal backed by
 // kv_wal. All floating-point metrics (confidence, reward, error rate) use
-// fixed-point basis points (10000 bp = 1.0) because Isurus stdlib exposes no
+// fixed-point basis points (10000 bp = 1.0) because Nomancry stdlib exposes no
 // str_to_f64 builtin.
 
 pub struct JournalEvent {

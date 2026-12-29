@@ -54,7 +54,7 @@ def main():
     manifest = json.loads(SCOOP.read_text(encoding="utf-8"))
     manifest["version"] = version
     arch = manifest["architecture"]["64bit"]
-    arch["url"] = f"https://github.com/benthica/isurus/releases/download/v{version}/{SCOOP_ASSET}"
+    arch["url"] = f"https://github.com/nomancry-inprod/nomancry/releases/download/v{version}/{SCOOP_ASSET}"
     arch["hash"] = sums[SCOOP_ASSET]
     SCOOP.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
 

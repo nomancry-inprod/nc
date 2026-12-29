@@ -8,7 +8,7 @@ subsystem.
 ## Contents
 
 - `nc.toml`, strict least-privilege policy (`allow = ["IO", "Env"]`, no `FFI` or network calls needed for the schema/contract example).
-- `src/main.nc`, `#[derive(Json)]` mirror of `isurus_stack_capabilities_json()`, `#[no_heap]` contract-checked SDK module counts (`54` full / `43` with `ISURUS_STACK_NO_NETWORK`), power-of-two ring buffer checks matching `isurus_rnet_ring_t`, and built-in unit tests.
+- `src/main.nc`, `#[derive(Json)]` mirror of `nc_stack_capabilities_json()`, `#[no_heap]` contract-checked SDK module counts (`54` full / `43` with `NC_STACK_NO_NETWORK`), power-of-two ring buffer checks matching `nc_rnet_ring_t`, and built-in unit tests.
 
 ## Quickstart
 
@@ -25,10 +25,10 @@ cc -std=c99 -O2 -Wall -Wextra -Werror -Iruntime tests/test_wave10_stack_coinclus
 /tmp/test_w10_coinclusion
 
 # 3. Optional: opt out of the network subsystem (11 headers -> 43 total)
-cc -std=c99 -O2 -Wall -Wextra -Werror -DISURUS_STACK_NO_NETWORK -Iruntime tests/test_nc_stack_sdk.c -o /tmp/test_sdk_nonet
+cc -std=c99 -O2 -Wall -Wextra -Werror -DNC_STACK_NO_NETWORK -Iruntime tests/test_nc_stack_sdk.c -o /tmp/test_sdk_nonet
 ```
 
 ## Notes
 
 - All 54 headers in `runtime/nc_stack.h` are strict ISO C99, header-only, `static inline`, zero external dependencies, and require no `-lm`.
-- Codegen-only PQC wrapper headers (`isurus_hybrid_sig*.h`, `nc_mldsa.h`, `nc_mlkem.h`, `isurus_xwing*.h`) remain intentionally excluded from `nc_stack.h`.
+- Codegen-only PQC wrapper headers (`nc_hybrid_sig*.h`, `nc_mldsa.h`, `nc_mlkem.h`, `nc_xwing*.h`) remain intentionally excluded from `nc_stack.h`.

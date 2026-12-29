@@ -3,7 +3,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-fn isurus_bin() -> PathBuf {
+fn nc_bin() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_nc"))
 }
 
@@ -11,7 +11,7 @@ struct TempDir(PathBuf);
 impl TempDir {
     fn new(prefix: &str) -> Self {
         let dir = std::env::temp_dir().join(format!(
-            "isurus_test_{}_{}_{}",
+            "nc_test_{}_{}_{}",
             prefix,
             std::process::id(),
             std::time::SystemTime::now()
@@ -108,16 +108,16 @@ fn test_modular_vs_unity_parity_and_incremental_cache() {
     let mod_bin = root.join("app_mod");
 
     // 1. Unity build
-    let st = Command::new(isurus_bin())
+    let st = Command::new(nc_bin())
         .current_dir(root)
-        .env("ISURUS_UNITY_BUILD", "1")
+        .env("NC_UNITY_BUILD", "1")
         .args(["build", "--no-cache", main_isr.to_str().unwrap(), "-o", unity_bin.to_str().unwrap()])
         .status()
         .unwrap();
     assert!(st.success(), "unity build failed");
 
     // 2. Modular cached build
-    let st = Command::new(isurus_bin())
+    let st = Command::new(nc_bin())
         .current_dir(root)
         .args(["build", main_isr.to_str().unwrap(), "-o", mod_bin.to_str().unwrap()])
         .status()
@@ -131,13 +131,13 @@ fn test_modular_vs_unity_parity_and_incremental_cache() {
     assert_eq!(out_unity.stdout, out_mod.stdout);
     assert_eq!(String::from_utf8_lossy(&out_mod.stdout).trim(), "67");
 
-    let obj_dir = root.join(".isurus-cache").join("obj").join("dev");
+    let obj_dir = root.join(".nc-cache").join("obj").join("dev");
     let objs_v1 = list_objs(&obj_dir);
     assert_eq!(objs_v1.len(), 4, "expected 4 cached module objects: {:?}", objs_v1);
 
     // 3. Body-only edit in helper.nc -> ONLY helper-*.o changes; util, math, main are cache hits!
     write_project(root, "let _tag = 2", false);
-    let st = Command::new(isurus_bin())
+    let st = Command::new(nc_bin())
         .current_dir(root)
         .args(["build", main_isr.to_str().unwrap(), "-o", mod_bin.to_str().unwrap()])
         .status()
@@ -160,7 +160,7 @@ fn test_modular_vs_unity_parity_and_incremental_cache() {
 
     // 4. Signature edit in math.nc -> math.o AND dependent helper.o rebuild; util.o and main.o stay cache hits!
     write_project(root, "let _tag = 2", true);
-    let st = Command::new(isurus_bin())
+    let st = Command::new(nc_bin())
         .current_dir(root)
         .args(["build", main_isr.to_str().unwrap(), "-o", mod_bin.to_str().unwrap()])
         .status()
@@ -194,7 +194,7 @@ fn test_modular_vs_unity_parity_and_incremental_cache() {
     );
 
     // 5. Single-file emit-c CLI compatibility
-    let emit_out = Command::new(isurus_bin())
+    let emit_out = Command::new(nc_bin())
         .current_dir(root)
         .args(["emit-c", main_isr.to_str().unwrap()])
         .output()
@@ -240,15 +240,15 @@ fn test_release_codegen_hints_strict_c99_and_sanitizers() {
     let out_rel = dir.join("out_rel");
     let out_unity = dir.join("out_unity");
 
-    let r1 = Command::new(isurus_bin())
+    let r1 = Command::new(nc_bin())
         .args(["build", "--release", main_isr.to_str().unwrap(), "-o", out_rel.to_str().unwrap()])
         .current_dir(&dir)
         .output()
         .unwrap();
     assert!(r1.status.success(), "release modular build failed: {}", String::from_utf8_lossy(&r1.stderr));
 
-    let r2 = Command::new(isurus_bin())
-        .env("ISURUS_UNITY_BUILD", "1")
+    let r2 = Command::new(nc_bin())
+        .env("NC_UNITY_BUILD", "1")
         .args(["build", "--release", main_isr.to_str().unwrap(), "-o", out_unity.to_str().unwrap()])
         .current_dir(&dir)
         .output()
@@ -260,10 +260,10 @@ fn test_release_codegen_hints_strict_c99_and_sanitizers() {
     assert!(o_rel.status.success());
     assert_eq!(o_rel.stdout, o_unity.stdout, "release modular vs unity output mismatch");
 
-    let gen_dir = dir.join(".isurus-cache").join("gen").join("release");
+    let gen_dir = dir.join(".nc-cache").join("gen").join("release");
     let leaf_h = fs::read_to_string(gen_dir.join("leaf.h")).unwrap();
     assert!(
-        leaf_h.contains("static inline int64_t isurus_fn_mix("),
+        leaf_h.contains("static inline int64_t nc_fn_mix("),
         "expected static inline leaf helper in leaf.h, got:\n{}",
         leaf_h
     );
@@ -304,7 +304,7 @@ fn test_release_codegen_hints_strict_c99_and_sanitizers() {
     }
 
     // Strict ISO C99 + ASan/UBSan check on single-file emit-c output if host cc supports sanitizers
-    let emit_out = Command::new(isurus_bin())
+    let emit_out = Command::new(nc_bin())
         .args(["emit-c", main_isr.to_str().unwrap()])
         .current_dir(&dir)
         .output()
@@ -389,7 +389,7 @@ pub fn main() uses [IO] {
     .unwrap();
 
     let bin = dir.join("app_rel");
-    let b = Command::new(isurus_bin())
+    let b = Command::new(nc_bin())
         .args(["build", "--release", main_isr.to_str().unwrap(), "-o", bin.to_str().unwrap()])
         .current_dir(&dir)
         .output()
@@ -400,11 +400,11 @@ pub fn main() uses [IO] {
     assert!(out.status.success());
     assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "25:6");
 
-    let helper_h = fs::read_to_string(dir.join(".isurus-cache/gen/release/helper.h")).unwrap();
+    let helper_h = fs::read_to_string(dir.join(".nc-cache/gen/release/helper.h")).unwrap();
     // dot_readonly has two strictly read-only vec params -> restrict is sound and emitted
     let dot_line = helper_h
         .lines()
-        .find(|l| l.contains("isurus_fn_dot_readonly"))
+        .find(|l| l.contains("nc_fn_dot_readonly"))
         .expect("dot_readonly decl missing");
     assert!(
         dot_line.contains("restrict a") && dot_line.contains("restrict b"),
@@ -414,7 +414,7 @@ pub fn main() uses [IO] {
     // rebind_and_mutate copies `a` (inc's hdr.rc + mutates through alias) -> neither param may be restrict
     let rebind_line = helper_h
         .lines()
-        .find(|l| l.contains("isurus_fn_rebind_and_mutate"))
+        .find(|l| l.contains("nc_fn_rebind_and_mutate"))
         .expect("rebind_and_mutate decl missing");
     assert!(
         !rebind_line.contains("restrict"),

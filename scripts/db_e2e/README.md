@@ -15,11 +15,11 @@ Extracted from `/tmp/nc_320/.github/workflows/ci.yml` (`db-integration` job):
 | --- | --- |
 | Postgres image | `postgres:16-alpine` |
 | `POSTGRES_USER` | `nc` |
-| `POSTGRES_PASSWORD` / `PGPASSWORD` | `isurus_ci_password` |
-| `POSTGRES_DB` | `isurus_ci` |
+| `POSTGRES_PASSWORD` / `PGPASSWORD` | `nc_ci_password` |
+| `POSTGRES_DB` | `nc_ci` |
 | Host / Port | `127.0.0.1:5432` (localhost-only) |
-| Healthcheck | `pg_isready -U nc -d isurus_ci` (`5s` interval, `5s` timeout, `10` retries) |
-| `DATABASE_URL` | `postgresql://nc:isurus_ci_password@127.0.0.1:5432/isurus_ci?sslmode=disable` |
+| Healthcheck | `pg_isready -U nc -d nc_ci` (`5s` interval, `5s` timeout, `10` retries) |
+| `DATABASE_URL` | `postgresql://nc:nc_ci_password@127.0.0.1:5432/nc_ci?sslmode=disable` |
 | CI apt packages | `libsqlite3-dev libpq-dev postgresql-client sqlite3` |
 | Redis image (local addition) | `redis:7-alpine` on `127.0.0.1:6379`, healthcheck `redis-cli ping` |
 
@@ -53,8 +53,8 @@ docker compose -f /tmp/phase_a_agents/a19/docker-compose.db.yml down -v
 
 ## Environment Overrides
 
-- `ISURUS_REPO` (default: `/tmp/nc_320`)
-- `ISURUS_BIN` (default: `$ISURUS_REPO/target/release/nc`, or `nc` on `PATH`)
+- `NC_REPO` (default: `/tmp/nc_320`)
+- `NC_BIN` (default: `$NC_REPO/target/release/nc`, or `nc` on `PATH`)
 - `SQLITE_E2E_TEST` (default: `/tmp/phase_a_agents/a07/test_sqlite_e2e.nc`)
 - `POSTGRES_E2E_TEST` (default: `/tmp/phase_a_agents/a08/test_postgres_e2e.nc`)
 - `PGHOST` / `PGPORT` / `PGUSER` / `PGPASSWORD` / `PGDATABASE` / `DATABASE_URL`

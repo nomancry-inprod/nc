@@ -1,9 +1,9 @@
 //! Perceus Borrowed-Parameter Inference and In-Place Reuse Analysis (FBIP)
-//! for Isurus v3.1.
+//! for Nomancry v3.1.
 //!
 //! Zero external dependencies (pure Rust `std` only).
 //! Operates directly over `crate::ast::{Module, FnDecl, Stmt, Expr, ExprKind, Type, Span, ...}`.
-//! (Note: Isurus's top-level AST node is `ast::Module`; `pub type Program = Module;`
+//! (Note: Nomancry's top-level AST node is `ast::Module`; `pub type Program = Module;`
 //! is re-exported here for callers referencing the `Program` terminology.)
 //!
 //! Design goals:
@@ -170,7 +170,7 @@ impl PerceusPlan {
     }
 }
 
-/// Analyze an entire Isurus `Module` (`Program`) and produce a `PerceusPlan`.
+/// Analyze an entire Nomancry `Module` (`Program`) and produce a `PerceusPlan`.
 pub fn analyze_module(module: &Module) -> PerceusPlan {
     let structs: HashMap<String, &StructDecl> = module
         .structs

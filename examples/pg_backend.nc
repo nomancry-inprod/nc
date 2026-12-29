@@ -3,7 +3,7 @@ mod pg_backend
 // A small PostgreSQL backend: a table, parameters, rows into a struct, and a
 // transaction.
 //
-//   PG_PW=secret isurus build examples/pg_backend.nc -o pg_backend && ./pg_backend
+//   PG_PW=secret nc build examples/pg_backend.nc -o pg_backend && ./pg_backend
 //
 // PG_HOST, PG_PORT, PG_USER and PG_DB default to 127.0.0.1, 5432, postgres, postgres.
 #[derive(Row)]

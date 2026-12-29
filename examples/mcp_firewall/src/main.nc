@@ -52,7 +52,7 @@ pub fn main()
     // 1. Seal & verify proxy token using native HardwareKey (Windows DPAPI / POSIX AEAD)
     // Kept as secret[str]: compile-time E216/E220 prevents any accidental leak to WS/stdout.
     let mut sealed = ""
-    match seal_proxy_token("isurus_hw_token_prod_v27") {
+    match seal_proxy_token("nc_hw_token_prod_v27") {
         Ok(s) => sealed = s,
         Err(e) => {
             let f = build_ws_response(0, false, "hwkey_error", e)
@@ -62,7 +62,7 @@ pub fn main()
     }
     match unseal_proxy_token(sealed) {
         Ok(tok) => {
-            let _ok = ct_eq(tok, secret("isurus_hw_token_prod_v27"))
+            let _ok = ct_eq(tok, secret("nc_hw_token_prod_v27"))
         }
         Err(e) => {
             let f = build_ws_response(0, false, "hwkey_unseal_error", e)

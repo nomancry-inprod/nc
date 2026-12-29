@@ -1,6 +1,6 @@
 mod http_redirect_guard
 
-// Pure zero-capability open-redirect prevention and safe redirect target validator for Isurus.
+// Pure zero-capability open-redirect prevention and safe redirect target validator for Nomancry.
 //
 // Security properties:
 // - Zero capabilities (`uses []` / `[policy] allow = []`)

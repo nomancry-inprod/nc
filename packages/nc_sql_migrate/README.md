@@ -1,4 +1,4 @@
-# isurus_sql_migrate
+# nc_sql_migrate
 
 Stable Nomancry standard-library package.
 

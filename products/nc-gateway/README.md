@@ -2,7 +2,7 @@
 
 Zero-dependency, strict ISO C99 production API Gateway wiring together:
 
-- `runtime/nc_config.h`, 12-factor configuration (`ISURUS_GW_PORT`, `ISURUS_GW_JWT_SECRET`) with secret zeroization
+- `runtime/nc_config.h`, 12-factor configuration (`NC_GW_PORT`, `NC_GW_JWT_SECRET`) with secret zeroization
 - `runtime/nc_jwt_jwks.h`, RFC 7519 JWT validation (HS256 & Ed25519 / EdDSA) with JWKS keyring
 - `runtime/nc_ratelimit_cb.h`: Thread-safe token-bucket rate limiter
 - `runtime/nc_rbac_abac.h`: Multi-tenant RBAC/ABAC policy evaluation

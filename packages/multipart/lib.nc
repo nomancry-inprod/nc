@@ -12,7 +12,7 @@ mod multipart
 // - fail-closed rejection of malformed headers, path separators in filenames,
 //   duplicate Content-Disposition headers, and missing closing boundaries
 //
-// Limitation: Isurus `str` values are NUL-terminated, so part bodies are text
+// Limitation: Nomancry `str` values are NUL-terminated, so part bodies are text
 // (or UTF-8 / base64-encoded binary) and cannot contain literal NUL bytes.
 
 pub struct MultipartLimits {

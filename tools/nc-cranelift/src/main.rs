@@ -114,7 +114,7 @@ fn main() -> ExitCode {
             match jit_run_module(&module, &cli.entry) {
                 Ok(_val) => return ExitCode::SUCCESS,
                 Err(JitError::Unsupported(reason)) => {
-                    if env::var("ISURUS_JIT_VERIFY").as_deref() == Ok("strict") {
+                    if env::var("NC_JIT_VERIFY").as_deref() == Ok("strict") {
                         eprintln!("nc-cranelift: native JIT unavailable ({reason})");
                         return ExitCode::from(UNSUPPORTED_EXIT_CODE as u8);
                     }
@@ -126,7 +126,7 @@ fn main() -> ExitCode {
                 }
             }
         }
-        if env::var_os("ISURUS_JIT_VERIFY").is_some() {
+        if env::var_os("NC_JIT_VERIFY").is_some() {
             eprintln!("nc-cranelift: executing YDIR evaluator");
         }
         match run_module(&module, &cli.entry) {
@@ -611,13 +611,13 @@ mod tests {
                     "ret_ty": "i64",
                     "uses": [],
                     "body": [
-                        {{"op": "let", "name": "s", "mutable": false, "ty": "str", "value": {{"kind": "call", "callee": "str_trim", "args": [{{"kind": "str", "value": "  hello isurus\r\n"}}]}}}},
-                        {{"op": "expr", "value": {{"kind": "call", "callee": "assert_str_eq", "args": [{{"kind": "ident", "name": "s"}}, {{"kind": "str", "value": "hello isurus"}}]}}}},
+                        {{"op": "let", "name": "s", "mutable": false, "ty": "str", "value": {{"kind": "call", "callee": "str_trim", "args": [{{"kind": "str", "value": "  hello nc\r\n"}}]}}}},
+                        {{"op": "expr", "value": {{"kind": "call", "callee": "assert_str_eq", "args": [{{"kind": "ident", "name": "s"}}, {{"kind": "str", "value": "hello nc"}}]}}}},
                         {{"op": "expr", "value": {{"kind": "call", "callee": "assert_eq", "args": [{{"kind": "call", "callee": "str_len", "args": [{{"kind": "ident", "name": "s"}}]}}, {{"kind": "int", "value": 12}}]}}}},
                         {{"op": "expr", "value": {{"kind": "call", "callee": "assert", "args": [{{"kind": "call", "callee": "str_eq", "args": [{{"kind": "call", "callee": "str_concat", "args": [{{"kind": "str", "value": "a"}}, {{"kind": "str", "value": "b"}}]}}, {{"kind": "str", "value": "ab"}}]}} ]}}}},
-                        {{"op": "expr", "value": {{"kind": "call", "callee": "assert", "args": [{{"kind": "call", "callee": "str_contains", "args": [{{"kind": "ident", "name": "s"}}, {{"kind": "str", "value": "isurus"}}]}} ]}}}},
+                        {{"op": "expr", "value": {{"kind": "call", "callee": "assert", "args": [{{"kind": "call", "callee": "str_contains", "args": [{{"kind": "ident", "name": "s"}}, {{"kind": "str", "value": "nc"}}]}} ]}}}},
                         {{"op": "expr", "value": {{"kind": "call", "callee": "assert", "args": [{{"kind": "call", "callee": "str_starts_with", "args": [{{"kind": "ident", "name": "s"}}, {{"kind": "str", "value": "hello"}}]}} ]}}}},
-                        {{"op": "expr", "value": {{"kind": "call", "callee": "assert", "args": [{{"kind": "call", "callee": "str_ends_with", "args": [{{"kind": "ident", "name": "s"}}, {{"kind": "str", "value": "isurus"}}]}} ]}}}},
+                        {{"op": "expr", "value": {{"kind": "call", "callee": "assert", "args": [{{"kind": "call", "callee": "str_ends_with", "args": [{{"kind": "ident", "name": "s"}}, {{"kind": "str", "value": "nc"}}]}} ]}}}},
                         {{"op": "expr", "value": {{"kind": "call", "callee": "assert_str_eq", "args": [{{"kind": "call", "callee": "i64_to_str", "args": [{{"kind": "int", "value": -42}}]}}, {{"kind": "str", "value": "-42"}}]}}}},
                         {{"op": "expr", "value": {{"kind": "call", "callee": "assert_eq", "args": [{{"kind": "call", "callee": "f64_to_i64", "args": [{{"kind": "call", "callee": "f64_abs", "args": [{{"kind": "call", "callee": "i64_to_f64", "args": [{{"kind": "int", "value": -9}}]}}]}}]}}, {{"kind": "int", "value": 9}}]}}}},
                         {{"op": "expr", "value": {{"kind": "call", "callee": "assert_eq", "args": [{{"kind": "call", "callee": "f32_to_i64", "args": [{{"kind": "call", "callee": "f32_abs", "args": [{{"kind": "call", "callee": "i64_to_f32", "args": [{{"kind": "int", "value": -7}}]}}]}}]}}, {{"kind": "int", "value": 7}}]}}}},
@@ -934,7 +934,7 @@ mod tests {
                     {"op": "let", "name": "b", "mutable": false, "ty": "str", "value": {"kind": "str", "value": "rus"}},
                     {"op": "let", "name": "c", "mutable": false, "ty": "str", "value": {"kind": "binary", "op": "+", "left": {"kind": "ident", "name": "a"}, "right": {"kind": "ident", "name": "b"}}},
                     {"op": "expr", "value": {"kind": "call", "callee": "println", "args": [{"kind": "ident", "name": "c"}]}},
-                    {"op": "let", "name": "eq", "mutable": false, "ty": "bool", "value": {"kind": "binary", "op": "==", "left": {"kind": "ident", "name": "c"}, "right": {"kind": "str", "value": "isurus"}}},
+                    {"op": "let", "name": "eq", "mutable": false, "ty": "bool", "value": {"kind": "binary", "op": "==", "left": {"kind": "ident", "name": "c"}, "right": {"kind": "str", "value": "nc"}}},
                     {"op": "expr", "value": {"kind": "call", "callee": "assert", "args": [{"kind": "ident", "name": "eq"}]}},
                     {"op": "return", "value": {"kind": "method_call", "receiver": {"kind": "ident", "name": "c"}, "method": "len", "args": []}}
                 ]
@@ -944,6 +944,6 @@ mod tests {
         validate_module(&module).expect("validate jit str");
         let (val, out) = jit::jit_run_module_captured(&module, "main").expect("jit run str");
         assert_eq!(val, 6);
-        assert_eq!(out, "isurus\n");
+        assert_eq!(out, "nc\n");
     }
 }

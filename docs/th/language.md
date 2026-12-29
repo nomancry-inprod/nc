@@ -175,7 +175,7 @@ struct PgRows  { columns: vec[str], rows: vec[PgRow], affected: i64 }
 
 **การยืนยันตัวตน** ใช้ SCRAM-SHA-256 และเซิร์ฟเวอร์ต้องพิสูจน์ว่ารู้รหัสผ่านด้วย ยังไม่มี channel binding (`SCRAM-SHA-256-PLUS`) และไม่มี SASLprep รหัสผ่านที่ไม่ใช่ ASCII อาจถูกปฏิเสธ
 
-**TLS** ค่าเริ่มต้นของ `tls` คือปิด ให้ตั้ง `tls=verify-full` กับเซิร์ฟเวอร์ที่ไม่ได้อยู่บนเครื่องเดียวกัน จะตรวจทั้งใบรับรองและชื่อโฮสต์ ต้องมี OpenSSL ตอน build: `ISURUS_CC_FLAGS=-DISURUS_TLS_ENABLE_OPENSSL ISURUS_CC_LINK_FLAGS="-lssl -lcrypto"` ถ้าไม่มี การเปิด pool จะล้มเหลว ใช้ `SSL_CERT_FILE` ระบุ CA ส่วนตัว
+**TLS** ค่าเริ่มต้นของ `tls` คือปิด ให้ตั้ง `tls=verify-full` กับเซิร์ฟเวอร์ที่ไม่ได้อยู่บนเครื่องเดียวกัน จะตรวจทั้งใบรับรองและชื่อโฮสต์ ต้องมี OpenSSL ตอน build: `NC_CC_FLAGS=-DNC_TLS_ENABLE_OPENSSL NC_CC_LINK_FLAGS="-lssl -lcrypto"` ถ้าไม่มี การเปิด pool จะล้มเหลว ใช้ `SSL_CERT_FILE` ระบุ CA ส่วนตัว
 
 **Policy** `[policy].allow_hosts` มีผลกับโฮสต์ของ `pg_pool` และตอนนี้มีผลกับ `pg_query` ด้วย
 

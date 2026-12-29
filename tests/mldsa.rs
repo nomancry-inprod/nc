@@ -7,7 +7,7 @@ mod cc;
 
 #[test]
 fn mldsa65_round_trip_capabilities_and_coexistence() {
-    let dir = std::env::temp_dir().join(format!("isurus_mldsa_{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nc_mldsa_{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let source = dir.join("dsa.nc");
@@ -95,7 +95,7 @@ fn main() -> unit uses [IO, Crypto.Rng] {
 
 #[test]
 fn mldsa65_deterministic_c99_self_test() {
-    let dir = std::env::temp_dir().join(format!("isurus_mldsa_c99_{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nc_mldsa_c99_{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let c_path = dir.join("mldsa_check.c");
@@ -113,11 +113,11 @@ int main(void) {{
     uint8_t seed[32] = {{0x11}}, rnd[32] = {{0x22}};
     uint8_t pre[2] = {{0, 0}};
     const uint8_t msg[] = "fips-204-self-test";
-    if (isurus_mldsa_native_keypair_internal(pk, sk, seed) != 0) return 1;
-    if (isurus_mldsa_native_signature_internal(sig, msg, sizeof(msg) - 1, pre, 2, rnd, sk, 0) != 0) return 2;
-    if (isurus_mldsa_native_verify(sig, msg, sizeof(msg) - 1, NULL, 0, pk) != 0) return 3;
+    if (nc_mldsa_native_keypair_internal(pk, sk, seed) != 0) return 1;
+    if (nc_mldsa_native_signature_internal(sig, msg, sizeof(msg) - 1, pre, 2, rnd, sk, 0) != 0) return 2;
+    if (nc_mldsa_native_verify(sig, msg, sizeof(msg) - 1, NULL, 0, pk) != 0) return 3;
     sig[10] ^= 0xff;
-    if (isurus_mldsa_native_verify(sig, msg, sizeof(msg) - 1, NULL, 0, pk) == 0) return 4;
+    if (nc_mldsa_native_verify(sig, msg, sizeof(msg) - 1, NULL, 0, pk) == 0) return 4;
     puts("mldsa65_c99_ok");
     return 0;
 }}

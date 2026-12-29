@@ -150,21 +150,21 @@ static int recv_http_response(int fd, char* out, size_t cap, int* status_out, ch
  * ============================================================================ */
 
 static void test_ring_buffer(void) {
-    isurus_rnet_ring_t rb;
+    nc_rnet_ring_t rb;
     char tmp[64];
-    check_eq_i64("ring_init succeeds", isurus_rnet_ring_init(&rb, 64U), 0);
-    check_eq_i64("ring write 50 bytes", (int64_t)isurus_rnet_ring_write(&rb, "01234567890123456789012345678901234567890123456789", 50U), 50);
-    check_eq_i64("ring consume 40 bytes", (int64_t)isurus_rnet_ring_consume(&rb, 40U), 40);
+    check_eq_i64("ring_init succeeds", nc_rnet_ring_init(&rb, 64U), 0);
+    check_eq_i64("ring write 50 bytes", (int64_t)nc_rnet_ring_write(&rb, "01234567890123456789012345678901234567890123456789", 50U), 50);
+    check_eq_i64("ring consume 40 bytes", (int64_t)nc_rnet_ring_consume(&rb, 40U), 40);
     /* Write across wrap boundary */
-    check_eq_i64("ring wrapped write 20 bytes", (int64_t)isurus_rnet_ring_write(&rb, "GET / HTTP/1.1\r\n\r\nXX", 20U), 20);
-    check_eq_i64("ring readable is 30", (int64_t)isurus_rnet_ring_readable(&rb), 30);
+    check_eq_i64("ring wrapped write 20 bytes", (int64_t)nc_rnet_ring_write(&rb, "GET / HTTP/1.1\r\n\r\nXX", 20U), 20);
+    check_eq_i64("ring readable is 30", (int64_t)nc_rnet_ring_readable(&rb), 30);
     check_eq_i64("ring find_seq locates wrapped CRLFCRLF",
-                 (int64_t)isurus_rnet_ring_find_seq(&rb, "\r\n\r\n", 4U), 24);
-    check_eq_i64("ring read 30 bytes", (int64_t)isurus_rnet_ring_read(&rb, tmp, 30U), 30);
+                 (int64_t)nc_rnet_ring_find_seq(&rb, "\r\n\r\n", 4U), 24);
+    check_eq_i64("ring read 30 bytes", (int64_t)nc_rnet_ring_read(&rb, tmp, 30U), 30);
     tmp[30] = '\0';
     check_true("ring wrapped payload intact", strcmp(tmp, "0123456789GET / HTTP/1.1\r\n\r\nXX") == 0);
-    check_eq_i64("ring readable is 0 after read", (int64_t)isurus_rnet_ring_readable(&rb), 0);
-    isurus_rnet_ring_free(&rb);
+    check_eq_i64("ring readable is 0 after read", (int64_t)nc_rnet_ring_readable(&rb), 0);
+    nc_rnet_ring_free(&rb);
 }
 
 /* ============================================================================
@@ -189,18 +189,18 @@ typedef struct {
     char    reply[128];
 } delayed_req_t;
 
-static int srv_on_accept(isurus_rnet_t* r, isurus_rnet_conn_t* c, void* user_ctx) {
+static int srv_on_accept(nc_rnet_t* r, nc_rnet_conn_t* c, void* user_ctx) {
     server_ctx_t* ctx = (server_ctx_t*)user_ctx;
     (void)r;
     (void)c;
     pthread_mutex_lock(&ctx->mu);
     ctx->accept_count++;
     pthread_mutex_unlock(&ctx->mu);
-    return ISURUS_RNET_OK;
+    return NC_RNET_OK;
 }
 
-static void srv_on_close(isurus_rnet_t* r, isurus_rnet_conn_t* c,
-                         isurus_rnet_close_reason_t reason, void* user_ctx) {
+static void srv_on_close(nc_rnet_t* r, nc_rnet_conn_t* c,
+                         nc_rnet_close_reason_t reason, void* user_ctx) {
     server_ctx_t* ctx = (server_ctx_t*)user_ctx;
     (void)r;
     (void)reason;
@@ -213,54 +213,54 @@ static void srv_on_close(isurus_rnet_t* r, isurus_rnet_conn_t* c,
     pthread_mutex_unlock(&ctx->mu);
 }
 
-static int srv_on_read(isurus_rnet_t* r, isurus_rnet_conn_t* c, void* user_ctx) {
+static int srv_on_read(nc_rnet_t* r, nc_rnet_conn_t* c, void* user_ctx) {
     server_ctx_t* ctx = (server_ctx_t*)user_ctx;
-    isurus_rnet_http_req_t req;
+    nc_rnet_http_req_t req;
     int pr;
 
-    while ((pr = isurus_rnet_http_parse_next(&c->rbuf, &req)) == 1) {
+    while ((pr = nc_rnet_http_parse_next(&c->rbuf, &req)) == 1) {
         char body[256];
         size_t blen = req.content_length < (sizeof(body) - 1U) ? req.content_length : (sizeof(body) - 1U);
         if (blen > 0) {
-            (void)isurus_rnet_ring_peek_at(&c->rbuf, req.header_len, body, blen);
+            (void)nc_rnet_ring_peek_at(&c->rbuf, req.header_len, body, blen);
         }
         body[blen] = '\0';
-        (void)isurus_rnet_ring_consume(&c->rbuf, req.total_len);
+        (void)nc_rnet_ring_consume(&c->rbuf, req.total_len);
 
         if (ctx->delay_mode) {
             delayed_req_t* dr = (delayed_req_t*)calloc(1, sizeof(delayed_req_t));
-            if (!dr) return ISURUS_RNET_CLOSE;
-            dr->due_ms = isurus_rnet_now_ms() + ctx->delay_ms;
+            if (!dr) return NC_RNET_CLOSE;
+            dr->due_ms = nc_rnet_now_ms() + ctx->delay_ms;
             dr->pending = true;
             dr->keep_alive = req.keep_alive;
             snprintf(dr->reply, sizeof(dr->reply), "DRAINED:%.119s", req.path);
             c->conn_ctx = dr;
-            isurus_rnet_set_request_active(r, c, true);
+            nc_rnet_set_request_active(r, c, true);
             pthread_mutex_lock(&ctx->mu);
             ctx->delayed_count++;
             pthread_mutex_unlock(&ctx->mu);
-            return ISURUS_RNET_OK;
+            return NC_RNET_OK;
         } else {
             char reply[320];
             int rlen;
-            isurus_rnet_set_request_active(r, c, true);
+            nc_rnet_set_request_active(r, c, true);
             rlen = snprintf(reply, sizeof(reply), "OK:%s:%s", req.path, body);
             if (rlen < 0) rlen = 0;
             {
-                int rc = isurus_rnet_http_send_response(
+                int rc = nc_rnet_http_send_response(
                     r, c, 200, "OK", "text/plain", reply, (size_t)rlen, req.keep_alive);
-                isurus_rnet_set_request_active(r, c, false);
-                if (rc != ISURUS_RNET_OK) return ISURUS_RNET_CLOSE;
+                nc_rnet_set_request_active(r, c, false);
+                if (rc != NC_RNET_OK) return NC_RNET_CLOSE;
             }
         }
     }
     if (pr < 0) {
-        return ISURUS_RNET_CLOSE;
+        return NC_RNET_CLOSE;
     }
-    return ISURUS_RNET_OK;
+    return NC_RNET_OK;
 }
 
-static void srv_on_tick(isurus_rnet_t* r, int64_t now_ms, void* user_ctx) {
+static void srv_on_tick(nc_rnet_t* r, int64_t now_ms, void* user_ctx) {
     server_ctx_t* ctx = (server_ctx_t*)user_ctx;
     size_t i;
     pthread_mutex_lock(&ctx->mu);
@@ -269,15 +269,15 @@ static void srv_on_tick(isurus_rnet_t* r, int64_t now_ms, void* user_ctx) {
 
     if (!ctx->delay_mode) return;
     for (i = 0; i < r->cfg.max_conns; i++) {
-        isurus_rnet_conn_t* c = &r->conns[i];
+        nc_rnet_conn_t* c = &r->conns[i];
         delayed_req_t* dr;
         if (!c->in_use || !c->conn_ctx) continue;
         dr = (delayed_req_t*)c->conn_ctx;
         if (dr->pending && now_ms >= dr->due_ms) {
             dr->pending = false;
-            (void)isurus_rnet_http_send_response(
+            (void)nc_rnet_http_send_response(
                 r, c, 200, "OK", "text/plain", dr->reply, strlen(dr->reply), dr->keep_alive);
-            isurus_rnet_set_request_active(r, c, false);
+            nc_rnet_set_request_active(r, c, false);
             free(dr);
             c->conn_ctx = NULL;
         }
@@ -285,8 +285,8 @@ static void srv_on_tick(isurus_rnet_t* r, int64_t now_ms, void* user_ctx) {
 }
 
 static void* server_thread_fn(void* arg) {
-    isurus_rnet_t* r = (isurus_rnet_t*)arg;
-    (void)isurus_rnet_run(r);
+    nc_rnet_t* r = (nc_rnet_t*)arg;
+    (void)nc_rnet_run(r);
     return NULL;
 }
 
@@ -344,14 +344,14 @@ static void* keepalive_client_fn(void* arg) {
 }
 
 static void test_32_clients_keepalive_and_idle(void) {
-    isurus_rnet_config_t cfg = isurus_rnet_config_default();
-    isurus_rnet_callbacks_t cb;
+    nc_rnet_config_t cfg = nc_rnet_config_default();
+    nc_rnet_callbacks_t cb;
     server_ctx_t ctx;
-    isurus_rnet_t r;
+    nc_rnet_t r;
     pthread_t srv_th;
     pthread_t cli_th[KA_THREADS];
     client_arg_t cargs[KA_THREADS];
-    isurus_rnet_stats_t stats;
+    nc_rnet_stats_t stats;
     int total_ok = 0;
     int total_fail = 0;
     int i;
@@ -370,15 +370,15 @@ static void test_32_clients_keepalive_and_idle(void) {
     cfg.sweep_interval_ms = 40;
     cfg.tick_interval_ms = 40;
 
-    check_eq_i64("reactor init (32-client test)", isurus_rnet_init(&r, &cfg, &cb), 0);
-    check_eq_i64("reactor listen ephemeral port 0", isurus_rnet_listen(&r, "127.0.0.1", 0), 0);
-    check_true("reactor bound port > 0", isurus_rnet_port(&r) > 0);
-    printf("[INFO] backend=%s port=%u\n", ISURUS_RNET_BACKEND_NAME, (unsigned)isurus_rnet_port(&r));
+    check_eq_i64("reactor init (32-client test)", nc_rnet_init(&r, &cfg, &cb), 0);
+    check_eq_i64("reactor listen ephemeral port 0", nc_rnet_listen(&r, "127.0.0.1", 0), 0);
+    check_true("reactor bound port > 0", nc_rnet_port(&r) > 0);
+    printf("[INFO] backend=%s port=%u\n", NC_RNET_BACKEND_NAME, (unsigned)nc_rnet_port(&r));
 
     check_eq_i64("spawn server thread", pthread_create(&srv_th, NULL, server_thread_fn, &r), 0);
 
     for (i = 0; i < KA_THREADS; i++) {
-        cargs[i].port = isurus_rnet_port(&r);
+        cargs[i].port = nc_rnet_port(&r);
         cargs[i].tid = i;
         cargs[i].ok_count = 0;
         cargs[i].fail_count = 0;
@@ -395,7 +395,7 @@ static void test_32_clients_keepalive_and_idle(void) {
 
     /* Idle-timeout eviction check */
     {
-        int idle_fd = connect_loopback(isurus_rnet_port(&r), 2000);
+        int idle_fd = connect_loopback(nc_rnet_port(&r), 2000);
         char b;
         ssize_t n;
         check_true("idle client connected", idle_fd >= 0);
@@ -405,15 +405,15 @@ static void test_32_clients_keepalive_and_idle(void) {
         close(idle_fd);
     }
 
-    isurus_rnet_get_stats(&r, &stats);
+    nc_rnet_get_stats(&r, &stats);
     check_true("stats.requests_handled == 160", stats.requests_handled == (uint64_t)(KA_THREADS * KA_REQS_PER_THREAD));
     check_true("stats.closed_idle >= 1", stats.closed_idle >= 1U);
     check_true("on_accept fired >= 33 times", ctx.accept_count >= KA_THREADS + 1);
     check_true("on_tick fired >= 2 times", ctx.tick_count >= 2);
 
-    check_eq_i64("reactor drain clean on idle server", isurus_reactor_initiate_drain(&r, 1000), 0);
+    check_eq_i64("reactor drain clean on idle server", nc_reactor_initiate_drain(&r, 1000), 0);
     pthread_join(srv_th, NULL);
-    isurus_rnet_destroy(&r);
+    nc_rnet_destroy(&r);
     pthread_mutex_destroy(&ctx.mu);
 }
 
@@ -422,12 +422,12 @@ static void test_32_clients_keepalive_and_idle(void) {
  * ============================================================================ */
 
 static void test_backpressure_limit(void) {
-    isurus_rnet_config_t cfg = isurus_rnet_config_default();
-    isurus_rnet_callbacks_t cb;
+    nc_rnet_config_t cfg = nc_rnet_config_default();
+    nc_rnet_callbacks_t cb;
     server_ctx_t ctx;
-    isurus_rnet_t r;
+    nc_rnet_t r;
     pthread_t srv_th;
-    isurus_rnet_stats_t stats;
+    nc_rnet_stats_t stats;
     int held[4];
     int i;
 
@@ -444,18 +444,18 @@ static void test_backpressure_limit(void) {
     cfg.sweep_interval_ms = 50;
     cfg.backpressure_send_503 = true;
 
-    check_eq_i64("bp reactor init (max_conns=4)", isurus_rnet_init(&r, &cfg, &cb), 0);
-    check_eq_i64("bp reactor listen", isurus_rnet_listen(&r, "127.0.0.1", 0), 0);
+    check_eq_i64("bp reactor init (max_conns=4)", nc_rnet_init(&r, &cfg, &cb), 0);
+    check_eq_i64("bp reactor listen", nc_rnet_listen(&r, "127.0.0.1", 0), 0);
     pthread_create(&srv_th, NULL, server_thread_fn, &r);
 
     for (i = 0; i < 4; i++) {
-        held[i] = connect_loopback(isurus_rnet_port(&r), 2000);
+        held[i] = connect_loopback(nc_rnet_port(&r), 2000);
         check_true("bp held conn connected", held[i] >= 0);
     }
     sleep_ms(60);
 
     for (i = 0; i < 2; i++) {
-        int extra = connect_loopback(isurus_rnet_port(&r), 2000);
+        int extra = connect_loopback(nc_rnet_port(&r), 2000);
         char resp[512];
         int st = 0;
         check_true("bp extra conn accepted by kernel for 503", extra >= 0);
@@ -467,16 +467,16 @@ static void test_backpressure_limit(void) {
     }
 
     sleep_ms(40);
-    isurus_rnet_get_stats(&r, &stats);
+    nc_rnet_get_stats(&r, &stats);
     check_eq_i64("stats.rejected_backpressure == 2", (int64_t)stats.rejected_backpressure, 2);
 
     for (i = 0; i < 4; i++) {
         if (held[i] >= 0) close(held[i]);
     }
     sleep_ms(40);
-    check_eq_i64("bp reactor drain clean", isurus_reactor_initiate_drain(&r, 1000), 0);
+    check_eq_i64("bp reactor drain clean", nc_reactor_initiate_drain(&r, 1000), 0);
     pthread_join(srv_th, NULL);
-    isurus_rnet_destroy(&r);
+    nc_rnet_destroy(&r);
     pthread_mutex_destroy(&ctx.mu);
 }
 
@@ -515,14 +515,14 @@ static void* drain_client_fn(void* arg) {
 }
 
 static void test_graceful_drain(void) {
-    isurus_rnet_config_t cfg = isurus_rnet_config_default();
-    isurus_rnet_callbacks_t cb;
+    nc_rnet_config_t cfg = nc_rnet_config_default();
+    nc_rnet_callbacks_t cb;
     server_ctx_t ctx;
-    isurus_rnet_t r;
+    nc_rnet_t r;
     pthread_t srv_th;
     pthread_t cli_th[DRAIN_CLIENTS];
     drain_client_arg_t dargs[DRAIN_CLIENTS];
-    isurus_rnet_stats_t stats;
+    nc_rnet_stats_t stats;
     int i, ok_total = 0;
 
     memset(&ctx, 0, sizeof(ctx));
@@ -542,12 +542,12 @@ static void test_graceful_drain(void) {
     cfg.sweep_interval_ms = 20;
     cfg.tick_interval_ms = 15;
 
-    check_eq_i64("drain reactor init", isurus_rnet_init(&r, &cfg, &cb), 0);
-    check_eq_i64("drain reactor listen", isurus_rnet_listen(&r, "127.0.0.1", 0), 0);
+    check_eq_i64("drain reactor init", nc_rnet_init(&r, &cfg, &cb), 0);
+    check_eq_i64("drain reactor listen", nc_rnet_listen(&r, "127.0.0.1", 0), 0);
     pthread_create(&srv_th, NULL, server_thread_fn, &r);
 
     for (i = 0; i < DRAIN_CLIENTS; i++) {
-        dargs[i].port = isurus_rnet_port(&r);
+        dargs[i].port = nc_rnet_port(&r);
         dargs[i].tid = i;
         dargs[i].ok = 0;
         pthread_create(&cli_th[i], NULL, drain_client_fn, &dargs[i]);
@@ -555,16 +555,16 @@ static void test_graceful_drain(void) {
 
     /* Wait until all 8 requests are actively in-flight on the server */
     for (i = 0; i < 100; i++) {
-        isurus_rnet_get_stats(&r, &stats);
+        nc_rnet_get_stats(&r, &stats);
         if (stats.active_requests == DRAIN_CLIENTS) break;
         sleep_ms(5);
     }
-    isurus_rnet_get_stats(&r, &stats);
+    nc_rnet_get_stats(&r, &stats);
     check_eq_i64("all 8 requests in-flight before drain", (int64_t)stats.active_requests, DRAIN_CLIENTS);
 
     /* Initiate graceful drain with generous timeout */
-    check_eq_i64("isurus_reactor_initiate_drain returns 0",
-                 isurus_reactor_initiate_drain(&r, 3000), 0);
+    check_eq_i64("nc_reactor_initiate_drain returns 0",
+                 nc_reactor_initiate_drain(&r, 3000), 0);
 
     for (i = 0; i < DRAIN_CLIENTS; i++) {
         pthread_join(cli_th[i], NULL);
@@ -573,11 +573,11 @@ static void test_graceful_drain(void) {
     pthread_join(srv_th, NULL);
 
     check_eq_i64("graceful drain completed all 8 in-flight requests (0 dropped)", ok_total, DRAIN_CLIENTS);
-    isurus_rnet_get_stats(&r, &stats);
+    nc_rnet_get_stats(&r, &stats);
     check_eq_i64("stats.active_requests == 0 after drain", (int64_t)stats.active_requests, 0);
     check_eq_i64("stats.requests_handled == 8 after drain", (int64_t)stats.requests_handled, DRAIN_CLIENTS);
 
-    isurus_rnet_destroy(&r);
+    nc_rnet_destroy(&r);
     pthread_mutex_destroy(&ctx.mu);
 }
 

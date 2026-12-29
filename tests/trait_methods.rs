@@ -37,7 +37,7 @@ fn through_dyn(o: dyn Div, by: i64) -> i64 { return o.div(by) }
 "#;
 
 fn run(name: &str, src: &str) -> Output {
-    let d = std::env::temp_dir().join(format!("isurus_tm_{}_{}", name, std::process::id()));
+    let d = std::env::temp_dir().join(format!("nc_tm_{}_{}", name, std::process::id()));
     let _ = fs::remove_dir_all(&d);
     fs::create_dir_all(&d).unwrap();
     fs::write(d.join("main.nc"), src).unwrap();

@@ -15,6 +15,6 @@
 ################################################################################
 
 FROM gcr.io/oss-fuzz-base/base-builder:ubuntu-24-04
-RUN git clone --depth 1 https://github.com/benthica/isurus.git isurus
-WORKDIR $SRC/isurus
+RUN git clone --depth 1 https://github.com/nomancry-inprod/nomancry.git nc
+WORKDIR $SRC/nc
 COPY build.sh $SRC/

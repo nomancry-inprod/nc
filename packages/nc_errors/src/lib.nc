@@ -1,7 +1,7 @@
-mod isurus_errors
+mod nc_errors
 
 // Structured Errors, Cause Chains, HTTP Status Mapping, JSON Rendering,
-// and Retry Classification for Isurus (0-capability pure library).
+// and Retry Classification for Nomancry (0-capability pure library).
 
 pub enum ErrorKind {
     NotFound,

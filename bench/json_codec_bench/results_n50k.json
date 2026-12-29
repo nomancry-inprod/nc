@@ -1,5 +1,5 @@
 {
-  "isurus_emit_c": {
+  "nc_emit_c": {
     "n_iters": 50000,
     "checksum": "3663890",
     "warmup": {

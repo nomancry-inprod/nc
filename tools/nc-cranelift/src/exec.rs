@@ -3,7 +3,7 @@
 //! Used by `--run` so `tools/nc-cranelift` is genuinely executable offline
 //! without pulling in `cranelift-*` crates. Any unknown op, expression kind,
 //! or builtin returns `ExecError::Unsupported`, which maps to exit code `75`
-//! (`UNSUPPORTED_EXIT_CODE`) so core `isurus` can fall back to the C99 backend.
+//! (`UNSUPPORTED_EXIT_CODE`) so core `nc` can fall back to the C99 backend.
 
 use std::collections::{BTreeMap, HashMap};
 use std::fmt;
@@ -468,7 +468,7 @@ impl<'a, W: Write> Evaluator<'a, W> {
                 check_arity(1)?;
                 Ok(Value::U64(as_i64(&args[0], "i64_to_u64")? as u64))
             })(),
-            // Explicit two's-complement wrapping i64 arithmetic (never traps, matches isurus_i64_wrapping_*)
+            // Explicit two's-complement wrapping i64 arithmetic (never traps, matches nc_i64_wrapping_*)
             "wrapping_add" => (|| {
                 check_arity(2)?;
                 let a = as_i64(&args[0], "wrapping_add")?;

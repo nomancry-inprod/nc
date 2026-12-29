@@ -1,4 +1,4 @@
-# isurus_concurrency
+# nc_concurrency
 
 Pure, zero-capability (`allow = []`) structured concurrency and reactor ergonomics library for Nomancry (`.nc`).
 

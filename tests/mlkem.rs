@@ -8,7 +8,7 @@ use std::process::Command;
 
 #[test]
 fn xwing_round_trip_and_secret_boundaries() {
-    let dir = std::env::temp_dir().join(format!("isurus_xwing_{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nc_xwing_{}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();
     let source = dir.join("xwing.nc");
     let compiler = std::path::PathBuf::from(env!("CARGO_BIN_EXE_nc"));
@@ -98,22 +98,22 @@ int main(void) {
     uint8_t key[32];
     memcpy(coins, keygen_d, sizeof(keygen_d));
     memcpy(coins + sizeof(keygen_d), keygen_z, sizeof(keygen_z));
-    if (isurus_mlkem_native_keypair_derand(pk, sk, coins) != 0 ||
+    if (nc_mlkem_native_keypair_derand(pk, sk, coins) != 0 ||
         memcmp(pk, keygen_ek, sizeof(pk)) != 0 ||
         memcmp(sk, keygen_dk, sizeof(sk)) != 0) return 1;
-    if (isurus_mlkem_native_enc_derand(ct, key, encaps_ek, encaps_m) != 0 ||
+    if (nc_mlkem_native_enc_derand(ct, key, encaps_ek, encaps_m) != 0 ||
         memcmp(ct, encaps_c, sizeof(ct)) != 0 ||
         memcmp(key, encaps_k, sizeof(key)) != 0) return 2;
-    if (isurus_mlkem_native_dec(key, decaps_c, decaps_dk) != 0 ||
+    if (nc_mlkem_native_dec(key, decaps_c, decaps_dk) != 0 ||
         memcmp(key, decaps_k, sizeof(key)) != 0) return 3;
-    if (isurus_mlkem_native_dec(key, implicit_rejection_c, implicit_rejection_dk) != 0 ||
+    if (nc_mlkem_native_dec(key, implicit_rejection_c, implicit_rejection_dk) != 0 ||
         memcmp(key, implicit_rejection_k, sizeof(key)) != 0) return 4;
 
     /* A non-canonical public coefficient must fail the FIPS 203 key check. */
     memcpy(pk, encaps_ek, sizeof(pk));
     pk[0] = 0xff;
     pk[1] |= 0x0f;
-    if (isurus_mlkem_native_enc_derand(ct, key, pk, encaps_m) == 0) return 5;
+    if (nc_mlkem_native_enc_derand(ct, key, pk, encaps_m) == 0) return 5;
     return 0;
 }
 "#,
@@ -143,12 +143,12 @@ int main(void) {
     uint8_t pk[sizeof(xwing_pk)];
     uint8_t ct[sizeof(xwing_ct)];
     uint8_t ss[sizeof(xwing_ss)];
-    isurus_xwing_keygen_derand(pk, xwing_seed);
+    nc_xwing_keygen_derand(pk, xwing_seed);
     if (memcmp(pk, xwing_pk, sizeof(pk)) != 0) return 1;
-    if (isurus_xwing_encaps_derand(ct, ss, xwing_pk, xwing_eseed) != 0 ||
+    if (nc_xwing_encaps_derand(ct, ss, xwing_pk, xwing_eseed) != 0 ||
         memcmp(ct, xwing_ct, sizeof(ct)) != 0 ||
         memcmp(ss, xwing_ss, sizeof(ss)) != 0) return 2;
-    isurus_xwing_decaps(ss, xwing_ct, xwing_seed);
+    nc_xwing_decaps(ss, xwing_ct, xwing_seed);
     if (memcmp(ss, xwing_ss, sizeof(ss)) != 0) return 3;
     return 0;
 }
@@ -158,7 +158,7 @@ int main(void) {
 }
 
 fn run_native_kat(name: &str, contents: &str) {
-    let dir = std::env::temp_dir().join(format!("isurus_{name}_kat_{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nc_{name}_kat_{}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();
     let source = dir.join("kat.c");
     fs::write(&source, contents).unwrap();
@@ -170,7 +170,7 @@ fn run_native_kat(name: &str, contents: &str) {
 
 #[test]
 fn mlkem768_round_trip_and_declared_capabilities() {
-    let dir = std::env::temp_dir().join(format!("isurus_mlkem_{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nc_mlkem_{}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();
     let source = dir.join("kem.nc");
     let compiler = std::path::PathBuf::from(env!("CARGO_BIN_EXE_nc"));

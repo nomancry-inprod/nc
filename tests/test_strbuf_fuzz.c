@@ -127,7 +127,7 @@ static void ref_push_json_str(ref_buf* r, const char* s) {
                      * code's decoder is separate from the one the JSON writer uses. */
                     uint32_t cp = 0;
                     size_t n = 0;
-                    if (isurus_utf8_decode_strict(p - 1, strlen((const char*)p - 1), &cp, &n)) {
+                    if (nc_utf8_decode_strict(p - 1, strlen((const char*)p - 1), &cp, &n)) {
                         ref_push(r, (const char*)p - 1, n);
                         p += n - 1u;
                     } else {
@@ -144,125 +144,125 @@ static void ref_push_json_str(ref_buf* r, const char* s) {
 }
 
 static void test_invalid_and_lifecycle(void) {
-    isurus_strbuf bad;
+    nc_strbuf bad;
     memset(&bad, 0, sizeof(bad));
 
-    CHECK(isurus_strbuf_push(NULL, "x", 1u) == -1, "push NULL sb");
-    CHECK(isurus_strbuf_push(&bad, "x", 1u) == -1, "push bad magic");
-    CHECK(isurus_strbuf_reserve(NULL, 10u) == -1, "reserve NULL sb");
-    CHECK(isurus_strbuf_reserve(&bad, 10u) == -1, "reserve bad magic");
-    CHECK(isurus_strbuf_len(NULL) == 0u, "len NULL sb");
-    CHECK(isurus_strbuf_len(&bad) == 0u, "len bad magic");
-    CHECK(isurus_strbuf_to_str(NULL) == NULL, "to_str NULL sb");
-    CHECK(isurus_strbuf_to_str(&bad) == NULL, "to_str bad magic");
-    CHECK(isurus_strbuf_finish_own(NULL) == NULL, "finish_own NULL sb");
-    CHECK(isurus_strbuf_finish_own(&bad) == NULL, "finish_own bad magic");
-    CHECK(isurus_strbuf_push_i64(NULL, 0) == -1, "push_i64 NULL sb");
-    CHECK(isurus_strbuf_push_i64(&bad, 42) == -1, "push_i64 bad magic");
-    CHECK(isurus_strbuf_push_json_str(NULL, "a") == -1, "push_json_str NULL sb");
-    CHECK(isurus_strbuf_push_json_str(&bad, "a") == -1, "push_json_str bad magic");
+    CHECK(nc_strbuf_push(NULL, "x", 1u) == -1, "push NULL sb");
+    CHECK(nc_strbuf_push(&bad, "x", 1u) == -1, "push bad magic");
+    CHECK(nc_strbuf_reserve(NULL, 10u) == -1, "reserve NULL sb");
+    CHECK(nc_strbuf_reserve(&bad, 10u) == -1, "reserve bad magic");
+    CHECK(nc_strbuf_len(NULL) == 0u, "len NULL sb");
+    CHECK(nc_strbuf_len(&bad) == 0u, "len bad magic");
+    CHECK(nc_strbuf_to_str(NULL) == NULL, "to_str NULL sb");
+    CHECK(nc_strbuf_to_str(&bad) == NULL, "to_str bad magic");
+    CHECK(nc_strbuf_finish_own(NULL) == NULL, "finish_own NULL sb");
+    CHECK(nc_strbuf_finish_own(&bad) == NULL, "finish_own bad magic");
+    CHECK(nc_strbuf_push_i64(NULL, 0) == -1, "push_i64 NULL sb");
+    CHECK(nc_strbuf_push_i64(&bad, 42) == -1, "push_i64 bad magic");
+    CHECK(nc_strbuf_push_json_str(NULL, "a") == -1, "push_json_str NULL sb");
+    CHECK(nc_strbuf_push_json_str(&bad, "a") == -1, "push_json_str bad magic");
 
-    isurus_strbuf_reset(NULL);
-    isurus_strbuf_reset(&bad);
-    isurus_strbuf_free(NULL);
-    isurus_strbuf_free(&bad);
+    nc_strbuf_reset(NULL);
+    nc_strbuf_reset(&bad);
+    nc_strbuf_free(NULL);
+    nc_strbuf_free(&bad);
 
-    isurus_strbuf sb = isurus_strbuf_new();
-    CHECK(sb.magic == ISURUS_STRBUF_MAGIC, "new magic");
+    nc_strbuf sb = nc_strbuf_new();
+    CHECK(sb.magic == NC_STRBUF_MAGIC, "new magic");
     CHECK(sb.data == NULL && sb.len == 0u && sb.cap == 0u, "new empty");
-    CHECK(isurus_strbuf_push(&sb, NULL, 0u) == 0, "push NULL len 0");
-    CHECK(isurus_strbuf_push(&sb, NULL, 1u) == -1, "push NULL len 1");
+    CHECK(nc_strbuf_push(&sb, NULL, 0u) == 0, "push NULL len 0");
+    CHECK(nc_strbuf_push(&sb, NULL, 1u) == -1, "push NULL len 1");
 
-    isurus_strbuf_free(&sb);
+    nc_strbuf_free(&sb);
     CHECK(sb.magic == 0u && sb.data == NULL && sb.len == 0u && sb.cap == 0u, "freed cleared");
     /* Double free must be safe no-op */
-    isurus_strbuf_free(&sb);
-    CHECK(isurus_strbuf_push(&sb, "a", 1u) == -1, "push after free fails");
-    CHECK(isurus_strbuf_reserve(&sb, 8u) == -1, "reserve after free fails");
-    CHECK(isurus_strbuf_finish_own(&sb) == NULL, "finish_own after free fails");
+    nc_strbuf_free(&sb);
+    CHECK(nc_strbuf_push(&sb, "a", 1u) == -1, "push after free fails");
+    CHECK(nc_strbuf_reserve(&sb, 8u) == -1, "reserve after free fails");
+    CHECK(nc_strbuf_finish_own(&sb) == NULL, "finish_own after free fails");
 }
 
 static void test_reset(void) {
-    isurus_strbuf sb = isurus_strbuf_new();
+    nc_strbuf sb = nc_strbuf_new();
     /* Reset on fresh empty buffer */
-    isurus_strbuf_reset(&sb);
-    CHECK(isurus_strbuf_len(&sb) == 0u, "reset empty len");
-    char* s0 = isurus_strbuf_to_str(&sb);
+    nc_strbuf_reset(&sb);
+    CHECK(nc_strbuf_len(&sb) == 0u, "reset empty len");
+    char* s0 = nc_strbuf_to_str(&sb);
     CHECK_STR_EQ(s0, "", "to_str after empty reset");
     free(s0);
 
-    CHECK(isurus_strbuf_push(&sb, "hello, world!", 13u) == 0, "push before reset");
+    CHECK(nc_strbuf_push(&sb, "hello, world!", 13u) == 0, "push before reset");
     size_t cap_before = sb.cap;
     CHECK(cap_before >= 14u, "cap >= 14");
 
-    isurus_strbuf_reset(&sb);
-    CHECK(isurus_strbuf_len(&sb) == 0u, "len 0 after reset");
+    nc_strbuf_reset(&sb);
+    CHECK(nc_strbuf_len(&sb) == 0u, "len 0 after reset");
     CHECK(sb.cap == cap_before, "reset preserves capacity");
     CHECK(sb.data != NULL && sb.data[0] == '\0', "reset NUL-terminates data[0]");
 
-    char* s1 = isurus_strbuf_to_str(&sb);
+    char* s1 = nc_strbuf_to_str(&sb);
     CHECK_STR_EQ(s1, "", "to_str after reset");
     free(s1);
 
-    char* own = isurus_strbuf_finish_own(&sb);
+    char* own = nc_strbuf_finish_own(&sb);
     CHECK_STR_EQ(own, "", "finish_own after reset");
-    isurus_str_dec(own);
+    nc_str_dec(own);
 
-    CHECK(isurus_strbuf_push(&sb, "reuse", 5u) == 0, "push after reset");
-    CHECK(isurus_strbuf_len(&sb) == 5u, "len after reuse");
-    char* s2 = isurus_strbuf_to_str(&sb);
+    CHECK(nc_strbuf_push(&sb, "reuse", 5u) == 0, "push after reset");
+    CHECK(nc_strbuf_len(&sb) == 5u, "len after reuse");
+    char* s2 = nc_strbuf_to_str(&sb);
     CHECK_STR_EQ(s2, "reuse", "to_str after reuse");
     free(s2);
 
     /* Multiple consecutive resets */
-    isurus_strbuf_reset(&sb);
-    isurus_strbuf_reset(&sb);
-    CHECK(isurus_strbuf_len(&sb) == 0u && sb.data[0] == '\0', "double reset");
+    nc_strbuf_reset(&sb);
+    nc_strbuf_reset(&sb);
+    CHECK(nc_strbuf_len(&sb) == 0u && sb.data[0] == '\0', "double reset");
 
-    isurus_strbuf_free(&sb);
+    nc_strbuf_free(&sb);
 }
 
 static void test_reserve(void) {
-    isurus_strbuf sb = isurus_strbuf_new();
+    nc_strbuf sb = nc_strbuf_new();
 
     /* reserve(0) on fresh buffer */
-    CHECK(isurus_strbuf_reserve(&sb, 0u) == 0, "reserve 0 on fresh");
+    CHECK(nc_strbuf_reserve(&sb, 0u) == 0, "reserve 0 on fresh");
     CHECK(sb.cap >= 1u && sb.len == 0u && sb.data != NULL, "reserve 0 allocated");
 
     /* small reserves */
-    CHECK(isurus_strbuf_reserve(&sb, 1u) == 0, "reserve 1");
-    CHECK(isurus_strbuf_reserve(&sb, 15u) == 0, "reserve 15");
+    CHECK(nc_strbuf_reserve(&sb, 1u) == 0, "reserve 1");
+    CHECK(nc_strbuf_reserve(&sb, 15u) == 0, "reserve 15");
     size_t cap_after_small = sb.cap;
-    CHECK(cap_after_small >= ISURUS_STRBUF_INIT_CAP, "init cap >= 64");
+    CHECK(cap_after_small >= NC_STRBUF_INIT_CAP, "init cap >= 64");
 
     /* repeated growth */
     const size_t steps[] = { 63u, 64u, 65u, 128u, 257u, 1024u, 4096u, 16384u, 65536u, 262144u, 1048576u };
     for (size_t i = 0; i < sizeof(steps) / sizeof(steps[0]); i++) {
         size_t extra = steps[i];
-        CHECK(isurus_strbuf_reserve(&sb, extra) == 0, "reserve step");
+        CHECK(nc_strbuf_reserve(&sb, extra) == 0, "reserve step");
         CHECK(sb.cap >= sb.len + extra + 1u, "cap satisfies extra + 1");
         /* Write pattern into reserved tail then append */
         if (i < 5) {
-            CHECK(isurus_strbuf_push(&sb, "abcd", 4u) == 0, "push after reserve");
+            CHECK(nc_strbuf_push(&sb, "abcd", 4u) == 0, "push after reserve");
         }
     }
 
     /* overflow guards */
-    CHECK(isurus_strbuf_reserve(&sb, SIZE_MAX) == -1, "reserve SIZE_MAX overflows");
-    CHECK(isurus_strbuf_reserve(&sb, SIZE_MAX - sb.len) == -1, "reserve SIZE_MAX - len overflows");
-    CHECK(isurus_strbuf_reserve(&sb, SIZE_MAX - sb.len + 1u) == -1, "reserve SIZE_MAX - len + 1 overflows");
+    CHECK(nc_strbuf_reserve(&sb, SIZE_MAX) == -1, "reserve SIZE_MAX overflows");
+    CHECK(nc_strbuf_reserve(&sb, SIZE_MAX - sb.len) == -1, "reserve SIZE_MAX - len overflows");
+    CHECK(nc_strbuf_reserve(&sb, SIZE_MAX - sb.len + 1u) == -1, "reserve SIZE_MAX - len + 1 overflows");
 
     /* verify earlier pushed data survived all reallocs */
-    CHECK(isurus_strbuf_len(&sb) == 20u, "len preserved across reserves");
-    char* s = isurus_strbuf_to_str(&sb);
+    CHECK(nc_strbuf_len(&sb) == 20u, "len preserved across reserves");
+    char* s = nc_strbuf_to_str(&sb);
     CHECK_STR_EQ(s, "abcdabcdabcdabcdabcd", "data preserved across reserves");
     free(s);
 
     /* large reserve (4 MiB) */
-    CHECK(isurus_strbuf_reserve(&sb, 4u * 1024u * 1024u) == 0, "reserve 4 MiB");
+    CHECK(nc_strbuf_reserve(&sb, 4u * 1024u * 1024u) == 0, "reserve 4 MiB");
     CHECK(sb.cap >= sb.len + 4u * 1024u * 1024u + 1u, "cap >= 4 MiB + len + 1");
 
-    isurus_strbuf_free(&sb);
+    nc_strbuf_free(&sb);
 }
 
 static void test_push_i64(void) {
@@ -286,64 +286,64 @@ static void test_push_i64(void) {
     };
 
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
-        isurus_strbuf sb = isurus_strbuf_new();
-        CHECK(isurus_strbuf_push_i64(&sb, cases[i].val) == 0, "push_i64 rc");
-        char* s = isurus_strbuf_to_str(&sb);
+        nc_strbuf sb = nc_strbuf_new();
+        CHECK(nc_strbuf_push_i64(&sb, cases[i].val) == 0, "push_i64 rc");
+        char* s = nc_strbuf_to_str(&sb);
         CHECK_STR_EQ(s, cases[i].expected, "push_i64 value");
         free(s);
-        isurus_strbuf_free(&sb);
+        nc_strbuf_free(&sb);
     }
 
     /* Concatenate multiple i64 values in one buffer */
-    isurus_strbuf sb = isurus_strbuf_new();
-    CHECK(isurus_strbuf_push_i64(&sb, INT64_MIN) == 0, "concat INT64_MIN");
-    CHECK(isurus_strbuf_push(&sb, ",", 1u) == 0, "concat comma 1");
-    CHECK(isurus_strbuf_push_i64(&sb, -1) == 0, "concat -1");
-    CHECK(isurus_strbuf_push(&sb, ",", 1u) == 0, "concat comma 2");
-    CHECK(isurus_strbuf_push_i64(&sb, 0) == 0, "concat 0");
-    CHECK(isurus_strbuf_push(&sb, ",", 1u) == 0, "concat comma 3");
-    CHECK(isurus_strbuf_push_i64(&sb, INT64_MAX) == 0, "concat INT64_MAX");
-    char* joined = isurus_strbuf_to_str(&sb);
+    nc_strbuf sb = nc_strbuf_new();
+    CHECK(nc_strbuf_push_i64(&sb, INT64_MIN) == 0, "concat INT64_MIN");
+    CHECK(nc_strbuf_push(&sb, ",", 1u) == 0, "concat comma 1");
+    CHECK(nc_strbuf_push_i64(&sb, -1) == 0, "concat -1");
+    CHECK(nc_strbuf_push(&sb, ",", 1u) == 0, "concat comma 2");
+    CHECK(nc_strbuf_push_i64(&sb, 0) == 0, "concat 0");
+    CHECK(nc_strbuf_push(&sb, ",", 1u) == 0, "concat comma 3");
+    CHECK(nc_strbuf_push_i64(&sb, INT64_MAX) == 0, "concat INT64_MAX");
+    char* joined = nc_strbuf_to_str(&sb);
     CHECK_STR_EQ(joined, "-9223372036854775808,-1,0,9223372036854775807", "concat i64");
     free(joined);
-    isurus_strbuf_free(&sb);
+    nc_strbuf_free(&sb);
 }
 
 static void test_push_json_str(void) {
     /* NULL and empty */
     {
-        isurus_strbuf sb = isurus_strbuf_new();
-        CHECK(isurus_strbuf_push_json_str(&sb, NULL) == 0, "json NULL");
-        char* s = isurus_strbuf_to_str(&sb);
+        nc_strbuf sb = nc_strbuf_new();
+        CHECK(nc_strbuf_push_json_str(&sb, NULL) == 0, "json NULL");
+        char* s = nc_strbuf_to_str(&sb);
         CHECK_STR_EQ(s, "\"\"", "json NULL -> \"\"");
         free(s);
-        isurus_strbuf_reset(&sb);
+        nc_strbuf_reset(&sb);
 
-        CHECK(isurus_strbuf_push_json_str(&sb, "") == 0, "json empty");
-        s = isurus_strbuf_to_str(&sb);
+        CHECK(nc_strbuf_push_json_str(&sb, "") == 0, "json empty");
+        s = nc_strbuf_to_str(&sb);
         CHECK_STR_EQ(s, "\"\"", "json empty -> \"\"");
         free(s);
-        isurus_strbuf_free(&sb);
+        nc_strbuf_free(&sb);
     }
 
     /* Fast path (no escapes) */
     {
-        isurus_strbuf sb = isurus_strbuf_new();
-        CHECK(isurus_strbuf_push_json_str(&sb, "plain ASCII 123 !@# /~") == 0, "json fast path");
-        char* s = isurus_strbuf_to_str(&sb);
+        nc_strbuf sb = nc_strbuf_new();
+        CHECK(nc_strbuf_push_json_str(&sb, "plain ASCII 123 !@# /~") == 0, "json fast path");
+        char* s = nc_strbuf_to_str(&sb);
         CHECK_STR_EQ(s, "\"plain ASCII 123 !@# /~\"", "json fast path value");
         free(s);
-        isurus_strbuf_free(&sb);
+        nc_strbuf_free(&sb);
     }
 
     /* Quotes, backslashes, \b\f\n\r\t */
     {
-        isurus_strbuf sb = isurus_strbuf_new();
-        CHECK(isurus_strbuf_push_json_str(&sb, "\"\\\b\f\n\r\t") == 0, "json named escapes");
-        char* s = isurus_strbuf_to_str(&sb);
+        nc_strbuf sb = nc_strbuf_new();
+        CHECK(nc_strbuf_push_json_str(&sb, "\"\\\b\f\n\r\t") == 0, "json named escapes");
+        char* s = nc_strbuf_to_str(&sb);
         CHECK_STR_EQ(s, "\"\\\"\\\\\\b\\f\\n\\r\\t\"", "json named escapes value");
         free(s);
-        isurus_strbuf_free(&sb);
+        nc_strbuf_free(&sb);
     }
 
     /* All control chars 0x01..0x1f */
@@ -357,12 +357,12 @@ static void test_push_json_str(void) {
         ref_buf ref = ref_new();
         ref_push_json_str(&ref, ctrl);
 
-        isurus_strbuf sb = isurus_strbuf_new();
-        CHECK(isurus_strbuf_push_json_str(&sb, ctrl) == 0, "json all ctrl 0x01..0x1f");
-        char* s = isurus_strbuf_to_str(&sb);
+        nc_strbuf sb = nc_strbuf_new();
+        CHECK(nc_strbuf_push_json_str(&sb, ctrl) == 0, "json all ctrl 0x01..0x1f");
+        char* s = nc_strbuf_to_str(&sb);
         CHECK_STR_EQ(s, ref.data, "json ctrl exact match");
         free(s);
-        isurus_strbuf_free(&sb);
+        nc_strbuf_free(&sb);
         ref_free(&ref);
     }
 
@@ -377,12 +377,12 @@ static void test_push_json_str(void) {
         for (size_t i = 0; i < sizeof(utf8_samples) / sizeof(utf8_samples[0]); i++) {
             ref_buf ref = ref_new();
             ref_push_json_str(&ref, utf8_samples[i]);
-            isurus_strbuf sb = isurus_strbuf_new();
-            CHECK(isurus_strbuf_push_json_str(&sb, utf8_samples[i]) == 0, "json utf8 rc");
-            char* s = isurus_strbuf_to_str(&sb);
+            nc_strbuf sb = nc_strbuf_new();
+            CHECK(nc_strbuf_push_json_str(&sb, utf8_samples[i]) == 0, "json utf8 rc");
+            char* s = nc_strbuf_to_str(&sb);
             CHECK_STR_EQ(s, ref.data, "json utf8 value");
             free(s);
-            isurus_strbuf_free(&sb);
+            nc_strbuf_free(&sb);
             ref_free(&ref);
         }
     }
@@ -398,53 +398,53 @@ static void test_push_json_str(void) {
         else if (c == '\t') strcpy(exp, "\"\\t\"");
         else snprintf(exp, sizeof(exp), "\"\\u00%02x\"", c);
 
-        isurus_strbuf sb = isurus_strbuf_new();
-        CHECK(isurus_strbuf_push_json_str(&sb, in) == 0, "json single ctrl rc");
-        char* s = isurus_strbuf_to_str(&sb);
+        nc_strbuf sb = nc_strbuf_new();
+        CHECK(nc_strbuf_push_json_str(&sb, in) == 0, "json single ctrl rc");
+        char* s = nc_strbuf_to_str(&sb);
         CHECK_STR_EQ(s, exp, "json single ctrl value");
         free(s);
-        isurus_strbuf_free(&sb);
+        nc_strbuf_free(&sb);
     }
 }
 
 static void test_finish_own(void) {
     /* Fresh empty buffer */
-    isurus_strbuf sb = isurus_strbuf_new();
-    char* empty = isurus_strbuf_finish_own(&sb);
+    nc_strbuf sb = nc_strbuf_new();
+    char* empty = nc_strbuf_finish_own(&sb);
     CHECK_STR_EQ(empty, "", "finish_own fresh empty");
-    isurus_str_dec(empty);
+    nc_str_dec(empty);
 
     /* Non-empty buffer, verify non-destructive ownership */
-    CHECK(isurus_strbuf_push(&sb, "alpha", 5u) == 0, "push alpha");
-    char* o1 = isurus_strbuf_finish_own(&sb);
+    CHECK(nc_strbuf_push(&sb, "alpha", 5u) == 0, "push alpha");
+    char* o1 = nc_strbuf_finish_own(&sb);
     CHECK_STR_EQ(o1, "alpha", "finish_own alpha");
 
-    CHECK(isurus_strbuf_push(&sb, "-beta", 5u) == 0, "push -beta");
-    char* o2 = isurus_strbuf_finish_own(&sb);
+    CHECK(nc_strbuf_push(&sb, "-beta", 5u) == 0, "push -beta");
+    char* o2 = nc_strbuf_finish_own(&sb);
     CHECK_STR_EQ(o1, "alpha", "o1 unaffected after more push");
     CHECK_STR_EQ(o2, "alpha-beta", "finish_own alpha-beta");
 
-    isurus_strbuf_reset(&sb);
+    nc_strbuf_reset(&sb);
     CHECK_STR_EQ(o2, "alpha-beta", "o2 unaffected after reset");
 
-    char* o3 = isurus_strbuf_finish_own(&sb);
+    char* o3 = nc_strbuf_finish_own(&sb);
     CHECK_STR_EQ(o3, "", "finish_own after reset");
 
-    isurus_str_dec(o1);
-    isurus_str_dec(o2);
-    isurus_str_dec(o3);
-    isurus_strbuf_free(&sb);
+    nc_str_dec(o1);
+    nc_str_dec(o2);
+    nc_str_dec(o3);
+    nc_strbuf_free(&sb);
 
     /* Embedded NUL bytes preserved in len and finish_own */
-    sb = isurus_strbuf_new();
+    sb = nc_strbuf_new();
     const char bin[5] = { 'A', '\0', 'B', '\0', 'C' };
-    CHECK(isurus_strbuf_push(&sb, bin, 5u) == 0, "push embedded NUL");
-    CHECK(isurus_strbuf_len(&sb) == 5u, "len preserves embedded NUL");
-    char* obin = isurus_strbuf_finish_own(&sb);
+    CHECK(nc_strbuf_push(&sb, bin, 5u) == 0, "push embedded NUL");
+    CHECK(nc_strbuf_len(&sb) == 5u, "len preserves embedded NUL");
+    char* obin = nc_strbuf_finish_own(&sb);
     CHECK(obin != NULL && memcmp(obin, bin, 5u) == 0 && obin[5] == '\0',
           "finish_own preserves embedded NUL and NUL-terminates");
-    isurus_str_dec(obin);
-    isurus_strbuf_free(&sb);
+    nc_str_dec(obin);
+    nc_strbuf_free(&sb);
 }
 
 static void test_fuzz_random_sequences(void) {
@@ -452,7 +452,7 @@ static void test_fuzz_random_sequences(void) {
     int mismatch_count = 0;
 
     for (int trial = 0; trial < 20; trial++) {
-        isurus_strbuf sb = isurus_strbuf_new();
+        nc_strbuf sb = nc_strbuf_new();
         ref_buf ref = ref_new();
 
         for (int step = 0; step < iterations / 20; step++) {
@@ -464,20 +464,20 @@ static void test_fuzz_random_sequences(void) {
                 for (size_t i = 0; i < len; i++) {
                     buf[i] = (char)(rng_range(256u));
                 }
-                int rc = isurus_strbuf_push(&sb, buf, len);
+                int rc = nc_strbuf_push(&sb, buf, len);
                 CHECK(rc == 0, "fuzz push rc");
                 ref_push(&ref, buf, len);
             } else if (op == 1u) {
                 /* reserve random amount */
                 size_t extra = rng_range(1025u);
-                int rc = isurus_strbuf_reserve(&sb, extra);
+                int rc = nc_strbuf_reserve(&sb, extra);
                 CHECK(rc == 0, "fuzz reserve rc");
             } else if (op == 2u) {
                 /* push_i64 */
                 int64_t v = (int64_t)rng_next();
                 char tmp[32];
                 snprintf(tmp, sizeof(tmp), "%" PRId64, v);
-                int rc = isurus_strbuf_push_i64(&sb, v);
+                int rc = nc_strbuf_push_i64(&sb, v);
                 CHECK(rc == 0, "fuzz push_i64 rc");
                 ref_push(&ref, tmp, strlen(tmp));
             } else if (op == 3u) {
@@ -498,25 +498,25 @@ static void test_fuzz_random_sequences(void) {
                     }
                 }
                 buf[len] = '\0';
-                int rc = isurus_strbuf_push_json_str(&sb, buf);
+                int rc = nc_strbuf_push_json_str(&sb, buf);
                 CHECK(rc == 0, "fuzz push_json_str rc");
                 ref_push_json_str(&ref, buf);
             } else if (op == 4u) {
                 /* reset (less frequent so buffers grow) */
                 if (rng_range(4u) == 0u) {
-                    isurus_strbuf_reset(&sb);
+                    nc_strbuf_reset(&sb);
                     ref_reset(&ref);
                 }
             } else if (op == 5u) {
                 /* finish_own snapshot check */
-                char* own = isurus_strbuf_finish_own(&sb);
+                char* own = nc_strbuf_finish_own(&sb);
                 if (!own || (ref.len > 0u && memcmp(own, ref.data, ref.len) != 0) || own[ref.len] != '\0') {
                     mismatch_count++;
                 }
-                isurus_str_dec(own);
+                nc_str_dec(own);
             } else {
                 /* to_str snapshot check */
-                char* ts = isurus_strbuf_to_str(&sb);
+                char* ts = nc_strbuf_to_str(&sb);
                 if (!ts || (ref.len > 0u && memcmp(ts, ref.data, ref.len) != 0) || ts[ref.len] != '\0') {
                     mismatch_count++;
                 }
@@ -524,7 +524,7 @@ static void test_fuzz_random_sequences(void) {
             }
 
             /* Differential invariant check after every op */
-            if (isurus_strbuf_len(&sb) != ref.len) {
+            if (nc_strbuf_len(&sb) != ref.len) {
                 mismatch_count++;
             } else if (ref.len > 0u) {
                 if (!sb.data || sb.cap < ref.len + 1u || sb.data[ref.len] != '\0' ||
@@ -534,7 +534,7 @@ static void test_fuzz_random_sequences(void) {
             }
         }
 
-        isurus_strbuf_free(&sb);
+        nc_strbuf_free(&sb);
         ref_free(&ref);
     }
 

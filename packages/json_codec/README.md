@@ -61,9 +61,9 @@ All functions are **pure** and require **zero** capabilities (no filesystem, net
 
 ## Safety Guarantees
 
-- **Strict escaping**: All keys and string values encoded by `json_str`, `json_field_str`, and `json_field_raw` (key) pass through Nomancry's `json_escape` C99 runtime helper (`isurus_json_escape` / `isurus_jx_escape_into`), which escapes quotes, backslashes, and control characters (`< 0x20`) as `\u00xx` (lowercase hex) and prevents JSON key/value injection.
+- **Strict escaping**: All keys and string values encoded by `json_str`, `json_field_str`, and `json_field_raw` (key) pass through Nomancry's `json_escape` C99 runtime helper (`nc_json_escape` / `nc_jx_escape_into`), which escapes quotes, backslashes, and control characters (`< 0x20`) as `\u00xx` (lowercase hex) and prevents JSON key/value injection.
 - **Fail-closed extraction**: Every extractor (`json_key_exists`, `json_get_raw_field`, `json_get_str_field`, `json_get_i64_field`, `json_get_bool_field`) validates the input with `json_is_valid` before delegating to the runtime parser, so malformed, truncated, over-nested, or oversized JSON returns `false` or `None`.
-- **Bounded runtime limits**: Validation and parsing enforce Nomancry's runtime bounds (`ISURUS_MAX_JSON_DEPTH = 64` and `ISURUS_MAX_PARSE_BYTES = 16 MiB`).
+- **Bounded runtime limits**: Validation and parsing enforce Nomancry's runtime bounds (`NC_MAX_JSON_DEPTH = 64` and `NC_MAX_PARSE_BYTES = 16 MiB`).
 - **Raw value caveat**: `json_field_raw`, `json_object_1`/`2`/`3`, `json_object_fields`, `json_object_from_kv`, and `json_array_*` accept pre-encoded JSON fragments for composability (such as nesting objects and arrays). Callers passing untrusted strings must encode them with `json_str` or verify them with `json_validate` first.
 
 ## Usage

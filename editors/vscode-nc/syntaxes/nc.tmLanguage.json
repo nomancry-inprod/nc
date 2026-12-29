@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
-  "name": "Isurus",
-  "scopeName": "source.isurus",
+  "name": "Nomancry",
+  "scopeName": "source.nc",
   "fileTypes": ["isr"],
   "patterns": [
     { "include": "#comments" },
@@ -20,11 +20,11 @@
     "comments": {
       "patterns": [
         {
-          "name": "comment.line.double-slash.isurus",
+          "name": "comment.line.double-slash.nc",
           "match": "//.*$"
         },
         {
-          "name": "comment.block.isurus",
+          "name": "comment.block.nc",
           "begin": "/\\*",
           "end": "\\*/"
         }
@@ -33,26 +33,26 @@
     "attributes": {
       "patterns": [
         {
-          "name": "meta.attribute.isurus",
+          "name": "meta.attribute.nc",
           "begin": "#\\[",
           "end": "\\]",
           "beginCaptures": {
-            "0": { "name": "punctuation.definition.attribute.begin.isurus" }
+            "0": { "name": "punctuation.definition.attribute.begin.nc" }
           },
           "endCaptures": {
-            "0": { "name": "punctuation.definition.attribute.end.isurus" }
+            "0": { "name": "punctuation.definition.attribute.end.nc" }
           },
           "patterns": [
             {
-              "name": "entity.name.function.decorator.isurus",
+              "name": "entity.name.function.decorator.nc",
               "match": "\\b(derive|no_heap|inline|test)\\b"
             },
             {
-              "name": "entity.name.type.trait.isurus",
+              "name": "entity.name.type.trait.nc",
               "match": "\\b[A-Z][a-zA-Z0-9_]*\\b"
             },
             {
-              "name": "variable.parameter.attribute.isurus",
+              "name": "variable.parameter.attribute.nc",
               "match": "\\b[a-z_][a-zA-Z0-9_]*\\b"
             }
           ]
@@ -62,29 +62,29 @@
     "strings": {
       "patterns": [
         {
-          "name": "string.quoted.double.interpolated.isurus",
+          "name": "string.quoted.double.interpolated.nc",
           "begin": "f\"",
           "end": "\"",
           "beginCaptures": {
-            "0": { "name": "string.quoted.double.isurus" }
+            "0": { "name": "string.quoted.double.nc" }
           },
           "endCaptures": {
-            "0": { "name": "string.quoted.double.isurus" }
+            "0": { "name": "string.quoted.double.nc" }
           },
           "patterns": [
             {
-              "name": "constant.character.escape.isurus",
+              "name": "constant.character.escape.nc",
               "match": "\\\\(n|r|t|\"|\\\\|x[0-9a-fA-F]{2})"
             },
             {
-              "name": "meta.embedded.expression.isurus",
+              "name": "meta.embedded.expression.nc",
               "begin": "\\{(?!\\{)",
               "end": "\\}(?!\\})",
               "beginCaptures": {
-                "0": { "name": "punctuation.section.interpolation.begin.isurus" }
+                "0": { "name": "punctuation.section.interpolation.begin.nc" }
               },
               "endCaptures": {
-                "0": { "name": "punctuation.section.interpolation.end.isurus" }
+                "0": { "name": "punctuation.section.interpolation.end.nc" }
               },
               "patterns": [
                 { "include": "$self" }
@@ -93,12 +93,12 @@
           ]
         },
         {
-          "name": "string.quoted.double.isurus",
+          "name": "string.quoted.double.nc",
           "begin": "\"",
           "end": "\"",
           "patterns": [
             {
-              "name": "constant.character.escape.isurus",
+              "name": "constant.character.escape.nc",
               "match": "\\\\(n|r|t|\"|\\\\|x[0-9a-fA-F]{2})"
             }
           ]
@@ -108,11 +108,11 @@
     "numbers": {
       "patterns": [
         {
-          "name": "constant.numeric.float.isurus",
+          "name": "constant.numeric.float.nc",
           "match": "\\b[0-9]+\\.[0-9]+\\b"
         },
         {
-          "name": "constant.numeric.integer.isurus",
+          "name": "constant.numeric.integer.nc",
           "match": "\\b[0-9]+\\b"
         }
       ]
@@ -120,29 +120,29 @@
     "capabilities": {
       "patterns": [
         {
-          "name": "meta.capability.uses.isurus",
+          "name": "meta.capability.uses.nc",
           "begin": "\\b(uses)\\s*(\\[)",
           "end": "\\]",
           "beginCaptures": {
-            "1": { "name": "keyword.other.capability.isurus" },
-            "2": { "name": "punctuation.bracket.square.begin.isurus" }
+            "1": { "name": "keyword.other.capability.nc" },
+            "2": { "name": "punctuation.bracket.square.begin.nc" }
           },
           "endCaptures": {
-            "0": { "name": "punctuation.bracket.square.end.isurus" }
+            "0": { "name": "punctuation.bracket.square.end.nc" }
           },
           "patterns": [
             {
-              "name": "support.class.capability.isurus",
+              "name": "support.class.capability.nc",
               "match": "\\b(IO|Net(\\.[A-Za-z_][A-Za-z0-9_]*)?|FS(\\.[A-Za-z_][A-Za-z0-9_]*)?|Fs(\\.[A-Za-z_][A-Za-z0-9_]*)?|Clock|Env|Proc|Crypto|Rand|DB)\\b"
             },
             {
-              "name": "support.type.capability.isurus",
+              "name": "support.type.capability.nc",
               "match": "\\b[A-Z][a-zA-Z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*\\b"
             }
           ]
         },
         {
-          "name": "support.class.capability.isurus",
+          "name": "support.class.capability.nc",
           "match": "\\b(IO|Net\\.Http|Net\\.Listen|Net\\.Tls|FS\\.Read|FS\\.Write|Fs\\.Read|Fs\\.Write|Net|Fs|FS|Clock|Env|Proc|Crypto|Rand|DB)\\b"
         }
       ]
@@ -150,15 +150,15 @@
     "keywords": {
       "patterns": [
         {
-          "name": "keyword.control.isurus",
+          "name": "keyword.control.nc",
           "match": "\\b(if|else|match|for|in|while|return|break|continue|scope|spawn|async|await)\\b"
         },
         {
-          "name": "keyword.declaration.isurus",
+          "name": "keyword.declaration.nc",
           "match": "\\b(fn|let|mut|mod|import|pub|struct|linear|enum|trait|impl|extern|test|mock)\\b"
         },
         {
-          "name": "keyword.other.contract.isurus",
+          "name": "keyword.other.contract.nc",
           "match": "\\b(uses|pre|post|invariant)\\b"
         }
       ]
@@ -166,11 +166,11 @@
     "constants": {
       "patterns": [
         {
-          "name": "constant.language.boolean.isurus",
+          "name": "constant.language.boolean.nc",
           "match": "\\b(true|false)\\b"
         },
         {
-          "name": "support.type.variant.isurus",
+          "name": "support.type.variant.nc",
           "match": "\\b(Ok|Err|Some|None|ok|err|some|none)\\b"
         }
       ]
@@ -178,15 +178,15 @@
     "types": {
       "patterns": [
         {
-          "name": "support.type.primitive.isurus",
+          "name": "support.type.primitive.nc",
           "match": "\\b(i64|u8|u32|u64|f32|f64|int|float|bool|str|unit|ptr|bytes|tensor|secret|untrusted|canary|uncertain)\\b"
         },
         {
-          "name": "support.type.generic.isurus",
+          "name": "support.type.generic.nc",
           "match": "\\b(vec|map|opt|res|chan|Task)\\b"
         },
         {
-          "name": "entity.name.type.isurus",
+          "name": "entity.name.type.nc",
           "match": "\\b[A-Z][a-zA-Z0-9_]*\\b"
         }
       ]
@@ -194,7 +194,7 @@
     "builtins": {
       "patterns": [
         {
-          "name": "support.function.builtin.isurus",
+          "name": "support.function.builtin.nc",
           "match": "\\b(pqc_mldsa_[a-zA-Z0-9_]*|pqc_mlkem_[a-zA-Z0-9_]*|pqc_xwing_[a-zA-Z0-9_]*|http_server_[a-zA-Z0-9_]*|reactor_server_[a-zA-Z0-9_]*|reactor_backend_name|cancel_token_[a-zA-Z0-9_]*|async_chan_[a-zA-Z0-9_]*|async_timeout_task|async_race_2|async_sleep_ms|backtrace_capture|backtrace_depth|iter|ok_or|and_then|map_err|context)\\b"
         }
       ]
@@ -204,12 +204,12 @@
         {
           "match": "\\b(fn)\\s+([a-zA-Z_][a-zA-Z0-9_]*)\\b",
           "captures": {
-            "1": { "name": "keyword.declaration.function.isurus" },
-            "2": { "name": "entity.name.function.isurus" }
+            "1": { "name": "keyword.declaration.function.nc" },
+            "2": { "name": "entity.name.function.nc" }
           }
         },
         {
-          "name": "entity.name.function.call.isurus",
+          "name": "entity.name.function.call.nc",
           "match": "\\b([a-zA-Z_][a-zA-Z0-9_]*)\\s*(?=\\()"
         }
       ]
@@ -217,31 +217,31 @@
     "operators": {
       "patterns": [
         {
-          "name": "keyword.operator.try.isurus",
+          "name": "keyword.operator.try.nc",
           "match": "\\?"
         },
         {
-          "name": "keyword.operator.arrow.isurus",
+          "name": "keyword.operator.arrow.nc",
           "match": "->|=>"
         },
         {
-          "name": "keyword.operator.range.isurus",
+          "name": "keyword.operator.range.nc",
           "match": "\\.\\.=|\\.\\."
         },
         {
-          "name": "keyword.operator.comparison.isurus",
+          "name": "keyword.operator.comparison.nc",
           "match": "==|!=|<=|>=|<|>"
         },
         {
-          "name": "keyword.operator.logical.isurus",
+          "name": "keyword.operator.logical.nc",
           "match": "&&|\\|\\||!"
         },
         {
-          "name": "keyword.operator.bitwise.isurus",
+          "name": "keyword.operator.bitwise.nc",
           "match": "<<|>>|&|\\||\\^|~"
         },
         {
-          "name": "keyword.operator.arithmetic.isurus",
+          "name": "keyword.operator.arithmetic.nc",
           "match": "\\+|-|\\*|/|%|="
         }
       ]

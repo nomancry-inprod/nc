@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""End-to-end verification suite for Isurus Wave 16 Track 02: `isurus doc`.
+"""End-to-end verification suite for Nomancry Wave 16 Track 02: `nc doc`.
 
 Verifies:
-  1. `isurus doc <dir> --format html --out-dir <out> --title <name>`
+  1. `nc doc <dir> --format html --out-dir <out> --title <name>`
      (recursive .nc scanning, index.html, module HTML, search_index.json, search.js)
-  2. `isurus doc <file.nc> --format json` (valid JSON, doc tags, escaping)
-  3. `isurus doc <file.nc> --format md` (Markdown compatibility + structured tags)
+  2. `nc doc <file.nc> --format json` (valid JSON, doc tags, escaping)
+  3. `nc doc <file.nc> --format md` (Markdown compatibility + structured tags)
   4. `--include-private` visibility filtering
   5. Basic HTML validity, zero external CDNs, and XSS escaping
 
 Usage:
-  python3 wave16_doc_site_test.py [path/to/isurus]
+  python3 wave16_doc_site_test.py [path/to/nc]
 """
 
 from html.parser import HTMLParser
@@ -106,7 +106,7 @@ class SimpleHTMLValidator(HTMLParser):
             self.errors.append(f"mismatched tag: expected </{top}>, got </{tag}>")
 
 
-def run_isurus(binary: str, args: list[str]) -> subprocess.CompletedProcess[str]:
+def run_nc(binary: str, args: list[str]) -> subprocess.CompletedProcess[str]:
     proc = subprocess.run(
         [binary, *args],
         capture_output=True,
@@ -134,12 +134,12 @@ def check_html_file(path: str) -> str:
 
 
 def main() -> int:
-    binary = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("ISURUS_BIN", "isurus")
+    binary = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("NC_BIN", "nc")
     if shutil.which(binary) is None and not os.path.isfile(binary):
-        print(f"error: isurus binary not found: {binary}", file=sys.stderr)
+        print(f"error: nc binary not found: {binary}", file=sys.stderr)
         return 2
 
-    tmp = tempfile.mkdtemp(prefix="isurus_w16_doc_site_")
+    tmp = tempfile.mkdtemp(prefix="nc_w16_doc_site_")
     try:
         src_dir = os.path.join(tmp, "src")
         nested_dir = os.path.join(src_dir, "sub")
@@ -154,7 +154,7 @@ def main() -> int:
             fh.write(SAMPLE_CAPS)
 
         # 1. HTML site generation with recursive directory scan
-        run_isurus(
+        run_nc(
             binary,
             ["doc", src_dir, "--format", "html", "--out-dir", out_dir, "--title", "W16 Test Docs"],
         )
@@ -182,17 +182,17 @@ def main() -> int:
         with open(os.path.join(out_dir, "search.js"), "r", encoding="utf-8") as fh:
             search_js = fh.read()
         assert "fuzzyScore" in search_js
-        assert "ISURUS_SEARCH_INDEX" in search_js
+        assert "NC_SEARCH_INDEX" in search_js
 
         # 2. JSON format + --include-private
-        json_pub = json.loads(run_isurus(binary, ["doc", geom_path, "--format", "json"]).stdout)
+        json_pub = json.loads(run_nc(binary, ["doc", geom_path, "--format", "json"]).stdout)
         assert json_pub["module"] == "geom"
         pub_fn_names = [f["name"] for f in json_pub["functions"]]
         assert "dist_sq" in pub_fn_names
         assert "private_helper" not in pub_fn_names
 
         json_all = json.loads(
-            run_isurus(binary, ["doc", geom_path, "--format", "json", "--include-private"]).stdout
+            run_nc(binary, ["doc", geom_path, "--format", "json", "--include-private"]).stdout
         )
         all_fn_names = [f["name"] for f in json_all["functions"]]
         assert "private_helper" in all_fn_names
@@ -205,7 +205,7 @@ def main() -> int:
         assert len(dist_entry["doc"]["examples"]) == 1
 
         # 3. Markdown format
-        md = run_isurus(binary, ["doc", geom_path, "--format", "md", "--include-private"]).stdout
+        md = run_nc(binary, ["doc", geom_path, "--format", "md", "--include-private"]).stdout
         assert "# Module `geom`" in md
         assert "Core geometry primitives for Wave 16 tests." in md
         assert "**Parameters:**" in md
@@ -215,7 +215,7 @@ def main() -> int:
         assert "**Example:**" in md
         assert "private_helper" in md
 
-        print("PASS: Wave 16 Track 02 isurus doc verification succeeded.")
+        print("PASS: Wave 16 Track 02 nc doc verification succeeded.")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

@@ -1,4 +1,4 @@
-mod test_isurus_orm
+mod test_nc_orm
 import lib
 
 pub fn test_limit_and_offset() -> bool {

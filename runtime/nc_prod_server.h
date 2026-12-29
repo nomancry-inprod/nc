@@ -6,14 +6,14 @@
  *       GET /healthz -> 200 OK {"status":"alive"}
  *       GET /readyz  -> 200 OK {"status":"ready"} when READY,
  *                       503 Service Unavailable {"status":"draining"} when DRAINING
- *   - SIGTERM/SIGINT self-pipe + programmatic isurus_psrv_initiate_drain(srv, timeout_ms)
+ *   - SIGTERM/SIGINT self-pipe + programmatic nc_psrv_initiate_drain(srv, timeout_ms)
  *   - Stops accepting new connections immediately, closes idle keep-alive sockets,
  *     finishes all in-flight requests with Connection: close, or enforces drain_timeout_ms.
  *
  * Strict ISO C99 (-std=c99 -O2 -Wall -Wextra -Werror -pthread), zero -lm, all static inline.
  */
-#ifndef ISURUS_PROD_SERVER_H
-#define ISURUS_PROD_SERVER_H
+#ifndef NC_PROD_SERVER_H
+#define NC_PROD_SERVER_H
 
 #if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
 #define _POSIX_C_SOURCE 200809L
@@ -42,61 +42,61 @@
 #endif
 
 typedef enum {
-    ISURUS_PSRV_STARTING = 0,
-    ISURUS_PSRV_READY    = 1,
-    ISURUS_PSRV_DRAINING = 2,
-    ISURUS_PSRV_STOPPED  = 3
-} isurus_psrv_state_t;
+    NC_PSRV_STARTING = 0,
+    NC_PSRV_READY    = 1,
+    NC_PSRV_DRAINING = 2,
+    NC_PSRV_STOPPED  = 3
+} nc_psrv_state_t;
 
-typedef struct isurus_psrv_req_s {
+typedef struct nc_psrv_req_s {
     char method[16];
     char path[256];
-} isurus_psrv_req_t;
+} nc_psrv_req_t;
 
-typedef struct isurus_psrv_resp_s {
+typedef struct nc_psrv_resp_s {
     int status;
     const char *content_type;
     const char *body;
     size_t body_len;
-} isurus_psrv_resp_t;
+} nc_psrv_resp_t;
 
-struct isurus_psrv_s;
-typedef void (*isurus_psrv_handler_t)(struct isurus_psrv_s *srv,
-                                      const isurus_psrv_req_t *req,
-                                      isurus_psrv_resp_t *resp,
+struct nc_psrv_s;
+typedef void (*nc_psrv_handler_t)(struct nc_psrv_s *srv,
+                                      const nc_psrv_req_t *req,
+                                      nc_psrv_resp_t *resp,
                                       void *user_ctx);
 
-typedef struct isurus_psrv_route_s {
+typedef struct nc_psrv_route_s {
     char method[16];
     char path[128];
     int is_prefix;
-    isurus_psrv_handler_t handler;
+    nc_psrv_handler_t handler;
     void *user_ctx;
-} isurus_psrv_route_t;
+} nc_psrv_route_t;
 
-typedef struct isurus_psrv_drain_report_s {
+typedef struct nc_psrv_drain_report_s {
     uint64_t completed_during_drain;
     uint64_t forced_closed;
     uint64_t idle_closed_on_drain;
     uint64_t drain_duration_ms;
     int timed_out;
-} isurus_psrv_drain_report_t;
+} nc_psrv_drain_report_t;
 
-#define ISURUS_PSRV_MAX_ROUTES  32
-#define ISURUS_PSRV_MAX_CONNS   256
+#define NC_PSRV_MAX_ROUTES  32
+#define NC_PSRV_MAX_CONNS   256
 
-typedef struct isurus_psrv_conn_slot_s {
+typedef struct nc_psrv_conn_slot_s {
     int fd;
     int in_use;
     int in_flight;
     int queued_while_draining;
     pthread_t worker;
     int has_worker;
-    struct isurus_psrv_s *srv;
-    isurus_psrv_req_t req;
-} isurus_psrv_conn_slot_t;
+    struct nc_psrv_s *srv;
+    nc_psrv_req_t req;
+} nc_psrv_conn_slot_t;
 
-typedef struct isurus_psrv_s {
+typedef struct nc_psrv_s {
     int listen_fd;
     uint16_t port;
     int wake_pipe[2];
@@ -105,44 +105,44 @@ typedef struct isurus_psrv_s {
     uint64_t drain_deadline_ms;
     uint64_t drain_start_ms;
     int route_count;
-    isurus_psrv_route_t routes[ISURUS_PSRV_MAX_ROUTES];
-    isurus_psrv_conn_slot_t conns[ISURUS_PSRV_MAX_CONNS];
+    nc_psrv_route_t routes[NC_PSRV_MAX_ROUTES];
+    nc_psrv_conn_slot_t conns[NC_PSRV_MAX_CONNS];
     pthread_mutex_t lock;
     pthread_t loop_thread;
     int started;
     uint64_t total_requests;
     uint64_t in_flight_requests;
-    isurus_psrv_drain_report_t report;
-} isurus_psrv_t;
+    nc_psrv_drain_report_t report;
+} nc_psrv_t;
 
-static inline uint64_t isurus_psrv_now_ms(void) {
+static inline uint64_t nc_psrv_now_ms(void) {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (uint64_t)ts.tv_sec * 1000ULL + (uint64_t)(ts.tv_nsec / 1000000L);
 }
 
-static inline void isurus_psrv_sleep_interruptible(isurus_psrv_t *srv, uint64_t ms) {
-    uint64_t end = isurus_psrv_now_ms() + ms;
-    while (isurus_psrv_now_ms() < end) {
+static inline void nc_psrv_sleep_interruptible(nc_psrv_t *srv, uint64_t ms) {
+    uint64_t end = nc_psrv_now_ms() + ms;
+    while (nc_psrv_now_ms() < end) {
         if (srv && srv->force_abort) return;
         struct timespec ts = {0, 5000000L};
         nanosleep(&ts, NULL);
     }
 }
 
-static inline void isurus_psrv_init(isurus_psrv_t *srv) {
+static inline void nc_psrv_init(nc_psrv_t *srv) {
     memset(srv, 0, sizeof(*srv));
     srv->listen_fd = -1;
     srv->wake_pipe[0] = -1;
     srv->wake_pipe[1] = -1;
-    srv->state = ISURUS_PSRV_STARTING;
+    srv->state = NC_PSRV_STARTING;
     pthread_mutex_init(&srv->lock, NULL);
 }
 
-static inline int isurus_psrv_route(isurus_psrv_t *srv, const char *method, const char *path,
-                                    int is_prefix, isurus_psrv_handler_t handler, void *ctx) {
-    if (srv->route_count >= ISURUS_PSRV_MAX_ROUTES) return -1;
-    isurus_psrv_route_t *r = &srv->routes[srv->route_count++];
+static inline int nc_psrv_route(nc_psrv_t *srv, const char *method, const char *path,
+                                    int is_prefix, nc_psrv_handler_t handler, void *ctx) {
+    if (srv->route_count >= NC_PSRV_MAX_ROUTES) return -1;
+    nc_psrv_route_t *r = &srv->routes[srv->route_count++];
     strncpy(r->method, method ? method : "GET", sizeof(r->method) - 1);
     strncpy(r->path, path ? path : "/", sizeof(r->path) - 1);
     r->is_prefix = is_prefix;
@@ -151,7 +151,7 @@ static inline int isurus_psrv_route(isurus_psrv_t *srv, const char *method, cons
     return 0;
 }
 
-static inline void isurus_psrv_send_http(int fd, const isurus_psrv_resp_t *resp, int close_conn) {
+static inline void nc_psrv_send_http(int fd, const nc_psrv_resp_t *resp, int close_conn) {
     const char *reason = (resp->status == 200) ? "OK" :
                          (resp->status == 404) ? "Not Found" :
                          (resp->status == 503) ? "Service Unavailable" : "OK";
@@ -179,17 +179,17 @@ static inline void isurus_psrv_send_http(int fd, const isurus_psrv_resp_t *resp,
     }
 }
 
-static inline void *isurus_psrv_req_worker(void *arg) {
-    isurus_psrv_conn_slot_t *slot = (isurus_psrv_conn_slot_t *)arg;
-    isurus_psrv_t *srv = slot->srv;
-    isurus_psrv_resp_t resp = { 404, "application/json", "{\"error\":\"not_found\"}", 21 };
+static inline void *nc_psrv_req_worker(void *arg) {
+    nc_psrv_conn_slot_t *slot = (nc_psrv_conn_slot_t *)arg;
+    nc_psrv_t *srv = slot->srv;
+    nc_psrv_resp_t resp = { 404, "application/json", "{\"error\":\"not_found\"}", 21 };
 
     if (strcmp(slot->req.path, "/healthz") == 0) {
         resp.status = 200;
         resp.body = "{\"status\":\"alive\"}";
         resp.body_len = 18;
     } else if (strcmp(slot->req.path, "/readyz") == 0) {
-        if (slot->queued_while_draining || srv->state != ISURUS_PSRV_READY) {
+        if (slot->queued_while_draining || srv->state != NC_PSRV_READY) {
             resp.status = 503;
             resp.body = "{\"status\":\"draining\"}";
             resp.body_len = 21;
@@ -200,7 +200,7 @@ static inline void *isurus_psrv_req_worker(void *arg) {
         }
     } else {
         for (int i = 0; i < srv->route_count; i++) {
-            isurus_psrv_route_t *r = &srv->routes[i];
+            nc_psrv_route_t *r = &srv->routes[i];
             int meth_ok = (strcmp(r->method, "*") == 0 || strcmp(r->method, slot->req.method) == 0);
             int path_ok = r->is_prefix
                 ? (strncmp(slot->req.path, r->path, strlen(r->path)) == 0)
@@ -212,9 +212,9 @@ static inline void *isurus_psrv_req_worker(void *arg) {
         }
     }
 
-    int draining_now = (srv->state == ISURUS_PSRV_DRAINING);
+    int draining_now = (srv->state == NC_PSRV_DRAINING);
     if (!srv->force_abort) {
-        isurus_psrv_send_http(slot->fd, &resp, draining_now ? 1 : 0);
+        nc_psrv_send_http(slot->fd, &resp, draining_now ? 1 : 0);
     }
 
     pthread_mutex_lock(&srv->lock);
@@ -238,25 +238,25 @@ static inline void *isurus_psrv_req_worker(void *arg) {
     return NULL;
 }
 
-static inline void *isurus_psrv_loop(void *arg) {
-    isurus_psrv_t *srv = (isurus_psrv_t *)arg;
-    while (srv->state != ISURUS_PSRV_STOPPED) {
-        struct pollfd pfds[ISURUS_PSRV_MAX_CONNS + 2];
-        int pmap[ISURUS_PSRV_MAX_CONNS + 2];
+static inline void *nc_psrv_loop(void *arg) {
+    nc_psrv_t *srv = (nc_psrv_t *)arg;
+    while (srv->state != NC_PSRV_STOPPED) {
+        struct pollfd pfds[NC_PSRV_MAX_CONNS + 2];
+        int pmap[NC_PSRV_MAX_CONNS + 2];
         int nfds = 0;
 
         pfds[nfds].fd = srv->wake_pipe[0];
         pfds[nfds].events = POLLIN;
         pmap[nfds++] = -2;
 
-        if (srv->listen_fd >= 0 && srv->state == ISURUS_PSRV_READY) {
+        if (srv->listen_fd >= 0 && srv->state == NC_PSRV_READY) {
             pfds[nfds].fd = srv->listen_fd;
             pfds[nfds].events = POLLIN;
             pmap[nfds++] = -1;
         }
 
         pthread_mutex_lock(&srv->lock);
-        for (int i = 0; i < ISURUS_PSRV_MAX_CONNS; i++) {
+        for (int i = 0; i < NC_PSRV_MAX_CONNS; i++) {
             if (srv->conns[i].in_use && !srv->conns[i].in_flight && srv->conns[i].fd >= 0) {
                 pfds[nfds].fd = srv->conns[i].fd;
                 pfds[nfds].events = POLLIN;
@@ -280,7 +280,7 @@ static inline void *isurus_psrv_loop(void *arg) {
                     if (fl >= 0) fcntl(cfd, F_SETFL, fl | O_NONBLOCK);
                     pthread_mutex_lock(&srv->lock);
                     int placed = 0;
-                    for (int i = 0; i < ISURUS_PSRV_MAX_CONNS; i++) {
+                    for (int i = 0; i < NC_PSRV_MAX_CONNS; i++) {
                         if (!srv->conns[i].in_use && !srv->conns[i].has_worker) {
                             memset(&srv->conns[i], 0, sizeof(srv->conns[i]));
                             srv->conns[i].fd = cfd;
@@ -312,7 +312,7 @@ static inline void *isurus_psrv_loop(void *arg) {
                 (void)sscanf(rbuf, "%15s %255s", meth, path);
 
                 pthread_mutex_lock(&srv->lock);
-                isurus_psrv_conn_slot_t *slot = &srv->conns[idx];
+                nc_psrv_conn_slot_t *slot = &srv->conns[idx];
                 if (slot->has_worker) {
                     pthread_t old_w = slot->worker;
                     slot->has_worker = 0;
@@ -322,23 +322,23 @@ static inline void *isurus_psrv_loop(void *arg) {
                 }
                 snprintf(slot->req.method, sizeof(slot->req.method), "%s", meth);
                 snprintf(slot->req.path, sizeof(slot->req.path), "%s", path);
-                slot->queued_while_draining = (srv->state != ISURUS_PSRV_READY);
+                slot->queued_while_draining = (srv->state != NC_PSRV_READY);
                 slot->in_flight = 1;
                 srv->in_flight_requests++;
                 slot->has_worker = 1;
-                pthread_create(&slot->worker, NULL, isurus_psrv_req_worker, slot);
+                pthread_create(&slot->worker, NULL, nc_psrv_req_worker, slot);
                 pthread_mutex_unlock(&srv->lock);
             }
         }
 
-        if (srv->state == ISURUS_PSRV_DRAINING) {
+        if (srv->state == NC_PSRV_DRAINING) {
             if (srv->listen_fd >= 0) {
                 close(srv->listen_fd);
                 srv->listen_fd = -1;
             }
             /* Close all idle keep-alive sockets immediately */
             pthread_mutex_lock(&srv->lock);
-            for (int i = 0; i < ISURUS_PSRV_MAX_CONNS; i++) {
+            for (int i = 0; i < NC_PSRV_MAX_CONNS; i++) {
                 if (srv->conns[i].in_use && !srv->conns[i].in_flight && srv->conns[i].fd >= 0) {
                     close(srv->conns[i].fd);
                     srv->conns[i].fd = -1;
@@ -349,17 +349,17 @@ static inline void *isurus_psrv_loop(void *arg) {
             uint64_t inflight = srv->in_flight_requests;
             pthread_mutex_unlock(&srv->lock);
 
-            uint64_t now = isurus_psrv_now_ms();
+            uint64_t now = nc_psrv_now_ms();
             if (inflight == 0) {
                 srv->report.drain_duration_ms = now - srv->drain_start_ms;
-                srv->state = ISURUS_PSRV_STOPPED;
+                srv->state = NC_PSRV_STOPPED;
                 break;
             }
             if (now >= srv->drain_deadline_ms) {
                 srv->force_abort = 1;
                 srv->report.timed_out = 1;
                 pthread_mutex_lock(&srv->lock);
-                for (int i = 0; i < ISURUS_PSRV_MAX_CONNS; i++) {
+                for (int i = 0; i < NC_PSRV_MAX_CONNS; i++) {
                     if (srv->conns[i].in_flight && srv->conns[i].fd >= 0) {
                         shutdown(srv->conns[i].fd, SHUT_RDWR);
                         srv->report.forced_closed++;
@@ -367,14 +367,14 @@ static inline void *isurus_psrv_loop(void *arg) {
                 }
                 pthread_mutex_unlock(&srv->lock);
                 srv->report.drain_duration_ms = now - srv->drain_start_ms;
-                srv->state = ISURUS_PSRV_STOPPED;
+                srv->state = NC_PSRV_STOPPED;
                 break;
             }
         }
     }
 
     /* Join all worker threads cleanly */
-    for (int i = 0; i < ISURUS_PSRV_MAX_CONNS; i++) {
+    for (int i = 0; i < NC_PSRV_MAX_CONNS; i++) {
         if (srv->conns[i].has_worker) {
             pthread_join(srv->conns[i].worker, NULL);
             srv->conns[i].has_worker = 0;
@@ -387,7 +387,7 @@ static inline void *isurus_psrv_loop(void *arg) {
     return NULL;
 }
 
-static inline int isurus_psrv_start(isurus_psrv_t *srv, const char *host, uint16_t port) {
+static inline int nc_psrv_start(nc_psrv_t *srv, const char *host, uint16_t port) {
     if (pipe(srv->wake_pipe) != 0) return -1;
     fcntl(srv->wake_pipe[0], F_SETFL, O_NONBLOCK);
     fcntl(srv->wake_pipe[1], F_SETFL, O_NONBLOCK);
@@ -410,21 +410,21 @@ static inline int isurus_psrv_start(isurus_psrv_t *srv, const char *host, uint16
     getsockname(fd, (struct sockaddr *)&a, &alen);
     srv->listen_fd = fd;
     srv->port = ntohs(a.sin_port);
-    srv->state = ISURUS_PSRV_READY;
+    srv->state = NC_PSRV_READY;
     srv->started = 1;
-    return pthread_create(&srv->loop_thread, NULL, isurus_psrv_loop, srv);
+    return pthread_create(&srv->loop_thread, NULL, nc_psrv_loop, srv);
 }
 
-static inline void isurus_psrv_initiate_drain(isurus_psrv_t *srv, uint64_t drain_timeout_ms) {
-    srv->drain_start_ms = isurus_psrv_now_ms();
+static inline void nc_psrv_initiate_drain(nc_psrv_t *srv, uint64_t drain_timeout_ms) {
+    srv->drain_start_ms = nc_psrv_now_ms();
     srv->drain_deadline_ms = srv->drain_start_ms + drain_timeout_ms;
-    srv->state = ISURUS_PSRV_DRAINING;
+    srv->state = NC_PSRV_DRAINING;
     char b = 'd';
     int wake_rc = (int)write(srv->wake_pipe[1], &b, 1);
     (void)wake_rc;
 }
 
-static inline void isurus_psrv_wait_and_destroy(isurus_psrv_t *srv) {
+static inline void nc_psrv_wait_and_destroy(nc_psrv_t *srv) {
     if (srv->started) {
         pthread_join(srv->loop_thread, NULL);
         srv->started = 0;
@@ -435,4 +435,4 @@ static inline void isurus_psrv_wait_and_destroy(isurus_psrv_t *srv) {
     pthread_mutex_destroy(&srv->lock);
 }
 
-#endif /* ISURUS_PROD_SERVER_H */
+#endif /* NC_PROD_SERVER_H */

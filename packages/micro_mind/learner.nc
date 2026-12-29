@@ -2,7 +2,7 @@ mod learner
 
 import schema
 
-// Tier 1 online-learnable micro-ML (pure Isurus, zero external deps):
+// Tier 1 online-learnable micro-ML (pure Nomancry, zero external deps):
 //   1. EMA Z-Score anomaly scorer
 //   2. Online SGD logistic regression scorer (with L2 decay)
 //   3. UCB1 and Epsilon-Greedy multi-armed bandit (deterministic LCG PRNG)

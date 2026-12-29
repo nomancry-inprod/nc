@@ -103,7 +103,7 @@
       } else if (action === 'audit') {
         show('ok', t('✓ 10% Audit', '✓ Audit 10%'), data.text, t('Capabilities, types & contracts', 'สิทธิ์ โครงสร้างข้อมูล และสัญญา'));
       } else if (action === 'prove') {
-        show('ok', t('✓ SMT-LIB2', '✓ SMT-LIB2'), data.text, t('Run locally with isurus prove --emit-smt2', 'รันพิสูจน์บนเครื่องด้วย isurus prove --emit-smt2'));
+        show('ok', t('✓ SMT-LIB2', '✓ SMT-LIB2'), data.text, t('Run locally with nc prove --emit-smt2', 'รันพิสูจน์บนเครื่องด้วย nc prove --emit-smt2'));
       } else if (action === 'emit_c') {
         show('ok', t('✓ ISO C99', '✓ ISO C99'), data.text, t('Generated from playground.nc', 'สร้างจาก playground.nc'));
       } else {

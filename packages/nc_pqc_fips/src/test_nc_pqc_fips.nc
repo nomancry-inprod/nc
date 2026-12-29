@@ -1,4 +1,4 @@
-mod test_isurus_pqc_fips
+mod test_nc_pqc_fips
 import lib
 
 pub fn test_fips_approved_suites() -> bool {

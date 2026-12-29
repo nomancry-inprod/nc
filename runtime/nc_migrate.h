@@ -1,5 +1,5 @@
-#ifndef ISURUS_MIGRATE_H
-#define ISURUS_MIGRATE_H
+#ifndef NC_MIGRATE_H
+#define NC_MIGRATE_H
 
 /*
  * nc_migrate.h — Self-contained, strict ISO C99 transactional SQL
@@ -10,7 +10,7 @@
  *   - Sequence validation: rejects malformed names, duplicate versions,
  *     and non-monotonic version ordering
  *   - FIPS 180-4 SHA-256 checksum computation & constant-time ledger drift
- *     detector (returns ISURUS_MIG_ERR_CHECKSUM_MISMATCH on edit)
+ *     detector (returns NC_MIG_ERR_CHECKSUM_MISMATCH on edit)
  *   - Deterministic plan_up / plan_down planner with target version support
  *   - Callback-driven transactional executor (begin_tx, exec_sql,
  *     record_applied, commit_tx, rollback_tx) with dry-run mode
@@ -27,79 +27,79 @@
 extern "C" {
 #endif
 
-#define ISURUS_MIG_MAX_DESC        128
-#define ISURUS_MIG_SHA256_LEN      32
-#define ISURUS_MIG_SHA256_HEX_LEN  65 /* 64 lowercase hex chars + NUL */
+#define NC_MIG_MAX_DESC        128
+#define NC_MIG_SHA256_LEN      32
+#define NC_MIG_SHA256_HEX_LEN  65 /* 64 lowercase hex chars + NUL */
 
 typedef enum {
-    ISURUS_MIG_OK                    = 0,
-    ISURUS_MIG_ERR_INVALID_ARG       = -1,
-    ISURUS_MIG_ERR_MALFORMED_NAME    = -2,
-    ISURUS_MIG_ERR_DUPLICATE_VERSION = -3,
-    ISURUS_MIG_ERR_NON_MONOTONIC     = -4,
-    ISURUS_MIG_ERR_CHECKSUM_MISMATCH = -5,
-    ISURUS_MIG_ERR_MISSING_DOWN_SQL  = -6,
-    ISURUS_MIG_ERR_CAPACITY          = -7,
-    ISURUS_MIG_ERR_UNKNOWN_APPLIED   = -8,
-    ISURUS_MIG_ERR_TX_BEGIN          = -9,
-    ISURUS_MIG_ERR_EXEC_SQL          = -10,
-    ISURUS_MIG_ERR_RECORD_APPLIED    = -11,
-    ISURUS_MIG_ERR_TX_COMMIT         = -12,
-    ISURUS_MIG_ERR_TX_ROLLBACK       = -13,
-    ISURUS_MIG_ERR_BUFFER_TOO_SMALL  = -14
-} isurus_mig_err_t;
+    NC_MIG_OK                    = 0,
+    NC_MIG_ERR_INVALID_ARG       = -1,
+    NC_MIG_ERR_MALFORMED_NAME    = -2,
+    NC_MIG_ERR_DUPLICATE_VERSION = -3,
+    NC_MIG_ERR_NON_MONOTONIC     = -4,
+    NC_MIG_ERR_CHECKSUM_MISMATCH = -5,
+    NC_MIG_ERR_MISSING_DOWN_SQL  = -6,
+    NC_MIG_ERR_CAPACITY          = -7,
+    NC_MIG_ERR_UNKNOWN_APPLIED   = -8,
+    NC_MIG_ERR_TX_BEGIN          = -9,
+    NC_MIG_ERR_EXEC_SQL          = -10,
+    NC_MIG_ERR_RECORD_APPLIED    = -11,
+    NC_MIG_ERR_TX_COMMIT         = -12,
+    NC_MIG_ERR_TX_ROLLBACK       = -13,
+    NC_MIG_ERR_BUFFER_TOO_SMALL  = -14
+} nc_mig_err_t;
 
 typedef enum {
-    ISURUS_MIG_DIR_UP   = 1,
-    ISURUS_MIG_DIR_DOWN = 2
-} isurus_mig_dir_t;
+    NC_MIG_DIR_UP   = 1,
+    NC_MIG_DIR_DOWN = 2
+} nc_mig_dir_t;
 
 typedef struct {
     uint64_t version;
-    char description[ISURUS_MIG_MAX_DESC];
-} isurus_mig_meta_t;
+    char description[NC_MIG_MAX_DESC];
+} nc_mig_meta_t;
 
 typedef struct {
     const char *filename; /* e.g. "V001__create_users.sql" */
     const char *up_sql;   /* SQL for applying migration (required) */
     const char *down_sql; /* SQL for reverting migration (required for down) */
-} isurus_mig_t;
+} nc_mig_t;
 
 typedef struct {
     uint64_t version;
     const char *checksum_hex; /* 64-char SHA-256 hex digest */
-} isurus_mig_ledger_entry_t;
+} nc_mig_ledger_entry_t;
 
 typedef struct {
     uint64_t version;
-    char description[ISURUS_MIG_MAX_DESC];
+    char description[NC_MIG_MAX_DESC];
     const char *filename;
     const char *sql;
-    char checksum_hex[ISURUS_MIG_SHA256_HEX_LEN];
+    char checksum_hex[NC_MIG_SHA256_HEX_LEN];
     size_t migration_index;
-    isurus_mig_dir_t direction;
-} isurus_mig_step_t;
+    nc_mig_dir_t direction;
+} nc_mig_step_t;
 
 typedef struct {
-    isurus_mig_step_t *steps;
+    nc_mig_step_t *steps;
     size_t count;
     size_t capacity;
-    isurus_mig_dir_t direction;
-} isurus_mig_plan_t;
+    nc_mig_dir_t direction;
+} nc_mig_plan_t;
 
 typedef struct {
     int (*begin_tx)(void *ctx);
-    int (*exec_sql)(void *ctx, uint64_t version, const char *sql, isurus_mig_dir_t dir);
+    int (*exec_sql)(void *ctx, uint64_t version, const char *sql, nc_mig_dir_t dir);
     int (*record_applied)(void *ctx, uint64_t version, const char *filename,
-                          const char *checksum_hex, isurus_mig_dir_t dir);
+                          const char *checksum_hex, nc_mig_dir_t dir);
     int (*commit_tx)(void *ctx);
     int (*rollback_tx)(void *ctx);
-} isurus_mig_callbacks_t;
+} nc_mig_callbacks_t;
 
 typedef struct {
     bool dry_run;
     bool per_migration_tx; /* false (default) = single tx for entire plan */
-} isurus_mig_exec_opts_t;
+} nc_mig_exec_opts_t;
 
 typedef struct {
     size_t planned_count;
@@ -108,50 +108,50 @@ typedef struct {
     uint64_t failed_version;
     bool rolled_back;
     bool dry_run;
-} isurus_mig_exec_result_t;
+} nc_mig_exec_result_t;
 
-static inline const char *isurus_mig_err_str(isurus_mig_err_t err) {
+static inline const char *nc_mig_err_str(nc_mig_err_t err) {
     switch (err) {
-    case ISURUS_MIG_OK:                    return "ok";
-    case ISURUS_MIG_ERR_INVALID_ARG:       return "invalid argument";
-    case ISURUS_MIG_ERR_MALFORMED_NAME:    return "malformed migration filename";
-    case ISURUS_MIG_ERR_DUPLICATE_VERSION: return "duplicate migration version";
-    case ISURUS_MIG_ERR_NON_MONOTONIC:     return "non-monotonic migration version order";
-    case ISURUS_MIG_ERR_CHECKSUM_MISMATCH: return "applied migration checksum mismatch";
-    case ISURUS_MIG_ERR_MISSING_DOWN_SQL:  return "missing down SQL for rollback";
-    case ISURUS_MIG_ERR_CAPACITY:          return "plan buffer capacity exceeded";
-    case ISURUS_MIG_ERR_UNKNOWN_APPLIED:   return "applied migration missing from registry";
-    case ISURUS_MIG_ERR_TX_BEGIN:          return "begin transaction failed";
-    case ISURUS_MIG_ERR_EXEC_SQL:          return "SQL execution failed";
-    case ISURUS_MIG_ERR_RECORD_APPLIED:    return "record migration ledger failed";
-    case ISURUS_MIG_ERR_TX_COMMIT:         return "commit transaction failed";
-    case ISURUS_MIG_ERR_TX_ROLLBACK:       return "rollback transaction failed";
-    case ISURUS_MIG_ERR_BUFFER_TOO_SMALL:  return "buffer too small";
+    case NC_MIG_OK:                    return "ok";
+    case NC_MIG_ERR_INVALID_ARG:       return "invalid argument";
+    case NC_MIG_ERR_MALFORMED_NAME:    return "malformed migration filename";
+    case NC_MIG_ERR_DUPLICATE_VERSION: return "duplicate migration version";
+    case NC_MIG_ERR_NON_MONOTONIC:     return "non-monotonic migration version order";
+    case NC_MIG_ERR_CHECKSUM_MISMATCH: return "applied migration checksum mismatch";
+    case NC_MIG_ERR_MISSING_DOWN_SQL:  return "missing down SQL for rollback";
+    case NC_MIG_ERR_CAPACITY:          return "plan buffer capacity exceeded";
+    case NC_MIG_ERR_UNKNOWN_APPLIED:   return "applied migration missing from registry";
+    case NC_MIG_ERR_TX_BEGIN:          return "begin transaction failed";
+    case NC_MIG_ERR_EXEC_SQL:          return "SQL execution failed";
+    case NC_MIG_ERR_RECORD_APPLIED:    return "record migration ledger failed";
+    case NC_MIG_ERR_TX_COMMIT:         return "commit transaction failed";
+    case NC_MIG_ERR_TX_ROLLBACK:       return "rollback transaction failed";
+    case NC_MIG_ERR_BUFFER_TOO_SMALL:  return "buffer too small";
     default:                               return "unknown error";
     }
 }
 
 /* ── Self-contained FIPS 180-4 SHA-256 ────────────────────────────────────── */
 
-static inline uint32_t isurus_mig_rotr32(uint32_t x, uint32_t n) {
+static inline uint32_t nc_mig_rotr32(uint32_t x, uint32_t n) {
     return (x >> n) | (x << (32u - n));
 }
 
-static inline uint32_t isurus_mig_load_be32(const uint8_t *p) {
+static inline uint32_t nc_mig_load_be32(const uint8_t *p) {
     return ((uint32_t)p[0] << 24) |
            ((uint32_t)p[1] << 16) |
            ((uint32_t)p[2] << 8)  |
            ((uint32_t)p[3]);
 }
 
-static inline void isurus_mig_store_be32(uint8_t *p, uint32_t v) {
+static inline void nc_mig_store_be32(uint8_t *p, uint32_t v) {
     p[0] = (uint8_t)((v >> 24) & 0xffu);
     p[1] = (uint8_t)((v >> 16) & 0xffu);
     p[2] = (uint8_t)((v >> 8)  & 0xffu);
     p[3] = (uint8_t)(v & 0xffu);
 }
 
-static inline void isurus_mig_sha256_compress(uint32_t state[8], const uint8_t block[64]) {
+static inline void nc_mig_sha256_compress(uint32_t state[8], const uint8_t block[64]) {
     static const uint32_t k[64] = {
         0x428a2f98u, 0x71374491u, 0xb5c0fbcfu, 0xe9b5dba5u,
         0x3956c25bu, 0x59f111f1u, 0x923f82a4u, 0xab1c5ed5u,
@@ -176,14 +176,14 @@ static inline void isurus_mig_sha256_compress(uint32_t state[8], const uint8_t b
     size_t i;
 
     for (i = 0; i < 16; i++) {
-        w[i] = isurus_mig_load_be32(block + i * 4);
+        w[i] = nc_mig_load_be32(block + i * 4);
     }
     for (i = 16; i < 64; i++) {
-        uint32_t s0 = isurus_mig_rotr32(w[i - 15], 7u) ^
-                      isurus_mig_rotr32(w[i - 15], 18u) ^
+        uint32_t s0 = nc_mig_rotr32(w[i - 15], 7u) ^
+                      nc_mig_rotr32(w[i - 15], 18u) ^
                       (w[i - 15] >> 3u);
-        uint32_t s1 = isurus_mig_rotr32(w[i - 2], 17u) ^
-                      isurus_mig_rotr32(w[i - 2], 19u) ^
+        uint32_t s1 = nc_mig_rotr32(w[i - 2], 17u) ^
+                      nc_mig_rotr32(w[i - 2], 19u) ^
                       (w[i - 2] >> 10u);
         w[i] = w[i - 16] + s0 + w[i - 7] + s1;
     }
@@ -198,14 +198,14 @@ static inline void isurus_mig_sha256_compress(uint32_t state[8], const uint8_t b
     h = state[7];
 
     for (i = 0; i < 64; i++) {
-        uint32_t S1 = isurus_mig_rotr32(e, 6u) ^
-                      isurus_mig_rotr32(e, 11u) ^
-                      isurus_mig_rotr32(e, 25u);
+        uint32_t S1 = nc_mig_rotr32(e, 6u) ^
+                      nc_mig_rotr32(e, 11u) ^
+                      nc_mig_rotr32(e, 25u);
         uint32_t ch = (e & f) ^ ((~e) & g);
         uint32_t temp1 = h + S1 + ch + k[i] + w[i];
-        uint32_t S0 = isurus_mig_rotr32(a, 2u) ^
-                      isurus_mig_rotr32(a, 13u) ^
-                      isurus_mig_rotr32(a, 22u);
+        uint32_t S0 = nc_mig_rotr32(a, 2u) ^
+                      nc_mig_rotr32(a, 13u) ^
+                      nc_mig_rotr32(a, 22u);
         uint32_t maj = (a & b) ^ (a & c) ^ (b & c);
         uint32_t temp2 = S0 + maj;
 
@@ -229,8 +229,8 @@ static inline void isurus_mig_sha256_compress(uint32_t state[8], const uint8_t b
     state[7] += h;
 }
 
-static inline void isurus_mig_sha256(const uint8_t *data, size_t len,
-                                     uint8_t out_digest[ISURUS_MIG_SHA256_LEN]) {
+static inline void nc_mig_sha256(const uint8_t *data, size_t len,
+                                     uint8_t out_digest[NC_MIG_SHA256_LEN]) {
     uint32_t state[8] = {
         0x6a09e667u, 0xbb67ae85u, 0x3c6ef372u, 0xa54ff53au,
         0x510e527fu, 0x9b05688cu, 0x1f83d9abu, 0x5be0cd19u
@@ -242,7 +242,7 @@ static inline void isurus_mig_sha256(const uint8_t *data, size_t len,
     size_t i;
 
     while (offset + 64 <= len) {
-        isurus_mig_sha256_compress(state, data + offset);
+        nc_mig_sha256_compress(state, data + offset);
         offset += 64;
     }
 
@@ -254,28 +254,28 @@ static inline void isurus_mig_sha256(const uint8_t *data, size_t len,
     buf[rem] = 0x80u;
 
     if (rem >= 56) {
-        isurus_mig_sha256_compress(state, buf);
+        nc_mig_sha256_compress(state, buf);
         memset(buf, 0, sizeof(buf));
     }
 
     for (i = 0; i < 8; i++) {
         buf[63 - i] = (uint8_t)((bit_len >> (i * 8u)) & 0xffu);
     }
-    isurus_mig_sha256_compress(state, buf);
+    nc_mig_sha256_compress(state, buf);
 
     for (i = 0; i < 8; i++) {
-        isurus_mig_store_be32(out_digest + i * 4, state[i]);
+        nc_mig_store_be32(out_digest + i * 4, state[i]);
     }
 }
 
-static inline void isurus_mig_sha256_hex(const char *data, size_t len,
-                                         char out_hex[ISURUS_MIG_SHA256_HEX_LEN]) {
+static inline void nc_mig_sha256_hex(const char *data, size_t len,
+                                         char out_hex[NC_MIG_SHA256_HEX_LEN]) {
     static const char hex[] = "0123456789abcdef";
-    uint8_t digest[ISURUS_MIG_SHA256_LEN];
+    uint8_t digest[NC_MIG_SHA256_LEN];
     size_t i;
 
-    isurus_mig_sha256((const uint8_t *)data, len, digest);
-    for (i = 0; i < ISURUS_MIG_SHA256_LEN; i++) {
+    nc_mig_sha256((const uint8_t *)data, len, digest);
+    for (i = 0; i < NC_MIG_SHA256_LEN; i++) {
         out_hex[i * 2]     = hex[(digest[i] >> 4) & 0x0fu];
         out_hex[i * 2 + 1] = hex[digest[i] & 0x0fu];
     }
@@ -283,7 +283,7 @@ static inline void isurus_mig_sha256_hex(const char *data, size_t len,
 }
 
 /* Constant-time case-insensitive comparison for 64-char hex checksums. */
-static inline bool isurus_mig_checksum_eq(const char *a, const char *b) {
+static inline bool nc_mig_checksum_eq(const char *a, const char *b) {
     unsigned char diff = 0;
     size_t i;
     if (!a || !b) {
@@ -304,18 +304,18 @@ static inline bool isurus_mig_checksum_eq(const char *a, const char *b) {
 
 /* ── Versioned migration filename parser ──────────────────────────────────── */
 
-static inline bool isurus_mig_is_digit(char c) {
+static inline bool nc_mig_is_digit(char c) {
     return c >= '0' && c <= '9';
 }
 
-static inline bool isurus_mig_is_desc_char(char c) {
+static inline bool nc_mig_is_desc_char(char c) {
     return (c >= 'a' && c <= 'z') ||
            (c >= 'A' && c <= 'Z') ||
            (c >= '0' && c <= '9') ||
            c == '_' || c == '-';
 }
 
-static inline const char *isurus_mig_basename(const char *path) {
+static inline const char *nc_mig_basename(const char *path) {
     const char *slash = path;
     const char *p = path;
     while (*p != '\0') {
@@ -332,9 +332,9 @@ static inline const char *isurus_mig_basename(const char *path) {
  * Rejects lowercase 'v', missing/zero/overflowing version, missing "__",
  * empty or unsafe description characters, and non-".sql" extensions.
  */
-static inline isurus_mig_err_t isurus_mig_parse_filename(
+static inline nc_mig_err_t nc_mig_parse_filename(
     const char *filename,
-    isurus_mig_meta_t *out
+    nc_mig_meta_t *out
 ) {
     const char *base;
     size_t len;
@@ -345,67 +345,67 @@ static inline isurus_mig_err_t isurus_mig_parse_filename(
     size_t desc_len;
 
     if (!filename || !out) {
-        return ISURUS_MIG_ERR_INVALID_ARG;
+        return NC_MIG_ERR_INVALID_ARG;
     }
 
-    base = isurus_mig_basename(filename);
+    base = nc_mig_basename(filename);
     len = strlen(base);
     if (len < 9) { /* Minimum: "V1__a.sql" (9 chars) */
-        return ISURUS_MIG_ERR_MALFORMED_NAME;
+        return NC_MIG_ERR_MALFORMED_NAME;
     }
     if (base[0] != 'V') {
-        return ISURUS_MIG_ERR_MALFORMED_NAME;
+        return NC_MIG_ERR_MALFORMED_NAME;
     }
 
     i = 1;
-    if (!isurus_mig_is_digit(base[i])) {
-        return ISURUS_MIG_ERR_MALFORMED_NAME;
+    if (!nc_mig_is_digit(base[i])) {
+        return NC_MIG_ERR_MALFORMED_NAME;
     }
-    while (i < len && isurus_mig_is_digit(base[i])) {
+    while (i < len && nc_mig_is_digit(base[i])) {
         uint64_t d = (uint64_t)(base[i] - '0');
         if (version > (UINT64_MAX - d) / 10u) {
-            return ISURUS_MIG_ERR_MALFORMED_NAME;
+            return NC_MIG_ERR_MALFORMED_NAME;
         }
         version = version * 10u + d;
         i++;
     }
     if (version == 0) {
-        return ISURUS_MIG_ERR_MALFORMED_NAME;
+        return NC_MIG_ERR_MALFORMED_NAME;
     }
 
     if (i + 2 >= len || base[i] != '_' || base[i + 1] != '_') {
-        return ISURUS_MIG_ERR_MALFORMED_NAME;
+        return NC_MIG_ERR_MALFORMED_NAME;
     }
     desc_start = i + 2;
 
     if (len < 4 || strcmp(base + len - 4, ".sql") != 0) {
-        return ISURUS_MIG_ERR_MALFORMED_NAME;
+        return NC_MIG_ERR_MALFORMED_NAME;
     }
     desc_end = len - 4;
     if (desc_end <= desc_start) {
-        return ISURUS_MIG_ERR_MALFORMED_NAME;
+        return NC_MIG_ERR_MALFORMED_NAME;
     }
     desc_len = desc_end - desc_start;
-    if (desc_len >= ISURUS_MIG_MAX_DESC) {
-        return ISURUS_MIG_ERR_BUFFER_TOO_SMALL;
+    if (desc_len >= NC_MIG_MAX_DESC) {
+        return NC_MIG_ERR_BUFFER_TOO_SMALL;
     }
 
     for (i = desc_start; i < desc_end; i++) {
-        if (!isurus_mig_is_desc_char(base[i])) {
-            return ISURUS_MIG_ERR_MALFORMED_NAME;
+        if (!nc_mig_is_desc_char(base[i])) {
+            return NC_MIG_ERR_MALFORMED_NAME;
         }
     }
 
     out->version = version;
     memcpy(out->description, base + desc_start, desc_len);
     out->description[desc_len] = '\0';
-    return ISURUS_MIG_OK;
+    return NC_MIG_OK;
 }
 
 /* ── Sequence validation & checksum drift detection ───────────────────────── */
 
-static inline isurus_mig_err_t isurus_mig_validate_sequence(
-    const isurus_mig_t *migrations,
+static inline nc_mig_err_t nc_mig_validate_sequence(
+    const nc_mig_t *migrations,
     size_t count,
     uint64_t *out_bad_version
 ) {
@@ -417,29 +417,29 @@ static inline isurus_mig_err_t isurus_mig_validate_sequence(
         *out_bad_version = 0;
     }
     if (count > 0 && !migrations) {
-        return ISURUS_MIG_ERR_INVALID_ARG;
+        return NC_MIG_ERR_INVALID_ARG;
     }
 
     for (i = 0; i < count; i++) {
-        isurus_mig_meta_t meta;
-        isurus_mig_err_t err;
+        nc_mig_meta_t meta;
+        nc_mig_err_t err;
 
         if (!migrations[i].filename || !migrations[i].up_sql) {
-            return ISURUS_MIG_ERR_INVALID_ARG;
+            return NC_MIG_ERR_INVALID_ARG;
         }
-        err = isurus_mig_parse_filename(migrations[i].filename, &meta);
-        if (err != ISURUS_MIG_OK) {
+        err = nc_mig_parse_filename(migrations[i].filename, &meta);
+        if (err != NC_MIG_OK) {
             return err;
         }
 
         for (j = 0; j < i; j++) {
-            isurus_mig_meta_t earlier;
-            (void)isurus_mig_parse_filename(migrations[j].filename, &earlier);
+            nc_mig_meta_t earlier;
+            (void)nc_mig_parse_filename(migrations[j].filename, &earlier);
             if (earlier.version == meta.version) {
                 if (out_bad_version) {
                     *out_bad_version = meta.version;
                 }
-                return ISURUS_MIG_ERR_DUPLICATE_VERSION;
+                return NC_MIG_ERR_DUPLICATE_VERSION;
             }
         }
 
@@ -447,16 +447,16 @@ static inline isurus_mig_err_t isurus_mig_validate_sequence(
             if (out_bad_version) {
                 *out_bad_version = meta.version;
             }
-            return ISURUS_MIG_ERR_NON_MONOTONIC;
+            return NC_MIG_ERR_NON_MONOTONIC;
         }
         prev_version = meta.version;
     }
 
-    return ISURUS_MIG_OK;
+    return NC_MIG_OK;
 }
 
-static inline isurus_mig_err_t isurus_mig_find_ledger(
-    const isurus_mig_ledger_entry_t *applied,
+static inline nc_mig_err_t nc_mig_find_ledger(
+    const nc_mig_ledger_entry_t *applied,
     size_t applied_count,
     uint64_t version,
     size_t *out_idx
@@ -467,21 +467,21 @@ static inline isurus_mig_err_t isurus_mig_find_ledger(
             if (out_idx) {
                 *out_idx = i;
             }
-            return ISURUS_MIG_OK;
+            return NC_MIG_OK;
         }
     }
-    return ISURUS_MIG_ERR_UNKNOWN_APPLIED;
+    return NC_MIG_ERR_UNKNOWN_APPLIED;
 }
 
-static inline isurus_mig_err_t isurus_mig_verify_ledger_ex(
-    const isurus_mig_t *migrations,
+static inline nc_mig_err_t nc_mig_verify_ledger_ex(
+    const nc_mig_t *migrations,
     size_t mig_count,
-    const isurus_mig_ledger_entry_t *applied,
+    const nc_mig_ledger_entry_t *applied,
     size_t applied_count,
     bool allow_unknown_applied,
     uint64_t *out_bad_version
 ) {
-    isurus_mig_err_t err;
+    nc_mig_err_t err;
     size_t i;
     size_t j;
 
@@ -489,25 +489,25 @@ static inline isurus_mig_err_t isurus_mig_verify_ledger_ex(
         *out_bad_version = 0;
     }
     if (applied_count > 0 && !applied) {
-        return ISURUS_MIG_ERR_INVALID_ARG;
+        return NC_MIG_ERR_INVALID_ARG;
     }
 
-    err = isurus_mig_validate_sequence(migrations, mig_count, out_bad_version);
-    if (err != ISURUS_MIG_OK) {
+    err = nc_mig_validate_sequence(migrations, mig_count, out_bad_version);
+    if (err != NC_MIG_OK) {
         return err;
     }
 
     /* Reject duplicate versions inside the applied ledger. */
     for (i = 0; i < applied_count; i++) {
         if (!applied[i].checksum_hex) {
-            return ISURUS_MIG_ERR_INVALID_ARG;
+            return NC_MIG_ERR_INVALID_ARG;
         }
         for (j = 0; j < i; j++) {
             if (applied[j].version == applied[i].version) {
                 if (out_bad_version) {
                     *out_bad_version = applied[i].version;
                 }
-                return ISURUS_MIG_ERR_DUPLICATE_VERSION;
+                return NC_MIG_ERR_DUPLICATE_VERSION;
             }
         }
     }
@@ -516,21 +516,21 @@ static inline isurus_mig_err_t isurus_mig_verify_ledger_ex(
     for (i = 0; i < applied_count; i++) {
         bool found = false;
         for (j = 0; j < mig_count; j++) {
-            isurus_mig_meta_t meta;
-            (void)isurus_mig_parse_filename(migrations[j].filename, &meta);
+            nc_mig_meta_t meta;
+            (void)nc_mig_parse_filename(migrations[j].filename, &meta);
             if (meta.version == applied[i].version) {
-                char expected_hex[ISURUS_MIG_SHA256_HEX_LEN];
+                char expected_hex[NC_MIG_SHA256_HEX_LEN];
                 found = true;
-                isurus_mig_sha256_hex(
+                nc_mig_sha256_hex(
                     migrations[j].up_sql,
                     strlen(migrations[j].up_sql),
                     expected_hex
                 );
-                if (!isurus_mig_checksum_eq(expected_hex, applied[i].checksum_hex)) {
+                if (!nc_mig_checksum_eq(expected_hex, applied[i].checksum_hex)) {
                     if (out_bad_version) {
                         *out_bad_version = applied[i].version;
                     }
-                    return ISURUS_MIG_ERR_CHECKSUM_MISMATCH;
+                    return NC_MIG_ERR_CHECKSUM_MISMATCH;
                 }
                 break;
             }
@@ -539,122 +539,122 @@ static inline isurus_mig_err_t isurus_mig_verify_ledger_ex(
             if (out_bad_version) {
                 *out_bad_version = applied[i].version;
             }
-            return ISURUS_MIG_ERR_UNKNOWN_APPLIED;
+            return NC_MIG_ERR_UNKNOWN_APPLIED;
         }
     }
 
-    return ISURUS_MIG_OK;
+    return NC_MIG_OK;
 }
 
-static inline isurus_mig_err_t isurus_mig_verify_ledger(
-    const isurus_mig_t *migrations,
+static inline nc_mig_err_t nc_mig_verify_ledger(
+    const nc_mig_t *migrations,
     size_t mig_count,
-    const isurus_mig_ledger_entry_t *applied,
+    const nc_mig_ledger_entry_t *applied,
     size_t applied_count,
     uint64_t *out_bad_version
 ) {
-    return isurus_mig_verify_ledger_ex(
+    return nc_mig_verify_ledger_ex(
         migrations, mig_count, applied, applied_count, false, out_bad_version
     );
 }
 
 /* ── Deterministic plan_up / plan_down planner ────────────────────────────── */
 
-static inline isurus_mig_err_t isurus_mig_plan_up(
-    const isurus_mig_t *migrations,
+static inline nc_mig_err_t nc_mig_plan_up(
+    const nc_mig_t *migrations,
     size_t mig_count,
-    const isurus_mig_ledger_entry_t *applied,
+    const nc_mig_ledger_entry_t *applied,
     size_t applied_count,
     uint64_t target_version, /* 0 = apply all pending migrations */
-    isurus_mig_plan_t *out_plan,
+    nc_mig_plan_t *out_plan,
     uint64_t *out_bad_version
 ) {
-    isurus_mig_err_t err;
+    nc_mig_err_t err;
     size_t i;
     size_t planned = 0;
 
     if (!out_plan || (out_plan->capacity > 0 && !out_plan->steps)) {
-        return ISURUS_MIG_ERR_INVALID_ARG;
+        return NC_MIG_ERR_INVALID_ARG;
     }
     out_plan->count = 0;
-    out_plan->direction = ISURUS_MIG_DIR_UP;
+    out_plan->direction = NC_MIG_DIR_UP;
 
-    err = isurus_mig_verify_ledger(
+    err = nc_mig_verify_ledger(
         migrations, mig_count, applied, applied_count, out_bad_version
     );
-    if (err != ISURUS_MIG_OK) {
+    if (err != NC_MIG_OK) {
         return err;
     }
 
     for (i = 0; i < mig_count; i++) {
-        isurus_mig_meta_t meta;
-        (void)isurus_mig_parse_filename(migrations[i].filename, &meta);
+        nc_mig_meta_t meta;
+        (void)nc_mig_parse_filename(migrations[i].filename, &meta);
 
         if (target_version > 0 && meta.version > target_version) {
             continue;
         }
-        if (isurus_mig_find_ledger(applied, applied_count, meta.version, NULL) == ISURUS_MIG_OK) {
+        if (nc_mig_find_ledger(applied, applied_count, meta.version, NULL) == NC_MIG_OK) {
             continue;
         }
 
         if (planned >= out_plan->capacity) {
-            return ISURUS_MIG_ERR_CAPACITY;
+            return NC_MIG_ERR_CAPACITY;
         }
 
         out_plan->steps[planned].version = meta.version;
         memcpy(out_plan->steps[planned].description, meta.description, sizeof(meta.description));
         out_plan->steps[planned].filename = migrations[i].filename;
         out_plan->steps[planned].sql = migrations[i].up_sql;
-        isurus_mig_sha256_hex(
+        nc_mig_sha256_hex(
             migrations[i].up_sql,
             strlen(migrations[i].up_sql),
             out_plan->steps[planned].checksum_hex
         );
         out_plan->steps[planned].migration_index = i;
-        out_plan->steps[planned].direction = ISURUS_MIG_DIR_UP;
+        out_plan->steps[planned].direction = NC_MIG_DIR_UP;
         planned++;
     }
 
     out_plan->count = planned;
-    return ISURUS_MIG_OK;
+    return NC_MIG_OK;
 }
 
-static inline isurus_mig_err_t isurus_mig_plan_down(
-    const isurus_mig_t *migrations,
+static inline nc_mig_err_t nc_mig_plan_down(
+    const nc_mig_t *migrations,
     size_t mig_count,
-    const isurus_mig_ledger_entry_t *applied,
+    const nc_mig_ledger_entry_t *applied,
     size_t applied_count,
     uint64_t target_version, /* 0 = roll back all applied migrations */
-    isurus_mig_plan_t *out_plan,
+    nc_mig_plan_t *out_plan,
     uint64_t *out_bad_version
 ) {
-    isurus_mig_err_t err;
+    nc_mig_err_t err;
     size_t idx;
     size_t planned = 0;
 
     if (!out_plan || (out_plan->capacity > 0 && !out_plan->steps)) {
-        return ISURUS_MIG_ERR_INVALID_ARG;
+        return NC_MIG_ERR_INVALID_ARG;
     }
     out_plan->count = 0;
-    out_plan->direction = ISURUS_MIG_DIR_DOWN;
+    out_plan->direction = NC_MIG_DIR_DOWN;
 
-    err = isurus_mig_verify_ledger(
+    err = nc_mig_verify_ledger(
         migrations, mig_count, applied, applied_count, out_bad_version
     );
-    if (err != ISURUS_MIG_OK) {
+    if (err != NC_MIG_OK) {
         return err;
     }
 
     /* Registered migrations are strictly ascending; iterate backwards for descending rollback. */
     for (idx = mig_count; idx > 0; idx--) {
         size_t i = idx - 1;
-        isurus_mig_meta_t meta;
-        (void)isurus_mig_parse_filename(migrations[i].filename, &meta);
+        nc_mig_meta_t meta;
+        (void)nc_mig_parse_filename(migrations[i].filename, &meta);
 
         if (meta.version <= target_version) {
             continue;
         }
-        if (isurus_mig_find_ledger(applied, applied_count, meta.version, NULL) != ISURUS_MIG_OK) {
+        if (nc_mig_find_ledger(applied, applied_count, meta.version, NULL) != NC_MIG_OK) {
             continue;
         }
 
@@ -662,47 +662,47 @@ static inline isurus_mig_err_t isurus_mig_plan_down(
             if (out_bad_version) {
                 *out_bad_version = meta.version;
             }
-            return ISURUS_MIG_ERR_MISSING_DOWN_SQL;
+            return NC_MIG_ERR_MISSING_DOWN_SQL;
         }
 
         if (planned >= out_plan->capacity) {
-            return ISURUS_MIG_ERR_CAPACITY;
+            return NC_MIG_ERR_CAPACITY;
         }
 
         out_plan->steps[planned].version = meta.version;
         memcpy(out_plan->steps[planned].description, meta.description, sizeof(meta.description));
         out_plan->steps[planned].filename = migrations[i].filename;
         out_plan->steps[planned].sql = migrations[i].down_sql;
-        isurus_mig_sha256_hex(
+        nc_mig_sha256_hex(
             migrations[i].up_sql,
             strlen(migrations[i].up_sql),
             out_plan->steps[planned].checksum_hex
         );
         out_plan->steps[planned].migration_index = i;
-        out_plan->steps[planned].direction = ISURUS_MIG_DIR_DOWN;
+        out_plan->steps[planned].direction = NC_MIG_DIR_DOWN;
         planned++;
     }
 
     out_plan->count = planned;
-    return ISURUS_MIG_OK;
+    return NC_MIG_OK;
 }
 
 /* ── Callback-driven transactional executor with dry-run mode ─────────────── */
 
-static inline isurus_mig_err_t isurus_mig_execute(
-    const isurus_mig_plan_t *plan,
-    const isurus_mig_callbacks_t *cb,
+static inline nc_mig_err_t nc_mig_execute(
+    const nc_mig_plan_t *plan,
+    const nc_mig_callbacks_t *cb,
     void *ctx,
-    const isurus_mig_exec_opts_t *opts,
-    isurus_mig_exec_result_t *out_res
+    const nc_mig_exec_opts_t *opts,
+    nc_mig_exec_result_t *out_res
 ) {
     bool dry_run = opts ? opts->dry_run : false;
     bool per_tx = opts ? opts->per_migration_tx : false;
-    isurus_mig_exec_result_t res;
+    nc_mig_exec_result_t res;
     size_t i;
 
     if (!plan) {
-        return ISURUS_MIG_ERR_INVALID_ARG;
+        return NC_MIG_ERR_INVALID_ARG;
     }
 
     memset(&res, 0, sizeof(res));
@@ -714,35 +714,35 @@ static inline isurus_mig_err_t isurus_mig_execute(
         if (out_res) {
             *out_res = res;
         }
-        return ISURUS_MIG_OK;
+        return NC_MIG_OK;
     }
 
     if (!cb || !cb->begin_tx || !cb->exec_sql || !cb->record_applied ||
         !cb->commit_tx || !cb->rollback_tx) {
-        return ISURUS_MIG_ERR_INVALID_ARG;
+        return NC_MIG_ERR_INVALID_ARG;
     }
 
     if (plan->count == 0) {
         if (out_res) {
             *out_res = res;
         }
-        return ISURUS_MIG_OK;
+        return NC_MIG_OK;
     }
 
     if (per_tx) {
         for (i = 0; i < plan->count; i++) {
-            const isurus_mig_step_t *step = &plan->steps[i];
+            const nc_mig_step_t *step = &plan->steps[i];
             if (cb->begin_tx(ctx) != 0) {
                 res.failed_version = step->version;
                 if (out_res) *out_res = res;
-                return ISURUS_MIG_ERR_TX_BEGIN;
+                return NC_MIG_ERR_TX_BEGIN;
             }
             if (cb->exec_sql(ctx, step->version, step->sql, step->direction) != 0) {
                 int rb = cb->rollback_tx(ctx);
                 res.rolled_back = (rb == 0);
                 res.failed_version = step->version;
                 if (out_res) *out_res = res;
-                return ISURUS_MIG_ERR_EXEC_SQL;
+                return NC_MIG_ERR_EXEC_SQL;
             }
             if (cb->record_applied(ctx, step->version, step->filename,
                                    step->checksum_hex, step->direction) != 0) {
@@ -750,14 +750,14 @@ static inline isurus_mig_err_t isurus_mig_execute(
                 res.rolled_back = (rb == 0);
                 res.failed_version = step->version;
                 if (out_res) *out_res = res;
-                return ISURUS_MIG_ERR_RECORD_APPLIED;
+                return NC_MIG_ERR_RECORD_APPLIED;
             }
             if (cb->commit_tx(ctx) != 0) {
                 int rb = cb->rollback_tx(ctx);
                 res.rolled_back = (rb == 0);
                 res.failed_version = step->version;
                 if (out_res) *out_res = res;
-                return ISURUS_MIG_ERR_TX_COMMIT;
+                return NC_MIG_ERR_TX_COMMIT;
             }
             res.applied_count++;
         }
@@ -765,18 +765,18 @@ static inline isurus_mig_err_t isurus_mig_execute(
         if (cb->begin_tx(ctx) != 0) {
             res.failed_version = plan->steps[0].version;
             if (out_res) *out_res = res;
-            return ISURUS_MIG_ERR_TX_BEGIN;
+            return NC_MIG_ERR_TX_BEGIN;
         }
 
         for (i = 0; i < plan->count; i++) {
-            const isurus_mig_step_t *step = &plan->steps[i];
+            const nc_mig_step_t *step = &plan->steps[i];
             if (cb->exec_sql(ctx, step->version, step->sql, step->direction) != 0) {
                 int rb = cb->rollback_tx(ctx);
                 res.rolled_back = (rb == 0);
                 res.applied_count = 0;
                 res.failed_version = step->version;
                 if (out_res) *out_res = res;
-                return ISURUS_MIG_ERR_EXEC_SQL;
+                return NC_MIG_ERR_EXEC_SQL;
             }
             if (cb->record_applied(ctx, step->version, step->filename,
                                    step->checksum_hex, step->direction) != 0) {
@@ -785,7 +785,7 @@ static inline isurus_mig_err_t isurus_mig_execute(
                 res.applied_count = 0;
                 res.failed_version = step->version;
                 if (out_res) *out_res = res;
-                return ISURUS_MIG_ERR_RECORD_APPLIED;
+                return NC_MIG_ERR_RECORD_APPLIED;
             }
             res.applied_count++;
         }
@@ -796,18 +796,18 @@ static inline isurus_mig_err_t isurus_mig_execute(
             res.applied_count = 0;
             res.failed_version = plan->steps[plan->count - 1].version;
             if (out_res) *out_res = res;
-            return ISURUS_MIG_ERR_TX_COMMIT;
+            return NC_MIG_ERR_TX_COMMIT;
         }
     }
 
     if (out_res) {
         *out_res = res;
     }
-    return ISURUS_MIG_OK;
+    return NC_MIG_OK;
 }
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* ISURUS_MIGRATE_H */
+#endif /* NC_MIGRATE_H */

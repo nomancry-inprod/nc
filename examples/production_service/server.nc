@@ -1,6 +1,6 @@
 mod production_service
 
-// Real-World Production Service Template for Isurus:
+// Real-World Production Service Template for Nomancry:
 //   - Concurrent REST/HTTP JSON API (import http_server)
 //   - PostgreSQL connection pool + parameterized SQL + transactions (pg_pool / pg_exec / pg_begin / pg_commit)
 //     with automatic in-memory fallback when PGHOST is unset (for zero-dependency local soak testing)

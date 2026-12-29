@@ -2,11 +2,11 @@
  * bench/soak/tls_client_probe.c
  *
  * Exercises the exact packages/ffi_tls C ABI in runtime/nc_rt.h:
- *   isurus_tls_connect, isurus_tls_send, isurus_tls_recv,
- *   isurus_tls_verify_status, isurus_tls_set_psk_len, isurus_tls_close
+ *   nc_tls_connect, nc_tls_send, nc_tls_recv,
+ *   nc_tls_verify_status, nc_tls_set_psk_len, nc_tls_close
  *
  * Build:
- *   cc -std=c99 -O2 -Wall -Wextra -Werror -pthread -DISURUS_TLS_ENABLE_OPENSSL \
+ *   cc -std=c99 -O2 -Wall -Wextra -Werror -pthread -DNC_TLS_ENABLE_OPENSSL \
  *      -I runtime bench/soak/tls_client_probe.c -lssl -lcrypto -o tls_client_probe
  *
  * Note: For self-signed loopback certs, pass --verify=0 (runtime/nc_rt.h
@@ -65,19 +65,19 @@ int main(int argc, char** argv) {
 
     double t_start = now_ms();
     for (int i = 0; i < iterations; i++) {
-        uint64_t mark = isurus_arena_mark();
+        uint64_t mark = nc_arena_mark();
         double t0 = now_ms();
-        int64_t sess = isurus_tls_connect(host, (int64_t)port, verify_peer, (int64_t)min_version);
+        int64_t sess = nc_tls_connect(host, (int64_t)port, verify_peer, (int64_t)min_version);
         if (sess <= 0) {
             errors++;
-            isurus_arena_reset(mark);
+            nc_arena_reset(mark);
             continue;
         }
-        (void)isurus_tls_set_psk_len(sess, 32);
-        int64_t sent = isurus_tls_send(sess, req);
-        isurus_str resp = isurus_tls_recv(sess, 4096);
-        int64_t vstat = isurus_tls_verify_status(sess);
-        int64_t closed = isurus_tls_close(sess);
+        (void)nc_tls_set_psk_len(sess, 32);
+        int64_t sent = nc_tls_send(sess, req);
+        nc_str resp = nc_tls_recv(sess, 4096);
+        int64_t vstat = nc_tls_verify_status(sess);
+        int64_t closed = nc_tls_close(sess);
         double dt = now_ms() - t0;
 
         bool body_ok = (resp != NULL && strstr(resp, "200 OK") != NULL);
@@ -86,7 +86,7 @@ int main(int argc, char** argv) {
         } else {
             errors++;
         }
-        isurus_arena_reset(mark);
+        nc_arena_reset(mark);
     }
     double total_s = (now_ms() - t_start) / 1000.0;
 

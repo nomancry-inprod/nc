@@ -1,4 +1,4 @@
-/* isurus-telemetryd: PromQL Subset Engine, Alerting State Machine & Disk-Backed
+/* nc-telemetryd: PromQL Subset Engine, Alerting State Machine & Disk-Backed
  * Gorilla TSDB Block Persistence with CRC32 & Retention (strict ISO C99).
  *
  * All functions are static inline; zero external dependencies, NO -lm.
@@ -6,8 +6,8 @@
  *   cc -std=c99 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread
  */
 
-#ifndef ISURUS_TELEMETRYD_PROMQL_ALERT_H
-#define ISURUS_TELEMETRYD_PROMQL_ALERT_H
+#ifndef NC_TELEMETRYD_PROMQL_ALERT_H
+#define NC_TELEMETRYD_PROMQL_ALERT_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -468,8 +468,8 @@ static inline int promql_eval_series_value_(const telemetryd_series_entry_t* e,
     double increase = 0.0;
 
     for (c_idx = 0; c_idx < e->tsdb.num_chunks; c_idx++) {
-        const isurus_tsdb_chunk_t* ch = &e->tsdb.chunks[c_idx];
-        isurus_tsdb_decoder_t dec;
+        const nc_tsdb_chunk_t* ch = &e->tsdb.chunks[c_idx];
+        nc_tsdb_decoder_t dec;
         int64_t ts = 0;
         double val = 0.0;
 
@@ -477,8 +477,8 @@ static inline int promql_eval_series_value_(const telemetryd_series_entry_t* e,
         if (ch->first_ts > end_ts) break;
         if (q->range_seconds > 0 && ch->last_ts < start_ts) continue;
 
-        if (isurus_tsdb_decoder_init(&dec, ch) != ISURUS_TSDB_OK) continue;
-        while (isurus_tsdb_decoder_next(&dec, &ts, &val) == ISURUS_TSDB_OK) {
+        if (nc_tsdb_decoder_init(&dec, ch) != NC_TSDB_OK) continue;
+        while (nc_tsdb_decoder_next(&dec, &ts, &val) == NC_TSDB_OK) {
             if (ts > end_ts) break;
             if (q->range_seconds > 0 && ts < start_ts) continue;
             if (count == 0) {
@@ -561,7 +561,7 @@ static inline int promql_eval(telemetryd_t* td,
     }
 
     td->queries_served++;
-    (void)isurus_counter_inc(td->m_queries_total);
+    (void)nc_counter_inc(td->m_queries_total);
 
     for (i = 0; i < TELEMETRYD_MAX_SERIES; i++) {
         const telemetryd_series_entry_t* e = &td->series[i];
@@ -1140,8 +1140,8 @@ static inline int telemetryd_tsdb_save_block(const telemetryd_t* td,
         }
 
         for (c = 0; c < (uint32_t)e->tsdb.num_chunks; c++) {
-            const isurus_tsdb_chunk_t* ch = &e->tsdb.chunks[c];
-            size_t comp_bytes = isurus_tsdb_chunk_compressed_bytes(ch);
+            const nc_tsdb_chunk_t* ch = &e->tsdb.chunks[c];
+            size_t comp_bytes = nc_tsdb_chunk_compressed_bytes(ch);
             uint8_t chdr[32];
             if (ch->count > 0) {
                 if (!has_ts) {
@@ -1300,7 +1300,7 @@ static inline int telemetryd_tsdb_load_block(telemetryd_t* td, const char* path)
         for (c = 0; c < ccount; c++) {
             uint32_t sample_count, byte_len;
             uint64_t bit_len;
-            isurus_tsdb_decoder_t dec;
+            nc_tsdb_decoder_t dec;
             int64_t ts = 0;
             double val = 0.0;
 
@@ -1311,9 +1311,9 @@ static inline int telemetryd_tsdb_load_block(telemetryd_t* td, const char* path)
             pos += 32u;
             if (pos + byte_len > rlen) { free(raw); return PROMQL_ERR_CORRUPT; }
 
-            if (isurus_tsdb_decoder_init_raw(&dec, raw + pos, byte_len,
-                                             (size_t)bit_len, (size_t)sample_count) == ISURUS_TSDB_OK) {
-                while (isurus_tsdb_decoder_next(&dec, &ts, &val) == ISURUS_TSDB_OK) {
+            if (nc_tsdb_decoder_init_raw(&dec, raw + pos, byte_len,
+                                             (size_t)bit_len, (size_t)sample_count) == NC_TSDB_OK) {
+                while (nc_tsdb_decoder_next(&dec, &ts, &val) == NC_TSDB_OK) {
                     (void)telemetryd_ingest(td, metric, tenant, service, ts, val, -1.0);
                 }
             }
@@ -1428,4 +1428,4 @@ static inline int telemetryd_tsdb_prune_blocks(const char* data_dir,
 }
 #endif
 
-#endif /* ISURUS_TELEMETRYD_PROMQL_ALERT_H */
+#endif /* NC_TELEMETRYD_PROMQL_ALERT_H */

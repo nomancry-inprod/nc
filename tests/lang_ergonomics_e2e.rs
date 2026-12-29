@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
@@ -25,7 +25,7 @@ impl TempCase {
     fn new(label: &str) -> Self {
         let id = COUNTER.fetch_add(1, Ordering::Relaxed);
         let dir = std::env::temp_dir().join(format!(
-            "isurus_lang_ergonomics_{}_{}_{}",
+            "nc_lang_ergonomics_{}_{}_{}",
             label,
             std::process::id(),
             id
@@ -41,12 +41,12 @@ impl TempCase {
         path
     }
 
-    fn run_isurus(&self, args: &[&str], file: &Path) -> std::process::Output {
-        Command::new(isurus_bin())
+    fn run_nc(&self, args: &[&str], file: &Path) -> std::process::Output {
+        Command::new(nc_bin())
             .args(args)
             .arg(file.to_str().expect("utf-8 fixture path"))
             .output()
-            .expect("invoke isurus binary")
+            .expect("invoke nc binary")
     }
 }
 
@@ -90,10 +90,10 @@ pub fn main() uses [IO] {
 }
 "#;
     let file = case.write_file("try_res.nc", src);
-    let out = case.run_isurus(&["run"], &file);
+    let out = case.run_nc(&["run"], &file);
     assert!(
         out.status.success(),
-        "isurus run failed:\nstdout: {}\nstderr: {}",
+        "nc run failed:\nstdout: {}\nstderr: {}",
         stdout_norm(&out),
         stderr_norm(&out)
     );
@@ -135,7 +135,7 @@ pub fn main() uses [IO] {
         Some(v) => print(f"s2={v}"),
         None => print("s2=none"),
     }
-    match greet_opt(Some("isurus")) {
+    match greet_opt(Some("nc")) {
         Some(s) => print(f"g1={s}"),
         None => print("g1=none"),
     }
@@ -146,16 +146,16 @@ pub fn main() uses [IO] {
 }
 "#;
     let file = case.write_file("try_opt.nc", src);
-    let out = case.run_isurus(&["run"], &file);
+    let out = case.run_nc(&["run"], &file);
     assert!(
         out.status.success(),
-        "isurus run failed:\nstdout: {}\nstderr: {}",
+        "nc run failed:\nstdout: {}\nstderr: {}",
         stdout_norm(&out),
         stderr_norm(&out)
     );
     assert_eq!(
         stdout_norm(&out),
-        "s1=14\ns2=none\ng1=hi isurus\ng2=none\n"
+        "s1=14\ns2=none\ng1=hi nc\ng2=none\n"
     );
 }
 
@@ -209,10 +209,10 @@ pub fn main() uses [IO] {
 }
 "#;
     let file = case.write_file("try_chain.nc", src);
-    let out = case.run_isurus(&["run"], &file);
+    let out = case.run_nc(&["run"], &file);
     assert!(
         out.status.success(),
-        "isurus run failed:\nstdout: {}\nstderr: {}",
+        "nc run failed:\nstdout: {}\nstderr: {}",
         stdout_norm(&out),
         stderr_norm(&out)
     );
@@ -242,7 +242,7 @@ pub fn main() uses [IO] {
 }
 "#;
     let f1 = case.write_file("bad1.nc", src_res_in_i64);
-    let out1 = case.run_isurus(&["check"], &f1);
+    let out1 = case.run_nc(&["check"], &f1);
     assert!(
         !out1.status.success(),
         "expected check failure for '?' on res in fn returning i64"
@@ -269,7 +269,7 @@ pub fn main() uses [IO] {
 }
 "#;
     let f2 = case.write_file("bad2.nc", src_opt_in_i64);
-    let out2 = case.run_isurus(&["check"], &f2);
+    let out2 = case.run_nc(&["check"], &f2);
     assert!(
         !out2.status.success(),
         "expected check failure for '?' on opt in fn returning i64"
@@ -299,7 +299,7 @@ pub fn main() uses [IO] {
 }
 "#;
     let f3 = case.write_file("bad3.nc", src_err_mismatch);
-    let out3 = case.run_isurus(&["check"], &f3);
+    let out3 = case.run_nc(&["check"], &f3);
     assert!(
         !out3.status.success(),
         "expected check failure for '?' error type mismatch"
@@ -376,10 +376,10 @@ pub fn main() uses [IO] {
 }
 "#;
     let file = case.write_file("helpers.nc", src);
-    let out = case.run_isurus(&["run"], &file);
+    let out = case.run_nc(&["run"], &file);
     assert!(
         out.status.success(),
-        "isurus run failed:\nstdout: {}\nstderr: {}",
+        "nc run failed:\nstdout: {}\nstderr: {}",
         stdout_norm(&out),
         stderr_norm(&out)
     );

@@ -3,13 +3,13 @@ set -euo pipefail
 
 # Local smoke & mini-soak verification script for examples/prod_mcp_gateway.
 # Usage:
-#   ./scripts/smoke_test.sh [path/to/isurus] [soak_requests]
+#   ./scripts/smoke_test.sh [path/to/nc] [soak_requests]
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 REPO_ROOT="$(cd "${APP_DIR}/../.." && pwd)"
 
-ISURUS_BIN="${1:-${REPO_ROOT}/target/release/nc}"
+NC_BIN="${1:-${REPO_ROOT}/target/release/nc}"
 SOAK_REQUESTS="${2:-30}"
 PORT="${GATEWAY_PORT:-18091}"
 JWT_SECRET="${GATEWAY_JWT_SECRET:-smoke-test-hs256-secret-key-0123456789abcdef}"
@@ -30,8 +30,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
-if [[ ! -x "${ISURUS_BIN}" ]]; then
-    echo "ERROR: isurus binary not found at ${ISURUS_BIN}" >&2
+if [[ ! -x "${NC_BIN}" ]]; then
+    echo "ERROR: nc binary not found at ${NC_BIN}" >&2
     exit 1
 fi
 
@@ -57,8 +57,8 @@ PY
 echo "[1/5] Building prod_mcp_gateway..."
 (
     cd "${APP_DIR}"
-    "${ISURUS_BIN}" lock --manifest nc.toml
-    "${ISURUS_BIN}" build --manifest nc.toml -o "${GW_BIN}"
+    "${NC_BIN}" lock --manifest nc.toml
+    "${NC_BIN}" build --manifest nc.toml -o "${GW_BIN}"
 )
 
 echo "[2/5] Starting gateway on 127.0.0.1:${PORT}..."
@@ -123,7 +123,7 @@ code=$(curl -s -o "${body_file}" -w "%{http_code}" -X POST "http://127.0.0.1:${P
 echo "  PASS: missing bearer token -> 401"
 
 # Sign real HS256 JWT + craft a tampered-signature JWT
-VALID_TOKEN="$(sign_hs256_jwt "${JWT_SECRET}" '{"alg":"HS256","typ":"JWT"}' '{"sub":"mcp-agent","iss":"https://auth.benthica.local","aud":"isurus-mcp-gateway"}')"
+VALID_TOKEN="$(sign_hs256_jwt "${JWT_SECRET}" '{"alg":"HS256","typ":"JWT"}' '{"sub":"mcp-agent","iss":"https://auth.benthica.local","aud":"nc-mcp-gateway"}')"
 TAMPERED_TOKEN="${VALID_TOKEN%?}X"
 if [[ "${TAMPERED_TOKEN}" == "${VALID_TOKEN}" ]]; then
     TAMPERED_TOKEN="${VALID_TOKEN%?}Y"

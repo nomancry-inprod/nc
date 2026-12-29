@@ -1,5 +1,5 @@
 /* Strict ISO C99 ASan+UBSan test suite for runtime/nc_rt.h include guard
- * and ISURUS_USE_AUDITED_CRYPTO Monocypher 4.0.2 delegation bridge.
+ * and NC_USE_AUDITED_CRYPTO Monocypher 4.0.2 delegation bridge.
  *
  * Build & run (default single-header mode, double-include guarded):
  *   cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
@@ -8,7 +8,7 @@
  *
  * Build & run (audited Monocypher mode):
  *   cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
- *      -DISURUS_USE_AUDITED_CRYPTO -I runtime \
+ *      -DNC_USE_AUDITED_CRYPTO -I runtime \
  *      tests/test_rt_audited_bridge.c runtime/vendor/monocypher.c \
  *      -o /tmp/test_rt_bridge_audited
  *   /tmp/test_rt_bridge_audited
@@ -43,8 +43,8 @@ static void bytes_to_hex_buf(const uint8_t *in, size_t len, char *out) {
 static void test_double_include_and_post_5706_symbol(void) {
     /* Verify a symbol from the DATA_V24 section (originally past premature #endif) */
     int64_t val = 0;
-    CHECK(isurus_raw_json_parse_i64("42", &val) == 1 && val == 42,
-          "isurus_raw_json_parse_i64 works after double include");
+    CHECK(nc_raw_json_parse_i64("42", &val) == 1 && val == 42,
+          "nc_raw_json_parse_i64 works after double include");
 }
 
 static void test_blake2b_256(void) {
@@ -52,7 +52,7 @@ static void test_blake2b_256(void) {
     char hex[65];
 
     /* 1. RFC 7693 / known BLAKE2b-256("") */
-    isurus_blake2b_256(digest, (const uint8_t *)"", 0U, NULL, 0U);
+    nc_blake2b_256(digest, (const uint8_t *)"", 0U, NULL, 0U);
     bytes_to_hex_buf(digest, 32U, hex);
     printf("BLAKE2B_EMPTY=%s\n", hex);
     CHECK(strcmp(hex,
@@ -60,7 +60,7 @@ static void test_blake2b_256(void) {
           "BLAKE2b-256 empty message matches RFC 7693");
 
     /* 2. BLAKE2b-256("abc") */
-    isurus_blake2b_256(digest, (const uint8_t *)"abc", 3U, NULL, 0U);
+    nc_blake2b_256(digest, (const uint8_t *)"abc", 3U, NULL, 0U);
     bytes_to_hex_buf(digest, 32U, hex);
     printf("BLAKE2B_ABC=%s\n", hex);
     CHECK(strcmp(hex,
@@ -72,7 +72,7 @@ static void test_blake2b_256(void) {
     for (size_t i = 0; i < sizeof(long_msg); i++) {
         long_msg[i] = (uint8_t)(i & 0xffU);
     }
-    isurus_blake2b_256(digest, long_msg, sizeof(long_msg), NULL, 0U);
+    nc_blake2b_256(digest, long_msg, sizeof(long_msg), NULL, 0U);
     bytes_to_hex_buf(digest, 32U, hex);
     printf("BLAKE2B_200=%s\n", hex);
 
@@ -81,7 +81,7 @@ static void test_blake2b_256(void) {
     for (size_t i = 0; i < sizeof(key); i++) {
         key[i] = (uint8_t)(0x40U + i);
     }
-    isurus_blake2b_256(digest, (const uint8_t *)"isurus-wave2-bridge", 19U, key, sizeof(key));
+    nc_blake2b_256(digest, (const uint8_t *)"nc-wave2-bridge", 19U, key, sizeof(key));
     bytes_to_hex_buf(digest, 32U, hex);
     printf("BLAKE2B_KEYED=%s\n", hex);
 
@@ -91,8 +91,8 @@ static void test_blake2b_256(void) {
         long_key[i] = (uint8_t)(i + 1U);
     }
     uint8_t digest_clamped[32];
-    isurus_blake2b_256(digest, (const uint8_t *)"msg", 3U, long_key, sizeof(long_key));
-    isurus_blake2b_256(digest_clamped, (const uint8_t *)"msg", 3U, long_key, 64U);
+    nc_blake2b_256(digest, (const uint8_t *)"msg", 3U, long_key, sizeof(long_key));
+    nc_blake2b_256(digest_clamped, (const uint8_t *)"msg", 3U, long_key, 64U);
     CHECK(memcmp(digest, digest_clamped, 32U) == 0,
           "BLAKE2b-256 >64-byte key clamps identically to 64 bytes");
 }
@@ -110,12 +110,12 @@ static void test_aead_roundtrip_and_tamper(void) {
     const char *cases[] = {
         "",
         "hello",
-        "isurus audited Monocypher 4.0.2 XChaCha20-Poly1305 bridge test payload exceeding 64 bytes!"
+        "nc audited Monocypher 4.0.2 XChaCha20-Poly1305 bridge test payload exceeding 64 bytes!"
     };
     const char *labels[] = { "EMPTY", "HELLO", "LONG" };
 
     for (size_t c = 0; c < 3U; c++) {
-        char *ct_hex = (char *)isurus_crypto_aead_encrypt_raw(key, nonce, cases[c]);
+        char *ct_hex = (char *)nc_crypto_aead_encrypt_raw(key, nonce, cases[c]);
         CHECK(ct_hex != NULL, "encrypt returns non-null hex");
         if (!ct_hex) continue;
         printf("AEAD_%s=%s\n", labels[c], ct_hex);
@@ -123,7 +123,7 @@ static void test_aead_roundtrip_and_tamper(void) {
         size_t expected_hex_len = (strlen(cases[c]) + 16U) * 2U;
         CHECK(strlen(ct_hex) == expected_hex_len, "ciphertext+tag hex length matches");
 
-        char *pt = isurus_crypto_aead_decrypt_raw(key, nonce, ct_hex);
+        char *pt = nc_crypto_aead_decrypt_raw(key, nonce, ct_hex);
         CHECK(pt != NULL && strcmp(pt, cases[c]) == 0, "decrypt round-trip matches plaintext");
         free(pt);
 
@@ -133,13 +133,13 @@ static void test_aead_roundtrip_and_tamper(void) {
         if (tampered) {
             strcpy(tampered, ct_hex);
             tampered[0] = (tampered[0] == '0') ? '1' : '0';
-            CHECK(isurus_crypto_aead_decrypt_raw(key, nonce, tampered) == NULL,
+            CHECK(nc_crypto_aead_decrypt_raw(key, nonce, tampered) == NULL,
                   "flipped first nibble rejected");
 
             strcpy(tampered, ct_hex);
             size_t last = strlen(tampered) - 1U;
             tampered[last] = (tampered[last] == 'a') ? 'b' : 'a';
-            CHECK(isurus_crypto_aead_decrypt_raw(key, nonce, tampered) == NULL,
+            CHECK(nc_crypto_aead_decrypt_raw(key, nonce, tampered) == NULL,
                   "flipped tag nibble rejected");
             free(tampered);
         }
@@ -148,28 +148,28 @@ static void test_aead_roundtrip_and_tamper(void) {
         uint8_t bad_key[32];
         memcpy(bad_key, key, sizeof(bad_key));
         bad_key[15] ^= 0x01U;
-        CHECK(isurus_crypto_aead_decrypt_raw(bad_key, nonce, ct_hex) == NULL,
+        CHECK(nc_crypto_aead_decrypt_raw(bad_key, nonce, ct_hex) == NULL,
               "wrong key rejected");
 
         /* Tamper 3: wrong nonce */
         uint8_t bad_nonce[24];
         memcpy(bad_nonce, nonce, sizeof(bad_nonce));
         bad_nonce[23] ^= 0x80U;
-        CHECK(isurus_crypto_aead_decrypt_raw(key, bad_nonce, ct_hex) == NULL,
+        CHECK(nc_crypto_aead_decrypt_raw(key, bad_nonce, ct_hex) == NULL,
               "wrong nonce rejected");
 
         free(ct_hex);
     }
 
     /* Invalid / truncated inputs */
-    CHECK(isurus_crypto_aead_decrypt_raw(key, nonce, "") == NULL, "empty hex rejected");
-    CHECK(isurus_crypto_aead_decrypt_raw(key, nonce, "deadbeef") == NULL, "truncated hex rejected");
-    CHECK(isurus_crypto_aead_decrypt_raw(key, nonce, "zz") == NULL, "non-hex rejected");
-    CHECK(isurus_crypto_aead_decrypt_raw(key, nonce, "012") == NULL, "odd-length hex rejected");
+    CHECK(nc_crypto_aead_decrypt_raw(key, nonce, "") == NULL, "empty hex rejected");
+    CHECK(nc_crypto_aead_decrypt_raw(key, nonce, "deadbeef") == NULL, "truncated hex rejected");
+    CHECK(nc_crypto_aead_decrypt_raw(key, nonce, "zz") == NULL, "non-hex rejected");
+    CHECK(nc_crypto_aead_decrypt_raw(key, nonce, "012") == NULL, "odd-length hex rejected");
 }
 
 int main(void) {
-#ifdef ISURUS_USE_AUDITED_CRYPTO
+#ifdef NC_USE_AUDITED_CRYPTO
     const char *mode = "AUDITED_MONOCYPHER";
 #else
     const char *mode = "DEFAULT_LEGACY";

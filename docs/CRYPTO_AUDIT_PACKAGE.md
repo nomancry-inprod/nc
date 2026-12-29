@@ -8,19 +8,19 @@
 | Primitive | Standard / Spec | Implementation | Constant-Time / Zeroization |
 | --- | --- | --- | --- |
 | **BLAKE2b (256 / 512 / keyed)** | RFC 7693 | Vendored Monocypher `4.0.2` (`runtime/vendor/monocypher.{h,c}`, commit `0d85f98c9d9b0227e42cf795cb527dff372b40a4`) via `runtime/nc_crypto_audited.h` | `crypto_wipe` on internal state |
-| **XChaCha20-Poly1305 AEAD** | `draft-irtf-cfrg-xchacha` | Vendored Monocypher `4.0.2` via `runtime/nc_crypto_audited.h` | Tag verified constant-time; plaintext buffer wiped on auth failure (`ISURUS_CRYPTO_ERR_AUTH`) |
-| **Argon2id (default) / Argon2i / Argon2d** | RFC 9106 / OWASP | Vendored Monocypher `4.0.2` (`ISURUS_ARGON2_DEFAULT_ALG = ISURUS_ARGON2_ID`, `65536 KiB`, `3 passes`, `1 lane`); optional `-DISURUS_USE_LIBSODIUM=1` fast path | Work area wiped via `crypto_wipe` before `free()`; constant-time verify |
+| **XChaCha20-Poly1305 AEAD** | `draft-irtf-cfrg-xchacha` | Vendored Monocypher `4.0.2` via `runtime/nc_crypto_audited.h` | Tag verified constant-time; plaintext buffer wiped on auth failure (`NC_CRYPTO_ERR_AUTH`) |
+| **Argon2id (default) / Argon2i / Argon2d** | RFC 9106 / OWASP | Vendored Monocypher `4.0.2` (`NC_ARGON2_DEFAULT_ALG = NC_ARGON2_ID`, `65536 KiB`, `3 passes`, `1 lane`); optional `-DNC_USE_LIBSODIUM=1` fast path | Work area wiped via `crypto_wipe` before `free()`; constant-time verify |
 | **ML-DSA-65 (Dilithium3)** | FIPS 204 | Pure-Rust host signer (`src/mldsa_host.rs`) + C99 runtime bridge (`runtime/nc_pqc_bridge.h`) | Used for `nomancry-inprod/registry` package signing (`nc registry sign-body` / `verify --require-signature`) |
 | **ML-KEM-768 & X-Wing Hybrid KEM** | FIPS 203 / `draft-connolly-cfrg-xwing-kem` | C99 runtime bridge (`runtime/nc_pqc_bridge.h`) | Explicit key/shared-secret zeroization |
-| **TLS 1.3 Server & Client** | RFC 8446 | Optional OpenSSL 3.0+ under `-DISURUS_TLS_OPENSSL` (`runtime/nc_tls_server_live.h`, `runtime/nc_tls_transport.h`) | Fail-closed stub when compiled without `-DISURUS_TLS_OPENSSL`; TLS 1.3 minimum enforced; mTLS, ALPN, SNI, atomic cert hot-reload |
-| **Constant-Time Compare & Wipe** |, | `isurus_audited_ct_eq` (`crypto_verify16`/`32`/`64` + volatile accumulator) and `isurus_audited_zeroize` (`crypto_wipe`) | Compiler dead-store elimination prevented |
+| **TLS 1.3 Server & Client** | RFC 8446 | Optional OpenSSL 3.0+ under `-DNC_TLS_OPENSSL` (`runtime/nc_tls_server_live.h`, `runtime/nc_tls_transport.h`) | Fail-closed stub when compiled without `-DNC_TLS_OPENSSL`; TLS 1.3 minimum enforced; mTLS, ALPN, SNI, atomic cert hot-reload |
+| **Constant-Time Compare & Wipe** |, | `nc_audited_ct_eq` (`crypto_verify16`/`32`/`64` + volatile accumulator) and `nc_audited_zeroize` (`crypto_wipe`) | Compiler dead-store elimination prevented |
 
 ## 2. Threat Model & Trust Boundaries
 
 1. **In-Scope Threats**
-   - Timing side-channels on MAC/tag/password verification and secret equality (`secret[T]` redaction in debugger/DAP + constant-time `isurus_audited_ct_eq`).
+   - Timing side-channels on MAC/tag/password verification and secret equality (`secret[T]` redaction in debugger/DAP + constant-time `nc_audited_ct_eq`).
    - Ciphertext/AAD/nonce tampering in AEAD (must fail closed and zeroize output buffer).
-   - Memory-exhaustion / integer overflow in Argon2 `nb_blocks * 1024` allocation (bounded `< 4 GiB`, rejected with `ISURUS_CRYPTO_ERR_OVERFLOW`).
+   - Memory-exhaustion / integer overflow in Argon2 `nb_blocks * 1024` allocation (bounded `< 4 GiB`, rejected with `NC_CRYPTO_ERR_OVERFLOW`).
    - Supply-chain tampering on registry packages (enforced via FIPS-204 ML-DSA-65 detached signatures + lockfile SHA-256 checksums).
    - Downgrade attacks on TLS termination (TLS 1.3 minimum floor, fail-closed stub without OpenSSL).
 2. **Out-of-Scope / Environmental Assumptions**

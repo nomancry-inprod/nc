@@ -81,4 +81,4 @@ nc fuzz --ai
 }
 ```
 
-เครื่องมือที่เปิดผ่าน `nc mcp`: `isurus_check`, `isurus_audit`, `isurus_audit_diff`, `isurus_fuzz`, `isurus_test`, `isurus_fmt`, `isurus_emit_c` และ `isurus_run` (ดูแนวทางสำหรับ AI Agent เพิ่มเติมได้ใน [`AGENTS.md`](https://github.com/nomancry-inprod/nc/blob/main/AGENTS.md))
+เครื่องมือที่เปิดผ่าน `nc mcp`: `nc_check`, `nc_audit`, `nc_audit_diff`, `nc_fuzz`, `nc_test`, `nc_fmt`, `nc_emit_c` และ `nc_run` (ดูแนวทางสำหรับ AI Agent เพิ่มเติมได้ใน [`AGENTS.md`](https://github.com/nomancry-inprod/nc/blob/main/AGENTS.md))

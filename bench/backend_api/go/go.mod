@@ -1,4 +1,4 @@
-module isurus/bench/backend_api
+module nc/bench/backend_api
 
 go 1.27.5
 

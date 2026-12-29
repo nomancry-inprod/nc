@@ -5,7 +5,7 @@ Covers ML-DSA-65 signing key lifecycle for Nomancry package registry records (`s
 ## 1. Current Signing Architecture
 
 - **Algorithm:** `ML-DSA-65` (`src/publish.rs::SIGNATURE_ALGORITHM`).
-- **Default private key path:** `~/.nc/keys/mldsa65.key` (override with `ISURUS_SIGNING_KEY` or `--key <file>`).
+- **Default private key path:** `~/.nc/keys/mldsa65.key` (override with `NC_SIGNING_KEY` or `--key <file>`).
 - **Key generation:** `nc keygen [--out <file>] [--force]`.
 - **Signed record format (`schema = 2`):** `packages/<name>/<version>.toml`.
   The signed payload is the exact UTF-8 byte sequence before the line containing only `[signature]` (including the blank line that precedes it).
@@ -22,7 +22,7 @@ Covers ML-DSA-65 signing key lifecycle for Nomancry package registry records (`s
    - Keep the old public key accepted by CI/verifiers for existing immutable records (`schema = 2` records signed under the old key remain valid and must not be mutated in place).
    - Switch CI and maintainer publishing to the new key via:
      ```sh
-     export ISURUS_SIGNING_KEY=~/.nc/keys/mldsa65-2027.key
+     export NC_SIGNING_KEY=~/.nc/keys/mldsa65-2027.key
      ```
 4. **Verify all new publishes** with the new key:
    ```sh
@@ -61,7 +61,7 @@ If a maintainer ML-DSA-65 private key is suspected or confirmed compromised:
 
 ```sh
 # 1. Verify signing key availability (default: ~/.nc/keys/mldsa65.key)
-export ISURUS_SIGNING_KEY="${ISURUS_SIGNING_KEY:-$HOME/.nc/keys/mldsa65.key}"
+export NC_SIGNING_KEY="${NC_SIGNING_KEY:-$HOME/.nc/keys/mldsa65.key}"
 
 # 2. Clone or update the external registry index
 git clone https://github.com/nomancry-inprod/registry.git ../registry
@@ -69,12 +69,12 @@ git clone https://github.com/nomancry-inprod/registry.git ../registry
 
 # 3. For each package (shoal and sonar) in a clean checkout pinned to the v0.3.0 release commit:
 cd ../shoal
-nc publish --manifest nc.toml --registry ../registry --key "$ISURUS_SIGNING_KEY" --dry-run
-nc publish --manifest nc.toml --registry ../registry --key "$ISURUS_SIGNING_KEY"
+nc publish --manifest nc.toml --registry ../registry --key "$NC_SIGNING_KEY" --dry-run
+nc publish --manifest nc.toml --registry ../registry --key "$NC_SIGNING_KEY"
 
 cd ../sonar
-nc publish --manifest nc.toml --registry ../registry --key "$ISURUS_SIGNING_KEY" --dry-run
-nc publish --manifest nc.toml --registry ../registry --key "$ISURUS_SIGNING_KEY"
+nc publish --manifest nc.toml --registry ../registry --key "$NC_SIGNING_KEY" --dry-run
+nc publish --manifest nc.toml --registry ../registry --key "$NC_SIGNING_KEY"
 
 # 4. Verify the signed 0.3.0.toml records and their source trees/checksums
 nc registry verify --registry ../registry --require-signature --check-sources

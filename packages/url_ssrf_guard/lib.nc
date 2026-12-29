@@ -1,6 +1,6 @@
 mod url_ssrf_guard
 
-// Pure zero-capability outbound HTTP URL SSRF safety validator for Isurus.
+// Pure zero-capability outbound HTTP URL SSRF safety validator for Nomancry.
 //
 // Security properties:
 // - Zero capabilities (`uses []` / `[policy] allow = []`)

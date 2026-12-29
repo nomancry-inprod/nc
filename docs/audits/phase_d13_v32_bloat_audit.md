@@ -28,22 +28,22 @@ Measured via `gcc {-O1,-O3} -ftime-report -c /tmp/phase_q_agents/q06/v32_rest_ap
 
 ## 2. Exact Line & Byte Breakdown per Section
 
-Top `#define ISURUS_RT_*` emitted at lines 1-8:
-- `ISURUS_RT_SLIM 1`
-- `ISURUS_RT_NEED_DECEPTION 1`
-- `ISURUS_RT_NEED_CRYPTO 1`
-- `ISURUS_RT_NEED_SIGNALS_V21 1`
-- `ISURUS_RT_NEED_TCP_V22 1`
-- `ISURUS_RT_NEED_REGEX_TIME_V24 1`
-- `ISURUS_RT_NEED_STDLIB_V26 1`
-- `ISURUS_RT_NEED_HTTP_WS_T2 1`
+Top `#define NC_RT_*` emitted at lines 1-8:
+- `NC_RT_SLIM 1`
+- `NC_RT_NEED_DECEPTION 1`
+- `NC_RT_NEED_CRYPTO 1`
+- `NC_RT_NEED_SIGNALS_V21 1`
+- `NC_RT_NEED_TCP_V22 1`
+- `NC_RT_NEED_REGEX_TIME_V24 1`
+- `NC_RT_NEED_STDLIB_V26 1`
+- `NC_RT_NEED_HTTP_WS_T2 1`
 
-Measured from exact `/* === ISURUS_RT_SEC:*_BEGIN === */` .. `_END` markers:
+Measured from exact `/* === NC_RT_SEC:*_BEGIN === */` .. `_END` markers:
 
 | Section | Line Range | Lines | % Lines | Bytes | % Bytes | `static inline` Defs (Reach / Total) | Unreachable `static inline` Lines / Bytes |
 |---|---|---:|---:|---:|---:|---:|---:|
 | `TOP_DEFINES` | `L1-L8` | 8 | 0.1% | 274 | 0.1% |: |: |
-| `CORE` (unguarded inside `ISURUS_RT_H`) | `L9-L4643` | **2,915** | **39.8%** | **95,773** | **37.5%** | 29 / 198 | 2,103 L / 72,997 B |
+| `CORE` (unguarded inside `NC_RT_H`) | `L9-L4643` | **2,915** | **39.8%** | **95,773** | **37.5%** | 29 / 198 | 2,103 L / 72,997 B |
 | `DECEPTION` | `L2874-L3180` | 307 | 4.2% | 10,759 | 4.2% | **0 / 14** | 261 L / 9,784 B |
 | `CRYPTO` | `L3181-L3631` | 451 | 6.2% | 17,815 | 7.0% | **0 / 20** | 414 L / 17,021 B |
 | `SIGNALS_V21` | `L3680-L3801` | 122 | 1.7% | 4,198 | 1.6% | 4 / 8 | 33 L / 1,119 B |
@@ -52,7 +52,7 @@ Measured from exact `/* === ISURUS_RT_SEC:*_BEGIN === */` .. `_END` markers:
 | **`STDLIB_V26`** | `L4644-L6213` | **1,570** | **21.4%** | **53,718** | **21.0%** | **7 / 61** | **1,320 L / 46,044 B** |
 | `HTTP_WS_T2` | `L6214-L6666` | 453 | 6.2% | 15,995 | 6.3% | 7 / 23 | 290 L / 10,414 B |
 | `GENERATED_TYPES_BOILERPLATE` | `L6667-L6811` | 145 | 2.0% | 6,463 | 2.5% | 1 / 29 | 84 L / 3,872 B |
-| `USER_FUNCTIONS` (`isurus_fn_*` + `main`) | `L6812-L7326` | 515 | 7.0% | 19,707 | 7.7% |, |, |
+| `USER_FUNCTIONS` (`nc_fn_*` + `main`) | `L6812-L7326` | 515 | 7.0% | 19,707 | 7.7% |, |, |
 | **TOTAL** | `L1-L7326` | **7,326** | **100.0%** | **255,218** | **100.0%** | **54 / 375** *(358 unique)* | **5,079 L / 183,719 B** |
 
 *Key finding:*
@@ -76,9 +76,9 @@ In `src/codegen_c.rs:287-293`, the transitive closure unconditionally couples se
 ("PQC_ENV", &["CRYPTO"]),
 ```
 Removing `DECEPTION`, `CRYPTO`, and `REGEX_TIME_V24` from `v32_rest_api.c` and running `gcc -O1 -c` proved the exact **unused** coupling edges (via GCC errors/warnings):
-1. **`HTTP_WS_T2` → `DECEPTION`:** Solely `isurus_tarpit_new` / `isurus_tarpit_tick` / `isurus_tarpit_close` referencing `isurus_tarpit_state`, `isurus_tarpit_init`, `isurus_tarpit_step`, `ISURUS_TARPIT_DONE`, `ISURUS_TARPIT_DRIP`.
-2. **`STDLIB_V26` → `CRYPTO`:** Solely `isurus_raw_ws_decode_frame` calling `isurus_hex_decode`.
-3. **`STDLIB_V26` → `REGEX_TIME_V24`:** Solely `isurus_raw_time_format_utc` / `isurus_raw_time_parse_utc` calling `isurus_civil_from_days`, `isurus_days_from_civil`, `isurus_write_4d`, `isurus_write_2d`, `isurus_parse_nd`, plus `isurus_raw_ws_decode_frame` calling `isurus_utf8_decode_strict`.
+1. **`HTTP_WS_T2` → `DECEPTION`:** Solely `nc_tarpit_new` / `nc_tarpit_tick` / `nc_tarpit_close` referencing `nc_tarpit_state`, `nc_tarpit_init`, `nc_tarpit_step`, `NC_TARPIT_DONE`, `NC_TARPIT_DRIP`.
+2. **`STDLIB_V26` → `CRYPTO`:** Solely `nc_raw_ws_decode_frame` calling `nc_hex_decode`.
+3. **`STDLIB_V26` → `REGEX_TIME_V24`:** Solely `nc_raw_time_format_utc` / `nc_raw_time_parse_utc` calling `nc_civil_from_days`, `nc_days_from_civil`, `nc_write_4d`, `nc_write_2d`, `nc_parse_nd`, plus `nc_raw_ws_decode_frame` calling `nc_utf8_decode_strict`.
 
 ---
 
@@ -86,28 +86,28 @@ Removing `DECEPTION`, `CRYPTO`, and `REGEX_TIME_V24` from `v32_rest_api.c` and r
 
 | Rank | Function | Lines | Bytes | Reachable? | Section | Range |
 |---:|---|---:|---:|:---:|---|---|
-| 1 | `isurus_regex_match` | 252 | 9,965 | no | `REGEX_TIME_V24` | `L4285-L4536` |
-| 2 | `isurus_raw_json_get` | 154 | 5,363 | no | `CORE` | `L1435-L1588` |
-| 3 | `isurus_raw_https_curl` | 115 | 4,443 | no | `CORE` | `L2517-L2631` |
-| 4 | `isurus_raw_http_request` | 105 | 4,040 | no | `CORE` | `L2633-L2737` |
-| 5 | `isurus_str_replace` | 90 | 3,074 | no | `CORE` | `L1250-L1339` |
-| 6 | `isurus_raw_ws_decode_frame` | 82 | 2,201 | no | `STDLIB_V26` | `L6129-L6210` |
-| 7 | `isurus_poly1305_mac` | 80 | 3,683 | no | `CRYPTO` | `L3435-L3514` |
-| 8 | `isurus_sha256_transform` | 77 | 2,913 | no | `DECEPTION` | `L2901-L2977` |
-| 9 | `isurus_raw_fs_list_dir` | 75 | 2,496 | no | `STDLIB_V26` | `L5510-L5584` |
-| 10 | **`isurus_http_route_match_impl`** | **66** | **2,585** | **YES** | `STDLIB_V26` | `L5912-L5977` |
-| 11 | `isurus_raw_http_serve_once` | 65 | 2,323 | no | `CORE` | `L1591-L1655` |
-| 12 | `isurus_tcp_connect_timeout` | 63 | 2,814 | no | `TCP_V22` | `L3896-L3958` |
-| 13 | `isurus_str_concat_take` | 63 | 2,787 | no | `CORE` | `L1121-L1183` |
-| 14 | `isurus_blake2b_compress` | 61 | 2,530 | no | `CRYPTO` | `L3217-L3277` |
-| 15 | `isurus_raw_time_parse_utc` | 60 | 2,786 | no | `STDLIB_V26` | `L5399-L5458` |
-| 16 | `isurus_raw_time_format_utc` | 59 | 2,111 | no | `STDLIB_V26` | `L5339-L5397` |
-| 17 | `isurus_trace_replay_next` | 54 | 1,688 | no | `CORE` | `L906-L959` |
-| 18 | `isurus_raw_proc_run` | 54 | 1,173 | no | `CORE` | `L2422-L2475` |
-| 19 | `isurus_raw_fs_write_atomic` | 52 | 1,943 | no | `CORE` | `L2363-L2414` |
-| 20 | `isurus_raw_toml_encode_kv` | 51 | 2,054 | no | `STDLIB_V26` | `L5755-L5805` |
+| 1 | `nc_regex_match` | 252 | 9,965 | no | `REGEX_TIME_V24` | `L4285-L4536` |
+| 2 | `nc_raw_json_get` | 154 | 5,363 | no | `CORE` | `L1435-L1588` |
+| 3 | `nc_raw_https_curl` | 115 | 4,443 | no | `CORE` | `L2517-L2631` |
+| 4 | `nc_raw_http_request` | 105 | 4,040 | no | `CORE` | `L2633-L2737` |
+| 5 | `nc_str_replace` | 90 | 3,074 | no | `CORE` | `L1250-L1339` |
+| 6 | `nc_raw_ws_decode_frame` | 82 | 2,201 | no | `STDLIB_V26` | `L6129-L6210` |
+| 7 | `nc_poly1305_mac` | 80 | 3,683 | no | `CRYPTO` | `L3435-L3514` |
+| 8 | `nc_sha256_transform` | 77 | 2,913 | no | `DECEPTION` | `L2901-L2977` |
+| 9 | `nc_raw_fs_list_dir` | 75 | 2,496 | no | `STDLIB_V26` | `L5510-L5584` |
+| 10 | **`nc_http_route_match_impl`** | **66** | **2,585** | **YES** | `STDLIB_V26` | `L5912-L5977` |
+| 11 | `nc_raw_http_serve_once` | 65 | 2,323 | no | `CORE` | `L1591-L1655` |
+| 12 | `nc_tcp_connect_timeout` | 63 | 2,814 | no | `TCP_V22` | `L3896-L3958` |
+| 13 | `nc_str_concat_take` | 63 | 2,787 | no | `CORE` | `L1121-L1183` |
+| 14 | `nc_blake2b_compress` | 61 | 2,530 | no | `CRYPTO` | `L3217-L3277` |
+| 15 | `nc_raw_time_parse_utc` | 60 | 2,786 | no | `STDLIB_V26` | `L5399-L5458` |
+| 16 | `nc_raw_time_format_utc` | 59 | 2,111 | no | `STDLIB_V26` | `L5339-L5397` |
+| 17 | `nc_trace_replay_next` | 54 | 1,688 | no | `CORE` | `L906-L959` |
+| 18 | `nc_raw_proc_run` | 54 | 1,173 | no | `CORE` | `L2422-L2475` |
+| 19 | `nc_raw_fs_write_atomic` | 52 | 1,943 | no | `CORE` | `L2363-L2414` |
+| 20 | `nc_raw_toml_encode_kv` | 51 | 2,054 | no | `STDLIB_V26` | `L5755-L5805` |
 
-*Notable observation:* **19 of the top 20 largest `static inline` functions are completely unreachable** from `v32_rest_api`! Only #10 `isurus_http_route_match_impl` (66 L) is called, alongside medium reachable helpers such as `isurus_tcp_listen_addr` (43 L), `isurus_str_own_cap` (42 L), `isurus_str_own` (39 L), `isurus_raw_tcp_write_all_timeout` (38 L), and `isurus_str_dec` (35 L).
+*Notable observation:* **19 of the top 20 largest `static inline` functions are completely unreachable** from `v32_rest_api`! Only #10 `nc_http_route_match_impl` (66 L) is called, alongside medium reachable helpers such as `nc_tcp_listen_addr` (43 L), `nc_str_own_cap` (42 L), `nc_str_own` (39 L), `nc_raw_tcp_write_all_timeout` (38 L), and `nc_str_dec` (35 L).
 
 ---
 
@@ -116,7 +116,7 @@ Removing `DECEPTION`, `CRYPTO`, and `REGEX_TIME_V24` from `v32_rest_api.c` and r
 ### Cut 1: Split `STDLIB_V26` and `HTTP_WS_T2` into Fine-Grained Sections (Break False Transitive Closure)
 - **What:**
   1. Split `STDLIB_V26` (`1,570 L / 53,718 B`) along its existing internal sub-sections into `STDLIB_JSON`, `STDLIB_CLI`, `STDLIB_TIME`, `STDLIB_FS_CSV_TOML`, `HTTP_ROUTER`, and `WS_CODEC`.
-  2. Split `isurus_tarpit_{new,tick,close}` out of `HTTP_WS_T2` into `DECEPTION` (or a new `TARPIT_T2` section).
+  2. Split `nc_tarpit_{new,tick,close}` out of `HTTP_WS_T2` into `DECEPTION` (or a new `TARPIT_T2` section).
   3. Update `deps` in `src/codegen_c.rs:287-293` so:
      - `WS_CODEC` (not `HTTP_ROUTER` or `HTTP_WS_T2`) depends on `CRYPTO` and `REGEX_TIME_V24`.
      - `STDLIB_TIME` (not `STDLIB_V26`) depends on `REGEX_TIME_V24`.
@@ -124,21 +124,21 @@ Removing `DECEPTION`, `CRYPTO`, and `REGEX_TIME_V24` from `v32_rest_api.c` and r
 - **Expected emitted-C reduction on `v32_rest_api.c` (measured byte/line footprint):**
   - Drops `DECEPTION` (307 L), `CRYPTO` (451 L), `REGEX_TIME_V24` (518 L), unused `STDLIB_V26` sub-sections (~1,320 L of `static inline` fns), and unused `WS_CODEC`/tarpit parts of `HTTP_WS_T2` (~290 L), eliminating **~2,886 lines (~39% of the entire emitted file)** cleanly at codegen time with zero runtime behavior change.
 
-### Cut 2: Move Heavy Unguarded `CORE` Functions Out of `CORE` into Optional `ISURUS_RT_SEC:*` Sections
+### Cut 2: Move Heavy Unguarded `CORE` Functions Out of `CORE` into Optional `NC_RT_SEC:*` Sections
 - **What:** Gate the large non-essential `static inline` helpers currently sitting unguarded inside `CORE` (`L9-L4643`, `2,915 L / 95,773 B`), where **169 of 198 defs (2,103 L, 72,997 B)** are unreachable by `v32_rest_api`:
-  - `NET_HTTP_CLIENT`: `isurus_raw_https_curl` (115 L), `isurus_raw_http_request` (105 L)
-  - `HTTP_SERVE_CORE`: `isurus_raw_http_serve_once` (65 L), `isurus_raw_http_serve_n` (49 L)
-  - `JSON_CORE`: `isurus_raw_json_get` (154 L)
-  - `FS_PROC_CORE`: `isurus_raw_proc_run` (54 L), `isurus_raw_fs_write_atomic` (52 L), `isurus_raw_fs_append` (32 L)
-  - `TRACE_CORE`: `isurus_trace_replay_next` (54 L)
-  - `STR_EXTRA`: `isurus_str_replace` (90 L), `isurus_str_concat_take` (63 L)
+  - `NET_HTTP_CLIENT`: `nc_raw_https_curl` (115 L), `nc_raw_http_request` (105 L)
+  - `HTTP_SERVE_CORE`: `nc_raw_http_serve_once` (65 L), `nc_raw_http_serve_n` (49 L)
+  - `JSON_CORE`: `nc_raw_json_get` (154 L)
+  - `FS_PROC_CORE`: `nc_raw_proc_run` (54 L), `nc_raw_fs_write_atomic` (52 L), `nc_raw_fs_append` (32 L)
+  - `TRACE_CORE`: `nc_trace_replay_next` (54 L)
+  - `STR_EXTRA`: `nc_str_replace` (90 L), `nc_str_concat_take` (63 L)
 - **Why:** Cuts parse/GGC baseline for **every** Nomancry program (not just `v32_rest_api`).
 
-### Cut 3: Precompile Cold/Large Runtime Helpers into a Static Object (`libisurus_rt.a`) or Drop `inline` on Big Helpers
+### Cut 3: Precompile Cold/Large Runtime Helpers into a Static Object (`libnc_rt.a`) or Drop `inline` on Big Helpers
 - **Why (from `-ftime-report`):** Even after Cuts 1 & 2 remove dead code, **78% of `-O3` wall time (`0.97s / 1.24s`) is `callgraph functions expansion`** on the **reachable** functions (not just parsing).
 - **What:**
-  1. Quick low-risk step: Change large reachable helpers (`isurus_http_route_match_impl` 66 L, `isurus_tcp_listen_addr` 43 L, `isurus_str_own_cap` 42 L, `isurus_str_own` 39 L, `isurus_raw_tcp_write_all_timeout` 38 L) from `static inline` to out-of-line (or `__attribute__((noinline))` / cold TU), keeping only tiny hot primitives (`isurus_str_eq`, `isurus_str_dec` fast-path, `isurus_frame_push/pop`) `static inline`.
-  2. Structural step (matches Wave O recommendation): Split `runtime/nc_rt.h` declarations from definitions and link a cached precompiled `libisurus_rt.a` / `.o` built once per compiler/flag set.
+  1. Quick low-risk step: Change large reachable helpers (`nc_http_route_match_impl` 66 L, `nc_tcp_listen_addr` 43 L, `nc_str_own_cap` 42 L, `nc_str_own` 39 L, `nc_raw_tcp_write_all_timeout` 38 L) from `static inline` to out-of-line (or `__attribute__((noinline))` / cold TU), keeping only tiny hot primitives (`nc_str_eq`, `nc_str_dec` fast-path, `nc_frame_push/pop`) `static inline`.
+  2. Structural step (matches Wave O recommendation): Split `runtime/nc_rt.h` declarations from definitions and link a cached precompiled `libnc_rt.a` / `.o` built once per compiler/flag set.
 
 ---
 

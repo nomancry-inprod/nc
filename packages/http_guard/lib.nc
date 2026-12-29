@@ -39,8 +39,8 @@ pub fn extract_bearer_token(auth_header: str) -> opt[str] {
     return Some(token)
 }
 
-// Compares two tokens using Isurus's runtime constant-time string helper
-// (`ct_eq`, backed by `isurus_ct_eq_str` in `runtime/nc_rt.h`), which
+// Compares two tokens using Nomancry's runtime constant-time string helper
+// (`ct_eq`, backed by `nc_ct_eq_str` in `runtime/nc_rt.h`), which
 // XORs lengths and folds byte differences over `max(len(expected), len(provided))`
 // into a volatile accumulator without early exit on byte mismatch.
 // Rejects an empty expected secret so an unconfigured secret cannot match "".

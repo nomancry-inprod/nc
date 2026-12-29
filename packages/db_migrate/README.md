@@ -13,9 +13,9 @@ All functions in this package are **pure** (`uses []`) and require zero capabili
 
 ## Companion C99 Runtime (`runtime/nc_migrate.h`)
 
-- **Parser**: `isurus_mig_parse_filename` parses `V<digits>__<description>.sql` (with optional path prefix), rejecting malformed names, zero/overflowing versions, and unsafe description characters.
-- **SHA-256 & Drift Detection**: self-contained FIPS 180-4 SHA-256 (`isurus_mig_sha256_hex`) and constant-time ledger verifier (`isurus_mig_verify_ledger`, returning `ISURUS_MIG_ERR_CHECKSUM_MISMATCH` if an already-applied migration was edited).
-- **Planner**: deterministic `isurus_mig_plan_up` (ascending) and `isurus_mig_plan_down` (descending) with `target_version` support and idempotent re-run (`count == 0`).
+- **Parser**: `nc_mig_parse_filename` parses `V<digits>__<description>.sql` (with optional path prefix), rejecting malformed names, zero/overflowing versions, and unsafe description characters.
+- **SHA-256 & Drift Detection**: self-contained FIPS 180-4 SHA-256 (`nc_mig_sha256_hex`) and constant-time ledger verifier (`nc_mig_verify_ledger`, returning `NC_MIG_ERR_CHECKSUM_MISMATCH` if an already-applied migration was edited).
+- **Planner**: deterministic `nc_mig_plan_up` (ascending) and `nc_mig_plan_down` (descending) with `target_version` support and idempotent re-run (`count == 0`).
 - **Executor**: callback-driven transactional runner (`begin_tx`, `exec_sql`, `record_applied`, `commit_tx`, `rollback_tx`) supporting single-tx, per-migration-tx, and `dry_run` modes.
 
 ## API (`lib.nc`)

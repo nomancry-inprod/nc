@@ -28,7 +28,7 @@ pub fn main()
         Some(p) => print_bool(p.len() > 0),
         None => print("no PATH"),
     }
-    match roundtrip_file("isurus_v04_test.txt", "hello-isurus-v04") {
+    match roundtrip_file("nc_v04_test.txt", "hello-nc-v04") {
         Ok(content) => print(content),
         Err(e) => print(e),
     }

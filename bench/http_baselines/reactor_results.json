@@ -1,5 +1,5 @@
 {
-  "isurus_server_reactor": {
+  "nc_server_reactor": {
     "url": "http://127.0.0.1:18180/json",
     "concurrency": 8,
     "warmup": 50,
@@ -30,7 +30,7 @@
     },
     "sample_errors": []
   },
-  "isurus_server_baseline": {
+  "nc_server_baseline": {
     "url": "http://127.0.0.1:18181/json",
     "concurrency": 8,
     "warmup": 50,

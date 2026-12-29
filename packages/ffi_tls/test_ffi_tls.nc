@@ -18,7 +18,7 @@ pub fn test_default_config() -> bool {
 pub fn test_fail_closed_connect_and_close() -> bool uses [FFI("tls"), Net.Https] {
     let cfg: TlsConfig = tls_default_config()
     let sess: TlsSession = tls_connect("example.com", 443, cfg)
-    // Without ISURUS_TLS_ENABLE_OPENSSL (or when peer verification fails),
+    // Without NC_TLS_ENABLE_OPENSSL (or when peer verification fails),
     // the runtime shim fails closed and returns handle 0.
     let rc: i64 = tls_close(sess)
     return rc == -1

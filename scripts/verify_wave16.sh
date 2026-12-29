@@ -2,9 +2,9 @@
 set -euo pipefail
 
 ROOT="${1:-$(pwd)}"
-ISURUS_BIN="${ISURUS_BIN:-$ROOT/target/debug/nc}"
+NC_BIN="${NC_BIN:-$ROOT/target/debug/nc}"
 
-echo "=== Isurus Wave 16 Verification Suite ==="
+echo "=== Nomancry Wave 16 Verification Suite ==="
 echo "ROOT=$ROOT"
 
 if [[ "${SKIP_CARGO:-0}" != "1" ]] && [[ -f "$ROOT/Cargo.toml" ]] && command -v cargo >/dev/null 2>&1; then
@@ -15,19 +15,19 @@ else
   echo "--- Skipping cargo tests (SKIP_CARGO=1 or no Cargo.toml) ---"
 fi
 
-echo "--- Track 02: isurus doc site test ---"
+echo "--- Track 02: nc doc site test ---"
 if [[ -f "$ROOT/tests/wave16_doc_site_test.py" ]]; then
-  if [[ -x "$ISURUS_BIN" ]]; then
-    python3 "$ROOT/tests/wave16_doc_site_test.py" "$ISURUS_BIN"
+  if [[ -x "$NC_BIN" ]]; then
+    python3 "$ROOT/tests/wave16_doc_site_test.py" "$NC_BIN"
   else
     python3 -m py_compile "$ROOT/tests/wave16_doc_site_test.py"
   fi
 fi
 
-echo "--- Track 04: isurus dap protocol test ---"
+echo "--- Track 04: nc dap protocol test ---"
 if [[ -f "$ROOT/tests/wave16_dap_protocol_test.py" ]]; then
-  if [[ -x "$ISURUS_BIN" ]]; then
-    python3 "$ROOT/tests/wave16_dap_protocol_test.py" "$ISURUS_BIN"
+  if [[ -x "$NC_BIN" ]]; then
+    python3 "$ROOT/tests/wave16_dap_protocol_test.py" "$NC_BIN"
   else
     python3 -m py_compile "$ROOT/tests/wave16_dap_protocol_test.py"
   fi

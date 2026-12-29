@@ -1,6 +1,6 @@
-mod isurus_libsodium
+mod nc_libsodium
 
-// Pure-Isurus bindings for system libsodium via first-class extern "C".
+// Pure-Nomancry bindings for system libsodium via first-class extern "C".
 
 #[link(lib = "sodium")]
 extern "C" {

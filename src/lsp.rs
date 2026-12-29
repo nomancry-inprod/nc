@@ -193,7 +193,7 @@ fn format_lsp_diagnostic(text: &str, d: &crate::diag::Diagnostic) -> String {
         _ => d.message.clone(),
     };
     format!(
-        "{{\"range\":{{\"start\":{{\"line\":{},\"character\":{}}},\"end\":{{\"line\":{},\"character\":{}}}}},\"severity\":1,\"code\":\"{}\",\"source\":\"isurus\",\"message\":\"{}\"}}",
+        "{{\"range\":{{\"start\":{{\"line\":{},\"character\":{}}},\"end\":{{\"line\":{},\"character\":{}}}}},\"severity\":1,\"code\":\"{}\",\"source\":\"nc\",\"message\":\"{}\"}}",
         line,
         col,
         line,
@@ -328,16 +328,16 @@ fn hover_info(uri: &str, text: &str, line_zero: usize, char_zero: usize) -> Opti
             }
         }
         match ident.as_str() {
-        "ptr_null" => return Some("```isurus\nfn ptr_null[T]() -> Ptr[T]\n```\nReturns a typed NULL pointer.".to_string()),
-        "ptr_is_null" => return Some("```isurus\nfn ptr_is_null[T](p: Ptr[T]) -> bool\n```\nReturns `true` if the C pointer is NULL.".to_string()),
-        "cstr_from_str" => return Some("```isurus\nfn cstr_from_str(s: str) -> c_str\n```\nZero-copy conversion from `str` to `const char*`.".to_string()),
-        "str_from_cstr" => return Some("```isurus\nfn str_from_cstr(p: c_str) -> str\n```\nCopies a NUL-terminated `const char*` into an owned `str`.".to_string()),
+        "ptr_null" => return Some("```nc\nfn ptr_null[T]() -> Ptr[T]\n```\nReturns a typed NULL pointer.".to_string()),
+        "ptr_is_null" => return Some("```nc\nfn ptr_is_null[T](p: Ptr[T]) -> bool\n```\nReturns `true` if the C pointer is NULL.".to_string()),
+        "cstr_from_str" => return Some("```nc\nfn cstr_from_str(s: str) -> c_str\n```\nZero-copy conversion from `str` to `const char*`.".to_string()),
+        "str_from_cstr" => return Some("```nc\nfn str_from_cstr(p: c_str) -> str\n```\nCopies a NUL-terminated `const char*` into an owned `str`.".to_string()),
         _ => {}
     }
         for o in &module.opaque_types {
         if o.name == ident {
             let vis = if o.is_pub { "pub " } else { "" };
-            return Some(format!("```isurus\n{vis}opaque type {};\n```\nOpaque C FFI handle (pass via `Ptr[{}]` or `MutPtr[{}]`).", o.name, o.name, o.name));
+            return Some(format!("```nc\n{vis}opaque type {};\n```\nOpaque C FFI handle (pass via `Ptr[{}]` or `MutPtr[{}]`).", o.name, o.name, o.name));
         }
     }
     for s in &module.structs {
@@ -599,14 +599,14 @@ fn document_symbols_json(uri: &str, text: &str) -> String {
     format!("[{}]", items.join(","))
 }
 
-const ISURUS_KEYWORDS: &[&str] = &[
+const NC_KEYWORDS: &[&str] = &[
     "mod", "import", "pub", "const", "macro", "struct", "linear", "enum", "trait", "impl", "extern", "opaque", "fn", "uses",
     "pre", "post", "invariant", "let", "mut", "if", "else", "while", "for", "in", "match",
     "scope", "spawn", "async", "await", "dyn", "mock", "return", "continue", "break", "true",
     "false", "Some", "None", "Ok", "Err",
 ];
 
-const ISURUS_CAPABILITIES: &[(&str, &str)] = &[
+const NC_CAPABILITIES: &[(&str, &str)] = &[
     ("IO", "Standard console input/output"),
     ("FS", "Full filesystem read/write access"),
     ("FS.Read", "Read-only filesystem access"),
@@ -622,12 +622,12 @@ const ISURUS_CAPABILITIES: &[(&str, &str)] = &[
     ("GPU", "GPU compute dispatch"),
 ];
 
-const ISURUS_TYPES: &[&str] = &[
+const NC_TYPES: &[&str] = &[
     "i64", "u8", "u32", "u64", "f32", "f64", "bool", "str", "unit", "ptr", "Ptr", "MutPtr", "c_str", "c_char", "c_int", "c_uint", "c_long", "c_ulong", "c_size", "c_ssize", "c_void", "bytes", "tensor",
     "secret", "untrusted", "canary", "uncertain", "opt", "res", "vec", "chan", "map", "Task",
 ];
 
-const ISURUS_BUILTINS: &[(&str, &str)] = &[
+const NC_BUILTINS: &[(&str, &str)] = &[
     ("ptr_null", "fn ptr_null[T]() -> Ptr[T] — typed NULL C pointer"),
     ("ptr_is_null", "fn ptr_is_null[T](p: Ptr[T]) -> bool — check if C pointer is NULL"),
     ("ptr_cast", "fn ptr_cast[T, U](p: Ptr[T]) -> Ptr[U] — reinterpret C pointer type"),
@@ -746,7 +746,7 @@ const ISURUS_BUILTINS: &[(&str, &str)] = &[
     ("pg_exec", "fn pg_exec(pool: i64, sql: str) -> res[i64, str] uses [Net] — Executes a SQL statement on a PostgreSQL pool."),
 ];
 
-const ISURUS_KEYWORD_DOCS: &[(&str, &str)] = &[
+const NC_KEYWORD_DOCS: &[(&str, &str)] = &[
     (
         "dyn",
         "keyword `dyn` — Trait object dynamic dispatch qualifier (e.g., `dyn Trait`).",
@@ -770,12 +770,12 @@ const ISURUS_KEYWORD_DOCS: &[(&str, &str)] = &[
 ];
 
 fn wave15_hover_doc(ident: &str) -> Option<&'static str> {
-    for &(name, doc) in ISURUS_KEYWORD_DOCS {
+    for &(name, doc) in NC_KEYWORD_DOCS {
         if name == ident {
             return Some(doc);
         }
     }
-    for &(name, doc) in ISURUS_BUILTINS {
+    for &(name, doc) in NC_BUILTINS {
         if name == ident {
             return Some(doc);
         }
@@ -820,7 +820,7 @@ fn completion_items_json(uri: &str, text: &str, line_zero: usize, char_zero: usi
         .ok();
 
     let push_types_and_decls = |items: &mut Vec<String>| {
-        for ty in ISURUS_TYPES {
+        for ty in NC_TYPES {
             if matches_prefix(ty) {
                 items.push(format!(
                     "{{\"label\":\"{}\",\"kind\":25}}",
@@ -871,7 +871,7 @@ fn completion_items_json(uri: &str, text: &str, line_zero: usize, char_zero: usi
     };
 
     if is_uses_completion_context(text, line_zero, char_zero) {
-        for &(cap, doc) in ISURUS_CAPABILITIES {
+        for &(cap, doc) in NC_CAPABILITIES {
             if matches_prefix(cap) {
                 items.push(format!(
                     "{{\"label\":\"{}\",\"kind\":21,\"detail\":\"capability — {}\"}}",
@@ -888,7 +888,7 @@ fn completion_items_json(uri: &str, text: &str, line_zero: usize, char_zero: usi
         return format!("[{}]", items.join(","));
     }
 
-    for kw in ISURUS_KEYWORDS {
+    for kw in NC_KEYWORDS {
         if matches_prefix(kw) {
             items.push(format!(
                 "{{\"label\":\"{}\",\"kind\":14}}",
@@ -896,7 +896,7 @@ fn completion_items_json(uri: &str, text: &str, line_zero: usize, char_zero: usi
             ));
         }
     }
-    for &(name, doc) in ISURUS_BUILTINS {
+    for &(name, doc) in NC_BUILTINS {
         if matches_prefix(name) {
             items.push(format!(
                 "{{\"label\":\"{}\",\"kind\":3,\"detail\":\"{}\",\"documentation\":\"{}\"}}",
@@ -1377,7 +1377,7 @@ fn references_json(uri: &str, text: &str, line_zero: usize, char_zero: usize) ->
     format!("[{}]", locs.join(","))
 }
 
-fn is_valid_isurus_ident(name: &str) -> bool {
+fn is_valid_nc_ident(name: &str) -> bool {
     let mut chars = name.chars();
     let Some(first) = chars.next() else {
         return false;
@@ -1388,7 +1388,7 @@ fn is_valid_isurus_ident(name: &str) -> bool {
     if !chars.all(|c| c.is_ascii_alphanumeric() || c == '_') {
         return false;
     }
-    !ISURUS_KEYWORDS.contains(&name)
+    !NC_KEYWORDS.contains(&name)
 }
 
 fn rename_json(
@@ -1398,11 +1398,11 @@ fn rename_json(
     char_zero: usize,
     new_name: &str,
 ) -> Option<String> {
-    if !is_valid_isurus_ident(new_name) {
+    if !is_valid_nc_ident(new_name) {
         return None;
     }
     let ident = word_at(text, line_zero, char_zero)?;
-    if ISURUS_KEYWORDS.contains(&ident.as_str()) {
+    if NC_KEYWORDS.contains(&ident.as_str()) {
         return None;
     }
     let edits: Vec<String> = find_ident_ranges(uri, text, &ident)
@@ -1527,11 +1527,11 @@ fn semantic_tokens_full_json(uri: &str, text: &str) -> String {
             lexer::TokenKind::UInt(n) => (5, n.to_string().len()),
             lexer::TokenKind::Float(s) => (5, s.len()),
             lexer::TokenKind::Ident(name) => {
-                if ISURUS_TYPES.contains(&name.as_str())
+                if NC_TYPES.contains(&name.as_str())
                     || name.chars().next().is_some_and(|c| c.is_ascii_uppercase())
                 {
                     (1, name.len())
-                } else if ISURUS_BUILTINS.iter().any(|(b, _)| *b == name) {
+                } else if NC_BUILTINS.iter().any(|(b, _)| *b == name) {
                     (2, name.len())
                 } else {
                     (3, name.len())
@@ -1567,7 +1567,7 @@ fn handle_lsp_message(msg: &str, docs: &mut HashMap<String, String>) -> (Vec<Str
         "initialize" => {
             if let Some(id_str) = id {
                 out.push(format!(
-                    "{{\"jsonrpc\":\"2.0\",\"id\":{},\"result\":{{\"capabilities\":{{\"textDocumentSync\":1,\"hoverProvider\":true,\"definitionProvider\":true,\"referencesProvider\":true,\"renameProvider\":true,\"workspaceSymbolProvider\":true,\"signatureHelpProvider\":{{\"triggerCharacters\":[\"(\",\",\"]}},\"semanticTokensProvider\":{{\"legend\":{{\"tokenTypes\":[\"keyword\",\"type\",\"function\",\"variable\",\"string\",\"number\"],\"tokenModifiers\":[]}},\"full\":true}},\"documentFormattingProvider\":true,\"documentSymbolProvider\":true,\"codeActionProvider\":true,{},\"completionProvider\":{{\"triggerCharacters\":[\".\",\":\",\"[\",\",\"]}}}},\"serverInfo\":{{\"name\":\"isurus-lsp\",\"version\":\"{}\"}}}}}}",
+                    "{{\"jsonrpc\":\"2.0\",\"id\":{},\"result\":{{\"capabilities\":{{\"textDocumentSync\":1,\"hoverProvider\":true,\"definitionProvider\":true,\"referencesProvider\":true,\"renameProvider\":true,\"workspaceSymbolProvider\":true,\"signatureHelpProvider\":{{\"triggerCharacters\":[\"(\",\",\"]}},\"semanticTokensProvider\":{{\"legend\":{{\"tokenTypes\":[\"keyword\",\"type\",\"function\",\"variable\",\"string\",\"number\"],\"tokenModifiers\":[]}},\"full\":true}},\"documentFormattingProvider\":true,\"documentSymbolProvider\":true,\"codeActionProvider\":true,{},\"completionProvider\":{{\"triggerCharacters\":[\".\",\":\",\"[\",\",\"]}}}},\"serverInfo\":{{\"name\":\"nc-lsp\",\"version\":\"{}\"}}}}}}",
                     id_str,
                     lsp_v31_hints::v31_server_capabilities_fragment(),
                     env!("CARGO_PKG_VERSION")

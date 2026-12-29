@@ -33,7 +33,7 @@ See `mldsa_native.LICENSE` for upstream terms.
 
 ## SipHash
 
-`isurus_siphash` in `../nc_rt.h` is adapted from the
+`nc_siphash` in `../nc_rt.h` is adapted from the
 [SipHash reference implementation](https://github.com/veorq/SipHash/tree/32d067603b93b47828700880649198e0bfbbcffa)
 (commit `32d067603b93b47828700880649198e0bfbbcffa`), which is available under CC0,
 MIT or Apache-2.0 with LLVM exceptions; Nomancry uses it under MIT (`siphash.LICENSE`).

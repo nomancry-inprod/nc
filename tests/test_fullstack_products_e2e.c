@@ -2,25 +2,25 @@
  * test_fullstack_products_e2e.c
  *
  * Wave 10 #97: Cross-Product Full-Stack Integration E2E test wiring ALL 7
- * isurus product cores in a single strict ISO C99 translation unit (zero
+ * nc product cores in a single strict ISO C99 translation unit (zero
  * external dependencies, NO -lm) through one realistic commerce workflow:
  *
- *   Stage 1 (isurus-authd):      register user, issue Ed25519 JWT, rotate
+ *   Stage 1 (nc-authd):      register user, issue Ed25519 JWT, rotate
  *                                RFC 9700 refresh token (verify reuse reject).
- *   Stage 2 (isurus-gateway):    verify Stage-1 Ed25519 JWT, validate JSON
+ *   Stage 2 (nc-gateway):    verify Stage-1 Ed25519 JWT, validate JSON
  *                                Schema order payload, preserve W3C traceparent.
- *   Stage 3 (isurus-searchd):    index Thai/English merchants, run unspaced Thai
+ *   Stage 3 (nc-searchd):    index Thai/English merchants, run unspaced Thai
  *                                + fuzzy + geo-radius query to select merchant.
- *   Stage 4 (isurus-ledgerd):    acquire fencing lease, post double-entry order
+ *   Stage 4 (nc-ledgerd):    acquire fencing lease, post double-entry order
  *                                settlement with fee split, verify stale fence
  *                                reject, verify global trial balance, relay
  *                                HMAC-SHA256 signed webhook outbox.
- *   Stage 5 (isurus-kv):         cache order receipt via RESP3 SET/HSET/EXPIRE
+ *   Stage 5 (nc-kv):         cache order receipt via RESP3 SET/HSET/EXPIRE
  *                                and verify GET/HGET/TTL wire responses.
- *   Stage 6 (isurus-mq):         publish order events across MQTT 5.0 + NATS
+ *   Stage 6 (nc-mq):         publish order events across MQTT 5.0 + NATS
  *                                PUB, flush Kafka RecordBatch v2, verify CRC32C
  *                                and tamper detection.
- *   Stage 7 (isurus-telemetryd): ingest latency samples, run PromQL avg() and
+ *   Stage 7 (nc-telemetryd): ingest latency samples, run PromQL avg() and
  *                                sum() by (service), verify alert rule state
  *                                transitions (INACTIVE -> PENDING -> FIRING ->
  *                                RESOLVED).
@@ -56,31 +56,31 @@ static int g_checks_failed = 0;
 
 static void kv_encode_resp_cmd(const char *const *parts,
                                size_t nparts,
-                               isurus_kv_outbuf_t *out) {
+                               nc_kv_outbuf_t *out) {
     size_t i;
-    (void)isurus_kv_resp_array_hdr(out, nparts);
+    (void)nc_kv_resp_array_hdr(out, nparts);
     for (i = 0u; i < nparts; i++) {
-        (void)isurus_kv_resp_bulk(out, parts[i], strlen(parts[i]));
+        (void)nc_kv_resp_bulk(out, parts[i], strlen(parts[i]));
     }
 }
 
-static int kv_exec_resp(isurus_kv_server_t *srv,
+static int kv_exec_resp(nc_kv_server_t *srv,
                         const char *const *parts,
                         size_t nparts,
-                        isurus_kv_outbuf_t *resp) {
-    isurus_kv_outbuf_t req;
+                        nc_kv_outbuf_t *resp) {
+    nc_kv_outbuf_t req;
     size_t consumed = 0u;
     int rc;
 
-    isurus_kv_outbuf_init(&req);
-    isurus_kv_outbuf_init(resp);
+    nc_kv_outbuf_init(&req);
+    nc_kv_outbuf_init(resp);
     kv_encode_resp_cmd(parts, nparts, &req);
-    rc = isurus_kv_dispatch_resp(srv, (const uint8_t *)req.data, req.len,
+    rc = nc_kv_dispatch_resp(srv, (const uint8_t *)req.data, req.len,
                                  &consumed, resp);
-    if (rc == ISURUS_KV_OK && consumed != req.len) {
-        rc = ISURUS_KV_ERR_ARG;
+    if (rc == NC_KV_OK && consumed != req.len) {
+        rc = NC_KV_ERR_ARG;
     }
-    isurus_kv_outbuf_free(&req);
+    nc_kv_outbuf_free(&req);
     return rc;
 }
 
@@ -108,8 +108,8 @@ int main(void) {
     const char *tenant_id = "tenant-a";
     const char *user_id = "usr-somchai";
     const char *user_email = "somchai@benthica.dev";
-    const char *issuer = "https://auth.isurus.local";
-    const char *audience = "https://api.isurus.local";
+    const char *issuer = "https://auth.nc.local";
+    const char *audience = "https://api.nc.local";
     const char *order_id = "ord-w10-97";
     const int64_t order_amount_minor = 12500LL; /* 125.00 THB */
     const char *order_currency = "THB";
@@ -119,7 +119,7 @@ int main(void) {
 
     char active_jwt[AUTHD_MAX_JWT_LEN];
     size_t active_jwt_len = 0u;
-    char out_traceparent[ISURUS_TRACEPARENT_BUF_LEN];
+    char out_traceparent[NC_TRACEPARENT_BUF_LEN];
     char selected_merchant[64];
     char receipt_json[512];
     int receipt_len = 0;
@@ -128,11 +128,11 @@ int main(void) {
 
     /* Heap-allocated product instances to avoid large stack frames */
     authd_state_t *authd = (authd_state_t *)calloc(1u, sizeof(*authd));
-    isurus_gw_state_t *gw = (isurus_gw_state_t *)calloc(1u, sizeof(*gw));
-    isurus_searchd_t *sd = (isurus_searchd_t *)calloc(1u, sizeof(*sd));
+    nc_gw_state_t *gw = (nc_gw_state_t *)calloc(1u, sizeof(*gw));
+    nc_searchd_t *sd = (nc_searchd_t *)calloc(1u, sizeof(*sd));
     ledgerd_t *ld = (ledgerd_t *)calloc(1u, sizeof(*ld));
-    isurus_kv_server_t *kv = (isurus_kv_server_t *)calloc(1u, sizeof(*kv));
-    isurus_mq_broker_t *mq = (isurus_mq_broker_t *)calloc(1u, sizeof(*mq));
+    nc_kv_server_t *kv = (nc_kv_server_t *)calloc(1u, sizeof(*kv));
+    nc_mq_broker_t *mq = (nc_mq_broker_t *)calloc(1u, sizeof(*mq));
     telemetryd_t *td = (telemetryd_t *)calloc(1u, sizeof(*td));
     alert_engine_t *alerts = (alert_engine_t *)calloc(1u, sizeof(*alerts));
 
@@ -150,7 +150,7 @@ int main(void) {
     CHECK(authd && gw && sd && ld && kv && mq && td && alerts,
           "heap allocations succeed for all 7 product states");
 
-    /* ── Stage 1: isurus-authd ───────────────────────────────────────────── */
+    /* ── Stage 1: nc-authd ───────────────────────────────────────────── */
     {
         uint8_t jwt_seed[32];
         uint8_t csrf_secret[32];
@@ -162,8 +162,8 @@ int main(void) {
         char rt3[AUTHD_REFRESH_TOKEN_LEN + 1u];
         char fam_id[AUTHD_FAMILY_ID_LEN];
         authd_refresh_token_t rt_meta;
-        isurus_jwt_header hdr;
-        isurus_jwt_claims claims;
+        nc_jwt_header hdr;
+        nc_jwt_claims claims;
         int uidx;
         size_t i;
 
@@ -175,8 +175,8 @@ int main(void) {
             totp_secret[i] = (uint8_t)(0x21u + i);
         }
 
-        CHECK(authd_init(authd, issuer, "isurus.local",
-                         "https://app.isurus.local", "authd-ed-w10",
+        CHECK(authd_init(authd, issuer, "nc.local",
+                         "https://app.nc.local", "authd-ed-w10",
                          jwt_seed, csrf_secret) == AUTHD_OK,
               "authd_init succeeds");
 
@@ -228,21 +228,21 @@ int main(void) {
               "RFC 9700: replaying rotated refresh token is rejected");
     }
 
-    /* ── Stage 2: isurus-gateway ─────────────────────────────────────────── */
+    /* ── Stage 2: nc-gateway ─────────────────────────────────────────── */
     {
-        isurus_gw_request_t req;
-        isurus_gw_response_t resp;
+        nc_gw_request_t req;
+        nc_gw_response_t resp;
         const char *valid_body =
             "{\"id\":\"ord-w10-97\",\"item\":\"Organic Coffee\",\"amount_cents\":12500,\"currency\":\"THB\"}";
         const char *invalid_body =
             "{\"id\":\"ord-bad\",\"item\":\"Missing Currency\",\"amount_cents\":-5}";
 
-        CHECK(isurus_gw_init(gw, 100.0, 100.0, 0) == 0, "isurus_gw_init succeeds");
+        CHECK(nc_gw_init(gw, 100.0, 100.0, 0) == 0, "nc_gw_init succeeds");
         gw_init_ok = 1;
 
         /* Trust authd's Ed25519 public key and issuer/audience in the gateway */
-        CHECK(isurus_jwks_add_ed25519(&gw->keyring, authd->active_kid,
-                                      authd->jwt_ed_pub) == ISURUS_JWT_OK,
+        CHECK(nc_jwks_add_ed25519(&gw->keyring, authd->active_kid,
+                                      authd->jwt_ed_pub) == NC_JWT_OK,
               "gateway imports authd Ed25519 public key into JWKS");
         gw->expected_iss = authd->issuer;
         gw->expected_aud = audience;
@@ -258,7 +258,7 @@ int main(void) {
         req.body = valid_body;
         req.body_len = strlen(valid_body);
         req.now_ms = base_ms + 15000LL;
-        isurus_gw_handle_request(gw, &req, &resp);
+        nc_gw_handle_request(gw, &req, &resp);
         CHECK(resp.status == 401, "gateway rejects unauthenticated POST /v1/orders with 401");
 
         /* Reject schema-invalid order with valid JWT */
@@ -269,13 +269,13 @@ int main(void) {
         req.authorization[7u + active_jwt_len] = '\0';
         req.body = invalid_body;
         req.body_len = strlen(invalid_body);
-        isurus_gw_handle_request(gw, &req, &resp);
+        nc_gw_handle_request(gw, &req, &resp);
         CHECK(resp.status == 400, "gateway rejects invalid JSON Schema order with 400");
 
         /* Accept valid order authenticated with Stage-1 rotated Ed25519 JWT */
         req.body = valid_body;
         req.body_len = strlen(valid_body);
-        isurus_gw_handle_request(gw, &req, &resp);
+        nc_gw_handle_request(gw, &req, &resp);
         CHECK(resp.status == 200, "gateway accepts valid order with authd JWT");
         CHECK(strstr(resp.body, "\"id\":\"ord-w10-97\"") != NULL,
               "gateway response contains order id");
@@ -283,49 +283,49 @@ int main(void) {
               "gateway response binds owner_id from verified JWT sub");
         CHECK(strstr(resp.traceparent, trace_id_hex) != NULL,
               "gateway preserves W3C traceparent trace_id");
-        CHECK(isurus_gw_find_order(gw, order_id) != NULL,
+        CHECK(nc_gw_find_order(gw, order_id) != NULL,
               "gateway persisted order record");
         snprintf(out_traceparent, sizeof(out_traceparent), "%s", resp.traceparent);
     }
 
-    /* ── Stage 3: isurus-searchd ─────────────────────────────────────────── */
+    /* ── Stage 3: nc-searchd ─────────────────────────────────────────── */
     {
-        isurus_searchd_query_t q;
-        isurus_searchd_hit_t hits[8];
+        nc_searchd_query_t q;
+        nc_searchd_hit_t hits[8];
         size_t total = 0u;
         char problem[512];
         int rc;
 
-        CHECK(isurus_searchd_init(sd, 7) == ISURUS_SEARCHD_OK, "isurus_searchd_init succeeds");
+        CHECK(nc_searchd_init(sd, 7) == NC_SEARCHD_OK, "nc_searchd_init succeeds");
         sd_init_ok = 1;
 
         /* Index Thai/English merchants across Bangkok and Chiang Mai */
-        CHECK(isurus_searchd_upsert_ex(
+        CHECK(nc_searchd_upsert_ex(
                   sd, 1u,
                   "ร้านกาแฟออร์แกนิก สุขุมวิท",
                   "กาแฟสดออร์แกนิกคั่วกลาง organic coffee espresso bangkok",
                   "coffee", "organic,bangkok",
-                  13.7367, 100.5608) == ISURUS_SEARCHD_OK,
+                  13.7367, 100.5608) == NC_SEARCHD_OK,
               "searchd index Bangkok organic coffee merchant");
-        CHECK(isurus_searchd_upsert_ex(
+        CHECK(nc_searchd_upsert_ex(
                   sd, 2u,
                   "ร้านเบเกอรี่สีลม",
                   "ขนมปังสดครัวซองต์ bakery croissant silom bangkok",
                   "bakery", "pastry,bangkok",
-                  13.7280, 100.5340) == ISURUS_SEARCHD_OK,
+                  13.7280, 100.5340) == NC_SEARCHD_OK,
               "searchd index Bangkok bakery merchant");
-        CHECK(isurus_searchd_upsert_ex(
+        CHECK(nc_searchd_upsert_ex(
                   sd, 3u,
                   "กาแฟดอยเชียงใหม่",
                   "กาแฟออร์แกนิกดอยอินทนนท์ organic coffee chiangmai",
                   "coffee", "organic,chiangmai",
-                  18.7883, 98.9853) == ISURUS_SEARCHD_OK,
+                  18.7883, 98.9853) == NC_SEARCHD_OK,
               "searchd index Chiang Mai coffee merchant");
 
         /* Unspaced Thai + geo-radius query around Sukhumvit, Bangkok (5 km) */
         memset(&q, 0, sizeof(q));
         q.query = "ร้านกาแฟออร์แกนิก";
-        q.mode = ISURUS_BM25_MODE_OR;
+        q.mode = NC_BM25_MODE_OR;
         q.has_geo = true;
         q.lat = 13.7367;
         q.lon = 100.5608;
@@ -333,7 +333,7 @@ int main(void) {
         q.limit = 5u;
         q.fuzzy = true;
 
-        rc = isurus_searchd_search_ex(sd, &q, hits, 8u, &total, NULL, NULL,
+        rc = nc_searchd_search_ex(sd, &q, hits, 8u, &total, NULL, NULL,
                                       problem, sizeof(problem));
         CHECK(rc >= 1 && total >= 1u,
               "unspaced Thai + geo-radius search returns Bangkok merchant");
@@ -343,7 +343,7 @@ int main(void) {
         /* Fuzzy English typo query within Bangkok geo-radius */
         q.query = "organc cofee";
         total = 0u;
-        rc = isurus_searchd_search_ex(sd, &q, hits, 8u, &total, NULL, NULL,
+        rc = nc_searchd_search_ex(sd, &q, hits, 8u, &total, NULL, NULL,
                                       problem, sizeof(problem));
         CHECK(rc >= 1 && total >= 1u && hits[0].doc_id == 1u,
               "fuzzy English typo + geo-radius query selects doc 1");
@@ -352,16 +352,16 @@ int main(void) {
                  "merchant:bkk-%llu", (unsigned long long)hits[0].doc_id);
     }
 
-    /* ── Stage 4: isurus-ledgerd ─────────────────────────────────────────── */
+    /* ── Stage 4: nc-ledgerd ─────────────────────────────────────────── */
     {
-        isurus_dlock_lease_t lease;
+        nc_dlock_lease_t lease;
         ledgerd_transfer_req_t treq;
         ledgerd_transfer_res_t tres;
-        isurus_ledger_leg_input_t open_legs[2];
-        isurus_money_t open_amt;
-        isurus_money_t bal_user, bal_merch, bal_fee;
+        nc_ledger_leg_input_t open_legs[2];
+        nc_money_t open_amt;
+        nc_money_t bal_user, bal_merch, bal_fee;
         uint64_t open_entry_id = 0u, open_outbox_id = 0u, open_fence = 0u;
-        isurus_ledger_trial_balance_t tb;
+        nc_ledger_trial_balance_t tb;
         char tb_json[512];
         size_t relayed_events = 0u, delivered = 0u;
         int64_t verified_ts = 0;
@@ -371,26 +371,26 @@ int main(void) {
         ld_init_ok = 1;
 
         CHECK(ledgerd_create_account(ld, "eq:open", "Opening Equity",
-                                     ISURUS_LEDGER_EQUITY, order_currency, 2u, false) == LEDGERD_OK,
+                                     NC_LEDGER_EQUITY, order_currency, 2u, false) == LEDGERD_OK,
               "create eq:open equity account");
         CHECK(ledgerd_create_account(ld, "acct:usr-somchai", "Somchai Wallet",
-                                     ISURUS_LEDGER_ASSET, order_currency, 2u, false) == LEDGERD_OK,
+                                     NC_LEDGER_ASSET, order_currency, 2u, false) == LEDGERD_OK,
               "create buyer wallet account");
         CHECK(ledgerd_create_account(ld, "acct:merchant-1", selected_merchant,
-                                     ISURUS_LEDGER_ASSET, order_currency, 2u, false) == LEDGERD_OK,
+                                     NC_LEDGER_ASSET, order_currency, 2u, false) == LEDGERD_OK,
               "create merchant settlement account");
         CHECK(ledgerd_create_account(ld, "acct:fee", "Platform Fees",
-                                     ISURUS_LEDGER_ASSET, order_currency, 2u, false) == LEDGERD_OK,
+                                     NC_LEDGER_ASSET, order_currency, 2u, false) == LEDGERD_OK,
               "create platform fee account");
 
         /* Fund buyer wallet with 500.00 THB (50000 minor) */
-        CHECK(isurus_ledger_money_make(50000LL, order_currency, 2u, &open_amt) == ISURUS_LEDGER_OK,
+        CHECK(nc_ledger_money_make(50000LL, order_currency, 2u, &open_amt) == NC_LEDGER_OK,
               "construct opening money");
         open_legs[0].account_id = "eq:open";
-        open_legs[0].side = ISURUS_LEDGER_CREDIT;
+        open_legs[0].side = NC_LEDGER_CREDIT;
         open_legs[0].amount = open_amt;
         open_legs[1].account_id = "acct:usr-somchai";
-        open_legs[1].side = ISURUS_LEDGER_DEBIT;
+        open_legs[1].side = NC_LEDGER_DEBIT;
         open_legs[1].amount = open_amt;
         CHECK(ledgerd_post_entry(ld, "open-somchai-1", "opening deposit",
                                  "treasury", 0u, base_ms + 20000LL,
@@ -470,13 +470,13 @@ int main(void) {
                   (const uint8_t *)wh_secret, strlen(wh_secret),
                   (const uint8_t *)ld->deliveries[ld->delivery_count - 1u].payload,
                   strlen(ld->deliveries[ld->delivery_count - 1u].payload),
-                  base_sec + 22, 300, &verified_ts) == ISURUS_WH_OK,
+                  base_sec + 22, 300, &verified_ts) == NC_WH_OK,
               "relayed webhook HMAC-SHA256 signature verifies");
     }
 
-    /* ── Stage 5: isurus-kv ──────────────────────────────────────────────── */
+    /* ── Stage 5: nc-kv ──────────────────────────────────────────────── */
     {
-        isurus_kv_outbuf_t resp;
+        nc_kv_outbuf_t resp;
         int64_t ttl_val = -999;
         const char *set_cmd[3];
         const char *hset_m[4];
@@ -499,73 +499,73 @@ int main(void) {
         CHECK(receipt_len > 0 && (size_t)receipt_len < sizeof(receipt_json),
               "formatted order receipt JSON");
 
-        CHECK(isurus_kv_server_init(kv, 128u, NULL, 0u) == ISURUS_KV_OK,
-              "isurus_kv_server_init succeeds");
+        CHECK(nc_kv_server_init(kv, 128u, NULL, 0u) == NC_KV_OK,
+              "nc_kv_server_init succeeds");
         kv_init_ok = 1;
 
         set_cmd[0] = "SET";
         set_cmd[1] = "order:ord-w10-97";
         set_cmd[2] = receipt_json;
-        CHECK(kv_exec_resp(kv, set_cmd, 3u, &resp) == ISURUS_KV_OK &&
+        CHECK(kv_exec_resp(kv, set_cmd, 3u, &resp) == NC_KV_OK &&
               strcmp(resp.data, "+OK\r\n") == 0,
               "RESP3 SET order receipt returns +OK");
-        isurus_kv_outbuf_free(&resp);
+        nc_kv_outbuf_free(&resp);
 
         hset_m[0] = "HSET";
         hset_m[1] = "order:meta:ord-w10-97";
         hset_m[2] = "merchant";
         hset_m[3] = selected_merchant;
-        CHECK(kv_exec_resp(kv, hset_m, 4u, &resp) == ISURUS_KV_OK &&
+        CHECK(kv_exec_resp(kv, hset_m, 4u, &resp) == NC_KV_OK &&
               strcmp(resp.data, ":1\r\n") == 0,
               "RESP3 HSET merchant returns :1");
-        isurus_kv_outbuf_free(&resp);
+        nc_kv_outbuf_free(&resp);
 
         hset_t[0] = "HSET";
         hset_t[1] = "order:meta:ord-w10-97";
         hset_t[2] = "traceparent";
         hset_t[3] = out_traceparent;
-        CHECK(kv_exec_resp(kv, hset_t, 4u, &resp) == ISURUS_KV_OK &&
+        CHECK(kv_exec_resp(kv, hset_t, 4u, &resp) == NC_KV_OK &&
               strcmp(resp.data, ":1\r\n") == 0,
               "RESP3 HSET traceparent returns :1");
-        isurus_kv_outbuf_free(&resp);
+        nc_kv_outbuf_free(&resp);
 
         exp_cmd[0] = "EXPIRE";
         exp_cmd[1] = "order:ord-w10-97";
         exp_cmd[2] = "300";
-        CHECK(kv_exec_resp(kv, exp_cmd, 3u, &resp) == ISURUS_KV_OK &&
+        CHECK(kv_exec_resp(kv, exp_cmd, 3u, &resp) == NC_KV_OK &&
               strcmp(resp.data, ":1\r\n") == 0,
               "RESP3 EXPIRE returns :1");
-        isurus_kv_outbuf_free(&resp);
+        nc_kv_outbuf_free(&resp);
 
         get_cmd[0] = "GET";
         get_cmd[1] = "order:ord-w10-97";
-        CHECK(kv_exec_resp(kv, get_cmd, 2u, &resp) == ISURUS_KV_OK &&
+        CHECK(kv_exec_resp(kv, get_cmd, 2u, &resp) == NC_KV_OK &&
               strstr(resp.data, receipt_json) != NULL,
               "RESP3 GET returns cached order receipt");
-        isurus_kv_outbuf_free(&resp);
+        nc_kv_outbuf_free(&resp);
 
         hget_cmd[0] = "HGET";
         hget_cmd[1] = "order:meta:ord-w10-97";
         hget_cmd[2] = "merchant";
-        CHECK(kv_exec_resp(kv, hget_cmd, 3u, &resp) == ISURUS_KV_OK &&
+        CHECK(kv_exec_resp(kv, hget_cmd, 3u, &resp) == NC_KV_OK &&
               strstr(resp.data, selected_merchant) != NULL,
               "RESP3 HGET returns selected merchant");
-        isurus_kv_outbuf_free(&resp);
+        nc_kv_outbuf_free(&resp);
 
         ttl_cmd[0] = "TTL";
         ttl_cmd[1] = "order:ord-w10-97";
-        CHECK(kv_exec_resp(kv, ttl_cmd, 2u, &resp) == ISURUS_KV_OK &&
+        CHECK(kv_exec_resp(kv, ttl_cmd, 2u, &resp) == NC_KV_OK &&
               parse_resp_int(resp.data, resp.len, &ttl_val) == 0 &&
               ttl_val > 0 && ttl_val <= 300,
               "RESP3 TTL returns positive remaining seconds <= 300");
-        isurus_kv_outbuf_free(&resp);
+        nc_kv_outbuf_free(&resp);
     }
 
-    /* ── Stage 6: isurus-mq ──────────────────────────────────────────────── */
+    /* ── Stage 6: nc-mq ──────────────────────────────────────────────── */
     {
         size_t sub_mqtt = 0u, sub_nats = 0u;
-        isurus_mqtt_publish pub;
-        isurus_mqtt_pub_ack ack;
+        nc_mqtt_publish pub;
+        nc_mqtt_pub_ack ack;
         uint8_t mqtt_wire[1024];
         size_t mqtt_wire_len = 0u;
         uint8_t puback_wire[64];
@@ -573,41 +573,41 @@ int main(void) {
         size_t consumed = 0u, delivered = 0u;
         char nats_wire[1024];
         int nats_len = 0;
-        isurus_kafka_record_batch_t batch;
-        isurus_mq_kafka_segment_t tampered;
+        nc_kafka_record_batch_t batch;
+        nc_mq_kafka_segment_t tampered;
 
-        CHECK(isurus_mq_init(mq, 0u, 1u, (uint64_t)base_ms) == ISURUS_MQ_OK,
-              "isurus_mq_init succeeds");
-        CHECK(isurus_mq_subscribe(mq, ISURUS_MQ_PROTO_MQTT, "fulfillment-svc",
-                                  "orders/+/created", 1u, &sub_mqtt) == ISURUS_MQ_OK,
+        CHECK(nc_mq_init(mq, 0u, 1u, (uint64_t)base_ms) == NC_MQ_OK,
+              "nc_mq_init succeeds");
+        CHECK(nc_mq_subscribe(mq, NC_MQ_PROTO_MQTT, "fulfillment-svc",
+                                  "orders/+/created", 1u, &sub_mqtt) == NC_MQ_OK,
               "subscribe MQTT orders/+/created");
-        CHECK(isurus_mq_subscribe(mq, ISURUS_MQ_PROTO_NATS, "analytics-svc",
-                                  "orders.>", 0u, &sub_nats) == ISURUS_MQ_OK,
+        CHECK(nc_mq_subscribe(mq, NC_MQ_PROTO_NATS, "analytics-svc",
+                                  "orders.>", 0u, &sub_nats) == NC_MQ_OK,
               "subscribe NATS orders.>");
 
         /* MQTT 5.0 publish order-created */
         memset(&pub, 0, sizeof(pub));
-        pub.protocol_level = ISURUS_MQTT_PROTO_50;
+        pub.protocol_level = NC_MQTT_PROTO_50;
         pub.qos = 1u;
         pub.packet_id = 97u;
         pub.topic = "orders/th/created";
         pub.topic_len = strlen(pub.topic);
         pub.payload = (const uint8_t *)receipt_json;
         pub.payload_len = (size_t)receipt_len;
-        CHECK(isurus_mqtt_encode_publish(&pub, mqtt_wire, sizeof(mqtt_wire),
-                                         &mqtt_wire_len) == ISURUS_MQTT_OK,
+        CHECK(nc_mqtt_encode_publish(&pub, mqtt_wire, sizeof(mqtt_wire),
+                                         &mqtt_wire_len) == NC_MQTT_OK,
               "encode MQTT 5.0 PUBLISH");
-        CHECK(isurus_mq_ingest_mqtt(mq, mqtt_wire, mqtt_wire_len,
+        CHECK(nc_mq_ingest_mqtt(mq, mqtt_wire, mqtt_wire_len,
                                     (uint64_t)(base_ms + 30000LL),
                                     &consumed, &delivered,
                                     puback_wire, sizeof(puback_wire),
-                                    &puback_len) == ISURUS_MQ_OK,
+                                    &puback_len) == NC_MQ_OK,
               "mq ingest MQTT order-created");
         CHECK(consumed == mqtt_wire_len && delivered == 2u,
               "MQTT event delivered cross-protocol to MQTT + NATS subscribers");
-        CHECK(isurus_mqtt_decode_puback(puback_wire, puback_len,
-                                        ISURUS_MQTT_PROTO_50, &ack,
-                                        &consumed) == ISURUS_MQTT_OK &&
+        CHECK(nc_mqtt_decode_puback(puback_wire, puback_len,
+                                        NC_MQTT_PROTO_50, &ack,
+                                        &consumed) == NC_MQTT_OK &&
               ack.packet_id == 97u,
               "MQTT 5.0 PUBACK matches packet_id 97");
 
@@ -617,10 +617,10 @@ int main(void) {
                             receipt_len, receipt_json);
         CHECK(nats_len > 0 && (size_t)nats_len < sizeof(nats_wire),
               "format NATS PUB frame");
-        CHECK(isurus_mq_ingest_nats(mq, (const uint8_t *)nats_wire,
+        CHECK(nc_mq_ingest_nats(mq, (const uint8_t *)nats_wire,
                                     (size_t)nats_len,
                                     (uint64_t)(base_ms + 30100LL),
-                                    &consumed, &delivered) == ISURUS_MQ_OK,
+                                    &consumed, &delivered) == NC_MQ_OK,
               "mq ingest NATS PUB");
         CHECK(delivered == 2u &&
               mq->subs[sub_mqtt].delivery_count == 2u &&
@@ -628,21 +628,21 @@ int main(void) {
               "NATS event delivered cross-protocol to both subscribers");
 
         /* Flush Kafka RecordBatch v2 & verify CRC32C + tamper detection */
-        CHECK(isurus_mq_flush_kafka_batch(mq) == ISURUS_MQ_OK &&
+        CHECK(nc_mq_flush_kafka_batch(mq) == NC_MQ_OK &&
               mq->segment_count == 1u,
               "flush Kafka RecordBatch v2 segment");
         memset(&batch, 0, sizeof(batch));
-        CHECK(isurus_mq_verify_kafka_segment(&mq->segments[0], &batch) == ISURUS_MQ_OK &&
+        CHECK(nc_mq_verify_kafka_segment(&mq->segments[0], &batch) == NC_MQ_OK &&
               batch.records_count == 2u,
               "Kafka RecordBatch v2 CRC32C verifies with 2 records");
 
         tampered = mq->segments[0];
         tampered.data[tampered.len - 1u] ^= 0x01u;
-        CHECK(isurus_mq_verify_kafka_segment(&tampered, &batch) == ISURUS_MQ_ERR_CRC,
+        CHECK(nc_mq_verify_kafka_segment(&tampered, &batch) == NC_MQ_ERR_CRC,
               "Kafka RecordBatch v2 detects 1-bit CRC32C corruption");
     }
 
-    /* ── Stage 7: isurus-telemetryd + promql_alert ───────────────────────── */
+    /* ── Stage 7: nc-telemetryd + promql_alert ───────────────────────── */
     {
         promql_result_t pq;
         int64_t t0 = base_sec + 100;
@@ -714,10 +714,10 @@ int main(void) {
 
 cleanup:
     if (td_init_ok) telemetryd_destroy(td);
-    if (kv_init_ok) isurus_kv_server_free(kv);
+    if (kv_init_ok) nc_kv_server_free(kv);
     if (ld_init_ok) ledgerd_destroy(ld);
-    if (sd_init_ok) isurus_searchd_free(sd);
-    if (gw_init_ok) isurus_gw_destroy(gw);
+    if (sd_init_ok) nc_searchd_free(sd);
+    if (gw_init_ok) nc_gw_destroy(gw);
     if (authd) authd_wipe(authd);
 
     free(alerts);

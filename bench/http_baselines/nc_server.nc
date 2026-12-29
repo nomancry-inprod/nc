@@ -1,4 +1,4 @@
-mod isurus_server
+mod nc_server
 
 #[no_heap]
 pub fn is_valid_port(port: i64) -> bool
@@ -95,7 +95,7 @@ pub fn serve_loop(port: i64, timeout_ms: i64) -> res[i64, str]
     if listen_fd < 0 {
         return Err("failed to bind 127.0.0.1")
     }
-    print(str_format_i64("isurus_server: listening on http://127.0.0.1:", port, ""))
+    print(str_format_i64("nc_server: listening on http://127.0.0.1:", port, ""))
     signal_trap_int()
 
     let resp_health = http_format_response(200, "application/json", "{\"status\":\"ok\"}")
@@ -160,7 +160,7 @@ pub fn main() -> i64
 
     match serve_loop(18080, 2000) {
         Ok(n) => {
-            print(str_format_i64("isurus_server: served ", n, " requests"))
+            print(str_format_i64("nc_server: served ", n, " requests"))
             return 0
         }
         Err(e) => {

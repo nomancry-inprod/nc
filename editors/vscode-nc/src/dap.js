@@ -3,25 +3,25 @@
 const path = require('node:path');
 const vscode = require('vscode');
 
-function getIsurusBinary() {
-  const cfg = vscode.workspace.getConfiguration('isurus');
-  const val = (cfg.get('lsp.path', 'isurus') || 'isurus').trim();
-  return val || 'isurus';
+function getNomancryBinary() {
+  const cfg = vscode.workspace.getConfiguration('nc');
+  const val = (cfg.get('lsp.path', 'nc') || 'nc').trim();
+  return val || 'nc';
 }
 
-class IsurusDebugAdapterDescriptorFactory {
+class NomancryDebugAdapterDescriptorFactory {
   createDebugAdapterDescriptor(_session) {
-    return new vscode.DebugAdapterExecutable(getIsurusBinary(), ['dap']);
+    return new vscode.DebugAdapterExecutable(getNomancryBinary(), ['dap']);
   }
 }
 
-class IsurusDebugConfigurationProvider {
+class NomancryDebugConfigurationProvider {
   resolveDebugConfiguration(folder, config) {
     if (!config.type && !config.request && !config.name) {
       const editor = vscode.window.activeTextEditor;
-      if (editor && editor.document.languageId === 'isurus') {
-        config.type = 'isurus';
-        config.name = 'Isurus: Debug (Native DAP)';
+      if (editor && editor.document.languageId === 'nc') {
+        config.type = 'nc';
+        config.name = 'Nomancry: Debug (Native DAP)';
         config.request = 'launch';
         config.program = editor.document.fileName;
         config.stopOnEntry = true;
@@ -29,12 +29,12 @@ class IsurusDebugConfigurationProvider {
     }
     if (!config.program && config.request !== 'attach') {
       return vscode.window
-        .showInformationMessage('Open an Isurus (.nc) file to debug.')
+        .showInformationMessage('Open an Nomancry (.nc) file to debug.')
         .then(() => undefined);
     }
     if (!config.backend) {
       config.backend = vscode.workspace
-        .getConfiguration('isurus')
+        .getConfiguration('nc')
         .get('debug.backend', 'auto');
     }
     if (!config.cwd) {
@@ -44,19 +44,19 @@ class IsurusDebugConfigurationProvider {
   }
 }
 
-function runIsurusTask(subcommand, extraArgs = []) {
+function runNomancryTask(subcommand, extraArgs = []) {
   const doc = vscode.window.activeTextEditor?.document;
-  if (!vscode.workspace.isTrusted || !doc || doc.languageId !== 'isurus' || doc.uri.scheme !== 'file') {
-    return vscode.window.showInformationMessage('Open a saved Isurus file in a trusted workspace.');
+  if (!vscode.workspace.isTrusted || !doc || doc.languageId !== 'nc' || doc.uri.scheme !== 'file') {
+    return vscode.window.showInformationMessage('Open a saved Nomancry file in a trusted workspace.');
   }
   const folder = vscode.workspace.getWorkspaceFolder(doc.uri);
   const cwd = folder?.uri.fsPath || path.dirname(doc.fileName);
-  const exec = new vscode.ProcessExecution(getIsurusBinary(), [subcommand, doc.fileName, ...extraArgs], { cwd });
+  const exec = new vscode.ProcessExecution(getNomancryBinary(), [subcommand, doc.fileName, ...extraArgs], { cwd });
   const task = new vscode.Task(
-    { type: 'isurus', command: subcommand },
+    { type: 'nc', command: subcommand },
     folder || vscode.TaskScope.Global,
     subcommand,
-    'Isurus',
+    'Nomancry',
     exec
   );
   return vscode.tasks.executeTask(task);
@@ -64,29 +64,29 @@ function runIsurusTask(subcommand, extraArgs = []) {
 
 function registerDapAndDx(context) {
   context.subscriptions.push(
-    vscode.debug.registerDebugAdapterDescriptorFactory('isurus', new IsurusDebugAdapterDescriptorFactory()),
-    vscode.debug.registerDebugConfigurationProvider('isurus', new IsurusDebugConfigurationProvider()),
-    vscode.commands.registerCommand('isurus.generateDocs', () =>
-      runIsurusTask('doc', ['--format', 'html', '--out-dir', 'docs'])
+    vscode.debug.registerDebugAdapterDescriptorFactory('nc', new NomancryDebugAdapterDescriptorFactory()),
+    vscode.debug.registerDebugConfigurationProvider('nc', new NomancryDebugConfigurationProvider()),
+    vscode.commands.registerCommand('nc.generateDocs', () =>
+      runNomancryTask('doc', ['--format', 'html', '--out-dir', 'docs'])
     ),
-    vscode.commands.registerCommand('isurus.runBenchmarks', () =>
-      runIsurusTask('bench')
+    vscode.commands.registerCommand('nc.runBenchmarks', () =>
+      runNomancryTask('bench')
     ),
-    vscode.commands.registerCommand('isurus.buildWasm', () => {
-      const target = vscode.workspace.getConfiguration('isurus').get('wasm.defaultTarget', 'wasm32-wasi');
-      return runIsurusTask('build', ['--target', target]);
+    vscode.commands.registerCommand('nc.buildWasm', () => {
+      const target = vscode.workspace.getConfiguration('nc').get('wasm.defaultTarget', 'wasm32-wasi');
+      return runNomancryTask('build', ['--target', target]);
     }),
-    vscode.commands.registerCommand('isurus.debugCurrentFile', () => {
+    vscode.commands.registerCommand('nc.debugCurrentFile', () => {
       const doc = vscode.window.activeTextEditor?.document;
-      if (!vscode.workspace.isTrusted || !doc || doc.languageId !== 'isurus' || doc.uri.scheme !== 'file') {
-        return vscode.window.showInformationMessage('Open a saved Isurus file in a trusted workspace.');
+      if (!vscode.workspace.isTrusted || !doc || doc.languageId !== 'nc' || doc.uri.scheme !== 'file') {
+        return vscode.window.showInformationMessage('Open a saved Nomancry file in a trusted workspace.');
       }
       const folder = vscode.workspace.getWorkspaceFolder(doc.uri);
-      const backend = vscode.workspace.getConfiguration('isurus').get('debug.backend', 'auto');
+      const backend = vscode.workspace.getConfiguration('nc').get('debug.backend', 'auto');
       return vscode.debug.startDebugging(folder, {
-        type: 'isurus',
+        type: 'nc',
         request: 'launch',
-        name: 'Isurus: Debug (Native DAP)',
+        name: 'Nomancry: Debug (Native DAP)',
         program: doc.fileName,
         stopOnEntry: true,
         backend,
@@ -96,7 +96,7 @@ function registerDapAndDx(context) {
 }
 
 module.exports = {
-  IsurusDebugAdapterDescriptorFactory,
-  IsurusDebugConfigurationProvider,
+  NomancryDebugAdapterDescriptorFactory,
+  NomancryDebugConfigurationProvider,
   registerDapAndDx,
 };

@@ -20,7 +20,7 @@ CC="${CC:-cc}"
 ASAN_CFLAGS="${ASAN_CFLAGS:--std=c99 -O1 -g -Wall -Wextra -Werror -pthread -fsanitize=address,undefined -fno-omit-frame-pointer -I runtime}"
 FUZZ_ITERS="${FUZZ_ITERS:-20000}"
 
-TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/isurus_verify_all_100_XXXXXX")"
+TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/nc_verify_all_100_XXXXXX")"
 TMP_RESULTS="$TMP_DIR/results.txt"
 : > "$TMP_RESULTS"
 
@@ -77,7 +77,7 @@ run_asan_test() {
 }
 
 echo "=================================================================="
-echo "  Isurus Wave 10 #99 — Master 100-Track Verification Runner"
+echo "  Nomancry Wave 10 #99 — Master 100-Track Verification Runner"
 echo "=================================================================="
 echo "REPO_ROOT:  $REPO_ROOT"
 echo "CC:         $CC"

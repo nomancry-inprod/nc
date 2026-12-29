@@ -10,12 +10,12 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
-      isurus-api:
+      nc-api:
         condition: service_healthy
     networks:
       - backend_net
 
-  isurus-api:
+  nc-api:
     build:
       context: ../../..
       dockerfile: packages/nc_backend_kit/deploy/Dockerfile
@@ -32,11 +32,11 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: isurus_app
-      POSTGRES_USER: isurus
+      POSTGRES_DB: nc_app
+      POSTGRES_USER: nc
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U isurus -d isurus_app"]
+      test: ["CMD-SHELL", "pg_isready -U nc -d nc_app"]
       interval: 5s
       timeout: 3s
       retries: 10

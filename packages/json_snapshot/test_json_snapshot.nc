@@ -40,8 +40,8 @@ pub fn test_snapshot_roundtrip_and_invalid_load() -> bool
     uses [FS.Read, FS.Write]
 {
     // Relative path: works on every OS (a hardcoded /tmp does not exist on Windows).
-    let path = "isurus_json_snapshot_test.json"
-    let payload = "{\"name\":\"isurus\",\"esc\":\"a\\\"b\\\\c\\nd\",\"ok\":true}"
+    let path = "nc_json_snapshot_test.json"
+    let payload = "{\"name\":\"nc\",\"esc\":\"a\\\"b\\\\c\\nd\",\"ok\":true}"
     match snapshot_save(path, payload) {
         Ok(_) => {}
         Err(_) => { return false }
@@ -92,7 +92,7 @@ pub fn test_snapshot_roundtrip_and_invalid_load() -> bool
 }
 
 pub fn test_nesting_depth_limit() -> bool {
-    // ISURUS_MAX_JSON_DEPTH is 64; 64 nested arrays pass and 65 fail.
+    // NC_MAX_JSON_DEPTH is 64; 64 nested arrays pass and 65 fail.
     let mut open64 = ""
     let mut close64 = ""
     let mut i = 0

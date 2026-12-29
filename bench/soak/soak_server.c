@@ -1,20 +1,20 @@
 /*
  * bench/soak/soak_server.c
  *
- * Strict ISO C99 load & soak test server exercising Isurus runtime helpers:
- *   - HTTP/1.1 keep-alive & Transfer-Encoding: chunked (isurus_http_decode_chunked)
- *   - CL/TE request-smuggling rejection (isurus_http_has_cl_te_conflict)
- *   - HTTP/2 prior-knowledge framing (isurus_h2_is_preface, isurus_h2_parse_frame_hdr,
- *     isurus_h2_encode_frame_hdr, isurus_h2_settings_ack)
- *   - Optional native OpenSSL TLS 1.3 termination (-DISURUS_TLS_ENABLE_OPENSSL)
- *   - Per-request Perceus/arena cleanup (isurus_arena_mark / isurus_arena_reset)
+ * Strict ISO C99 load & soak test server exercising Nomancry runtime helpers:
+ *   - HTTP/1.1 keep-alive & Transfer-Encoding: chunked (nc_http_decode_chunked)
+ *   - CL/TE request-smuggling rejection (nc_http_has_cl_te_conflict)
+ *   - HTTP/2 prior-knowledge framing (nc_h2_is_preface, nc_h2_parse_frame_hdr,
+ *     nc_h2_encode_frame_hdr, nc_h2_settings_ack)
+ *   - Optional native OpenSSL TLS 1.3 termination (-DNC_TLS_ENABLE_OPENSSL)
+ *   - Per-request Perceus/arena cleanup (nc_arena_mark / nc_arena_reset)
  *
  * Build (plain HTTP/1.1 + h2c):
  *   cc -std=c99 -O2 -Wall -Wextra -Werror -pthread -I runtime \
  *      bench/soak/soak_server.c -o soak_server
  *
  * Build (with native OpenSSL TLS):
- *   cc -std=c99 -O2 -Wall -Wextra -Werror -pthread -DISURUS_TLS_ENABLE_OPENSSL \
+ *   cc -std=c99 -O2 -Wall -Wextra -Werror -pthread -DNC_TLS_ENABLE_OPENSSL \
  *      -I runtime bench/soak/soak_server.c -lssl -lcrypto -o soak_server_tls
  */
 
@@ -39,7 +39,7 @@
 #include <sys/time.h>
 #include <unistd.h>
 
-#ifdef ISURUS_TLS_ENABLE_OPENSSL
+#ifdef NC_TLS_ENABLE_OPENSSL
 #include <openssl/err.h>
 #include <openssl/ssl.h>
 #endif
@@ -69,20 +69,20 @@ static void handle_signal(int sig) {
 
 typedef struct {
     int fd;
-#ifdef ISURUS_TLS_ENABLE_OPENSSL
+#ifdef NC_TLS_ENABLE_OPENSSL
     SSL_CTX* ssl_ctx;
 #endif
 } conn_ctx_t;
 
 typedef struct {
     int fd;
-#ifdef ISURUS_TLS_ENABLE_OPENSSL
+#ifdef NC_TLS_ENABLE_OPENSSL
     SSL* ssl;
 #endif
 } io_handle_t;
 
 static ssize_t io_read(io_handle_t* io, void* buf, size_t n) {
-#ifdef ISURUS_TLS_ENABLE_OPENSSL
+#ifdef NC_TLS_ENABLE_OPENSSL
     if (io->ssl) {
         int r = SSL_read(io->ssl, buf, (int)n);
         if (r <= 0) {
@@ -102,7 +102,7 @@ static bool io_write_all(io_handle_t* io, const void* buf, size_t len) {
     const uint8_t* p = (const uint8_t*)buf;
     size_t sent = 0U;
     while (sent < len) {
-#ifdef ISURUS_TLS_ENABLE_OPENSSL
+#ifdef NC_TLS_ENABLE_OPENSSL
         if (io->ssl) {
             int w = SSL_write(io->ssl, p + sent, (int)(len - sent));
             if (w <= 0) return false;
@@ -245,18 +245,18 @@ static bool header_parse_content_length(const char* hdrs, size_t hdr_len, size_t
 }
 
 static void handle_h2_connection(io_handle_t* io, const uint8_t* initial, size_t initial_len) {
-    /* Verify the caller already matched ISURUS_H2_PREFACE (24 bytes). */
-    size_t off = ISURUS_H2_PREFACE_LEN;
+    /* Verify the caller already matched NC_H2_PREFACE (24 bytes). */
+    size_t off = NC_H2_PREFACE_LEN;
 
     /* Send empty server SETTINGS frame (type=0x04, flags=0, stream_id=0, len=0). */
-    isurus_h2_frame_hdr srv_settings = { 0U, ISURUS_H2_FRAME_SETTINGS, 0U, 0U };
-    uint8_t frame_buf[ISURUS_H2_FRAME_HDR_LEN];
-    if (isurus_h2_encode_frame_hdr(frame_buf, sizeof(frame_buf), &srv_settings) != 0) return;
-    if (!io_write_all(io, frame_buf, ISURUS_H2_FRAME_HDR_LEN)) return;
+    nc_h2_frame_hdr srv_settings = { 0U, NC_H2_FRAME_SETTINGS, 0U, 0U };
+    uint8_t frame_buf[NC_H2_FRAME_HDR_LEN];
+    if (nc_h2_encode_frame_hdr(frame_buf, sizeof(frame_buf), &srv_settings) != 0) return;
+    if (!io_write_all(io, frame_buf, NC_H2_FRAME_HDR_LEN)) return;
 
     /* Scratch buffer for frame header + payload (capped at default 16 KiB). */
-    uint8_t payload[ISURUS_H2_DEFAULT_MAX_FRAME_SIZE];
-    uint8_t pending[ISURUS_H2_DEFAULT_MAX_FRAME_SIZE + ISURUS_H2_FRAME_HDR_LEN];
+    uint8_t payload[NC_H2_DEFAULT_MAX_FRAME_SIZE];
+    uint8_t pending[NC_H2_DEFAULT_MAX_FRAME_SIZE + NC_H2_FRAME_HDR_LEN];
     size_t pending_len = 0U;
     if (initial_len > off) {
         size_t copy_n = initial_len - off;
@@ -267,21 +267,21 @@ static void handle_h2_connection(io_handle_t* io, const uint8_t* initial, size_t
 
     size_t pending_pos = 0U;
     for (;;) {
-        uint8_t hdr_raw[ISURUS_H2_FRAME_HDR_LEN];
+        uint8_t hdr_raw[NC_H2_FRAME_HDR_LEN];
         size_t avail = pending_len - pending_pos;
-        if (avail >= ISURUS_H2_FRAME_HDR_LEN) {
-            memcpy(hdr_raw, pending + pending_pos, ISURUS_H2_FRAME_HDR_LEN);
-            pending_pos += ISURUS_H2_FRAME_HDR_LEN;
+        if (avail >= NC_H2_FRAME_HDR_LEN) {
+            memcpy(hdr_raw, pending + pending_pos, NC_H2_FRAME_HDR_LEN);
+            pending_pos += NC_H2_FRAME_HDR_LEN;
         } else {
             if (avail > 0U) {
                 memcpy(hdr_raw, pending + pending_pos, avail);
                 pending_pos = pending_len;
             }
-            if (!io_read_exact(io, hdr_raw + avail, ISURUS_H2_FRAME_HDR_LEN - avail)) break;
+            if (!io_read_exact(io, hdr_raw + avail, NC_H2_FRAME_HDR_LEN - avail)) break;
         }
 
-        isurus_h2_frame_hdr hdr;
-        if (isurus_h2_parse_frame_hdr(hdr_raw, ISURUS_H2_FRAME_HDR_LEN, ISURUS_H2_DEFAULT_MAX_FRAME_SIZE, &hdr) != 0) {
+        nc_h2_frame_hdr hdr;
+        if (nc_h2_parse_frame_hdr(hdr_raw, NC_H2_FRAME_HDR_LEN, NC_H2_DEFAULT_MAX_FRAME_SIZE, &hdr) != 0) {
             break;
         }
 
@@ -299,48 +299,48 @@ static void handle_h2_connection(io_handle_t* io, const uint8_t* initial, size_t
             }
         }
 
-        if (hdr.type == ISURUS_H2_FRAME_SETTINGS) {
-            if ((hdr.flags & ISURUS_H2_FLAG_ACK) == 0U) {
-                uint8_t ack[ISURUS_H2_FRAME_HDR_LEN];
-                int n = isurus_h2_settings_ack(ack, sizeof(ack));
+        if (hdr.type == NC_H2_FRAME_SETTINGS) {
+            if ((hdr.flags & NC_H2_FLAG_ACK) == 0U) {
+                uint8_t ack[NC_H2_FRAME_HDR_LEN];
+                int n = nc_h2_settings_ack(ack, sizeof(ack));
                 if (n <= 0 || !io_write_all(io, ack, (size_t)n)) break;
             }
-        } else if (hdr.type == ISURUS_H2_FRAME_PING) {
+        } else if (hdr.type == NC_H2_FRAME_PING) {
             if (hdr.length != 8U) break;
-            if ((hdr.flags & ISURUS_H2_FLAG_ACK) == 0U) {
-                isurus_h2_frame_hdr pong = { 8U, ISURUS_H2_FRAME_PING, ISURUS_H2_FLAG_ACK, 0U };
-                uint8_t pong_hdr[ISURUS_H2_FRAME_HDR_LEN];
-                if (isurus_h2_encode_frame_hdr(pong_hdr, sizeof(pong_hdr), &pong) != 0) break;
-                if (!io_write_all(io, pong_hdr, ISURUS_H2_FRAME_HDR_LEN)) break;
+            if ((hdr.flags & NC_H2_FLAG_ACK) == 0U) {
+                nc_h2_frame_hdr pong = { 8U, NC_H2_FRAME_PING, NC_H2_FLAG_ACK, 0U };
+                uint8_t pong_hdr[NC_H2_FRAME_HDR_LEN];
+                if (nc_h2_encode_frame_hdr(pong_hdr, sizeof(pong_hdr), &pong) != 0) break;
+                if (!io_write_all(io, pong_hdr, NC_H2_FRAME_HDR_LEN)) break;
                 if (!io_write_all(io, payload, 8U)) break;
             }
-        } else if (hdr.type == ISURUS_H2_FRAME_HEADERS && hdr.stream_id > 0U) {
+        } else if (hdr.type == NC_H2_FRAME_HEADERS && hdr.stream_id > 0U) {
             /* Minimal static HPACK literal: :status 200 (indexed representation 0x88). */
             static const uint8_t hpack_200[] = { 0x88U };
             static const char h2_body[] = "{\"proto\":\"h2\",\"status\":\"ok\"}";
             size_t blen = sizeof(h2_body) - 1U;
 
-            isurus_h2_frame_hdr rhdr = {
+            nc_h2_frame_hdr rhdr = {
                 (uint32_t)sizeof(hpack_200),
-                ISURUS_H2_FRAME_HEADERS,
-                ISURUS_H2_FLAG_END_HEADERS,
+                NC_H2_FRAME_HEADERS,
+                NC_H2_FLAG_END_HEADERS,
                 hdr.stream_id
             };
-            isurus_h2_frame_hdr dframe = {
+            nc_h2_frame_hdr dframe = {
                 (uint32_t)blen,
-                ISURUS_H2_FRAME_DATA,
-                ISURUS_H2_FLAG_END_STREAM,
+                NC_H2_FRAME_DATA,
+                NC_H2_FLAG_END_STREAM,
                 hdr.stream_id
             };
-            uint8_t enc[ISURUS_H2_FRAME_HDR_LEN];
-            if (isurus_h2_encode_frame_hdr(enc, sizeof(enc), &rhdr) != 0) break;
-            if (!io_write_all(io, enc, ISURUS_H2_FRAME_HDR_LEN)) break;
+            uint8_t enc[NC_H2_FRAME_HDR_LEN];
+            if (nc_h2_encode_frame_hdr(enc, sizeof(enc), &rhdr) != 0) break;
+            if (!io_write_all(io, enc, NC_H2_FRAME_HDR_LEN)) break;
             if (!io_write_all(io, hpack_200, sizeof(hpack_200))) break;
 
-            if (isurus_h2_encode_frame_hdr(enc, sizeof(enc), &dframe) != 0) break;
-            if (!io_write_all(io, enc, ISURUS_H2_FRAME_HDR_LEN)) break;
+            if (nc_h2_encode_frame_hdr(enc, sizeof(enc), &dframe) != 0) break;
+            if (!io_write_all(io, enc, NC_H2_FRAME_HDR_LEN)) break;
             if (!io_write_all(io, h2_body, blen)) break;
-        } else if (hdr.type == ISURUS_H2_FRAME_GOAWAY) {
+        } else if (hdr.type == NC_H2_FRAME_GOAWAY) {
             break;
         }
     }
@@ -366,7 +366,7 @@ static void handle_connection(io_handle_t* io) {
     int reqs_handled = 0;
 
     while (!g_stop && reqs_handled < 1000) {
-        uint64_t mark = isurus_arena_mark();
+        uint64_t mark = nc_arena_mark();
         const char* hdr_end = NULL;
         while (buffered < SOAK_MAX_REQ_BYTES) {
             if (buffered >= 4U) {
@@ -379,10 +379,10 @@ static void handle_connection(io_handle_t* io) {
             }
             if (hdr_end) break;
 
-            if (first_read && buffered >= ISURUS_H2_PREFACE_LEN) {
-                if (isurus_h2_is_preface((const uint8_t*)req, buffered)) {
+            if (first_read && buffered >= NC_H2_PREFACE_LEN) {
+                if (nc_h2_is_preface((const uint8_t*)req, buffered)) {
                     handle_h2_connection(io, (const uint8_t*)req, buffered);
-                    isurus_arena_reset(mark);
+                    nc_arena_reset(mark);
                     free(req);
                     return;
                 }
@@ -391,17 +391,17 @@ static void handle_connection(io_handle_t* io) {
 
             ssize_t r = io_read(io, req + buffered, SOAK_MAX_REQ_BYTES - buffered);
             if (r <= 0) {
-                isurus_arena_reset(mark);
+                nc_arena_reset(mark);
                 free(req);
                 return;
             }
             buffered += (size_t)r;
             req[buffered] = '\0';
 
-            if (first_read && buffered >= ISURUS_H2_PREFACE_LEN) {
-                if (isurus_h2_is_preface((const uint8_t*)req, buffered)) {
+            if (first_read && buffered >= NC_H2_PREFACE_LEN) {
+                if (nc_h2_is_preface((const uint8_t*)req, buffered)) {
                     handle_h2_connection(io, (const uint8_t*)req, buffered);
-                    isurus_arena_reset(mark);
+                    nc_arena_reset(mark);
                     free(req);
                     return;
                 }
@@ -411,21 +411,21 @@ static void handle_connection(io_handle_t* io) {
 
         if (!hdr_end) {
             (void)send_simple_response(io, 400, "Bad Request", "text/plain", "header too large", false);
-            isurus_arena_reset(mark);
+            nc_arena_reset(mark);
             break;
         }
 
         size_t hdr_len = (size_t)(hdr_end - req);
         size_t body_off = hdr_len + 4U;
 
-        /* Null-terminate headers temporarily for isurus_http_has_cl_te_conflict. */
+        /* Null-terminate headers temporarily for nc_http_has_cl_te_conflict. */
         char saved = req[hdr_len];
         req[hdr_len] = '\0';
-        int cl_te_conflict = isurus_http_has_cl_te_conflict(req);
+        int cl_te_conflict = nc_http_has_cl_te_conflict(req);
         req[hdr_len] = saved;
         if (cl_te_conflict) {
             (void)send_simple_response(io, 400, "Bad Request", "text/plain", "CL/TE conflict", false);
-            isurus_arena_reset(mark);
+            nc_arena_reset(mark);
             break;
         }
 
@@ -438,7 +438,7 @@ static void handle_connection(io_handle_t* io) {
         const char* sp2 = sp1 ? (const char*)memchr(sp1 + 1U, ' ', hdr_len - (size_t)(sp1 + 1U - req)) : NULL;
         if (!sp1 || !sp2) {
             (void)send_simple_response(io, 400, "Bad Request", "text/plain", "bad request line", false);
-            isurus_arena_reset(mark);
+            nc_arena_reset(mark);
             break;
         }
 
@@ -448,7 +448,7 @@ static void handle_connection(io_handle_t* io) {
         char path[256];
         if (mlen >= sizeof(method) || plen >= sizeof(path)) {
             (void)send_simple_response(io, 400, "Bad Request", "text/plain", "line too long", false);
-            isurus_arena_reset(mark);
+            nc_arena_reset(mark);
             break;
         }
         memcpy(method, req, mlen);
@@ -465,13 +465,13 @@ static void handle_connection(io_handle_t* io) {
             while (!has_chunked_terminator(req + body_off, buffered - body_off)) {
                 if (buffered >= SOAK_MAX_REQ_BYTES) {
                     (void)send_simple_response(io, 413, "Payload Too Large", "text/plain", "chunked body too large", false);
-                    isurus_arena_reset(mark);
+                    nc_arena_reset(mark);
                     free(req);
                     return;
                 }
                 ssize_t r = io_read(io, req + buffered, SOAK_MAX_REQ_BYTES - buffered);
                 if (r <= 0) {
-                    isurus_arena_reset(mark);
+                    nc_arena_reset(mark);
                     free(req);
                     return;
                 }
@@ -490,9 +490,9 @@ static void handle_connection(io_handle_t* io) {
                     break;
                 }
             }
-            if (isurus_http_decode_chunked(bstart, raw_chunk_len, &decoded, &decoded_len) != 0) {
+            if (nc_http_decode_chunked(bstart, raw_chunk_len, &decoded, &decoded_len) != 0) {
                 (void)send_simple_response(io, 400, "Bad Request", "text/plain", "invalid chunked body", false);
-                isurus_arena_reset(mark);
+                nc_arena_reset(mark);
                 free(req);
                 return;
             }
@@ -503,13 +503,13 @@ static void handle_connection(io_handle_t* io) {
                 while (buffered - body_off < cl) {
                     if (buffered >= SOAK_MAX_REQ_BYTES) {
                         (void)send_simple_response(io, 413, "Payload Too Large", "text/plain", "body too large", false);
-                        isurus_arena_reset(mark);
+                        nc_arena_reset(mark);
                         free(req);
                         return;
                     }
                     ssize_t r = io_read(io, req + buffered, SOAK_MAX_REQ_BYTES - buffered);
                     if (r <= 0) {
-                        isurus_arena_reset(mark);
+                        nc_arena_reset(mark);
                         free(req);
                         return;
                     }
@@ -546,7 +546,7 @@ static void handle_connection(io_handle_t* io) {
             free(decoded);
             decoded = NULL;
         }
-        isurus_arena_reset(mark);
+        nc_arena_reset(mark);
         reqs_handled++;
 
         if (!ok || !keep_alive) break;
@@ -567,7 +567,7 @@ static void handle_connection(io_handle_t* io) {
 static void* worker_main(void* arg) {
     conn_ctx_t* ctx = (conn_ctx_t*)arg;
     int fd = ctx->fd;
-#ifdef ISURUS_TLS_ENABLE_OPENSSL
+#ifdef NC_TLS_ENABLE_OPENSSL
     SSL_CTX* ssl_ctx = ctx->ssl_ctx;
 #endif
     free(ctx);
@@ -582,7 +582,7 @@ static void* worker_main(void* arg) {
     memset(&io, 0, sizeof(io));
     io.fd = fd;
 
-#ifdef ISURUS_TLS_ENABLE_OPENSSL
+#ifdef NC_TLS_ENABLE_OPENSSL
     if (ssl_ctx) {
         SSL* ssl = SSL_new(ssl_ctx);
         if (!ssl) {
@@ -602,7 +602,7 @@ static void* worker_main(void* arg) {
 
     handle_connection(&io);
 
-#ifdef ISURUS_TLS_ENABLE_OPENSSL
+#ifdef NC_TLS_ENABLE_OPENSSL
     if (io.ssl) {
         SSL_shutdown(io.ssl);
         SSL_free(io.ssl);
@@ -652,7 +652,7 @@ int main(int argc, char** argv) {
     sigaction(SIGTERM, &sa, NULL);
     signal(SIGPIPE, SIG_IGN);
 
-#ifdef ISURUS_TLS_ENABLE_OPENSSL
+#ifdef NC_TLS_ENABLE_OPENSSL
     SSL_CTX* ssl_ctx = NULL;
     if (tls_cert || tls_key) {
         if (!tls_cert || !tls_key) {
@@ -675,7 +675,7 @@ int main(int argc, char** argv) {
     }
 #else
     if (tls_cert || tls_key) {
-        fprintf(stderr, "TLS requested but binary was compiled without -DISURUS_TLS_ENABLE_OPENSSL\n");
+        fprintf(stderr, "TLS requested but binary was compiled without -DNC_TLS_ENABLE_OPENSSL\n");
         return 3;
     }
 #endif
@@ -711,7 +711,7 @@ int main(int argc, char** argv) {
     }
 
     int tls_on = 0;
-#ifdef ISURUS_TLS_ENABLE_OPENSSL
+#ifdef NC_TLS_ENABLE_OPENSSL
     tls_on = (ssl_ctx != NULL) ? 1 : 0;
 #endif
     printf("READY port=%d tls=%d\n", port, tls_on);
@@ -736,7 +736,7 @@ int main(int argc, char** argv) {
             continue;
         }
         ctx->fd = cfd;
-#ifdef ISURUS_TLS_ENABLE_OPENSSL
+#ifdef NC_TLS_ENABLE_OPENSSL
         ctx->ssl_ctx = ssl_ctx;
 #endif
         pthread_mutex_lock(&g_workers_mu);
@@ -763,7 +763,7 @@ int main(int argc, char** argv) {
     pthread_mutex_unlock(&g_workers_mu);
     pthread_attr_destroy(&attr);
     close(listen_fd);
-#ifdef ISURUS_TLS_ENABLE_OPENSSL
+#ifdef NC_TLS_ENABLE_OPENSSL
     if (ssl_ctx) SSL_CTX_free(ssl_ctx);
 #endif
     return 0;

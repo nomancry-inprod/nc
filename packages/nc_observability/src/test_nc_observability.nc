@@ -1,4 +1,4 @@
-mod test_isurus_observability
+mod test_nc_observability
 import lib
 
 pub fn test_traceparent_and_latency() -> bool {

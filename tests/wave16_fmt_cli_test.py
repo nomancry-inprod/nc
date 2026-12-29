@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Wave 16 Track 01 CLI test suite for `isurus fmt`."""
+"""Wave 16 Track 01 CLI test suite for `nc fmt`."""
 
 import os
 import subprocess
@@ -9,16 +9,16 @@ from pathlib import Path
 
 
 def resolve_bin() -> str:
-    env_bin = os.environ.get("ISURUS_BIN")
+    env_bin = os.environ.get("NC_BIN")
     if env_bin:
         return env_bin
     candidate = Path("target/release/nc")
     if candidate.exists():
         return str(candidate)
-    return str(Path("/tmp/wave16/isurus/target/release/nc"))
+    return str(Path("/tmp/wave16/nc/target/release/nc"))
 
 
-ISURUS = resolve_bin()
+NC = resolve_bin()
 
 MESSY_SRC = (
     "mod demo\n"
@@ -38,7 +38,7 @@ MESSY_SRC = (
 
 def run_fmt(*args: str, stdin_data: str | None = None, cwd: str | None = None) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [ISURUS, "fmt", *args],
+        [NC, "fmt", *args],
         input=stdin_data,
         text=True,
         capture_output=True,
@@ -85,7 +85,7 @@ def test_config_and_recursive(tmp: Path) -> None:
     proj = tmp / "proj"
     sub = proj / "src"
     sub.mkdir(parents=True)
-    (proj / ".isurusfmt.toml").write_text(
+    (proj / ".ncfmt.toml").write_text(
         "indent_width = 2\ntrailing_commas = false\nsort_imports = true\n",
         encoding="utf-8",
     )
@@ -99,11 +99,11 @@ def test_config_and_recursive(tmp: Path) -> None:
 
 
 def main() -> int:
-    if not Path(ISURUS).exists():
-        print(f"ERROR: isurus binary not found at {ISURUS} (set ISURUS_BIN)", file=sys.stderr)
+    if not Path(NC).exists():
+        print(f"ERROR: nc binary not found at {NC} (set NC_BIN)", file=sys.stderr)
         return 2
     failed = 0
-    with tempfile.TemporaryDirectory(prefix="isurus_w16_fmt_cli_") as td:
+    with tempfile.TemporaryDirectory(prefix="nc_w16_fmt_cli_") as td:
         tmp = Path(td)
         for name, fn in [
             ("stdout_and_idempotence", test_stdout_and_idempotence),

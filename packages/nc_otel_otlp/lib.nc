@@ -1,4 +1,4 @@
-mod isurus_otel_otlp
+mod nc_otel_otlp
 
 // ============================================================================
 // Constants & Enums (matching OpenTelemetry OTLP ProtoJSON enum numbers)
@@ -1045,7 +1045,7 @@ pub fn encode_otlp_traces_json(resource: Resource, spans: vec[Span]) -> str
 {
     let mut out = "{\"resourceSpans\":[{\"resource\":"
     out = str_concat(out, encode_resource_json(resource))
-    out = str_concat(out, ",\"scopeSpans\":[{\"scope\":{\"name\":\"isurus_otel_otlp\",\"version\":\"0.1.0\"},\"spans\":[")
+    out = str_concat(out, ",\"scopeSpans\":[{\"scope\":{\"name\":\"nc_otel_otlp\",\"version\":\"0.1.0\"},\"spans\":[")
     let mut i = 0
     while i < spans.len() {
         if i > 0 {
@@ -1155,7 +1155,7 @@ pub fn encode_otlp_metrics_json(resource: Resource, metrics: vec[MetricPoint]) -
 {
     let mut out = "{\"resourceMetrics\":[{\"resource\":"
     out = str_concat(out, encode_resource_json(resource))
-    out = str_concat(out, ",\"scopeMetrics\":[{\"scope\":{\"name\":\"isurus_otel_otlp\",\"version\":\"0.1.0\"},\"metrics\":[")
+    out = str_concat(out, ",\"scopeMetrics\":[{\"scope\":{\"name\":\"nc_otel_otlp\",\"version\":\"0.1.0\"},\"metrics\":[")
     let mut i = 0
     while i < metrics.len() {
         if i > 0 {
@@ -1201,7 +1201,7 @@ pub fn encode_otlp_logs_json(resource: Resource, logs: vec[LogRecord]) -> str
 {
     let mut out = "{\"resourceLogs\":[{\"resource\":"
     out = str_concat(out, encode_resource_json(resource))
-    out = str_concat(out, ",\"scopeLogs\":[{\"scope\":{\"name\":\"isurus_otel_otlp\",\"version\":\"0.1.0\"},\"logRecords\":[")
+    out = str_concat(out, ",\"scopeLogs\":[{\"scope\":{\"name\":\"nc_otel_otlp\",\"version\":\"0.1.0\"},\"logRecords\":[")
     let mut i = 0
     while i < logs.len() {
         if i > 0 {

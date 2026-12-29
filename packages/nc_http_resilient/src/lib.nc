@@ -1,4 +1,4 @@
-mod isurus_http_resilient
+mod nc_http_resilient
 
 #[derive(Json)]
 pub struct CircuitState {

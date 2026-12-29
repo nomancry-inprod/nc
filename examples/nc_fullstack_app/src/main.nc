@@ -2,14 +2,14 @@ mod nc_fullstack_app
 
 // Full-Stack Order & Inventory Microservice (Dogfooding Example)
 //
-// Showcases idiomatic Isurus systems programming:
+// Showcases idiomatic Nomancry systems programming:
 //   - #[derive(Json)] algebraic data types (structs & tagged enums)
 //   - Explicit capability-scoped effects (`uses [Env]`, `uses [Net.Listen]`, `uses [IO, ...]`)
-//   - Compile-time contracts (`pre` / `post`) verified by `isurus prove`
+//   - Compile-time contracts (`pre` / `post`) verified by `nc prove`
 //   - `#[no_heap]` pure business logic
 //   - Structured error handling with `res[T, E]` and `opt[T]`
 //   - Path-traversal-safe HTTP/1.1 route dispatch & JSON validation
-//   - Built-in `test_*` unit tests runnable with `isurus test`
+//   - Built-in `test_*` unit tests runnable with `nc test`
 
 #[derive(Json)]
 pub enum OrderStatus {
@@ -134,7 +134,7 @@ pub fn load_config() -> ServiceConfig
     return ServiceConfig {
         host: env_str_or("ORDER_SVC_HOST", "127.0.0.1"),
         port: env_i64_or("ORDER_SVC_PORT", 18080, 1024, 65535),
-        service_name: env_str_or("ORDER_SVC_NAME", "isurus-order-service"),
+        service_name: env_str_or("ORDER_SVC_NAME", "nc-order-service"),
     }
 }
 
@@ -414,7 +414,7 @@ pub fn serve_once(host: str, port: i64, timeout_ms: i64, service_name: str) -> r
 }
 
 // ---------------------------------------------------------------------------
-// Built-in unit tests (run via `isurus test`)
+// Built-in unit tests (run via `nc test`)
 // ---------------------------------------------------------------------------
 
 pub fn test_contract_math() {
@@ -448,7 +448,7 @@ pub fn test_json_serde_roundtrip() {
 }
 
 pub fn test_http_dispatch_and_validation() {
-    let svc = "isurus-order-service"
+    let svc = "nc-order-service"
     let r_health = dispatch_request("GET /healthz HTTP/1.1\r\nHost: localhost\r\n\r\n", svc)
     assert(str_starts_with(r_health, "HTTP/1.1 200 OK"))
 

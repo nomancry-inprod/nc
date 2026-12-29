@@ -48,7 +48,7 @@ PORT=8080 WORKERS=4 ./prod_service
 
 ```bash
 docker compose -f examples/production_service/docker-compose.yml up -d
-PGHOST=127.0.0.1 PGPORT=5432 PGUSER=nc PGDATABASE=prod_service PGPASSWORD=isurus_dev_password \
+PGHOST=127.0.0.1 PGPORT=5432 PGUSER=nc PGDATABASE=prod_service PGPASSWORD=nc_dev_password \
   PORT=8080 WORKERS=4 DB_POOL_SIZE=16 ./prod_service
 ```
 
@@ -72,7 +72,7 @@ examples/production_service/run_soak.sh \
   --report-csv soak_24h.csv --report-json soak_24h.json
 
 # Against PostgreSQL 16:
-PGHOST=127.0.0.1 PGPORT=5432 PGUSER=nc PGDATABASE=prod_service PGPASSWORD=isurus_dev_password \
+PGHOST=127.0.0.1 PGPORT=5432 PGUSER=nc PGDATABASE=prod_service PGPASSWORD=nc_dev_password \
   examples/production_service/run_soak.sh \
   --duration 86400 --warmup 60 --sample-interval 60 --concurrency 16 \
   --report-csv soak_pg_24h.csv --report-json soak_pg_24h.json
@@ -105,7 +105,7 @@ Measured on Linux x86_64 (kernel 6.12, `--release --os-sandbox-strict`, 4 server
 | Metric | Measured Result |
 | --- | --- |
 | Binary size | `180 KiB` (standalone native C99 binary) |
-| Kernel sandbox | `Seccomp: 2` (`SECCOMP_MODE_FILTER`, `ISURUS_SANDBOX_ALLOW_NET`, strict) |
+| Kernel sandbox | `Seccomp: 2` (`SECCOMP_MODE_FILTER`, `NC_SANDBOX_ALLOW_NET`, strict) |
 | Total requests / throughput | `116,216` requests (`5,806.6 req/s`) |
 | Errors | `0` (`0.0000%`) |
 | Latency (`p50` / `p95` / `p99` / `max`) | `0.967 ms` / `3.747 ms` / `6.256 ms` / `23.732 ms` |

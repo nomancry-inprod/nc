@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Verification suite for Isurus Wave 16 Track 06 VS Code DAP & DX integration.
+"""Verification suite for Nomancry Wave 16 Track 06 VS Code DAP & DX integration.
 
 Checks:
   1. Valid JSON in vscode/package.json and vscode-nc/package.json
   2. `node --check` syntax validation on all JS files (when node is installed)
-  3. DAP debugger contribution (`type: "isurus"`), launch/attach attrs,
+  3. DAP debugger contribution (`type: "nc"`), launch/attach attrs,
      initialConfigurations, and configurationSnippets
-  4. Required Wave 16 settings (`isurus.debug.backend`, `isurus.fmt.enable`,
-     `isurus.wasm.defaultTarget`)
+  4. Required Wave 16 settings (`nc.debug.backend`, `nc.fmt.enable`,
+     `nc.wasm.defaultTarget`)
   5. 100% command ID parity between package.json and registerCommand(...) calls
 """
 
@@ -24,17 +24,17 @@ if os.path.isdir(os.path.join(EDITORS_DIR, "vscode")):
     HERE = EDITORS_DIR
 
 REQUIRED_SETTINGS = {
-    "isurus.debug.backend",
-    "isurus.fmt.enable",
-    "isurus.wasm.defaultTarget",
+    "nc.debug.backend",
+    "nc.fmt.enable",
+    "nc.wasm.defaultTarget",
 }
 
 REQUIRED_COMMANDS = {
-    "isurus.formatDocument",
-    "isurus.generateDocs",
-    "isurus.runBenchmarks",
-    "isurus.buildWasm",
-    "isurus.debugCurrentFile",
+    "nc.formatDocument",
+    "nc.generateDocs",
+    "nc.runBenchmarks",
+    "nc.buildWasm",
+    "nc.debugCurrentFile",
 }
 
 
@@ -49,10 +49,10 @@ def check_extension(name: str, pkg_path: str, js_paths: list[str], allow_deps: s
 
     # Debugger contribution
     debuggers = pkg["contributes"]["debuggers"]
-    isr_dbg = [d for d in debuggers if d.get("type") == "isurus"]
-    assert len(isr_dbg) == 1, f"{name}: missing isurus debugger contribution"
+    isr_dbg = [d for d in debuggers if d.get("type") == "nc"]
+    assert len(isr_dbg) == 1, f"{name}: missing nc debugger contribution"
     dbg = isr_dbg[0]
-    assert "isurus" in dbg.get("languages", [])
+    assert "nc" in dbg.get("languages", [])
     assert "launch" in dbg["configurationAttributes"]
     assert "attach" in dbg["configurationAttributes"]
     assert len(dbg.get("initialConfigurations", [])) >= 1
@@ -80,8 +80,8 @@ def check_extension(name: str, pkg_path: str, js_paths: list[str], allow_deps: s
     )
 
     # DAP factory + provider presence
-    assert "IsurusDebugAdapterDescriptorFactory" in combined_js
-    assert "IsurusDebugConfigurationProvider" in combined_js
+    assert "NomancryDebugAdapterDescriptorFactory" in combined_js
+    assert "NomancryDebugConfigurationProvider" in combined_js
     assert "DebugAdapterExecutable" in combined_js
     assert "'dap'" in combined_js or '"dap"' in combined_js
 

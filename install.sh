@@ -1,5 +1,5 @@
 #!/bin/sh
-# Isurus installer (POSIX sh, curl | sh compatible)
+# Nomancry installer (POSIX sh, curl | sh compatible)
 # Repository: https://github.com/nomancry-inprod/nc
 # Release assets & checksums convention from .github/workflows/release.yml:
 #   nc-linux-x86_64.tar.gz   (x86_64-unknown-linux-gnu)
@@ -19,13 +19,13 @@ usage() {
     cat <<'EOF'
 Usage: install.sh [OPTIONS]
 
-Install the Isurus compiler binary from official GitHub Releases.
+Install the Nomancry compiler binary from official GitHub Releases.
 
 Options:
   --version <ver>   Release version to install (e.g. 3.2.0, v3.2.0, or latest)
-                    [default: latest; env: ISURUS_VERSION]
-  --prefix <dir>    Installation prefix; binary goes to <dir>/bin/isurus
-                    [default: $HOME/.local; env: ISURUS_PREFIX]
+                    [default: latest; env: NC_VERSION]
+  --prefix <dir>    Installation prefix; binary goes to <dir>/bin/nc
+                    [default: $HOME/.local; env: NC_PREFIX]
   --dry-run         Print the resolved target, URLs, and install plan without
                     downloading or modifying any files
   --insecure        Allow installation if SHA-256 verification cannot be
@@ -40,11 +40,11 @@ EOF
 }
 
 log() {
-    printf 'isurus-install: %s\n' "$*" >&2
+    printf 'nc-install: %s\n' "$*" >&2
 }
 
 die() {
-    printf 'isurus-install: error: %s\n' "$*" >&2
+    printf 'nc-install: error: %s\n' "$*" >&2
     exit 1
 }
 
@@ -88,7 +88,7 @@ detect_asset() {
         fi
         printf 'nc-windows-x86_64.zip'
     else
-        printf 'isurus-%s-%s.%s' "$os_name" "$arch_name" "$archive_ext"
+        printf 'nc-%s-%s.%s' "$os_name" "$arch_name" "$archive_ext"
     fi
 }
 
@@ -204,9 +204,9 @@ extract_archive() {
                     ps_src="$(cygpath -w "$archive_path")"
                     ps_dst="$(cygpath -w "$dest_dir")"
                 fi
-                ISURUS_ZIP_SRC="$ps_src" ISURUS_ZIP_DST="$ps_dst" "$ps_bin" \
+                NC_ZIP_SRC="$ps_src" NC_ZIP_DST="$ps_dst" "$ps_bin" \
                     -NoProfile -NonInteractive -Command \
-                    'Expand-Archive -LiteralPath $env:ISURUS_ZIP_SRC -DestinationPath $env:ISURUS_ZIP_DST -Force'
+                    'Expand-Archive -LiteralPath $env:NC_ZIP_SRC -DestinationPath $env:NC_ZIP_DST -Force'
             fi
             ;;
         *)
@@ -216,8 +216,8 @@ extract_archive() {
 }
 
 main() {
-    version="${ISURUS_VERSION:-$DEFAULT_VERSION}"
-    prefix="${ISURUS_PREFIX:-$DEFAULT_PREFIX}"
+    version="${NC_VERSION:-$DEFAULT_VERSION}"
+    prefix="${NC_PREFIX:-$DEFAULT_PREFIX}"
     dry_run=0
     insecure=0
 
@@ -277,7 +277,7 @@ main() {
             bin_name="nc.exe"
             ;;
         *)
-            bin_name="isurus"
+            bin_name="nc"
             ;;
     esac
     install_path="$bin_dir/$bin_name"
@@ -297,7 +297,7 @@ main() {
     fi
 
     downloader="$(find_downloader)"
-    tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/isurus-install.XXXXXX")"
+    tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/nc-install.XXXXXX")"
     cleanup() {
         rm -rf "$tmp_dir"
     }

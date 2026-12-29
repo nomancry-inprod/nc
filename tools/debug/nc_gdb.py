@@ -1,4 +1,4 @@
-"""GDB pretty-printers v2 for Isurus C99 runtime types (Wave 16 Track 05).
+"""GDB pretty-printers v2 for Nomancry C99 runtime types (Wave 16 Track 05).
 
 Usage inside GDB:
     source tools/debug/nc_gdb.py
@@ -6,13 +6,13 @@ Usage inside GDB:
 Or in ~/.gdbinit:
     python
     import sys
-    sys.path.insert(0, "/path/to/isurus/tools/debug")
-    import isurus_gdb
-    isurus_gdb.register_isurus_printers()
+    sys.path.insert(0, "/path/to/nc/tools/debug")
+    import nc_gdb
+    nc_gdb.register_nc_printers()
     end
 
 Security invariant:
-    Values of type ``secret[T]`` (C type ``isurus_secret_*``) are ALWAYS
+    Values of type ``secret[T]`` (C type ``nc_secret_*``) are ALWAYS
     displayed as ``<REDACTED secret[T]>`` with zero child fields exposed.
 
 All formatting helpers are pure Python 3 (stdlib only) and importable
@@ -80,7 +80,7 @@ def _format_rc(fields: Mapping[str, Any]) -> Optional[int]:
 # ---------------------------------------------------------------------------
 
 def format_str(fields: Mapping[str, Any], max_len: int = MAX_STR_LEN) -> Tuple[str, List[Tuple[str, Any]]]:
-    """Format ``str`` / ``IsrStr`` / ``isurus_str`` / ``isurus_str_t``."""
+    """Format ``str`` / ``IsrStr`` / ``nc_str`` / ``nc_str_t``."""
     raw = fields.get("data", fields.get("ptr", ""))
     text = raw.decode("utf-8", errors="replace") if isinstance(raw, (bytes, bytearray)) else str(raw)
     length = _to_int(fields["len"], len(text)) if "len" in fields else len(text)
@@ -94,7 +94,7 @@ def format_str(fields: Mapping[str, Any], max_len: int = MAX_STR_LEN) -> Tuple[s
 
 
 def format_vec(fields: Mapping[str, Any], max_items: int = MAX_DISPLAY_ITEMS) -> Tuple[str, List[Tuple[str, Any]]]:
-    """Format ``vec`` / ``IsrVec`` / ``Vec_*`` / ``isurus_vec_*``."""
+    """Format ``vec`` / ``IsrVec`` / ``Vec_*`` / ``nc_vec_*``."""
     data = list(fields.get("data", []))
     length = _to_int(fields.get("len", len(data)))
     cap = _to_int(fields.get("cap", length))
@@ -113,7 +113,7 @@ def format_vec(fields: Mapping[str, Any], max_items: int = MAX_DISPLAY_ITEMS) ->
 
 
 def format_option(fields: Mapping[str, Any]) -> Tuple[str, List[Tuple[str, Any]]]:
-    """Format ``Option_*`` / ``isurus_opt_*``."""
+    """Format ``Option_*`` / ``nc_opt_*``."""
     is_some = bool(fields.get("is_some", False))
     if is_some:
         val = fields.get("value")
@@ -123,7 +123,7 @@ def format_option(fields: Mapping[str, Any]) -> Tuple[str, List[Tuple[str, Any]]
 
 
 def format_result(fields: Mapping[str, Any]) -> Tuple[str, List[Tuple[str, Any]]]:
-    """Format ``Result_*`` / ``isurus_res_*``."""
+    """Format ``Result_*`` / ``nc_res_*``."""
     is_ok = bool(fields.get("is_ok", False))
     data = fields.get("data") if isinstance(fields.get("data"), Mapping) else fields
     if is_ok:
@@ -137,7 +137,7 @@ def format_result(fields: Mapping[str, Any]) -> Tuple[str, List[Tuple[str, Any]]
 
 def format_dyn_trait(type_name: str, fields: Mapping[str, Any]) -> Tuple[str, List[Tuple[str, Any]]]:
     """Format ``dyn_*`` fat pointers."""
-    trait = re.sub(r"^(isurus_)?dyn_", "", type_name).strip() or "Trait"
+    trait = re.sub(r"^(nc_)?dyn_", "", type_name).strip() or "Trait"
     data = _to_hex(fields.get("data", 0))
     vtable = fields.get("vtable", 0)
     if isinstance(vtable, Mapping):
@@ -159,7 +159,7 @@ def format_dyn_trait(type_name: str, fields: Mapping[str, Any]) -> Tuple[str, Li
 
 
 def format_task(fields: Mapping[str, Any]) -> Tuple[str, List[Tuple[str, Any]]]:
-    """Format ``Task_*`` / ``IsrTask`` / ``isurus_task_*``."""
+    """Format ``Task_*`` / ``IsrTask`` / ``nc_task_*``."""
     task_id = _to_int(fields.get("id", fields.get("task_id", 0)))
     state = str(fields.get("state", fields.get("status", "pending")))
     cancelled = bool(fields.get("cancelled", fields.get("is_cancelled", False)))
@@ -175,7 +175,7 @@ def format_task(fields: Mapping[str, Any]) -> Tuple[str, List[Tuple[str, Any]]]:
 
 
 def format_map(fields: Mapping[str, Any], max_items: int = MAX_DISPLAY_ITEMS) -> Tuple[str, List[Tuple[str, Any]]]:
-    """Format ``Map_*`` / ``isurus_map_*``."""
+    """Format ``Map_*`` / ``nc_map_*``."""
     entries = list(fields.get("entries", []))
     length = _to_int(fields.get("len", len(entries)))
     cap = _to_int(fields.get("cap", length))
@@ -205,7 +205,7 @@ def format_map(fields: Mapping[str, Any], max_items: int = MAX_DISPLAY_ITEMS) ->
 
 
 def format_set(fields: Mapping[str, Any], max_items: int = MAX_DISPLAY_ITEMS) -> Tuple[str, List[Tuple[str, Any]]]:
-    """Format ``Set_*`` / ``isurus_set_*``."""
+    """Format ``Set_*`` / ``nc_set_*``."""
     items = list(fields.get("entries", fields.get("data", [])))
     length = _to_int(fields.get("len", len(items)))
     rc = _format_rc(fields)
@@ -220,30 +220,30 @@ def format_set(fields: Mapping[str, Any], max_items: int = MAX_DISPLAY_ITEMS) ->
 
 def format_secret(type_name: str) -> Tuple[str, List[Tuple[str, Any]]]:
     """Always redact ``secret[T]`` without inspecting contents."""
-    inner = re.sub(r"^(isurus_)?secret_", "", type_name).strip() or "T"
+    inner = re.sub(r"^(nc_)?secret_", "", type_name).strip() or "T"
     return f"<REDACTED secret[{inner}]>", []
 
 
 def format_value(type_name: str, fields: Mapping[str, Any]) -> Tuple[str, List[Tuple[str, Any]]]:
-    """Dispatch any Isurus C99 runtime type name to its formatter."""
+    """Dispatch any Nomancry C99 runtime type name to its formatter."""
     low = type_name.strip().lower()
-    if low.startswith(("isurus_secret_", "isrsecret", "secret[")):
+    if low.startswith(("nc_secret_", "isrsecret", "secret[")):
         return format_secret(type_name)
-    if low in ("str", "isrstr", "isurus_str", "isurus_str_t"):
+    if low in ("str", "isrstr", "nc_str", "nc_str_t"):
         return format_str(fields)
-    if low.startswith(("vec_", "isrvec", "isurus_vec_", "vec[")) or low == "vec":
+    if low.startswith(("vec_", "isrvec", "nc_vec_", "vec[")) or low == "vec":
         return format_vec(fields)
-    if low.startswith(("option_", "isurus_opt_", "isropt", "opt[")) or low == "option":
+    if low.startswith(("option_", "nc_opt_", "isropt", "opt[")) or low == "option":
         return format_option(fields)
-    if low.startswith(("result_", "isurus_res_", "isrres", "res[")) or low == "result":
+    if low.startswith(("result_", "nc_res_", "isrres", "res[")) or low == "result":
         return format_result(fields)
-    if low.startswith(("dyn_", "isurus_dyn_", "isrdyn", "dyn ")):
+    if low.startswith(("dyn_", "nc_dyn_", "isrdyn", "dyn ")):
         return format_dyn_trait(type_name, fields)
-    if low.startswith(("task_", "isrtask", "isurus_task_", "task[")) or low == "task":
+    if low.startswith(("task_", "isrtask", "nc_task_", "task[")) or low == "task":
         return format_task(fields)
-    if low.startswith(("map_", "isrmap", "isurus_map_", "map[")) or low == "map":
+    if low.startswith(("map_", "isrmap", "nc_map_", "map[")) or low == "map":
         return format_map(fields)
-    if low.startswith(("set_", "isrset", "isurus_set_", "set[")) or low == "set":
+    if low.startswith(("set_", "isrset", "nc_set_", "set[")) or low == "set":
         return format_set(fields)
     return str(fields), []
 
@@ -271,7 +271,7 @@ def _safe_gdb_fields(val) -> Dict[str, Any]:
     return out
 
 
-class _BaseIsurusPrinter:
+class _BaseNomancryPrinter:
     def __init__(self, val):
         self.val = val
 
@@ -282,13 +282,13 @@ class _BaseIsurusPrinter:
             return "unknown"
 
 
-class IsurusStrPrinter(_BaseIsurusPrinter):
+class NomancryStrPrinter(_BaseNomancryPrinter):
     def to_string(self) -> str:
         fields = _safe_gdb_fields(self.val)
         return format_str(fields)[0]
 
 
-class IsurusVecPrinter(_BaseIsurusPrinter):
+class NomancryVecPrinter(_BaseNomancryPrinter):
     def to_string(self) -> str:
         return format_vec(_safe_gdb_fields(self.val))[0]
 
@@ -299,7 +299,7 @@ class IsurusVecPrinter(_BaseIsurusPrinter):
         return "array"
 
 
-class IsurusOptionPrinter(_BaseIsurusPrinter):
+class NomancryOptionPrinter(_BaseNomancryPrinter):
     def to_string(self) -> str:
         return format_option(_safe_gdb_fields(self.val))[0]
 
@@ -307,7 +307,7 @@ class IsurusOptionPrinter(_BaseIsurusPrinter):
         return iter(format_option(_safe_gdb_fields(self.val))[1])
 
 
-class IsurusResultPrinter(_BaseIsurusPrinter):
+class NomancryResultPrinter(_BaseNomancryPrinter):
     def to_string(self) -> str:
         return format_result(_safe_gdb_fields(self.val))[0]
 
@@ -315,7 +315,7 @@ class IsurusResultPrinter(_BaseIsurusPrinter):
         return iter(format_result(_safe_gdb_fields(self.val))[1])
 
 
-class IsurusDynTraitPrinter(_BaseIsurusPrinter):
+class NomancryDynTraitPrinter(_BaseNomancryPrinter):
     def to_string(self) -> str:
         return format_dyn_trait(self._type_name(), _safe_gdb_fields(self.val))[0]
 
@@ -323,7 +323,7 @@ class IsurusDynTraitPrinter(_BaseIsurusPrinter):
         return iter(format_dyn_trait(self._type_name(), _safe_gdb_fields(self.val))[1])
 
 
-class IsurusTaskPrinter(_BaseIsurusPrinter):
+class NomancryTaskPrinter(_BaseNomancryPrinter):
     def to_string(self) -> str:
         return format_task(_safe_gdb_fields(self.val))[0]
 
@@ -331,7 +331,7 @@ class IsurusTaskPrinter(_BaseIsurusPrinter):
         return iter(format_task(_safe_gdb_fields(self.val))[1])
 
 
-class IsurusMapPrinter(_BaseIsurusPrinter):
+class NomancryMapPrinter(_BaseNomancryPrinter):
     def to_string(self) -> str:
         return format_map(_safe_gdb_fields(self.val))[0]
 
@@ -342,7 +342,7 @@ class IsurusMapPrinter(_BaseIsurusPrinter):
         return "map"
 
 
-class IsurusSetPrinter(_BaseIsurusPrinter):
+class NomancrySetPrinter(_BaseNomancryPrinter):
     def to_string(self) -> str:
         return format_set(_safe_gdb_fields(self.val))[0]
 
@@ -353,7 +353,7 @@ class IsurusSetPrinter(_BaseIsurusPrinter):
         return "array"
 
 
-class IsurusSecretPrinter(_BaseIsurusPrinter):
+class NomancrySecretPrinter(_BaseNomancryPrinter):
     def to_string(self) -> str:
         return format_secret(self._type_name())[0]
 
@@ -363,16 +363,16 @@ class IsurusSecretPrinter(_BaseIsurusPrinter):
 
 if gdb is not None:
 
-    class IsurusRcCommand(gdb.Command):
-        """Inspect Perceus reference count header of an Isurus value: isurus-rc <expr>."""
+    class NomancryRcCommand(gdb.Command):
+        """Inspect Perceus reference count header of an Nomancry value: nc-rc <expr>."""
 
         def __init__(self):
-            super().__init__("isurus-rc", gdb.COMMAND_DATA)
+            super().__init__("nc-rc", gdb.COMMAND_DATA)
 
         def invoke(self, arg: str, _from_tty: bool) -> None:
             expr = arg.strip()
             if not expr:
-                gdb.write("Usage: isurus-rc <expr>\n")
+                gdb.write("Usage: nc-rc <expr>\n")
                 return
             val = gdb.parse_and_eval(expr)
             fields = _safe_gdb_fields(val)
@@ -382,11 +382,11 @@ if gdb is not None:
             else:
                 gdb.write(f"{expr}: rc={rc}\n")
 
-    class IsurusBtCommand(gdb.Command):
-        """Print a compact Isurus-filtered backtrace: isurus-bt."""
+    class NomancryBtCommand(gdb.Command):
+        """Print a compact Nomancry-filtered backtrace: nc-bt."""
 
         def __init__(self):
-            super().__init__("isurus-bt", gdb.COMMAND_STACK)
+            super().__init__("nc-bt", gdb.COMMAND_STACK)
 
         def invoke(self, _arg: str, _from_tty: bool) -> None:
             frame = gdb.newest_frame()
@@ -403,20 +403,20 @@ if gdb is not None:
 def build_pretty_printer():
     if gdb is None:
         return None
-    pp = gdb.printing.RegexpCollectionPrettyPrinter("isurus")
-    pp.add_printer("isurus_secret", r"^(isurus_)?secret_.*$", IsurusSecretPrinter)
-    pp.add_printer("isurus_str", r"^(isurus_str(_t)?|IsrStr)$", IsurusStrPrinter)
-    pp.add_printer("isurus_opt", r"^(isurus_opt_|Option_).*$", IsurusOptionPrinter)
-    pp.add_printer("isurus_res", r"^(isurus_res_|Result_).*$", IsurusResultPrinter)
-    pp.add_printer("isurus_dyn", r"^(isurus_)?dyn_.*$", IsurusDynTraitPrinter)
-    pp.add_printer("isurus_task", r"^(isurus_task_|Task_|IsrTask).*$", IsurusTaskPrinter)
-    pp.add_printer("isurus_vec", r"^(isurus_vec_|Vec_|IsrVec).*$", IsurusVecPrinter)
-    pp.add_printer("isurus_map", r"^(isurus_map_|Map_).*$", IsurusMapPrinter)
-    pp.add_printer("isurus_set", r"^(isurus_set_|Set_).*$", IsurusSetPrinter)
+    pp = gdb.printing.RegexpCollectionPrettyPrinter("nc")
+    pp.add_printer("nc_secret", r"^(nc_)?secret_.*$", NomancrySecretPrinter)
+    pp.add_printer("nc_str", r"^(nc_str(_t)?|IsrStr)$", NomancryStrPrinter)
+    pp.add_printer("nc_opt", r"^(nc_opt_|Option_).*$", NomancryOptionPrinter)
+    pp.add_printer("nc_res", r"^(nc_res_|Result_).*$", NomancryResultPrinter)
+    pp.add_printer("nc_dyn", r"^(nc_)?dyn_.*$", NomancryDynTraitPrinter)
+    pp.add_printer("nc_task", r"^(nc_task_|Task_|IsrTask).*$", NomancryTaskPrinter)
+    pp.add_printer("nc_vec", r"^(nc_vec_|Vec_|IsrVec).*$", NomancryVecPrinter)
+    pp.add_printer("nc_map", r"^(nc_map_|Map_).*$", NomancryMapPrinter)
+    pp.add_printer("nc_set", r"^(nc_set_|Set_).*$", NomancrySetPrinter)
     return pp
 
 
-def register_isurus_printers(objfile=None) -> bool:
+def register_nc_printers(objfile=None) -> bool:
     if gdb is None:
         return False
     pp = build_pretty_printer()
@@ -424,10 +424,10 @@ def register_isurus_printers(objfile=None) -> bool:
         gdb.printing.register_pretty_printer(gdb.current_objfile(), pp, replace=True)
     else:
         gdb.printing.register_pretty_printer(objfile, pp, replace=True)
-    IsurusRcCommand()
-    IsurusBtCommand()
+    NomancryRcCommand()
+    NomancryBtCommand()
     return True
 
 
 if gdb is not None:
-    register_isurus_printers()
+    register_nc_printers()

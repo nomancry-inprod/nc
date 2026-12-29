@@ -1,4 +1,4 @@
-//! Native Debug Adapter Protocol (DAP 1.65) server for Isurus (`isurus dap`).
+//! Native Debug Adapter Protocol (DAP 1.65) server for Nomancry (`nc dap`).
 //!
 //! Zero external crates (`std` only). Speaks standard DAP JSON messages framed
 //! with `Content-Length: N\r\n\r\n{json}` over stdin/stdout.
@@ -10,7 +10,7 @@
 //!   protocol tests work identically in every environment.
 //!
 //! Security invariant (mirrors `tools/debug/nc_gdb.py`):
-//! - Values of type `secret[T]` (`isurus_secret_*`) are ALWAYS formatted as
+//! - Values of type `secret[T]` (`nc_secret_*`) are ALWAYS formatted as
 //!   `<REDACTED secret[T]>` with zero child fields exposed.
 
 use std::collections::BTreeMap;
@@ -402,15 +402,15 @@ pub fn write_dap_message<W: Write>(writer: &mut W, body: &str) -> io::Result<()>
 }
 
 // ============================================================================
-// Isurus C99 Runtime Pretty Formatter
+// Nomancry C99 Runtime Pretty Formatter
 // ============================================================================
 
-/// Format a raw C99 debugger expression for an Isurus runtime type into a
+/// Format a raw C99 debugger expression for an Nomancry runtime type into a
 /// readable DAP display string plus expandable child `(name, value, type)` tuples.
 ///
-/// Supports both `tools/debug/nc_gdb.py` names (`isurus_str`,
-/// `isurus_vec_*_buf`, `isurus_map_*_buf`, `isurus_opt_*`, `isurus_res_*`,
-/// `isurus_secret_*`) and ergonomic aliases (`IsrStr`, `IsrVec`, `Option`,
+/// Supports both `tools/debug/nc_gdb.py` names (`nc_str`,
+/// `nc_vec_*_buf`, `nc_map_*_buf`, `nc_opt_*`, `nc_res_*`,
+/// `nc_secret_*`) and ergonomic aliases (`IsrStr`, `IsrVec`, `Option`,
 /// `Result`, `dyn Trait`, `IsrTask`, Perceus RC header).
 pub fn format_isr_c_value(c_type: &str, raw_c_val: &str) -> (String, Vec<(String, String, String)>) {
     let ty = c_type.trim();
@@ -418,12 +418,12 @@ pub fn format_isr_c_value(c_type: &str, raw_c_val: &str) -> (String, Vec<(String
     let raw = raw_c_val.trim();
 
     // SECURITY INVARIANT: Never expose contents or children of secret[T].
-    if ty_lower.starts_with("isurus_secret_")
+    if ty_lower.starts_with("nc_secret_")
         || ty_lower.starts_with("isrsecret")
         || ty_lower.starts_with("secret[")
     {
         let inner = ty
-            .strip_prefix("isurus_secret_")
+            .strip_prefix("nc_secret_")
             .or_else(|| ty.strip_prefix("IsrSecret_"))
             .or_else(|| ty.strip_prefix("secret[").and_then(|r| r.strip_suffix(']')))
             .unwrap_or("T");
@@ -432,8 +432,8 @@ pub fn format_isr_c_value(c_type: &str, raw_c_val: &str) -> (String, Vec<(String
 
     // String fat pointer: { data = 0x... "hello", len = 5 } or { ptr = ..., len = 5 }
     if ty_lower == "isrstr"
-        || ty_lower == "isurus_str"
-        || ty_lower == "isurus_str_t"
+        || ty_lower == "nc_str"
+        || ty_lower == "nc_str_t"
         || ty_lower == "str"
     {
         let fields = extract_c_fields(raw);
@@ -459,7 +459,7 @@ pub fn format_isr_c_value(c_type: &str, raw_c_val: &str) -> (String, Vec<(String
 
     // Vector (Perceus RC header + len + cap + data)
     if ty_lower.contains("isrvec")
-        || ty_lower.starts_with("isurus_vec_")
+        || ty_lower.starts_with("nc_vec_")
         || ty_lower.starts_with("vec[")
     {
         let fields = extract_c_fields(raw);
@@ -492,7 +492,7 @@ pub fn format_isr_c_value(c_type: &str, raw_c_val: &str) -> (String, Vec<(String
 
     // Map (Perceus RC header + len + cap + entries)
     if ty_lower.contains("isrmap")
-        || ty_lower.starts_with("isurus_map_")
+        || ty_lower.starts_with("nc_map_")
         || ty_lower.starts_with("map[")
     {
         let fields = extract_c_fields(raw);
@@ -519,7 +519,7 @@ pub fn format_isr_c_value(c_type: &str, raw_c_val: &str) -> (String, Vec<(String
 
     // Option[T]: { is_some = 1, value = 42 }
     if ty_lower == "option"
-        || ty_lower.starts_with("isurus_opt_")
+        || ty_lower.starts_with("nc_opt_")
         || ty_lower.starts_with("isropt")
         || ty_lower.starts_with("opt[")
     {
@@ -549,7 +549,7 @@ pub fn format_isr_c_value(c_type: &str, raw_c_val: &str) -> (String, Vec<(String
 
     // Result[T, E]: { is_ok = 1, data = { ok = 42 } } or { is_ok = 0, err = "fail" }
     if ty_lower == "result"
-        || ty_lower.starts_with("isurus_res_")
+        || ty_lower.starts_with("nc_res_")
         || ty_lower.starts_with("isrres")
         || ty_lower.starts_with("res[")
     {
@@ -594,7 +594,7 @@ pub fn format_isr_c_value(c_type: &str, raw_c_val: &str) -> (String, Vec<(String
 
     // Trait object fat pointer: dyn Trait { data = 0x..., vtable = 0x... }
     if ty_lower.starts_with("dyn ")
-        || ty_lower.starts_with("isurus_dyn_")
+        || ty_lower.starts_with("nc_dyn_")
         || ty_lower.starts_with("isrdyn")
     {
         let fields = extract_c_fields(raw);
@@ -616,9 +616,9 @@ pub fn format_isr_c_value(c_type: &str, raw_c_val: &str) -> (String, Vec<(String
         );
     }
 
-    // Async Task: IsrTask / isurus_task_* / Task[T]
+    // Async Task: IsrTask / nc_task_* / Task[T]
     if ty_lower == "isrtask"
-        || ty_lower.starts_with("isurus_task_")
+        || ty_lower.starts_with("nc_task_")
         || ty_lower.starts_with("task[")
     {
         let fields = extract_c_fields(raw);
@@ -644,7 +644,7 @@ pub fn format_isr_c_value(c_type: &str, raw_c_val: &str) -> (String, Vec<(String
 
     // Perceus RC Header: { rc = 2, tag = 1, ... }
     if ty_lower.contains("perceus")
-        || ty_lower == "isurus_rc_hdr"
+        || ty_lower == "nc_rc_hdr"
         || ty_lower == "isrrchdr"
     {
         let fields = extract_c_fields(raw);
@@ -829,7 +829,7 @@ impl DapServer {
             VariableSlot {
                 name: "greeting".to_string(),
                 c_type: "IsrStr".to_string(),
-                raw_c_val: "{ data = \"hello isurus\", len = 12 }".to_string(),
+                raw_c_val: "{ data = \"hello nc\", len = 12 }".to_string(),
             },
             VariableSlot {
                 name: "items".to_string(),
@@ -1359,7 +1359,7 @@ impl DapServer {
     }
 }
 
-/// Run the Isurus DAP 1.65 server over stdin/stdout.
+/// Run the Nomancry DAP 1.65 server over stdin/stdout.
 pub fn run_dap_stdio() -> i32 {
     let stdin = io::stdin();
     let stdout = io::stdout();
@@ -1392,9 +1392,9 @@ mod wave16_dap_tests {
     use super::*;
 
     #[test]
-    fn formats_isurus_runtime_types_and_redacts_secrets() {
-        let (s_val, s_kids) = format_isr_c_value("IsrStr", "{ data = \"isurus\", len = 6 }");
-        assert_eq!(s_val, "\"isurus\" (len=6)");
+    fn formats_nc_runtime_types_and_redacts_secrets() {
+        let (s_val, s_kids) = format_isr_c_value("IsrStr", "{ data = \"nc\", len = 6 }");
+        assert_eq!(s_val, "\"nc\" (len=6)");
         assert_eq!(s_kids.len(), 2);
 
         let (v_val, v_kids) = format_isr_c_value(
@@ -1408,12 +1408,12 @@ mod wave16_dap_tests {
         let (o_some, o_kids) = format_isr_c_value("Option", "{ is_some = 1, value = 99 }");
         assert_eq!(o_some, "Some(99)");
         assert_eq!(o_kids.len(), 2);
-        let (o_none, _) = format_isr_c_value("isurus_opt_i64", "{ is_some = 0, value = 0 }");
+        let (o_none, _) = format_isr_c_value("nc_opt_i64", "{ is_some = 0, value = 0 }");
         assert_eq!(o_none, "None");
 
         let (r_ok, _) = format_isr_c_value("Result", "{ is_ok = 1, data = { ok = 7 } }");
         assert_eq!(r_ok, "Ok(7)");
-        let (r_err, _) = format_isr_c_value("isurus_res_i64_str", "{ is_ok = 0, err = \"boom\" }");
+        let (r_err, _) = format_isr_c_value("nc_res_i64_str", "{ is_ok = 0, err = \"boom\" }");
         assert_eq!(r_err, "Err(\"boom\")");
 
         let (d_val, d_kids) =
@@ -1429,14 +1429,14 @@ mod wave16_dap_tests {
         assert_eq!(rc_kids.len(), 2);
 
         let (sec_val, sec_kids) =
-            format_isr_c_value("isurus_secret_str", "{ value = \"supersecret\" }");
+            format_isr_c_value("nc_secret_str", "{ value = \"supersecret\" }");
         assert_eq!(sec_val, "<REDACTED secret[str]>");
         assert!(sec_kids.is_empty());
     }
 
     #[test]
     fn json_roundtrip_and_dap_framing() {
-        let src = r#"{"seq":1,"type":"request","command":"initialize","arguments":{"adapterID":"isurus","note":"a\"b\nc"}}"#;
+        let src = r#"{"seq":1,"type":"request","command":"initialize","arguments":{"adapterID":"nc","note":"a\"b\nc"}}"#;
         let parsed = parse_json(src).expect("parse ok");
         assert_eq!(parsed.get("command").and_then(JsonValue::as_str), Some("initialize"));
         assert_eq!(
@@ -1471,7 +1471,7 @@ mod wave16_dap_tests {
         let vars = srv.handle_message(
             r#"{"seq":4,"type":"request","command":"variables","arguments":{"variablesReference":1}}"#,
         );
-        assert!(vars[0].contains("hello isurus"));
+        assert!(vars[0].contains("hello nc"));
         assert!(vars[0].contains("vec(rc=1, len=3, cap=4)"));
         assert!(vars[0].contains("Some(42)"));
         assert!(vars[0].contains("Ok(200)"));

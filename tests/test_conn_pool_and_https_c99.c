@@ -13,7 +13,7 @@
  *       cc -std=c99 -O1 -g -fsanitize=address,undefined -Wall -Wextra -Werror -pthread -Iruntime \
  *          tests/test_conn_pool_and_https_c99.c -o /tmp/test_w13_t2_asan && /tmp/test_w13_t2_asan
  *   (c) OpenSSL TLS 1.3:
- *       cc -std=c99 -O2 -Wall -Wextra -Werror -pthread -DISURUS_TLS_OPENSSL -Iruntime \
+ *       cc -std=c99 -O2 -Wall -Wextra -Werror -pthread -DNC_TLS_OPENSSL -Iruntime \
  *          tests/test_conn_pool_and_https_c99.c -lssl -lcrypto -o /tmp/test_w13_t2_tls && /tmp/test_w13_t2_tls
  */
 
@@ -46,7 +46,7 @@ static void test_sleep_ms(long ms) {
 #include "nc_conn_pool.h"
 #include "nc_https_client.h"
 
-#ifdef ISURUS_TLS_OPENSSL
+#ifdef NC_TLS_OPENSSL
 #include <openssl/evp.h>
 #include <openssl/pem.h>
 #include <openssl/rsa.h>
@@ -72,77 +72,77 @@ static int g_fail = 0;
  * ============================================================================ */
 
 static void test_url_ssrf_and_crlf(void) {
-    isurus_https_url_t u;
-    isurus_https_client_t cl;
-    isurus_https_config_t cfg;
-    isurus_https_resp_t resp;
+    nc_https_url_t u;
+    nc_https_client_t cl;
+    nc_https_config_t cfg;
+    nc_https_resp_t resp;
     int rc;
 
-    rc = isurus_https_parse_url("https://api.example.com/v1/items?limit=10", &u);
-    CHECK(rc == ISURUS_HTTPS_OK, "parse valid https URL");
+    rc = nc_https_parse_url("https://api.example.com/v1/items?limit=10", &u);
+    CHECK(rc == NC_HTTPS_OK, "parse valid https URL");
     CHECK(u.is_tls == 1 && u.port == 443, "https default port 443");
     CHECK(strcmp(u.host, "api.example.com") == 0, "https host parsed");
     CHECK(strcmp(u.path, "/v1/items?limit=10") == 0, "https path+query parsed");
 
-    rc = isurus_https_parse_url("http://[::1]:8080/health", &u);
-    CHECK(rc == ISURUS_HTTPS_OK, "parse IPv6 http URL");
+    rc = nc_https_parse_url("http://[::1]:8080/health", &u);
+    CHECK(rc == NC_HTTPS_OK, "parse IPv6 http URL");
     CHECK(u.is_tls == 0 && u.port == 8080, "http IPv6 port 8080");
     CHECK(strcmp(u.host, "::1") == 0, "IPv6 host parsed");
     CHECK(strcmp(u.path, "/health") == 0, "IPv6 path parsed");
 
-    rc = isurus_https_parse_url("http://example.com?foo=bar", &u);
-    CHECK(rc == ISURUS_HTTPS_OK && strcmp(u.path, "/?foo=bar") == 0, "query without slash gets leading /");
+    rc = nc_https_parse_url("http://example.com?foo=bar", &u);
+    CHECK(rc == NC_HTTPS_OK && strcmp(u.path, "/?foo=bar") == 0, "query without slash gets leading /");
 
-    CHECK(isurus_https_parse_url("ftp://example.com/x", &u) == ISURUS_HTTPS_ERR_URL, "reject ftp scheme");
-    CHECK(isurus_https_parse_url("https://example.com/a\r\nX-Evil: 1", &u) == ISURUS_HTTPS_ERR_CRLF, "reject CRLF in URL");
+    CHECK(nc_https_parse_url("ftp://example.com/x", &u) == NC_HTTPS_ERR_URL, "reject ftp scheme");
+    CHECK(nc_https_parse_url("https://example.com/a\r\nX-Evil: 1", &u) == NC_HTTPS_ERR_CRLF, "reject CRLF in URL");
 
     /* SSRF blocking (allow_loopback = 0) */
-    CHECK(isurus_https_validate_url("http://127.0.0.1:8080/", 0, &u) == ISURUS_HTTPS_ERR_SSRF, "block 127.0.0.1");
-    CHECK(isurus_https_validate_url("http://localhost:8080/", 0, &u) == ISURUS_HTTPS_ERR_SSRF, "block localhost");
-    CHECK(isurus_https_validate_url("http://10.0.0.5/", 0, &u) == ISURUS_HTTPS_ERR_SSRF, "block 10.0.0.0/8");
-    CHECK(isurus_https_validate_url("http://192.168.1.1/", 0, &u) == ISURUS_HTTPS_ERR_SSRF, "block 192.168.0.0/16");
-    CHECK(isurus_https_validate_url("http://172.16.4.2/", 0, &u) == ISURUS_HTTPS_ERR_SSRF, "block 172.16.0.0/12");
-    CHECK(isurus_https_validate_url("http://169.254.169.254/latest/meta-data/", 0, &u) == ISURUS_HTTPS_ERR_SSRF, "block link-local metadata IP");
-    CHECK(isurus_https_validate_url("http://[::1]:8080/", 0, &u) == ISURUS_HTTPS_ERR_SSRF, "block IPv6 ::1");
-    CHECK(isurus_https_validate_url("http://[::ffff:127.0.0.1]/", 0, &u) == ISURUS_HTTPS_ERR_SSRF, "block IPv4-mapped loopback");
-    CHECK(isurus_https_validate_url("http://[fc00::1]/", 0, &u) == ISURUS_HTTPS_ERR_SSRF, "block IPv6 ULA");
-    CHECK(isurus_https_validate_url("http://[fe80::1]/", 0, &u) == ISURUS_HTTPS_ERR_SSRF, "block IPv6 link-local");
+    CHECK(nc_https_validate_url("http://127.0.0.1:8080/", 0, &u) == NC_HTTPS_ERR_SSRF, "block 127.0.0.1");
+    CHECK(nc_https_validate_url("http://localhost:8080/", 0, &u) == NC_HTTPS_ERR_SSRF, "block localhost");
+    CHECK(nc_https_validate_url("http://10.0.0.5/", 0, &u) == NC_HTTPS_ERR_SSRF, "block 10.0.0.0/8");
+    CHECK(nc_https_validate_url("http://192.168.1.1/", 0, &u) == NC_HTTPS_ERR_SSRF, "block 192.168.0.0/16");
+    CHECK(nc_https_validate_url("http://172.16.4.2/", 0, &u) == NC_HTTPS_ERR_SSRF, "block 172.16.0.0/12");
+    CHECK(nc_https_validate_url("http://169.254.169.254/latest/meta-data/", 0, &u) == NC_HTTPS_ERR_SSRF, "block link-local metadata IP");
+    CHECK(nc_https_validate_url("http://[::1]:8080/", 0, &u) == NC_HTTPS_ERR_SSRF, "block IPv6 ::1");
+    CHECK(nc_https_validate_url("http://[::ffff:127.0.0.1]/", 0, &u) == NC_HTTPS_ERR_SSRF, "block IPv4-mapped loopback");
+    CHECK(nc_https_validate_url("http://[fc00::1]/", 0, &u) == NC_HTTPS_ERR_SSRF, "block IPv6 ULA");
+    CHECK(nc_https_validate_url("http://[fe80::1]/", 0, &u) == NC_HTTPS_ERR_SSRF, "block IPv6 link-local");
 
     /* allow_loopback = 1 allows loopback ONLY, still blocks RFC1918/link-local */
-    CHECK(isurus_https_validate_url("http://127.0.0.1:8080/", 1, &u) == ISURUS_HTTPS_OK, "allow 127.0.0.1 with opt-in");
-    CHECK(isurus_https_validate_url("http://[::1]:8080/", 1, &u) == ISURUS_HTTPS_OK, "allow ::1 with opt-in");
-    CHECK(isurus_https_validate_url("http://localhost:8080/", 1, &u) == ISURUS_HTTPS_OK, "allow localhost with opt-in");
-    CHECK(isurus_https_validate_url("http://10.0.0.1/", 1, &u) == ISURUS_HTTPS_ERR_SSRF, "still block 10.0.0.1 with allow_loopback");
-    CHECK(isurus_https_validate_url("http://169.254.169.254/", 1, &u) == ISURUS_HTTPS_ERR_SSRF, "still block metadata IP with allow_loopback");
+    CHECK(nc_https_validate_url("http://127.0.0.1:8080/", 1, &u) == NC_HTTPS_OK, "allow 127.0.0.1 with opt-in");
+    CHECK(nc_https_validate_url("http://[::1]:8080/", 1, &u) == NC_HTTPS_OK, "allow ::1 with opt-in");
+    CHECK(nc_https_validate_url("http://localhost:8080/", 1, &u) == NC_HTTPS_OK, "allow localhost with opt-in");
+    CHECK(nc_https_validate_url("http://10.0.0.1/", 1, &u) == NC_HTTPS_ERR_SSRF, "still block 10.0.0.1 with allow_loopback");
+    CHECK(nc_https_validate_url("http://169.254.169.254/", 1, &u) == NC_HTTPS_ERR_SSRF, "still block metadata IP with allow_loopback");
 
     /* Client init rejects loopback by default */
-    cfg = isurus_https_default_config();
-    rc = isurus_https_client_init(&cl, "127.0.0.1", 8080, 0, &cfg);
-    CHECK(rc == ISURUS_HTTPS_ERR_SSRF, "client_init blocks loopback by default");
+    cfg = nc_https_default_config();
+    rc = nc_https_client_init(&cl, "127.0.0.1", 8080, 0, &cfg);
+    CHECK(rc == NC_HTTPS_ERR_SSRF, "client_init blocks loopback by default");
 
     /* CRLF header injection rejection on live client */
     cfg.allow_loopback = 1;
-    rc = isurus_https_client_init(&cl, "127.0.0.1", 8080, 0, &cfg);
-    CHECK(rc == ISURUS_HTTPS_OK, "client_init allows loopback with flag");
-    if (rc == ISURUS_HTTPS_OK) {
-        isurus_https_header_t bad_name[1] = { { "X-Bad\r\nName", "val" } };
-        isurus_https_header_t bad_val[1]  = { { "X-Good", "val\r\nInjected: 1" } };
-        CHECK(isurus_https_client_request(&cl, "GET\r\n", "/", NULL, 0, NULL, 0, &resp) == ISURUS_HTTPS_ERR_CRLF,
+    rc = nc_https_client_init(&cl, "127.0.0.1", 8080, 0, &cfg);
+    CHECK(rc == NC_HTTPS_OK, "client_init allows loopback with flag");
+    if (rc == NC_HTTPS_OK) {
+        nc_https_header_t bad_name[1] = { { "X-Bad\r\nName", "val" } };
+        nc_https_header_t bad_val[1]  = { { "X-Good", "val\r\nInjected: 1" } };
+        CHECK(nc_https_client_request(&cl, "GET\r\n", "/", NULL, 0, NULL, 0, &resp) == NC_HTTPS_ERR_CRLF,
               "reject CRLF in method");
-        CHECK(isurus_https_client_request(&cl, "GET", "/ok\nX: 1", NULL, 0, NULL, 0, &resp) == ISURUS_HTTPS_ERR_CRLF,
+        CHECK(nc_https_client_request(&cl, "GET", "/ok\nX: 1", NULL, 0, NULL, 0, &resp) == NC_HTTPS_ERR_CRLF,
               "reject CRLF in path");
-        CHECK(isurus_https_client_request(&cl, "GET", "/", bad_name, 1, NULL, 0, &resp) == ISURUS_HTTPS_ERR_CRLF,
+        CHECK(nc_https_client_request(&cl, "GET", "/", bad_name, 1, NULL, 0, &resp) == NC_HTTPS_ERR_CRLF,
               "reject CRLF in header name");
-        CHECK(isurus_https_client_request(&cl, "GET", "/", bad_val, 1, NULL, 0, &resp) == ISURUS_HTTPS_ERR_CRLF,
+        CHECK(nc_https_client_request(&cl, "GET", "/", bad_val, 1, NULL, 0, &resp) == NC_HTTPS_ERR_CRLF,
               "reject CRLF in header value");
-        isurus_https_client_destroy(&cl);
+        nc_https_client_destroy(&cl);
     }
 
-#ifndef ISURUS_TLS_OPENSSL
-    cfg = isurus_https_default_config();
+#ifndef NC_TLS_OPENSSL
+    cfg = nc_https_default_config();
     cfg.allow_loopback = 1;
-    rc = isurus_https_client_init(&cl, "127.0.0.1", 8443, 1, &cfg);
-    CHECK(rc == ISURUS_HTTPS_ERR_TLS_DISABLED, "zero-dep mode returns TLS_DISABLED for is_tls=1");
+    rc = nc_https_client_init(&cl, "127.0.0.1", 8443, 1, &cfg);
+    CHECK(rc == NC_HTTPS_ERR_TLS_DISABLED, "zero-dep mode returns TLS_DISABLED for is_tls=1");
 #endif
 }
 
@@ -189,9 +189,9 @@ static int mock_health(void *uctx, void *conn, int fd) {
 
 static void test_pool_exhaustion_and_reap(void) {
     mock_pool_ctx_t m;
-    isurus_conn_pool_config_t cfg;
-    isurus_conn_pool_t pool;
-    isurus_conn_pool_stats_t st;
+    nc_conn_pool_config_t cfg;
+    nc_conn_pool_t pool;
+    nc_conn_pool_stats_t st;
     void *c1 = NULL, *c2 = NULL, *c3 = NULL;
     int rc;
 
@@ -210,35 +210,35 @@ static void test_pool_exhaustion_and_reap(void) {
     cfg.health_check_fn = mock_health;
     cfg.user_ctx = &m;
 
-    CHECK(isurus_conn_pool_init(&pool, &cfg) == ISURUS_CP_OK, "mock pool init");
-    CHECK(isurus_conn_pool_acquire(&pool, &c1) == ISURUS_CP_OK, "acquire c1");
-    CHECK(isurus_conn_pool_acquire(&pool, &c2) == ISURUS_CP_OK, "acquire c2");
+    CHECK(nc_conn_pool_init(&pool, &cfg) == NC_CP_OK, "mock pool init");
+    CHECK(nc_conn_pool_acquire(&pool, &c1) == NC_CP_OK, "acquire c1");
+    CHECK(nc_conn_pool_acquire(&pool, &c2) == NC_CP_OK, "acquire c2");
 
     /* Exhaustion triggers bounded timeout backpressure */
-    rc = isurus_conn_pool_acquire(&pool, &c3);
-    CHECK(rc == ISURUS_CP_ERR_TIMEOUT, "acquire c3 times out cleanly when pool full");
-    isurus_conn_pool_get_stats(&pool, &st);
+    rc = nc_conn_pool_acquire(&pool, &c3);
+    CHECK(rc == NC_CP_ERR_TIMEOUT, "acquire c3 times out cleanly when pool full");
+    nc_conn_pool_get_stats(&pool, &st);
     CHECK(st.wait_timeouts == 1, "wait_timeouts counter incremented");
     CHECK(st.active_conns == 2, "active_conns == 2");
 
     /* Automatic recovery after release */
-    isurus_conn_pool_release(&pool, c1, 0);
-    rc = isurus_conn_pool_acquire(&pool, &c3);
-    CHECK(rc == ISURUS_CP_OK && c3 == c1, "reacquire released conn c1");
-    isurus_conn_pool_get_stats(&pool, &st);
+    nc_conn_pool_release(&pool, c1, 0);
+    rc = nc_conn_pool_acquire(&pool, &c3);
+    CHECK(rc == NC_CP_OK && c3 == c1, "reacquire released conn c1");
+    nc_conn_pool_get_stats(&pool, &st);
     CHECK(st.total_reused == 1, "total_reused == 1");
 
-    isurus_conn_pool_release(&pool, c2, 0);
-    isurus_conn_pool_release(&pool, c3, 0);
+    nc_conn_pool_release(&pool, c2, 0);
+    nc_conn_pool_release(&pool, c3, 0);
 
     /* Wait past idle_timeout_ms and reap */
     test_sleep_ms(130);
-    size_t reaped = isurus_conn_pool_reap(&pool);
+    size_t reaped = nc_conn_pool_reap(&pool);
     CHECK(reaped == 2, "reap evicted 2 idle connections");
-    isurus_conn_pool_get_stats(&pool, &st);
+    nc_conn_pool_get_stats(&pool, &st);
     CHECK(st.idle_conns == 0 && st.total_evicted == 2, "idle_conns == 0 after reap");
 
-    isurus_conn_pool_destroy(&pool);
+    nc_conn_pool_destroy(&pool);
     CHECK(m.close_count == 2, "mock close_count == 2");
     pthread_mutex_destroy(&m.mu);
 }
@@ -423,7 +423,7 @@ static void stop_loopback_http_server(http_srv_t *srv, pthread_t th) {
 }
 
 typedef struct {
-    isurus_https_client_t *cl;
+    nc_https_client_t *cl;
     int reqs;
     int ok_count;
 } worker_arg_t;
@@ -431,11 +431,11 @@ typedef struct {
 static void *concurrent_http_worker(void *arg) {
     worker_arg_t *w = (worker_arg_t *)arg;
     for (int i = 0; i < w->reqs; i++) {
-        isurus_https_resp_t resp;
-        int rc = isurus_https_client_request(
+        nc_https_resp_t resp;
+        int rc = nc_https_client_request(
             w->cl, "GET", (i % 2 == 0) ? "/ok" : "/chunked", NULL, 0, NULL, 0, &resp
         );
-        if (rc == ISURUS_HTTPS_OK && resp.status_code == 200) {
+        if (rc == NC_HTTPS_OK && resp.status_code == 200) {
             if (i % 2 == 0 && strcmp(resp.body, "ok") == 0) w->ok_count++;
             else if (i % 2 == 1 && resp.was_chunked && strcmp(resp.body, "hello world") == 0) w->ok_count++;
         }
@@ -446,43 +446,43 @@ static void *concurrent_http_worker(void *arg) {
 static void test_http_keepalive_reuse_and_dead_socket(void) {
     http_srv_t srv;
     pthread_t sth;
-    isurus_https_client_t cl;
-    isurus_https_config_t cfg;
-    isurus_conn_pool_stats_t st;
-    isurus_https_resp_t resp;
+    nc_https_client_t cl;
+    nc_https_config_t cfg;
+    nc_conn_pool_stats_t st;
+    nc_https_resp_t resp;
     int rc;
 
     CHECK(start_loopback_http_server(&srv, &sth, 0) == 0, "start loopback HTTP server");
 
-    cfg = isurus_https_default_config();
+    cfg = nc_https_default_config();
     cfg.allow_loopback = 1;
     cfg.max_conns = 4;
     cfg.acquire_timeout_ms = 2000;
-    CHECK(isurus_https_client_init(&cl, "127.0.0.1", srv.port, 0, &cfg) == ISURUS_HTTPS_OK,
+    CHECK(nc_https_client_init(&cl, "127.0.0.1", srv.port, 0, &cfg) == NC_HTTPS_OK,
           "init HTTP keep-alive client");
 
     /* 15 sequential requests should reuse the exact same TCP connection */
     for (int i = 0; i < 15; i++) {
         if (i == 5) {
             const char *payload = "{\"msg\":\"hello\"}";
-            isurus_https_header_t hdrs[1] = { { "Content-Type", "application/json" } };
-            rc = isurus_https_client_request(
+            nc_https_header_t hdrs[1] = { { "Content-Type", "application/json" } };
+            rc = nc_https_client_request(
                 &cl, "POST", "/echo", hdrs, 1, payload, strlen(payload), &resp
             );
-            CHECK(rc == ISURUS_HTTPS_OK && resp.status_code == 200 &&
+            CHECK(rc == NC_HTTPS_OK && resp.status_code == 200 &&
                   strcmp(resp.body, payload) == 0, "HTTP POST echo over keep-alive");
         } else if (i == 10) {
-            rc = isurus_https_client_request(&cl, "GET", "/chunked", NULL, 0, NULL, 0, &resp);
-            CHECK(rc == ISURUS_HTTPS_OK && resp.was_chunked &&
+            rc = nc_https_client_request(&cl, "GET", "/chunked", NULL, 0, NULL, 0, &resp);
+            CHECK(rc == NC_HTTPS_OK && resp.was_chunked &&
                   strcmp(resp.body, "hello world") == 0, "HTTP chunked decode over keep-alive");
         } else {
-            rc = isurus_https_client_request(&cl, "GET", "/ok", NULL, 0, NULL, 0, &resp);
-            CHECK(rc == ISURUS_HTTPS_OK && resp.status_code == 200 &&
+            rc = nc_https_client_request(&cl, "GET", "/ok", NULL, 0, NULL, 0, &resp);
+            CHECK(rc == NC_HTTPS_OK && resp.status_code == 200 &&
                   strcmp(resp.body, "ok") == 0, "HTTP GET ok over keep-alive");
         }
     }
 
-    isurus_https_client_get_stats(&cl, &st);
+    nc_https_client_get_stats(&cl, &st);
     CHECK(st.total_created == 1, "15 sequential requests created only 1 TCP connection");
     CHECK(st.total_reused == 14, "15 sequential requests reused connection 14 times");
 
@@ -504,7 +504,7 @@ static void test_http_keepalive_reuse_and_dead_socket(void) {
         CHECK(total_ok == 20, "all 20 concurrent keep-alive requests succeeded");
     }
 
-    isurus_https_client_get_stats(&cl, &st);
+    nc_https_client_get_stats(&cl, &st);
     CHECK(st.total_created <= cfg.max_conns, "total_created <= max_conns under concurrency");
     CHECK(st.total_reused >= 10, "total_reused >= 10 across sequential+concurrent");
     printf("[INFO] HTTP keep-alive stats: created=%llu reused=%llu evicted=%llu timeouts=%llu\n",
@@ -513,17 +513,17 @@ static void test_http_keepalive_reuse_and_dead_socket(void) {
            (unsigned long long)st.total_evicted,
            (unsigned long long)st.wait_timeouts);
 
-    isurus_https_client_destroy(&cl);
+    nc_https_client_destroy(&cl);
     stop_loopback_http_server(&srv, sth);
 
     /* Dead-socket eviction test using raw pool + server that closes idle socket */
     {
         int sv[2];
         CHECK(socketpair(AF_UNIX, SOCK_STREAM, 0, sv) == 0, "socketpair for dead-socket test");
-        CHECK(isurus_cp_default_health_check(NULL, NULL, sv[0]) == 1, "live socket passes health check");
+        CHECK(nc_cp_default_health_check(NULL, NULL, sv[0]) == 1, "live socket passes health check");
         close(sv[1]); /* peer closes */
         test_sleep_ms(10);
-        CHECK(isurus_cp_default_health_check(NULL, NULL, sv[0]) == 0, "closed peer socket fails health check");
+        CHECK(nc_cp_default_health_check(NULL, NULL, sv[0]) == 0, "closed peer socket fails health check");
         close(sv[0]);
     }
 }
@@ -589,7 +589,7 @@ static void test_pool_dead_socket_eviction(void) {
     d.port = ntohs(addr.sin_port);
     pthread_mutex_init(&d.mu, NULL);
 
-    isurus_conn_pool_config_t cfg;
+    nc_conn_pool_config_t cfg;
     memset(&cfg, 0, sizeof(cfg));
     cfg.max_conns = 2;
     cfg.acquire_timeout_ms = 1000;
@@ -598,41 +598,41 @@ static void test_pool_dead_socket_eviction(void) {
     cfg.health_check_fn = NULL; /* use default MSG_PEEK | MSG_DONTWAIT */
     cfg.user_ctx = &d;
 
-    isurus_conn_pool_t pool;
-    CHECK(isurus_conn_pool_init(&pool, &cfg) == ISURUS_CP_OK, "dead-socket pool init");
+    nc_conn_pool_t pool;
+    CHECK(nc_conn_pool_init(&pool, &cfg) == NC_CP_OK, "dead-socket pool init");
 
     void *c1 = NULL, *c2 = NULL;
-    CHECK(isurus_conn_pool_acquire(&pool, &c1) == ISURUS_CP_OK, "ds acquire c1");
+    CHECK(nc_conn_pool_acquire(&pool, &c1) == NC_CP_OK, "ds acquire c1");
     int s1 = accept(lfd, NULL, NULL);
     CHECK(s1 >= 0, "ds server accept s1");
-    isurus_conn_pool_release(&pool, c1, 0);
+    nc_conn_pool_release(&pool, c1, 0);
 
     /* Server abruptly closes the idle connection */
     close(s1);
     test_sleep_ms(20);
 
     /* Next acquire should detect dead socket, evict it, and transparently reconnect */
-    CHECK(isurus_conn_pool_acquire(&pool, &c2) == ISURUS_CP_OK, "ds acquire c2 reconnects transparently");
+    CHECK(nc_conn_pool_acquire(&pool, &c2) == NC_CP_OK, "ds acquire c2 reconnects transparently");
     int s2 = accept(lfd, NULL, NULL);
     CHECK(s2 >= 0, "ds server accepted replacement s2");
 
-    isurus_conn_pool_stats_t st;
-    isurus_conn_pool_get_stats(&pool, &st);
+    nc_conn_pool_stats_t st;
+    nc_conn_pool_get_stats(&pool, &st);
     CHECK(st.total_evicted == 1, "dead idle socket was evicted");
     CHECK(st.total_created == 2, "replacement socket was created");
 
-    isurus_conn_pool_release(&pool, c2, 0);
+    nc_conn_pool_release(&pool, c2, 0);
     close(s2);
-    isurus_conn_pool_destroy(&pool);
+    nc_conn_pool_destroy(&pool);
     close(lfd);
     pthread_mutex_destroy(&d.mu);
 }
 
 /* ============================================================================
- * 4. OpenSSL TLS 1.3 Live Loopback Server Test (-DISURUS_TLS_OPENSSL)
+ * 4. OpenSSL TLS 1.3 Live Loopback Server Test (-DNC_TLS_OPENSSL)
  * ============================================================================ */
 
-#ifdef ISURUS_TLS_OPENSSL
+#ifdef NC_TLS_OPENSSL
 
 static int generate_self_signed_cert(const char *cert_path, const char *key_path) {
     EVP_PKEY *pkey = NULL;
@@ -829,10 +829,10 @@ static void test_openssl_tls13_https(void) {
     const char *key_path = "/tmp/nc_w13_t2_key.pem";
     tls_srv_t srv;
     pthread_t sth;
-    isurus_https_client_t cl;
-    isurus_https_config_t cfg;
-    isurus_https_resp_t resp;
-    isurus_conn_pool_stats_t st;
+    nc_https_client_t cl;
+    nc_https_config_t cfg;
+    nc_https_resp_t resp;
+    nc_conn_pool_stats_t st;
     int rc;
 
     CHECK(generate_self_signed_cert(cert_path, key_path) == 0, "generate temp self-signed TLS cert");
@@ -863,62 +863,62 @@ static void test_openssl_tls13_https(void) {
     CHECK(pthread_create(&sth, NULL, tls_srv_accept_loop, &srv) == 0, "TLS server thread start");
 
     /* 1. Valid CA + matching hostname/IP -> TLS 1.3 GET/POST/chunked + keep-alive reuse */
-    cfg = isurus_https_default_config();
+    cfg = nc_https_default_config();
     cfg.allow_loopback = 1;
     cfg.max_conns = 4;
     cfg.ca_bundle_path = cert_path;
     cfg.verify_hostname = "localhost";
-    CHECK(isurus_https_client_init(&cl, "127.0.0.1", srv.port, 1, &cfg) == ISURUS_HTTPS_OK,
+    CHECK(nc_https_client_init(&cl, "127.0.0.1", srv.port, 1, &cfg) == NC_HTTPS_OK,
           "init HTTPS TLS 1.3 client with custom CA");
 
     for (int i = 0; i < 12; i++) {
         if (i == 3) {
             const char *body = "{\"tls\":\"1.3\"}";
-            isurus_https_header_t hdrs[1] = { { "Content-Type", "application/json" } };
-            rc = isurus_https_client_request(&cl, "POST", "/echo", hdrs, 1, body, strlen(body), &resp);
-            CHECK(rc == ISURUS_HTTPS_OK && strcmp(resp.body, body) == 0, "TLS 1.3 POST echo");
+            nc_https_header_t hdrs[1] = { { "Content-Type", "application/json" } };
+            rc = nc_https_client_request(&cl, "POST", "/echo", hdrs, 1, body, strlen(body), &resp);
+            CHECK(rc == NC_HTTPS_OK && strcmp(resp.body, body) == 0, "TLS 1.3 POST echo");
         } else if (i == 7) {
-            rc = isurus_https_client_request(&cl, "GET", "/chunked", NULL, 0, NULL, 0, &resp);
-            CHECK(rc == ISURUS_HTTPS_OK && resp.was_chunked && strcmp(resp.body, "tls13-ok") == 0,
+            rc = nc_https_client_request(&cl, "GET", "/chunked", NULL, 0, NULL, 0, &resp);
+            CHECK(rc == NC_HTTPS_OK && resp.was_chunked && strcmp(resp.body, "tls13-ok") == 0,
                   "TLS 1.3 chunked GET");
         } else {
-            rc = isurus_https_client_request(&cl, "GET", "/ok", NULL, 0, NULL, 0, &resp);
-            CHECK(rc == ISURUS_HTTPS_OK && strcmp(resp.body, "tls13") == 0, "TLS 1.3 GET");
+            rc = nc_https_client_request(&cl, "GET", "/ok", NULL, 0, NULL, 0, &resp);
+            CHECK(rc == NC_HTTPS_OK && strcmp(resp.body, "tls13") == 0, "TLS 1.3 GET");
         }
         CHECK(resp.tls_version == TLS1_3_VERSION, "negotiated protocol is TLS 1.3");
         CHECK(strcmp(resp.alpn, "http/1.1") == 0, "ALPN negotiated http/1.1");
     }
 
-    isurus_https_client_get_stats(&cl, &st);
+    nc_https_client_get_stats(&cl, &st);
     CHECK(st.total_created == 1, "12 HTTPS requests reused 1 TLS 1.3 connection");
     CHECK(st.total_reused == 11, "12 HTTPS requests had total_reused == 11");
     printf("[INFO] HTTPS TLS 1.3 stats: created=%llu reused=%llu evicted=%llu\n",
            (unsigned long long)st.total_created,
            (unsigned long long)st.total_reused,
            (unsigned long long)st.total_evicted);
-    isurus_https_client_destroy(&cl);
+    nc_https_client_destroy(&cl);
 
     /* 2. Hostname mismatch MUST be rejected */
-    cfg = isurus_https_default_config();
+    cfg = nc_https_default_config();
     cfg.allow_loopback = 1;
     cfg.ca_bundle_path = cert_path;
     cfg.verify_hostname = "wrong.example.test";
-    CHECK(isurus_https_client_init(&cl, "127.0.0.1", srv.port, 1, &cfg) == ISURUS_HTTPS_OK,
+    CHECK(nc_https_client_init(&cl, "127.0.0.1", srv.port, 1, &cfg) == NC_HTTPS_OK,
           "init HTTPS client with wrong hostname");
-    rc = isurus_https_client_request(&cl, "GET", "/ok", NULL, 0, NULL, 0, &resp);
-    CHECK(rc != ISURUS_HTTPS_OK, "HTTPS rejects cert on hostname mismatch");
-    isurus_https_client_destroy(&cl);
+    rc = nc_https_client_request(&cl, "GET", "/ok", NULL, 0, NULL, 0, &resp);
+    CHECK(rc != NC_HTTPS_OK, "HTTPS rejects cert on hostname mismatch");
+    nc_https_client_destroy(&cl);
 
     /* 3. Untrusted self-signed cert (no custom CA) MUST be rejected */
-    cfg = isurus_https_default_config();
+    cfg = nc_https_default_config();
     cfg.allow_loopback = 1;
     cfg.ca_bundle_path = NULL;
     cfg.verify_hostname = "localhost";
-    CHECK(isurus_https_client_init(&cl, "127.0.0.1", srv.port, 1, &cfg) == ISURUS_HTTPS_OK,
+    CHECK(nc_https_client_init(&cl, "127.0.0.1", srv.port, 1, &cfg) == NC_HTTPS_OK,
           "init HTTPS client without custom CA");
-    rc = isurus_https_client_request(&cl, "GET", "/ok", NULL, 0, NULL, 0, &resp);
-    CHECK(rc != ISURUS_HTTPS_OK, "HTTPS rejects untrusted self-signed cert without CA");
-    isurus_https_client_destroy(&cl);
+    rc = nc_https_client_request(&cl, "GET", "/ok", NULL, 0, NULL, 0, &resp);
+    CHECK(rc != NC_HTTPS_OK, "HTTPS rejects untrusted self-signed cert without CA");
+    nc_https_client_destroy(&cl);
 
     srv.stop = 1;
     shutdown(srv.listen_fd, SHUT_RDWR);
@@ -930,19 +930,19 @@ static void test_openssl_tls13_https(void) {
     unlink(key_path);
 }
 
-#endif /* ISURUS_TLS_OPENSSL */
+#endif /* NC_TLS_OPENSSL */
 
 int main(void) {
     test_url_ssrf_and_crlf();
     test_pool_exhaustion_and_reap();
     test_http_keepalive_reuse_and_dead_socket();
     test_pool_dead_socket_eviction();
-#ifdef ISURUS_TLS_OPENSSL
+#ifdef NC_TLS_OPENSSL
     test_openssl_tls13_https();
 #endif
     printf("SUMMARY: passed=%d failed=%d mode=%s\n",
            g_pass, g_fail,
-#ifdef ISURUS_TLS_OPENSSL
+#ifdef NC_TLS_OPENSSL
            "OpenSSL-TLS1.3"
 #else
            "zero-dep"

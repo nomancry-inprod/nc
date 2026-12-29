@@ -47,7 +47,7 @@ def main():
     if os.path.exists("/usr/include/openssl/ssl.h"):
         subprocess.check_call([
             "gcc", "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror", "-pthread",
-            "-DISURUS_TLS_OPENSSL", "bench/wave16_c10k_bench.c", "-lssl", "-lcrypto", "-o", bin_tls,
+            "-DNC_TLS_OPENSSL", "bench/wave16_c10k_bench.c", "-lssl", "-lcrypto", "-o", bin_tls,
         ])
         has_tls = True
 
@@ -80,7 +80,7 @@ def main():
     h2h = []
     for conc in (64, 512):
         isr = bench_server(bin_c, [bin_c, "--server", "0"], conc, 20000)
-        h2h.append(("Isurus C99 `epoll`", conc, isr))
+        h2h.append(("Nomancry C99 `epoll`", conc, isr))
         try:
             nd = bench_server(bin_c, ["node", "-e", node_srv], conc, 20000)
             h2h.append(("Node.js `http`", conc, nd))
@@ -109,7 +109,7 @@ def main():
     ulimit_n = run_cmd(["sh", "-c", "ulimit -n"])
 
     lines = [
-        "# Isurus Wave 16 — Live C10K+, HTTP/1.1 & TLS 1.3 Benchmark Report",
+        "# Nomancry Wave 16 — Live C10K+, HTTP/1.1 & TLS 1.3 Benchmark Report",
         "",
         "Measured live on Linux loopback (`127.0.0.1`–`127.0.0.3`) with zero fabricated numbers.",
         "",
@@ -139,7 +139,7 @@ def main():
     if tls_res:
         lines += [
             "",
-            "## Benchmark C — Live TLS 1.3 Server Termination (`-DISURUS_TLS_OPENSSL`)",
+            "## Benchmark C — Live TLS 1.3 Server Termination (`-DNC_TLS_OPENSSL`)",
             "| Metric | Measured Value |",
             "|---|---|",
             f"| OpenSSL / Protocol / Cipher | `{tls_res['openssl']}` / `{tls_res['version']}` / `{tls_res['cipher']}` |",

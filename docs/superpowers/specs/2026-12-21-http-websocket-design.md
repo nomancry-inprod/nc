@@ -24,7 +24,7 @@ Both are `Net.Listen`-gated (`src/checker.rs:920,928`) and implemented inline
 in `runtime/nc_rt.h:873–988`. The listener backlog is `4`/`16`, the request
 buffer is not incremental, there is no method handling, no status selection, no
 header parsing, and no keep-alive. The TCP write path is `strlen`-based
-(`isurus_raw_tcp_write_all_timeout`, `:3003`), so binary payloads cannot be sent
+(`nc_raw_tcp_write_all_timeout`, `:3003`), so binary payloads cannot be sent
 through it.
 
 The runtime has no SHA-1 and no base64 helper (verified by search), which the

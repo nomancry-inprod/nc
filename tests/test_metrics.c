@@ -32,98 +32,98 @@ static size_t count_occurrences(const char* haystack, const char* needle) {
 }
 
 static void test_name_and_label_validation(void) {
-    isurus_metrics_reg_t reg;
-    isurus_metric_label_t bad_label_colon[] = { { "env:prod", "1" } };
-    isurus_metric_label_t bad_label_digit[] = { { "1abc", "1" } };
-    isurus_metric_label_t bad_label_dash[]  = { { "my-label", "1" } };
-    isurus_metric_label_t dup_labels[]      = { { "env", "a" }, { "env", "b" } };
-    isurus_metric_label_t reserved_le[]     = { { "le", "0.5" } };
+    nc_metrics_reg_t reg;
+    nc_metric_label_t bad_label_colon[] = { { "env:prod", "1" } };
+    nc_metric_label_t bad_label_digit[] = { { "1abc", "1" } };
+    nc_metric_label_t bad_label_dash[]  = { { "my-label", "1" } };
+    nc_metric_label_t dup_labels[]      = { { "env", "a" }, { "env", "b" } };
+    nc_metric_label_t reserved_le[]     = { { "le", "0.5" } };
     double buckets[] = { 0.1, 0.5, 1.0 };
 
-    assert(isurus_metrics_init(&reg) == ISURUS_METRICS_OK);
+    assert(nc_metrics_init(&reg) == NC_METRICS_OK);
 
     /* Valid metric names */
-    assert(isurus_metrics_valid_name("http_requests_total") == 1);
-    assert(isurus_metrics_valid_name(":leading_colon:ok_1") == 1);
-    assert(isurus_metrics_valid_name("_leading_underscore") == 1);
+    assert(nc_metrics_valid_name("http_requests_total") == 1);
+    assert(nc_metrics_valid_name(":leading_colon:ok_1") == 1);
+    assert(nc_metrics_valid_name("_leading_underscore") == 1);
 
     /* Invalid metric names */
-    assert(isurus_metrics_valid_name(NULL) == 0);
-    assert(isurus_metrics_valid_name("") == 0);
-    assert(isurus_metrics_valid_name("9starts_with_digit") == 0);
-    assert(isurus_metrics_valid_name("has-dash") == 0);
-    assert(isurus_metrics_valid_name("has.dot") == 0);
-    assert(isurus_metrics_valid_name("has space") == 0);
-    assert(isurus_metrics_valid_name("has\nnewline") == 0);
+    assert(nc_metrics_valid_name(NULL) == 0);
+    assert(nc_metrics_valid_name("") == 0);
+    assert(nc_metrics_valid_name("9starts_with_digit") == 0);
+    assert(nc_metrics_valid_name("has-dash") == 0);
+    assert(nc_metrics_valid_name("has.dot") == 0);
+    assert(nc_metrics_valid_name("has space") == 0);
+    assert(nc_metrics_valid_name("has\nnewline") == 0);
 
-    assert(isurus_metrics_counter(&reg, "", "help", NULL, 0) == NULL);
-    assert(isurus_metrics_counter(&reg, "1bad", "help", NULL, 0) == NULL);
-    assert(isurus_metrics_counter(&reg, "bad-name", "help", NULL, 0) == NULL);
-    assert(isurus_metrics_gauge(&reg, "bad.name", "help", NULL, 0) == NULL);
-    assert(isurus_metrics_histogram(&reg, "bad name", "help", NULL, 0, buckets, 3) == NULL);
+    assert(nc_metrics_counter(&reg, "", "help", NULL, 0) == NULL);
+    assert(nc_metrics_counter(&reg, "1bad", "help", NULL, 0) == NULL);
+    assert(nc_metrics_counter(&reg, "bad-name", "help", NULL, 0) == NULL);
+    assert(nc_metrics_gauge(&reg, "bad.name", "help", NULL, 0) == NULL);
+    assert(nc_metrics_histogram(&reg, "bad name", "help", NULL, 0, buckets, 3) == NULL);
 
     /* Invalid label names */
-    assert(isurus_metrics_counter(&reg, "valid_a", "help", bad_label_colon, 1) == NULL);
-    assert(isurus_metrics_counter(&reg, "valid_b", "help", bad_label_digit, 1) == NULL);
-    assert(isurus_metrics_counter(&reg, "valid_c", "help", bad_label_dash, 1) == NULL);
-    assert(isurus_metrics_counter(&reg, "valid_d", "help", dup_labels, 2) == NULL);
+    assert(nc_metrics_counter(&reg, "valid_a", "help", bad_label_colon, 1) == NULL);
+    assert(nc_metrics_counter(&reg, "valid_b", "help", bad_label_digit, 1) == NULL);
+    assert(nc_metrics_counter(&reg, "valid_c", "help", bad_label_dash, 1) == NULL);
+    assert(nc_metrics_counter(&reg, "valid_d", "help", dup_labels, 2) == NULL);
 
     /* Reserved 'le' label disallowed on histogram */
-    assert(isurus_metrics_histogram(&reg, "valid_h", "help", reserved_le, 1, buckets, 3) == NULL);
+    assert(nc_metrics_histogram(&reg, "valid_h", "help", reserved_le, 1, buckets, 3) == NULL);
 
     /* Type conflict rejected */
-    assert(isurus_metrics_counter(&reg, "conflict_m", "help", NULL, 0) != NULL);
-    assert(isurus_metrics_gauge(&reg, "conflict_m", "help", NULL, 0) == NULL);
-    assert(isurus_metrics_histogram(&reg, "conflict_m", "help", NULL, 0, buckets, 3) == NULL);
+    assert(nc_metrics_counter(&reg, "conflict_m", "help", NULL, 0) != NULL);
+    assert(nc_metrics_gauge(&reg, "conflict_m", "help", NULL, 0) == NULL);
+    assert(nc_metrics_histogram(&reg, "conflict_m", "help", NULL, 0, buckets, 3) == NULL);
 
-    isurus_metrics_destroy(&reg);
+    nc_metrics_destroy(&reg);
     printf("PASS test_name_and_label_validation\n");
 }
 
 static void test_counter_and_gauge(void) {
-    isurus_metrics_reg_t reg;
-    isurus_metric_label_t l_get[]  = { { "path", "/health" }, { "method", "GET" } };
-    isurus_metric_label_t l_post[] = { { "method", "POST" }, { "path", "/submit" } };
-    isurus_metric_t* c_get;
-    isurus_metric_t* c_get_dup;
-    isurus_metric_t* c_post;
-    isurus_metric_t* g;
+    nc_metrics_reg_t reg;
+    nc_metric_label_t l_get[]  = { { "path", "/health" }, { "method", "GET" } };
+    nc_metric_label_t l_post[] = { { "method", "POST" }, { "path", "/submit" } };
+    nc_metric_t* c_get;
+    nc_metric_t* c_get_dup;
+    nc_metric_t* c_post;
+    nc_metric_t* g;
     char* out;
     size_t len = 0;
 
-    assert(isurus_metrics_init(&reg) == ISURUS_METRICS_OK);
+    assert(nc_metrics_init(&reg) == NC_METRICS_OK);
 
-    c_get = isurus_metrics_counter(&reg, "http_requests_total", "Total HTTP requests", l_get, 2);
-    c_get_dup = isurus_metrics_counter(&reg, "http_requests_total", "ignored", l_get, 2);
-    c_post = isurus_metrics_counter(&reg, "http_requests_total", NULL, l_post, 2);
+    c_get = nc_metrics_counter(&reg, "http_requests_total", "Total HTTP requests", l_get, 2);
+    c_get_dup = nc_metrics_counter(&reg, "http_requests_total", "ignored", l_get, 2);
+    c_post = nc_metrics_counter(&reg, "http_requests_total", NULL, l_post, 2);
     assert(c_get != NULL && c_get == c_get_dup && c_post != NULL && c_post != c_get);
 
-    assert(isurus_counter_inc(c_get) == ISURUS_METRICS_OK);
-    assert(isurus_counter_add(c_get, 4.0) == ISURUS_METRICS_OK);
-    assert(isurus_counter_add(c_post, 2.5) == ISURUS_METRICS_OK);
+    assert(nc_counter_inc(c_get) == NC_METRICS_OK);
+    assert(nc_counter_add(c_get, 4.0) == NC_METRICS_OK);
+    assert(nc_counter_add(c_post, 2.5) == NC_METRICS_OK);
 
     /* Monotonicity & invalid values */
-    assert(isurus_counter_add(c_get, -1.0) == ISURUS_METRICS_ERR_VAL);
-    assert(isurus_counter_add(c_get, NAN) == ISURUS_METRICS_ERR_VAL);
-    assert(isurus_counter_add(c_get, INFINITY) == ISURUS_METRICS_ERR_VAL);
-    assert(isurus_counter_get(c_get) == 5.0);
+    assert(nc_counter_add(c_get, -1.0) == NC_METRICS_ERR_VAL);
+    assert(nc_counter_add(c_get, NAN) == NC_METRICS_ERR_VAL);
+    assert(nc_counter_add(c_get, INFINITY) == NC_METRICS_ERR_VAL);
+    assert(nc_counter_get(c_get) == 5.0);
 
     /* Gauge */
-    g = isurus_metrics_gauge(&reg, "active_connections", "Active connections", NULL, 0);
+    g = nc_metrics_gauge(&reg, "active_connections", "Active connections", NULL, 0);
     assert(g != NULL);
-    assert(isurus_gauge_set(g, 10.0) == ISURUS_METRICS_OK);
-    assert(isurus_gauge_inc(g) == ISURUS_METRICS_OK);
-    assert(isurus_gauge_dec(g) == ISURUS_METRICS_OK);
-    assert(isurus_gauge_dec(g) == ISURUS_METRICS_OK);
-    assert(isurus_gauge_set(g, -3.25) == ISURUS_METRICS_OK);
-    assert(isurus_gauge_set(g, NAN) == ISURUS_METRICS_ERR_VAL);
-    assert(isurus_gauge_get(g) == -3.25);
+    assert(nc_gauge_set(g, 10.0) == NC_METRICS_OK);
+    assert(nc_gauge_inc(g) == NC_METRICS_OK);
+    assert(nc_gauge_dec(g) == NC_METRICS_OK);
+    assert(nc_gauge_dec(g) == NC_METRICS_OK);
+    assert(nc_gauge_set(g, -3.25) == NC_METRICS_OK);
+    assert(nc_gauge_set(g, NAN) == NC_METRICS_ERR_VAL);
+    assert(nc_gauge_get(g) == -3.25);
 
     /* Wrong-type ops */
-    assert(isurus_gauge_inc(c_get) == ISURUS_METRICS_ERR_TYPE);
-    assert(isurus_counter_inc(g) == ISURUS_METRICS_ERR_TYPE);
+    assert(nc_gauge_inc(c_get) == NC_METRICS_ERR_TYPE);
+    assert(nc_counter_inc(g) == NC_METRICS_ERR_TYPE);
 
-    out = isurus_metrics_render_alloc(&reg, &len);
+    out = nc_metrics_render_alloc(&reg, &len);
     assert(out != NULL && len == strlen(out));
 
     /* Single HELP/TYPE per family */
@@ -136,37 +136,37 @@ static void test_counter_and_gauge(void) {
     assert_contains(out, "active_connections -3.25\n", "gauge_val");
 
     free(out);
-    isurus_metrics_destroy(&reg);
+    nc_metrics_destroy(&reg);
     printf("PASS test_counter_and_gauge\n");
 }
 
 static void test_histogram_buckets(void) {
-    isurus_metrics_reg_t reg;
+    nc_metrics_reg_t reg;
     /* Intentionally unsorted with duplicate and +Inf */
     double raw_buckets[] = { 1.0, 0.1, 0.5, 0.5, INFINITY, NAN };
-    isurus_metric_label_t labels[] = { { "service", "api" } };
-    isurus_metric_t* h;
+    nc_metric_label_t labels[] = { { "service", "api" } };
+    nc_metric_t* h;
     char* out;
     size_t len = 0;
 
-    assert(isurus_metrics_init(&reg) == ISURUS_METRICS_OK);
-    h = isurus_metrics_histogram(
+    assert(nc_metrics_init(&reg) == NC_METRICS_OK);
+    h = nc_metrics_histogram(
         &reg, "request_duration_seconds", "Request latency", labels, 1, raw_buckets, 6
     );
     assert(h != NULL);
 
     /* Exact boundary checks: 0.1 -> le=0.1; 0.5 -> le=0.5; 0.75 -> le=1; 2.5 -> +Inf */
-    assert(isurus_histogram_observe(h, 0.05) == ISURUS_METRICS_OK);
-    assert(isurus_histogram_observe(h, 0.1) == ISURUS_METRICS_OK);
-    assert(isurus_histogram_observe(h, 0.5) == ISURUS_METRICS_OK);
-    assert(isurus_histogram_observe(h, 0.75) == ISURUS_METRICS_OK);
-    assert(isurus_histogram_observe(h, 2.5) == ISURUS_METRICS_OK);
-    assert(isurus_histogram_observe(h, NAN) == ISURUS_METRICS_ERR_VAL);
+    assert(nc_histogram_observe(h, 0.05) == NC_METRICS_OK);
+    assert(nc_histogram_observe(h, 0.1) == NC_METRICS_OK);
+    assert(nc_histogram_observe(h, 0.5) == NC_METRICS_OK);
+    assert(nc_histogram_observe(h, 0.75) == NC_METRICS_OK);
+    assert(nc_histogram_observe(h, 2.5) == NC_METRICS_OK);
+    assert(nc_histogram_observe(h, NAN) == NC_METRICS_ERR_VAL);
 
-    assert(isurus_histogram_count(h) == 5);
-    assert(fabs(isurus_histogram_sum(h) - 3.9) < 1e-12);
+    assert(nc_histogram_count(h) == 5);
+    assert(fabs(nc_histogram_sum(h) - 3.9) < 1e-12);
 
-    out = isurus_metrics_render_alloc(&reg, &len);
+    out = nc_metrics_render_alloc(&reg, &len);
     assert(out != NULL && len == strlen(out));
 
     assert_contains(out, "# TYPE request_duration_seconds histogram\n", "hist_type");
@@ -178,22 +178,22 @@ static void test_histogram_buckets(void) {
     assert_contains(out, "request_duration_seconds_count{service=\"api\"} 5\n", "hist_count");
 
     free(out);
-    isurus_metrics_destroy(&reg);
+    nc_metrics_destroy(&reg);
     printf("PASS test_histogram_buckets\n");
 }
 
 static void test_escaping_and_injection_safety(void) {
-    isurus_metrics_reg_t reg;
-    isurus_metric_label_t labels[] = {
+    nc_metrics_reg_t reg;
+    nc_metric_label_t labels[] = {
         { "msg", "quote\"here\\slash\nfake_metric 999" }
     };
-    isurus_metric_t* c;
+    nc_metric_t* c;
     char small[16];
     size_t needed;
     char* out;
 
-    assert(isurus_metrics_init(&reg) == ISURUS_METRICS_OK);
-    c = isurus_metrics_counter(
+    assert(nc_metrics_init(&reg) == NC_METRICS_OK);
+    c = nc_metrics_counter(
         &reg,
         "escaped_events_total",
         "Line one\\path\n# TYPE fake counter",
@@ -201,15 +201,15 @@ static void test_escaping_and_injection_safety(void) {
         1
     );
     assert(c != NULL);
-    assert(isurus_counter_inc(c) == ISURUS_METRICS_OK);
+    assert(nc_counter_inc(c) == NC_METRICS_OK);
 
     /* Measure and truncation buffer safety */
-    needed = isurus_metrics_render(&reg, NULL, 0);
+    needed = nc_metrics_render(&reg, NULL, 0);
     assert(needed > 0);
-    assert(isurus_metrics_render(&reg, small, sizeof(small)) == needed);
+    assert(nc_metrics_render(&reg, small, sizeof(small)) == needed);
     assert(small[sizeof(small) - 1] == '\0');
 
-    out = isurus_metrics_render_alloc(&reg, NULL);
+    out = nc_metrics_render_alloc(&reg, NULL);
     assert(out != NULL);
 
     assert_contains(out, "# HELP escaped_events_total Line one\\\\path\\n# TYPE fake counter\n", "help_escape");
@@ -222,14 +222,14 @@ static void test_escaping_and_injection_safety(void) {
     assert(strstr(out, "\nfake_metric 999") == NULL);
 
     free(out);
-    isurus_metrics_destroy(&reg);
+    nc_metrics_destroy(&reg);
     printf("PASS test_escaping_and_injection_safety\n");
 }
 
 typedef struct {
-    isurus_metric_t* counter;
-    isurus_metric_t* gauge;
-    isurus_metric_t* hist;
+    nc_metric_t* counter;
+    nc_metric_t* gauge;
+    nc_metric_t* hist;
     int iters;
 } thread_arg_t;
 
@@ -238,9 +238,9 @@ static DWORD WINAPI worker_fn(LPVOID arg) {
     thread_arg_t* a = (thread_arg_t*)arg;
     int i;
     for (i = 0; i < a->iters; i++) {
-        (void)isurus_counter_inc(a->counter);
-        (void)isurus_gauge_inc(a->gauge);
-        (void)isurus_histogram_observe(a->hist, (double)(i % 4) * 0.25);
+        (void)nc_counter_inc(a->counter);
+        (void)nc_gauge_inc(a->gauge);
+        (void)nc_histogram_observe(a->hist, (double)(i % 4) * 0.25);
     }
     return 0;
 }
@@ -249,9 +249,9 @@ static void* worker_fn(void* arg) {
     thread_arg_t* a = (thread_arg_t*)arg;
     int i;
     for (i = 0; i < a->iters; i++) {
-        (void)isurus_counter_inc(a->counter);
-        (void)isurus_gauge_inc(a->gauge);
-        (void)isurus_histogram_observe(a->hist, (double)(i % 4) * 0.25);
+        (void)nc_counter_inc(a->counter);
+        (void)nc_gauge_inc(a->gauge);
+        (void)nc_histogram_observe(a->hist, (double)(i % 4) * 0.25);
     }
     return NULL;
 }
@@ -259,15 +259,15 @@ static void* worker_fn(void* arg) {
 
 static void test_concurrent_8_threads(void) {
     enum { NTHREADS = 8, ITERS = 5000 };
-    isurus_metrics_reg_t reg;
+    nc_metrics_reg_t reg;
     double buckets[] = { 0.25, 0.5, 1.0 };
     thread_arg_t arg;
     int i;
 
-    assert(isurus_metrics_init(&reg) == ISURUS_METRICS_OK);
-    arg.counter = isurus_metrics_counter(&reg, "concurrent_total", "Concurrent counter", NULL, 0);
-    arg.gauge   = isurus_metrics_gauge(&reg, "concurrent_gauge", "Concurrent gauge", NULL, 0);
-    arg.hist    = isurus_metrics_histogram(&reg, "concurrent_hist", "Concurrent hist", NULL, 0, buckets, 3);
+    assert(nc_metrics_init(&reg) == NC_METRICS_OK);
+    arg.counter = nc_metrics_counter(&reg, "concurrent_total", "Concurrent counter", NULL, 0);
+    arg.gauge   = nc_metrics_gauge(&reg, "concurrent_gauge", "Concurrent gauge", NULL, 0);
+    arg.hist    = nc_metrics_histogram(&reg, "concurrent_hist", "Concurrent hist", NULL, 0, buckets, 3);
     arg.iters   = ITERS;
     assert(arg.counter && arg.gauge && arg.hist);
 
@@ -295,13 +295,13 @@ static void test_concurrent_8_threads(void) {
     }
 #endif
 
-    assert(isurus_counter_get(arg.counter) == (double)(NTHREADS * ITERS));
-    assert(isurus_gauge_get(arg.gauge) == (double)(NTHREADS * ITERS));
-    assert(isurus_histogram_count(arg.hist) == (uint64_t)(NTHREADS * ITERS));
+    assert(nc_counter_get(arg.counter) == (double)(NTHREADS * ITERS));
+    assert(nc_gauge_get(arg.gauge) == (double)(NTHREADS * ITERS));
+    assert(nc_histogram_count(arg.hist) == (uint64_t)(NTHREADS * ITERS));
     /* Average of {0.0, 0.25, 0.5, 0.75} is 0.375 */
-    assert(fabs(isurus_histogram_sum(arg.hist) - (double)(NTHREADS * ITERS) * 0.375) < 1e-6);
+    assert(fabs(nc_histogram_sum(arg.hist) - (double)(NTHREADS * ITERS) * 0.375) < 1e-6);
 
-    isurus_metrics_destroy(&reg);
+    nc_metrics_destroy(&reg);
     printf("PASS test_concurrent_8_threads (%d threads x %d iters = %d)\n",
            NTHREADS, ITERS, NTHREADS * ITERS);
 }

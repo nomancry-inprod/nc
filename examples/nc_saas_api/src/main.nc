@@ -2,7 +2,7 @@ mod nc_saas_api
 
 // Production-Style Multi-Tenant SaaS Order API (`nc_saas_api`)
 //
-// Pure Isurus (`.nc`) end-to-end reference service combining:
+// Pure Nomancry (`.nc`) end-to-end reference service combining:
 //   - Typed JSON models (`#[derive(Json)]`) for orders, tenants, query plans, and RFC 9457 errors
 //   - Parameterized PostgreSQL SQL query generation (`$1, $2, ...`) with SQLi identifier allowlist
 //   - Strict multi-tenant isolation checks (cross-tenant access denied with HTTP 403 Problem Details)
@@ -468,7 +468,7 @@ pub fn handle_api_request(
 }
 
 // ---------------------------------------------------------------------------
-// Built-in Unit Tests (run via `isurus test`)
+// Built-in Unit Tests (run via `nc test`)
 // ---------------------------------------------------------------------------
 
 pub fn test_tenant_isolation_and_rfc9457() {
@@ -477,7 +477,7 @@ pub fn test_tenant_isolation_and_rfc9457() {
         "/api/v1/tenants/tenant-b/orders",
         "tenant-a",
         "",
-        "isurus-saas-api",
+        "nc-saas-api",
     )
     assert_eq(denied.status, 403)
     assert_str_eq(denied.content_type, "application/problem+json")
@@ -489,7 +489,7 @@ pub fn test_tenant_isolation_and_rfc9457() {
         "/api/v1/tenants/tenant-a/orders",
         "",
         "",
-        "isurus-saas-api",
+        "nc-saas-api",
     )
     assert_eq(unauth.status, 401)
     assert_str_eq(unauth.content_type, "application/problem+json")
@@ -502,7 +502,7 @@ pub fn test_create_order_emits_parameterized_sql() {
         "/api/v1/tenants/acme/orders",
         "acme",
         payload,
-        "isurus-saas-api",
+        "nc-saas-api",
     )
     assert_eq(resp.status, 201)
     assert(str_contains(resp.body, "\"id\":\"ord-501\""))
@@ -517,7 +517,7 @@ pub fn test_list_and_get_order_sql_plans() {
         "/api/v1/tenants/acme/orders",
         "acme",
         "",
-        "isurus-saas-api",
+        "nc-saas-api",
     )
     assert_eq(list_resp.status, 200)
     assert(str_contains(list_resp.query_sql, "WHERE tenant_id = $1"))
@@ -528,7 +528,7 @@ pub fn test_list_and_get_order_sql_plans() {
         "/api/v1/tenants/acme/orders/ord-9",
         "acme",
         "",
-        "isurus-saas-api",
+        "nc-saas-api",
     )
     assert_eq(get_resp.status, 200)
     assert(str_contains(get_resp.query_sql, "WHERE tenant_id = $1 AND id = $2"))
@@ -548,7 +548,7 @@ pub fn test_security_guards_path_traversal_and_sqli() {
         "/api/v1/../etc/passwd",
         "acme",
         "",
-        "isurus-saas-api",
+        "nc-saas-api",
     )
     assert_eq(trav.status, 400)
     assert_str_eq(trav.content_type, "application/problem+json")
@@ -577,7 +577,7 @@ pub fn test_security_guards_path_traversal_and_sqli() {
 pub fn main() -> i64
     uses [IO, Env]
 {
-    let mut service_name = "isurus-saas-api"
+    let mut service_name = "nc-saas-api"
     match env_get("SAAS_API_NAME") {
         Some(v) => {
             let trimmed = str_trim(v)

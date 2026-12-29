@@ -27,7 +27,7 @@ Measured live on Linux loopback (`127.0.0.1`-`127.0.0.3`) with zero fabricated n
 | Node.js `http` | `512` | `20,000` | **`25,448.2`** | `13263` | `98687` |
 | Python `asyncio` | `512` | `10,000` | **`4,216.4`** | `15672` | `2050896` |
 
-## Benchmark C, Live TLS 1.3 Server Termination (`-DISURUS_TLS_OPENSSL`)
+## Benchmark C, Live TLS 1.3 Server Termination (`-DNC_TLS_OPENSSL`)
 | Metric | Measured Value |
 |---|---|
 | OpenSSL / Protocol / Cipher | `OpenSSL 3.0.22 25 Aug 2026` / `TLSv1.3` / `TLS_AES_256_GCM_SHA384` |

@@ -33,7 +33,7 @@ class TestMergeHttpBench(unittest.TestCase):
                 "run1.json",
                 [
                     {
-                        "target": "isurus",
+                        "target": "nc",
                         "concurrency": 16,
                         "mode": "keep-alive",
                         "rps": 1000.0,
@@ -61,7 +61,7 @@ class TestMergeHttpBench(unittest.TestCase):
                 "run2.json",
                 [
                     {
-                        "target": "isurus",
+                        "target": "nc",
                         "concurrency": 16,
                         "mode": "keep-alive",
                         "rps": 1200.0,
@@ -89,7 +89,7 @@ class TestMergeHttpBench(unittest.TestCase):
                 "run3.json",
                 [
                     {
-                        "target": "isurus",
+                        "target": "nc",
                         "concurrency": 16,
                         "mode": "keep-alive",
                         "rps": 1400.0,
@@ -113,18 +113,18 @@ class TestMergeHttpBench(unittest.TestCase):
                 ],
             )
 
-            merged = mhb.merge_results([run1, run2, run3], baseline="isurus")
+            merged = mhb.merge_results([run1, run2, run3], baseline="nc")
             by_target = {c["target"]: c for c in merged["cells"]}
 
-            isurus = by_target["isurus"]
-            self.assertEqual(isurus["runs_valid"], 3)
-            self.assertFalse(isurus["error_tainted"])
-            self.assertAlmostEqual(isurus["stats"]["rps"]["median"], 1200.0)
-            self.assertAlmostEqual(isurus["stats"]["rps"]["min"], 1000.0)
-            self.assertAlmostEqual(isurus["stats"]["rps"]["max"], 1400.0)
+            nc = by_target["nc"]
+            self.assertEqual(nc["runs_valid"], 3)
+            self.assertFalse(nc["error_tainted"])
+            self.assertAlmostEqual(nc["stats"]["rps"]["median"], 1200.0)
+            self.assertAlmostEqual(nc["stats"]["rps"]["min"], 1000.0)
+            self.assertAlmostEqual(nc["stats"]["rps"]["max"], 1400.0)
             # q1=1100, q3=1300 => iqr=200
-            self.assertAlmostEqual(isurus["stats"]["rps"]["iqr"], 200.0)
-            self.assertAlmostEqual(isurus["ratios_vs_baseline"]["rps"], 1.0)
+            self.assertAlmostEqual(nc["stats"]["rps"]["iqr"], 200.0)
+            self.assertAlmostEqual(nc["ratios_vs_baseline"]["rps"], 1.0)
 
             c99 = by_target["c99"]
             self.assertEqual(c99["ratio_status"], "ok")
@@ -151,7 +151,7 @@ class TestMergeHttpBench(unittest.TestCase):
                     },
                     "results": [
                         {
-                            "target": "isurus",
+                            "target": "nc",
                             "connection_mode": "close",
                             "c": 1,
                             "req_per_s": 500.0,
@@ -186,7 +186,7 @@ class TestMergeHttpBench(unittest.TestCase):
                 },
             )
 
-            merged = mhb.merge_results([artifact], baseline="isurus")
+            merged = mhb.merge_results([artifact], baseline="nc")
             self.assertEqual(merged["summary"]["error_tainted_cell_count"], 1)
             by_target = {c["target"]: c for c in merged["cells"]}
 
@@ -215,7 +215,7 @@ class TestMergeHttpBench(unittest.TestCase):
                 "bad_base.json",
                 [
                     {
-                        "target": "isurus",
+                        "target": "nc",
                         "concurrency": 64,
                         "mode": "keep-alive",
                         "rps": 100.0,
@@ -238,9 +238,9 @@ class TestMergeHttpBench(unittest.TestCase):
                     },
                 ],
             )
-            merged = mhb.merge_results([f], baseline="isurus")
+            merged = mhb.merge_results([f], baseline="nc")
             by_target = {c["target"]: c for c in merged["cells"]}
-            self.assertEqual(by_target["isurus"]["ratio_status"], "baseline_error_tainted")
+            self.assertEqual(by_target["nc"]["ratio_status"], "baseline_error_tainted")
             self.assertEqual(by_target["c99"]["ratio_status"], "baseline_error_tainted")
             self.assertIsNone(by_target["c99"]["ratios_vs_baseline"]["rps"])
 
@@ -264,7 +264,7 @@ class TestMergeHttpBench(unittest.TestCase):
                         "errors": 0,
                     },
                     {
-                        "target": "isurus",
+                        "target": "nc",
                         "concurrency": 16,
                         "mode": "keep-alive",
                         "rps": 1000.0,
@@ -275,7 +275,7 @@ class TestMergeHttpBench(unittest.TestCase):
                         "errors": 0,
                     },
                     {
-                        "target": "isurus",
+                        "target": "nc",
                         "concurrency": 16,
                         "mode": "close",
                         "rps": 400.0,
@@ -289,10 +289,10 @@ class TestMergeHttpBench(unittest.TestCase):
             )
             merged = mhb.merge_results([f], baseline="c99")
             lookup = {(c["mode"], c["target"]): c for c in merged["cells"]}
-            self.assertAlmostEqual(lookup[("keep-alive", "isurus")]["ratios_vs_baseline"]["rps"], 0.5)
+            self.assertAlmostEqual(lookup[("keep-alive", "nc")]["ratios_vs_baseline"]["rps"], 0.5)
             # In close mode, c99 is missing, so ratio MUST NOT leak from keep-alive.
-            self.assertEqual(lookup[("close", "isurus")]["ratio_status"], "baseline_missing")
-            self.assertIsNone(lookup[("close", "isurus")]["ratios_vs_baseline"]["rps"])
+            self.assertEqual(lookup[("close", "nc")]["ratio_status"], "baseline_missing")
+            self.assertIsNone(lookup[("close", "nc")]["ratios_vs_baseline"]["rps"])
 
     def test_conflicting_meta_warning_and_cli_strict_errors(self) -> None:
         # SYNTHETIC UNIT-TEST-ONLY DATA — not real benchmarks.
@@ -305,7 +305,7 @@ class TestMergeHttpBench(unittest.TestCase):
                     "meta": {"platform": "linux-host-A", "requests": 1000},
                     "results": [
                         {
-                            "target": "isurus",
+                            "target": "nc",
                             "concurrency": 1,
                             "mode": "keep-alive",
                             "rps": 500.0,
@@ -325,7 +325,7 @@ class TestMergeHttpBench(unittest.TestCase):
                     "meta": {"platform": "linux-host-B", "requests": 1000},
                     "results": [
                         {
-                            "target": "isurus",
+                            "target": "nc",
                             "concurrency": 1,
                             "mode": "keep-alive",
                             "rps": 600.0,

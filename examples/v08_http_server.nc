@@ -3,7 +3,7 @@ mod v08_http_server
 pub fn serve(port: i64) -> res[str, str]
     uses [Net.Listen]
 {
-    return http_serve_once(port, "{\"status\":\"ok\",\"service\":\"isurus\"}")
+    return http_serve_once(port, "{\"status\":\"ok\",\"service\":\"nc\"}")
 }
 
 pub fn main()

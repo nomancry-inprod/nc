@@ -1,4 +1,4 @@
-mod isurus_net_server
+mod nc_net_server
 
 pub struct ServerConfig {
     host: str,

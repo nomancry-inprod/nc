@@ -8,13 +8,13 @@ use std::process::{Command, Output};
 const MAP_MODEL: &str = include_str!("fixtures/map_model.nc");
 
 fn dir(name: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("isurus_hm_{}_{}", name, std::process::id()));
+    let d = std::env::temp_dir().join(format!("nc_hm_{}_{}", name, std::process::id()));
     let _ = fs::remove_dir_all(&d);
     fs::create_dir_all(&d).unwrap();
     d
 }
 
-fn isurus(d: &Path, args: &[&str]) -> Output {
+fn nc(d: &Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_nc")).current_dir(d).args(args).output().unwrap()
 }
 
@@ -26,7 +26,7 @@ fn run_ok(d: &Path, src: &str, extra: &[&str]) -> String {
     fs::write(d.join("main.nc"), src).unwrap();
     let mut args = vec!["run", "main.nc", "--allow", "IO"];
     args.extend(extra);
-    let o = isurus(d, &args);
+    let o = nc(d, &args);
     assert!(o.status.success(), "{}", text(&o.stderr));
     text(&o.stdout)
 }
@@ -67,17 +67,17 @@ fn main() -> i64
 fn siphash_matches_the_published_vectors() {
     let d = dir("sip");
     // SipHash-2-4 of 00, 01, .. under the key 00..0f, from the paper and vectors.h.
-    let c = r#"#define ISURUS_SIP_C_ROUNDS 2
-#define ISURUS_SIP_D_ROUNDS 4
+    let c = r#"#define NC_SIP_C_ROUNDS 2
+#define NC_SIP_D_ROUNDS 4
 #include "nc_rt.h"
 int main(void) {
     unsigned char m[16];
     uint64_t k0 = UINT64_C(0x0706050403020100), k1 = UINT64_C(0x0f0e0d0c0b0a0908);
     for (int i = 0; i < 16; i++) m[i] = (unsigned char)i;
-    if (isurus_siphash(m, 0, k0, k1) != UINT64_C(0x726fdb47dd0e0e31)) return 1;
-    if (isurus_siphash(m, 1, k0, k1) != UINT64_C(0x74f839c593dc67fd)) return 2;
-    if (isurus_siphash(m, 15, k0, k1) != UINT64_C(0xa129ca6149be45e5)) return 3;
-    isurus_print("ok");
+    if (nc_siphash(m, 0, k0, k1) != UINT64_C(0x726fdb47dd0e0e31)) return 1;
+    if (nc_siphash(m, 1, k0, k1) != UINT64_C(0x74f839c593dc67fd)) return 2;
+    if (nc_siphash(m, 15, k0, k1) != UINT64_C(0xa129ca6149be45e5)) return 3;
+    nc_print("ok");
     return 0;
 }
 "#;
@@ -141,7 +141,7 @@ fn spawn_expression_rejects_raw_pointers() {
             "mod main\nfn w(v: {ty}) -> i64 {{\n    return 1\n}}\nfn main() -> i64 {{\n    let v: {ty} = {value}\n    let t = spawn w(v)\n    return await t\n}}\n"
         );
         fs::write(d.join("main.nc"), src).unwrap();
-        let o = isurus(&d, &["check", "main.nc"]);
+        let o = nc(&d, &["check", "main.nc"]);
         let all = text(&o.stdout) + &text(&o.stderr);
         assert!(!o.status.success() && all.contains("E215_NON_SEND_SPAWN_ARG"), "{ty}: {all}");
     }
@@ -162,7 +162,7 @@ fn release_builds_trace_the_stack_only_on_request() {
     ] {
         let mut args = vec!["run", "main.nc"];
         args.extend(flags);
-        let o = isurus(&d, &args);
+        let o = nc(&d, &args);
         let err = text(&o.stderr);
         assert_eq!(err.contains("at pick (main.nc:"), traced, "{flags:?}: {err}");
         assert!(!err.is_empty());

@@ -52,7 +52,7 @@ $ nc attest --verify pages.attest pages.nc --allow-unsigned
 attestation: ok (module pages, source digest verified, unsigned (allowed))
 ```
 
-Add `--key <file>` (or `ISURUS_SIGNING_KEY`) to append an ML-DSA-65 signature; verification then requires a valid signature and rejects modified bodies. `--ai` prints the attestation (or verification result) as JSON, and the MCP tool `isurus_attest` returns the unsigned JSON attestation.
+Add `--key <file>` (or `NC_SIGNING_KEY`) to append an ML-DSA-65 signature; verification then requires a valid signature and rejects modified bodies. `--ai` prints the attestation (or verification result) as JSON, and the MCP tool `nc_attest` returns the unsigned JSON attestation.
 
 - Checked `i64` arithmetic: `+`, `-`, `*`, `/`, `%`, unary `-` trap with exit code `106` on overflow or division by zero; use `wrapping_add`, `wrapping_sub`, `wrapping_mul`, `wrapping_neg` for explicit two's-complement wrapping
 - Unsigned arithmetic is also checked. Integer bitwise operators are `&`, `|`, `^`, `~`, `<<`, `>>`; `rotl` and `rotr` rotate within the width of the value's type. Counts outside that width are rejected for literals and trap with exit `102` at runtime.
@@ -234,7 +234,7 @@ struct PgRows  { columns: vec[str], rows: vec[PgRow], affected: i64 }
 
 **Sign-in.** SCRAM-SHA-256 is used and the server must prove it knows the password. There is no channel binding (`SCRAM-SHA-256-PLUS`) and no SASLprep, so a non-ASCII password may be refused.
 
-**TLS.** `tls` is off by default. Set `tls=verify-full` for any server that is not on this machine. It checks the certificate and the host name. It needs OpenSSL at build time: `ISURUS_CC_FLAGS=-DISURUS_TLS_ENABLE_OPENSSL ISURUS_CC_LINK_FLAGS="-lssl -lcrypto"`. Without it the pool fails to open. `SSL_CERT_FILE` names a private CA.
+**TLS.** `tls` is off by default. Set `tls=verify-full` for any server that is not on this machine. It checks the certificate and the host name. It needs OpenSSL at build time: `NC_CC_FLAGS=-DNC_TLS_ENABLE_OPENSSL NC_CC_LINK_FLAGS="-lssl -lcrypto"`. Without it the pool fails to open. `SSL_CERT_FILE` names a private CA.
 
 **Policy.** `[policy].allow_hosts` applies to the host of `pg_pool`, and now also of `pg_query`.
 

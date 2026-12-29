@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Compiler program fuzzer for Isurus.
+"""Compiler program fuzzer for Nomancry.
 
 Generates *valid* `.nc` programs (deterministically from `--seed`) that
 exercise the areas most prone to codegen / Perceus-RC / concurrency bugs:
 `vec`, `map`, dynamic `str`, closures (including RC captures), and `spawn`.
 
 For each generated program the harness:
-  1. Runs `isurus check` to confirm the program is well-typed and capability-clean.
+  1. Runs `nc check` to confirm the program is well-typed and capability-clean.
   2. Compiles and runs both `--debug` and `--release` builds, comparing stdout,
      exit code, and `rc_live()` (RC leak detector).
   3. Optionally compiles the emitted C with ASan/UBSan (and TSan when supported)
@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_ISURUS = str(
+DEFAULT_NC = str(
     REPO_ROOT / "target" / "release" / ("nc.exe" if os.name == "nt" else "nc")
 )
 DEFAULT_OUT = REPO_ROOT / "bench" / "out" / "compiler_fuzz"
@@ -54,7 +54,7 @@ def run_cmd(
 
 
 # ---------------------------------------------------------------------------
-# Program generator: every template below is designed to pass `isurus check`.
+# Program generator: every template below is designed to pass `nc check`.
 # ---------------------------------------------------------------------------
 
 def gen_vec_stmt(rng: random.Random, indent: str, counter: list[int]) -> str:
@@ -251,7 +251,7 @@ def generate_program(rng: random.Random, idx: int, native_only: bool = False) ->
 # Sanitizer support
 # ---------------------------------------------------------------------------
 
-def detect_sanitizers(isurus: Path, cc: str) -> dict[str, bool]:
+def detect_sanitizers(nc: Path, cc: str) -> dict[str, bool]:
     """Probe compilation and execution, since a linked sanitizer can fail to start."""
     result = {"asan": False, "tsan": False}
     if shutil.which(cc) is None:
@@ -261,7 +261,7 @@ def detect_sanitizers(isurus: Path, cc: str) -> dict[str, bool]:
         probe = work / "probe.nc"
         probe.write_text("mod probe\npub fn main() -> i64 { return 0 }\n", encoding="utf-8")
         for name in result:
-            result[name], _, _ = sanitize_c(isurus, cc, probe, name, work)
+            result[name], _, _ = sanitize_c(nc, cc, probe, name, work)
     return result
 
 
@@ -276,7 +276,7 @@ def sanitizer_env(san: str) -> dict[str, str]:
 
 
 def sanitize_c(
-    isurus: Path,
+    nc: Path,
     cc: str,
     source: Path,
     san: str,
@@ -286,8 +286,8 @@ def sanitize_c(
     flag = "-fsanitize=address,undefined" if san == "asan" else "-fsanitize=thread"
     env = sanitizer_env(san)
     env["CC"] = cc
-    env["ISURUS_CC_FLAGS"] = f"{env.get('ISURUS_CC_FLAGS', '')} {flag} -fno-omit-frame-pointer"
-    cmd = [str(isurus), "build", "--debug", "--no-cache", "--no-manifest", str(source), "-o", str(out_bin)]
+    env["NC_CC_FLAGS"] = f"{env.get('NC_CC_FLAGS', '')} {flag} -fno-omit-frame-pointer"
+    cmd = [str(nc), "build", "--debug", "--no-cache", "--no-manifest", str(source), "-o", str(out_bin)]
     try:
         p = run_cmd(cmd, cwd=work_dir, timeout=90, env=env)
         if p.returncode != 0:
@@ -304,8 +304,8 @@ def sanitize_c(
 # ---------------------------------------------------------------------------
 
 def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Fuzz valid Isurus programs (vec/map/str/closure/spawn).")
-    p.add_argument("--isurus", default=DEFAULT_ISURUS, help="Path to isurus compiler binary")
+    p = argparse.ArgumentParser(description="Fuzz valid Nomancry programs (vec/map/str/closure/spawn).")
+    p.add_argument("--nc", default=DEFAULT_NC, help="Path to nc compiler binary")
     p.add_argument("--cranelift", default="", help="Optional path to nc-cranelift companion for auto-backend parity")
     p.add_argument("--native-only", action="store_true", help="Generate JIT-supported programs and fail if any falls back")
     p.add_argument("--cc", default="cc", help="C compiler for ASan/UBSan/TSan checks")
@@ -324,9 +324,9 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
-    isurus = Path(args.isurus).resolve()
-    if not isurus.is_file():
-        print(f"error: isurus binary not found: {isurus}", file=sys.stderr)
+    nc = Path(args.nc).resolve()
+    if not nc.is_file():
+        print(f"error: nc binary not found: {nc}", file=sys.stderr)
         return 2
 
     artifacts = Path(args.artifacts)
@@ -336,7 +336,7 @@ def main() -> int:
     log_path = artifacts / "failures.jsonl"
 
     if args.sanitizers == "auto":
-        supported = detect_sanitizers(isurus, args.cc)
+        supported = detect_sanitizers(nc, args.cc)
         active = [s for s in ("asan", "tsan") if supported[s]]
     elif args.sanitizers == "none":
         active = []
@@ -364,7 +364,7 @@ def main() -> int:
 
     for idx in range(args.iterations):
         src_text = generate_program(rng, idx, args.native_only)
-        work = Path(tempfile.mkdtemp(prefix=f"isurus_fuzz_{idx}_"))
+        work = Path(tempfile.mkdtemp(prefix=f"nc_fuzz_{idx}_"))
         src = work / f"fuzz_{idx}.nc"
         src.write_text(src_text, encoding="utf-8")
 
@@ -384,7 +384,7 @@ def main() -> int:
             saved.write_text(src_text, encoding="utf-8")
             print(f"  [FAIL {kind}] iter={idx} -> {saved}", flush=True)
 
-        chk = run_cmd([str(isurus), "check", str(src)], cwd=work, timeout=60)
+        chk = run_cmd([str(nc), "check", str(src)], cwd=work, timeout=60)
         if chk.returncode != 0:
             # Generator produced an invalid program: this is a harness bug, not a compiler bug.
             record_fail("generator_invalid", chk.stdout + "\n" + chk.stderr)
@@ -398,7 +398,7 @@ def main() -> int:
             bin_name = f"fuzz_{idx}_{mode}{'.exe' if os.name == 'nt' else ''}"
             out_bin = work / bin_name
             b = run_cmd(
-                [str(isurus), "build", *flags, "--no-manifest", "--no-cache", str(src), "-o", str(out_bin)],
+                [str(nc), "build", *flags, "--no-manifest", "--no-cache", str(src), "-o", str(out_bin)],
                 cwd=work,
                 timeout=90,
             )
@@ -429,18 +429,18 @@ def main() -> int:
         if cranelift is not None:
             cranelift_runs += 1
             env = os.environ.copy()
-            env["ISURUS_CRANELIFT"] = str(cranelift)
-            env["ISURUS_JIT_VERIFY"] = "strict" if args.native_only else "trace"
+            env["NC_CRANELIFT"] = str(cranelift)
+            env["NC_JIT_VERIFY"] = "strict" if args.native_only else "trace"
             backend = "cranelift" if args.native_only else "auto"
             try:
                 auto_run = run_cmd(
-                    [str(isurus), "run", "--backend", backend, "--no-manifest", str(src)],
+                    [str(nc), "run", "--backend", backend, "--no-manifest", str(src)],
                     cwd=work,
                     timeout=60,
                     env=env,
                 )
                 c99_run = run_cmd(
-                    [str(isurus), "run", "--backend", "c99", "--no-manifest", str(src)],
+                    [str(nc), "run", "--backend", "c99", "--no-manifest", str(src)],
                     cwd=work,
                     timeout=60,
                     env=env,
@@ -452,7 +452,7 @@ def main() -> int:
                     native_runs += 1
                 elif not args.native_only and "nc-cranelift: executing YDIR evaluator" in auto_run.stderr:
                     evaluator_runs += 1
-                elif not args.native_only and "isurus: falling back to C99" in auto_run.stderr:
+                elif not args.native_only and "nc: falling back to C99" in auto_run.stderr:
                     fallback_runs += 1
                 else:
                     record_fail("backend_unverified", auto_run.stderr)
@@ -466,7 +466,7 @@ def main() -> int:
         if results["release"][2] == 0:
             for san in active:
                 sanitizer_runs += 1
-                ok, detail, rc = sanitize_c(isurus, args.cc, src, san, work)
+                ok, detail, rc = sanitize_c(nc, args.cc, src, san, work)
                 if not ok:
                     record_fail(f"sanitizer_{san}", f"rc={rc}\n{detail}")
 

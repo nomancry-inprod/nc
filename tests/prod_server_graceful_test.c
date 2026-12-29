@@ -23,20 +23,20 @@
 #include "nc_shutdown.h"
 #include "nc_prod_server.h"
 
-static void handle_slow(isurus_psrv_t *srv, const isurus_psrv_req_t *req,
-                        isurus_psrv_resp_t *resp, void *ctx) {
+static void handle_slow(nc_psrv_t *srv, const nc_psrv_req_t *req,
+                        nc_psrv_resp_t *resp, void *ctx) {
     (void)req; (void)ctx;
-    isurus_psrv_sleep_interruptible(srv, 150);
+    nc_psrv_sleep_interruptible(srv, 150);
     resp->status = 200;
     resp->content_type = "application/json";
     resp->body = "{\"done\":true}";
     resp->body_len = 13;
 }
 
-static void handle_stuck(isurus_psrv_t *srv, const isurus_psrv_req_t *req,
-                         isurus_psrv_resp_t *resp, void *ctx) {
+static void handle_stuck(nc_psrv_t *srv, const nc_psrv_req_t *req,
+                         nc_psrv_resp_t *resp, void *ctx) {
     (void)req; (void)ctx;
-    isurus_psrv_sleep_interruptible(srv, 5000);
+    nc_psrv_sleep_interruptible(srv, 5000);
     resp->status = 200;
     resp->body = "{\"late\":true}";
     resp->body_len = 13;
@@ -80,10 +80,10 @@ static void *slow_cli_thread(void *arg) {
 }
 
 static void test_zero_drop_graceful_drain(void) {
-    isurus_psrv_t srv;
-    isurus_psrv_init(&srv);
-    isurus_psrv_route(&srv, "GET", "/slow", 0, handle_slow, NULL);
-    assert(isurus_psrv_start(&srv, "127.0.0.1", 0) == 0);
+    nc_psrv_t srv;
+    nc_psrv_init(&srv);
+    nc_psrv_route(&srv, "GET", "/slow", 0, handle_slow, NULL);
+    assert(nc_psrv_start(&srv, "127.0.0.1", 0) == 0);
 
     /* Probe checks while READY */
     {
@@ -127,15 +127,15 @@ static void test_zero_drop_graceful_drain(void) {
         nanosleep(&ts, NULL);
     }
 
-    isurus_psrv_initiate_drain(&srv, 2000);
-    assert(srv.state == ISURUS_PSRV_DRAINING || srv.state == ISURUS_PSRV_STOPPED);
+    nc_psrv_initiate_drain(&srv, 2000);
+    assert(srv.state == NC_PSRV_DRAINING || srv.state == NC_PSRV_STOPPED);
 
     for (int i = 0; i < 16; i++) {
         pthread_join(ths[i], NULL);
         assert(clis[i].got_200 == 1);
         assert(clis[i].got_close == 1);
     }
-    isurus_psrv_wait_and_destroy(&srv);
+    nc_psrv_wait_and_destroy(&srv);
 
     /* Listener closed: new TCP connect must fail */
     assert(tcp_connect(srv.port) < 0);
@@ -151,10 +151,10 @@ static void test_zero_drop_graceful_drain(void) {
 }
 
 static void test_forced_drain_timeout(void) {
-    isurus_psrv_t srv;
-    isurus_psrv_init(&srv);
-    isurus_psrv_route(&srv, "GET", "/stuck", 0, handle_stuck, NULL);
-    assert(isurus_psrv_start(&srv, "127.0.0.1", 0) == 0);
+    nc_psrv_t srv;
+    nc_psrv_init(&srv);
+    nc_psrv_route(&srv, "GET", "/stuck", 0, handle_stuck, NULL);
+    assert(nc_psrv_start(&srv, "127.0.0.1", 0) == 0);
 
     int fd = tcp_connect(srv.port);
     assert(fd >= 0);
@@ -170,8 +170,8 @@ static void test_forced_drain_timeout(void) {
         nanosleep(&ts, NULL);
     }
 
-    isurus_psrv_initiate_drain(&srv, 120);
-    isurus_psrv_wait_and_destroy(&srv);
+    nc_psrv_initiate_drain(&srv, 120);
+    nc_psrv_wait_and_destroy(&srv);
     close(fd);
 
     assert(srv.report.timed_out == 1);
@@ -184,7 +184,7 @@ static void test_forced_drain_timeout(void) {
 
 int main(void) {
     signal(SIGPIPE, SIG_IGN);
-    printf("=== Isurus Wave 16 Track 5: Production Graceful Shutdown Test ===\n");
+    printf("=== Nomancry Wave 16 Track 5: Production Graceful Shutdown Test ===\n");
     test_zero_drop_graceful_drain();
     test_forced_drain_timeout();
     printf("ALL GRACEFUL DRAIN TESTS PASSED\n");

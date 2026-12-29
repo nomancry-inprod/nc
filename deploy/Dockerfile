@@ -1,6 +1,6 @@
-# Multi-stage static musl build for Isurus services on distroless:nonroot.
+# Multi-stage static musl build for Nomancry services on distroless:nonroot.
 # Build from the repository root:
-#   docker build -f deploy/Dockerfile --build-arg APP_SRC=examples/production_service/server.nc -t isurus-service:latest .
+#   docker build -f deploy/Dockerfile --build-arg APP_SRC=examples/production_service/server.nc -t nc-service:latest .
 
 FROM rust:1.85-alpine AS builder
 
@@ -16,10 +16,10 @@ COPY examples ./examples
 ARG APP_SRC=examples/production_service/server.nc
 ARG APP_NAME=app
 
-# Build the Isurus compiler (zero external Rust crate dependencies)
+# Build the Nomancry compiler (zero external Rust crate dependencies)
 RUN cargo build --release --bin nc
 
-# Compile the target Isurus application into a single hardened static musl ELF binary
+# Compile the target Nomancry application into a single hardened static musl ELF binary
 RUN ./target/release/nc build "${APP_SRC}" \
     --hardened \
     --os-sandbox-strict \

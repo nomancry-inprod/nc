@@ -1,5 +1,5 @@
-#ifndef ISURUS_HTTPS_CLIENT_H
-#define ISURUS_HTTPS_CLIENT_H
+#ifndef NC_HTTPS_CLIENT_H
+#define NC_HTTPS_CLIENT_H
 
 /*
  * nc_https_client.h - Persistent Keep-Alive HTTP/1.1 & TLS 1.3 HTTPS Client
@@ -9,8 +9,8 @@
  *
  * Dual-mode:
  *   - Default (zero-dep): cleartext HTTP/1.1 keep-alive over pooled TCP.
- *     Attempting is_tls=1 returns ISURUS_HTTPS_ERR_TLS_DISABLED.
- *   - OpenSSL mode (-DISURUS_TLS_OPENSSL, linked with -lssl -lcrypto):
+ *     Attempting is_tls=1 returns NC_HTTPS_ERR_TLS_DISABLED.
+ *   - OpenSSL mode (-DNC_TLS_OPENSSL, linked with -lssl -lcrypto):
  *     Real TLS 1.3 client transport with SNI, ALPN ("http/1.1"), strict
  *     certificate & hostname verification by default, and optional custom
  *     CA bundle path for self-signed/private PKI testing.
@@ -38,9 +38,9 @@
 #endif
 #include <winsock2.h>
 #include <ws2tcpip.h>
-typedef SOCKET isurus_https_sock_t;
-#define ISURUS_HTTPS_INVALID_SOCK INVALID_SOCKET
-static inline void isurus_https_close_sock(isurus_https_sock_t s) { closesocket(s); }
+typedef SOCKET nc_https_sock_t;
+#define NC_HTTPS_INVALID_SOCK INVALID_SOCKET
+static inline void nc_https_close_sock(nc_https_sock_t s) { closesocket(s); }
 #else
 #include <arpa/inet.h>
 #include <errno.h>
@@ -50,14 +50,14 @@ static inline void isurus_https_close_sock(isurus_https_sock_t s) { closesocket(
 #include <sys/time.h>
 #include <sys/types.h>
 #include <unistd.h>
-typedef int isurus_https_sock_t;
-#define ISURUS_HTTPS_INVALID_SOCK (-1)
-static inline void isurus_https_close_sock(isurus_https_sock_t s) { close(s); }
+typedef int nc_https_sock_t;
+#define NC_HTTPS_INVALID_SOCK (-1)
+static inline void nc_https_close_sock(nc_https_sock_t s) { close(s); }
 #endif
 
 #include "nc_conn_pool.h"
 
-#ifdef ISURUS_TLS_OPENSSL
+#ifdef NC_TLS_OPENSSL
 #include <openssl/err.h>
 #include <openssl/ssl.h>
 #include <openssl/x509v3.h>
@@ -71,49 +71,49 @@ extern "C" {
  * Constants & Error Codes
  * ============================================================================ */
 
-#define ISURUS_HTTPS_MAX_HOST     256u
-#define ISURUS_HTTPS_MAX_PATH     1024u
-#define ISURUS_HTTPS_MAX_CT       128u
-#define ISURUS_HTTPS_MAX_BODY     65536u
-#define ISURUS_HTTPS_MAX_HDR_BUF  8192u
+#define NC_HTTPS_MAX_HOST     256u
+#define NC_HTTPS_MAX_PATH     1024u
+#define NC_HTTPS_MAX_CT       128u
+#define NC_HTTPS_MAX_BODY     65536u
+#define NC_HTTPS_MAX_HDR_BUF  8192u
 
 enum {
-    ISURUS_HTTPS_OK               =  0,
-    ISURUS_HTTPS_ERR_BAD_ARG      = -1,
-    ISURUS_HTTPS_ERR_URL          = -2,
-    ISURUS_HTTPS_ERR_SSRF         = -3,
-    ISURUS_HTTPS_ERR_CRLF         = -4,
-    ISURUS_HTTPS_ERR_CONNECT      = -5,
-    ISURUS_HTTPS_ERR_TLS_DISABLED = -6,
-    ISURUS_HTTPS_ERR_TLS          = -7,
-    ISURUS_HTTPS_ERR_POOL         = -8,
-    ISURUS_HTTPS_ERR_IO           = -9,
-    ISURUS_HTTPS_ERR_PROTOCOL     = -10,
-    ISURUS_HTTPS_ERR_TOO_LARGE    = -11,
-    ISURUS_HTTPS_ERR_OOM          = -12
+    NC_HTTPS_OK               =  0,
+    NC_HTTPS_ERR_BAD_ARG      = -1,
+    NC_HTTPS_ERR_URL          = -2,
+    NC_HTTPS_ERR_SSRF         = -3,
+    NC_HTTPS_ERR_CRLF         = -4,
+    NC_HTTPS_ERR_CONNECT      = -5,
+    NC_HTTPS_ERR_TLS_DISABLED = -6,
+    NC_HTTPS_ERR_TLS          = -7,
+    NC_HTTPS_ERR_POOL         = -8,
+    NC_HTTPS_ERR_IO           = -9,
+    NC_HTTPS_ERR_PROTOCOL     = -10,
+    NC_HTTPS_ERR_TOO_LARGE    = -11,
+    NC_HTTPS_ERR_OOM          = -12
 };
 
-static inline const char *isurus_https_strerror(int rc) {
+static inline const char *nc_https_strerror(int rc) {
     switch (rc) {
-    case ISURUS_HTTPS_OK:               return "ok";
-    case ISURUS_HTTPS_ERR_BAD_ARG:      return "invalid argument";
-    case ISURUS_HTTPS_ERR_URL:          return "invalid URL";
-    case ISURUS_HTTPS_ERR_SSRF:         return "blocked private/loopback IP (SSRF guard)";
-    case ISURUS_HTTPS_ERR_CRLF:         return "rejected CRLF header injection";
-    case ISURUS_HTTPS_ERR_CONNECT:      return "TCP connect failed";
-    case ISURUS_HTTPS_ERR_TLS_DISABLED: return "TLS requested but built without ISURUS_TLS_OPENSSL";
-    case ISURUS_HTTPS_ERR_TLS:          return "TLS handshake/verification failed";
-    case ISURUS_HTTPS_ERR_POOL:         return "connection pool error/timeout";
-    case ISURUS_HTTPS_ERR_IO:           return "socket/TLS I/O error";
-    case ISURUS_HTTPS_ERR_PROTOCOL:     return "HTTP protocol parse error";
-    case ISURUS_HTTPS_ERR_TOO_LARGE:    return "response exceeded buffer limit";
-    case ISURUS_HTTPS_ERR_OOM:          return "out of memory";
+    case NC_HTTPS_OK:               return "ok";
+    case NC_HTTPS_ERR_BAD_ARG:      return "invalid argument";
+    case NC_HTTPS_ERR_URL:          return "invalid URL";
+    case NC_HTTPS_ERR_SSRF:         return "blocked private/loopback IP (SSRF guard)";
+    case NC_HTTPS_ERR_CRLF:         return "rejected CRLF header injection";
+    case NC_HTTPS_ERR_CONNECT:      return "TCP connect failed";
+    case NC_HTTPS_ERR_TLS_DISABLED: return "TLS requested but built without NC_TLS_OPENSSL";
+    case NC_HTTPS_ERR_TLS:          return "TLS handshake/verification failed";
+    case NC_HTTPS_ERR_POOL:         return "connection pool error/timeout";
+    case NC_HTTPS_ERR_IO:           return "socket/TLS I/O error";
+    case NC_HTTPS_ERR_PROTOCOL:     return "HTTP protocol parse error";
+    case NC_HTTPS_ERR_TOO_LARGE:    return "response exceeded buffer limit";
+    case NC_HTTPS_ERR_OOM:          return "out of memory";
     default:                            return "unknown https client error";
     }
 }
 
-static inline int isurus_https_is_openssl(void) {
-#ifdef ISURUS_TLS_OPENSSL
+static inline int nc_https_is_openssl(void) {
+#ifdef NC_TLS_OPENSSL
     return 1;
 #else
     return 0;
@@ -126,26 +126,26 @@ static inline int isurus_https_is_openssl(void) {
 
 typedef struct {
     int is_tls;
-    char host[ISURUS_HTTPS_MAX_HOST];
+    char host[NC_HTTPS_MAX_HOST];
     uint16_t port;
-    char path[ISURUS_HTTPS_MAX_PATH];
-} isurus_https_url_t;
+    char path[NC_HTTPS_MAX_PATH];
+} nc_https_url_t;
 
 typedef struct {
     const char *name;
     const char *value;
-} isurus_https_header_t;
+} nc_https_header_t;
 
 typedef struct {
     int status_code;
-    char content_type[ISURUS_HTTPS_MAX_CT];
-    char body[ISURUS_HTTPS_MAX_BODY];
+    char content_type[NC_HTTPS_MAX_CT];
+    char body[NC_HTTPS_MAX_BODY];
     size_t body_len;
     int was_chunked;
     int keep_alive;
     int tls_version;
     char alpn[32];
-} isurus_https_resp_t;
+} nc_https_resp_t;
 
 typedef struct {
     size_t max_conns;
@@ -159,33 +159,33 @@ typedef struct {
     int disable_verify_peer;  /* Default 0 (strict cert + hostname verify). */
     const char *ca_bundle_path;   /* Optional custom CA PEM for TLS testing. */
     const char *verify_hostname;  /* Optional SNI/cert hostname override. */
-} isurus_https_config_t;
+} nc_https_config_t;
 
 typedef struct {
-    isurus_https_sock_t fd;
-#ifdef ISURUS_TLS_OPENSSL
+    nc_https_sock_t fd;
+#ifdef NC_TLS_OPENSSL
     SSL *ssl;
 #endif
     int is_tls;
     int tls_version;
     char alpn[32];
-} isurus_https_conn_t;
+} nc_https_conn_t;
 
 typedef struct {
-    char host[ISURUS_HTTPS_MAX_HOST];
-    char verify_host[ISURUS_HTTPS_MAX_HOST];
+    char host[NC_HTTPS_MAX_HOST];
+    char verify_host[NC_HTTPS_MAX_HOST];
     uint16_t port;
     int is_tls;
-    isurus_https_config_t cfg;
-    isurus_conn_pool_t pool;
-#ifdef ISURUS_TLS_OPENSSL
+    nc_https_config_t cfg;
+    nc_conn_pool_t pool;
+#ifdef NC_TLS_OPENSSL
     SSL_CTX *ssl_ctx;
 #endif
     int initialized;
-} isurus_https_client_t;
+} nc_https_client_t;
 
-static inline isurus_https_config_t isurus_https_default_config(void) {
-    isurus_https_config_t c;
+static inline nc_https_config_t nc_https_default_config(void) {
+    nc_https_config_t c;
     memset(&c, 0, sizeof(c));
     c.max_conns = 16u;
     c.min_idle = 0u;
@@ -205,7 +205,7 @@ static inline isurus_https_config_t isurus_https_default_config(void) {
  * String, CRLF & SSRF Guards
  * ============================================================================ */
 
-static inline int isurus_https_has_crlf(const char *s) {
+static inline int nc_https_has_crlf(const char *s) {
     if (!s) return 0;
     for (; *s != '\0'; s++) {
         if (*s == '\r' || *s == '\n') return 1;
@@ -213,7 +213,7 @@ static inline int isurus_https_has_crlf(const char *s) {
     return 0;
 }
 
-static inline int isurus_https_str_ieq_n(const char *a, const char *b, size_t n) {
+static inline int nc_https_str_ieq_n(const char *a, const char *b, size_t n) {
     for (size_t i = 0; i < n; i++) {
         unsigned char ca = (unsigned char)a[i];
         unsigned char cb = (unsigned char)b[i];
@@ -223,7 +223,7 @@ static inline int isurus_https_str_ieq_n(const char *a, const char *b, size_t n)
     return 1;
 }
 
-static inline const char *isurus_https_str_ifind_hdr(
+static inline const char *nc_https_str_ifind_hdr(
     const char *hdrs,
     size_t hdrs_len,
     const char *name
@@ -238,7 +238,7 @@ static inline const char *isurus_https_str_ifind_hdr(
         if (i < hdrs_len) i++; /* skip '\n' */
 
         if (line_end - line_start > nlen &&
-            isurus_https_str_ieq_n(hdrs + line_start, name, nlen) &&
+            nc_https_str_ieq_n(hdrs + line_start, name, nlen) &&
             hdrs[line_start + nlen] == ':') {
             const char *v = hdrs + line_start + nlen + 1;
             const char *vend = hdrs + line_end;
@@ -249,7 +249,7 @@ static inline const char *isurus_https_str_ifind_hdr(
     return NULL;
 }
 
-static inline int isurus_https_is_ip_literal(const char *host) {
+static inline int nc_https_is_ip_literal(const char *host) {
     unsigned char buf[16];
     if (!host || host[0] == '\0') return 0;
     if (inet_pton(AF_INET, host, buf) == 1) return 1;
@@ -257,7 +257,7 @@ static inline int isurus_https_is_ip_literal(const char *host) {
     return 0;
 }
 
-static inline int isurus_https_is_private_ipv4_bytes(const unsigned char b[4], int allow_loopback) {
+static inline int nc_https_is_private_ipv4_bytes(const unsigned char b[4], int allow_loopback) {
     if (b[0] == 127u) return allow_loopback ? 0 : 1;
     if (b[0] == 0u || b[0] == 10u) return 1;
     if (b[0] == 169u && b[1] == 254u) return 1;
@@ -267,16 +267,16 @@ static inline int isurus_https_is_private_ipv4_bytes(const unsigned char b[4], i
 }
 
 /* Returns 1 if host is a blocked private/loopback target, 0 if allowed. */
-static inline int isurus_https_is_blocked_host(const char *host, int allow_loopback) {
+static inline int nc_https_is_blocked_host(const char *host, int allow_loopback) {
     unsigned char b4[4];
     unsigned char b6[16];
     if (!host || host[0] == '\0') return 1;
 
-    if (strlen(host) == 9u && isurus_https_str_ieq_n(host, "localhost", 9u)) {
+    if (strlen(host) == 9u && nc_https_str_ieq_n(host, "localhost", 9u)) {
         return allow_loopback ? 0 : 1;
     }
     if (inet_pton(AF_INET, host, b4) == 1) {
-        return isurus_https_is_private_ipv4_bytes(b4, allow_loopback);
+        return nc_https_is_private_ipv4_bytes(b4, allow_loopback);
     }
     if (inet_pton(AF_INET6, host, b6) == 1) {
         int all_zero = 1;
@@ -298,7 +298,7 @@ static inline int isurus_https_is_blocked_host(const char *host, int allow_loopb
                 if (b6[i] != 0u) { v4mapped = 0; break; }
             }
             if (v4mapped && b6[10] == 0xFFu && b6[11] == 0xFFu) {
-                return isurus_https_is_private_ipv4_bytes(b6 + 12, allow_loopback);
+                return nc_https_is_private_ipv4_bytes(b6 + 12, allow_loopback);
             }
         }
     }
@@ -309,7 +309,7 @@ static inline int isurus_https_is_blocked_host(const char *host, int allow_loopb
  * URL Parser
  * ============================================================================ */
 
-static inline int isurus_https_parse_url(const char *url, isurus_https_url_t *out) {
+static inline int nc_https_parse_url(const char *url, nc_https_url_t *out) {
     const char *p;
     const char *host_start;
     const char *host_end;
@@ -317,8 +317,8 @@ static inline int isurus_https_parse_url(const char *url, isurus_https_url_t *ou
     size_t hlen;
     size_t plen;
 
-    if (!url || !out) return ISURUS_HTTPS_ERR_BAD_ARG;
-    if (isurus_https_has_crlf(url)) return ISURUS_HTTPS_ERR_CRLF;
+    if (!url || !out) return NC_HTTPS_ERR_BAD_ARG;
+    if (nc_https_has_crlf(url)) return NC_HTTPS_ERR_CRLF;
     memset(out, 0, sizeof(*out));
 
     if (strncmp(url, "https://", 8) == 0) {
@@ -330,26 +330,26 @@ static inline int isurus_https_parse_url(const char *url, isurus_https_url_t *ou
         out->port = 80u;
         p = url + 7;
     } else {
-        return ISURUS_HTTPS_ERR_URL;
+        return NC_HTTPS_ERR_URL;
     }
 
-    if (*p == '\0') return ISURUS_HTTPS_ERR_URL;
+    if (*p == '\0') return NC_HTTPS_ERR_URL;
 
     if (*p == '[') {
         /* IPv6 literal */
         host_start = p + 1;
         host_end = strchr(host_start, ']');
-        if (!host_end || host_end == host_start) return ISURUS_HTTPS_ERR_URL;
+        if (!host_end || host_end == host_start) return NC_HTTPS_ERR_URL;
         p = host_end + 1;
     } else {
         host_start = p;
         while (*p != '\0' && *p != ':' && *p != '/' && *p != '?') p++;
         host_end = p;
-        if (host_end == host_start) return ISURUS_HTTPS_ERR_URL;
+        if (host_end == host_start) return NC_HTTPS_ERR_URL;
     }
 
     hlen = (size_t)(host_end - host_start);
-    if (hlen >= sizeof(out->host)) return ISURUS_HTTPS_ERR_URL;
+    if (hlen >= sizeof(out->host)) return NC_HTTPS_ERR_URL;
     memcpy(out->host, host_start, hlen);
     out->host[hlen] = '\0';
 
@@ -357,9 +357,9 @@ static inline int isurus_https_parse_url(const char *url, isurus_https_url_t *ou
         char *endp = NULL;
         unsigned long pv;
         p++;
-        if (*p < '0' || *p > '9') return ISURUS_HTTPS_ERR_URL;
+        if (*p < '0' || *p > '9') return NC_HTTPS_ERR_URL;
         pv = strtoul(p, &endp, 10);
-        if (endp == p || pv == 0UL || pv > 65535UL) return ISURUS_HTTPS_ERR_URL;
+        if (endp == p || pv == 0UL || pv > 65535UL) return NC_HTTPS_ERR_URL;
         out->port = (uint16_t)pv;
         p = endp;
     }
@@ -367,42 +367,42 @@ static inline int isurus_https_parse_url(const char *url, isurus_https_url_t *ou
     if (*p == '\0') {
         out->path[0] = '/';
         out->path[1] = '\0';
-        return ISURUS_HTTPS_OK;
+        return NC_HTTPS_OK;
     }
     if (*p == '?') {
         plen = strlen(p);
-        if (plen + 1u >= sizeof(out->path)) return ISURUS_HTTPS_ERR_URL;
+        if (plen + 1u >= sizeof(out->path)) return NC_HTTPS_ERR_URL;
         out->path[0] = '/';
         memcpy(out->path + 1, p, plen + 1u);
-        return ISURUS_HTTPS_OK;
+        return NC_HTTPS_OK;
     }
-    if (*p != '/') return ISURUS_HTTPS_ERR_URL;
+    if (*p != '/') return NC_HTTPS_ERR_URL;
 
     path_start = p;
     plen = strlen(path_start);
-    if (plen >= sizeof(out->path)) return ISURUS_HTTPS_ERR_URL;
+    if (plen >= sizeof(out->path)) return NC_HTTPS_ERR_URL;
     memcpy(out->path, path_start, plen + 1u);
-    return ISURUS_HTTPS_OK;
+    return NC_HTTPS_OK;
 }
 
-static inline int isurus_https_validate_url(
+static inline int nc_https_validate_url(
     const char *url,
     int allow_loopback,
-    isurus_https_url_t *out
+    nc_https_url_t *out
 ) {
-    int rc = isurus_https_parse_url(url, out);
-    if (rc != ISURUS_HTTPS_OK) return rc;
-    if (isurus_https_is_blocked_host(out->host, allow_loopback)) {
-        return ISURUS_HTTPS_ERR_SSRF;
+    int rc = nc_https_parse_url(url, out);
+    if (rc != NC_HTTPS_OK) return rc;
+    if (nc_https_is_blocked_host(out->host, allow_loopback)) {
+        return NC_HTTPS_ERR_SSRF;
     }
-    return ISURUS_HTTPS_OK;
+    return NC_HTTPS_OK;
 }
 
 /* ============================================================================
  * Low-Level TCP + TLS I/O Helpers
  * ============================================================================ */
 
-static inline isurus_https_sock_t isurus_https_tcp_connect(
+static inline nc_https_sock_t nc_https_tcp_connect(
     const char *host,
     uint16_t port,
     int timeout_ms
@@ -411,7 +411,7 @@ static inline isurus_https_sock_t isurus_https_tcp_connect(
     struct addrinfo *res = NULL;
     struct addrinfo *it;
     char port_str[16];
-    isurus_https_sock_t fd = ISURUS_HTTPS_INVALID_SOCK;
+    nc_https_sock_t fd = NC_HTTPS_INVALID_SOCK;
 
     memset(&hints, 0, sizeof(hints));
     hints.ai_family = AF_UNSPEC;
@@ -419,12 +419,12 @@ static inline isurus_https_sock_t isurus_https_tcp_connect(
     (void)snprintf(port_str, sizeof(port_str), "%u", (unsigned)port);
 
     if (getaddrinfo(host, port_str, &hints, &res) != 0) {
-        return ISURUS_HTTPS_INVALID_SOCK;
+        return NC_HTTPS_INVALID_SOCK;
     }
 
     for (it = res; it != NULL; it = it->ai_next) {
         fd = socket(it->ai_family, it->ai_socktype, it->ai_protocol);
-        if (fd == ISURUS_HTTPS_INVALID_SOCK) continue;
+        if (fd == NC_HTTPS_INVALID_SOCK) continue;
 #ifndef _WIN32
         if (timeout_ms > 0) {
             struct timeval tv;
@@ -443,22 +443,22 @@ static inline isurus_https_sock_t isurus_https_tcp_connect(
         if (connect(fd, it->ai_addr, it->ai_addrlen) == 0) {
             break;
         }
-        isurus_https_close_sock(fd);
-        fd = ISURUS_HTTPS_INVALID_SOCK;
+        nc_https_close_sock(fd);
+        fd = NC_HTTPS_INVALID_SOCK;
     }
 
     freeaddrinfo(res);
     return fd;
 }
 
-static inline int isurus_https_conn_write_all(
-    isurus_https_conn_t *c,
+static inline int nc_https_conn_write_all(
+    nc_https_conn_t *c,
     const char *buf,
     size_t len
 ) {
     size_t sent = 0;
     while (sent < len) {
-#ifdef ISURUS_TLS_OPENSSL
+#ifdef NC_TLS_OPENSSL
         if (c->is_tls) {
             int n = SSL_write(c->ssl, buf + sent, (int)(len - sent));
             if (n <= 0) return -1;
@@ -492,13 +492,13 @@ static inline int isurus_https_conn_write_all(
     return 0;
 }
 
-static inline int64_t isurus_https_conn_read_some(
-    isurus_https_conn_t *c,
+static inline int64_t nc_https_conn_read_some(
+    nc_https_conn_t *c,
     char *buf,
     size_t cap
 ) {
     if (cap == 0u) return 0;
-#ifdef ISURUS_TLS_OPENSSL
+#ifdef NC_TLS_OPENSSL
     if (c->is_tls) {
         int n = SSL_read(c->ssl, buf, (int)cap);
         if (n > 0) return (int64_t)n;
@@ -523,36 +523,36 @@ static inline int64_t isurus_https_conn_read_some(
  * Pool Adapter Callbacks
  * ============================================================================ */
 
-static inline int isurus_https_pool_connect_cb(void *user_ctx, void **out_conn, int *out_fd) {
-    isurus_https_client_t *cl = (isurus_https_client_t *)user_ctx;
-    isurus_https_sock_t fd;
-    isurus_https_conn_t *conn;
+static inline int nc_https_pool_connect_cb(void *user_ctx, void **out_conn, int *out_fd) {
+    nc_https_client_t *cl = (nc_https_client_t *)user_ctx;
+    nc_https_sock_t fd;
+    nc_https_conn_t *conn;
 
     if (!cl || !out_conn || !out_fd) return -1;
-    if (cl->is_tls && !isurus_https_is_openssl()) return -1;
+    if (cl->is_tls && !nc_https_is_openssl()) return -1;
 
-    fd = isurus_https_tcp_connect(cl->host, cl->port, cl->cfg.io_timeout_ms);
-    if (fd == ISURUS_HTTPS_INVALID_SOCK) return -1;
+    fd = nc_https_tcp_connect(cl->host, cl->port, cl->cfg.io_timeout_ms);
+    if (fd == NC_HTTPS_INVALID_SOCK) return -1;
 
-    conn = (isurus_https_conn_t *)calloc(1u, sizeof(isurus_https_conn_t));
+    conn = (nc_https_conn_t *)calloc(1u, sizeof(nc_https_conn_t));
     if (!conn) {
-        isurus_https_close_sock(fd);
+        nc_https_close_sock(fd);
         return -1;
     }
     conn->fd = fd;
     conn->is_tls = cl->is_tls;
 
-#ifdef ISURUS_TLS_OPENSSL
+#ifdef NC_TLS_OPENSSL
     if (cl->is_tls) {
         const char *vh = cl->verify_host[0] != '\0' ? cl->verify_host : cl->host;
-        int is_ip = isurus_https_is_ip_literal(vh);
+        int is_ip = nc_https_is_ip_literal(vh);
         static const unsigned char alpn_h11[] = { 8, 'h', 't', 't', 'p', '/', '1', '.', '1' };
         const unsigned char *alpn_sel = NULL;
         unsigned int alpn_len = 0;
 
         conn->ssl = SSL_new(cl->ssl_ctx);
         if (!conn->ssl) {
-            isurus_https_close_sock(fd);
+            nc_https_close_sock(fd);
             free(conn);
             return -1;
         }
@@ -568,14 +568,14 @@ static inline int isurus_https_pool_connect_cb(void *user_ctx, void **out_conn, 
             if (is_ip) {
                 if (X509_VERIFY_PARAM_set1_ip_asc(param, vh) != 1) {
                     SSL_free(conn->ssl);
-                    isurus_https_close_sock(fd);
+                    nc_https_close_sock(fd);
                     free(conn);
                     return -1;
                 }
             } else {
                 if (X509_VERIFY_PARAM_set1_host(param, vh, strlen(vh)) != 1) {
                     SSL_free(conn->ssl);
-                    isurus_https_close_sock(fd);
+                    nc_https_close_sock(fd);
                     free(conn);
                     return -1;
                 }
@@ -584,7 +584,7 @@ static inline int isurus_https_pool_connect_cb(void *user_ctx, void **out_conn, 
 
         if (SSL_set_fd(conn->ssl, (int)fd) != 1 || SSL_connect(conn->ssl) != 1) {
             SSL_free(conn->ssl);
-            isurus_https_close_sock(fd);
+            nc_https_close_sock(fd);
             free(conn);
             return -1;
         }
@@ -592,7 +592,7 @@ static inline int isurus_https_pool_connect_cb(void *user_ctx, void **out_conn, 
         if (!cl->cfg.disable_verify_peer) {
             if (SSL_get_verify_result(conn->ssl) != X509_V_OK) {
                 SSL_free(conn->ssl);
-                isurus_https_close_sock(fd);
+                nc_https_close_sock(fd);
                 free(conn);
                 return -1;
             }
@@ -614,20 +614,20 @@ static inline int isurus_https_pool_connect_cb(void *user_ctx, void **out_conn, 
     return 0;
 }
 
-static inline void isurus_https_pool_close_cb(void *user_ctx, void *conn_ptr) {
-    isurus_https_conn_t *conn = (isurus_https_conn_t *)conn_ptr;
+static inline void nc_https_pool_close_cb(void *user_ctx, void *conn_ptr) {
+    nc_https_conn_t *conn = (nc_https_conn_t *)conn_ptr;
     (void)user_ctx;
     if (!conn) return;
-#ifdef ISURUS_TLS_OPENSSL
+#ifdef NC_TLS_OPENSSL
     if (conn->ssl) {
         (void)SSL_shutdown(conn->ssl);
         SSL_free(conn->ssl);
         conn->ssl = NULL;
     }
 #endif
-    if (conn->fd != ISURUS_HTTPS_INVALID_SOCK) {
-        isurus_https_close_sock(conn->fd);
-        conn->fd = ISURUS_HTTPS_INVALID_SOCK;
+    if (conn->fd != NC_HTTPS_INVALID_SOCK) {
+        nc_https_close_sock(conn->fd);
+        conn->fd = NC_HTTPS_INVALID_SOCK;
     }
     free(conn);
 }
@@ -636,32 +636,32 @@ static inline void isurus_https_pool_close_cb(void *user_ctx, void *conn_ptr) {
  * Client Lifecycle API
  * ============================================================================ */
 
-static inline int isurus_https_client_init(
-    isurus_https_client_t *cl,
+static inline int nc_https_client_init(
+    nc_https_client_t *cl,
     const char *host,
     uint16_t port,
     int is_tls,
-    const isurus_https_config_t *cfg
+    const nc_https_config_t *cfg
 ) {
-    isurus_https_config_t eff;
-    isurus_conn_pool_config_t pcfg;
+    nc_https_config_t eff;
+    nc_conn_pool_config_t pcfg;
 
     if (!cl || !host || host[0] == '\0' || port == 0u) {
-        return ISURUS_HTTPS_ERR_BAD_ARG;
+        return NC_HTTPS_ERR_BAD_ARG;
     }
-    if (isurus_https_has_crlf(host)) {
-        return ISURUS_HTTPS_ERR_CRLF;
+    if (nc_https_has_crlf(host)) {
+        return NC_HTTPS_ERR_CRLF;
     }
-    if (strlen(host) >= ISURUS_HTTPS_MAX_HOST) {
-        return ISURUS_HTTPS_ERR_BAD_ARG;
+    if (strlen(host) >= NC_HTTPS_MAX_HOST) {
+        return NC_HTTPS_ERR_BAD_ARG;
     }
 
-    eff = cfg ? *cfg : isurus_https_default_config();
-    if (eff.block_private_ips && isurus_https_is_blocked_host(host, eff.allow_loopback)) {
-        return ISURUS_HTTPS_ERR_SSRF;
+    eff = cfg ? *cfg : nc_https_default_config();
+    if (eff.block_private_ips && nc_https_is_blocked_host(host, eff.allow_loopback)) {
+        return NC_HTTPS_ERR_SSRF;
     }
-    if (is_tls && !isurus_https_is_openssl()) {
-        return ISURUS_HTTPS_ERR_TLS_DISABLED;
+    if (is_tls && !nc_https_is_openssl()) {
+        return NC_HTTPS_ERR_TLS_DISABLED;
     }
 
     memset(cl, 0, sizeof(*cl));
@@ -671,18 +671,18 @@ static inline int isurus_https_client_init(
     cl->cfg = eff;
     if (eff.verify_hostname && eff.verify_hostname[0] != '\0') {
         size_t vh_len = strlen(eff.verify_hostname);
-        if (vh_len >= sizeof(cl->verify_host)) return ISURUS_HTTPS_ERR_BAD_ARG;
+        if (vh_len >= sizeof(cl->verify_host)) return NC_HTTPS_ERR_BAD_ARG;
         memcpy(cl->verify_host, eff.verify_hostname, vh_len + 1u);
     }
 
-#ifdef ISURUS_TLS_OPENSSL
+#ifdef NC_TLS_OPENSSL
     if (cl->is_tls) {
         cl->ssl_ctx = SSL_CTX_new(TLS_client_method());
-        if (!cl->ssl_ctx) return ISURUS_HTTPS_ERR_TLS;
+        if (!cl->ssl_ctx) return NC_HTTPS_ERR_TLS;
         if (SSL_CTX_set_min_proto_version(cl->ssl_ctx, TLS1_3_VERSION) != 1) {
             SSL_CTX_free(cl->ssl_ctx);
             cl->ssl_ctx = NULL;
-            return ISURUS_HTTPS_ERR_TLS;
+            return NC_HTTPS_ERR_TLS;
         }
         SSL_CTX_set_verify(
             cl->ssl_ctx,
@@ -693,7 +693,7 @@ static inline int isurus_https_client_init(
             if (SSL_CTX_load_verify_locations(cl->ssl_ctx, eff.ca_bundle_path, NULL) != 1) {
                 SSL_CTX_free(cl->ssl_ctx);
                 cl->ssl_ctx = NULL;
-                return ISURUS_HTTPS_ERR_TLS;
+                return NC_HTTPS_ERR_TLS;
             }
         } else {
             (void)SSL_CTX_set_default_verify_paths(cl->ssl_ctx);
@@ -707,37 +707,37 @@ static inline int isurus_https_client_init(
     pcfg.idle_timeout_ms = eff.idle_timeout_ms;
     pcfg.acquire_timeout_ms = eff.acquire_timeout_ms;
     pcfg.max_lifetime_ms = eff.max_lifetime_ms;
-    pcfg.connect_fn = isurus_https_pool_connect_cb;
-    pcfg.close_fn = isurus_https_pool_close_cb;
+    pcfg.connect_fn = nc_https_pool_connect_cb;
+    pcfg.close_fn = nc_https_pool_close_cb;
     pcfg.health_check_fn = NULL; /* default dead-socket MSG_PEEK | MSG_DONTWAIT */
     pcfg.user_ctx = cl;
 
-    if (isurus_conn_pool_init(&cl->pool, &pcfg) != ISURUS_CP_OK) {
-#ifdef ISURUS_TLS_OPENSSL
+    if (nc_conn_pool_init(&cl->pool, &pcfg) != NC_CP_OK) {
+#ifdef NC_TLS_OPENSSL
         if (cl->ssl_ctx) {
             SSL_CTX_free(cl->ssl_ctx);
             cl->ssl_ctx = NULL;
         }
 #endif
-        return ISURUS_HTTPS_ERR_POOL;
+        return NC_HTTPS_ERR_POOL;
     }
 
     cl->initialized = 1;
-    return ISURUS_HTTPS_OK;
+    return NC_HTTPS_OK;
 }
 
-static inline void isurus_https_client_get_stats(
-    isurus_https_client_t *cl,
-    isurus_conn_pool_stats_t *out
+static inline void nc_https_client_get_stats(
+    nc_https_client_t *cl,
+    nc_conn_pool_stats_t *out
 ) {
     if (!cl || !cl->initialized || !out) return;
-    isurus_conn_pool_get_stats(&cl->pool, out);
+    nc_conn_pool_get_stats(&cl->pool, out);
 }
 
-static inline void isurus_https_client_destroy(isurus_https_client_t *cl) {
+static inline void nc_https_client_destroy(nc_https_client_t *cl) {
     if (!cl || !cl->initialized) return;
-    isurus_conn_pool_destroy(&cl->pool);
-#ifdef ISURUS_TLS_OPENSSL
+    nc_conn_pool_destroy(&cl->pool);
+#ifdef NC_TLS_OPENSSL
     if (cl->ssl_ctx) {
         SSL_CTX_free(cl->ssl_ctx);
         cl->ssl_ctx = NULL;
@@ -751,31 +751,31 @@ static inline void isurus_https_client_destroy(isurus_https_client_t *cl) {
  * ============================================================================ */
 
 typedef struct {
-    isurus_https_conn_t *conn;
+    nc_https_conn_t *conn;
     char buf[4096];
     size_t pos;
     size_t len;
-} isurus_https_reader_t;
+} nc_https_reader_t;
 
-static inline int isurus_https_reader_fill(isurus_https_reader_t *r) {
+static inline int nc_https_reader_fill(nc_https_reader_t *r) {
     if (r->pos < r->len) return 1;
     r->pos = 0u;
     r->len = 0u;
-    int64_t n = isurus_https_conn_read_some(r->conn, r->buf, sizeof(r->buf));
+    int64_t n = nc_https_conn_read_some(r->conn, r->buf, sizeof(r->buf));
     if (n <= 0) return (int)n;
     r->len = (size_t)n;
     return 1;
 }
 
-static inline int isurus_https_reader_read_exact(
-    isurus_https_reader_t *r,
+static inline int nc_https_reader_read_exact(
+    nc_https_reader_t *r,
     char *dst,
     size_t need
 ) {
     size_t got = 0u;
     while (got < need) {
         if (r->pos == r->len) {
-            int f = isurus_https_reader_fill(r);
+            int f = nc_https_reader_fill(r);
             if (f <= 0) return -1;
         }
         size_t avail = r->len - r->pos;
@@ -787,8 +787,8 @@ static inline int isurus_https_reader_read_exact(
     return 0;
 }
 
-static inline int isurus_https_reader_read_line(
-    isurus_https_reader_t *r,
+static inline int nc_https_reader_read_line(
+    nc_https_reader_t *r,
     char *dst,
     size_t cap,
     size_t *out_len
@@ -796,7 +796,7 @@ static inline int isurus_https_reader_read_line(
     size_t w = 0u;
     for (;;) {
         if (r->pos == r->len) {
-            int f = isurus_https_reader_fill(r);
+            int f = nc_https_reader_fill(r);
             if (f <= 0) return -1;
         }
         char ch = r->buf[r->pos++];
@@ -811,8 +811,8 @@ static inline int isurus_https_reader_read_line(
     }
 }
 
-static inline int isurus_https_reader_read_chunked(
-    isurus_https_reader_t *r,
+static inline int nc_https_reader_read_chunked(
+    nc_https_reader_t *r,
     char *dst,
     size_t dcap,
     size_t *out_len
@@ -823,31 +823,31 @@ static inline int isurus_https_reader_read_chunked(
         size_t llen = 0u;
         char *endp = NULL;
         unsigned long chunk_sz;
-        if (isurus_https_reader_read_line(r, line, sizeof(line), &llen) != 0) {
-            return ISURUS_HTTPS_ERR_PROTOCOL;
+        if (nc_https_reader_read_line(r, line, sizeof(line), &llen) != 0) {
+            return NC_HTTPS_ERR_PROTOCOL;
         }
         chunk_sz = strtoul(line, &endp, 16);
-        if (endp == line) return ISURUS_HTTPS_ERR_PROTOCOL;
+        if (endp == line) return NC_HTTPS_ERR_PROTOCOL;
         if (chunk_sz == 0UL) {
             /* Consume trailer headers until empty line. */
             for (;;) {
-                if (isurus_https_reader_read_line(r, line, sizeof(line), &llen) != 0) {
-                    return ISURUS_HTTPS_ERR_PROTOCOL;
+                if (nc_https_reader_read_line(r, line, sizeof(line), &llen) != 0) {
+                    return NC_HTTPS_ERR_PROTOCOL;
                 }
                 if (llen == 0u) break;
             }
             dst[w] = '\0';
             *out_len = w;
-            return ISURUS_HTTPS_OK;
+            return NC_HTTPS_OK;
         }
-        if (w + chunk_sz >= dcap) return ISURUS_HTTPS_ERR_TOO_LARGE;
-        if (isurus_https_reader_read_exact(r, dst + w, (size_t)chunk_sz) != 0) {
-            return ISURUS_HTTPS_ERR_IO;
+        if (w + chunk_sz >= dcap) return NC_HTTPS_ERR_TOO_LARGE;
+        if (nc_https_reader_read_exact(r, dst + w, (size_t)chunk_sz) != 0) {
+            return NC_HTTPS_ERR_IO;
         }
         w += (size_t)chunk_sz;
         /* Consume trailing CRLF after chunk data. */
-        if (isurus_https_reader_read_line(r, line, sizeof(line), &llen) != 0) {
-            return ISURUS_HTTPS_ERR_PROTOCOL;
+        if (nc_https_reader_read_line(r, line, sizeof(line), &llen) != 0) {
+            return NC_HTTPS_ERR_PROTOCOL;
         }
     }
 }
@@ -856,23 +856,23 @@ static inline int isurus_https_reader_read_chunked(
  * HTTP/1.1 Keep-Alive Request Execution
  * ============================================================================ */
 
-static inline int isurus_https_do_exchange(
-    isurus_https_client_t *cl,
-    isurus_https_conn_t *conn,
+static inline int nc_https_do_exchange(
+    nc_https_client_t *cl,
+    nc_https_conn_t *conn,
     const char *method,
     const char *path,
-    const isurus_https_header_t *headers,
+    const nc_https_header_t *headers,
     size_t header_count,
     const char *body,
     size_t body_len,
-    isurus_https_resp_t *out,
+    nc_https_resp_t *out,
     int *out_keep_alive
 ) {
-    char req[ISURUS_HTTPS_MAX_HDR_BUF];
+    char req[NC_HTTPS_MAX_HDR_BUF];
     size_t rpos = 0u;
     int n;
-    isurus_https_reader_t rdr;
-    char hdr_buf[ISURUS_HTTPS_MAX_HDR_BUF];
+    nc_https_reader_t rdr;
+    char hdr_buf[NC_HTTPS_MAX_HDR_BUF];
     size_t hlen = 0u;
     int minor = 1;
     int content_length = -1;
@@ -892,28 +892,28 @@ static inline int isurus_https_do_exchange(
                  "Content-Length: %lu\r\n",
                  method, path, cl->host, (unsigned)cl->port,
                  (unsigned long)body_len);
-    if (n <= 0 || (size_t)n >= sizeof(req)) return ISURUS_HTTPS_ERR_TOO_LARGE;
+    if (n <= 0 || (size_t)n >= sizeof(req)) return NC_HTTPS_ERR_TOO_LARGE;
     rpos = (size_t)n;
 
     for (size_t i = 0; i < header_count; i++) {
         int hn = snprintf(req + rpos, sizeof(req) - rpos, "%s: %s\r\n",
                           headers[i].name, headers[i].value);
         if (hn <= 0 || rpos + (size_t)hn >= sizeof(req)) {
-            return ISURUS_HTTPS_ERR_TOO_LARGE;
+            return NC_HTTPS_ERR_TOO_LARGE;
         }
         rpos += (size_t)hn;
     }
 
-    if (rpos + 2u >= sizeof(req)) return ISURUS_HTTPS_ERR_TOO_LARGE;
+    if (rpos + 2u >= sizeof(req)) return NC_HTTPS_ERR_TOO_LARGE;
     req[rpos++] = '\r';
     req[rpos++] = '\n';
 
-    if (isurus_https_conn_write_all(conn, req, rpos) != 0) {
-        return ISURUS_HTTPS_ERR_IO;
+    if (nc_https_conn_write_all(conn, req, rpos) != 0) {
+        return NC_HTTPS_ERR_IO;
     }
     if (body && body_len > 0u) {
-        if (isurus_https_conn_write_all(conn, body, body_len) != 0) {
-            return ISURUS_HTTPS_ERR_IO;
+        if (nc_https_conn_write_all(conn, body, body_len) != 0) {
+            return NC_HTTPS_ERR_IO;
         }
     }
 
@@ -923,11 +923,11 @@ static inline int isurus_https_do_exchange(
     for (;;) {
         char line[1024];
         size_t llen = 0u;
-        if (isurus_https_reader_read_line(&rdr, line, sizeof(line), &llen) != 0) {
-            return ISURUS_HTTPS_ERR_IO;
+        if (nc_https_reader_read_line(&rdr, line, sizeof(line), &llen) != 0) {
+            return NC_HTTPS_ERR_IO;
         }
         if (llen == 0u) break;
-        if (hlen + llen + 2u >= sizeof(hdr_buf)) return ISURUS_HTTPS_ERR_TOO_LARGE;
+        if (hlen + llen + 2u >= sizeof(hdr_buf)) return NC_HTTPS_ERR_TOO_LARGE;
         memcpy(hdr_buf + hlen, line, llen);
         hlen += llen;
         hdr_buf[hlen++] = '\r';
@@ -936,13 +936,13 @@ static inline int isurus_https_do_exchange(
     hdr_buf[hlen] = '\0';
 
     if (sscanf(hdr_buf, "HTTP/%*d.%d %d", &minor, &out->status_code) != 2) {
-        return ISURUS_HTTPS_ERR_PROTOCOL;
+        return NC_HTTPS_ERR_PROTOCOL;
     }
     if (minor == 0) {
         keep_alive = 0;
     }
 
-    v = isurus_https_str_ifind_hdr(hdr_buf, hlen, "Content-Type");
+    v = nc_https_str_ifind_hdr(hdr_buf, hlen, "Content-Type");
     if (v) {
         const char *eol = strstr(v, "\r\n");
         size_t clen = eol ? (size_t)(eol - v) : strlen(v);
@@ -951,37 +951,37 @@ static inline int isurus_https_do_exchange(
         out->content_type[clen] = '\0';
     }
 
-    v = isurus_https_str_ifind_hdr(hdr_buf, hlen, "Connection");
+    v = nc_https_str_ifind_hdr(hdr_buf, hlen, "Connection");
     if (v) {
-        if (isurus_https_str_ieq_n(v, "close", 5u)) {
+        if (nc_https_str_ieq_n(v, "close", 5u)) {
             keep_alive = 0;
-        } else if (isurus_https_str_ieq_n(v, "keep-alive", 10u)) {
+        } else if (nc_https_str_ieq_n(v, "keep-alive", 10u)) {
             keep_alive = 1;
         }
     }
 
-    v = isurus_https_str_ifind_hdr(hdr_buf, hlen, "Transfer-Encoding");
-    if (v && isurus_https_str_ieq_n(v, "chunked", 7u)) {
+    v = nc_https_str_ifind_hdr(hdr_buf, hlen, "Transfer-Encoding");
+    if (v && nc_https_str_ieq_n(v, "chunked", 7u)) {
         is_chunked = 1;
     }
 
-    v = isurus_https_str_ifind_hdr(hdr_buf, hlen, "Content-Length");
+    v = nc_https_str_ifind_hdr(hdr_buf, hlen, "Content-Length");
     if (v) {
         content_length = (int)strtol(v, NULL, 10);
-        if (content_length < 0) return ISURUS_HTTPS_ERR_PROTOCOL;
+        if (content_length < 0) return NC_HTTPS_ERR_PROTOCOL;
     }
 
     if (is_chunked) {
-        int rc = isurus_https_reader_read_chunked(
+        int rc = nc_https_reader_read_chunked(
             &rdr, out->body, sizeof(out->body), &out->body_len
         );
-        if (rc != ISURUS_HTTPS_OK) return rc;
+        if (rc != NC_HTTPS_OK) return rc;
         out->was_chunked = 1;
     } else if (content_length >= 0) {
-        if ((size_t)content_length >= sizeof(out->body)) return ISURUS_HTTPS_ERR_TOO_LARGE;
+        if ((size_t)content_length >= sizeof(out->body)) return NC_HTTPS_ERR_TOO_LARGE;
         if (content_length > 0 &&
-            isurus_https_reader_read_exact(&rdr, out->body, (size_t)content_length) != 0) {
-            return ISURUS_HTTPS_ERR_IO;
+            nc_https_reader_read_exact(&rdr, out->body, (size_t)content_length) != 0) {
+            return NC_HTTPS_ERR_IO;
         }
         out->body[content_length] = '\0';
         out->body_len = (size_t)content_length;
@@ -991,7 +991,7 @@ static inline int isurus_https_do_exchange(
         size_t w = 0u;
         while (w + 1u < sizeof(out->body)) {
             if (rdr.pos == rdr.len) {
-                int f = isurus_https_reader_fill(&rdr);
+                int f = nc_https_reader_fill(&rdr);
                 if (f <= 0) break;
             }
             size_t avail = rdr.len - rdr.pos;
@@ -1007,80 +1007,80 @@ static inline int isurus_https_do_exchange(
 
     out->keep_alive = keep_alive;
     *out_keep_alive = keep_alive;
-    return ISURUS_HTTPS_OK;
+    return NC_HTTPS_OK;
 }
 
-static inline int isurus_https_client_request(
-    isurus_https_client_t *cl,
+static inline int nc_https_client_request(
+    nc_https_client_t *cl,
     const char *method,
     const char *path,
-    const isurus_https_header_t *headers,
+    const nc_https_header_t *headers,
     size_t header_count,
     const char *body,
     size_t body_len,
-    isurus_https_resp_t *out
+    nc_https_resp_t *out
 ) {
     int attempt;
 
     if (!cl || !cl->initialized || !method || !path || !out) {
-        return ISURUS_HTTPS_ERR_BAD_ARG;
+        return NC_HTTPS_ERR_BAD_ARG;
     }
-    if (isurus_https_has_crlf(method) || isurus_https_has_crlf(path)) {
-        return ISURUS_HTTPS_ERR_CRLF;
+    if (nc_https_has_crlf(method) || nc_https_has_crlf(path)) {
+        return NC_HTTPS_ERR_CRLF;
     }
     for (size_t i = 0; i < header_count; i++) {
         if (!headers[i].name || !headers[i].value ||
-            isurus_https_has_crlf(headers[i].name) ||
-            isurus_https_has_crlf(headers[i].value)) {
-            return ISURUS_HTTPS_ERR_CRLF;
+            nc_https_has_crlf(headers[i].name) ||
+            nc_https_has_crlf(headers[i].value)) {
+            return NC_HTTPS_ERR_CRLF;
         }
     }
 
     for (attempt = 0; attempt < 2; attempt++) {
         void *conn_ptr = NULL;
-        isurus_https_conn_t *conn;
-        int prc = isurus_conn_pool_acquire(&cl->pool, &conn_ptr);
+        nc_https_conn_t *conn;
+        int prc = nc_conn_pool_acquire(&cl->pool, &conn_ptr);
         int keep_alive = 0;
         int rc;
 
-        if (prc != ISURUS_CP_OK) {
-            return ISURUS_HTTPS_ERR_POOL;
+        if (prc != NC_CP_OK) {
+            return NC_HTTPS_ERR_POOL;
         }
-        conn = (isurus_https_conn_t *)conn_ptr;
-        rc = isurus_https_do_exchange(
+        conn = (nc_https_conn_t *)conn_ptr;
+        rc = nc_https_do_exchange(
             cl, conn, method, path, headers, header_count,
             body, body_len, out, &keep_alive
         );
-        if (rc == ISURUS_HTTPS_OK) {
-            isurus_conn_pool_release(&cl->pool, conn_ptr, keep_alive ? 0 : 1);
-            return ISURUS_HTTPS_OK;
+        if (rc == NC_HTTPS_OK) {
+            nc_conn_pool_release(&cl->pool, conn_ptr, keep_alive ? 0 : 1);
+            return NC_HTTPS_OK;
         }
         /* Evict broken connection. Retry once transparently if I/O failed. */
-        isurus_conn_pool_release(&cl->pool, conn_ptr, 1);
-        if (rc != ISURUS_HTTPS_ERR_IO || attempt == 1) {
+        nc_conn_pool_release(&cl->pool, conn_ptr, 1);
+        if (rc != NC_HTTPS_ERR_IO || attempt == 1) {
             return rc;
         }
     }
-    return ISURUS_HTTPS_ERR_IO;
+    return NC_HTTPS_ERR_IO;
 }
 
-static inline int isurus_https_client_request_url(
-    isurus_https_client_t *cl,
+static inline int nc_https_client_request_url(
+    nc_https_client_t *cl,
     const char *method,
     const char *url,
-    const isurus_https_header_t *headers,
+    const nc_https_header_t *headers,
     size_t header_count,
     const char *body,
     size_t body_len,
-    isurus_https_resp_t *out
+    nc_https_resp_t *out
 ) {
-    isurus_https_url_t parsed;
+    nc_https_url_t parsed;
     int rc;
 
-    if (!cl || !cl->initialized || !url) return ISURUS_HTTPS_ERR_BAD_ARG;
-    rc = isurus_https_validate_url(url, cl->cfg.allow_loopback, &parsed);
-    if (rc != ISURUS_HTTPS_OK) return rc;
-    return isurus_https_client_request(
+    if (!cl || !cl->initialized || !url) return NC_HTTPS_ERR_BAD_ARG;
+    rc = nc_https_validate_url(url, cl->cfg.allow_loopback, &parsed);
+    if (rc != NC_HTTPS_OK) return rc;
+    return nc_https_client_request(
         cl, method, parsed.path, headers, header_count, body, body_len, out
     );
 }
@@ -1089,4 +1089,4 @@ static inline int isurus_https_client_request_url(
 }
 #endif
 
-#endif /* ISURUS_HTTPS_CLIENT_H */
+#endif /* NC_HTTPS_CLIENT_H */

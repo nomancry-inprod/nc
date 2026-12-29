@@ -22,7 +22,7 @@ Audit baseline: branch `prod-wave-preview`, commit `15f7e25` (Waves 1-9 complete
 
 ## 2. Runtime Header & SDK Inventory
 
-- **Total headers in `runtime/isurus_*.h`:** `61` zero-dependency ISO C99 headers (including PQC/crypto headers: `nc_ed25519.h`, `nc_mlkem.h`, `nc_mldsa.h`, `nc_xwing.h`, `nc_xwing_core.h`, `nc_hybrid_sig.h`, `nc_hybrid_sig_core.h`, `nc_simd.h`).
+- **Total headers in `runtime/nc_*.h`:** `61` zero-dependency ISO C99 headers (including PQC/crypto headers: `nc_ed25519.h`, `nc_mlkem.h`, `nc_mldsa.h`, `nc_xwing.h`, `nc_xwing_core.h`, `nc_hybrid_sig.h`, `nc_hybrid_sig_core.h`, `nc_simd.h`).
 - **Unified SDK (`runtime/nc_stack.h`):** version `nc-stack-1.1.0`, exposes **53 modules** across `core`, `network`, `storage`, `auth`, `messaging`, `observability`, and `fintech` subsystems (`tests/test_nc_stack_sdk.c`: **48/48 checks PASS** under ASan+UBSan).
 - **Build discipline:** `-std=c99 -Wall -Wextra -Werror -pthread -I runtime` (zero `-lm`, zero external libraries).
 

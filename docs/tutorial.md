@@ -145,7 +145,7 @@ nc build --debug contracts.nc -o contracts
 
 Nomancry enforces security boundaries directly in the type checker:
 
-- `secret[T]` (`E216`/`E217`/`E220`): blocks printing or branching on secrets, compares in constant time (`==`/`!=`, `ct_eq`), and wipes memory automatically on scope exit (`isurus_zeroize`).
+- `secret[T]` (`E216`/`E217`/`E220`): blocks printing or branching on secrets, compares in constant time (`==`/`!=`, `ct_eq`), and wipes memory automatically on scope exit (`nc_zeroize`).
 - `untrusted[T]` (`E223`): blocks external input from reaching `FS.*`, `Proc`, or `Net.*` sinks until unwrapped via `trust(...)`.
 - `linear struct` (`E219`): enforces single-use consumption (no nonce or resource reuse).
 - `canary[T]` (`E224`/`E225`/`E226`): isolates honeytokens from real secrets and privileged capabilities.

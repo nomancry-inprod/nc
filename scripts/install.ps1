@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Isurus one-command installer for Windows (x86_64 and arm64).
+  Nomancry one-command installer for Windows (x86_64 and arm64).
 .PARAMETER Version
   Release version to install (e.g. 3.2.0, v3.2.0, or latest). Default: latest.
 .PARAMETER Prefix
@@ -11,15 +11,15 @@
 
 [CmdletBinding()]
 param(
-    [string]$Version = $(if ($env:ISURUS_VERSION) { $env:ISURUS_VERSION } else { "latest" }),
-    [string]$Prefix = $(if ($env:ISURUS_PREFIX) { $env:ISURUS_PREFIX } else { Join-Path $env:LOCALAPPDATA "Isurus" }),
+    [string]$Version = $(if ($env:NC_VERSION) { $env:NC_VERSION } else { "latest" }),
+    [string]$Prefix = $(if ($env:NC_PREFIX) { $env:NC_PREFIX } else { Join-Path $env:LOCALAPPDATA "Nomancry" }),
     [switch]$DryRun
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-$Repo = "benthica/isurus"
+$Repo = "nomancry-inprod/nomancry"
 
 function Normalize-Version([string]$Raw) {
     if ([string]::IsNullOrWhiteSpace($Raw)) {
@@ -46,13 +46,13 @@ function Update-UserPath([string]$BinDir) {
     $entries = $userPath.Split(";", [System.StringSplitOptions]::RemoveEmptyEntries) | ForEach-Object { $_.TrimEnd("\") }
     $normalized = $BinDir.TrimEnd("\")
     if ($entries -contains $normalized) {
-        Write-Host "isurus-install: $BinDir is already on User PATH."
+        Write-Host "nc-install: $BinDir is already on User PATH."
         return
     }
     $newPath = if ([string]::IsNullOrEmpty($userPath)) { $BinDir } else { "$userPath;$BinDir" }
     [Environment]::SetEnvironmentVariable("Path", $newPath, "User")
     $env:Path = "$env:Path;$BinDir"
-    Write-Host "isurus-install: added $BinDir to User PATH. Restart your terminal if needed."
+    Write-Host "nc-install: added $BinDir to User PATH. Restart your terminal if needed."
 }
 
 $NormVersion = Normalize-Version $Version
@@ -69,28 +69,28 @@ $BinDir = Join-Path $Prefix "bin"
 $DestBin = Join-Path $BinDir "nc.exe"
 
 if ($DryRun) {
-    Write-Host "isurus-install: detected os: windows"
-    Write-Host "isurus-install: detected arch: $Arch"
-    Write-Host "isurus-install: version: $NormVersion"
-    Write-Host "isurus-install: prefix: $Prefix"
-    Write-Host "isurus-install: destination: $DestBin"
-    Write-Host "isurus-install: asset: $Asset"
-    Write-Host "isurus-install: asset url: $AssetUrl"
-    Write-Host "isurus-install: checksum url: $SumsUrl"
+    Write-Host "nc-install: detected os: windows"
+    Write-Host "nc-install: detected arch: $Arch"
+    Write-Host "nc-install: version: $NormVersion"
+    Write-Host "nc-install: prefix: $Prefix"
+    Write-Host "nc-install: destination: $DestBin"
+    Write-Host "nc-install: asset: $Asset"
+    Write-Host "nc-install: asset url: $AssetUrl"
+    Write-Host "nc-install: checksum url: $SumsUrl"
     exit 0
 }
 
-$TempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("isurus-install-" + [System.Guid]::NewGuid().ToString("N"))
+$TempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("nc-install-" + [System.Guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $TempDir -Force | Out-Null
 
 try {
     $ArchivePath = Join-Path $TempDir $Asset
     $SumsPath = Join-Path $TempDir "SHA256SUMS"
 
-    Write-Host "isurus-install: downloading $AssetUrl"
+    Write-Host "nc-install: downloading $AssetUrl"
     Invoke-WebRequest -Uri $AssetUrl -OutFile $ArchivePath -UseBasicParsing
 
-    Write-Host "isurus-install: downloading $SumsUrl"
+    Write-Host "nc-install: downloading $SumsUrl"
     Invoke-WebRequest -Uri $SumsUrl -OutFile $SumsPath -UseBasicParsing
 
     $Expected = $null
@@ -112,7 +112,7 @@ try {
     if ($Actual -ne $Expected) {
         throw "SHA-256 mismatch for ${Asset}: expected $Expected, got $Actual"
     }
-    Write-Host "isurus-install: SHA-256 verified for $Asset"
+    Write-Host "nc-install: SHA-256 verified for $Asset"
 
     $ExtractDir = Join-Path $TempDir "extract"
     Expand-Archive -Path $ArchivePath -DestinationPath $ExtractDir -Force
@@ -124,7 +124,7 @@ try {
 
     New-Item -ItemType Directory -Path $BinDir -Force | Out-Null
     Copy-Item -Path $Exe.FullName -Destination $DestBin -Force
-    Write-Host "isurus-install: installed $DestBin"
+    Write-Host "nc-install: installed $DestBin"
 
     Update-UserPath -BinDir $BinDir
 }

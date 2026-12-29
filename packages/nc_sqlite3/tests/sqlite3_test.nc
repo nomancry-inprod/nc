@@ -1,6 +1,6 @@
 mod sqlite3_test
 
-use isurus_sqlite3
+use nc_sqlite3
 
 pub fn main() -> i64
     uses [FFI("sqlite3"), FS.Read, FS.Write]

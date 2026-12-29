@@ -1,10 +1,10 @@
-#ifndef ISURUS_REACTOR_NET_H
-#define ISURUS_REACTOR_NET_H
+#ifndef NC_REACTOR_NET_H
+#define NC_REACTOR_NET_H
 
 /*
  * High-Concurrency Non-Blocking Network Reactor — Strict ISO C99
  *
- * Part of benthica/isurus Wave 9 #81.
+ * Part of nomancry-inprod/nomancry Wave 9 #81.
  * Features:
  *   - Multi-platform multiplexer: Linux epoll, macOS/BSD kqueue, POSIX poll, Win32 WSAPoll
  *   - Non-blocking TCP listener (O_NONBLOCK / FIONBIO, SO_REUSEADDR, TCP_NODELAY)
@@ -12,7 +12,7 @@
  *   - Per-connection power-of-two read/write ring buffers
  *   - Monotonic idle-timeout sweeping
  *   - HTTP/1.1 Keep-Alive multi-request parsing & response helpers
- *   - Thread-safe graceful shutdown draining (isurus_reactor_initiate_drain)
+ *   - Thread-safe graceful shutdown draining (nc_reactor_initiate_drain)
  *   - Callback API: on_accept, on_read, on_close, on_tick
  *   - Header-only, all static inline, zero external dependencies, NO -lm
  */
@@ -43,10 +43,10 @@
 #ifdef _MSC_VER
 #pragma comment(lib, "ws2_32.lib")
 #endif
-typedef SOCKET isurus_rnet_sock_t;
-#define ISURUS_RNET_INVALID_SOCK INVALID_SOCKET
-#define ISURUS_RNET_BACKEND_WSAPOLL 1
-#define ISURUS_RNET_BACKEND_NAME "WSAPoll"
+typedef SOCKET nc_rnet_sock_t;
+#define NC_RNET_INVALID_SOCK INVALID_SOCKET
+#define NC_RNET_BACKEND_WSAPOLL 1
+#define NC_RNET_BACKEND_NAME "WSAPoll"
 #else
 #include <arpa/inet.h>
 #include <errno.h>
@@ -58,21 +58,21 @@ typedef SOCKET isurus_rnet_sock_t;
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
-typedef int isurus_rnet_sock_t;
-#define ISURUS_RNET_INVALID_SOCK (-1)
+typedef int nc_rnet_sock_t;
+#define NC_RNET_INVALID_SOCK (-1)
 #if defined(__linux__)
 #include <sys/epoll.h>
-#define ISURUS_RNET_BACKEND_EPOLL 1
-#define ISURUS_RNET_BACKEND_NAME "epoll"
+#define NC_RNET_BACKEND_EPOLL 1
+#define NC_RNET_BACKEND_NAME "epoll"
 #elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__)
 #include <sys/event.h>
 #include <sys/time.h>
-#define ISURUS_RNET_BACKEND_KQUEUE 1
-#define ISURUS_RNET_BACKEND_NAME "kqueue"
+#define NC_RNET_BACKEND_KQUEUE 1
+#define NC_RNET_BACKEND_NAME "kqueue"
 #else
 #include <poll.h>
-#define ISURUS_RNET_BACKEND_POLL 1
-#define ISURUS_RNET_BACKEND_NAME "poll"
+#define NC_RNET_BACKEND_POLL 1
+#define NC_RNET_BACKEND_NAME "poll"
 #endif
 #endif
 
@@ -84,46 +84,46 @@ extern "C" {
  * Constants & Event Flags
  * ============================================================================ */
 
-#define ISURUS_RNET_EV_READ  0x01
-#define ISURUS_RNET_EV_WRITE 0x02
-#define ISURUS_RNET_EV_ERR   0x04
-#define ISURUS_RNET_EV_HUP   0x08
+#define NC_RNET_EV_READ  0x01
+#define NC_RNET_EV_WRITE 0x02
+#define NC_RNET_EV_ERR   0x04
+#define NC_RNET_EV_HUP   0x08
 
-#define ISURUS_RNET_DEFAULT_MAX_CONNS      1024U
-#define ISURUS_RNET_DEFAULT_BACKLOG        128
-#define ISURUS_RNET_DEFAULT_READ_BUF       16384U
-#define ISURUS_RNET_DEFAULT_WRITE_BUF      16384U
-#define ISURUS_RNET_DEFAULT_IDLE_MS        30000
-#define ISURUS_RNET_DEFAULT_SWEEP_MS       100
-#define ISURUS_RNET_DEFAULT_TICK_MS        100
-#define ISURUS_RNET_DEFAULT_BATCH_EVENTS   64
-#define ISURUS_RNET_SENTINEL_LISTEN        UINT64_MAX
-#define ISURUS_RNET_SENTINEL_WAKE          (UINT64_MAX - 1ULL)
-
-typedef enum {
-    ISURUS_RNET_STATE_RUNNING  = 0,
-    ISURUS_RNET_STATE_DRAINING = 1,
-    ISURUS_RNET_STATE_STOPPED  = 2
-} isurus_rnet_state_t;
+#define NC_RNET_DEFAULT_MAX_CONNS      1024U
+#define NC_RNET_DEFAULT_BACKLOG        128
+#define NC_RNET_DEFAULT_READ_BUF       16384U
+#define NC_RNET_DEFAULT_WRITE_BUF      16384U
+#define NC_RNET_DEFAULT_IDLE_MS        30000
+#define NC_RNET_DEFAULT_SWEEP_MS       100
+#define NC_RNET_DEFAULT_TICK_MS        100
+#define NC_RNET_DEFAULT_BATCH_EVENTS   64
+#define NC_RNET_SENTINEL_LISTEN        UINT64_MAX
+#define NC_RNET_SENTINEL_WAKE          (UINT64_MAX - 1ULL)
 
 typedef enum {
-    ISURUS_RNET_CLOSE_CLIENT   = 0,
-    ISURUS_RNET_CLOSE_LOCAL    = 1,
-    ISURUS_RNET_CLOSE_IDLE     = 2,
-    ISURUS_RNET_CLOSE_ERROR    = 3,
-    ISURUS_RNET_CLOSE_DRAIN    = 4,
-    ISURUS_RNET_CLOSE_SHUTDOWN = 5
-} isurus_rnet_close_reason_t;
+    NC_RNET_STATE_RUNNING  = 0,
+    NC_RNET_STATE_DRAINING = 1,
+    NC_RNET_STATE_STOPPED  = 2
+} nc_rnet_state_t;
+
+typedef enum {
+    NC_RNET_CLOSE_CLIENT   = 0,
+    NC_RNET_CLOSE_LOCAL    = 1,
+    NC_RNET_CLOSE_IDLE     = 2,
+    NC_RNET_CLOSE_ERROR    = 3,
+    NC_RNET_CLOSE_DRAIN    = 4,
+    NC_RNET_CLOSE_SHUTDOWN = 5
+} nc_rnet_close_reason_t;
 
 /* Callback return actions */
-#define ISURUS_RNET_OK    0
-#define ISURUS_RNET_CLOSE 1
+#define NC_RNET_OK    0
+#define NC_RNET_CLOSE 1
 
 /* ============================================================================
  * Monotonic Time & Socket Helpers
  * ============================================================================ */
 
-static inline int64_t isurus_rnet_now_ms(void) {
+static inline int64_t nc_rnet_now_ms(void) {
 #ifdef _WIN32
     return (int64_t)GetTickCount64();
 #else
@@ -135,8 +135,8 @@ static inline int64_t isurus_rnet_now_ms(void) {
 #endif
 }
 
-static inline void isurus_rnet_close_sock(isurus_rnet_sock_t fd) {
-    if (fd == ISURUS_RNET_INVALID_SOCK) return;
+static inline void nc_rnet_close_sock(nc_rnet_sock_t fd) {
+    if (fd == NC_RNET_INVALID_SOCK) return;
 #ifdef _WIN32
     closesocket(fd);
 #else
@@ -144,7 +144,7 @@ static inline void isurus_rnet_close_sock(isurus_rnet_sock_t fd) {
 #endif
 }
 
-static inline int isurus_rnet_set_nonblock(isurus_rnet_sock_t fd) {
+static inline int nc_rnet_set_nonblock(nc_rnet_sock_t fd) {
 #ifdef _WIN32
     u_long mode = 1;
     return ioctlsocket(fd, FIONBIO, &mode) == 0 ? 0 : -1;
@@ -156,7 +156,7 @@ static inline int isurus_rnet_set_nonblock(isurus_rnet_sock_t fd) {
 #endif
 }
 
-static inline void isurus_rnet_set_cloexec(isurus_rnet_sock_t fd) {
+static inline void nc_rnet_set_cloexec(nc_rnet_sock_t fd) {
 #ifndef _WIN32
     int fdflags = fcntl(fd, F_GETFD, 0);
     if (fdflags >= 0) {
@@ -167,7 +167,7 @@ static inline void isurus_rnet_set_cloexec(isurus_rnet_sock_t fd) {
 #endif
 }
 
-static inline void isurus_rnet_set_nodelay(isurus_rnet_sock_t fd) {
+static inline void nc_rnet_set_nodelay(nc_rnet_sock_t fd) {
     int yes = 1;
 #ifdef _WIN32
     (void)setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, (const char*)&yes, (int)sizeof(yes));
@@ -176,7 +176,7 @@ static inline void isurus_rnet_set_nodelay(isurus_rnet_sock_t fd) {
 #endif
 }
 
-static inline void isurus_rnet_set_reuseaddr(isurus_rnet_sock_t fd) {
+static inline void nc_rnet_set_reuseaddr(nc_rnet_sock_t fd) {
     int yes = 1;
 #ifdef _WIN32
     (void)setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, (const char*)&yes, (int)sizeof(yes));
@@ -185,7 +185,7 @@ static inline void isurus_rnet_set_reuseaddr(isurus_rnet_sock_t fd) {
 #endif
 }
 
-static inline void isurus_rnet_set_nosigpipe(isurus_rnet_sock_t fd) {
+static inline void nc_rnet_set_nosigpipe(nc_rnet_sock_t fd) {
 #if defined(SO_NOSIGPIPE) && !defined(_WIN32)
     int yes = 1;
     (void)setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &yes, (socklen_t)sizeof(yes));
@@ -194,7 +194,7 @@ static inline void isurus_rnet_set_nosigpipe(isurus_rnet_sock_t fd) {
 #endif
 }
 
-static inline bool isurus_rnet_would_block(void) {
+static inline bool nc_rnet_would_block(void) {
 #ifdef _WIN32
     int e = WSAGetLastError();
     return e == WSAEWOULDBLOCK || e == WSAEINPROGRESS;
@@ -203,7 +203,7 @@ static inline bool isurus_rnet_would_block(void) {
 #endif
 }
 
-static inline int isurus_rnet_net_init(void) {
+static inline int nc_rnet_net_init(void) {
 #ifdef _WIN32
     WSADATA wsa;
     return WSAStartup(MAKEWORD(2, 2), &wsa) == 0 ? 0 : -1;
@@ -223,9 +223,9 @@ typedef struct {
     size_t   head;
     size_t   tail;
     size_t   len;
-} isurus_rnet_ring_t;
+} nc_rnet_ring_t;
 
-static inline size_t isurus_rnet_next_pow2(size_t n) {
+static inline size_t nc_rnet_next_pow2(size_t n) {
     size_t p = 64U;
     while (p < n) {
         if (p > SIZE_MAX / 2U) return p;
@@ -234,10 +234,10 @@ static inline size_t isurus_rnet_next_pow2(size_t n) {
     return p;
 }
 
-static inline int isurus_rnet_ring_init(isurus_rnet_ring_t* rb, size_t min_cap) {
+static inline int nc_rnet_ring_init(nc_rnet_ring_t* rb, size_t min_cap) {
     size_t cap;
     if (!rb) return -1;
-    cap = isurus_rnet_next_pow2(min_cap == 0 ? ISURUS_RNET_DEFAULT_READ_BUF : min_cap);
+    cap = nc_rnet_next_pow2(min_cap == 0 ? NC_RNET_DEFAULT_READ_BUF : min_cap);
     rb->data = (uint8_t*)malloc(cap);
     if (!rb->data) {
         rb->cap = 0;
@@ -255,7 +255,7 @@ static inline int isurus_rnet_ring_init(isurus_rnet_ring_t* rb, size_t min_cap) 
     return 0;
 }
 
-static inline void isurus_rnet_ring_free(isurus_rnet_ring_t* rb) {
+static inline void nc_rnet_ring_free(nc_rnet_ring_t* rb) {
     if (!rb) return;
     free(rb->data);
     rb->data = NULL;
@@ -266,22 +266,22 @@ static inline void isurus_rnet_ring_free(isurus_rnet_ring_t* rb) {
     rb->len = 0;
 }
 
-static inline void isurus_rnet_ring_reset(isurus_rnet_ring_t* rb) {
+static inline void nc_rnet_ring_reset(nc_rnet_ring_t* rb) {
     if (!rb) return;
     rb->head = 0;
     rb->tail = 0;
     rb->len = 0;
 }
 
-static inline size_t isurus_rnet_ring_readable(const isurus_rnet_ring_t* rb) {
+static inline size_t nc_rnet_ring_readable(const nc_rnet_ring_t* rb) {
     return rb ? rb->len : 0U;
 }
 
-static inline size_t isurus_rnet_ring_writable(const isurus_rnet_ring_t* rb) {
+static inline size_t nc_rnet_ring_writable(const nc_rnet_ring_t* rb) {
     return (rb && rb->cap >= rb->len) ? (rb->cap - rb->len) : 0U;
 }
 
-static inline size_t isurus_rnet_ring_write(isurus_rnet_ring_t* rb, const void* src, size_t n) {
+static inline size_t nc_rnet_ring_write(nc_rnet_ring_t* rb, const void* src, size_t n) {
     const uint8_t* p = (const uint8_t*)src;
     size_t avail, to_write, first, second;
     if (!rb || !rb->data || !src || n == 0) return 0U;
@@ -300,8 +300,8 @@ static inline size_t isurus_rnet_ring_write(isurus_rnet_ring_t* rb, const void* 
     return to_write;
 }
 
-static inline size_t isurus_rnet_ring_peek_at(
-    const isurus_rnet_ring_t* rb,
+static inline size_t nc_rnet_ring_peek_at(
+    const nc_rnet_ring_t* rb,
     size_t offset,
     void* dst,
     size_t n
@@ -322,11 +322,11 @@ static inline size_t isurus_rnet_ring_peek_at(
     return to_read;
 }
 
-static inline size_t isurus_rnet_ring_peek(const isurus_rnet_ring_t* rb, void* dst, size_t n) {
-    return isurus_rnet_ring_peek_at(rb, 0U, dst, n);
+static inline size_t nc_rnet_ring_peek(const nc_rnet_ring_t* rb, void* dst, size_t n) {
+    return nc_rnet_ring_peek_at(rb, 0U, dst, n);
 }
 
-static inline size_t isurus_rnet_ring_consume(isurus_rnet_ring_t* rb, size_t n) {
+static inline size_t nc_rnet_ring_consume(nc_rnet_ring_t* rb, size_t n) {
     size_t drop;
     if (!rb || n == 0) return 0U;
     drop = (n < rb->len) ? n : rb->len;
@@ -339,16 +339,16 @@ static inline size_t isurus_rnet_ring_consume(isurus_rnet_ring_t* rb, size_t n) 
     return drop;
 }
 
-static inline size_t isurus_rnet_ring_read(isurus_rnet_ring_t* rb, void* dst, size_t n) {
-    size_t got = isurus_rnet_ring_peek(rb, dst, n);
-    (void)isurus_rnet_ring_consume(rb, got);
+static inline size_t nc_rnet_ring_read(nc_rnet_ring_t* rb, void* dst, size_t n) {
+    size_t got = nc_rnet_ring_peek(rb, dst, n);
+    (void)nc_rnet_ring_consume(rb, got);
     return got;
 }
 
 /* Search for a byte sequence in the ring buffer starting at offset.
  * Returns offset of first byte if found, or SIZE_MAX if not found. */
-static inline size_t isurus_rnet_ring_find_seq(
-    const isurus_rnet_ring_t* rb,
+static inline size_t nc_rnet_ring_find_seq(
+    const nc_rnet_ring_t* rb,
     const void* needle,
     size_t needle_len
 ) {
@@ -370,7 +370,7 @@ static inline size_t isurus_rnet_ring_find_seq(
 
 /* Read directly from non-blocking socket into ring buffer.
  * Returns bytes read (>0), 0 on EAGAIN, -1 on EOF, -2 on fatal error. */
-static inline int64_t isurus_rnet_ring_recv_sock(isurus_rnet_ring_t* rb, isurus_rnet_sock_t fd) {
+static inline int64_t nc_rnet_ring_recv_sock(nc_rnet_ring_t* rb, nc_rnet_sock_t fd) {
     size_t total = 0;
     while (rb->len < rb->cap) {
         size_t space = rb->cap - rb->len;
@@ -389,7 +389,7 @@ static inline int64_t isurus_rnet_ring_recv_sock(isurus_rnet_ring_t* rb, isurus_
         } else if (got == 0) {
             return total > 0 ? (int64_t)total : -1;
         } else {
-            if (isurus_rnet_would_block()) {
+            if (nc_rnet_would_block()) {
                 return (int64_t)total;
             }
 #ifndef _WIN32
@@ -403,7 +403,7 @@ static inline int64_t isurus_rnet_ring_recv_sock(isurus_rnet_ring_t* rb, isurus_
 
 /* Flush ring buffer directly to non-blocking socket.
  * Returns bytes sent (>=0), or -1 on fatal error. */
-static inline int64_t isurus_rnet_ring_send_sock(isurus_rnet_ring_t* rb, isurus_rnet_sock_t fd) {
+static inline int64_t nc_rnet_ring_send_sock(nc_rnet_ring_t* rb, nc_rnet_sock_t fd) {
     size_t total = 0;
     while (rb->len > 0) {
         size_t contig = rb->cap - rb->head;
@@ -430,7 +430,7 @@ static inline int64_t isurus_rnet_ring_send_sock(isurus_rnet_ring_t* rb, isurus_
         } else if (sent == 0) {
             break;
         } else {
-            if (isurus_rnet_would_block()) {
+            if (nc_rnet_would_block()) {
                 break;
             }
 #ifndef _WIN32
@@ -446,22 +446,22 @@ static inline int64_t isurus_rnet_ring_send_sock(isurus_rnet_ring_t* rb, isurus_
  * Forward Declarations & Types
  * ============================================================================ */
 
-typedef struct isurus_rnet isurus_rnet_t;
-typedef struct isurus_rnet_conn isurus_rnet_conn_t;
+typedef struct nc_rnet nc_rnet_t;
+typedef struct nc_rnet_conn nc_rnet_conn_t;
 
-typedef int (*isurus_rnet_on_accept_fn)(isurus_rnet_t* r, isurus_rnet_conn_t* c, void* user_ctx);
-typedef int (*isurus_rnet_on_read_fn)(isurus_rnet_t* r, isurus_rnet_conn_t* c, void* user_ctx);
-typedef void (*isurus_rnet_on_close_fn)(isurus_rnet_t* r, isurus_rnet_conn_t* c,
-                                        isurus_rnet_close_reason_t reason, void* user_ctx);
-typedef void (*isurus_rnet_on_tick_fn)(isurus_rnet_t* r, int64_t now_ms, void* user_ctx);
+typedef int (*nc_rnet_on_accept_fn)(nc_rnet_t* r, nc_rnet_conn_t* c, void* user_ctx);
+typedef int (*nc_rnet_on_read_fn)(nc_rnet_t* r, nc_rnet_conn_t* c, void* user_ctx);
+typedef void (*nc_rnet_on_close_fn)(nc_rnet_t* r, nc_rnet_conn_t* c,
+                                        nc_rnet_close_reason_t reason, void* user_ctx);
+typedef void (*nc_rnet_on_tick_fn)(nc_rnet_t* r, int64_t now_ms, void* user_ctx);
 
 typedef struct {
-    isurus_rnet_on_accept_fn on_accept;
-    isurus_rnet_on_read_fn   on_read;
-    isurus_rnet_on_close_fn  on_close;
-    isurus_rnet_on_tick_fn   on_tick;
+    nc_rnet_on_accept_fn on_accept;
+    nc_rnet_on_read_fn   on_read;
+    nc_rnet_on_close_fn  on_close;
+    nc_rnet_on_tick_fn   on_tick;
     void*                    user_ctx;
-} isurus_rnet_callbacks_t;
+} nc_rnet_callbacks_t;
 
 typedef struct {
     size_t  max_conns;
@@ -473,7 +473,7 @@ typedef struct {
     int64_t tick_interval_ms;
     int     batch_events;
     bool    backpressure_send_503;
-} isurus_rnet_config_t;
+} nc_rnet_config_t;
 
 typedef struct {
     uint64_t accepted;
@@ -486,11 +486,11 @@ typedef struct {
     uint64_t requests_handled;
     size_t   active_conns;
     size_t   active_requests;
-    isurus_rnet_state_t state;
-} isurus_rnet_stats_t;
+    nc_rnet_state_t state;
+} nc_rnet_stats_t;
 
-struct isurus_rnet_conn {
-    isurus_rnet_sock_t fd;
+struct nc_rnet_conn {
+    nc_rnet_sock_t fd;
     uint32_t           slot;
     uint32_t           gen;
     bool               in_use;
@@ -502,33 +502,33 @@ struct isurus_rnet_conn {
     int64_t            created_ms;
     int64_t            last_activity_ms;
     uint64_t           requests_served;
-    isurus_rnet_ring_t rbuf;
-    isurus_rnet_ring_t wbuf;
+    nc_rnet_ring_t rbuf;
+    nc_rnet_ring_t wbuf;
     void*              conn_ctx;
 };
 
-#if defined(ISURUS_RNET_BACKEND_POLL) || defined(ISURUS_RNET_BACKEND_WSAPOLL)
+#if defined(NC_RNET_BACKEND_POLL) || defined(NC_RNET_BACKEND_WSAPOLL)
 typedef struct {
-    isurus_rnet_sock_t fd;
+    nc_rnet_sock_t fd;
     uint64_t           tag;
     int                events;
-} isurus_rnet_poll_entry_t;
+} nc_rnet_poll_entry_t;
 #endif
 
-struct isurus_rnet {
-    isurus_rnet_config_t    cfg;
-    isurus_rnet_callbacks_t cb;
-    isurus_rnet_sock_t      listen_fd;
+struct nc_rnet {
+    nc_rnet_config_t    cfg;
+    nc_rnet_callbacks_t cb;
+    nc_rnet_sock_t      listen_fd;
     uint16_t                bound_port;
 
-#if defined(ISURUS_RNET_BACKEND_EPOLL)
+#if defined(NC_RNET_BACKEND_EPOLL)
     int epoll_fd;
     struct epoll_event* ev_buf;
-#elif defined(ISURUS_RNET_BACKEND_KQUEUE)
+#elif defined(NC_RNET_BACKEND_KQUEUE)
     int kq_fd;
     struct kevent* ev_buf;
 #else
-    isurus_rnet_poll_entry_t* poll_entries;
+    nc_rnet_poll_entry_t* poll_entries;
     size_t                    poll_count;
     size_t                    poll_cap;
 #ifdef _WIN32
@@ -539,8 +539,8 @@ struct isurus_rnet {
 #endif
 
 #ifdef _WIN32
-    isurus_rnet_sock_t wake_rfd;
-    isurus_rnet_sock_t wake_wfd;
+    nc_rnet_sock_t wake_rfd;
+    nc_rnet_sock_t wake_wfd;
     CRITICAL_SECTION   mu;
     CONDITION_VARIABLE drain_cv;
 #else
@@ -550,14 +550,14 @@ struct isurus_rnet {
     pthread_cond_t  drain_cv;
 #endif
 
-    isurus_rnet_conn_t* conns;
+    nc_rnet_conn_t* conns;
     uint32_t*           free_stack;
     size_t              free_top;
     size_t              active_conns;
     size_t              active_requests;
     uint32_t            next_gen;
 
-    isurus_rnet_state_t state;
+    nc_rnet_state_t state;
     bool                stop_requested;
     bool                listen_detached;
     bool                drain_done;
@@ -576,19 +576,19 @@ struct isurus_rnet {
     uint64_t stats_requests_handled;
 };
 
-static inline uint64_t isurus_rnet_pack_tag(uint32_t slot, uint32_t gen) {
+static inline uint64_t nc_rnet_pack_tag(uint32_t slot, uint32_t gen) {
     return ((uint64_t)gen << 32) | (uint64_t)slot;
 }
 
-static inline uint32_t isurus_rnet_tag_slot(uint64_t tag) {
+static inline uint32_t nc_rnet_tag_slot(uint64_t tag) {
     return (uint32_t)(tag & 0xFFFFFFFFU);
 }
 
-static inline uint32_t isurus_rnet_tag_gen(uint64_t tag) {
+static inline uint32_t nc_rnet_tag_gen(uint64_t tag) {
     return (uint32_t)(tag >> 32);
 }
 
-static inline void isurus_rnet_lock(isurus_rnet_t* r) {
+static inline void nc_rnet_lock(nc_rnet_t* r) {
 #ifdef _WIN32
     EnterCriticalSection(&r->mu);
 #else
@@ -596,7 +596,7 @@ static inline void isurus_rnet_lock(isurus_rnet_t* r) {
 #endif
 }
 
-static inline void isurus_rnet_unlock(isurus_rnet_t* r) {
+static inline void nc_rnet_unlock(nc_rnet_t* r) {
 #ifdef _WIN32
     LeaveCriticalSection(&r->mu);
 #else
@@ -604,7 +604,7 @@ static inline void isurus_rnet_unlock(isurus_rnet_t* r) {
 #endif
 }
 
-static inline void isurus_rnet_drain_broadcast(isurus_rnet_t* r) {
+static inline void nc_rnet_drain_broadcast(nc_rnet_t* r) {
 #ifdef _WIN32
     WakeAllConditionVariable(&r->drain_cv);
 #else
@@ -612,17 +612,17 @@ static inline void isurus_rnet_drain_broadcast(isurus_rnet_t* r) {
 #endif
 }
 
-static inline isurus_rnet_config_t isurus_rnet_config_default(void) {
-    isurus_rnet_config_t cfg;
+static inline nc_rnet_config_t nc_rnet_config_default(void) {
+    nc_rnet_config_t cfg;
     memset(&cfg, 0, sizeof(cfg));
-    cfg.max_conns = ISURUS_RNET_DEFAULT_MAX_CONNS;
-    cfg.listen_backlog = ISURUS_RNET_DEFAULT_BACKLOG;
-    cfg.read_buf_size = ISURUS_RNET_DEFAULT_READ_BUF;
-    cfg.write_buf_size = ISURUS_RNET_DEFAULT_WRITE_BUF;
-    cfg.idle_timeout_ms = ISURUS_RNET_DEFAULT_IDLE_MS;
-    cfg.sweep_interval_ms = ISURUS_RNET_DEFAULT_SWEEP_MS;
-    cfg.tick_interval_ms = ISURUS_RNET_DEFAULT_TICK_MS;
-    cfg.batch_events = ISURUS_RNET_DEFAULT_BATCH_EVENTS;
+    cfg.max_conns = NC_RNET_DEFAULT_MAX_CONNS;
+    cfg.listen_backlog = NC_RNET_DEFAULT_BACKLOG;
+    cfg.read_buf_size = NC_RNET_DEFAULT_READ_BUF;
+    cfg.write_buf_size = NC_RNET_DEFAULT_WRITE_BUF;
+    cfg.idle_timeout_ms = NC_RNET_DEFAULT_IDLE_MS;
+    cfg.sweep_interval_ms = NC_RNET_DEFAULT_SWEEP_MS;
+    cfg.tick_interval_ms = NC_RNET_DEFAULT_TICK_MS;
+    cfg.batch_events = NC_RNET_DEFAULT_BATCH_EVENTS;
     cfg.backpressure_send_503 = true;
     return cfg;
 }
@@ -631,13 +631,13 @@ static inline isurus_rnet_config_t isurus_rnet_config_default(void) {
  * Self-Pipe / Wakeup Helpers
  * ============================================================================ */
 
-static inline int isurus_rnet_wake_init(isurus_rnet_t* r) {
+static inline int nc_rnet_wake_init(nc_rnet_t* r) {
 #ifdef _WIN32
     /* Loopback TCP socket pair for Win32 wake notification */
-    isurus_rnet_sock_t lst = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    nc_rnet_sock_t lst = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     struct sockaddr_in addr;
     int alen = (int)sizeof(addr);
-    if (lst == ISURUS_RNET_INVALID_SOCK) return -1;
+    if (lst == NC_RNET_INVALID_SOCK) return -1;
     memset(&addr, 0, sizeof(addr));
     addr.sin_family = AF_INET;
     addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
@@ -645,48 +645,48 @@ static inline int isurus_rnet_wake_init(isurus_rnet_t* r) {
     if (bind(lst, (struct sockaddr*)&addr, sizeof(addr)) != 0 ||
         listen(lst, 1) != 0 ||
         getsockname(lst, (struct sockaddr*)&addr, &alen) != 0) {
-        isurus_rnet_close_sock(lst);
+        nc_rnet_close_sock(lst);
         return -1;
     }
     r->wake_wfd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-    if (r->wake_wfd == ISURUS_RNET_INVALID_SOCK) {
-        isurus_rnet_close_sock(lst);
+    if (r->wake_wfd == NC_RNET_INVALID_SOCK) {
+        nc_rnet_close_sock(lst);
         return -1;
     }
     if (connect(r->wake_wfd, (struct sockaddr*)&addr, sizeof(addr)) != 0) {
-        isurus_rnet_close_sock(r->wake_wfd);
-        isurus_rnet_close_sock(lst);
-        r->wake_wfd = ISURUS_RNET_INVALID_SOCK;
+        nc_rnet_close_sock(r->wake_wfd);
+        nc_rnet_close_sock(lst);
+        r->wake_wfd = NC_RNET_INVALID_SOCK;
         return -1;
     }
     r->wake_rfd = accept(lst, NULL, NULL);
-    isurus_rnet_close_sock(lst);
-    if (r->wake_rfd == ISURUS_RNET_INVALID_SOCK) {
-        isurus_rnet_close_sock(r->wake_wfd);
-        r->wake_wfd = ISURUS_RNET_INVALID_SOCK;
+    nc_rnet_close_sock(lst);
+    if (r->wake_rfd == NC_RNET_INVALID_SOCK) {
+        nc_rnet_close_sock(r->wake_wfd);
+        r->wake_wfd = NC_RNET_INVALID_SOCK;
         return -1;
     }
-    (void)isurus_rnet_set_nonblock(r->wake_rfd);
-    (void)isurus_rnet_set_nonblock(r->wake_wfd);
+    (void)nc_rnet_set_nonblock(r->wake_rfd);
+    (void)nc_rnet_set_nonblock(r->wake_wfd);
     return 0;
 #else
     int fds[2];
     if (pipe(fds) != 0) return -1;
-    isurus_rnet_set_cloexec(fds[0]);
-    isurus_rnet_set_cloexec(fds[1]);
-    (void)isurus_rnet_set_nonblock(fds[0]);
-    (void)isurus_rnet_set_nonblock(fds[1]);
+    nc_rnet_set_cloexec(fds[0]);
+    nc_rnet_set_cloexec(fds[1]);
+    (void)nc_rnet_set_nonblock(fds[0]);
+    (void)nc_rnet_set_nonblock(fds[1]);
     r->wake_rfd = fds[0];
     r->wake_wfd = fds[1];
     return 0;
 #endif
 }
 
-static inline void isurus_rnet_wake(isurus_rnet_t* r) {
+static inline void nc_rnet_wake(nc_rnet_t* r) {
     unsigned char b = 1;
     if (!r || !r->init_ok) return;
 #ifdef _WIN32
-    if (r->wake_wfd != ISURUS_RNET_INVALID_SOCK) {
+    if (r->wake_wfd != NC_RNET_INVALID_SOCK) {
         (void)send(r->wake_wfd, (const char*)&b, 1, 0);
     }
 #else
@@ -697,11 +697,11 @@ static inline void isurus_rnet_wake(isurus_rnet_t* r) {
 #endif
 }
 
-static inline void isurus_rnet_wake_drain(isurus_rnet_t* r) {
+static inline void nc_rnet_wake_drain(nc_rnet_t* r) {
     unsigned char buf[64];
     if (!r) return;
 #ifdef _WIN32
-    while (r->wake_rfd != ISURUS_RNET_INVALID_SOCK &&
+    while (r->wake_rfd != NC_RNET_INVALID_SOCK &&
            recv(r->wake_rfd, (char*)buf, (int)sizeof(buf), 0) > 0) {
     }
 #else
@@ -714,11 +714,11 @@ static inline void isurus_rnet_wake_drain(isurus_rnet_t* r) {
  * Multiplexer Backend Operations (epoll / kqueue / poll / WSAPoll)
  * ============================================================================ */
 
-static inline int isurus_rnet_mux_init(isurus_rnet_t* r) {
-#if defined(ISURUS_RNET_BACKEND_EPOLL)
+static inline int nc_rnet_mux_init(nc_rnet_t* r) {
+#if defined(NC_RNET_BACKEND_EPOLL)
     r->epoll_fd = epoll_create(64);
     if (r->epoll_fd < 0) return -1;
-    isurus_rnet_set_cloexec(r->epoll_fd);
+    nc_rnet_set_cloexec(r->epoll_fd);
     r->ev_buf = (struct epoll_event*)calloc((size_t)r->cfg.batch_events, sizeof(struct epoll_event));
     if (!r->ev_buf) {
         close(r->epoll_fd);
@@ -726,10 +726,10 @@ static inline int isurus_rnet_mux_init(isurus_rnet_t* r) {
         return -1;
     }
     return 0;
-#elif defined(ISURUS_RNET_BACKEND_KQUEUE)
+#elif defined(NC_RNET_BACKEND_KQUEUE)
     r->kq_fd = kqueue();
     if (r->kq_fd < 0) return -1;
-    isurus_rnet_set_cloexec(r->kq_fd);
+    nc_rnet_set_cloexec(r->kq_fd);
     r->ev_buf = (struct kevent*)calloc((size_t)r->cfg.batch_events, sizeof(struct kevent));
     if (!r->ev_buf) {
         close(r->kq_fd);
@@ -739,7 +739,7 @@ static inline int isurus_rnet_mux_init(isurus_rnet_t* r) {
     return 0;
 #else
     size_t cap = r->cfg.max_conns + 4U;
-    r->poll_entries = (isurus_rnet_poll_entry_t*)calloc(cap, sizeof(isurus_rnet_poll_entry_t));
+    r->poll_entries = (nc_rnet_poll_entry_t*)calloc(cap, sizeof(nc_rnet_poll_entry_t));
 #ifdef _WIN32
     r->poll_fds = (WSAPOLLFD*)calloc(cap, sizeof(WSAPOLLFD));
 #else
@@ -758,15 +758,15 @@ static inline int isurus_rnet_mux_init(isurus_rnet_t* r) {
 #endif
 }
 
-static inline void isurus_rnet_mux_destroy(isurus_rnet_t* r) {
-#if defined(ISURUS_RNET_BACKEND_EPOLL)
+static inline void nc_rnet_mux_destroy(nc_rnet_t* r) {
+#if defined(NC_RNET_BACKEND_EPOLL)
     if (r->epoll_fd >= 0) {
         close(r->epoll_fd);
         r->epoll_fd = -1;
     }
     free(r->ev_buf);
     r->ev_buf = NULL;
-#elif defined(ISURUS_RNET_BACKEND_KQUEUE)
+#elif defined(NC_RNET_BACKEND_KQUEUE)
     if (r->kq_fd >= 0) {
         close(r->kq_fd);
         r->kq_fd = -1;
@@ -783,21 +783,21 @@ static inline void isurus_rnet_mux_destroy(isurus_rnet_t* r) {
 #endif
 }
 
-static inline int isurus_rnet_mux_add(isurus_rnet_t* r, isurus_rnet_sock_t fd, uint64_t tag, int events) {
-#if defined(ISURUS_RNET_BACKEND_EPOLL)
+static inline int nc_rnet_mux_add(nc_rnet_t* r, nc_rnet_sock_t fd, uint64_t tag, int events) {
+#if defined(NC_RNET_BACKEND_EPOLL)
     struct epoll_event ev;
     memset(&ev, 0, sizeof(ev));
-    if (events & ISURUS_RNET_EV_READ) ev.events |= EPOLLIN;
-    if (events & ISURUS_RNET_EV_WRITE) ev.events |= EPOLLOUT;
+    if (events & NC_RNET_EV_READ) ev.events |= EPOLLIN;
+    if (events & NC_RNET_EV_WRITE) ev.events |= EPOLLOUT;
     ev.data.u64 = tag;
     return epoll_ctl(r->epoll_fd, EPOLL_CTL_ADD, fd, &ev) == 0 ? 0 : -1;
-#elif defined(ISURUS_RNET_BACKEND_KQUEUE)
+#elif defined(NC_RNET_BACKEND_KQUEUE)
     struct kevent ch[2];
     int n = 0;
-    if (events & ISURUS_RNET_EV_READ) {
+    if (events & NC_RNET_EV_READ) {
         EV_SET(&ch[n++], (uintptr_t)fd, EVFILT_READ, EV_ADD | EV_ENABLE, 0, 0, (void*)(uintptr_t)tag);
     }
-    if (events & ISURUS_RNET_EV_WRITE) {
+    if (events & NC_RNET_EV_WRITE) {
         EV_SET(&ch[n++], (uintptr_t)fd, EVFILT_WRITE, EV_ADD | EV_ENABLE, 0, 0, (void*)(uintptr_t)tag);
     }
     if (n == 0) return 0;
@@ -820,24 +820,24 @@ static inline int isurus_rnet_mux_add(isurus_rnet_t* r, isurus_rnet_sock_t fd, u
 #endif
 }
 
-static inline int isurus_rnet_mux_mod(isurus_rnet_t* r, isurus_rnet_sock_t fd, uint64_t tag, int events) {
-#if defined(ISURUS_RNET_BACKEND_EPOLL)
+static inline int nc_rnet_mux_mod(nc_rnet_t* r, nc_rnet_sock_t fd, uint64_t tag, int events) {
+#if defined(NC_RNET_BACKEND_EPOLL)
     struct epoll_event ev;
     memset(&ev, 0, sizeof(ev));
-    if (events & ISURUS_RNET_EV_READ) ev.events |= EPOLLIN;
-    if (events & ISURUS_RNET_EV_WRITE) ev.events |= EPOLLOUT;
+    if (events & NC_RNET_EV_READ) ev.events |= EPOLLIN;
+    if (events & NC_RNET_EV_WRITE) ev.events |= EPOLLOUT;
     ev.data.u64 = tag;
     return epoll_ctl(r->epoll_fd, EPOLL_CTL_MOD, fd, &ev) == 0 ? 0 : -1;
-#elif defined(ISURUS_RNET_BACKEND_KQUEUE)
+#elif defined(NC_RNET_BACKEND_KQUEUE)
     struct kevent ch;
-    if (events & ISURUS_RNET_EV_READ) {
+    if (events & NC_RNET_EV_READ) {
         EV_SET(&ch, (uintptr_t)fd, EVFILT_READ, EV_ADD | EV_ENABLE, 0, 0, (void*)(uintptr_t)tag);
         if (kevent(r->kq_fd, &ch, 1, NULL, 0, NULL) != 0) return -1;
     } else {
         EV_SET(&ch, (uintptr_t)fd, EVFILT_READ, EV_DELETE, 0, 0, NULL);
         if (kevent(r->kq_fd, &ch, 1, NULL, 0, NULL) != 0 && errno != ENOENT) return -1;
     }
-    if (events & ISURUS_RNET_EV_WRITE) {
+    if (events & NC_RNET_EV_WRITE) {
         EV_SET(&ch, (uintptr_t)fd, EVFILT_WRITE, EV_ADD | EV_ENABLE, 0, 0, (void*)(uintptr_t)tag);
         if (kevent(r->kq_fd, &ch, 1, NULL, 0, NULL) != 0) return -1;
     } else {
@@ -858,10 +858,10 @@ static inline int isurus_rnet_mux_mod(isurus_rnet_t* r, isurus_rnet_sock_t fd, u
 #endif
 }
 
-static inline void isurus_rnet_mux_del(isurus_rnet_t* r, isurus_rnet_sock_t fd) {
-#if defined(ISURUS_RNET_BACKEND_EPOLL)
+static inline void nc_rnet_mux_del(nc_rnet_t* r, nc_rnet_sock_t fd) {
+#if defined(NC_RNET_BACKEND_EPOLL)
     (void)epoll_ctl(r->epoll_fd, EPOLL_CTL_DEL, fd, NULL);
-#elif defined(ISURUS_RNET_BACKEND_KQUEUE)
+#elif defined(NC_RNET_BACKEND_KQUEUE)
     struct kevent ch[2];
     EV_SET(&ch[0], (uintptr_t)fd, EVFILT_READ, EV_DELETE, 0, 0, NULL);
     EV_SET(&ch[1], (uintptr_t)fd, EVFILT_WRITE, EV_DELETE, 0, 0, NULL);
@@ -883,36 +883,36 @@ static inline void isurus_rnet_mux_del(isurus_rnet_t* r, isurus_rnet_sock_t fd) 
  * Lifecycle: Init, Listen, Destroy
  * ============================================================================ */
 
-static inline int isurus_rnet_init(
-    isurus_rnet_t* r,
-    const isurus_rnet_config_t* cfg,
-    const isurus_rnet_callbacks_t* cb
+static inline int nc_rnet_init(
+    nc_rnet_t* r,
+    const nc_rnet_config_t* cfg,
+    const nc_rnet_callbacks_t* cb
 ) {
     size_t i;
     if (!r) return -1;
     memset(r, 0, sizeof(*r));
-    r->listen_fd = ISURUS_RNET_INVALID_SOCK;
-    r->wake_rfd = ISURUS_RNET_INVALID_SOCK;
-    r->wake_wfd = ISURUS_RNET_INVALID_SOCK;
-#if defined(ISURUS_RNET_BACKEND_EPOLL)
+    r->listen_fd = NC_RNET_INVALID_SOCK;
+    r->wake_rfd = NC_RNET_INVALID_SOCK;
+    r->wake_wfd = NC_RNET_INVALID_SOCK;
+#if defined(NC_RNET_BACKEND_EPOLL)
     r->epoll_fd = -1;
-#elif defined(ISURUS_RNET_BACKEND_KQUEUE)
+#elif defined(NC_RNET_BACKEND_KQUEUE)
     r->kq_fd = -1;
 #endif
 
-    if (isurus_rnet_net_init() != 0) return -1;
+    if (nc_rnet_net_init() != 0) return -1;
 
-    r->cfg = cfg ? *cfg : isurus_rnet_config_default();
-    if (r->cfg.max_conns == 0) r->cfg.max_conns = ISURUS_RNET_DEFAULT_MAX_CONNS;
-    if (r->cfg.listen_backlog <= 0) r->cfg.listen_backlog = ISURUS_RNET_DEFAULT_BACKLOG;
-    if (r->cfg.read_buf_size == 0) r->cfg.read_buf_size = ISURUS_RNET_DEFAULT_READ_BUF;
-    if (r->cfg.write_buf_size == 0) r->cfg.write_buf_size = ISURUS_RNET_DEFAULT_WRITE_BUF;
-    if (r->cfg.sweep_interval_ms <= 0) r->cfg.sweep_interval_ms = ISURUS_RNET_DEFAULT_SWEEP_MS;
-    if (r->cfg.batch_events <= 0) r->cfg.batch_events = ISURUS_RNET_DEFAULT_BATCH_EVENTS;
+    r->cfg = cfg ? *cfg : nc_rnet_config_default();
+    if (r->cfg.max_conns == 0) r->cfg.max_conns = NC_RNET_DEFAULT_MAX_CONNS;
+    if (r->cfg.listen_backlog <= 0) r->cfg.listen_backlog = NC_RNET_DEFAULT_BACKLOG;
+    if (r->cfg.read_buf_size == 0) r->cfg.read_buf_size = NC_RNET_DEFAULT_READ_BUF;
+    if (r->cfg.write_buf_size == 0) r->cfg.write_buf_size = NC_RNET_DEFAULT_WRITE_BUF;
+    if (r->cfg.sweep_interval_ms <= 0) r->cfg.sweep_interval_ms = NC_RNET_DEFAULT_SWEEP_MS;
+    if (r->cfg.batch_events <= 0) r->cfg.batch_events = NC_RNET_DEFAULT_BATCH_EVENTS;
 
     if (cb) r->cb = *cb;
 
-    r->conns = (isurus_rnet_conn_t*)calloc(r->cfg.max_conns, sizeof(isurus_rnet_conn_t));
+    r->conns = (nc_rnet_conn_t*)calloc(r->cfg.max_conns, sizeof(nc_rnet_conn_t));
     r->free_stack = (uint32_t*)calloc(r->cfg.max_conns, sizeof(uint32_t));
     if (!r->conns || !r->free_stack) {
         free(r->conns);
@@ -922,7 +922,7 @@ static inline int isurus_rnet_init(
         return -1;
     }
     for (i = 0; i < r->cfg.max_conns; i++) {
-        r->conns[i].fd = ISURUS_RNET_INVALID_SOCK;
+        r->conns[i].fd = NC_RNET_INVALID_SOCK;
         r->conns[i].slot = (uint32_t)i;
         r->free_stack[i] = (uint32_t)(r->cfg.max_conns - 1U - i);
     }
@@ -950,7 +950,7 @@ static inline int isurus_rnet_init(
     }
 #endif
 
-    if (isurus_rnet_mux_init(r) != 0) {
+    if (nc_rnet_mux_init(r) != 0) {
 #ifdef _WIN32
         DeleteCriticalSection(&r->mu);
 #else
@@ -964,8 +964,8 @@ static inline int isurus_rnet_init(
         return -1;
     }
 
-    if (isurus_rnet_wake_init(r) != 0) {
-        isurus_rnet_mux_destroy(r);
+    if (nc_rnet_wake_init(r) != 0) {
+        nc_rnet_mux_destroy(r);
 #ifdef _WIN32
         DeleteCriticalSection(&r->mu);
 #else
@@ -979,12 +979,12 @@ static inline int isurus_rnet_init(
         return -1;
     }
 
-    if (isurus_rnet_mux_add(r, r->wake_rfd, ISURUS_RNET_SENTINEL_WAKE, ISURUS_RNET_EV_READ) != 0) {
-        isurus_rnet_close_sock(r->wake_rfd);
-        isurus_rnet_close_sock(r->wake_wfd);
-        r->wake_rfd = ISURUS_RNET_INVALID_SOCK;
-        r->wake_wfd = ISURUS_RNET_INVALID_SOCK;
-        isurus_rnet_mux_destroy(r);
+    if (nc_rnet_mux_add(r, r->wake_rfd, NC_RNET_SENTINEL_WAKE, NC_RNET_EV_READ) != 0) {
+        nc_rnet_close_sock(r->wake_rfd);
+        nc_rnet_close_sock(r->wake_wfd);
+        r->wake_rfd = NC_RNET_INVALID_SOCK;
+        r->wake_wfd = NC_RNET_INVALID_SOCK;
+        nc_rnet_mux_destroy(r);
 #ifdef _WIN32
         DeleteCriticalSection(&r->mu);
 #else
@@ -998,15 +998,15 @@ static inline int isurus_rnet_init(
         return -1;
     }
 
-    r->state = ISURUS_RNET_STATE_RUNNING;
-    r->last_sweep_ms = isurus_rnet_now_ms();
+    r->state = NC_RNET_STATE_RUNNING;
+    r->last_sweep_ms = nc_rnet_now_ms();
     r->last_tick_ms = r->last_sweep_ms;
     r->init_ok = true;
     return 0;
 }
 
-static inline int isurus_rnet_listen(isurus_rnet_t* r, const char* bind_ip, uint16_t port) {
-    isurus_rnet_sock_t sfd;
+static inline int nc_rnet_listen(nc_rnet_t* r, const char* bind_ip, uint16_t port) {
+    nc_rnet_sock_t sfd;
     struct sockaddr_in addr;
 #ifdef _WIN32
     int alen = (int)sizeof(addr);
@@ -1014,15 +1014,15 @@ static inline int isurus_rnet_listen(isurus_rnet_t* r, const char* bind_ip, uint
     socklen_t alen = (socklen_t)sizeof(addr);
 #endif
     if (!r || !r->init_ok) return -1;
-    if (r->listen_fd != ISURUS_RNET_INVALID_SOCK) return -1;
+    if (r->listen_fd != NC_RNET_INVALID_SOCK) return -1;
 
     sfd = socket(AF_INET, SOCK_STREAM, 0);
-    if (sfd == ISURUS_RNET_INVALID_SOCK) return -1;
-    isurus_rnet_set_cloexec(sfd);
-    isurus_rnet_set_reuseaddr(sfd);
-    isurus_rnet_set_nodelay(sfd);
-    if (isurus_rnet_set_nonblock(sfd) != 0) {
-        isurus_rnet_close_sock(sfd);
+    if (sfd == NC_RNET_INVALID_SOCK) return -1;
+    nc_rnet_set_cloexec(sfd);
+    nc_rnet_set_reuseaddr(sfd);
+    nc_rnet_set_nodelay(sfd);
+    if (nc_rnet_set_nonblock(sfd) != 0) {
+        nc_rnet_close_sock(sfd);
         return -1;
     }
 
@@ -1032,24 +1032,24 @@ static inline int isurus_rnet_listen(isurus_rnet_t* r, const char* bind_ip, uint
     if (!bind_ip || bind_ip[0] == '\0') {
         addr.sin_addr.s_addr = htonl(INADDR_ANY);
     } else if (inet_pton(AF_INET, bind_ip, &addr.sin_addr) != 1) {
-        isurus_rnet_close_sock(sfd);
+        nc_rnet_close_sock(sfd);
         return -1;
     }
 
     if (bind(sfd, (struct sockaddr*)&addr, sizeof(addr)) != 0) {
-        isurus_rnet_close_sock(sfd);
+        nc_rnet_close_sock(sfd);
         return -1;
     }
     if (listen(sfd, r->cfg.listen_backlog) != 0) {
-        isurus_rnet_close_sock(sfd);
+        nc_rnet_close_sock(sfd);
         return -1;
     }
     if (getsockname(sfd, (struct sockaddr*)&addr, &alen) != 0) {
-        isurus_rnet_close_sock(sfd);
+        nc_rnet_close_sock(sfd);
         return -1;
     }
-    if (isurus_rnet_mux_add(r, sfd, ISURUS_RNET_SENTINEL_LISTEN, ISURUS_RNET_EV_READ) != 0) {
-        isurus_rnet_close_sock(sfd);
+    if (nc_rnet_mux_add(r, sfd, NC_RNET_SENTINEL_LISTEN, NC_RNET_EV_READ) != 0) {
+        nc_rnet_close_sock(sfd);
         return -1;
     }
 
@@ -1059,54 +1059,54 @@ static inline int isurus_rnet_listen(isurus_rnet_t* r, const char* bind_ip, uint
     return 0;
 }
 
-static inline uint16_t isurus_rnet_port(const isurus_rnet_t* r) {
+static inline uint16_t nc_rnet_port(const nc_rnet_t* r) {
     return r ? r->bound_port : 0U;
 }
 
-static inline void isurus_rnet_update_conn_interest(isurus_rnet_t* r, isurus_rnet_conn_t* c) {
-    int want = ISURUS_RNET_EV_READ;
+static inline void nc_rnet_update_conn_interest(nc_rnet_t* r, nc_rnet_conn_t* c) {
+    int want = NC_RNET_EV_READ;
     if (c->wbuf.len > 0) {
-        want |= ISURUS_RNET_EV_WRITE;
+        want |= NC_RNET_EV_WRITE;
         c->want_write = true;
     } else {
         c->want_write = false;
     }
-    (void)isurus_rnet_mux_mod(r, c->fd, isurus_rnet_pack_tag(c->slot, c->gen), want);
+    (void)nc_rnet_mux_mod(r, c->fd, nc_rnet_pack_tag(c->slot, c->gen), want);
 }
 
-static inline void isurus_rnet_set_request_active(isurus_rnet_t* r, isurus_rnet_conn_t* c, bool active) {
+static inline void nc_rnet_set_request_active(nc_rnet_t* r, nc_rnet_conn_t* c, bool active) {
     if (!r || !c || c->request_active == active) return;
     c->request_active = active;
-    isurus_rnet_lock(r);
+    nc_rnet_lock(r);
     if (active) {
         r->active_requests++;
     } else if (r->active_requests > 0) {
         r->active_requests--;
     }
-    isurus_rnet_unlock(r);
+    nc_rnet_unlock(r);
 }
 
-static inline void isurus_rnet_force_close_conn(
-    isurus_rnet_t* r,
-    isurus_rnet_conn_t* c,
-    isurus_rnet_close_reason_t reason
+static inline void nc_rnet_force_close_conn(
+    nc_rnet_t* r,
+    nc_rnet_conn_t* c,
+    nc_rnet_close_reason_t reason
 ) {
     uint32_t slot;
     if (!r || !c || !c->in_use) return;
     slot = c->slot;
     if (c->request_active) {
-        isurus_rnet_set_request_active(r, c, false);
+        nc_rnet_set_request_active(r, c, false);
     }
     if (r->cb.on_close) {
         r->cb.on_close(r, c, reason, r->cb.user_ctx);
     }
-    if (c->fd != ISURUS_RNET_INVALID_SOCK) {
-        isurus_rnet_mux_del(r, c->fd);
-        isurus_rnet_close_sock(c->fd);
-        c->fd = ISURUS_RNET_INVALID_SOCK;
+    if (c->fd != NC_RNET_INVALID_SOCK) {
+        nc_rnet_mux_del(r, c->fd);
+        nc_rnet_close_sock(c->fd);
+        c->fd = NC_RNET_INVALID_SOCK;
     }
-    isurus_rnet_ring_free(&c->rbuf);
-    isurus_rnet_ring_free(&c->wbuf);
+    nc_rnet_ring_free(&c->rbuf);
+    nc_rnet_ring_free(&c->wbuf);
     c->in_use = false;
     c->closing = false;
     c->want_write = false;
@@ -1114,40 +1114,40 @@ static inline void isurus_rnet_force_close_conn(
     c->drain_close_after_flush = false;
     c->conn_ctx = NULL;
 
-    isurus_rnet_lock(r);
+    nc_rnet_lock(r);
     if (r->active_conns > 0) r->active_conns--;
     r->stats_closed++;
-    if (reason == ISURUS_RNET_CLOSE_IDLE) r->stats_closed_idle++;
-    isurus_rnet_unlock(r);
+    if (reason == NC_RNET_CLOSE_IDLE) r->stats_closed_idle++;
+    nc_rnet_unlock(r);
 
     r->free_stack[r->free_top++] = slot;
 }
 
-static inline void isurus_rnet_destroy(isurus_rnet_t* r) {
+static inline void nc_rnet_destroy(nc_rnet_t* r) {
     size_t i;
     if (!r || !r->init_ok) return;
     for (i = 0; i < r->cfg.max_conns; i++) {
         if (r->conns[i].in_use) {
-            isurus_rnet_force_close_conn(r, &r->conns[i], ISURUS_RNET_CLOSE_SHUTDOWN);
+            nc_rnet_force_close_conn(r, &r->conns[i], NC_RNET_CLOSE_SHUTDOWN);
         }
     }
-    if (r->listen_fd != ISURUS_RNET_INVALID_SOCK) {
+    if (r->listen_fd != NC_RNET_INVALID_SOCK) {
         if (!r->listen_detached) {
-            isurus_rnet_mux_del(r, r->listen_fd);
+            nc_rnet_mux_del(r, r->listen_fd);
         }
-        isurus_rnet_close_sock(r->listen_fd);
-        r->listen_fd = ISURUS_RNET_INVALID_SOCK;
+        nc_rnet_close_sock(r->listen_fd);
+        r->listen_fd = NC_RNET_INVALID_SOCK;
     }
-    if (r->wake_rfd != ISURUS_RNET_INVALID_SOCK) {
-        isurus_rnet_mux_del(r, r->wake_rfd);
-        isurus_rnet_close_sock(r->wake_rfd);
-        r->wake_rfd = ISURUS_RNET_INVALID_SOCK;
+    if (r->wake_rfd != NC_RNET_INVALID_SOCK) {
+        nc_rnet_mux_del(r, r->wake_rfd);
+        nc_rnet_close_sock(r->wake_rfd);
+        r->wake_rfd = NC_RNET_INVALID_SOCK;
     }
-    if (r->wake_wfd != ISURUS_RNET_INVALID_SOCK) {
-        isurus_rnet_close_sock(r->wake_wfd);
-        r->wake_wfd = ISURUS_RNET_INVALID_SOCK;
+    if (r->wake_wfd != NC_RNET_INVALID_SOCK) {
+        nc_rnet_close_sock(r->wake_wfd);
+        r->wake_wfd = NC_RNET_INVALID_SOCK;
     }
-    isurus_rnet_mux_destroy(r);
+    nc_rnet_mux_destroy(r);
     free(r->conns);
     free(r->free_stack);
     r->conns = NULL;
@@ -1165,7 +1165,7 @@ static inline void isurus_rnet_destroy(isurus_rnet_t* r) {
  * Connection I/O Helpers
  * ============================================================================ */
 
-static inline int isurus_rnet_send(isurus_rnet_t* r, isurus_rnet_conn_t* c, const void* data, size_t len) {
+static inline int nc_rnet_send(nc_rnet_t* r, nc_rnet_conn_t* c, const void* data, size_t len) {
     size_t queued;
     int64_t sent;
     if (!r || !c || !c->in_use || !data) return -1;
@@ -1183,14 +1183,14 @@ static inline int isurus_rnet_send(isurus_rnet_t* r, isurus_rnet_conn_t* c, cons
         ssize_t n = send(c->fd, data, len, flags);
 #endif
         if (n > 0) {
-            isurus_rnet_lock(r);
+            nc_rnet_lock(r);
             r->stats_bytes_written += (uint64_t)n;
-            isurus_rnet_unlock(r);
-            c->last_activity_ms = isurus_rnet_now_ms();
+            nc_rnet_unlock(r);
+            c->last_activity_ms = nc_rnet_now_ms();
             if ((size_t)n == len) return 0;
             data = (const uint8_t*)data + (size_t)n;
             len -= (size_t)n;
-        } else if (n < 0 && !isurus_rnet_would_block()) {
+        } else if (n < 0 && !nc_rnet_would_block()) {
 #ifndef _WIN32
             if (errno != EINTR) return -1;
 #else
@@ -1199,32 +1199,32 @@ static inline int isurus_rnet_send(isurus_rnet_t* r, isurus_rnet_conn_t* c, cons
         }
     }
 
-    queued = isurus_rnet_ring_write(&c->wbuf, data, len);
+    queued = nc_rnet_ring_write(&c->wbuf, data, len);
     if (queued < len) {
         /* Output ring buffer full -> try flushing once */
-        sent = isurus_rnet_ring_send_sock(&c->wbuf, c->fd);
+        sent = nc_rnet_ring_send_sock(&c->wbuf, c->fd);
         if (sent < 0) return -1;
         if (sent > 0) {
-            isurus_rnet_lock(r);
+            nc_rnet_lock(r);
             r->stats_bytes_written += (uint64_t)sent;
-            isurus_rnet_unlock(r);
+            nc_rnet_unlock(r);
         }
-        queued += isurus_rnet_ring_write(&c->wbuf, (const uint8_t*)data + queued, len - queued);
+        queued += nc_rnet_ring_write(&c->wbuf, (const uint8_t*)data + queued, len - queued);
         if (queued < len) return -1;
     }
     if (c->wbuf.len > 0 && !c->want_write) {
-        isurus_rnet_update_conn_interest(r, c);
+        nc_rnet_update_conn_interest(r, c);
     }
     return 0;
 }
 
-static inline void isurus_rnet_close_conn(isurus_rnet_t* r, isurus_rnet_conn_t* c) {
+static inline void nc_rnet_close_conn(nc_rnet_t* r, nc_rnet_conn_t* c) {
     if (!r || !c || !c->in_use) return;
     if (c->wbuf.len == 0) {
-        isurus_rnet_force_close_conn(r, c, ISURUS_RNET_CLOSE_LOCAL);
+        nc_rnet_force_close_conn(r, c, NC_RNET_CLOSE_LOCAL);
     } else {
         c->closing = true;
-        isurus_rnet_update_conn_interest(r, c);
+        nc_rnet_update_conn_interest(r, c);
     }
 }
 
@@ -1232,7 +1232,7 @@ static inline void isurus_rnet_close_conn(isurus_rnet_t* r, isurus_rnet_conn_t* 
  * Backpressure 503 Rejection
  * ============================================================================ */
 
-static inline void isurus_rnet_reject_503(isurus_rnet_sock_t fd, bool send_503) {
+static inline void nc_rnet_reject_503(nc_rnet_sock_t fd, bool send_503) {
     if (send_503) {
         static const char resp[] =
             "HTTP/1.1 503 Service Unavailable\r\n"
@@ -1251,61 +1251,61 @@ static inline void isurus_rnet_reject_503(isurus_rnet_sock_t fd, bool send_503) 
         (void)send(fd, resp, sizeof(resp) - 1U, flags);
 #endif
     }
-    isurus_rnet_close_sock(fd);
+    nc_rnet_close_sock(fd);
 }
 
 /* ============================================================================
  * Accept / Read / Write / Sweep Event Handlers
  * ============================================================================ */
 
-static inline void isurus_rnet_handle_accept(isurus_rnet_t* r, int64_t now_ms) {
-    isurus_rnet_state_t st;
-    isurus_rnet_lock(r);
+static inline void nc_rnet_handle_accept(nc_rnet_t* r, int64_t now_ms) {
+    nc_rnet_state_t st;
+    nc_rnet_lock(r);
     st = r->state;
-    isurus_rnet_unlock(r);
+    nc_rnet_unlock(r);
 
     for (;;) {
-        isurus_rnet_sock_t cfd = accept(r->listen_fd, NULL, NULL);
-        if (cfd == ISURUS_RNET_INVALID_SOCK) {
-            if (isurus_rnet_would_block()) break;
+        nc_rnet_sock_t cfd = accept(r->listen_fd, NULL, NULL);
+        if (cfd == NC_RNET_INVALID_SOCK) {
+            if (nc_rnet_would_block()) break;
 #ifndef _WIN32
             if (errno == EINTR) continue;
 #endif
             break;
         }
-        isurus_rnet_set_cloexec(cfd);
-        (void)isurus_rnet_set_nonblock(cfd);
-        isurus_rnet_set_nodelay(cfd);
-        isurus_rnet_set_nosigpipe(cfd);
+        nc_rnet_set_cloexec(cfd);
+        (void)nc_rnet_set_nonblock(cfd);
+        nc_rnet_set_nodelay(cfd);
+        nc_rnet_set_nosigpipe(cfd);
 
-        if (st != ISURUS_RNET_STATE_RUNNING) {
-            isurus_rnet_reject_503(cfd, r->cfg.backpressure_send_503);
-            isurus_rnet_lock(r);
+        if (st != NC_RNET_STATE_RUNNING) {
+            nc_rnet_reject_503(cfd, r->cfg.backpressure_send_503);
+            nc_rnet_lock(r);
             r->stats_rejected_drain++;
-            isurus_rnet_unlock(r);
+            nc_rnet_unlock(r);
             continue;
         }
 
         if (r->free_top == 0) {
-            isurus_rnet_reject_503(cfd, r->cfg.backpressure_send_503);
-            isurus_rnet_lock(r);
+            nc_rnet_reject_503(cfd, r->cfg.backpressure_send_503);
+            nc_rnet_lock(r);
             r->stats_rejected_bp++;
-            isurus_rnet_unlock(r);
+            nc_rnet_unlock(r);
             continue;
         }
 
         {
             uint32_t slot = r->free_stack[--r->free_top];
-            isurus_rnet_conn_t* c = &r->conns[slot];
-            if (isurus_rnet_ring_init(&c->rbuf, r->cfg.read_buf_size) != 0) {
+            nc_rnet_conn_t* c = &r->conns[slot];
+            if (nc_rnet_ring_init(&c->rbuf, r->cfg.read_buf_size) != 0) {
                 r->free_stack[r->free_top++] = slot;
-                isurus_rnet_reject_503(cfd, r->cfg.backpressure_send_503);
+                nc_rnet_reject_503(cfd, r->cfg.backpressure_send_503);
                 continue;
             }
-            if (isurus_rnet_ring_init(&c->wbuf, r->cfg.write_buf_size) != 0) {
-                isurus_rnet_ring_free(&c->rbuf);
+            if (nc_rnet_ring_init(&c->wbuf, r->cfg.write_buf_size) != 0) {
+                nc_rnet_ring_free(&c->rbuf);
                 r->free_stack[r->free_top++] = slot;
-                isurus_rnet_reject_503(cfd, r->cfg.backpressure_send_503);
+                nc_rnet_reject_503(cfd, r->cfg.backpressure_send_503);
                 continue;
             }
             c->fd = cfd;
@@ -1322,58 +1322,58 @@ static inline void isurus_rnet_handle_accept(isurus_rnet_t* r, int64_t now_ms) {
             c->requests_served = 0;
             c->conn_ctx = NULL;
 
-            if (isurus_rnet_mux_add(r, cfd, isurus_rnet_pack_tag(slot, c->gen), ISURUS_RNET_EV_READ) != 0) {
-                isurus_rnet_ring_free(&c->rbuf);
-                isurus_rnet_ring_free(&c->wbuf);
+            if (nc_rnet_mux_add(r, cfd, nc_rnet_pack_tag(slot, c->gen), NC_RNET_EV_READ) != 0) {
+                nc_rnet_ring_free(&c->rbuf);
+                nc_rnet_ring_free(&c->wbuf);
                 c->in_use = false;
-                c->fd = ISURUS_RNET_INVALID_SOCK;
+                c->fd = NC_RNET_INVALID_SOCK;
                 r->free_stack[r->free_top++] = slot;
-                isurus_rnet_close_sock(cfd);
+                nc_rnet_close_sock(cfd);
                 continue;
             }
 
-            isurus_rnet_lock(r);
+            nc_rnet_lock(r);
             r->active_conns++;
             r->stats_accepted++;
-            isurus_rnet_unlock(r);
+            nc_rnet_unlock(r);
 
             if (r->cb.on_accept) {
-                if (r->cb.on_accept(r, c, r->cb.user_ctx) != ISURUS_RNET_OK) {
-                    isurus_rnet_force_close_conn(r, c, ISURUS_RNET_CLOSE_LOCAL);
+                if (r->cb.on_accept(r, c, r->cb.user_ctx) != NC_RNET_OK) {
+                    nc_rnet_force_close_conn(r, c, NC_RNET_CLOSE_LOCAL);
                 }
             }
         }
     }
 }
 
-static inline void isurus_rnet_handle_conn_event(
-    isurus_rnet_t* r,
+static inline void nc_rnet_handle_conn_event(
+    nc_rnet_t* r,
     uint64_t tag,
     int revents,
     int64_t now_ms
 ) {
-    uint32_t slot = isurus_rnet_tag_slot(tag);
-    uint32_t gen = isurus_rnet_tag_gen(tag);
-    isurus_rnet_conn_t* c;
+    uint32_t slot = nc_rnet_tag_slot(tag);
+    uint32_t gen = nc_rnet_tag_gen(tag);
+    nc_rnet_conn_t* c;
     if (slot >= r->cfg.max_conns) return;
     c = &r->conns[slot];
     if (!c->in_use || c->gen != gen) return;
 
-    if (revents & ISURUS_RNET_EV_ERR) {
-        isurus_rnet_force_close_conn(r, c, ISURUS_RNET_CLOSE_ERROR);
+    if (revents & NC_RNET_EV_ERR) {
+        nc_rnet_force_close_conn(r, c, NC_RNET_CLOSE_ERROR);
         return;
     }
 
-    if (revents & ISURUS_RNET_EV_READ) {
-        int64_t n = isurus_rnet_ring_recv_sock(&c->rbuf, c->fd);
+    if (revents & NC_RNET_EV_READ) {
+        int64_t n = nc_rnet_ring_recv_sock(&c->rbuf, c->fd);
         if (n > 0) {
             c->last_activity_ms = now_ms;
-            isurus_rnet_lock(r);
+            nc_rnet_lock(r);
             r->stats_bytes_read += (uint64_t)n;
-            isurus_rnet_unlock(r);
+            nc_rnet_unlock(r);
             if (r->cb.on_read) {
-                if (r->cb.on_read(r, c, r->cb.user_ctx) != ISURUS_RNET_OK) {
-                    isurus_rnet_force_close_conn(r, c, ISURUS_RNET_CLOSE_LOCAL);
+                if (r->cb.on_read(r, c, r->cb.user_ctx) != NC_RNET_OK) {
+                    nc_rnet_force_close_conn(r, c, NC_RNET_CLOSE_LOCAL);
                     return;
                 }
                 if (!c->in_use || c->gen != gen) return;
@@ -1381,80 +1381,80 @@ static inline void isurus_rnet_handle_conn_event(
         } else if (n == -1) {
             /* Peer closed read side; flush pending writes if any, then close */
             if (c->wbuf.len == 0) {
-                isurus_rnet_force_close_conn(r, c, ISURUS_RNET_CLOSE_CLIENT);
+                nc_rnet_force_close_conn(r, c, NC_RNET_CLOSE_CLIENT);
                 return;
             }
             c->closing = true;
         } else if (n == -2) {
-            isurus_rnet_force_close_conn(r, c, ISURUS_RNET_CLOSE_ERROR);
+            nc_rnet_force_close_conn(r, c, NC_RNET_CLOSE_ERROR);
             return;
         }
     }
 
-    if ((revents & ISURUS_RNET_EV_WRITE) && c->in_use && c->gen == gen && c->wbuf.len > 0) {
-        int64_t sent = isurus_rnet_ring_send_sock(&c->wbuf, c->fd);
+    if ((revents & NC_RNET_EV_WRITE) && c->in_use && c->gen == gen && c->wbuf.len > 0) {
+        int64_t sent = nc_rnet_ring_send_sock(&c->wbuf, c->fd);
         if (sent < 0) {
-            isurus_rnet_force_close_conn(r, c, ISURUS_RNET_CLOSE_ERROR);
+            nc_rnet_force_close_conn(r, c, NC_RNET_CLOSE_ERROR);
             return;
         }
         if (sent > 0) {
             c->last_activity_ms = now_ms;
-            isurus_rnet_lock(r);
+            nc_rnet_lock(r);
             r->stats_bytes_written += (uint64_t)sent;
-            isurus_rnet_unlock(r);
+            nc_rnet_unlock(r);
         }
         if (c->wbuf.len == 0) {
             if (c->closing || c->drain_close_after_flush) {
-                isurus_rnet_force_close_conn(
-                    r, c, c->drain_close_after_flush ? ISURUS_RNET_CLOSE_DRAIN : ISURUS_RNET_CLOSE_LOCAL);
+                nc_rnet_force_close_conn(
+                    r, c, c->drain_close_after_flush ? NC_RNET_CLOSE_DRAIN : NC_RNET_CLOSE_LOCAL);
                 return;
             }
             if (c->want_write) {
-                isurus_rnet_update_conn_interest(r, c);
+                nc_rnet_update_conn_interest(r, c);
             }
         }
     }
 
-    if ((revents & ISURUS_RNET_EV_HUP) && c->in_use && c->gen == gen) {
+    if ((revents & NC_RNET_EV_HUP) && c->in_use && c->gen == gen) {
         if (c->wbuf.len == 0) {
-            isurus_rnet_force_close_conn(r, c, ISURUS_RNET_CLOSE_CLIENT);
+            nc_rnet_force_close_conn(r, c, NC_RNET_CLOSE_CLIENT);
         } else {
             c->closing = true;
         }
     }
 }
 
-static inline void isurus_rnet_sweep_idle(isurus_rnet_t* r, int64_t now_ms) {
+static inline void nc_rnet_sweep_idle(nc_rnet_t* r, int64_t now_ms) {
     size_t i;
     if (r->cfg.idle_timeout_ms <= 0) return;
     for (i = 0; i < r->cfg.max_conns; i++) {
-        isurus_rnet_conn_t* c = &r->conns[i];
+        nc_rnet_conn_t* c = &r->conns[i];
         if (!c->in_use) continue;
         if ((now_ms - c->last_activity_ms) >= r->cfg.idle_timeout_ms) {
-            isurus_rnet_force_close_conn(r, c, ISURUS_RNET_CLOSE_IDLE);
+            nc_rnet_force_close_conn(r, c, NC_RNET_CLOSE_IDLE);
         }
     }
 }
 
-static inline void isurus_rnet_check_drain(isurus_rnet_t* r) {
+static inline void nc_rnet_check_drain(nc_rnet_t* r) {
     size_t i;
     size_t pending_work = 0;
-    isurus_rnet_state_t st;
+    nc_rnet_state_t st;
 
-    isurus_rnet_lock(r);
+    nc_rnet_lock(r);
     st = r->state;
-    isurus_rnet_unlock(r);
+    nc_rnet_unlock(r);
 
-    if (st != ISURUS_RNET_STATE_DRAINING) return;
+    if (st != NC_RNET_STATE_DRAINING) return;
 
     /* Detach listener once we begin draining so no new connections enter */
-    if (r->listen_fd != ISURUS_RNET_INVALID_SOCK && !r->listen_detached) {
-        isurus_rnet_mux_del(r, r->listen_fd);
+    if (r->listen_fd != NC_RNET_INVALID_SOCK && !r->listen_detached) {
+        nc_rnet_mux_del(r, r->listen_fd);
         r->listen_detached = true;
     }
 
     for (i = 0; i < r->cfg.max_conns; i++) {
-        isurus_rnet_conn_t* c = &r->conns[i];
+        nc_rnet_conn_t* c = &r->conns[i];
         if (!c->in_use) continue;
         if (c->request_active || c->wbuf.len > 0 || c->rbuf.len > 0) {
             pending_work++;
@@ -1463,17 +1463,17 @@ static inline void isurus_rnet_check_drain(isurus_rnet_t* r) {
             }
         } else {
             /* Idle keep-alive connection with no in-flight work: close cleanly */
-            isurus_rnet_force_close_conn(r, c, ISURUS_RNET_CLOSE_DRAIN);
+            nc_rnet_force_close_conn(r, c, NC_RNET_CLOSE_DRAIN);
         }
     }
 
     if (pending_work == 0) {
-        isurus_rnet_lock(r);
+        nc_rnet_lock(r);
         r->drain_done = true;
-        r->state = ISURUS_RNET_STATE_STOPPED;
+        r->state = NC_RNET_STATE_STOPPED;
         r->stop_requested = true;
-        isurus_rnet_drain_broadcast(r);
-        isurus_rnet_unlock(r);
+        nc_rnet_drain_broadcast(r);
+        nc_rnet_unlock(r);
     }
 }
 
@@ -1489,9 +1489,9 @@ typedef struct {
     size_t content_length;
     size_t header_len;
     size_t total_len;
-} isurus_rnet_http_req_t;
+} nc_rnet_http_req_t;
 
-static inline bool isurus_rnet_ascii_ieq(const char* a, const char* b, size_t n) {
+static inline bool nc_rnet_ascii_ieq(const char* a, const char* b, size_t n) {
     size_t i;
     for (i = 0; i < n; i++) {
         unsigned char ca = (unsigned char)a[i];
@@ -1506,13 +1506,13 @@ static inline bool isurus_rnet_ascii_ieq(const char* a, const char* b, size_t n)
 /* Inspect ring buffer for the next complete HTTP/1.1 request.
  * Returns:
  *   1  = complete request parsed into *out (caller reads body at offset header_len,
- *        then calls isurus_rnet_ring_consume(&c->rbuf, out->total_len))
+ *        then calls nc_rnet_ring_consume(&c->rbuf, out->total_len))
  *   0  = incomplete (need more bytes)
  *  -1  = malformed request
  */
-static inline int isurus_rnet_http_parse_next(
-    const isurus_rnet_ring_t* rb,
-    isurus_rnet_http_req_t* out
+static inline int nc_rnet_http_parse_next(
+    const nc_rnet_ring_t* rb,
+    nc_rnet_http_req_t* out
 ) {
     size_t hdr_end, hdr_len, line_start, line_end;
     char hdr_buf[8192];
@@ -1525,14 +1525,14 @@ static inline int isurus_rnet_http_parse_next(
     out->minor_version = 1;
     out->keep_alive = true;
 
-    hdr_end = isurus_rnet_ring_find_seq(rb, "\r\n\r\n", 4U);
+    hdr_end = nc_rnet_ring_find_seq(rb, "\r\n\r\n", 4U);
     if (hdr_end == SIZE_MAX) {
         if (rb->len >= sizeof(hdr_buf) - 1U) return -1;
         return 0;
     }
     hdr_len = hdr_end + 4U;
     if (hdr_len >= sizeof(hdr_buf)) return -1;
-    (void)isurus_rnet_ring_peek(rb, hdr_buf, hdr_len);
+    (void)nc_rnet_ring_peek(rb, hdr_buf, hdr_len);
     hdr_buf[hdr_len] = '\0';
 
     /* Parse request line */
@@ -1570,7 +1570,7 @@ static inline int isurus_rnet_http_parse_next(
         if (!le) break;
         line_end = (size_t)(le - hdr_buf);
         len = line_end - line_start;
-        if (len > 15U && isurus_rnet_ascii_ieq(line, "content-length:", 15U)) {
+        if (len > 15U && nc_rnet_ascii_ieq(line, "content-length:", 15U)) {
             const char* v = line + 15U;
             size_t cl = 0;
             while (*v == ' ' || *v == '\t') v++;
@@ -1582,12 +1582,12 @@ static inline int isurus_rnet_http_parse_next(
                 v++;
             }
             out->content_length = cl;
-        } else if (len > 11U && isurus_rnet_ascii_ieq(line, "connection:", 11U)) {
+        } else if (len > 11U && nc_rnet_ascii_ieq(line, "connection:", 11U)) {
             const char* v = line + 11U;
             while (*v == ' ' || *v == '\t') v++;
-            if (isurus_rnet_ascii_ieq(v, "close", 5U)) {
+            if (nc_rnet_ascii_ieq(v, "close", 5U)) {
                 out->keep_alive = false;
-            } else if (isurus_rnet_ascii_ieq(v, "keep-alive", 10U)) {
+            } else if (nc_rnet_ascii_ieq(v, "keep-alive", 10U)) {
                 out->keep_alive = true;
             }
         }
@@ -1601,9 +1601,9 @@ static inline int isurus_rnet_http_parse_next(
     return 1;
 }
 
-static inline int isurus_rnet_http_send_response(
-    isurus_rnet_t* r,
-    isurus_rnet_conn_t* c,
+static inline int nc_rnet_http_send_response(
+    nc_rnet_t* r,
+    nc_rnet_conn_t* c,
     int status_code,
     const char* status_text,
     const char* content_type,
@@ -1613,14 +1613,14 @@ static inline int isurus_rnet_http_send_response(
 ) {
     char hdr[512];
     int hlen;
-    isurus_rnet_state_t st;
+    nc_rnet_state_t st;
 
     if (!r || !c || !c->in_use) return -1;
-    isurus_rnet_lock(r);
+    nc_rnet_lock(r);
     st = r->state;
-    isurus_rnet_unlock(r);
+    nc_rnet_unlock(r);
 
-    if (st != ISURUS_RNET_STATE_RUNNING) {
+    if (st != NC_RNET_STATE_RUNNING) {
         keep_alive = false;
     }
     hlen = snprintf(
@@ -1638,34 +1638,34 @@ static inline int isurus_rnet_http_send_response(
         keep_alive ? "keep-alive" : "close"
     );
     if (hlen <= 0 || (size_t)hlen >= sizeof(hdr)) return -1;
-    if (isurus_rnet_send(r, c, hdr, (size_t)hlen) != 0) return -1;
+    if (nc_rnet_send(r, c, hdr, (size_t)hlen) != 0) return -1;
     if (body && body_len > 0) {
-        if (isurus_rnet_send(r, c, body, body_len) != 0) return -1;
+        if (nc_rnet_send(r, c, body, body_len) != 0) return -1;
     }
     c->requests_served++;
     c->keep_alive = keep_alive;
-    isurus_rnet_lock(r);
+    nc_rnet_lock(r);
     r->stats_requests_handled++;
-    isurus_rnet_unlock(r);
+    nc_rnet_unlock(r);
 
     if (!keep_alive) {
-        if (st != ISURUS_RNET_STATE_RUNNING) {
+        if (st != NC_RNET_STATE_RUNNING) {
             c->drain_close_after_flush = true;
         } else {
             c->closing = true;
         }
         if (c->wbuf.len == 0) {
-            return ISURUS_RNET_CLOSE;
+            return NC_RNET_CLOSE;
         }
     }
-    return ISURUS_RNET_OK;
+    return NC_RNET_OK;
 }
 
 /* ============================================================================
  * Event Loop: Step, Run, Stop, Graceful Drain
  * ============================================================================ */
 
-static inline int isurus_rnet_step(isurus_rnet_t* r, int timeout_ms) {
+static inline int nc_rnet_step(nc_rnet_t* r, int timeout_ms) {
     int64_t now_ms;
     int eff_timeout = timeout_ms;
 
@@ -1679,30 +1679,30 @@ static inline int isurus_rnet_step(isurus_rnet_t* r, int timeout_ms) {
         eff_timeout = (int)r->cfg.tick_interval_ms;
     }
 
-#if defined(ISURUS_RNET_BACKEND_EPOLL)
+#if defined(NC_RNET_BACKEND_EPOLL)
     {
         int n = epoll_wait(r->epoll_fd, r->ev_buf, r->cfg.batch_events, eff_timeout);
         int i;
-        now_ms = isurus_rnet_now_ms();
+        now_ms = nc_rnet_now_ms();
         if (n < 0 && errno != EINTR) return -1;
         for (i = 0; i < n; i++) {
             uint64_t tag = r->ev_buf[i].data.u64;
             uint32_t ev = r->ev_buf[i].events;
             int mask = 0;
-            if (ev & EPOLLIN) mask |= ISURUS_RNET_EV_READ;
-            if (ev & EPOLLOUT) mask |= ISURUS_RNET_EV_WRITE;
-            if (ev & EPOLLERR) mask |= ISURUS_RNET_EV_ERR;
-            if (ev & (EPOLLHUP | EPOLLRDHUP)) mask |= ISURUS_RNET_EV_HUP;
-            if (tag == ISURUS_RNET_SENTINEL_WAKE) {
-                isurus_rnet_wake_drain(r);
-            } else if (tag == ISURUS_RNET_SENTINEL_LISTEN) {
-                isurus_rnet_handle_accept(r, now_ms);
+            if (ev & EPOLLIN) mask |= NC_RNET_EV_READ;
+            if (ev & EPOLLOUT) mask |= NC_RNET_EV_WRITE;
+            if (ev & EPOLLERR) mask |= NC_RNET_EV_ERR;
+            if (ev & (EPOLLHUP | EPOLLRDHUP)) mask |= NC_RNET_EV_HUP;
+            if (tag == NC_RNET_SENTINEL_WAKE) {
+                nc_rnet_wake_drain(r);
+            } else if (tag == NC_RNET_SENTINEL_LISTEN) {
+                nc_rnet_handle_accept(r, now_ms);
             } else {
-                isurus_rnet_handle_conn_event(r, tag, mask, now_ms);
+                nc_rnet_handle_conn_event(r, tag, mask, now_ms);
             }
         }
     }
-#elif defined(ISURUS_RNET_BACKEND_KQUEUE)
+#elif defined(NC_RNET_BACKEND_KQUEUE)
     {
         struct timespec ts;
         struct timespec* tsp = NULL;
@@ -1713,21 +1713,21 @@ static inline int isurus_rnet_step(isurus_rnet_t* r, int timeout_ms) {
             tsp = &ts;
         }
         n = kevent(r->kq_fd, NULL, 0, r->ev_buf, r->cfg.batch_events, tsp);
-        now_ms = isurus_rnet_now_ms();
+        now_ms = nc_rnet_now_ms();
         if (n < 0 && errno != EINTR) return -1;
         for (i = 0; i < n; i++) {
             uint64_t tag = (uint64_t)(uintptr_t)r->ev_buf[i].udata;
             int mask = 0;
-            if (r->ev_buf[i].filter == EVFILT_READ) mask |= ISURUS_RNET_EV_READ;
-            if (r->ev_buf[i].filter == EVFILT_WRITE) mask |= ISURUS_RNET_EV_WRITE;
-            if (r->ev_buf[i].flags & EV_EOF) mask |= ISURUS_RNET_EV_HUP;
-            if (r->ev_buf[i].flags & EV_ERROR) mask |= ISURUS_RNET_EV_ERR;
-            if (tag == ISURUS_RNET_SENTINEL_WAKE) {
-                isurus_rnet_wake_drain(r);
-            } else if (tag == ISURUS_RNET_SENTINEL_LISTEN) {
-                isurus_rnet_handle_accept(r, now_ms);
+            if (r->ev_buf[i].filter == EVFILT_READ) mask |= NC_RNET_EV_READ;
+            if (r->ev_buf[i].filter == EVFILT_WRITE) mask |= NC_RNET_EV_WRITE;
+            if (r->ev_buf[i].flags & EV_EOF) mask |= NC_RNET_EV_HUP;
+            if (r->ev_buf[i].flags & EV_ERROR) mask |= NC_RNET_EV_ERR;
+            if (tag == NC_RNET_SENTINEL_WAKE) {
+                nc_rnet_wake_drain(r);
+            } else if (tag == NC_RNET_SENTINEL_LISTEN) {
+                nc_rnet_handle_accept(r, now_ms);
             } else {
-                isurus_rnet_handle_conn_event(r, tag, mask, now_ms);
+                nc_rnet_handle_conn_event(r, tag, mask, now_ms);
             }
         }
     }
@@ -1737,8 +1737,8 @@ static inline int isurus_rnet_step(isurus_rnet_t* r, int timeout_ms) {
         int n;
         for (i = 0; i < count; i++) {
             short ev = 0;
-            if (r->poll_entries[i].events & ISURUS_RNET_EV_READ) ev |= POLLIN;
-            if (r->poll_entries[i].events & ISURUS_RNET_EV_WRITE) ev |= POLLOUT;
+            if (r->poll_entries[i].events & NC_RNET_EV_READ) ev |= POLLIN;
+            if (r->poll_entries[i].events & NC_RNET_EV_WRITE) ev |= POLLOUT;
             r->poll_fds[i].fd = r->poll_entries[i].fd;
             r->poll_fds[i].events = ev;
             r->poll_fds[i].revents = 0;
@@ -1748,7 +1748,7 @@ static inline int isurus_rnet_step(isurus_rnet_t* r, int timeout_ms) {
 #else
         n = poll(r->poll_fds, (nfds_t)count, eff_timeout);
 #endif
-        now_ms = isurus_rnet_now_ms();
+        now_ms = nc_rnet_now_ms();
         if (n < 0) {
 #ifndef _WIN32
             if (errno != EINTR) return -1;
@@ -1764,10 +1764,10 @@ static inline int isurus_rnet_step(isurus_rnet_t* r, int timeout_ms) {
                 short re = r->poll_fds[i].revents;
                 if (re != 0) {
                     int mask = 0;
-                    if (re & POLLIN) mask |= ISURUS_RNET_EV_READ;
-                    if (re & POLLOUT) mask |= ISURUS_RNET_EV_WRITE;
-                    if (re & POLLERR) mask |= ISURUS_RNET_EV_ERR;
-                    if (re & POLLHUP) mask |= ISURUS_RNET_EV_HUP;
+                    if (re & POLLIN) mask |= NC_RNET_EV_READ;
+                    if (re & POLLOUT) mask |= NC_RNET_EV_WRITE;
+                    if (re & POLLERR) mask |= NC_RNET_EV_ERR;
+                    if (re & POLLHUP) mask |= NC_RNET_EV_HUP;
                     stack_tags[snap_n] = r->poll_entries[i].tag;
                     stack_masks[snap_n] = mask;
                     snap_n++;
@@ -1775,12 +1775,12 @@ static inline int isurus_rnet_step(isurus_rnet_t* r, int timeout_ms) {
             }
             for (i = 0; i < snap_n; i++) {
                 uint64_t tag = stack_tags[i];
-                if (tag == ISURUS_RNET_SENTINEL_WAKE) {
-                    isurus_rnet_wake_drain(r);
-                } else if (tag == ISURUS_RNET_SENTINEL_LISTEN) {
-                    isurus_rnet_handle_accept(r, now_ms);
+                if (tag == NC_RNET_SENTINEL_WAKE) {
+                    nc_rnet_wake_drain(r);
+                } else if (tag == NC_RNET_SENTINEL_LISTEN) {
+                    nc_rnet_handle_accept(r, now_ms);
                 } else {
-                    isurus_rnet_handle_conn_event(r, tag, stack_masks[i], now_ms);
+                    nc_rnet_handle_conn_event(r, tag, stack_masks[i], now_ms);
                 }
             }
         }
@@ -1789,7 +1789,7 @@ static inline int isurus_rnet_step(isurus_rnet_t* r, int timeout_ms) {
 
     if (now_ms - r->last_sweep_ms >= r->cfg.sweep_interval_ms) {
         r->last_sweep_ms = now_ms;
-        isurus_rnet_sweep_idle(r, now_ms);
+        nc_rnet_sweep_idle(r, now_ms);
     }
 
     if (r->cb.on_tick && r->cfg.tick_interval_ms > 0 &&
@@ -1798,37 +1798,37 @@ static inline int isurus_rnet_step(isurus_rnet_t* r, int timeout_ms) {
         r->cb.on_tick(r, now_ms, r->cb.user_ctx);
     }
 
-    isurus_rnet_check_drain(r);
+    nc_rnet_check_drain(r);
     return 0;
 }
 
-static inline int isurus_rnet_run(isurus_rnet_t* r) {
+static inline int nc_rnet_run(nc_rnet_t* r) {
     if (!r || !r->init_ok) return -1;
     for (;;) {
         bool stop;
-        isurus_rnet_lock(r);
+        nc_rnet_lock(r);
         stop = r->stop_requested;
-        isurus_rnet_unlock(r);
+        nc_rnet_unlock(r);
         if (stop) break;
-        if (isurus_rnet_step(r, 50) != 0) return -1;
+        if (nc_rnet_step(r, 50) != 0) return -1;
     }
-    isurus_rnet_lock(r);
-    r->state = ISURUS_RNET_STATE_STOPPED;
+    nc_rnet_lock(r);
+    r->state = NC_RNET_STATE_STOPPED;
     r->drain_done = true;
-    isurus_rnet_drain_broadcast(r);
-    isurus_rnet_unlock(r);
+    nc_rnet_drain_broadcast(r);
+    nc_rnet_unlock(r);
     return 0;
 }
 
-static inline void isurus_rnet_stop(isurus_rnet_t* r) {
+static inline void nc_rnet_stop(nc_rnet_t* r) {
     if (!r || !r->init_ok) return;
-    isurus_rnet_lock(r);
+    nc_rnet_lock(r);
     r->stop_requested = true;
-    r->state = ISURUS_RNET_STATE_STOPPED;
+    r->state = NC_RNET_STATE_STOPPED;
     r->drain_done = true;
-    isurus_rnet_drain_broadcast(r);
-    isurus_rnet_unlock(r);
-    isurus_rnet_wake(r);
+    nc_rnet_drain_broadcast(r);
+    nc_rnet_unlock(r);
+    nc_rnet_wake(r);
 }
 
 /* Thread-safe graceful shutdown drain:
@@ -1836,25 +1836,25 @@ static inline void isurus_rnet_stop(isurus_rnet_t* r) {
  * connections, and waits for all active requests & pending write buffers to
  * complete up to drain_timeout_ms.
  * Returns 0 if drained cleanly before timeout, -1 on timeout or error. */
-static inline int isurus_reactor_initiate_drain(isurus_rnet_t* r, int64_t drain_timeout_ms) {
+static inline int nc_reactor_initiate_drain(nc_rnet_t* r, int64_t drain_timeout_ms) {
     int64_t deadline_ms;
     bool ok = true;
 
     if (!r || !r->init_ok) return -1;
     if (drain_timeout_ms < 0) drain_timeout_ms = 0;
-    deadline_ms = isurus_rnet_now_ms() + drain_timeout_ms;
+    deadline_ms = nc_rnet_now_ms() + drain_timeout_ms;
 
-    isurus_rnet_lock(r);
-    if (r->state == ISURUS_RNET_STATE_RUNNING) {
-        r->state = ISURUS_RNET_STATE_DRAINING;
+    nc_rnet_lock(r);
+    if (r->state == NC_RNET_STATE_RUNNING) {
+        r->state = NC_RNET_STATE_DRAINING;
     }
-    isurus_rnet_unlock(r);
+    nc_rnet_unlock(r);
 
-    isurus_rnet_wake(r);
+    nc_rnet_wake(r);
 
-    isurus_rnet_lock(r);
-    while (!r->drain_done && r->state != ISURUS_RNET_STATE_STOPPED) {
-        int64_t now = isurus_rnet_now_ms();
+    nc_rnet_lock(r);
+    while (!r->drain_done && r->state != NC_RNET_STATE_STOPPED) {
+        int64_t now = nc_rnet_now_ms();
         int64_t rem = deadline_ms - now;
         if (rem <= 0) {
             ok = false;
@@ -1881,15 +1881,15 @@ static inline int isurus_reactor_initiate_drain(isurus_rnet_t* r, int64_t drain_
         (void)pthread_cond_timedwait(&r->drain_cv, &r->mu, &ts);
 #endif
     }
-    isurus_rnet_unlock(r);
+    nc_rnet_unlock(r);
 
-    if (!ok) isurus_rnet_wake(r);
+    if (!ok) nc_rnet_wake(r);
     return ok ? 0 : -1;
 }
 
-static inline void isurus_rnet_get_stats(isurus_rnet_t* r, isurus_rnet_stats_t* out) {
+static inline void nc_rnet_get_stats(nc_rnet_t* r, nc_rnet_stats_t* out) {
     if (!r || !out) return;
-    isurus_rnet_lock(r);
+    nc_rnet_lock(r);
     out->accepted = r->stats_accepted;
     out->closed = r->stats_closed;
     out->closed_idle = r->stats_closed_idle;
@@ -1901,11 +1901,11 @@ static inline void isurus_rnet_get_stats(isurus_rnet_t* r, isurus_rnet_stats_t* 
     out->active_conns = r->active_conns;
     out->active_requests = r->active_requests;
     out->state = r->state;
-    isurus_rnet_unlock(r);
+    nc_rnet_unlock(r);
 }
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* ISURUS_REACTOR_NET_H */
+#endif /* NC_REACTOR_NET_H */

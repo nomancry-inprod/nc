@@ -1,4 +1,4 @@
-mod isurus_stack_auth
+mod nc_stack_auth
 
 // Zero-capability (`allow = []`) Zero-Trust Auth & Security Policy Library.
 //
@@ -9,7 +9,7 @@ mod isurus_stack_auth
 //   - Constant-time string/token equality check (backed by built-in `ct_eq`)
 //   - SSRF private-IP, loopback, link-local, metadata, and obfuscated URL blocker
 //   - Brute-force exponential backoff & lockout calculator with `pre`/`post` contracts
-//   - Built-in unit tests runnable with `isurus test`
+//   - Built-in unit tests runnable with `nc test`
 
 // ---------------------------------------------------------------------------
 // Typed Zero-Trust Auth & Policy Models
@@ -278,7 +278,7 @@ pub fn evaluate_claims_access(
 // Constant-Time Token/String Equality
 // ---------------------------------------------------------------------------
 
-// Compares two secrets in constant time using the Isurus runtime primitive
+// Compares two secrets in constant time using the Nomancry runtime primitive
 // `ct_eq`. Fails closed when `expected` is empty.
 pub fn constant_time_eq(expected: str, provided: str) -> bool
     uses []
@@ -660,7 +660,7 @@ pub fn lockout_remaining_secs(
 }
 
 // ---------------------------------------------------------------------------
-// Built-In Unit Tests (`isurus test`)
+// Built-In Unit Tests (`nc test`)
 // ---------------------------------------------------------------------------
 
 pub fn test_json_serde_roundtrip() {
@@ -878,7 +878,7 @@ pub fn test_constant_time_equality() {
 
 pub fn test_ssrf_url_blocker() {
     // Allowed public URLs
-    assert(!is_ssrf_blocked_url("https://api.github.com/repos/benthica/isurus"))
+    assert(!is_ssrf_blocked_url("https://api.github.com/repos/nomancry-inprod/nomancry"))
     assert(!is_ssrf_blocked_url("http://93.184.216.34/index.html"))
 
     // Blocked loopback, private, link-local, metadata, and IPv6 addresses

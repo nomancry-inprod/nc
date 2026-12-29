@@ -1,5 +1,5 @@
 [Unit]
-Description=Isurus Product API Gateway
+Description=Nomancry Product API Gateway
 Documentation=https://github.com/nomancry-inprod/nc
 After=network-online.target
 Wants=network-online.target
@@ -7,10 +7,10 @@ Wants=network-online.target
 [Service]
 Type=simple
 DynamicUser=yes
-StateDirectory=isurus-gateway
-WorkingDirectory=/var/lib/isurus-gateway
-EnvironmentFile=-/etc/isurus/gateway.env
-ExecStart=/usr/local/bin/isurus-gateway
+StateDirectory=nc-gateway
+WorkingDirectory=/var/lib/nc-gateway
+EnvironmentFile=-/etc/nc/gateway.env
+ExecStart=/usr/local/bin/nc-gateway
 Restart=on-failure
 RestartSec=5s
 TimeoutStopSec=15s
@@ -37,7 +37,7 @@ AmbientCapabilities=
 
 StandardOutput=journal
 StandardError=journal
-SyslogIdentifier=isurus-gateway
+SyslogIdentifier=nc-gateway
 
 [Install]
 WantedBy=multi-user.target

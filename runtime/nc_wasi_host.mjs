@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Zero-dependency Node.js / Edge-compatible host runner for Isurus WASM 1.0 binaries.
+ * Zero-dependency Node.js / Edge-compatible host runner for Nomancry WASM 1.0 binaries.
  *
  * Supports:
  *   - WASI Preview 1 (`wasi_snapshot_preview1`: fd_write, clock_time_get, proc_exit)
- *   - Browser ABI (`env`: isurus_print, isurus_print_i64, isurus_print_f64)
+ *   - Browser ABI (`env`: nc_print, nc_print_i64, nc_print_f64)
  *
  * Usage:
  *   node nc_wasi_host.mjs <file.wasm> [--mode wasi|browser] [--call fnName arg1 ...]
@@ -69,16 +69,16 @@ export function createImports(getMemory, options = {}) {
   };
 
   const env = {
-    isurus_print(ptr, len) {
+    nc_print(ptr, len) {
       const mem = getMemory();
       if (!mem) return;
       const bytes = new Uint8Array(mem.buffer);
       onStdout(decoder.decode(bytes.subarray(ptr, ptr + len)));
     },
-    isurus_print_i64(val) {
+    nc_print_i64(val) {
       onStdout(String(val));
     },
-    isurus_print_f64(val) {
+    nc_print_f64(val) {
       onStdout(String(val));
     },
   };

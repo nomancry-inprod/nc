@@ -1,6 +1,6 @@
-# Multi-stage production Dockerfile for prod_mcp_gateway (Isurus MCP Firewall / API Gateway)
+# Multi-stage production Dockerfile for prod_mcp_gateway (Nomancry MCP Firewall / API Gateway)
 #
-# Stage 1: Build the zero-dependency Pure Rust `isurus` compiler and compile
+# Stage 1: Build the zero-dependency Pure Rust `nc` compiler and compile
 #          examples/prod_mcp_gateway to a native hardened ISO C99 binary.
 # Stage 2: Minimal non-root Debian slim runtime image with read-only friendly layout.
 
@@ -15,7 +15,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /src
 COPY . .
 
-# Build the Isurus compiler
+# Build the Nomancry compiler
 RUN cargo build --release --locked
 
 # Generate lockfile and build the production gateway binary
@@ -29,23 +29,23 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates \
         libsqlite3-0 \
     && rm -rf /var/lib/apt/lists/* \
-    && groupadd --system --gid 10001 isurus \
-    && useradd --system --uid 10001 --gid isurus --home /var/lib/isurus-gateway --shell /usr/sbin/nologin isurus \
-    && mkdir -p /var/lib/isurus-gateway \
-    && chown -R isurus:isurus /var/lib/isurus-gateway
+    && groupadd --system --gid 10001 nc \
+    && useradd --system --uid 10001 --gid nc --home /var/lib/nc-gateway --shell /usr/sbin/nologin nc \
+    && mkdir -p /var/lib/nc-gateway \
+    && chown -R nc:nc /var/lib/nc-gateway
 
 COPY --from=builder /out/prod_mcp_gateway /usr/local/bin/prod_mcp_gateway
 
 USER 10001:10001
-WORKDIR /var/lib/isurus-gateway
+WORKDIR /var/lib/nc-gateway
 
 ENV GATEWAY_HOST=0.0.0.0 \
     GATEWAY_PORT=18090 \
     GATEWAY_RATE_CAPACITY=100 \
     GATEWAY_RATE_REFILL_PER_SEC=20 \
-    GATEWAY_AUDIT_PATH=/var/lib/isurus-gateway/audit.jsonl \
+    GATEWAY_AUDIT_PATH=/var/lib/nc-gateway/audit.jsonl \
     GATEWAY_JWT_ISS=https://auth.benthica.local \
-    GATEWAY_JWT_AUD=isurus-mcp-gateway \
+    GATEWAY_JWT_AUD=nc-mcp-gateway \
     GATEWAY_LOG_LEVEL=info
 
 EXPOSE 18090

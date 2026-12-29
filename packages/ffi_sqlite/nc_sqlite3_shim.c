@@ -1,5 +1,5 @@
 /*
- * Hardened native C99 shim for Isurus packages/ffi_sqlite.
+ * Hardened native C99 shim for Nomancry packages/ffi_sqlite.
  *
  * NOTE: libsqlite3-dev (/usr/include/sqlite3.h) is not installed on the build VM.
  * This file is verified against a local stub header under -std=c99 -Wall -Wextra
@@ -15,17 +15,17 @@
 #include <string.h>
 #include <sqlite3.h>
 
-typedef const char* isurus_str;
+typedef const char* nc_str;
 
 /*
- * Compile-time guarantee that opaque SQLite pointers fit in Isurus i64 handles.
+ * Compile-time guarantee that opaque SQLite pointers fit in Nomancry i64 handles.
  */
 #if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
 _Static_assert(sizeof(void*) <= sizeof(int64_t), "pointer must fit in int64_t");
 #elif defined(__GNUC__) || defined(__clang__)
 __extension__ _Static_assert(sizeof(void*) <= sizeof(int64_t), "pointer must fit in int64_t");
 #else
-typedef char isurus_sqlite3_ptr_fits_i64[(sizeof(void*) <= sizeof(int64_t)) ? 1 : -1];
+typedef char nc_sqlite3_ptr_fits_i64[(sizeof(void*) <= sizeof(int64_t)) ? 1 : -1];
 #endif
 
 /*
@@ -33,7 +33,7 @@ typedef char isurus_sqlite3_ptr_fits_i64[(sizeof(void*) <= sizeof(int64_t)) ? 1 
  * connection while statements remain unfinalized defers deallocation rather
  * than returning SQLITE_BUSY and leaking the handle.
  */
-static int isurus_sqlite3_close_db(sqlite3* db) {
+static int nc_sqlite3_close_db(sqlite3* db) {
 #if defined(SQLITE_VERSION_NUMBER) && SQLITE_VERSION_NUMBER >= 3007014
     return sqlite3_close_v2(db);
 #else
@@ -42,16 +42,16 @@ static int isurus_sqlite3_close_db(sqlite3* db) {
 }
 
 /*
- * Check that an Isurus i64 handle safely fits into a C pointer and is non-zero.
+ * Check that an Nomancry i64 handle safely fits into a C pointer and is non-zero.
  */
-static sqlite3* isurus_to_db(int64_t conn) {
+static sqlite3* nc_to_db(int64_t conn) {
     if (conn == 0) {
         return NULL;
     }
     return (sqlite3*)(intptr_t)conn;
 }
 
-static sqlite3_stmt* isurus_to_stmt(int64_t stmt) {
+static sqlite3_stmt* nc_to_stmt(int64_t stmt) {
     if (stmt == 0) {
         return NULL;
     }
@@ -62,7 +62,7 @@ static sqlite3_stmt* isurus_to_stmt(int64_t stmt) {
  * 11 existing externs matching packages/ffi_sqlite/lib.nc.
  */
 
-int64_t isurus_sqlite3_open(isurus_str path) {
+int64_t nc_sqlite3_open(nc_str path) {
     sqlite3* db = NULL;
     int rc;
 
@@ -73,7 +73,7 @@ int64_t isurus_sqlite3_open(isurus_str path) {
     rc = sqlite3_open(path, &db);
     if (rc != SQLITE_OK) {
         if (db != NULL) {
-            (void)isurus_sqlite3_close_db(db);
+            (void)nc_sqlite3_close_db(db);
         }
         return 0;
     }
@@ -89,7 +89,7 @@ int64_t isurus_sqlite3_open(isurus_str path) {
      * with an error, and has nothing to disable.
      */
     if (rc != SQLITE_OK && !sqlite3_compileoption_used("OMIT_LOAD_EXTENSION")) {
-        (void)isurus_sqlite3_close_db(db);
+        (void)nc_sqlite3_close_db(db);
         return 0;
     }
 #endif
@@ -108,16 +108,16 @@ int64_t isurus_sqlite3_open(isurus_str path) {
     return (int64_t)(intptr_t)db;
 }
 
-int64_t isurus_sqlite3_close(int64_t conn) {
-    sqlite3* db = isurus_to_db(conn);
+int64_t nc_sqlite3_close(int64_t conn) {
+    sqlite3* db = nc_to_db(conn);
     if (db == NULL) {
         return (int64_t)SQLITE_OK;
     }
-    return (int64_t)isurus_sqlite3_close_db(db);
+    return (int64_t)nc_sqlite3_close_db(db);
 }
 
-int64_t isurus_sqlite3_prepare(int64_t conn, isurus_str sql) {
-    sqlite3* db = isurus_to_db(conn);
+int64_t nc_sqlite3_prepare(int64_t conn, nc_str sql) {
+    sqlite3* db = nc_to_db(conn);
     sqlite3_stmt* stmt = NULL;
     size_t sql_len;
     int rc;
@@ -141,16 +141,16 @@ int64_t isurus_sqlite3_prepare(int64_t conn, isurus_str sql) {
     return (int64_t)(intptr_t)stmt;
 }
 
-int64_t isurus_sqlite3_finalize(int64_t stmt) {
-    sqlite3_stmt* s = isurus_to_stmt(stmt);
+int64_t nc_sqlite3_finalize(int64_t stmt) {
+    sqlite3_stmt* s = nc_to_stmt(stmt);
     if (s == NULL) {
         return (int64_t)SQLITE_OK;
     }
     return (int64_t)sqlite3_finalize(s);
 }
 
-int64_t isurus_sqlite3_bind_int64(int64_t stmt, int64_t index, int64_t value) {
-    sqlite3_stmt* s = isurus_to_stmt(stmt);
+int64_t nc_sqlite3_bind_int64(int64_t stmt, int64_t index, int64_t value) {
+    sqlite3_stmt* s = nc_to_stmt(stmt);
     if (s == NULL) {
         return (int64_t)SQLITE_MISUSE;
     }
@@ -160,8 +160,8 @@ int64_t isurus_sqlite3_bind_int64(int64_t stmt, int64_t index, int64_t value) {
     return (int64_t)sqlite3_bind_int64(s, (int)index, (sqlite3_int64)value);
 }
 
-int64_t isurus_sqlite3_bind_text(int64_t stmt, int64_t index, isurus_str value) {
-    sqlite3_stmt* s = isurus_to_stmt(stmt);
+int64_t nc_sqlite3_bind_text(int64_t stmt, int64_t index, nc_str value) {
+    sqlite3_stmt* s = nc_to_stmt(stmt);
     size_t len;
 
     if (s == NULL) {
@@ -181,39 +181,39 @@ int64_t isurus_sqlite3_bind_text(int64_t stmt, int64_t index, isurus_str value) 
     return (int64_t)sqlite3_bind_text(s, (int)index, value, (int)len, SQLITE_TRANSIENT);
 }
 
-int64_t isurus_sqlite3_step(int64_t stmt) {
-    sqlite3_stmt* s = isurus_to_stmt(stmt);
+int64_t nc_sqlite3_step(int64_t stmt) {
+    sqlite3_stmt* s = nc_to_stmt(stmt);
     if (s == NULL) {
         return (int64_t)SQLITE_MISUSE;
     }
     return (int64_t)sqlite3_step(s);
 }
 
-int64_t isurus_sqlite3_changes(int64_t conn) {
-    sqlite3* db = isurus_to_db(conn);
+int64_t nc_sqlite3_changes(int64_t conn) {
+    sqlite3* db = nc_to_db(conn);
     if (db == NULL) {
         return 0;
     }
     return (int64_t)sqlite3_changes(db);
 }
 
-int64_t isurus_sqlite3_last_insert_rowid(int64_t conn) {
-    sqlite3* db = isurus_to_db(conn);
+int64_t nc_sqlite3_last_insert_rowid(int64_t conn) {
+    sqlite3* db = nc_to_db(conn);
     if (db == NULL) {
         return 0;
     }
     return (int64_t)sqlite3_last_insert_rowid(db);
 }
 
-int64_t isurus_sqlite3_errcode(int64_t conn) {
-    sqlite3* db = isurus_to_db(conn);
+int64_t nc_sqlite3_errcode(int64_t conn) {
+    sqlite3* db = nc_to_db(conn);
     if (db == NULL) {
         return (int64_t)SQLITE_MISUSE;
     }
     return (int64_t)sqlite3_errcode(db);
 }
 
-int64_t isurus_sqlite3_version_number(void) {
+int64_t nc_sqlite3_version_number(void) {
     return (int64_t)sqlite3_libversion_number();
 }
 
@@ -222,7 +222,7 @@ int64_t isurus_sqlite3_version_number(void) {
  *
  * Lifetime / ABI notes:
  *   - Column indices are 0-based (unlike bind indices, which are 1-based).
- *   - Strings returned by isurus_sqlite3_column_text and isurus_sqlite3_errmsg
+ *   - Strings returned by nc_sqlite3_column_text and nc_sqlite3_errmsg
  *     are owned by SQLite and must NEVER be freed by the caller.
  *     * column_text is invalidated by the next step(), reset(), finalize(), or
  *       type-converting column call on the same statement.
@@ -230,8 +230,8 @@ int64_t isurus_sqlite3_version_number(void) {
  *       connection or by close().
  */
 
-int64_t isurus_sqlite3_column_int64(int64_t stmt, int64_t index) {
-    sqlite3_stmt* s = isurus_to_stmt(stmt);
+int64_t nc_sqlite3_column_int64(int64_t stmt, int64_t index) {
+    sqlite3_stmt* s = nc_to_stmt(stmt);
     int col_count;
 
     if (s == NULL) {
@@ -244,8 +244,8 @@ int64_t isurus_sqlite3_column_int64(int64_t stmt, int64_t index) {
     return (int64_t)sqlite3_column_int64(s, (int)index);
 }
 
-isurus_str isurus_sqlite3_column_text(int64_t stmt, int64_t index) {
-    sqlite3_stmt* s = isurus_to_stmt(stmt);
+nc_str nc_sqlite3_column_text(int64_t stmt, int64_t index) {
+    sqlite3_stmt* s = nc_to_stmt(stmt);
     int col_count;
     const unsigned char* text;
 
@@ -263,24 +263,24 @@ isurus_str isurus_sqlite3_column_text(int64_t stmt, int64_t index) {
     return (const char*)text;
 }
 
-int64_t isurus_sqlite3_column_count(int64_t stmt) {
-    sqlite3_stmt* s = isurus_to_stmt(stmt);
+int64_t nc_sqlite3_column_count(int64_t stmt) {
+    sqlite3_stmt* s = nc_to_stmt(stmt);
     if (s == NULL) {
         return 0;
     }
     return (int64_t)sqlite3_column_count(s);
 }
 
-int64_t isurus_sqlite3_reset(int64_t stmt) {
-    sqlite3_stmt* s = isurus_to_stmt(stmt);
+int64_t nc_sqlite3_reset(int64_t stmt) {
+    sqlite3_stmt* s = nc_to_stmt(stmt);
     if (s == NULL) {
         return (int64_t)SQLITE_MISUSE;
     }
     return (int64_t)sqlite3_reset(s);
 }
 
-isurus_str isurus_sqlite3_errmsg(int64_t conn) {
-    sqlite3* db = isurus_to_db(conn);
+nc_str nc_sqlite3_errmsg(int64_t conn) {
+    sqlite3* db = nc_to_db(conn);
     const char* msg;
 
     if (db == NULL) {

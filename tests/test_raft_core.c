@@ -19,9 +19,9 @@ static int g_checks = 0;
 /* --- Deterministic in-memory cluster simulator --- */
 typedef struct {
     uint32_t           n;
-    isurus_raft_node_t nodes[ISURUS_RAFT_MAX_NODES];
-    bool               crashed[ISURUS_RAFT_MAX_NODES];
-    bool               reachable[ISURUS_RAFT_MAX_NODES][ISURUS_RAFT_MAX_NODES];
+    nc_raft_node_t nodes[NC_RAFT_MAX_NODES];
+    bool               crashed[NC_RAFT_MAX_NODES];
+    bool               reachable[NC_RAFT_MAX_NODES][NC_RAFT_MAX_NODES];
 } sim_cluster_t;
 
 static void sim_init(sim_cluster_t* c, uint32_t n) {
@@ -29,14 +29,14 @@ static void sim_init(sim_cluster_t* c, uint32_t n) {
     memset(c, 0, sizeof(*c));
     c->n = n;
     for (i = 0u; i < n; i++) {
-        isurus_raft_config_t cfg;
+        nc_raft_config_t cfg;
         cfg.node_id                  = i;
         cfg.cluster_size             = n;
         /* Staggered deterministic election timeouts to avoid perpetual split votes */
         cfg.election_timeout_ticks   = 5u + i * 3u;
         cfg.heartbeat_interval_ticks = 2u;
-        RAFT_CHECK(isurus_raft_init(&c->nodes[i], &cfg) == ISURUS_RAFT_OK,
-                   "isurus_raft_init should succeed");
+        RAFT_CHECK(nc_raft_init(&c->nodes[i], &cfg) == NC_RAFT_OK,
+                   "nc_raft_init should succeed");
         c->crashed[i] = false;
         for (j = 0u; j < n; j++) {
             c->reachable[i][j] = true;
@@ -54,20 +54,20 @@ static uint32_t sim_deliver_all(sim_cluster_t* c) {
         progress = false;
         rounds++;
         for (i = 0u; i < c->n; i++) {
-            isurus_raft_msg_t msg;
+            nc_raft_msg_t msg;
             if (c->crashed[i]) {
                 /* Drain crashed node's outbox without delivering */
-                while (isurus_raft_outbox_pop(&c->nodes[i], &msg) == ISURUS_RAFT_OK) {
+                while (nc_raft_outbox_pop(&c->nodes[i], &msg) == NC_RAFT_OK) {
                 }
                 continue;
             }
-            while (isurus_raft_outbox_pop(&c->nodes[i], &msg) == ISURUS_RAFT_OK) {
+            while (nc_raft_outbox_pop(&c->nodes[i], &msg) == NC_RAFT_OK) {
                 progress = true;
                 if (msg.to_id < c->n && !c->crashed[msg.to_id] &&
                     c->reachable[msg.from_id][msg.to_id]) {
-                    isurus_raft_status_t st = isurus_raft_step(&c->nodes[msg.to_id], &msg);
-                    RAFT_CHECK(st == ISURUS_RAFT_OK || st == ISURUS_RAFT_ERR_STALE_TERM,
-                               "unexpected error in isurus_raft_step");
+                    nc_raft_status_t st = nc_raft_step(&c->nodes[msg.to_id], &msg);
+                    RAFT_CHECK(st == NC_RAFT_OK || st == NC_RAFT_ERR_STALE_TERM,
+                               "unexpected error in nc_raft_step");
                     delivered++;
                 }
             }
@@ -81,8 +81,8 @@ static void sim_tick_all(sim_cluster_t* c, uint32_t ticks) {
     for (t = 0u; t < ticks; t++) {
         for (i = 0u; i < c->n; i++) {
             if (!c->crashed[i]) {
-                RAFT_CHECK(isurus_raft_tick(&c->nodes[i]) == ISURUS_RAFT_OK,
-                           "isurus_raft_tick should succeed");
+                RAFT_CHECK(nc_raft_tick(&c->nodes[i]) == NC_RAFT_OK,
+                           "nc_raft_tick should succeed");
             }
         }
         (void)sim_deliver_all(c);
@@ -93,7 +93,7 @@ static int sim_find_leader(const sim_cluster_t* c, uint32_t* out_id) {
     uint32_t i;
     int count = 0;
     for (i = 0u; i < c->n; i++) {
-        if (!c->crashed[i] && c->nodes[i].role == ISURUS_RAFT_LEADER) {
+        if (!c->crashed[i] && c->nodes[i].role == NC_RAFT_LEADER) {
             if (out_id) {
                 *out_id = i;
             }
@@ -111,7 +111,7 @@ static int sim_find_leader_in_subset(
     uint32_t i;
     int count = 0;
     for (i = 0u; i < c->n; i++) {
-        if (!c->crashed[i] && in_subset[i] && c->nodes[i].role == ISURUS_RAFT_LEADER) {
+        if (!c->crashed[i] && in_subset[i] && c->nodes[i].role == NC_RAFT_LEADER) {
             if (out_id) {
                 *out_id = i;
             }
@@ -126,8 +126,8 @@ static void sim_check_log_match(const sim_cluster_t* c, uint32_t a, uint32_t b, 
     RAFT_CHECK(c->nodes[a].log_len >= up_to, "node a log too short");
     RAFT_CHECK(c->nodes[b].log_len >= up_to, "node b log too short");
     for (idx = 1u; idx <= up_to; idx++) {
-        const isurus_raft_entry_t* ea = &c->nodes[a].log[idx - 1u];
-        const isurus_raft_entry_t* eb = &c->nodes[b].log[idx - 1u];
+        const nc_raft_entry_t* ea = &c->nodes[a].log[idx - 1u];
+        const nc_raft_entry_t* eb = &c->nodes[b].log[idx - 1u];
         RAFT_CHECK(ea->term == eb->term, "entry term mismatch");
         RAFT_CHECK(ea->index == idx && eb->index == idx, "entry index mismatch");
         RAFT_CHECK(ea->cmd_len == eb->cmd_len, "entry cmd_len mismatch");
@@ -158,21 +158,21 @@ static void test_three_node_lifecycle(void) {
     /* Non-leader must reject propose */
     for (i = 0u; i < 3u; i++) {
         if (i != leader) {
-            RAFT_CHECK(isurus_raft_propose(&c.nodes[i], (const uint8_t*)"x", 1u, NULL) ==
-                           ISURUS_RAFT_ERR_NOT_LEADER,
+            RAFT_CHECK(nc_raft_propose(&c.nodes[i], (const uint8_t*)"x", 1u, NULL) ==
+                           NC_RAFT_ERR_NOT_LEADER,
                        "follower must reject propose");
         }
     }
 
     /* Propose 3 commands and replicate */
-    RAFT_CHECK(isurus_raft_propose(&c.nodes[leader], (const uint8_t*)cmds[0],
-                                   (uint32_t)strlen(cmds[0]), &idx1) == ISURUS_RAFT_OK,
+    RAFT_CHECK(nc_raft_propose(&c.nodes[leader], (const uint8_t*)cmds[0],
+                                   (uint32_t)strlen(cmds[0]), &idx1) == NC_RAFT_OK,
                "propose 1");
-    RAFT_CHECK(isurus_raft_propose(&c.nodes[leader], (const uint8_t*)cmds[1],
-                                   (uint32_t)strlen(cmds[1]), &idx2) == ISURUS_RAFT_OK,
+    RAFT_CHECK(nc_raft_propose(&c.nodes[leader], (const uint8_t*)cmds[1],
+                                   (uint32_t)strlen(cmds[1]), &idx2) == NC_RAFT_OK,
                "propose 2");
-    RAFT_CHECK(isurus_raft_propose(&c.nodes[leader], (const uint8_t*)cmds[2],
-                                   (uint32_t)strlen(cmds[2]), &idx3) == ISURUS_RAFT_OK,
+    RAFT_CHECK(nc_raft_propose(&c.nodes[leader], (const uint8_t*)cmds[2],
+                                   (uint32_t)strlen(cmds[2]), &idx3) == NC_RAFT_OK,
                "propose 3");
     RAFT_CHECK(idx1 == 1u && idx2 == 2u && idx3 == 3u, "indices must be 1,2,3");
 
@@ -181,19 +181,19 @@ static void test_three_node_lifecycle(void) {
     sim_tick_all(&c, 3u);
 
     for (i = 0u; i < 3u; i++) {
-        isurus_raft_entry_t applied;
+        nc_raft_entry_t applied;
         uint32_t k;
         RAFT_CHECK(c.nodes[i].commit_index == 3u, "all 3 nodes must commit index 3");
         sim_check_log_match(&c, leader, i, 3u);
         for (k = 0u; k < 3u; k++) {
-            RAFT_CHECK(isurus_raft_next_applied(&c.nodes[i], &applied),
+            RAFT_CHECK(nc_raft_next_applied(&c.nodes[i], &applied),
                        "must drain applied entry");
             RAFT_CHECK(applied.index == (uint64_t)(k + 1u), "applied order");
             RAFT_CHECK(applied.cmd_len == strlen(cmds[k]) &&
                            memcmp(applied.cmd_data, cmds[k], applied.cmd_len) == 0,
                        "applied payload mismatch");
         }
-        RAFT_CHECK(!isurus_raft_next_applied(&c.nodes[i], &applied),
+        RAFT_CHECK(!nc_raft_next_applied(&c.nodes[i], &applied),
                    "no more entries to apply");
     }
 
@@ -207,8 +207,8 @@ static void test_three_node_lifecycle(void) {
     RAFT_CHECK(c.nodes[new_leader].current_term > term1,
                "new leader term must exceed old term");
 
-    RAFT_CHECK(isurus_raft_propose(&c.nodes[new_leader], (const uint8_t*)"SET d=4", 7u, &idx4) ==
-                   ISURUS_RAFT_OK,
+    RAFT_CHECK(nc_raft_propose(&c.nodes[new_leader], (const uint8_t*)"SET d=4", 7u, &idx4) ==
+                   NC_RAFT_OK,
                "propose on new leader");
     RAFT_CHECK(idx4 == 4u, "new entry index must be 4");
     (void)sim_deliver_all(&c);
@@ -234,8 +234,8 @@ static void test_five_node_partition_and_heal(void) {
     uint32_t new_leader = 0u;
     uint32_t min_partner = 0u;
     uint32_t i, j;
-    bool minority[ISURUS_RAFT_MAX_NODES];
-    bool majority[ISURUS_RAFT_MAX_NODES];
+    bool minority[NC_RAFT_MAX_NODES];
+    bool majority[NC_RAFT_MAX_NODES];
     uint64_t stale_idx = 0u, maj_idx = 0u;
     uint64_t old_term, new_term;
 
@@ -246,8 +246,8 @@ static void test_five_node_partition_and_heal(void) {
     old_term = c.nodes[old_leader].current_term;
 
     /* Commit baseline entry 1 across all 5 nodes */
-    RAFT_CHECK(isurus_raft_propose(&c.nodes[old_leader], (const uint8_t*)"BASE=1", 6u, NULL) ==
-                   ISURUS_RAFT_OK,
+    RAFT_CHECK(nc_raft_propose(&c.nodes[old_leader], (const uint8_t*)"BASE=1", 6u, NULL) ==
+                   NC_RAFT_OK,
                "propose BASE=1");
     (void)sim_deliver_all(&c);
     sim_tick_all(&c, 3u);
@@ -273,8 +273,8 @@ static void test_five_node_partition_and_heal(void) {
     }
 
     /* Propose on isolated minority leader: MUST NOT commit (only 2/5 nodes) */
-    RAFT_CHECK(isurus_raft_propose(&c.nodes[old_leader], (const uint8_t*)"STALE=99", 8u, &stale_idx) ==
-                   ISURUS_RAFT_OK,
+    RAFT_CHECK(nc_raft_propose(&c.nodes[old_leader], (const uint8_t*)"STALE=99", 8u, &stale_idx) ==
+                   NC_RAFT_OK,
                "minority leader accepts local append");
     RAFT_CHECK(stale_idx == 2u, "stale entry at index 2");
     (void)sim_deliver_all(&c);
@@ -293,8 +293,8 @@ static void test_five_node_partition_and_heal(void) {
     RAFT_CHECK(new_term > old_term, "majority leader term must be higher than stale leader");
 
     /* Commit a conflicting entry on the majority at index 2 */
-    RAFT_CHECK(isurus_raft_propose(&c.nodes[new_leader], (const uint8_t*)"GOOD=42", 7u, &maj_idx) ==
-                   ISURUS_RAFT_OK,
+    RAFT_CHECK(nc_raft_propose(&c.nodes[new_leader], (const uint8_t*)"GOOD=42", 7u, &maj_idx) ==
+                   NC_RAFT_OK,
                "majority leader propose GOOD=42");
     RAFT_CHECK(maj_idx == 2u, "majority entry at index 2");
     (void)sim_deliver_all(&c);
@@ -310,7 +310,7 @@ static void test_five_node_partition_and_heal(void) {
     }
 
     /* Old leader still stuck with uncommitted STALE=99 before heal */
-    RAFT_CHECK(c.nodes[old_leader].role == ISURUS_RAFT_LEADER,
+    RAFT_CHECK(c.nodes[old_leader].role == NC_RAFT_LEADER,
                "old leader still thinks it is leader before heal");
     RAFT_CHECK(c.nodes[old_leader].commit_index == 1u,
                "old leader commit_index still 1 before heal");
@@ -324,7 +324,7 @@ static void test_five_node_partition_and_heal(void) {
     sim_tick_all(&c, 5u);
 
     /* Verify stale leader stepped down, truncated STALE=99, and converged on GOOD=42 */
-    RAFT_CHECK(c.nodes[old_leader].role == ISURUS_RAFT_FOLLOWER,
+    RAFT_CHECK(c.nodes[old_leader].role == NC_RAFT_FOLLOWER,
                "stale leader must step down to FOLLOWER on heal");
     RAFT_CHECK(c.nodes[old_leader].current_term == new_term,
                "stale leader must adopt higher term");
@@ -345,17 +345,17 @@ static void test_five_node_partition_and_heal(void) {
 
 /* --- Test 3: Direct unit tests for Raft safety invariants --- */
 static void test_safety_invariants(void) {
-    isurus_raft_node_t node;
-    isurus_raft_config_t cfg;
-    isurus_raft_msg_t msg, resp;
-    isurus_raft_entry_t e;
+    nc_raft_node_t node;
+    nc_raft_config_t cfg;
+    nc_raft_msg_t msg, resp;
+    nc_raft_entry_t e;
 
     /* 3a. Single vote per term & up-to-date log check */
     cfg.node_id                  = 0u;
     cfg.cluster_size             = 3u;
     cfg.election_timeout_ticks   = 10u;
     cfg.heartbeat_interval_ticks = 2u;
-    RAFT_CHECK(isurus_raft_init(&node, &cfg) == ISURUS_RAFT_OK, "init unit node");
+    RAFT_CHECK(nc_raft_init(&node, &cfg) == NC_RAFT_OK, "init unit node");
 
     /* Seed node log with entry (index=1, term=3) */
     node.current_term = 3u;
@@ -367,16 +367,16 @@ static void test_safety_invariants(void) {
 
     /* Reject candidate with stale term (2 < 3) */
     memset(&msg, 0, sizeof(msg));
-    msg.type                         = ISURUS_RAFT_MSG_REQUEST_VOTE;
+    msg.type                         = NC_RAFT_MSG_REQUEST_VOTE;
     msg.from_id                      = 1u;
     msg.to_id                        = 0u;
     msg.body.req_vote.term           = 2u;
     msg.body.req_vote.candidate_id   = 1u;
     msg.body.req_vote.last_log_index = 10u;
     msg.body.req_vote.last_log_term  = 2u;
-    RAFT_CHECK(isurus_raft_step(&node, &msg) == ISURUS_RAFT_ERR_STALE_TERM,
+    RAFT_CHECK(nc_raft_step(&node, &msg) == NC_RAFT_ERR_STALE_TERM,
                "RequestVote must reject stale term");
-    RAFT_CHECK(isurus_raft_outbox_pop(&node, &resp) == ISURUS_RAFT_OK, "pop vote resp 1");
+    RAFT_CHECK(nc_raft_outbox_pop(&node, &resp) == NC_RAFT_OK, "pop vote resp 1");
     RAFT_CHECK(!resp.body.req_vote_resp.vote_granted, "stale term must deny vote");
     RAFT_CHECK(resp.body.req_vote_resp.term == 3u, "resp must carry current term");
 
@@ -385,12 +385,12 @@ static void test_safety_invariants(void) {
     msg.body.req_vote.candidate_id   = 1u;
     msg.body.req_vote.last_log_index = 99u;
     msg.body.req_vote.last_log_term  = 2u;
-    RAFT_CHECK(isurus_raft_step(&node, &msg) == ISURUS_RAFT_OK, "step higher term RV");
-    RAFT_CHECK(isurus_raft_outbox_pop(&node, &resp) == ISURUS_RAFT_OK, "pop vote resp 2");
+    RAFT_CHECK(nc_raft_step(&node, &msg) == NC_RAFT_OK, "step higher term RV");
+    RAFT_CHECK(nc_raft_outbox_pop(&node, &resp) == NC_RAFT_OK, "pop vote resp 2");
     RAFT_CHECK(!resp.body.req_vote_resp.vote_granted,
                "must deny vote when candidate last_log_term < local last_log_term");
     RAFT_CHECK(node.current_term == 4u, "must still update current_term to 4");
-    RAFT_CHECK(node.voted_for == ISURUS_RAFT_NO_VOTE, "must not record vote on denial");
+    RAFT_CHECK(node.voted_for == NC_RAFT_NO_VOTE, "must not record vote on denial");
 
     /* Grant vote to candidate 2 with equal last_log_term=3 and equal last_log_index=1 */
     msg.from_id                      = 2u;
@@ -398,8 +398,8 @@ static void test_safety_invariants(void) {
     msg.body.req_vote.candidate_id   = 2u;
     msg.body.req_vote.last_log_index = 1u;
     msg.body.req_vote.last_log_term  = 3u;
-    RAFT_CHECK(isurus_raft_step(&node, &msg) == ISURUS_RAFT_OK, "step valid RV");
-    RAFT_CHECK(isurus_raft_outbox_pop(&node, &resp) == ISURUS_RAFT_OK, "pop vote resp 3");
+    RAFT_CHECK(nc_raft_step(&node, &msg) == NC_RAFT_OK, "step valid RV");
+    RAFT_CHECK(nc_raft_outbox_pop(&node, &resp) == NC_RAFT_OK, "pop vote resp 3");
     RAFT_CHECK(resp.body.req_vote_resp.vote_granted, "must grant vote to up-to-date candidate");
     RAFT_CHECK(node.voted_for == 2u, "voted_for must be 2");
 
@@ -409,14 +409,14 @@ static void test_safety_invariants(void) {
     msg.body.req_vote.candidate_id   = 1u;
     msg.body.req_vote.last_log_index = 5u;
     msg.body.req_vote.last_log_term  = 4u;
-    RAFT_CHECK(isurus_raft_step(&node, &msg) == ISURUS_RAFT_OK, "step second RV same term");
-    RAFT_CHECK(isurus_raft_outbox_pop(&node, &resp) == ISURUS_RAFT_OK, "pop vote resp 4");
+    RAFT_CHECK(nc_raft_step(&node, &msg) == NC_RAFT_OK, "step second RV same term");
+    RAFT_CHECK(nc_raft_outbox_pop(&node, &resp) == NC_RAFT_OK, "pop vote resp 4");
     RAFT_CHECK(!resp.body.req_vote_resp.vote_granted, "must enforce single vote per term");
 
     /* 3b. Figure 2 rule: leader MUST NOT directly commit entry from prior term */
-    RAFT_CHECK(isurus_raft_init(&node, &cfg) == ISURUS_RAFT_OK, "re-init for Fig 2 test");
+    RAFT_CHECK(nc_raft_init(&node, &cfg) == NC_RAFT_OK, "re-init for Fig 2 test");
     node.current_term   = 5u;
-    node.role           = ISURUS_RAFT_LEADER;
+    node.role           = NC_RAFT_LEADER;
     node.leader_id      = 0u;
     /* Prior-term entry at index 1 (term 4) */
     node.log[0].term    = 4u;
@@ -431,36 +431,36 @@ static void test_safety_invariants(void) {
 
     /* Simulate AE success from peer 1 confirming index 1 (replicated on 2/3 majority) */
     memset(&msg, 0, sizeof(msg));
-    msg.type                                 = ISURUS_RAFT_MSG_APPEND_ENTRIES_RESP;
+    msg.type                                 = NC_RAFT_MSG_APPEND_ENTRIES_RESP;
     msg.from_id                              = 1u;
     msg.to_id                                = 0u;
     msg.body.append_entries_resp.term        = 5u;
     msg.body.append_entries_resp.success     = true;
     msg.body.append_entries_resp.match_index = 1u;
-    RAFT_CHECK(isurus_raft_step(&node, &msg) == ISURUS_RAFT_OK, "step AE resp for prior term");
+    RAFT_CHECK(nc_raft_step(&node, &msg) == NC_RAFT_OK, "step AE resp for prior term");
     RAFT_CHECK(node.commit_index == 0u,
                "leader MUST NOT commit prior-term entry directly even on strict majority");
 
     /* Now propose a current-term (term 5) entry at index 2 and replicate to peer 1 */
-    RAFT_CHECK(isurus_raft_propose(&node, (const uint8_t*)"C", 1u, NULL) == ISURUS_RAFT_OK,
+    RAFT_CHECK(nc_raft_propose(&node, (const uint8_t*)"C", 1u, NULL) == NC_RAFT_OK,
                "propose current term entry");
     msg.body.append_entries_resp.match_index = 2u;
-    RAFT_CHECK(isurus_raft_step(&node, &msg) == ISURUS_RAFT_OK, "step AE resp for current term");
+    RAFT_CHECK(nc_raft_step(&node, &msg) == NC_RAFT_OK, "step AE resp for current term");
     RAFT_CHECK(node.commit_index == 2u,
                "current-term entry on majority commits index 2 and indirectly index 1");
 
     /* 3c. Single-node cluster immediate election and commit */
     cfg.cluster_size = 1u;
-    RAFT_CHECK(isurus_raft_init(&node, &cfg) == ISURUS_RAFT_OK, "init 1-node");
-    RAFT_CHECK(isurus_raft_start_election(&node) == ISURUS_RAFT_OK, "start 1-node election");
-    RAFT_CHECK(node.role == ISURUS_RAFT_LEADER, "1-node becomes leader immediately");
-    RAFT_CHECK(isurus_raft_propose(&node, (const uint8_t*)"solo", 4u, NULL) == ISURUS_RAFT_OK,
+    RAFT_CHECK(nc_raft_init(&node, &cfg) == NC_RAFT_OK, "init 1-node");
+    RAFT_CHECK(nc_raft_start_election(&node) == NC_RAFT_OK, "start 1-node election");
+    RAFT_CHECK(node.role == NC_RAFT_LEADER, "1-node becomes leader immediately");
+    RAFT_CHECK(nc_raft_propose(&node, (const uint8_t*)"solo", 4u, NULL) == NC_RAFT_OK,
                "1-node propose");
     RAFT_CHECK(node.commit_index == 1u, "1-node commits immediately");
-    RAFT_CHECK(isurus_raft_next_applied(&node, &e) && e.index == 1u, "1-node applies");
+    RAFT_CHECK(nc_raft_next_applied(&node, &e) && e.index == 1u, "1-node applies");
 
     /* 3d. Co-inclusion smoke check with nc_rt.h */
-    isurus_print("co-include nc_rt.h ok");
+    nc_print("co-include nc_rt.h ok");
 
     printf("PASS test_safety_invariants\n");
 }

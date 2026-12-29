@@ -59,14 +59,14 @@ pub fn test_nested_objects_and_arrays() -> bool {
         json_field_raw("single", single),
     )
     let root = json_object_2(
-        json_field_str("name", "isurus"),
+        json_field_str("name", "nc"),
         json_field_raw("meta", nested),
     )
     if !json_validate(root) {
         return false
     }
     let name_ok = match json_get_str_field(root, "name") {
-        Some(s) => str_eq(s, "isurus"),
+        Some(s) => str_eq(s, "nc"),
         None => false,
     }
     let meta_raw = match json_get_raw_field(root, "meta") {

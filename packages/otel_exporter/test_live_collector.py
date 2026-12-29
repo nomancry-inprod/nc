@@ -20,11 +20,11 @@ import tempfile
 import threading
 
 
-def find_isurus_bin(pkg_dir: Path) -> str:
-    env_bin = os.environ.get("ISURUS_BIN")
+def find_nc_bin(pkg_dir: Path) -> str:
+    env_bin = os.environ.get("NC_BIN")
     if env_bin:
         return env_bin
-    which_bin = shutil.which("isurus")
+    which_bin = shutil.which("nc")
     if which_bin:
         return which_bin
     repo_root = pkg_dir.parent.parent
@@ -33,7 +33,7 @@ def find_isurus_bin(pkg_dir: Path) -> str:
         if candidate.is_file() and os.access(candidate, os.X_OK):
             return str(candidate)
     raise FileNotFoundError(
-        "Could not find `isurus` binary; set ISURUS_BIN or build with cargo."
+        "Could not find `nc` binary; set NC_BIN or build with cargo."
     )
 
 
@@ -71,7 +71,7 @@ import lib
 fn main() -> i64
     uses [IO, Net.Http]
 {{
-    let cfg = default_config("isurus-e2e-svc", "{endpoint}", 8)
+    let cfg = default_config("nc-e2e-svc", "{endpoint}", 8)
     let b0 = new_batch(cfg)
     let s1 = with_attr(
         with_attr(
@@ -126,7 +126,7 @@ fn main() -> i64
 
 def main() -> int:
     pkg_dir = Path(__file__).resolve().parent
-    isurus_bin = find_isurus_bin(pkg_dir)
+    nc_bin = find_nc_bin(pkg_dir)
 
     received: list[dict] = []
     server = http.server.HTTPServer(("127.0.0.1", 0), make_collector_handler(received))
@@ -136,21 +136,21 @@ def main() -> int:
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
-        with tempfile.TemporaryDirectory(prefix="isurus_otel_e2e_") as tmp_dir:
+        with tempfile.TemporaryDirectory(prefix="nc_otel_e2e_") as tmp_dir:
             tmp_path = Path(tmp_dir)
             shutil.copy2(pkg_dir / "lib.nc", tmp_path / "lib.nc")
             driver_path = tmp_path / "driver.nc"
             driver_path.write_text(build_driver_source(endpoint), encoding="utf-8")
 
             proc = subprocess.run(
-                [isurus_bin, "run", str(driver_path)],
+                [nc_bin, "run", str(driver_path)],
                 cwd=str(tmp_path),
                 capture_output=True,
                 text=True,
                 timeout=60,
             )
             if proc.returncode != 0:
-                print(f"FAIL: isurus run exited {proc.returncode}", file=sys.stderr)
+                print(f"FAIL: nc run exited {proc.returncode}", file=sys.stderr)
                 if proc.stdout:
                     print(f"stdout:\n{proc.stdout}", file=sys.stderr)
                 if proc.stderr:
@@ -179,7 +179,7 @@ def main() -> int:
         a["key"]: a["value"].get("stringValue")
         for a in resource_spans[0]["resource"]["attributes"]
     }
-    assert res_attrs.get("service.name") == "isurus-e2e-svc", (
+    assert res_attrs.get("service.name") == "nc-e2e-svc", (
         f"unexpected service.name: {res_attrs}"
     )
 

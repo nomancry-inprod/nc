@@ -6,7 +6,7 @@
       "\t${0:return 0}",
       "}"
     ],
-    "description": "Define a pure Isurus function"
+    "description": "Define a pure Nomancry function"
   },
   "Function with Net capability": {
     "prefix": "fnet",
@@ -17,7 +17,7 @@
       "\t${0:return Err(\"unimplemented\")}",
       "}"
     ],
-    "description": "Define an Isurus function with uses [Net] capability"
+    "description": "Define an Nomancry function with uses [Net] capability"
   },
   "Function with contracts": {
     "prefix": "fcontract",
@@ -29,7 +29,7 @@
       "\t${0:return x}",
       "}"
     ],
-    "description": "Define an Isurus function with pre and post contracts"
+    "description": "Define an Nomancry function with pre and post contracts"
   },
   "Struct with derive Json": {
     "prefix": "struct",
@@ -40,7 +40,7 @@
       "\t${4:label}: ${5:str},",
       "}"
     ],
-    "description": "Define a public Isurus struct with #[derive(Json)]"
+    "description": "Define a public Nomancry struct with #[derive(Json)]"
   },
   "Test function": {
     "prefix": "test",
@@ -49,7 +49,7 @@
       "\t${0:let ok = true}",
       "}"
     ],
-    "description": "Define an Isurus test block"
+    "description": "Define an Nomancry test block"
   },
   "Match Result": {
     "prefix": "match res",

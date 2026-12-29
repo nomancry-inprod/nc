@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Isurus WASM Playground — Real In-Browser WebAssembly 1.0 Compiler</title>
+  <title>Nomancry WASM Playground — Real In-Browser WebAssembly 1.0 Compiler</title>
   <style>
     :root {
       --bg: #0f1419; --panel: #161d26; --panel-2: #0b0f14; --border: #2a3441;
@@ -34,7 +34,7 @@
 </head>
 <body>
 <header>
-  <h1>Isurus WASM Playground</h1>
+  <h1>Nomancry WASM Playground</h1>
   <span class="badge">WebAssembly 1.0 &middot; 100% Offline</span>
   <select id="example-select" aria-label="Choose example"></select>
   <button id="btn-run" class="primary" type="button">Run (WASM)</button>
@@ -65,7 +65,7 @@
   </section>
 </main>
 
-<script id="isurus-wasm-engine">
+<script id="nc-wasm-engine">
 (function (root) {
   'use strict';
 
@@ -78,7 +78,7 @@ pub fn add(a: i64, b: i64) -> i64 {
 }
 
 pub fn main() -> i64 {
-    println("Hello from Isurus WASM!")
+    println("Hello from Nomancry WASM!")
     let sum = add(19, 23)
     println(sum)
     return sum
@@ -816,7 +816,7 @@ pub fn main() -> i64 {
     return { results, size: compiled.bytes.length };
   }
 
-  function formatIsurus(src) {
+  function formatNomancry(src) {
     const lines = src.replace(/\r\n/g, '\n').split('\n');
     let indent = 0;
     const out = [];
@@ -856,13 +856,13 @@ pub fn main() -> i64 {
     return out.join('\n') + '\n';
   }
 
-  root.IsurusWasmEngine = { EXAMPLES, compileToWasm, runWasm, runBenchmarks, formatIsurus, extractDocs };
+  root.NomancryWasmEngine = { EXAMPLES, compileToWasm, runWasm, runBenchmarks, formatNomancry, extractDocs };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
 
 <script>
 (function () {
-  const E = globalThis.IsurusWasmEngine;
+  const E = globalThis.NomancryWasmEngine;
   const editor = document.getElementById('editor');
   const output = document.getElementById('output');
   const select = document.getElementById('example-select');
@@ -910,7 +910,7 @@ pub fn main() -> i64 {
     output.classList.remove('err-text');
     try {
       if (activeTab === 'fmt') {
-        output.textContent = E.formatIsurus(src);
+        output.textContent = E.formatNomancry(src);
         status.textContent = 'Formatted with built-in formatter.';
         return;
       }
@@ -954,7 +954,7 @@ pub fn main() -> i64 {
     const blob = new Blob([lastBytes], { type: 'application/wasm' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'isurus_module.wasm';
+    a.download = 'nc_module.wasm';
     a.click();
     URL.revokeObjectURL(a.href);
   });

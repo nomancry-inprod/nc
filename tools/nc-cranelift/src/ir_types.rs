@@ -1,4 +1,4 @@
-//! Exact schema types matching `src/codegen_ydir.rs` (Isurus Dev IR v1).
+//! Exact schema types matching `src/codegen_ydir.rs` (Nomancry Dev IR v1).
 //!
 //! Top-level key is `ydir_version` (NOT `version`). Any unrecognized statement
 //! `op`, expression `kind`, type, or FFI/`secret[T]`/`canary[T]`
@@ -6,10 +6,10 @@
 
 use serde::{Deserialize, Serialize};
 
-/// Expected YDIR schema version emitted by `isurus` (`src/codegen_ydir.rs`).
+/// Expected YDIR schema version emitted by `nc` (`src/codegen_ydir.rs`).
 pub const YDIR_VERSION: u32 = 1;
 
-/// Exit code signaling core `isurus` to fall back to the C99 backend.
+/// Exit code signaling core `nc` to fall back to the C99 backend.
 pub const UNSUPPORTED_EXIT_CODE: i32 = 75;
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]

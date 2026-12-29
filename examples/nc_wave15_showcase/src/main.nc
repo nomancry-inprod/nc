@@ -284,7 +284,7 @@ pub fn main() uses [IO] {
     print(f"async_batch_score={batch_score} label={l1}")
 }
 
-// ---- Automated Tests (run via `isurus test`) ----
+// ---- Automated Tests (run via `nc test`) ----
 
 fn test_traits_and_generic_bounds() {
     let o1: Order = Order {

@@ -1,4 +1,4 @@
-# `isurus_stack_web`
+# `nc_stack_web`
 
 Pure Nomancry (`.nc`) zero-capability web framework primitives.
 

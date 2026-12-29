@@ -1,8 +1,8 @@
-#ifndef ISURUS_FFI_RUNTIME_H
-#define ISURUS_FFI_RUNTIME_H
+#ifndef NC_FFI_RUNTIME_H
+#define NC_FFI_RUNTIME_H
 
 /*
- * Isurus Wave 16 — Track 7: FFI C99 Runtime Safety Helpers
+ * Nomancry Wave 16 — Track 7: FFI C99 Runtime Safety Helpers
  *
  * Strict ISO C99 (-std=c99 -O2 -Wall -Wextra -Werror -pthread).
  * Zero dependency on -lm. All helpers are static inline.
@@ -25,13 +25,13 @@
 #endif
 
 /* Status codes */
-#define ISURUS_FFI_OK               0
-#define ISURUS_FFI_ERR_NULL        -1
-#define ISURUS_FFI_ERR_INTERIOR_NUL -2
-#define ISURUS_FFI_ERR_OVERFLOW    -3
-#define ISURUS_FFI_ERR_OOM         -4
-#define ISURUS_FFI_ERR_BAD_ALIGN   -5
-#define ISURUS_FFI_ERR_DL          -6
+#define NC_FFI_OK               0
+#define NC_FFI_ERR_NULL        -1
+#define NC_FFI_ERR_INTERIOR_NUL -2
+#define NC_FFI_ERR_OVERFLOW    -3
+#define NC_FFI_ERR_OOM         -4
+#define NC_FFI_ERR_BAD_ALIGN   -5
+#define NC_FFI_ERR_DL          -6
 
 /* -------------------------------------------------------------------------
  * Safe C-string helpers
@@ -41,7 +41,7 @@
  * Returns 1 if `data[0..len)` contains an interior NUL byte ('\0'),
  * or 0 otherwise. NULL-safe.
  */
-static inline int isurus_cstr_has_interior_nul(const char *data, size_t len) {
+static inline int nc_cstr_has_interior_nul(const char *data, size_t len) {
     size_t i;
     if (data == NULL || len == 0u) {
         return 0;
@@ -57,43 +57,43 @@ static inline int isurus_cstr_has_interior_nul(const char *data, size_t len) {
 /*
  * Allocates a NUL-terminated copy of `data[0..len)` in `*out_cstr`.
  * Rejects interior NUL bytes to prevent C-string truncation attacks.
- * Returns ISURUS_FFI_OK on success, or a negative ISURUS_FFI_ERR_* code.
+ * Returns NC_FFI_OK on success, or a negative NC_FFI_ERR_* code.
  */
-static inline int isurus_cstr_from_buf(const char *data, size_t len, char **out_cstr) {
+static inline int nc_cstr_from_buf(const char *data, size_t len, char **out_cstr) {
     char *copy;
     if (out_cstr == NULL) {
         errno = EINVAL;
-        return ISURUS_FFI_ERR_NULL;
+        return NC_FFI_ERR_NULL;
     }
     *out_cstr = NULL;
 
     if (data == NULL && len > 0u) {
         errno = EINVAL;
-        return ISURUS_FFI_ERR_NULL;
+        return NC_FFI_ERR_NULL;
     }
     if (len == SIZE_MAX) {
         errno = EOVERFLOW;
-        return ISURUS_FFI_ERR_OVERFLOW;
+        return NC_FFI_ERR_OVERFLOW;
     }
-    if (isurus_cstr_has_interior_nul(data, len)) {
+    if (nc_cstr_has_interior_nul(data, len)) {
         errno = EINVAL;
-        return ISURUS_FFI_ERR_INTERIOR_NUL;
+        return NC_FFI_ERR_INTERIOR_NUL;
     }
 
     copy = (char *)malloc(len + 1u);
     if (copy == NULL) {
         errno = ENOMEM;
-        return ISURUS_FFI_ERR_OOM;
+        return NC_FFI_ERR_OOM;
     }
     if (len > 0u) {
         memcpy(copy, data, len);
     }
     copy[len] = '\0';
     *out_cstr = copy;
-    return ISURUS_FFI_OK;
+    return NC_FFI_OK;
 }
 
-static inline void isurus_cstr_free(char *cstr) {
+static inline void nc_cstr_free(char *cstr) {
     free(cstr);
 }
 
@@ -101,7 +101,7 @@ static inline void isurus_cstr_free(char *cstr) {
  * Bounded strlen equivalent: returns number of bytes before '\0',
  * scanning at most `max_len` bytes. NULL-safe.
  */
-static inline size_t isurus_cstr_len_bounded(const char *s, size_t max_len) {
+static inline size_t nc_cstr_len_bounded(const char *s, size_t max_len) {
     size_t i;
     if (s == NULL || max_len == 0u) {
         return 0u;
@@ -118,11 +118,11 @@ static inline size_t isurus_cstr_len_bounded(const char *s, size_t max_len) {
  * Thread-local errno helpers
  * ------------------------------------------------------------------------- */
 
-static inline int isurus_ffi_errno_get(void) {
+static inline int nc_ffi_errno_get(void) {
     return errno;
 }
 
-static inline void isurus_ffi_errno_clear(void) {
+static inline void nc_ffi_errno_clear(void) {
     errno = 0;
 }
 
@@ -130,7 +130,7 @@ static inline void isurus_ffi_errno_clear(void) {
  * Cross-OS dynamic loader (POSIX dlfcn / Win32 LoadLibraryA)
  * ------------------------------------------------------------------------- */
 
-static inline void *isurus_ffi_dlopen(const char *path) {
+static inline void *nc_ffi_dlopen(const char *path) {
     if (path == NULL || path[0] == '\0') {
         errno = EINVAL;
         return NULL;
@@ -142,7 +142,7 @@ static inline void *isurus_ffi_dlopen(const char *path) {
 #endif
 }
 
-static inline void *isurus_ffi_dlsym(void *handle, const char *symbol) {
+static inline void *nc_ffi_dlsym(void *handle, const char *symbol) {
     if (handle == NULL || symbol == NULL || symbol[0] == '\0') {
         errno = EINVAL;
         return NULL;
@@ -154,15 +154,15 @@ static inline void *isurus_ffi_dlsym(void *handle, const char *symbol) {
 #endif
 }
 
-static inline int isurus_ffi_dlclose(void *handle) {
+static inline int nc_ffi_dlclose(void *handle) {
     if (handle == NULL) {
         errno = EINVAL;
-        return ISURUS_FFI_ERR_NULL;
+        return NC_FFI_ERR_NULL;
     }
 #if defined(_WIN32) || defined(_WIN64)
-    return (FreeLibrary((HMODULE)handle) != 0) ? ISURUS_FFI_OK : ISURUS_FFI_ERR_DL;
+    return (FreeLibrary((HMODULE)handle) != 0) ? NC_FFI_OK : NC_FFI_ERR_DL;
 #else
-    return (dlclose(handle) == 0) ? ISURUS_FFI_OK : ISURUS_FFI_ERR_DL;
+    return (dlclose(handle) == 0) ? NC_FFI_OK : NC_FFI_ERR_DL;
 #endif
 }
 
@@ -170,15 +170,15 @@ static inline int isurus_ffi_dlclose(void *handle) {
  * Safe aligned buffer / zeroizing helper for FFI out-parameters
  * ------------------------------------------------------------------------- */
 
-typedef struct isurus_ffi_buf_hdr {
+typedef struct nc_ffi_buf_hdr {
     void *raw_ptr;
     size_t len;
     size_t magic;
-} isurus_ffi_buf_hdr_t;
+} nc_ffi_buf_hdr_t;
 
-#define ISURUS_FFI_BUF_MAGIC ((size_t)0x4953525553464649ULL)
+#define NC_FFI_BUF_MAGIC ((size_t)0x4953525553464649ULL)
 
-static inline int isurus_ffi_is_pow2(size_t v) {
+static inline int nc_ffi_is_pow2(size_t v) {
     return (v != 0u) && ((v & (v - 1u)) == 0u);
 }
 
@@ -186,7 +186,7 @@ static inline int isurus_ffi_is_pow2(size_t v) {
  * Constant-time-style volatile byte zeroization (prevents dead-store
  * elimination by optimizing compilers for crypto/libsodium buffers).
  */
-static inline void isurus_ffi_zero_bytes(void *ptr, size_t len) {
+static inline void nc_ffi_zero_bytes(void *ptr, size_t len) {
     volatile unsigned char *p = (volatile unsigned char *)ptr;
     size_t i;
     if (ptr == NULL) {
@@ -201,21 +201,21 @@ static inline void isurus_ffi_zero_bytes(void *ptr, size_t len) {
  * Allocates a zero-initialized buffer of `size` bytes aligned to `align`.
  * If `align == 0`, defaults to `sizeof(void *)`. Non-power-of-two alignments
  * are rejected with NULL and errno = EINVAL.
- * Always free with isurus_ffi_buf_free or isurus_ffi_buf_zero_free.
+ * Always free with nc_ffi_buf_free or nc_ffi_buf_zero_free.
  */
-static inline void *isurus_ffi_buf_alloc(size_t size, size_t align) {
+static inline void *nc_ffi_buf_alloc(size_t size, size_t align) {
     size_t eff_align;
-    size_t hdr_size = sizeof(isurus_ffi_buf_hdr_t);
+    size_t hdr_size = sizeof(nc_ffi_buf_hdr_t);
     size_t pad;
     size_t total;
     unsigned char *raw;
     uintptr_t start_addr;
     uintptr_t aligned_addr;
-    isurus_ffi_buf_hdr_t *hdr;
+    nc_ffi_buf_hdr_t *hdr;
 
     if (align == 0u) {
         eff_align = sizeof(void *);
-    } else if (!isurus_ffi_is_pow2(align)) {
+    } else if (!nc_ffi_is_pow2(align)) {
         errno = EINVAL;
         return NULL;
     } else {
@@ -249,34 +249,34 @@ static inline void *isurus_ffi_buf_alloc(size_t size, size_t align) {
     start_addr = (uintptr_t)(raw + hdr_size);
     aligned_addr = (start_addr + (uintptr_t)pad) & ~(uintptr_t)pad;
 
-    hdr = (isurus_ffi_buf_hdr_t *)(aligned_addr - hdr_size);
+    hdr = (nc_ffi_buf_hdr_t *)(aligned_addr - hdr_size);
     hdr->raw_ptr = (void *)raw;
     hdr->len = size;
-    hdr->magic = ISURUS_FFI_BUF_MAGIC;
+    hdr->magic = NC_FFI_BUF_MAGIC;
 
     return (void *)aligned_addr;
 }
 
-static inline size_t isurus_ffi_buf_size(const void *ptr) {
-    const isurus_ffi_buf_hdr_t *hdr;
+static inline size_t nc_ffi_buf_size(const void *ptr) {
+    const nc_ffi_buf_hdr_t *hdr;
     if (ptr == NULL) {
         return 0u;
     }
-    hdr = (const isurus_ffi_buf_hdr_t *)((const unsigned char *)ptr - sizeof(isurus_ffi_buf_hdr_t));
-    if (hdr->magic != ISURUS_FFI_BUF_MAGIC) {
+    hdr = (const nc_ffi_buf_hdr_t *)((const unsigned char *)ptr - sizeof(nc_ffi_buf_hdr_t));
+    if (hdr->magic != NC_FFI_BUF_MAGIC) {
         return 0u;
     }
     return hdr->len;
 }
 
-static inline void isurus_ffi_buf_free(void *ptr) {
-    isurus_ffi_buf_hdr_t *hdr;
+static inline void nc_ffi_buf_free(void *ptr) {
+    nc_ffi_buf_hdr_t *hdr;
     void *raw;
     if (ptr == NULL) {
         return;
     }
-    hdr = (isurus_ffi_buf_hdr_t *)((unsigned char *)ptr - sizeof(isurus_ffi_buf_hdr_t));
-    if (hdr->magic != ISURUS_FFI_BUF_MAGIC) {
+    hdr = (nc_ffi_buf_hdr_t *)((unsigned char *)ptr - sizeof(nc_ffi_buf_hdr_t));
+    if (hdr->magic != NC_FFI_BUF_MAGIC) {
         return;
     }
     raw = hdr->raw_ptr;
@@ -288,23 +288,23 @@ static inline void isurus_ffi_buf_free(void *ptr) {
  * Securely zeroes the entire user buffer with volatile writes before freeing.
  * Recommended for cryptographic keys, nonces, and libsodium scratch buffers.
  */
-static inline void isurus_ffi_buf_zero_free(void *ptr) {
-    isurus_ffi_buf_hdr_t *hdr;
+static inline void nc_ffi_buf_zero_free(void *ptr) {
+    nc_ffi_buf_hdr_t *hdr;
     void *raw;
     size_t len;
     if (ptr == NULL) {
         return;
     }
-    hdr = (isurus_ffi_buf_hdr_t *)((unsigned char *)ptr - sizeof(isurus_ffi_buf_hdr_t));
-    if (hdr->magic != ISURUS_FFI_BUF_MAGIC) {
+    hdr = (nc_ffi_buf_hdr_t *)((unsigned char *)ptr - sizeof(nc_ffi_buf_hdr_t));
+    if (hdr->magic != NC_FFI_BUF_MAGIC) {
         return;
     }
     len = hdr->len;
     raw = hdr->raw_ptr;
-    isurus_ffi_zero_bytes(ptr, len);
+    nc_ffi_zero_bytes(ptr, len);
     hdr->len = 0u;
     hdr->magic = 0u;
     free(raw);
 }
 
-#endif /* ISURUS_FFI_RUNTIME_H */
+#endif /* NC_FFI_RUNTIME_H */

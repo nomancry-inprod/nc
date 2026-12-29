@@ -1,5 +1,5 @@
 [package]
-name = "isurus_perf_suite"
+name = "nc_perf_suite"
 version = "0.1.0"
 entry = "src/main.nc"
 

@@ -95,7 +95,7 @@ pub fn test_cyclonedx_deterministic_json_build() -> bool uses [] {
         sha_upper,
         "MIT",
         "",
-        "https://example.com/isurus/sbom_manifest",
+        "https://example.com/nc/sbom_manifest",
     )
     let dep = component_new(
         "json_codec",
@@ -103,7 +103,7 @@ pub fn test_cyclonedx_deterministic_json_build() -> bool uses [] {
         sha_lower,
         "Apache-2.0",
         "fs, net",
-        "https://example.com/isurus/json_codec",
+        "https://example.com/nc/json_codec",
     )
     let mut m = sbom_manifest_new(
         SbomFormat.CycloneDx,
@@ -119,7 +119,7 @@ pub fn test_cyclonedx_deterministic_json_build() -> bool uses [] {
         && str_eq(r1.json, r2.json)
         && str_contains(r1.json, "\"bomFormat\":\"CycloneDX\"")
         && str_contains(r1.json, "\"specVersion\":\"1.5\"")
-        && str_contains(r1.json, "\"purl\":\"pkg:isurus/sbom_manifest@0.1.0\"")
+        && str_contains(r1.json, "\"purl\":\"pkg:nc/sbom_manifest@0.1.0\"")
         && str_contains(r1.json, str_concat("\"content\":\"", str_concat(sha_lower, "\"")))
         && str_contains(r1.json, "\"cap_summary\":\"0-cap pure\"")
         && str_contains(r1.json, "\"cap_summary\":\"caps: fs, net\"")
@@ -138,7 +138,7 @@ pub fn test_spdx_lite_json_build_and_escaping() -> bool uses [] {
     )
     let m = sbom_manifest_new(
         SbomFormat.SpdxLite,
-        "isurus-my_pkg-2.1.0",
+        "nc-my_pkg-2.1.0",
         "2026-12-23T14:00:00Z",
         root,
     )

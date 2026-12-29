@@ -72,13 +72,13 @@ static void db_name_cn(der_buf_t *dst, const char *cn) {
     der_buf_t rdn = { {0}, 0 };
     der_buf_t name = { {0}, 0 };
 
-    db_tlv(&atv, ISURUS_X509_TAG_OID, oid_cn, sizeof(oid_cn));
-    db_tlv(&atv, ISURUS_X509_TAG_UTF8STRING, (const uint8_t *)cn, strlen(cn));
-    db_wrap(&rdn, ISURUS_X509_TAG_SEQUENCE, &atv);
+    db_tlv(&atv, NC_X509_TAG_OID, oid_cn, sizeof(oid_cn));
+    db_tlv(&atv, NC_X509_TAG_UTF8STRING, (const uint8_t *)cn, strlen(cn));
+    db_wrap(&rdn, NC_X509_TAG_SEQUENCE, &atv);
 
     der_buf_t set = { {0}, 0 };
-    db_wrap(&set, ISURUS_X509_TAG_SET, &rdn);
-    db_wrap(&name, ISURUS_X509_TAG_SEQUENCE, &set);
+    db_wrap(&set, NC_X509_TAG_SET, &rdn);
+    db_wrap(&name, NC_X509_TAG_SEQUENCE, &set);
     db_push(dst, name.buf, name.len);
 }
 
@@ -88,9 +88,9 @@ static void db_alg_id_sha256_rsa(der_buf_t *dst) {
         0x2Au, 0x86u, 0x48u, 0x86u, 0xF7u, 0x0Du, 0x01u, 0x01u, 0x0Bu
     };
     der_buf_t seq = { {0}, 0 };
-    db_tlv(&seq, ISURUS_X509_TAG_OID, oid_rsa, sizeof(oid_rsa));
-    db_tlv(&seq, ISURUS_X509_TAG_NULL, NULL, 0u);
-    db_wrap(dst, ISURUS_X509_TAG_SEQUENCE, &seq);
+    db_tlv(&seq, NC_X509_TAG_OID, oid_rsa, sizeof(oid_rsa));
+    db_tlv(&seq, NC_X509_TAG_NULL, NULL, 0u);
+    db_wrap(dst, NC_X509_TAG_SEQUENCE, &seq);
 }
 
 static void build_synthetic_cert(
@@ -115,11 +115,11 @@ static void build_synthetic_cert(
     der_buf_t cert_seq = { {0}, 0 };
 
     /* [0] EXPLICIT Version */
-    db_tlv(&ver_int, ISURUS_X509_TAG_INTEGER, &ver_raw, 1u);
-    db_wrap(&tbs, ISURUS_X509_TAG_CTX_0_EXP, &ver_int);
+    db_tlv(&ver_int, NC_X509_TAG_INTEGER, &ver_raw, 1u);
+    db_wrap(&tbs, NC_X509_TAG_CTX_0_EXP, &ver_int);
 
     /* serialNumber */
-    db_tlv(&tbs, ISURUS_X509_TAG_INTEGER, serial, serial_len);
+    db_tlv(&tbs, NC_X509_TAG_INTEGER, serial, serial_len);
 
     /* signature AlgorithmIdentifier */
     db_alg_id_sha256_rsa(&tbs);
@@ -130,7 +130,7 @@ static void build_synthetic_cert(
     /* validity */
     db_tlv(&validity, nb_tag, (const uint8_t *)nb_str, strlen(nb_str));
     db_tlv(&validity, na_tag, (const uint8_t *)na_str, strlen(na_str));
-    db_wrap(&tbs, ISURUS_X509_TAG_SEQUENCE, &validity);
+    db_wrap(&tbs, NC_X509_TAG_SEQUENCE, &validity);
 
     /* subject */
     db_name_cn(&tbs, subject_cn);
@@ -141,8 +141,8 @@ static void build_synthetic_cert(
         memset(dummy_key, 0xAB, sizeof(dummy_key));
         dummy_key[0] = 0x00u; /* unused bits */
         db_alg_id_sha256_rsa(&spki);
-        db_tlv(&spki, ISURUS_X509_TAG_BIT_STRING, dummy_key, sizeof(dummy_key));
-        db_wrap(&tbs, ISURUS_X509_TAG_SEQUENCE, &spki);
+        db_tlv(&spki, NC_X509_TAG_BIT_STRING, dummy_key, sizeof(dummy_key));
+        db_wrap(&tbs, NC_X509_TAG_SEQUENCE, &spki);
     }
 
     /* extensions [3] EXPLICIT */
@@ -154,16 +154,16 @@ static void build_synthetic_cert(
         uint8_t crit = 0xFFu;
         uint8_t ca_b = is_ca ? 0xFFu : 0x00u;
 
-        db_tlv(&bc_seq, ISURUS_X509_TAG_BOOLEAN, &ca_b, 1u);
+        db_tlv(&bc_seq, NC_X509_TAG_BOOLEAN, &ca_b, 1u);
         if (has_path_len) {
-            db_tlv(&bc_seq, ISURUS_X509_TAG_INTEGER, &path_len, 1u);
+            db_tlv(&bc_seq, NC_X509_TAG_INTEGER, &path_len, 1u);
         }
-        db_wrap(&bc_val, ISURUS_X509_TAG_SEQUENCE, &bc_seq);
+        db_wrap(&bc_val, NC_X509_TAG_SEQUENCE, &bc_seq);
 
-        db_tlv(&ext, ISURUS_X509_TAG_OID, oid_bc, sizeof(oid_bc));
-        db_tlv(&ext, ISURUS_X509_TAG_BOOLEAN, &crit, 1u);
-        db_tlv(&ext, ISURUS_X509_TAG_OCTET_STRING, bc_val.buf, bc_val.len);
-        db_wrap(&exts_seq, ISURUS_X509_TAG_SEQUENCE, &ext);
+        db_tlv(&ext, NC_X509_TAG_OID, oid_bc, sizeof(oid_bc));
+        db_tlv(&ext, NC_X509_TAG_BOOLEAN, &crit, 1u);
+        db_tlv(&ext, NC_X509_TAG_OCTET_STRING, bc_val.buf, bc_val.len);
+        db_wrap(&exts_seq, NC_X509_TAG_SEQUENCE, &ext);
     }
 
     if (add_san) {
@@ -174,40 +174,40 @@ static void build_synthetic_cert(
         size_t i;
 
         for (i = 0u; i < dns_count; i++) {
-            db_tlv(&gn_seq, ISURUS_X509_TAG_CTX_2_IMP,
+            db_tlv(&gn_seq, NC_X509_TAG_CTX_2_IMP,
                    (const uint8_t *)dns_names[i], strlen(dns_names[i]));
         }
         if (ipv4) {
-            db_tlv(&gn_seq, ISURUS_X509_TAG_CTX_7_IMP, ipv4, 4u);
+            db_tlv(&gn_seq, NC_X509_TAG_CTX_7_IMP, ipv4, 4u);
         }
         if (ipv6) {
-            db_tlv(&gn_seq, ISURUS_X509_TAG_CTX_7_IMP, ipv6, 16u);
+            db_tlv(&gn_seq, NC_X509_TAG_CTX_7_IMP, ipv6, 16u);
         }
-        db_wrap(&san_val, ISURUS_X509_TAG_SEQUENCE, &gn_seq);
+        db_wrap(&san_val, NC_X509_TAG_SEQUENCE, &gn_seq);
 
-        db_tlv(&ext, ISURUS_X509_TAG_OID, oid_san, sizeof(oid_san));
-        db_tlv(&ext, ISURUS_X509_TAG_OCTET_STRING, san_val.buf, san_val.len);
-        db_wrap(&exts_seq, ISURUS_X509_TAG_SEQUENCE, &ext);
+        db_tlv(&ext, NC_X509_TAG_OID, oid_san, sizeof(oid_san));
+        db_tlv(&ext, NC_X509_TAG_OCTET_STRING, san_val.buf, san_val.len);
+        db_wrap(&exts_seq, NC_X509_TAG_SEQUENCE, &ext);
     }
 
     if (exts_seq.len > 0u) {
         der_buf_t exts_wrap = { {0}, 0 };
-        db_wrap(&exts_wrap, ISURUS_X509_TAG_SEQUENCE, &exts_seq);
-        db_wrap(&tbs, ISURUS_X509_TAG_CTX_3_EXP, &exts_wrap);
+        db_wrap(&exts_wrap, NC_X509_TAG_SEQUENCE, &exts_seq);
+        db_wrap(&tbs, NC_X509_TAG_CTX_3_EXP, &exts_wrap);
     }
 
     /* Assemble outer Certificate */
-    db_wrap(&cert_seq, ISURUS_X509_TAG_SEQUENCE, &tbs);
+    db_wrap(&cert_seq, NC_X509_TAG_SEQUENCE, &tbs);
     db_alg_id_sha256_rsa(&cert_seq);
     {
         uint8_t sig[17];
         memset(sig, 0x55, sizeof(sig));
         sig[0] = 0x00u; /* unused bits */
-        db_tlv(&cert_seq, ISURUS_X509_TAG_BIT_STRING, sig, sizeof(sig));
+        db_tlv(&cert_seq, NC_X509_TAG_BIT_STRING, sig, sizeof(sig));
     }
 
     memset(out, 0, sizeof(*out));
-    db_wrap(out, ISURUS_X509_TAG_SEQUENCE, &cert_seq);
+    db_wrap(out, NC_X509_TAG_SEQUENCE, &cert_seq);
 }
 
 static size_t base64_encode_test(const uint8_t *in, size_t len, char *out, size_t cap) {
@@ -239,14 +239,14 @@ static size_t base64_encode_test(const uint8_t *in, size_t len, char *out, size_
 }
 
 static void test_der_tlv_strictness(void) {
-    isurus_x509_tlv tlv;
+    nc_x509_tlv tlv;
     size_t pos;
 
     /* Valid short-form */
     {
         const uint8_t d[] = { 0x04u, 0x03u, 0x11u, 0x22u, 0x33u };
         pos = 0u;
-        X509_CHECK(isurus_x509_tlv_next(d, sizeof(d), &pos, 0u, &tlv) == ISURUS_X509_OK,
+        X509_CHECK(nc_x509_tlv_next(d, sizeof(d), &pos, 0u, &tlv) == NC_X509_OK,
                    "short-form TLV ok");
         X509_CHECK(tlv.tag == 0x04u && tlv.value_len == 3u && pos == sizeof(d),
                    "short-form TLV fields");
@@ -258,7 +258,7 @@ static void test_der_tlv_strictness(void) {
         d[0] = 0x04u; d[1] = 0x81u; d[2] = 0x80u;
         memset(d + 3, 0xAA, 128u);
         pos = 0u;
-        X509_CHECK(isurus_x509_tlv_next(d, sizeof(d), &pos, 0u, &tlv) == ISURUS_X509_OK,
+        X509_CHECK(nc_x509_tlv_next(d, sizeof(d), &pos, 0u, &tlv) == NC_X509_OK,
                    "minimal long-form 128 ok");
         X509_CHECK(tlv.value_len == 128u && pos == sizeof(d), "minimal long-form len");
     }
@@ -267,7 +267,7 @@ static void test_der_tlv_strictness(void) {
     {
         const uint8_t d[] = { 0x30u, 0x80u, 0x00u, 0x00u };
         pos = 0u;
-        X509_CHECK(isurus_x509_tlv_next(d, sizeof(d), &pos, 0u, &tlv) == ISURUS_X509_ERR_INDEFINITE_LEN,
+        X509_CHECK(nc_x509_tlv_next(d, sizeof(d), &pos, 0u, &tlv) == NC_X509_ERR_INDEFINITE_LEN,
                    "reject indefinite length 0x80");
     }
 
@@ -275,7 +275,7 @@ static void test_der_tlv_strictness(void) {
     {
         const uint8_t d[] = { 0x04u, 0x81u, 0x05u, 1, 2, 3, 4, 5 };
         pos = 0u;
-        X509_CHECK(isurus_x509_tlv_next(d, sizeof(d), &pos, 0u, &tlv) == ISURUS_X509_ERR_NON_MINIMAL_LEN,
+        X509_CHECK(nc_x509_tlv_next(d, sizeof(d), &pos, 0u, &tlv) == NC_X509_ERR_NON_MINIMAL_LEN,
                    "reject non-minimal 0x81 0x05");
     }
 
@@ -285,7 +285,7 @@ static void test_der_tlv_strictness(void) {
         d[0] = 0x04u; d[1] = 0x82u; d[2] = 0x00u; d[3] = 0x80u;
         memset(d + 4, 0, 128u);
         pos = 0u;
-        X509_CHECK(isurus_x509_tlv_next(d, sizeof(d), &pos, 0u, &tlv) == ISURUS_X509_ERR_NON_MINIMAL_LEN,
+        X509_CHECK(nc_x509_tlv_next(d, sizeof(d), &pos, 0u, &tlv) == NC_X509_ERR_NON_MINIMAL_LEN,
                    "reject leading zero in long-form length");
     }
 
@@ -293,7 +293,7 @@ static void test_der_tlv_strictness(void) {
     {
         const uint8_t d[] = { 0x04u, 0x05u, 0x01u, 0x02u };
         pos = 0u;
-        X509_CHECK(isurus_x509_tlv_next(d, sizeof(d), &pos, 0u, &tlv) == ISURUS_X509_ERR_TRUNCATED,
+        X509_CHECK(nc_x509_tlv_next(d, sizeof(d), &pos, 0u, &tlv) == NC_X509_ERR_TRUNCATED,
                    "reject truncated value");
     }
 
@@ -301,7 +301,7 @@ static void test_der_tlv_strictness(void) {
     {
         const uint8_t d[] = { 0x04u, 0x85u, 0x01u, 0x00u, 0x00u, 0x00u, 0x00u };
         pos = 0u;
-        X509_CHECK(isurus_x509_tlv_next(d, sizeof(d), &pos, 0u, &tlv) == ISURUS_X509_ERR_LEN_OVERFLOW,
+        X509_CHECK(nc_x509_tlv_next(d, sizeof(d), &pos, 0u, &tlv) == NC_X509_ERR_LEN_OVERFLOW,
                    "reject length overflow 0x85");
     }
 
@@ -309,10 +309,10 @@ static void test_der_tlv_strictness(void) {
     {
         const uint8_t d[] = { 0x05u, 0x00u };
         pos = 0u;
-        X509_CHECK(isurus_x509_tlv_next(d, sizeof(d), &pos, 16u, &tlv) == ISURUS_X509_OK,
+        X509_CHECK(nc_x509_tlv_next(d, sizeof(d), &pos, 16u, &tlv) == NC_X509_OK,
                    "depth 16 allowed");
         pos = 0u;
-        X509_CHECK(isurus_x509_tlv_next(d, sizeof(d), &pos, 17u, &tlv) == ISURUS_X509_ERR_MAX_DEPTH,
+        X509_CHECK(nc_x509_tlv_next(d, sizeof(d), &pos, 17u, &tlv) == NC_X509_ERR_MAX_DEPTH,
                    "depth 17 rejected");
     }
 }
@@ -326,28 +326,28 @@ static void test_pem_decode(void) {
         "MDEyMzQ1\r\n"
         "Njc4OQ==\r\n"
         "-----END CERTIFICATE-----\n";
-    int rc = isurus_x509_pem_decode(good_pem, strlen(good_pem), out, sizeof(out), &out_len);
-    X509_CHECK(rc == ISURUS_X509_OK && out_len == 10u && memcmp(out, "0123456789", 10u) == 0,
+    int rc = nc_x509_pem_decode(good_pem, strlen(good_pem), out, sizeof(out), &out_len);
+    X509_CHECK(rc == NC_X509_OK && out_len == 10u && memcmp(out, "0123456789", 10u) == 0,
                "valid PEM decode with CRLF and preamble");
 
     /* Missing END marker */
     {
         const char *bad = "-----BEGIN CERTIFICATE-----\nMDEyMw==\n";
-        X509_CHECK(isurus_x509_pem_decode(bad, strlen(bad), out, sizeof(out), &out_len)
-                   == ISURUS_X509_ERR_BAD_PEM, "reject missing END marker");
+        X509_CHECK(nc_x509_pem_decode(bad, strlen(bad), out, sizeof(out), &out_len)
+                   == NC_X509_ERR_BAD_PEM, "reject missing END marker");
     }
 
     /* Invalid base64 char */
     {
         const char *bad = "-----BEGIN CERTIFICATE-----\nMDE!Mw==\n-----END CERTIFICATE-----\n";
-        X509_CHECK(isurus_x509_pem_decode(bad, strlen(bad), out, sizeof(out), &out_len)
-                   == ISURUS_X509_ERR_BAD_BASE64, "reject invalid base64 char");
+        X509_CHECK(nc_x509_pem_decode(bad, strlen(bad), out, sizeof(out), &out_len)
+                   == NC_X509_ERR_BAD_BASE64, "reject invalid base64 char");
     }
 
     /* Buffer too small */
     {
-        X509_CHECK(isurus_x509_pem_decode(good_pem, strlen(good_pem), out, 4u, &out_len)
-                   == ISURUS_X509_ERR_BUF_TOO_SMALL, "reject output buffer too small");
+        X509_CHECK(nc_x509_pem_decode(good_pem, strlen(good_pem), out, 4u, &out_len)
+                   == NC_X509_ERR_BUF_TOO_SMALL, "reject output buffer too small");
     }
 }
 
@@ -362,7 +362,7 @@ static void test_cert_parse_and_san_and_validity(void) {
         0x2Au, 0x86u, 0x48u, 0x86u, 0xF7u, 0x0Du, 0x01u, 0x01u, 0x0Bu
     };
     der_buf_t cert_der;
-    isurus_x509_cert cert;
+    nc_x509_cert cert;
     char pem[8192];
     char b64[6000];
     uint8_t der_roundtrip[4096];
@@ -373,30 +373,30 @@ static void test_cert_parse_and_san_and_validity(void) {
     build_synthetic_cert(
         &cert_der, 2u,
         serial, sizeof(serial),
-        "Isurus Root CA",
+        "Nomancry Root CA",
         "fallback.example.org",
-        ISURUS_X509_TAG_UTCTIME, "260101000000Z",
-        ISURUS_X509_TAG_GENERALIZEDTIME, "20500615123045Z",
+        NC_X509_TAG_UTCTIME, "260101000000Z",
+        NC_X509_TAG_GENERALIZEDTIME, "20500615123045Z",
         1, 1u, 1, 2u,
         1, sans, 2u, ipv4, ipv6
     );
 
-    rc = isurus_x509_parse_der(cert_der.buf, cert_der.len, &cert);
-    X509_CHECK(rc == ISURUS_X509_OK, "parse synthetic v3 DER cert");
+    rc = nc_x509_parse_der(cert_der.buf, cert_der.len, &cert);
+    X509_CHECK(rc == NC_X509_OK, "parse synthetic v3 DER cert");
     X509_CHECK(cert.version == 3u, "version == 3");
     X509_CHECK(cert.serial.len == 4u && memcmp(cert.serial.ptr, serial, 4u) == 0,
                "serial matches");
-    X509_CHECK(isurus_x509_oid_eq(&cert.sig_alg_oid, oid_rsa_sha256, sizeof(oid_rsa_sha256)),
+    X509_CHECK(nc_x509_oid_eq(&cert.sig_alg_oid, oid_rsa_sha256, sizeof(oid_rsa_sha256)),
                "sig_alg_oid matches SHA256withRSA");
-    X509_CHECK(cert.issuer_cn.len == strlen("Isurus Root CA") &&
-               memcmp(cert.issuer_cn.ptr, "Isurus Root CA", cert.issuer_cn.len) == 0,
+    X509_CHECK(cert.issuer_cn.len == strlen("Nomancry Root CA") &&
+               memcmp(cert.issuer_cn.ptr, "Nomancry Root CA", cert.issuer_cn.len) == 0,
                "issuer CN matches");
     X509_CHECK(cert.subject_cn.len == strlen("fallback.example.org") &&
                memcmp(cert.subject_cn.ptr, "fallback.example.org", cert.subject_cn.len) == 0,
                "subject CN matches");
     X509_CHECK(cert.not_before == 1767225600, "notBefore UTCTime epoch exact");
     X509_CHECK(cert.not_after == 2538909045, "notAfter GeneralizedTime epoch exact");
-    X509_CHECK(cert.spki.len > 0u && cert.spki.ptr[0] == ISURUS_X509_TAG_SEQUENCE,
+    X509_CHECK(cert.spki.len > 0u && cert.spki.ptr[0] == NC_X509_TAG_SEQUENCE,
                "SPKI slice captured");
     X509_CHECK(cert.has_basic_constraints && cert.is_ca == 1u &&
                cert.has_path_len && cert.path_len == 2u,
@@ -405,39 +405,39 @@ static void test_cert_parse_and_san_and_validity(void) {
                "SAN dns=2 ip=2");
 
     /* Validity window checks */
-    X509_CHECK(isurus_x509_check_validity(&cert, 1767225599) == ISURUS_X509_ERR_NOT_YET_VALID,
+    X509_CHECK(nc_x509_check_validity(&cert, 1767225599) == NC_X509_ERR_NOT_YET_VALID,
                "notBefore - 1 is not yet valid");
-    X509_CHECK(isurus_x509_check_validity(&cert, 1767225600) == ISURUS_X509_OK,
+    X509_CHECK(nc_x509_check_validity(&cert, 1767225600) == NC_X509_OK,
                "exact notBefore is valid");
-    X509_CHECK(isurus_x509_check_validity(&cert, 1800000000) == ISURUS_X509_OK,
+    X509_CHECK(nc_x509_check_validity(&cert, 1800000000) == NC_X509_OK,
                "mid-window is valid");
-    X509_CHECK(isurus_x509_check_validity(&cert, 2538909045) == ISURUS_X509_OK,
+    X509_CHECK(nc_x509_check_validity(&cert, 2538909045) == NC_X509_OK,
                "exact notAfter is valid");
-    X509_CHECK(isurus_x509_check_validity(&cert, 2538909046) == ISURUS_X509_ERR_EXPIRED,
+    X509_CHECK(nc_x509_check_validity(&cert, 2538909046) == NC_X509_ERR_EXPIRED,
                "notAfter + 1 is expired");
 
     /* SAN DNS matching */
-    X509_CHECK(isurus_x509_match_hostname(&cert, "api.example.com") == ISURUS_X509_OK,
+    X509_CHECK(nc_x509_match_hostname(&cert, "api.example.com") == NC_X509_OK,
                "exact SAN DNS match");
-    X509_CHECK(isurus_x509_match_hostname(&cert, "API.EXAMPLE.COM.") == ISURUS_X509_OK,
+    X509_CHECK(nc_x509_match_hostname(&cert, "API.EXAMPLE.COM.") == NC_X509_OK,
                "case-insensitive FQDN trailing dot SAN DNS match");
-    X509_CHECK(isurus_x509_match_hostname(&cert, "auth.svc.example.com") == ISURUS_X509_OK,
+    X509_CHECK(nc_x509_match_hostname(&cert, "auth.svc.example.com") == NC_X509_OK,
                "single-label left-most wildcard match");
-    X509_CHECK(isurus_x509_match_hostname(&cert, "a.b.svc.example.com") == ISURUS_X509_ERR_HOST_MISMATCH,
+    X509_CHECK(nc_x509_match_hostname(&cert, "a.b.svc.example.com") == NC_X509_ERR_HOST_MISMATCH,
                "reject multi-label against wildcard");
-    X509_CHECK(isurus_x509_match_hostname(&cert, "svc.example.com") == ISURUS_X509_ERR_HOST_MISMATCH,
+    X509_CHECK(nc_x509_match_hostname(&cert, "svc.example.com") == NC_X509_ERR_HOST_MISMATCH,
                "reject bare apex against wildcard");
-    X509_CHECK(isurus_x509_match_hostname(&cert, "fallback.example.org") == ISURUS_X509_ERR_HOST_MISMATCH,
+    X509_CHECK(nc_x509_match_hostname(&cert, "fallback.example.org") == NC_X509_ERR_HOST_MISMATCH,
                "SAN present prevents fallback to Subject CN");
 
     /* SAN IP matching */
-    X509_CHECK(isurus_x509_match_san_ip(&cert, ipv4, 4u) == ISURUS_X509_OK,
+    X509_CHECK(nc_x509_match_san_ip(&cert, ipv4, 4u) == NC_X509_OK,
                "SAN IPv4 match");
-    X509_CHECK(isurus_x509_match_san_ip(&cert, ipv6, 16u) == ISURUS_X509_OK,
+    X509_CHECK(nc_x509_match_san_ip(&cert, ipv6, 16u) == NC_X509_OK,
                "SAN IPv6 match");
     {
         const uint8_t bad_ip[4] = { 10u, 0u, 0u, 1u };
-        X509_CHECK(isurus_x509_match_san_ip(&cert, bad_ip, 4u) == ISURUS_X509_ERR_HOST_MISMATCH,
+        X509_CHECK(nc_x509_match_san_ip(&cert, bad_ip, 4u) == NC_X509_ERR_HOST_MISMATCH,
                    "SAN IPv4 mismatch");
     }
 
@@ -445,15 +445,15 @@ static void test_cert_parse_and_san_and_validity(void) {
     base64_encode_test(cert_der.buf, cert_der.len, b64, sizeof(b64));
     snprintf(pem, sizeof(pem),
              "-----BEGIN CERTIFICATE-----\n%s\n-----END CERTIFICATE-----\n", b64);
-    rc = isurus_x509_parse_pem(pem, strlen(pem), der_roundtrip, sizeof(der_roundtrip),
+    rc = nc_x509_parse_pem(pem, strlen(pem), der_roundtrip, sizeof(der_roundtrip),
                                &der_rt_len, &cert);
-    X509_CHECK(rc == ISURUS_X509_OK && der_rt_len == cert_der.len && cert.version == 3u,
+    X509_CHECK(rc == NC_X509_OK && der_rt_len == cert_der.len && cert.version == 3u,
                "PEM parse roundtrip succeeds");
 
     /* Reject trailing garbage */
     cert_der.buf[cert_der.len] = 0x00u;
-    X509_CHECK(isurus_x509_parse_der(cert_der.buf, cert_der.len + 1u, &cert)
-               == ISURUS_X509_ERR_TRAILING_DATA, "reject trailing garbage after cert");
+    X509_CHECK(nc_x509_parse_der(cert_der.buf, cert_der.len + 1u, &cert)
+               == NC_X509_ERR_TRAILING_DATA, "reject trailing garbage after cert");
 
     /* Fallback to Subject CN when no SAN extension is present */
     {
@@ -461,15 +461,15 @@ static void test_cert_parse_and_san_and_validity(void) {
         build_synthetic_cert(
             &no_san, 2u, serial, sizeof(serial),
             "Root CA", "legacy.example.org",
-            ISURUS_X509_TAG_UTCTIME, "260101000000Z",
-            ISURUS_X509_TAG_UTCTIME, "270101000000Z",
+            NC_X509_TAG_UTCTIME, "260101000000Z",
+            NC_X509_TAG_UTCTIME, "270101000000Z",
             1, 0u, 0, 0u,
             0, NULL, 0u, NULL, NULL
         );
-        rc = isurus_x509_parse_der(no_san.buf, no_san.len, &cert);
-        X509_CHECK(rc == ISURUS_X509_OK && !cert.has_san && cert.is_ca == 0u,
+        rc = nc_x509_parse_der(no_san.buf, no_san.len, &cert);
+        X509_CHECK(rc == NC_X509_OK && !cert.has_san && cert.is_ca == 0u,
                    "parse cert without SAN");
-        X509_CHECK(isurus_x509_match_hostname(&cert, "legacy.example.org") == ISURUS_X509_OK,
+        X509_CHECK(nc_x509_match_hostname(&cert, "legacy.example.org") == NC_X509_OK,
                    "fallback to Subject CN when SAN absent");
     }
 
@@ -479,40 +479,40 @@ static void test_cert_parse_and_san_and_validity(void) {
         build_synthetic_cert(
             &bad_ver, 3u, serial, sizeof(serial),
             "Root", "host.example.com",
-            ISURUS_X509_TAG_UTCTIME, "260101000000Z",
-            ISURUS_X509_TAG_UTCTIME, "270101000000Z",
+            NC_X509_TAG_UTCTIME, "260101000000Z",
+            NC_X509_TAG_UTCTIME, "270101000000Z",
             0, 0u, 0, 0u,
             0, NULL, 0u, NULL, NULL
         );
-        X509_CHECK(isurus_x509_parse_der(bad_ver.buf, bad_ver.len, &cert)
-                   == ISURUS_X509_ERR_BAD_VERSION, "reject v4 certificate");
+        X509_CHECK(nc_x509_parse_der(bad_ver.buf, bad_ver.len, &cert)
+                   == NC_X509_ERR_BAD_VERSION, "reject v4 certificate");
     }
 }
 
 static void test_rfc6125_wildcards(void) {
-    X509_CHECK(isurus_x509_match_dns_pattern("*.example.com", 13u, "foo.example.com", 15u) == 1,
+    X509_CHECK(nc_x509_match_dns_pattern("*.example.com", 13u, "foo.example.com", 15u) == 1,
                "*.example.com matches foo.example.com");
-    X509_CHECK(isurus_x509_match_dns_pattern("*.example.com", 13u, "a.b.example.com", 15u) == 0,
+    X509_CHECK(nc_x509_match_dns_pattern("*.example.com", 13u, "a.b.example.com", 15u) == 0,
                "*.example.com rejects a.b.example.com");
-    X509_CHECK(isurus_x509_match_dns_pattern("*", 1u, "example.com", 11u) == 0,
+    X509_CHECK(nc_x509_match_dns_pattern("*", 1u, "example.com", 11u) == 0,
                "bare * rejected");
-    X509_CHECK(isurus_x509_match_dns_pattern("*.com", 5u, "example.com", 11u) == 0,
+    X509_CHECK(nc_x509_match_dns_pattern("*.com", 5u, "example.com", 11u) == 0,
                "TLD wildcard *.com rejected");
-    X509_CHECK(isurus_x509_match_dns_pattern("f*.example.com", 14u, "foo.example.com", 15u) == 0,
+    X509_CHECK(nc_x509_match_dns_pattern("f*.example.com", 14u, "foo.example.com", 15u) == 0,
                "partial wildcard f*.example.com rejected");
-    X509_CHECK(isurus_x509_match_dns_pattern("*o.example.com", 14u, "foo.example.com", 15u) == 0,
+    X509_CHECK(nc_x509_match_dns_pattern("*o.example.com", 14u, "foo.example.com", 15u) == 0,
                "partial wildcard *o.example.com rejected");
-    X509_CHECK(isurus_x509_match_dns_pattern("foo.*.com", 9u, "foo.bar.com", 11u) == 0,
+    X509_CHECK(nc_x509_match_dns_pattern("foo.*.com", 9u, "foo.bar.com", 11u) == 0,
                "mid-label wildcard rejected");
-    X509_CHECK(isurus_x509_match_dns_pattern("*.*.example.com", 15u, "a.b.example.com", 15u) == 0,
+    X509_CHECK(nc_x509_match_dns_pattern("*.*.example.com", 15u, "a.b.example.com", 15u) == 0,
                "double wildcard rejected");
-    X509_CHECK(isurus_x509_match_dns_pattern("*.example.com", 13u, ".example.com", 12u) == 0,
+    X509_CHECK(nc_x509_match_dns_pattern("*.example.com", 13u, ".example.com", 12u) == 0,
                "empty left label rejected");
 }
 
 int main(void) {
     /* Confirm co-inclusion with nc_rt.h works cleanly */
-    isurus_print("running x509_der tests...");
+    nc_print("running x509_der tests...");
 
     test_der_tlv_strictness();
     test_pem_decode();

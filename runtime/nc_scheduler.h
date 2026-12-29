@@ -1,16 +1,16 @@
-#ifndef ISURUS_SCHEDULER_H
-#define ISURUS_SCHEDULER_H
+#ifndef NC_SCHEDULER_H
+#define NC_SCHEDULER_H
 
 /*
  * C99 worker scheduler with bounded queue backpressure (experimental runtime surface),
  * load shedding, per-task deadline propagation, and graceful drain.
  *
- * Part of benthica/isurus Phase D (#11 / #15).
+ * Part of nomancry-inprod/nomancry Phase D (#11 / #15).
  * Compiles cleanly under strict ISO C99 (-std=c99 -Wall -Wextra -Werror -pthread)
  * on Linux, macOS, and Windows (MSVC/MinGW/Clang).
  */
 
-#ifndef ISURUS_RT_H
+#ifndef NC_RT_H
 #include "nc_rt.h"
 #endif
 
@@ -32,15 +32,15 @@ extern "C" {
 
 /* Return codes for scheduler submit/control operations. */
 typedef enum {
-    ISURUS_SCHED_ERR      = -1,
-    ISURUS_SCHED_OK       =  0,
-    ISURUS_SCHED_FULL     =  1,
-    ISURUS_SCHED_SHUTDOWN =  2,
-    ISURUS_SCHED_EXPIRED  =  3
-} isurus_sched_status;
+    NC_SCHED_ERR      = -1,
+    NC_SCHED_OK       =  0,
+    NC_SCHED_FULL     =  1,
+    NC_SCHED_SHUTDOWN =  2,
+    NC_SCHED_EXPIRED  =  3
+} nc_sched_status;
 
 /* Worker task callback receiving user context and propagated cancel token. */
-typedef void (*isurus_sched_task_fn)(void* arg, const isurus_cancel_token* cancel_tok);
+typedef void (*nc_sched_task_fn)(void* arg, const nc_cancel_token* cancel_tok);
 
 /* Snapshot of scheduler health and load-shedding counters. */
 typedef struct {
@@ -51,17 +51,17 @@ typedef struct {
     uint64_t expired;
     size_t   queue_depth;
     size_t   active_workers;
-} isurus_sched_stats;
+} nc_sched_stats;
 
 typedef struct {
-    isurus_sched_task_fn       fn;
+    nc_sched_task_fn       fn;
     void*                      arg;
     int64_t                    deadline_ms;   /* 0 = none; >0 = monotonic ms */
-    const isurus_cancel_token* parent_cancel; /* optional external token */
-} isurus_sched_task;
+    const nc_cancel_token* parent_cancel; /* optional external token */
+} nc_sched_task;
 
 typedef struct {
-    isurus_sched_task* queue;
+    nc_sched_task* queue;
     size_t             max_queue;
     size_t             head;
     size_t             tail;
@@ -90,43 +90,43 @@ typedef struct {
     pthread_cond_t     idle_cv;
     pthread_t*         threads;
 #endif
-} isurus_scheduler;
+} nc_scheduler;
 
 /* Compute minimum positive monotonic deadline across two optional deadlines. */
-static inline int64_t isurus_sched_min_deadline(int64_t a, int64_t b) {
+static inline int64_t nc_sched_min_deadline(int64_t a, int64_t b) {
     if (a <= 0) return (b > 0) ? b : 0;
     if (b <= 0) return a;
     return (a < b) ? a : b;
 }
 
 /* Saturating conversion from relative timeout_ms to absolute monotonic deadline. */
-static inline int64_t isurus_sched_deadline_from_timeout(int64_t timeout_ms) {
+static inline int64_t nc_sched_deadline_from_timeout(int64_t timeout_ms) {
     int64_t now;
     if (timeout_ms <= 0) return 0;
-    now = isurus_mono_ms();
+    now = nc_mono_ms();
     return (timeout_ms > INT64_MAX - now) ? INT64_MAX : (now + timeout_ms);
 }
 
 #ifdef _WIN32
-static inline void isurus_sched_lock(isurus_scheduler* s) {
+static inline void nc_sched_lock(nc_scheduler* s) {
     EnterCriticalSection(&s->mu);
 }
-static inline void isurus_sched_unlock(isurus_scheduler* s) {
+static inline void nc_sched_unlock(nc_scheduler* s) {
     LeaveCriticalSection(&s->mu);
 }
-static inline void isurus_sched_wait_not_empty(isurus_scheduler* s) {
+static inline void nc_sched_wait_not_empty(nc_scheduler* s) {
     SleepConditionVariableCS(&s->not_empty, &s->mu, INFINITE);
 }
-static inline void isurus_sched_signal_not_empty(isurus_scheduler* s) {
+static inline void nc_sched_signal_not_empty(nc_scheduler* s) {
     WakeConditionVariable(&s->not_empty);
 }
-static inline void isurus_sched_bcast_not_empty(isurus_scheduler* s) {
+static inline void nc_sched_bcast_not_empty(nc_scheduler* s) {
     WakeAllConditionVariable(&s->not_empty);
 }
-static inline void isurus_sched_bcast_idle(isurus_scheduler* s) {
+static inline void nc_sched_bcast_idle(nc_scheduler* s) {
     WakeAllConditionVariable(&s->idle_cv);
 }
-static inline int isurus_sched_wait_idle_ms(isurus_scheduler* s, int64_t ms) {
+static inline int nc_sched_wait_idle_ms(nc_scheduler* s, int64_t ms) {
     DWORD wait_ms;
     if (ms < 0) {
         SleepConditionVariableCS(&s->idle_cv, &s->mu, INFINITE);
@@ -137,25 +137,25 @@ static inline int isurus_sched_wait_idle_ms(isurus_scheduler* s, int64_t ms) {
     return (GetLastError() == ERROR_TIMEOUT) ? 1 : 0;
 }
 #else
-static inline void isurus_sched_lock(isurus_scheduler* s) {
+static inline void nc_sched_lock(nc_scheduler* s) {
     pthread_mutex_lock(&s->mu);
 }
-static inline void isurus_sched_unlock(isurus_scheduler* s) {
+static inline void nc_sched_unlock(nc_scheduler* s) {
     pthread_mutex_unlock(&s->mu);
 }
-static inline void isurus_sched_wait_not_empty(isurus_scheduler* s) {
+static inline void nc_sched_wait_not_empty(nc_scheduler* s) {
     pthread_cond_wait(&s->not_empty, &s->mu);
 }
-static inline void isurus_sched_signal_not_empty(isurus_scheduler* s) {
+static inline void nc_sched_signal_not_empty(nc_scheduler* s) {
     pthread_cond_signal(&s->not_empty);
 }
-static inline void isurus_sched_bcast_not_empty(isurus_scheduler* s) {
+static inline void nc_sched_bcast_not_empty(nc_scheduler* s) {
     pthread_cond_broadcast(&s->not_empty);
 }
-static inline void isurus_sched_bcast_idle(isurus_scheduler* s) {
+static inline void nc_sched_bcast_idle(nc_scheduler* s) {
     pthread_cond_broadcast(&s->idle_cv);
 }
-static inline int isurus_sched_wait_idle_ms(isurus_scheduler* s, int64_t ms) {
+static inline int nc_sched_wait_idle_ms(nc_scheduler* s, int64_t ms) {
     struct timespec ts;
     int64_t nsec;
     int64_t sec;
@@ -173,20 +173,20 @@ static inline int isurus_sched_wait_idle_ms(isurus_scheduler* s, int64_t ms) {
 }
 #endif
 
-static inline void isurus_sched_worker_loop(isurus_scheduler* s) {
+static inline void nc_sched_worker_loop(nc_scheduler* s) {
     for (;;) {
-        isurus_sched_task task;
+        nc_sched_task task;
         int64_t eff_deadline;
         int cancel_now;
         int drop_task;
-        isurus_cancel_token tok;
+        nc_cancel_token tok;
 
-        isurus_sched_lock(s);
+        nc_sched_lock(s);
         while (s->count == 0 && !s->shutdown) {
-            isurus_sched_wait_not_empty(s);
+            nc_sched_wait_not_empty(s);
         }
         if (s->count == 0 && s->shutdown) {
-            isurus_sched_unlock(s);
+            nc_sched_unlock(s);
             break;
         }
 
@@ -196,75 +196,75 @@ static inline void isurus_sched_worker_loop(isurus_scheduler* s) {
 
         eff_deadline = task.deadline_ms;
         if (task.parent_cancel != NULL) {
-            eff_deadline = isurus_sched_min_deadline(eff_deadline, task.parent_cancel->deadline_ms);
+            eff_deadline = nc_sched_min_deadline(eff_deadline, task.parent_cancel->deadline_ms);
         }
 
         drop_task = 0;
         if (s->cancel_all) {
             drop_task = 1;
-        } else if (eff_deadline > 0 && isurus_deadline_expired(eff_deadline)) {
+        } else if (eff_deadline > 0 && nc_deadline_expired(eff_deadline)) {
             drop_task = 1;
-        } else if (task.parent_cancel != NULL && isurus_cancel_is_cancelled(task.parent_cancel)) {
+        } else if (task.parent_cancel != NULL && nc_cancel_is_cancelled(task.parent_cancel)) {
             drop_task = 1;
         }
 
         if (drop_task) {
             s->stats_expired++;
             if (s->count == 0 && s->active_workers == 0) {
-                isurus_sched_bcast_idle(s);
+                nc_sched_bcast_idle(s);
             }
-            isurus_sched_unlock(s);
+            nc_sched_unlock(s);
             continue;
         }
 
         s->active_workers++;
         cancel_now = s->cancel_all;
-        isurus_sched_unlock(s);
+        nc_sched_unlock(s);
 
-        isurus_cancel_init(&tok);
+        nc_cancel_init(&tok);
         tok.deadline_ms = eff_deadline;
         if (cancel_now) {
-            isurus_cancel_trigger(&tok);
+            nc_cancel_trigger(&tok);
         }
 
         task.fn(task.arg, &tok);
 
-        isurus_sched_lock(s);
+        nc_sched_lock(s);
         s->stats_executed++;
         s->active_workers--;
         if (s->count == 0 && s->active_workers == 0) {
-            isurus_sched_bcast_idle(s);
+            nc_sched_bcast_idle(s);
         }
-        isurus_sched_unlock(s);
+        nc_sched_unlock(s);
     }
 }
 
 #ifdef _WIN32
-static unsigned __stdcall isurus_sched_worker_entry(void* arg) {
-    isurus_sched_worker_loop((isurus_scheduler*)arg);
+static unsigned __stdcall nc_sched_worker_entry(void* arg) {
+    nc_sched_worker_loop((nc_scheduler*)arg);
     return 0;
 }
 #else
-static void* isurus_sched_worker_entry(void* arg) {
-    isurus_sched_worker_loop((isurus_scheduler*)arg);
+static void* nc_sched_worker_entry(void* arg) {
+    nc_sched_worker_loop((nc_scheduler*)arg);
     return NULL;
 }
 #endif
 
-static inline isurus_scheduler* isurus_sched_create(size_t num_workers, size_t max_queue) {
-    isurus_scheduler* s;
+static inline nc_scheduler* nc_sched_create(size_t num_workers, size_t max_queue) {
+    nc_scheduler* s;
     size_t i;
 
     if (num_workers == 0 || max_queue == 0) {
         return NULL;
     }
 
-    s = (isurus_scheduler*)calloc(1, sizeof(isurus_scheduler));
+    s = (nc_scheduler*)calloc(1, sizeof(nc_scheduler));
     if (!s) {
         return NULL;
     }
 
-    s->queue = (isurus_sched_task*)calloc(max_queue, sizeof(isurus_sched_task));
+    s->queue = (nc_sched_task*)calloc(max_queue, sizeof(nc_sched_task));
     if (!s->queue) {
         free(s);
         return NULL;
@@ -283,19 +283,19 @@ static inline isurus_scheduler* isurus_sched_create(size_t num_workers, size_t m
 
     s->max_queue = max_queue;
     s->num_workers = num_workers;
-    if (!isurus_str_rc_mt) isurus_str_rc_mt = 1;
+    if (!nc_str_rc_mt) nc_str_rc_mt = 1;
 
 #ifdef _WIN32
     InitializeCriticalSection(&s->mu);
     InitializeConditionVariable(&s->not_empty);
     InitializeConditionVariable(&s->idle_cv);
     for (i = 0; i < num_workers; i++) {
-        uintptr_t h = _beginthreadex(NULL, 0, isurus_sched_worker_entry, s, 0, NULL);
+        uintptr_t h = _beginthreadex(NULL, 0, nc_sched_worker_entry, s, 0, NULL);
         if (h == 0) {
-            isurus_sched_lock(s);
+            nc_sched_lock(s);
             s->shutdown = 1;
-            isurus_sched_bcast_not_empty(s);
-            isurus_sched_unlock(s);
+            nc_sched_bcast_not_empty(s);
+            nc_sched_unlock(s);
             while (i > 0) {
                 i--;
                 WaitForSingleObject(s->threads[i], INFINITE);
@@ -332,11 +332,11 @@ static inline isurus_scheduler* isurus_sched_create(size_t num_workers, size_t m
         return NULL;
     }
     for (i = 0; i < num_workers; i++) {
-        if (pthread_create(&s->threads[i], NULL, isurus_sched_worker_entry, s) != 0) {
-            isurus_sched_lock(s);
+        if (pthread_create(&s->threads[i], NULL, nc_sched_worker_entry, s) != 0) {
+            nc_sched_lock(s);
             s->shutdown = 1;
-            isurus_sched_bcast_not_empty(s);
-            isurus_sched_unlock(s);
+            nc_sched_bcast_not_empty(s);
+            nc_sched_unlock(s);
             while (i > 0) {
                 i--;
                 pthread_join(s->threads[i], NULL);
@@ -355,43 +355,43 @@ static inline isurus_scheduler* isurus_sched_create(size_t num_workers, size_t m
     return s;
 }
 
-static inline isurus_sched_status isurus_sched_submit_deadline(
-    isurus_scheduler*          s,
-    isurus_sched_task_fn       fn,
+static inline nc_sched_status nc_sched_submit_deadline(
+    nc_scheduler*          s,
+    nc_sched_task_fn       fn,
     void*                      arg,
     int64_t                    deadline_ms,
-    const isurus_cancel_token* parent_cancel
+    const nc_cancel_token* parent_cancel
 ) {
     int64_t eff_deadline;
 
     if (!s || !fn) {
-        return ISURUS_SCHED_ERR;
+        return NC_SCHED_ERR;
     }
 
     eff_deadline = deadline_ms;
     if (parent_cancel != NULL) {
-        eff_deadline = isurus_sched_min_deadline(eff_deadline, parent_cancel->deadline_ms);
+        eff_deadline = nc_sched_min_deadline(eff_deadline, parent_cancel->deadline_ms);
     }
 
-    isurus_sched_lock(s);
+    nc_sched_lock(s);
 
     if (s->shutdown) {
         s->stats_rejected_shutdown++;
-        isurus_sched_unlock(s);
-        return ISURUS_SCHED_SHUTDOWN;
+        nc_sched_unlock(s);
+        return NC_SCHED_SHUTDOWN;
     }
 
-    if ((eff_deadline > 0 && isurus_deadline_expired(eff_deadline)) ||
-        (parent_cancel != NULL && isurus_cancel_is_cancelled(parent_cancel))) {
+    if ((eff_deadline > 0 && nc_deadline_expired(eff_deadline)) ||
+        (parent_cancel != NULL && nc_cancel_is_cancelled(parent_cancel))) {
         s->stats_expired++;
-        isurus_sched_unlock(s);
-        return ISURUS_SCHED_EXPIRED;
+        nc_sched_unlock(s);
+        return NC_SCHED_EXPIRED;
     }
 
     if (s->count >= s->max_queue) {
         s->stats_rejected_full++;
-        isurus_sched_unlock(s);
-        return ISURUS_SCHED_FULL;
+        nc_sched_unlock(s);
+        return NC_SCHED_FULL;
     }
 
     s->queue[s->tail].fn = fn;
@@ -402,77 +402,77 @@ static inline isurus_sched_status isurus_sched_submit_deadline(
     s->count++;
     s->stats_submitted++;
 
-    isurus_sched_signal_not_empty(s);
-    isurus_sched_unlock(s);
-    return ISURUS_SCHED_OK;
+    nc_sched_signal_not_empty(s);
+    nc_sched_unlock(s);
+    return NC_SCHED_OK;
 }
 
-static inline isurus_sched_status isurus_sched_submit(
-    isurus_scheduler*    s,
-    isurus_sched_task_fn fn,
+static inline nc_sched_status nc_sched_submit(
+    nc_scheduler*    s,
+    nc_sched_task_fn fn,
     void*                arg
 ) {
-    return isurus_sched_submit_deadline(s, fn, arg, 0, NULL);
+    return nc_sched_submit_deadline(s, fn, arg, 0, NULL);
 }
 
-static inline isurus_sched_status isurus_sched_submit_timeout_ms(
-    isurus_scheduler*          s,
-    isurus_sched_task_fn       fn,
+static inline nc_sched_status nc_sched_submit_timeout_ms(
+    nc_scheduler*          s,
+    nc_sched_task_fn       fn,
     void*                      arg,
     int64_t                    timeout_ms,
-    const isurus_cancel_token* parent_cancel
+    const nc_cancel_token* parent_cancel
 ) {
-    int64_t deadline_ms = isurus_sched_deadline_from_timeout(timeout_ms);
-    return isurus_sched_submit_deadline(s, fn, arg, deadline_ms, parent_cancel);
+    int64_t deadline_ms = nc_sched_deadline_from_timeout(timeout_ms);
+    return nc_sched_submit_deadline(s, fn, arg, deadline_ms, parent_cancel);
 }
 
-static inline isurus_sched_status isurus_sched_drain(isurus_scheduler* s, int64_t timeout_ms) {
+static inline nc_sched_status nc_sched_drain(nc_scheduler* s, int64_t timeout_ms) {
     int64_t deadline_ms;
     if (!s) {
-        return ISURUS_SCHED_ERR;
+        return NC_SCHED_ERR;
     }
 
-    deadline_ms = isurus_sched_deadline_from_timeout(timeout_ms);
-    isurus_sched_lock(s);
+    deadline_ms = nc_sched_deadline_from_timeout(timeout_ms);
+    nc_sched_lock(s);
     while (s->count > 0 || s->active_workers > 0) {
         if (timeout_ms <= 0) {
-            isurus_sched_wait_idle_ms(s, -1);
+            nc_sched_wait_idle_ms(s, -1);
         } else {
-            int64_t now = isurus_mono_ms();
+            int64_t now = nc_mono_ms();
             int64_t rem = deadline_ms - now;
             if (rem <= 0) {
-                isurus_sched_unlock(s);
-                return ISURUS_SCHED_EXPIRED;
+                nc_sched_unlock(s);
+                return NC_SCHED_EXPIRED;
             }
-            if (isurus_sched_wait_idle_ms(s, rem) != 0) {
+            if (nc_sched_wait_idle_ms(s, rem) != 0) {
                 if (s->count > 0 || s->active_workers > 0) {
-                    isurus_sched_unlock(s);
-                    return ISURUS_SCHED_EXPIRED;
+                    nc_sched_unlock(s);
+                    return NC_SCHED_EXPIRED;
                 }
             }
         }
     }
-    isurus_sched_unlock(s);
-    return ISURUS_SCHED_OK;
+    nc_sched_unlock(s);
+    return NC_SCHED_OK;
 }
 
-static inline isurus_sched_status isurus_sched_shutdown_ex(isurus_scheduler* s, int cancel_queued) {
+static inline nc_sched_status nc_sched_shutdown_ex(nc_scheduler* s, int cancel_queued) {
     size_t i;
     if (!s) {
-        return ISURUS_SCHED_ERR;
+        return NC_SCHED_ERR;
     }
 
-    isurus_sched_lock(s);
+    nc_sched_lock(s);
     if (s->joined) {
-        isurus_sched_unlock(s);
-        return ISURUS_SCHED_OK;
+        nc_sched_unlock(s);
+        return NC_SCHED_OK;
     }
     s->shutdown = 1;
     if (cancel_queued) {
         s->cancel_all = 1;
     }
-    isurus_sched_bcast_not_empty(s);
-    isurus_sched_unlock(s);
+    nc_sched_bcast_not_empty(s);
+    nc_sched_unlock(s);
 
 #ifdef _WIN32
     for (i = 0; i < s->num_workers; i++) {
@@ -485,26 +485,26 @@ static inline isurus_sched_status isurus_sched_shutdown_ex(isurus_scheduler* s, 
     }
 #endif
 
-    isurus_sched_lock(s);
+    nc_sched_lock(s);
     s->joined = 1;
-    isurus_sched_bcast_idle(s);
-    isurus_sched_unlock(s);
-    return ISURUS_SCHED_OK;
+    nc_sched_bcast_idle(s);
+    nc_sched_unlock(s);
+    return NC_SCHED_OK;
 }
 
-static inline isurus_sched_status isurus_sched_shutdown(isurus_scheduler* s) {
-    return isurus_sched_shutdown_ex(s, 0);
+static inline nc_sched_status nc_sched_shutdown(nc_scheduler* s) {
+    return nc_sched_shutdown_ex(s, 0);
 }
 
-static inline isurus_sched_status isurus_sched_shutdown_now(isurus_scheduler* s) {
-    return isurus_sched_shutdown_ex(s, 1);
+static inline nc_sched_status nc_sched_shutdown_now(nc_scheduler* s) {
+    return nc_sched_shutdown_ex(s, 1);
 }
 
-static inline void isurus_sched_destroy(isurus_scheduler* s) {
+static inline void nc_sched_destroy(nc_scheduler* s) {
     if (!s) {
         return;
     }
-    (void)isurus_sched_shutdown(s);
+    (void)nc_sched_shutdown(s);
 #ifdef _WIN32
     DeleteCriticalSection(&s->mu);
 #else
@@ -517,14 +517,14 @@ static inline void isurus_sched_destroy(isurus_scheduler* s) {
     free(s);
 }
 
-static inline isurus_sched_status isurus_sched_get_stats(
-    isurus_scheduler*   s,
-    isurus_sched_stats* out
+static inline nc_sched_status nc_sched_get_stats(
+    nc_scheduler*   s,
+    nc_sched_stats* out
 ) {
     if (!s || !out) {
-        return ISURUS_SCHED_ERR;
+        return NC_SCHED_ERR;
     }
-    isurus_sched_lock(s);
+    nc_sched_lock(s);
     out->submitted = s->stats_submitted;
     out->executed = s->stats_executed;
     out->rejected_full = s->stats_rejected_full;
@@ -532,12 +532,12 @@ static inline isurus_sched_status isurus_sched_get_stats(
     out->expired = s->stats_expired;
     out->queue_depth = s->count;
     out->active_workers = s->active_workers;
-    isurus_sched_unlock(s);
-    return ISURUS_SCHED_OK;
+    nc_sched_unlock(s);
+    return NC_SCHED_OK;
 }
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* ISURUS_SCHEDULER_H */
+#endif /* NC_SCHEDULER_H */

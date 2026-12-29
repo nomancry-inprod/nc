@@ -1,9 +1,9 @@
-#ifndef ISURUS_REDIS_CLIENT_H
-#define ISURUS_REDIS_CLIENT_H
+#ifndef NC_REDIS_CLIENT_H
+#define NC_REDIS_CLIENT_H
 
 /*
- * Isurus Wave 11 #102 — Live TCP Redis/RESP3 Client (Zero-Dep ISO C99)
- * Connects over TCP to isurus-kv or any Redis/RESP2/RESP3 server.
+ * Nomancry Wave 11 #102 — Live TCP Redis/RESP3 Client (Zero-Dep ISO C99)
+ * Connects over TCP to nc-kv or any Redis/RESP2/RESP3 server.
  * Supports PING, SET, GET, EXPIRE, TTL, INCR, HSET, HGET, DEL.
  */
 
@@ -16,9 +16,9 @@
 #ifdef _WIN32
   #include <winsock2.h>
   #include <ws2tcpip.h>
-  typedef SOCKET isurus_rc_sock_t;
-  #define ISURUS_RC_INVALID_SOCK INVALID_SOCKET
-  static inline void isurus_rc_close_sock(isurus_rc_sock_t s) { closesocket(s); }
+  typedef SOCKET nc_rc_sock_t;
+  #define NC_RC_INVALID_SOCK INVALID_SOCKET
+  static inline void nc_rc_close_sock(nc_rc_sock_t s) { closesocket(s); }
 #else
   #include <unistd.h>
   #include <sys/types.h>
@@ -26,31 +26,31 @@
   #include <sys/time.h>
   #include <netinet/in.h>
   #include <arpa/inet.h>
-  typedef int isurus_rc_sock_t;
-  #define ISURUS_RC_INVALID_SOCK (-1)
-  static inline void isurus_rc_close_sock(isurus_rc_sock_t s) { close(s); }
+  typedef int nc_rc_sock_t;
+  #define NC_RC_INVALID_SOCK (-1)
+  static inline void nc_rc_close_sock(nc_rc_sock_t s) { close(s); }
 #endif
 
 typedef enum {
-    ISURUS_RESP_SIMPLE = 1,
-    ISURUS_RESP_ERROR  = 2,
-    ISURUS_RESP_INT    = 3,
-    ISURUS_RESP_BULK   = 4,
-    ISURUS_RESP_NULL   = 5
-} isurus_resp_kind_t;
+    NC_RESP_SIMPLE = 1,
+    NC_RESP_ERROR  = 2,
+    NC_RESP_INT    = 3,
+    NC_RESP_BULK   = 4,
+    NC_RESP_NULL   = 5
+} nc_resp_kind_t;
 
 typedef struct {
-    isurus_resp_kind_t kind;
+    nc_resp_kind_t kind;
     int64_t int_val;
     char str_val[512];
-} isurus_redis_reply_t;
+} nc_redis_reply_t;
 
 typedef struct {
-    isurus_rc_sock_t fd;
+    nc_rc_sock_t fd;
     int connected;
-} isurus_redis_conn_t;
+} nc_redis_conn_t;
 
-static inline int isurus_rc_send_all(isurus_rc_sock_t fd, const char *buf, size_t len) {
+static inline int nc_rc_send_all(nc_rc_sock_t fd, const char *buf, size_t len) {
     size_t sent = 0;
     while (sent < len) {
         int n = (int)send(fd, buf + sent, (int)(len - sent), 0);
@@ -60,7 +60,7 @@ static inline int isurus_rc_send_all(isurus_rc_sock_t fd, const char *buf, size_
     return 0;
 }
 
-static inline int isurus_rc_read_line(isurus_rc_sock_t fd, char *out, size_t cap) {
+static inline int nc_rc_read_line(nc_rc_sock_t fd, char *out, size_t cap) {
     size_t pos = 0;
     while (pos + 1 < cap) {
         char c = 0;
@@ -75,7 +75,7 @@ static inline int isurus_rc_read_line(isurus_rc_sock_t fd, char *out, size_t cap
     return -1;
 }
 
-static inline int isurus_rc_recv_exact(isurus_rc_sock_t fd, char *buf, size_t len) {
+static inline int nc_rc_recv_exact(nc_rc_sock_t fd, char *buf, size_t len) {
     size_t got = 0;
     while (got < len) {
         int n = (int)recv(fd, buf + got, (int)(len - got), 0);
@@ -85,17 +85,17 @@ static inline int isurus_rc_recv_exact(isurus_rc_sock_t fd, char *buf, size_t le
     return 0;
 }
 
-static inline int isurus_redis_connect(isurus_redis_conn_t *c, const char *host, uint16_t port, int timeout_ms) {
+static inline int nc_redis_connect(nc_redis_conn_t *c, const char *host, uint16_t port, int timeout_ms) {
     if (!c || !host) return -1;
     memset(c, 0, sizeof(*c));
-    c->fd = ISURUS_RC_INVALID_SOCK;
+    c->fd = NC_RC_INVALID_SOCK;
     struct sockaddr_in addr;
     memset(&addr, 0, sizeof(addr));
     addr.sin_family = AF_INET;
     addr.sin_port = htons(port);
     if (inet_pton(AF_INET, host, &addr.sin_addr) != 1) return -1;
-    isurus_rc_sock_t fd = socket(AF_INET, SOCK_STREAM, 0);
-    if (fd == ISURUS_RC_INVALID_SOCK) return -1;
+    nc_rc_sock_t fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (fd == NC_RC_INVALID_SOCK) return -1;
 #ifndef _WIN32
     if (timeout_ms > 0) {
         struct timeval tv;
@@ -108,7 +108,7 @@ static inline int isurus_redis_connect(isurus_redis_conn_t *c, const char *host,
     (void)timeout_ms;
 #endif
     if (connect(fd, (struct sockaddr *)&addr, sizeof(addr)) != 0) {
-        isurus_rc_close_sock(fd);
+        nc_rc_close_sock(fd);
         return -1;
     }
     c->fd = fd;
@@ -116,7 +116,7 @@ static inline int isurus_redis_connect(isurus_redis_conn_t *c, const char *host,
     return 0;
 }
 
-static inline int isurus_redis_cmd_argv(isurus_redis_conn_t *c, int argc, const char **argv, isurus_redis_reply_t *rep) {
+static inline int nc_redis_cmd_argv(nc_redis_conn_t *c, int argc, const char **argv, nc_redis_reply_t *rep) {
     if (!c || !c->connected || argc <= 0 || !argv || !rep) return -1;
     memset(rep, 0, sizeof(*rep));
     char wire[2048];
@@ -131,79 +131,79 @@ static inline int isurus_redis_cmd_argv(isurus_redis_conn_t *c, int argc, const 
         memcpy(wire + pos, argv[i], alen); pos += alen;
         wire[pos++] = '\r'; wire[pos++] = '\n';
     }
-    if (isurus_rc_send_all(c->fd, wire, pos) != 0) return -1;
+    if (nc_rc_send_all(c->fd, wire, pos) != 0) return -1;
 
     char line[512];
-    int llen = isurus_rc_read_line(c->fd, line, sizeof(line));
+    int llen = nc_rc_read_line(c->fd, line, sizeof(line));
     if (llen < 1) return -1;
     char prefix = line[0];
     if (prefix == '+') {
-        rep->kind = ISURUS_RESP_SIMPLE;
+        rep->kind = NC_RESP_SIMPLE;
         snprintf(rep->str_val, sizeof(rep->str_val), "%s", line + 1);
         return 0;
     } else if (prefix == '-') {
-        rep->kind = ISURUS_RESP_ERROR;
+        rep->kind = NC_RESP_ERROR;
         snprintf(rep->str_val, sizeof(rep->str_val), "%s", line + 1);
         return 0;
     } else if (prefix == ':') {
-        rep->kind = ISURUS_RESP_INT;
+        rep->kind = NC_RESP_INT;
         rep->int_val = strtoll(line + 1, NULL, 10);
         return 0;
     } else if (prefix == '_') {
-        rep->kind = ISURUS_RESP_NULL;
+        rep->kind = NC_RESP_NULL;
         return 0;
     } else if (prefix == '$') {
         long blen = strtol(line + 1, NULL, 10);
         if (blen < 0) {
-            rep->kind = ISURUS_RESP_NULL;
+            rep->kind = NC_RESP_NULL;
             return 0;
         }
         if ((size_t)blen >= sizeof(rep->str_val)) return -1;
-        if (blen > 0 && isurus_rc_recv_exact(c->fd, rep->str_val, (size_t)blen) != 0) return -1;
+        if (blen > 0 && nc_rc_recv_exact(c->fd, rep->str_val, (size_t)blen) != 0) return -1;
         rep->str_val[blen] = '\0';
         char crlf[2];
-        if (isurus_rc_recv_exact(c->fd, crlf, 2) != 0) return -1;
-        rep->kind = ISURUS_RESP_BULK;
+        if (nc_rc_recv_exact(c->fd, crlf, 2) != 0) return -1;
+        rep->kind = NC_RESP_BULK;
         return 0;
     }
     return -1;
 }
 
-static inline int isurus_redis_ping(isurus_redis_conn_t *c, isurus_redis_reply_t *rep) {
+static inline int nc_redis_ping(nc_redis_conn_t *c, nc_redis_reply_t *rep) {
     const char *argv[1] = { "PING" };
-    return isurus_redis_cmd_argv(c, 1, argv, rep);
+    return nc_redis_cmd_argv(c, 1, argv, rep);
 }
 
-static inline int isurus_redis_set(isurus_redis_conn_t *c, const char *key, const char *val, isurus_redis_reply_t *rep) {
+static inline int nc_redis_set(nc_redis_conn_t *c, const char *key, const char *val, nc_redis_reply_t *rep) {
     const char *argv[3] = { "SET", key, val };
-    return isurus_redis_cmd_argv(c, 3, argv, rep);
+    return nc_redis_cmd_argv(c, 3, argv, rep);
 }
 
-static inline int isurus_redis_get(isurus_redis_conn_t *c, const char *key, isurus_redis_reply_t *rep) {
+static inline int nc_redis_get(nc_redis_conn_t *c, const char *key, nc_redis_reply_t *rep) {
     const char *argv[2] = { "GET", key };
-    return isurus_redis_cmd_argv(c, 2, argv, rep);
+    return nc_redis_cmd_argv(c, 2, argv, rep);
 }
 
-static inline int isurus_redis_incr(isurus_redis_conn_t *c, const char *key, isurus_redis_reply_t *rep) {
+static inline int nc_redis_incr(nc_redis_conn_t *c, const char *key, nc_redis_reply_t *rep) {
     const char *argv[2] = { "INCR", key };
-    return isurus_redis_cmd_argv(c, 2, argv, rep);
+    return nc_redis_cmd_argv(c, 2, argv, rep);
 }
 
-static inline int isurus_redis_hset(isurus_redis_conn_t *c, const char *key, const char *field, const char *val, isurus_redis_reply_t *rep) {
+static inline int nc_redis_hset(nc_redis_conn_t *c, const char *key, const char *field, const char *val, nc_redis_reply_t *rep) {
     const char *argv[4] = { "HSET", key, field, val };
-    return isurus_redis_cmd_argv(c, 4, argv, rep);
+    return nc_redis_cmd_argv(c, 4, argv, rep);
 }
 
-static inline int isurus_redis_hget(isurus_redis_conn_t *c, const char *key, const char *field, isurus_redis_reply_t *rep) {
+static inline int nc_redis_hget(nc_redis_conn_t *c, const char *key, const char *field, nc_redis_reply_t *rep) {
     const char *argv[3] = { "HGET", key, field };
-    return isurus_redis_cmd_argv(c, 3, argv, rep);
+    return nc_redis_cmd_argv(c, 3, argv, rep);
 }
 
-static inline void isurus_redis_close(isurus_redis_conn_t *c) {
+static inline void nc_redis_close(nc_redis_conn_t *c) {
     if (!c || !c->connected) return;
-    isurus_rc_close_sock(c->fd);
-    c->fd = ISURUS_RC_INVALID_SOCK;
+    nc_rc_close_sock(c->fd);
+    c->fd = NC_RC_INVALID_SOCK;
     c->connected = 0;
 }
 
-#endif /* ISURUS_REDIS_CLIENT_H */
+#endif /* NC_REDIS_CLIENT_H */

@@ -34,7 +34,7 @@ fn check_source(src: &str) -> Result<(ast::Module, checker::TypeInfo), Vec<diag:
             FILE,
             import.span.line,
             import.span.col,
-            "Check multi-file projects locally with isurus check.",
+            "Check multi-file projects locally with nc check.",
         )]);
     }
     mono::monomorphize_module(&mut module);

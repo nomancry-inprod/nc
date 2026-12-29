@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-# Stage 1: build the Isurus service binary
+# Stage 1: build the Nomancry service binary
 FROM rust:1.85-slim-bookworm AS builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -8,9 +8,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libc6-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Assumes `isurus` compiler binary is installed or copied into /usr/local/bin/isurus
+# Assumes `nc` compiler binary is installed or copied into /usr/local/bin/nc
 # Replace with your release download or source build step as needed.
-COPY --from=ghcr.io/isurus-lang/isurus:3.2.0 /usr/local/bin/isurus /usr/local/bin/isurus
+COPY --from=ghcr.io/nc-lang/nc:3.2.0 /usr/local/bin/nc /usr/local/bin/nc
 
 # Build context is the repository root so the path dependencies under
 # packages/ resolve from examples/api_service_kit/nc.toml.
@@ -18,8 +18,8 @@ WORKDIR /src
 COPY packages ./packages
 COPY examples/api_service_kit ./examples/api_service_kit
 
-RUN isurus check --manifest examples/api_service_kit/nc.toml \
-    && isurus build --manifest examples/api_service_kit/nc.toml -o /app/api_service
+RUN nc check --manifest examples/api_service_kit/nc.toml \
+    && nc build --manifest examples/api_service_kit/nc.toml -o /app/api_service
 
 # Stage 2: minimal runtime image
 FROM debian:bookworm-slim AS runtime

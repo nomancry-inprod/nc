@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Local runner for Isurus live DB E2E tests (Phase A Item 3).
-# Checks availability of isurus, libsqlite3, libpq, sqlite3, psql (and optional redis-cli),
+# Local runner for Nomancry live DB E2E tests (Phase A Item 3).
+# Checks availability of nc, libsqlite3, libpq, sqlite3, psql (and optional redis-cli),
 # prints clear RUN/PASS/SKIP/FAIL statuses, and compiles & runs:
 #   - test_sqlite_e2e.nc
 #   - test_postgres_e2e.nc
@@ -28,14 +28,14 @@ for arg in "$@"; do
 done
 
 # Configurable paths (defaults match Phase A workspace layout)
-ISURUS_REPO="${ISURUS_REPO:-/tmp/nc_320}"
-if [[ -z "${ISURUS_BIN:-}" ]]; then
-  if [[ -x "${ISURUS_REPO}/target/release/nc" ]]; then
-    ISURUS_BIN="${ISURUS_REPO}/target/release/nc"
-  elif command -v isurus >/dev/null 2>&1; then
-    ISURUS_BIN="$(command -v isurus)"
+NC_REPO="${NC_REPO:-/tmp/nc_320}"
+if [[ -z "${NC_BIN:-}" ]]; then
+  if [[ -x "${NC_REPO}/target/release/nc" ]]; then
+    NC_BIN="${NC_REPO}/target/release/nc"
+  elif command -v nc >/dev/null 2>&1; then
+    NC_BIN="$(command -v nc)"
   else
-    ISURUS_BIN="${ISURUS_REPO}/target/release/nc"
+    NC_BIN="${NC_REPO}/target/release/nc"
   fi
 fi
 
@@ -46,15 +46,15 @@ SQLITE_DB_PATH="${SQLITE_DB_PATH:-/tmp/nc_ci.db}"
 # Postgres defaults match .github/workflows/ci.yml db-integration job
 PGHOST="${PGHOST:-127.0.0.1}"
 PGPORT="${PGPORT:-5432}"
-PGUSER="${PGUSER:-isurus}"
-export PGPASSWORD="${PGPASSWORD:-isurus_ci_password}"
-PGDATABASE="${PGDATABASE:-isurus_ci}"
+PGUSER="${PGUSER:-nc}"
+export PGPASSWORD="${PGPASSWORD:-nc_ci_password}"
+PGDATABASE="${PGDATABASE:-nc_ci}"
 export DATABASE_URL="${DATABASE_URL:-postgresql://${PGUSER}:${PGPASSWORD}@${PGHOST}:${PGPORT}/${PGDATABASE}?sslmode=disable}"
 
 REDIS_HOST="${REDIS_HOST:-127.0.0.1}"
 REDIS_PORT="${REDIS_PORT:-6379}"
 
-TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/isurus_db_e2e.XXXXXX")"
+TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/nc_db_e2e.XXXXXX")"
 cleanup() {
   rm -rf "$TMP_DIR"
 }
@@ -106,12 +106,12 @@ has_libpq() {
 }
 
 echo "==> Environment & dependency check"
-HAS_ISURUS=0
-if [[ -x "$ISURUS_BIN" ]]; then
-  HAS_ISURUS=1
-  echo "INFO: isurus binary: $ISURUS_BIN"
+HAS_NC=0
+if [[ -x "$NC_BIN" ]]; then
+  HAS_NC=1
+  echo "INFO: nc binary: $NC_BIN"
 else
-  echo "SKIP: isurus binary not found or not executable: $ISURUS_BIN"
+  echo "SKIP: nc binary not found or not executable: $NC_BIN"
 fi
 
 HAS_LIBSQLITE3=0
@@ -157,7 +157,7 @@ fi
 echo ""
 echo "==> 1. SQLite CLI smoke check"
 if [[ "$HAS_SQLITE3_CLI" -eq 1 ]]; then
-  SMOKE_DB="$TMP_DIR/isurus_smoke.db"
+  SMOKE_DB="$TMP_DIR/nc_smoke.db"
   if sqlite3 "$SMOKE_DB" "CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT); INSERT INTO items (name) VALUES ('ok'); SELECT name FROM items;" | grep -qx "ok"; then
     record_pass "sqlite3 CLI smoke check"
   else
@@ -169,19 +169,19 @@ fi
 
 echo ""
 echo "==> 2. SQLite E2E (test_sqlite_e2e.nc)"
-if [[ "$HAS_ISURUS" -eq 0 ]]; then
-  record_skip "test_sqlite_e2e.nc (isurus binary unavailable)"
+if [[ "$HAS_NC" -eq 0 ]]; then
+  record_skip "test_sqlite_e2e.nc (nc binary unavailable)"
 elif [[ "$HAS_LIBSQLITE3" -eq 0 ]]; then
   record_skip "test_sqlite_e2e.nc (libsqlite3 unavailable)"
 elif [[ ! -f "$SQLITE_E2E_TEST" ]]; then
   record_skip "test_sqlite_e2e.nc (test file not found: $SQLITE_E2E_TEST)"
 else
   SQLITE_OUT="$TMP_DIR/test_sqlite_e2e"
-  echo "RUN: $ISURUS_BIN build $SQLITE_E2E_TEST -o $SQLITE_OUT"
-  if "$ISURUS_BIN" build "$SQLITE_E2E_TEST" -o "$SQLITE_OUT" && "$SQLITE_OUT"; then
+  echo "RUN: $NC_BIN build $SQLITE_E2E_TEST -o $SQLITE_OUT"
+  if "$NC_BIN" build "$SQLITE_E2E_TEST" -o "$SQLITE_OUT" && "$SQLITE_OUT"; then
     record_pass "test_sqlite_e2e.nc"
   else
-    record_fail "test_sqlite_e2e.nc (compile or run failed; ensure native isurus_sqlite3_* shim is linked)"
+    record_fail "test_sqlite_e2e.nc (compile or run failed; ensure native nc_sqlite3_* shim is linked)"
   fi
 fi
 
@@ -203,8 +203,8 @@ fi
 
 echo ""
 echo "==> 4. PostgreSQL E2E (test_postgres_e2e.nc)"
-if [[ "$HAS_ISURUS" -eq 0 ]]; then
-  record_skip "test_postgres_e2e.nc (isurus binary unavailable)"
+if [[ "$HAS_NC" -eq 0 ]]; then
+  record_skip "test_postgres_e2e.nc (nc binary unavailable)"
 elif [[ "$HAS_LIBPQ" -eq 0 ]]; then
   record_skip "test_postgres_e2e.nc (libpq unavailable)"
 elif [[ "$HAS_PSQL_CLI" -eq 1 && "$PG_READY" -eq 0 ]]; then
@@ -213,11 +213,11 @@ elif [[ ! -f "$POSTGRES_E2E_TEST" ]]; then
   record_skip "test_postgres_e2e.nc (test file not found: $POSTGRES_E2E_TEST)"
 else
   PG_OUT="$TMP_DIR/test_postgres_e2e"
-  echo "RUN: $ISURUS_BIN build $POSTGRES_E2E_TEST -o $PG_OUT"
-  if "$ISURUS_BIN" build "$POSTGRES_E2E_TEST" -o "$PG_OUT" && "$PG_OUT"; then
+  echo "RUN: $NC_BIN build $POSTGRES_E2E_TEST -o $PG_OUT"
+  if "$NC_BIN" build "$POSTGRES_E2E_TEST" -o "$PG_OUT" && "$PG_OUT"; then
     record_pass "test_postgres_e2e.nc"
   else
-    record_fail "test_postgres_e2e.nc (compile or run failed; ensure native isurus_pq_* shim is linked)"
+    record_fail "test_postgres_e2e.nc (compile or run failed; ensure native nc_pq_* shim is linked)"
   fi
 fi
 
@@ -235,22 +235,22 @@ fi
 
 echo ""
 echo "==> 6. Redis live TCP E2E (test_redis_live_e2e.nc)"
-REDIS_E2E_TEST="${REDIS_E2E_TEST:-$ISURUS_REPO/packages/redis_client/test_redis_live_e2e.nc}"
+REDIS_E2E_TEST="${REDIS_E2E_TEST:-$NC_REPO/packages/redis_client/test_redis_live_e2e.nc}"
 REDIS_READY=0
 if [[ "$REDIS_HOST" == "127.0.0.1" && "$REDIS_PORT" == "6379" ]] && command -v redis-cli >/dev/null 2>&1; then
   if redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" ping 2>/dev/null | grep -qx "PONG"; then
     REDIS_READY=1
   fi
 fi
-if [[ "$HAS_ISURUS" -eq 0 ]]; then
-  record_skip "test_redis_live_e2e.nc (isurus binary unavailable)"
+if [[ "$HAS_NC" -eq 0 ]]; then
+  record_skip "test_redis_live_e2e.nc (nc binary unavailable)"
 elif [[ ! -f "$REDIS_E2E_TEST" ]]; then
   record_skip "test_redis_live_e2e.nc (test file not found: $REDIS_E2E_TEST)"
 elif [[ "$REDIS_READY" -eq 0 ]]; then
   record_skip "test_redis_live_e2e.nc (redis not reachable at 127.0.0.1:6379 or redis-cli missing)"
 else
-  echo "RUN: $ISURUS_BIN test --allow Net.Listen $REDIS_E2E_TEST"
-  if "$ISURUS_BIN" test --allow Net.Listen "$REDIS_E2E_TEST"; then
+  echo "RUN: $NC_BIN test --allow Net.Listen $REDIS_E2E_TEST"
+  if "$NC_BIN" test --allow Net.Listen "$REDIS_E2E_TEST"; then
     record_pass "test_redis_live_e2e.nc"
   else
     record_fail "test_redis_live_e2e.nc"

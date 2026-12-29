@@ -114,50 +114,50 @@ static void test_cstr_helpers(void) {
     size_t pos;
     int rc;
 
-    CHECK(isurus_cstr_has_interior_nul(NULL, 0u) == 0, "null zero len");
-    CHECK(isurus_cstr_has_interior_nul(NULL, 10u) == 0, "null nonzero len");
-    CHECK(isurus_cstr_has_interior_nul("hello", 0u) == 0, "valid zero len");
-    CHECK(isurus_cstr_has_interior_nul("hello", 5u) == 0, "valid no nul");
-    CHECK(isurus_cstr_has_interior_nul("hello", 6u) == 1, "includes trailing nul");
-    CHECK(isurus_cstr_has_interior_nul("\0abc", 4u) == 1, "leading nul");
-    CHECK(isurus_cstr_has_interior_nul("ab\0cd", 5u) == 1, "middle nul");
+    CHECK(nc_cstr_has_interior_nul(NULL, 0u) == 0, "null zero len");
+    CHECK(nc_cstr_has_interior_nul(NULL, 10u) == 0, "null nonzero len");
+    CHECK(nc_cstr_has_interior_nul("hello", 0u) == 0, "valid zero len");
+    CHECK(nc_cstr_has_interior_nul("hello", 5u) == 0, "valid no nul");
+    CHECK(nc_cstr_has_interior_nul("hello", 6u) == 1, "includes trailing nul");
+    CHECK(nc_cstr_has_interior_nul("\0abc", 4u) == 1, "leading nul");
+    CHECK(nc_cstr_has_interior_nul("ab\0cd", 5u) == 1, "middle nul");
 
-    rc = isurus_cstr_from_buf("abc", 3u, NULL);
-    CHECK(rc == ISURUS_FFI_ERR_NULL, "null out_cstr rejected");
+    rc = nc_cstr_from_buf("abc", 3u, NULL);
+    CHECK(rc == NC_FFI_ERR_NULL, "null out_cstr rejected");
 
-    rc = isurus_cstr_from_buf(NULL, 5u, &out);
-    CHECK(rc == ISURUS_FFI_ERR_NULL, "null data nonzero len rejected");
+    rc = nc_cstr_from_buf(NULL, 5u, &out);
+    CHECK(rc == NC_FFI_ERR_NULL, "null data nonzero len rejected");
     CHECK(out == NULL, "out reset to NULL on error");
 
-    rc = isurus_cstr_from_buf("abc", SIZE_MAX, &out);
-    CHECK(rc == ISURUS_FFI_ERR_OVERFLOW, "SIZE_MAX overflow rejected");
+    rc = nc_cstr_from_buf("abc", SIZE_MAX, &out);
+    CHECK(rc == NC_FFI_ERR_OVERFLOW, "SIZE_MAX overflow rejected");
     CHECK(out == NULL, "out NULL on overflow");
 
-    rc = isurus_cstr_from_buf(NULL, 0u, &out);
-    CHECK(rc == ISURUS_FFI_OK, "null data zero len allowed");
+    rc = nc_cstr_from_buf(NULL, 0u, &out);
+    CHECK(rc == NC_FFI_OK, "null data zero len allowed");
     CHECK(out != NULL && out[0] == '\0', "empty cstr allocated");
-    isurus_cstr_free(out);
+    nc_cstr_free(out);
 
-    rc = isurus_cstr_from_buf("isurus-ffi", 10u, &out);
-    CHECK(rc == ISURUS_FFI_OK, "normal copy ok");
-    CHECK(out != NULL && strcmp(out, "isurus-ffi") == 0, "normal copy matches");
-    isurus_cstr_free(out);
+    rc = nc_cstr_from_buf("nc-ffi", 10u, &out);
+    CHECK(rc == NC_FFI_OK, "normal copy ok");
+    CHECK(out != NULL && strcmp(out, "nc-ffi") == 0, "normal copy matches");
+    nc_cstr_free(out);
 
-    rc = isurus_cstr_from_buf("safe\0evil", 9u, &out);
-    CHECK(rc == ISURUS_FFI_ERR_INTERIOR_NUL, "interior nul rejected");
+    rc = nc_cstr_from_buf("safe\0evil", 9u, &out);
+    CHECK(rc == NC_FFI_ERR_INTERIOR_NUL, "interior nul rejected");
     CHECK(out == NULL, "out NULL on interior nul");
 
     /* Sweep interior NUL across all 32 positions */
     for (pos = 0u; pos < 32u; ++pos) {
         memset(buf, 'A', 32u);
         buf[pos] = '\0';
-        CHECK(isurus_cstr_has_interior_nul(buf, 32u) == 1, "sweep detects nul");
-        rc = isurus_cstr_from_buf(buf, 32u, &out);
-        CHECK(rc == ISURUS_FFI_ERR_INTERIOR_NUL && out == NULL, "sweep rejects nul");
+        CHECK(nc_cstr_has_interior_nul(buf, 32u) == 1, "sweep detects nul");
+        rc = nc_cstr_from_buf(buf, 32u, &out);
+        CHECK(rc == NC_FFI_ERR_INTERIOR_NUL && out == NULL, "sweep rejects nul");
     }
 
-    isurus_cstr_free(NULL);
-    CHECK(1, "isurus_cstr_free(NULL) safe");
+    nc_cstr_free(NULL);
+    CHECK(1, "nc_cstr_free(NULL) safe");
 }
 
 /* -------------------------------------------------------------------------
@@ -167,17 +167,17 @@ static void test_cstr_len_bounded(void) {
     char no_nul[16];
     size_t i;
 
-    CHECK(isurus_cstr_len_bounded(NULL, 0u) == 0u, "null 0");
-    CHECK(isurus_cstr_len_bounded(NULL, 100u) == 0u, "null 100");
-    CHECK(isurus_cstr_len_bounded("hello", 0u) == 0u, "nonnull 0");
-    CHECK(isurus_cstr_len_bounded("", 10u) == 0u, "empty str");
-    CHECK(isurus_cstr_len_bounded("hello", 3u) == 3u, "capped at max_len");
-    CHECK(isurus_cstr_len_bounded("hello", 5u) == 5u, "exact max_len");
-    CHECK(isurus_cstr_len_bounded("hello", 100u) == 5u, "shorter than max_len");
+    CHECK(nc_cstr_len_bounded(NULL, 0u) == 0u, "null 0");
+    CHECK(nc_cstr_len_bounded(NULL, 100u) == 0u, "null 100");
+    CHECK(nc_cstr_len_bounded("hello", 0u) == 0u, "nonnull 0");
+    CHECK(nc_cstr_len_bounded("", 10u) == 0u, "empty str");
+    CHECK(nc_cstr_len_bounded("hello", 3u) == 3u, "capped at max_len");
+    CHECK(nc_cstr_len_bounded("hello", 5u) == 5u, "exact max_len");
+    CHECK(nc_cstr_len_bounded("hello", 100u) == 5u, "shorter than max_len");
 
     memset(no_nul, 'Z', sizeof(no_nul));
     for (i = 0u; i <= sizeof(no_nul); ++i) {
-        CHECK(isurus_cstr_len_bounded(no_nul, i) == i, "unterminated bounded");
+        CHECK(nc_cstr_len_bounded(no_nul, i) == i, "unterminated bounded");
     }
 }
 
@@ -185,14 +185,14 @@ static void test_cstr_len_bounded(void) {
  * 3. errno helpers tests
  * ------------------------------------------------------------------------- */
 static void test_errno_helpers(void) {
-    isurus_ffi_errno_clear();
-    CHECK(isurus_ffi_errno_get() == 0, "errno cleared to 0");
+    nc_ffi_errno_clear();
+    CHECK(nc_ffi_errno_get() == 0, "errno cleared to 0");
     errno = EINVAL;
-    CHECK(isurus_ffi_errno_get() == EINVAL, "errno reflects EINVAL");
+    CHECK(nc_ffi_errno_get() == EINVAL, "errno reflects EINVAL");
     errno = ERANGE;
-    CHECK(isurus_ffi_errno_get() == ERANGE, "errno reflects ERANGE");
-    isurus_ffi_errno_clear();
-    CHECK(isurus_ffi_errno_get() == 0, "errno re-cleared");
+    CHECK(nc_ffi_errno_get() == ERANGE, "errno reflects ERANGE");
+    nc_ffi_errno_clear();
+    CHECK(nc_ffi_errno_get() == 0, "errno re-cleared");
 }
 
 /* -------------------------------------------------------------------------
@@ -203,16 +203,16 @@ static void test_aligned_buffers(void) {
     size_t i, k;
     void *p;
 
-    CHECK(isurus_ffi_buf_alloc(64u, 3u) == NULL, "reject align=3");
-    CHECK(isurus_ffi_buf_alloc(64u, 6u) == NULL, "reject align=6");
-    CHECK(isurus_ffi_buf_alloc(64u, 12u) == NULL, "reject align=12");
-    CHECK(isurus_ffi_buf_alloc(SIZE_MAX, 16u) == NULL, "reject SIZE_MAX");
-    CHECK(isurus_ffi_buf_alloc(SIZE_MAX - 8u, 64u) == NULL, "reject near SIZE_MAX");
-    CHECK(isurus_ffi_buf_size(NULL) == 0u, "size(NULL) == 0");
+    CHECK(nc_ffi_buf_alloc(64u, 3u) == NULL, "reject align=3");
+    CHECK(nc_ffi_buf_alloc(64u, 6u) == NULL, "reject align=6");
+    CHECK(nc_ffi_buf_alloc(64u, 12u) == NULL, "reject align=12");
+    CHECK(nc_ffi_buf_alloc(SIZE_MAX, 16u) == NULL, "reject SIZE_MAX");
+    CHECK(nc_ffi_buf_alloc(SIZE_MAX - 8u, 64u) == NULL, "reject near SIZE_MAX");
+    CHECK(nc_ffi_buf_size(NULL) == 0u, "size(NULL) == 0");
 
-    isurus_ffi_buf_free(NULL);
-    isurus_ffi_buf_zero_free(NULL);
-    isurus_ffi_zero_bytes(NULL, 16u);
+    nc_ffi_buf_free(NULL);
+    nc_ffi_buf_zero_free(NULL);
+    nc_ffi_zero_bytes(NULL, 16u);
     CHECK(1, "NULL buf free/zero safe");
 
     for (i = 0u; i < sizeof(aligns) / sizeof(aligns[0]); ++i) {
@@ -220,22 +220,22 @@ static void test_aligned_buffers(void) {
         size_t eff = (a < sizeof(void *)) ? sizeof(void *) : a;
         size_t sz = 128u + i * 7u;
         unsigned char *bytes;
-        p = isurus_ffi_buf_alloc(sz, a);
+        p = nc_ffi_buf_alloc(sz, a);
         CHECK(p != NULL, "aligned alloc succeeds");
         CHECK(((uintptr_t)p % (uintptr_t)eff) == 0u, "pointer alignment satisfied");
-        CHECK(isurus_ffi_buf_size(p) == sz, "recorded size matches");
+        CHECK(nc_ffi_buf_size(p) == sz, "recorded size matches");
         bytes = (unsigned char *)p;
         for (k = 0u; k < sz; ++k) {
             CHECK(bytes[k] == 0u, "buffer zero-initialized");
         }
         memset(bytes, 0xA5, sz);
-        isurus_ffi_buf_zero_free(p);
+        nc_ffi_buf_zero_free(p);
     }
 
-    p = isurus_ffi_buf_alloc(0u, 16u);
+    p = nc_ffi_buf_alloc(0u, 16u);
     CHECK(p != NULL, "zero-size alloc safe");
-    CHECK(isurus_ffi_buf_size(p) == 0u, "zero-size recorded");
-    isurus_ffi_buf_free(p);
+    CHECK(nc_ffi_buf_size(p) == 0u, "zero-size recorded");
+    nc_ffi_buf_free(p);
 }
 
 /* -------------------------------------------------------------------------
@@ -273,31 +273,31 @@ static void test_dlopen_real_libs(void) {
     void *sym;
 
     /* NULL & invalid inputs */
-    CHECK(isurus_ffi_dlopen(NULL) == NULL, "dlopen(NULL) returns NULL");
-    CHECK(isurus_ffi_dlopen("") == NULL, "dlopen(\"\") returns NULL");
-    CHECK(isurus_ffi_dlsym(NULL, "foo") == NULL, "dlsym(NULL, ...) returns NULL");
-    CHECK(isurus_ffi_dlclose(NULL) == ISURUS_FFI_ERR_NULL, "dlclose(NULL) returns ERR_NULL");
-    CHECK(isurus_ffi_dlopen("libdoes_not_exist_isurus_999.so") == NULL, "dlopen missing lib");
+    CHECK(nc_ffi_dlopen(NULL) == NULL, "dlopen(NULL) returns NULL");
+    CHECK(nc_ffi_dlopen("") == NULL, "dlopen(\"\") returns NULL");
+    CHECK(nc_ffi_dlsym(NULL, "foo") == NULL, "dlsym(NULL, ...) returns NULL");
+    CHECK(nc_ffi_dlclose(NULL) == NC_FFI_ERR_NULL, "dlclose(NULL) returns ERR_NULL");
+    CHECK(nc_ffi_dlopen("libdoes_not_exist_nc_999.so") == NULL, "dlopen missing lib");
 
     /* libz.so.1 */
-    h = isurus_ffi_dlopen("libz.so.1");
+    h = nc_ffi_dlopen("libz.so.1");
     CHECK(h != NULL, "dlopen libz.so.1");
     if (h != NULL) {
         const char *(*fn_zlib_version)(void) = NULL;
         unsigned long (*fn_crc32)(unsigned long, const unsigned char *, unsigned int) = NULL;
 
-        CHECK(isurus_ffi_dlsym(h, NULL) == NULL, "dlsym NULL symbol");
-        CHECK(isurus_ffi_dlsym(h, "") == NULL, "dlsym empty symbol");
+        CHECK(nc_ffi_dlsym(h, NULL) == NULL, "dlsym NULL symbol");
+        CHECK(nc_ffi_dlsym(h, "") == NULL, "dlsym empty symbol");
 
-        sym = isurus_ffi_dlsym(h, "zlibVersion");
+        sym = nc_ffi_dlsym(h, "zlibVersion");
         CHECK(sym != NULL, "dlsym zlibVersion");
         memcpy(&fn_zlib_version, &sym, sizeof(fn_zlib_version));
         if (fn_zlib_version != NULL) {
             const char *ver = fn_zlib_version();
-            CHECK(ver != NULL && isurus_cstr_len_bounded(ver, 64u) > 0u, "zlibVersion non-empty");
+            CHECK(ver != NULL && nc_cstr_len_bounded(ver, 64u) > 0u, "zlibVersion non-empty");
         }
 
-        sym = isurus_ffi_dlsym(h, "crc32");
+        sym = nc_ffi_dlsym(h, "crc32");
         CHECK(sym != NULL, "dlsym crc32");
         memcpy(&fn_crc32, &sym, sizeof(fn_crc32));
         if (fn_crc32 != NULL) {
@@ -307,11 +307,11 @@ static void test_dlopen_real_libs(void) {
             CHECK(c == 0xCBF43926UL, "libz crc32 IEEE test vector");
         }
 
-        CHECK(isurus_ffi_dlclose(h) == ISURUS_FFI_OK, "dlclose libz.so.1");
+        CHECK(nc_ffi_dlclose(h) == NC_FFI_OK, "dlclose libz.so.1");
     }
 
     /* libsqlite3.so.0 */
-    h = isurus_ffi_dlopen("libsqlite3.so.0");
+    h = nc_ffi_dlopen("libsqlite3.so.0");
     CHECK(h != NULL, "dlopen libsqlite3.so.0");
     if (h != NULL) {
         const char *(*fn_ver)(void) = NULL;
@@ -320,23 +320,23 @@ static void test_dlopen_real_libs(void) {
         int (*fn_close)(void *) = NULL;
         void *db = NULL;
 
-        sym = isurus_ffi_dlsym(h, "sqlite3_libversion");
+        sym = nc_ffi_dlsym(h, "sqlite3_libversion");
         CHECK(sym != NULL, "dlsym sqlite3_libversion");
         memcpy(&fn_ver, &sym, sizeof(fn_ver));
         if (fn_ver != NULL) {
             const char *ver = fn_ver();
-            CHECK(ver != NULL && isurus_cstr_len_bounded(ver, 64u) > 0u, "sqlite3_libversion non-empty");
+            CHECK(ver != NULL && nc_cstr_len_bounded(ver, 64u) > 0u, "sqlite3_libversion non-empty");
         }
 
-        sym = isurus_ffi_dlsym(h, "sqlite3_open");
+        sym = nc_ffi_dlsym(h, "sqlite3_open");
         CHECK(sym != NULL, "dlsym sqlite3_open");
         memcpy(&fn_open, &sym, sizeof(fn_open));
 
-        sym = isurus_ffi_dlsym(h, "sqlite3_exec");
+        sym = nc_ffi_dlsym(h, "sqlite3_exec");
         CHECK(sym != NULL, "dlsym sqlite3_exec");
         memcpy(&fn_exec, &sym, sizeof(fn_exec));
 
-        sym = isurus_ffi_dlsym(h, "sqlite3_close");
+        sym = nc_ffi_dlsym(h, "sqlite3_close");
         CHECK(sym != NULL, "dlsym sqlite3_close");
         memcpy(&fn_close, &sym, sizeof(fn_close));
 
@@ -346,37 +346,37 @@ static void test_dlopen_real_libs(void) {
             CHECK(fn_close(db) == 0, "sqlite3_close");
         }
 
-        CHECK(isurus_ffi_dlclose(h) == ISURUS_FFI_OK, "dlclose libsqlite3.so.0");
+        CHECK(nc_ffi_dlclose(h) == NC_FFI_OK, "dlclose libsqlite3.so.0");
     }
 
     /* libsodium.so.23 */
-    h = isurus_ffi_dlopen("libsodium.so.23");
+    h = nc_ffi_dlopen("libsodium.so.23");
     CHECK(h != NULL, "dlopen libsodium.so.23");
     if (h != NULL) {
         int (*fn_init)(void) = NULL;
         const char *(*fn_ver)(void) = NULL;
         void (*fn_rand)(void *, size_t) = NULL;
 
-        sym = isurus_ffi_dlsym(h, "sodium_init");
+        sym = nc_ffi_dlsym(h, "sodium_init");
         CHECK(sym != NULL, "dlsym sodium_init");
         memcpy(&fn_init, &sym, sizeof(fn_init));
         if (fn_init != NULL) {
             CHECK(fn_init() >= 0, "sodium_init >= 0");
         }
 
-        sym = isurus_ffi_dlsym(h, "sodium_version_string");
+        sym = nc_ffi_dlsym(h, "sodium_version_string");
         CHECK(sym != NULL, "dlsym sodium_version_string");
         memcpy(&fn_ver, &sym, sizeof(fn_ver));
         if (fn_ver != NULL) {
             const char *ver = fn_ver();
-            CHECK(ver != NULL && isurus_cstr_len_bounded(ver, 64u) > 0u, "sodium_version_string non-empty");
+            CHECK(ver != NULL && nc_cstr_len_bounded(ver, 64u) > 0u, "sodium_version_string non-empty");
         }
 
-        sym = isurus_ffi_dlsym(h, "randombytes_buf");
+        sym = nc_ffi_dlsym(h, "randombytes_buf");
         CHECK(sym != NULL, "dlsym randombytes_buf");
         memcpy(&fn_rand, &sym, sizeof(fn_rand));
         if (fn_rand != NULL) {
-            unsigned char *key = (unsigned char *)isurus_ffi_buf_alloc(32u, 32u);
+            unsigned char *key = (unsigned char *)nc_ffi_buf_alloc(32u, 32u);
             unsigned char nonzero = 0u;
             size_t i;
             CHECK(key != NULL, "aligned key buf alloc");
@@ -386,11 +386,11 @@ static void test_dlopen_real_libs(void) {
                     nonzero |= key[i];
                 }
                 CHECK(nonzero != 0u, "randombytes_buf produced entropy");
-                isurus_ffi_buf_zero_free(key);
+                nc_ffi_buf_zero_free(key);
             }
         }
 
-        CHECK(isurus_ffi_dlclose(h) == ISURUS_FFI_OK, "dlclose libsodium.so.23");
+        CHECK(nc_ffi_dlclose(h) == NC_FFI_OK, "dlclose libsodium.so.23");
     }
 }
 

@@ -1,6 +1,6 @@
 /* Verification test for runtime/nc_os_sandbox.h
  * Covers:
- *   - Linux:   seccomp-bpf + Landlock LSM + unified isurus_sandbox_apply
+ *   - Linux:   seccomp-bpf + Landlock LSM + unified nc_sandbox_apply
  *   - macOS:   Apple Seatbelt (sandbox_init_with_parameters)
  *   - Windows: Win32 Job Object + Process Mitigation Policy + Token Privilege Drop
  *   - All OS:  SBPL profile builder & parameter injection safety
@@ -44,10 +44,10 @@ static void test_seatbelt_sbpl_builder(void) {
     size_t param_strs = 0U;
 
     /* 1. ALLOW_NONE emits network and process denials */
-    int rc = isurus_sandbox_build_seatbelt_profile(
-        ISURUS_SANDBOX_ALLOW_NONE, NULL, 0U, NULL, 0U,
+    int rc = nc_sandbox_build_seatbelt_profile(
+        NC_SANDBOX_ALLOW_NONE, NULL, 0U, NULL, 0U,
         &profile, &params, &param_strs);
-    check("sbpl_allow_none_rc", rc == ISURUS_SANDBOX_OK && profile != NULL && params != NULL);
+    check("sbpl_allow_none_rc", rc == NC_SANDBOX_OK && profile != NULL && params != NULL);
     if (profile) {
         check("sbpl_allow_none_version", strstr(profile, "(version 1)") != NULL);
         check("sbpl_allow_none_deny_net", strstr(profile, "(deny network*)") != NULL);
@@ -57,33 +57,33 @@ static void test_seatbelt_sbpl_builder(void) {
     }
     check("sbpl_allow_none_empty_params", param_strs == 0U && params != NULL && params[0] == NULL);
     free(profile);
-    isurus_sb_free_params(params, param_strs);
+    nc_sb_free_params(params, param_strs);
 
     /* 2. ALLOW_NET | ALLOW_PROC omits network/proc denials */
     profile = NULL;
     params = NULL;
     param_strs = 0U;
-    rc = isurus_sandbox_build_seatbelt_profile(
-        ISURUS_SANDBOX_ALLOW_NET | ISURUS_SANDBOX_ALLOW_PROC, NULL, 0U, NULL, 0U,
+    rc = nc_sandbox_build_seatbelt_profile(
+        NC_SANDBOX_ALLOW_NET | NC_SANDBOX_ALLOW_PROC, NULL, 0U, NULL, 0U,
         &profile, &params, &param_strs);
-    check("sbpl_allow_net_proc_rc", rc == ISURUS_SANDBOX_OK && profile != NULL);
+    check("sbpl_allow_net_proc_rc", rc == NC_SANDBOX_OK && profile != NULL);
     if (profile) {
         check("sbpl_allow_net_proc_no_net_deny", strstr(profile, "(deny network*)") == NULL);
         check("sbpl_allow_net_proc_no_exec_deny", strstr(profile, "(deny process-exec*)") == NULL);
     }
     free(profile);
-    isurus_sb_free_params(params, param_strs);
+    nc_sb_free_params(params, param_strs);
 
     /* 3. RO/RW paths use (param "RO_0") / (param "RW_0") safely without SBPL interpolation */
-    const char *ro[] = { "/etc/isurus\"injected)(allow default)" };
+    const char *ro[] = { "/etc/nc\"injected)(allow default)" };
     const char *rw[] = { "/tmp/nc_rw_dir" };
     profile = NULL;
     params = NULL;
     param_strs = 0U;
-    rc = isurus_sandbox_build_seatbelt_profile(
-        ISURUS_SANDBOX_ALLOW_NONE, ro, 1U, rw, 1U,
+    rc = nc_sandbox_build_seatbelt_profile(
+        NC_SANDBOX_ALLOW_NONE, ro, 1U, rw, 1U,
         &profile, &params, &param_strs);
-    check("sbpl_paths_rc", rc == ISURUS_SANDBOX_OK && profile != NULL && params != NULL);
+    check("sbpl_paths_rc", rc == NC_SANDBOX_OK && profile != NULL && params != NULL);
     if (profile && params) {
         check("sbpl_paths_deny_write", strstr(profile, "(deny file-write*)") != NULL);
         check("sbpl_paths_deny_read", strstr(profile, "(deny file-read-data)") != NULL);
@@ -96,14 +96,14 @@ static void test_seatbelt_sbpl_builder(void) {
         check("sbpl_paths_param_rw_key", strcmp(params[2], "RW_0") == 0);
     }
     free(profile);
-    isurus_sb_free_params(params, param_strs);
+    nc_sb_free_params(params, param_strs);
 
     /* 4. Reject NULL / empty path entries */
     const char *bad_ro[] = { "" };
-    rc = isurus_sandbox_build_seatbelt_profile(
-        ISURUS_SANDBOX_ALLOW_NONE, bad_ro, 1U, NULL, 0U,
+    rc = nc_sandbox_build_seatbelt_profile(
+        NC_SANDBOX_ALLOW_NONE, bad_ro, 1U, NULL, 0U,
         &profile, &params, &param_strs);
-    check("sbpl_reject_empty_path", rc == ISURUS_SANDBOX_ERR_ARGS);
+    check("sbpl_reject_empty_path", rc == NC_SANDBOX_ERR_ARGS);
 }
 
 #if defined(__linux__) || defined(__APPLE__)
@@ -123,7 +123,7 @@ static int run_in_child(int (*fn)(void)) {
 
 #if defined(__linux__)
 static int child_deny_net_and_proc(void) {
-    if (isurus_sandbox_apply_seccomp(ISURUS_SANDBOX_ALLOW_NONE, 1) != ISURUS_SANDBOX_OK) {
+    if (nc_sandbox_apply_seccomp(NC_SANDBOX_ALLOW_NONE, 1) != NC_SANDBOX_OK) {
         return 10;
     }
     errno = 0;
@@ -142,7 +142,7 @@ static int child_deny_net_and_proc(void) {
 }
 
 static int child_allow_net_deny_proc(void) {
-    if (isurus_sandbox_apply_seccomp(ISURUS_SANDBOX_ALLOW_NET, 1) != ISURUS_SANDBOX_OK) {
+    if (nc_sandbox_apply_seccomp(NC_SANDBOX_ALLOW_NET, 1) != NC_SANDBOX_OK) {
         return 20;
     }
     int fd = socket(AF_INET, SOCK_STREAM, 0);
@@ -160,7 +160,7 @@ static int child_allow_net_deny_proc(void) {
 }
 
 static int child_unified_apply_deny_all(void) {
-    if (isurus_sandbox_apply(ISURUS_SANDBOX_ALLOW_NONE, NULL, 0U, NULL, 0U, 1) != ISURUS_SANDBOX_OK) {
+    if (nc_sandbox_apply(NC_SANDBOX_ALLOW_NONE, NULL, 0U, NULL, 0U, 1) != NC_SANDBOX_OK) {
         return 30;
     }
     errno = 0;
@@ -179,7 +179,7 @@ static int child_unified_apply_deny_all(void) {
 }
 #elif defined(__APPLE__)
 static int child_macos_seatbelt_deny_net_and_proc(void) {
-    if (isurus_sandbox_apply(ISURUS_SANDBOX_ALLOW_NONE, NULL, 0U, NULL, 0U, 1) != ISURUS_SANDBOX_OK) {
+    if (nc_sandbox_apply(NC_SANDBOX_ALLOW_NONE, NULL, 0U, NULL, 0U, 1) != NC_SANDBOX_OK) {
         return 40;
     }
     errno = 0;
@@ -208,7 +208,7 @@ static int child_macos_seatbelt_deny_net_and_proc(void) {
 #endif
 
 int main(void) {
-    isurus_sandbox_caps_t caps = isurus_sandbox_probe();
+    nc_sandbox_caps_t caps = nc_sandbox_probe();
     printf("OS Sandbox Probe: seccomp=%d landlock_abi=%d seatbelt=%d win32_job=%d\n",
            caps.seccomp_supported, caps.landlock_abi_version,
            caps.seatbelt_supported, caps.win32_job_supported);
@@ -221,7 +221,7 @@ int main(void) {
         check("seccomp_allow_net_permits_socket_blocks_proc", run_in_child(child_allow_net_deny_proc) == 0);
         check("unified_apply_blocks_net_and_proc", run_in_child(child_unified_apply_deny_all) == 0);
     } else {
-        check("seccomp_graceful_fallback", isurus_sandbox_apply_seccomp(ISURUS_SANDBOX_ALLOW_NONE, 0) == ISURUS_SANDBOX_OK);
+        check("seccomp_graceful_fallback", nc_sandbox_apply_seccomp(NC_SANDBOX_ALLOW_NONE, 0) == NC_SANDBOX_OK);
     }
 #elif defined(__APPLE__)
     check("macos_probe_seatbelt", caps.seatbelt_supported == 1);
@@ -229,7 +229,7 @@ int main(void) {
 #elif defined(_WIN32)
     check("win32_probe_job", caps.win32_job_supported == 1);
     check("win32_unified_apply_strict_ok",
-          isurus_sandbox_apply(ISURUS_SANDBOX_ALLOW_NONE, NULL, 0U, NULL, 0U, 1) == ISURUS_SANDBOX_OK);
+          nc_sandbox_apply(NC_SANDBOX_ALLOW_NONE, NULL, 0U, NULL, 0U, 1) == NC_SANDBOX_OK);
     {
         STARTUPINFOA si;
         PROCESS_INFORMATION pi;
@@ -247,11 +247,11 @@ int main(void) {
     {
         const char *ro[] = { "C:\\" };
         check("win32_paths_strict_unsupported",
-              isurus_sandbox_apply_landlock(ro, 1U, NULL, 0U, 1) == ISURUS_SANDBOX_ERR_UNSUPPORTED);
+              nc_sandbox_apply_landlock(ro, 1U, NULL, 0U, 1) == NC_SANDBOX_ERR_UNSUPPORTED);
     }
 #else
-    check("other_os_strict_unsupported", isurus_sandbox_apply(ISURUS_SANDBOX_ALLOW_NONE, NULL, 0U, NULL, 0U, 1) == ISURUS_SANDBOX_ERR_UNSUPPORTED);
-    check("other_os_advisory_ok", isurus_sandbox_apply(ISURUS_SANDBOX_ALLOW_NONE, NULL, 0U, NULL, 0U, 0) == ISURUS_SANDBOX_OK);
+    check("other_os_strict_unsupported", nc_sandbox_apply(NC_SANDBOX_ALLOW_NONE, NULL, 0U, NULL, 0U, 1) == NC_SANDBOX_ERR_UNSUPPORTED);
+    check("other_os_advisory_ok", nc_sandbox_apply(NC_SANDBOX_ALLOW_NONE, NULL, 0U, NULL, 0U, 0) == NC_SANDBOX_OK);
 #endif
 
     if (failures > 0) {

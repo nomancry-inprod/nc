@@ -1,7 +1,7 @@
 use std::fs;
 use std::process::Command;
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
@@ -10,7 +10,7 @@ fn stdout_norm(out: &std::process::Output) -> String {
 }
 
 fn write_tmp(name: &str, src: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("isurus_property_replay_{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nc_property_replay_{}", std::process::id()));
     let _ = fs::create_dir_all(&dir);
     let path = dir.join(name);
     fs::write(&path, src).expect("write temp .nc");
@@ -57,11 +57,11 @@ fn main() -> i64 {
 "#;
     let path = write_tmp("prop_suite.nc", src);
 
-    let human = Command::new(isurus_bin())
+    let human = Command::new(nc_bin())
         .args(["test", "--no-manifest"])
         .arg(&path)
         .output()
-        .expect("isurus test");
+        .expect("nc test");
     assert!(!human.status.success(), "expected property failure");
     let out = stdout_norm(&human);
     assert!(out.contains("[PASS] test_unit_ok"), "got:\n{}", out);
@@ -76,11 +76,11 @@ fn main() -> i64 {
     assert_eq!(token.len(), 21);
 
     // The same default run is deterministic on replay.
-    let ai = Command::new(isurus_bin())
+    let ai = Command::new(nc_bin())
         .args(["test", "--no-manifest", "--ai"])
         .arg(&path)
         .output()
-        .expect("isurus test --ai");
+        .expect("nc test --ai");
     assert!(!ai.status.success());
     let ai_out = stdout_norm(&ai);
     let trimmed = ai_out.trim();
@@ -94,11 +94,11 @@ fn main() -> i64 {
     assert!(trimmed.contains(&token), "JSON should carry replay token:\n{}", trimmed);
 
     // Explicit replay with the emitted token reproduces the same failure.
-    let replay = Command::new(isurus_bin())
+    let replay = Command::new(nc_bin())
         .args(["test", "--no-manifest", "--seed", &token])
         .arg(&path)
         .output()
-        .expect("isurus test --seed token");
+        .expect("nc test --seed token");
     assert!(!replay.status.success());
     let replay_out = stdout_norm(&replay);
     assert!(replay_out.contains("on (x=11)"), "got:\n{}", replay_out);
@@ -124,11 +124,11 @@ fn main() -> i64 {
 }
 "#;
     let path = write_tmp("prop_pass.nc", src);
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .args(["test", "--no-manifest", "--seeds", "128", "--ai"])
         .arg(&path)
         .output()
-        .expect("isurus test --seeds");
+        .expect("nc test --seeds");
     assert!(out.status.success(), "stdout:\n{}", stdout_norm(&out));
     let text = stdout_norm(&out);
     assert!(text.contains("\"ok\":true"), "got:\n{}", text);
@@ -153,21 +153,21 @@ fn main() -> i64 {
 }
 "#;
     let path = write_tmp("fuzz_seed.nc", src);
-    let first = Command::new(isurus_bin())
+    let first = Command::new(nc_bin())
         .args(["fuzz", "--no-manifest", "--ai", "--iters", "100", "--seed", "42"])
         .arg(&path)
         .output()
-        .expect("isurus fuzz --seed 42");
+        .expect("nc fuzz --seed 42");
     assert!(!first.status.success());
     let first_out = stdout_norm(&first);
     assert!(first_out.contains("\"replay_token\":\"isr1_000000000000002a\""), "got:\n{}", first_out);
     assert!(first_out.contains("\"args\":\"x=11\""), "got:\n{}", first_out);
 
-    let replay = Command::new(isurus_bin())
+    let replay = Command::new(nc_bin())
         .args(["fuzz", "--no-manifest", "--ai", "--iters", "100", "--seed", "isr1_000000000000002a"])
         .arg(&path)
         .output()
-        .expect("isurus fuzz --seed token");
+        .expect("nc fuzz --seed token");
     assert!(!replay.status.success());
     let replay_out = stdout_norm(&replay);
     assert_eq!(

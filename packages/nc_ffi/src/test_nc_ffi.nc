@@ -1,11 +1,11 @@
-mod test_isurus_ffi
+mod test_nc_ffi
 import lib
 
 pub fn test_c_strlen() -> bool uses [FFI("c")] {
     if c_strlen("") != 0 {
         return false
     }
-    if c_strlen("isurus") != 6 {
+    if c_strlen("nc") != 6 {
         return false
     }
     return true

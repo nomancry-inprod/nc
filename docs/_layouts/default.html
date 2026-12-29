@@ -17,7 +17,7 @@
   <div class="shell">
     <aside class="rail" aria-label="{% if is_th %}เมนูนำทาง{% else %}Site navigation{% endif %}">
       <div class="brand">
-        <a class="brand-name" href="{% if is_th %}{{ '/th/' | relative_url }}{% else %}{{ '/' | relative_url }}{% endif %}">Isurus</a>
+        <a class="brand-name" href="{% if is_th %}{{ '/th/' | relative_url }}{% else %}{{ '/' | relative_url }}{% endif %}">Nomancry</a>
         <span class="brand-ver">v3.0.0</span>
       </div>
       <div class="lang-switch" role="navigation" aria-label="Language">
@@ -58,9 +58,9 @@
         {% endif %}
       </nav>
       <div class="rail-links">
-        <a href="https://github.com/benthica/isurus">{% if is_th %}ซอร์สโค้ดบน GitHub{% else %}Source on GitHub{% endif %}</a>
-        <a href="https://github.com/benthica/isurus/releases">{% if is_th %}ดาวน์โหลด Releases{% else %}Releases{% endif %}</a>
-        <a href="https://github.com/benthica/isurus/blob/main/AGENTS.md">AGENTS.md</a>
+        <a href="https://github.com/nomancry-inprod/nomancry">{% if is_th %}ซอร์สโค้ดบน GitHub{% else %}Source on GitHub{% endif %}</a>
+        <a href="https://github.com/nomancry-inprod/nomancry/releases">{% if is_th %}ดาวน์โหลด Releases{% else %}Releases{% endif %}</a>
+        <a href="https://github.com/nomancry-inprod/nomancry/blob/main/AGENTS.md">AGENTS.md</a>
       </div>
     </aside>
 
@@ -68,9 +68,9 @@
       {{ content }}
       <footer class="foot">
         {% if is_th %}
-          <p>Isurus v3.0.0 — คอมไพเลอร์ Pure Rust แบบไร้ dependency ที่คอมไพล์เป็น ISO C99 รองรับ Linux, macOS และ Windows (MIT License)</p>
+          <p>Nomancry v3.0.0 — คอมไพเลอร์ Pure Rust แบบไร้ dependency ที่คอมไพล์เป็น ISO C99 รองรับ Linux, macOS และ Windows (MIT License)</p>
         {% else %}
-          <p>Isurus v3.0.0. Zero-dependency Pure Rust compiler targeting C99 on Linux, macOS and Windows. MIT License.</p>
+          <p>Nomancry v3.0.0. Zero-dependency Pure Rust compiler targeting C99 on Linux, macOS and Windows. MIT License.</p>
         {% endif %}
       </footer>
     </main>

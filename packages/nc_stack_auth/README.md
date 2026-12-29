@@ -1,4 +1,4 @@
-# isurus_stack_auth
+# nc_stack_auth
 
 Zero-capability (`allow = []`) native Nomancry (`.nc`) zero-trust authentication, multi-tenant RBAC/ABAC policy, SSRF guard, and brute-force backoff package.
 

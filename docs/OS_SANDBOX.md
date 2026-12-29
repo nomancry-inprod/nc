@@ -12,15 +12,15 @@ nc run --os-sandbox-strict --sandbox-ro ./config app.nc
 nc emit-c --os-sandbox-strict --sandbox-ro /etc app.nc
 ```
 
-At startup in `main()`, codegen emits a single unified `isurus_sandbox_apply(mask, ro_paths, ro_count, rw_paths, rw_count, strict)` call with a capability bitmask derived from `fn main() uses [...]`:
+At startup in `main()`, codegen emits a single unified `nc_sandbox_apply(mask, ro_paths, ro_count, rw_paths, rw_count, strict)` call with a capability bitmask derived from `fn main() uses [...]`:
 
 | `main()` capability | Kernel bitmask granted |
 | --- | --- |
-| `FS` | `ISURUS_SANDBOX_ALLOW_FS_READ \| ISURUS_SANDBOX_ALLOW_FS_WRITE` |
-| `FS.Read` / `FS.Write` | `ISURUS_SANDBOX_ALLOW_FS_READ` / `ISURUS_SANDBOX_ALLOW_FS_WRITE` |
-| `Net` (or `Net.*`) | `ISURUS_SANDBOX_ALLOW_NET` |
-| `Proc` (or `Proc.*`) | `ISURUS_SANDBOX_ALLOW_PROC` |
-| `FFI` (alone) | `ISURUS_SANDBOX_ALLOW_NONE` (C libraries cannot open sockets or spawn processes without explicit `Net`/`Proc`) |
+| `FS` | `NC_SANDBOX_ALLOW_FS_READ \| NC_SANDBOX_ALLOW_FS_WRITE` |
+| `FS.Read` / `FS.Write` | `NC_SANDBOX_ALLOW_FS_READ` / `NC_SANDBOX_ALLOW_FS_WRITE` |
+| `Net` (or `Net.*`) | `NC_SANDBOX_ALLOW_NET` |
+| `Proc` (or `Proc.*`) | `NC_SANDBOX_ALLOW_PROC` |
+| `FFI` (alone) | `NC_SANDBOX_ALLOW_NONE` (C libraries cannot open sockets or spawn processes without explicit `Net`/`Proc`) |
 
 ## Cross-OS Enforcement Matrix
 
@@ -28,7 +28,7 @@ At startup in `main()`, codegen emits a single unified `isurus_sandbox_apply(mas
 | --- | --- | --- | --- | --- | --- |
 | **Linux (x86_64 / AArch64)** | `prctl(PR_SET_NO_NEW_PRIVS)` + **`seccomp-bpf`** + **Landlock LSM (5.13+)** | Blocks `socket`/`connect`/`bind`/`listen` (`EPERM`) | Blocks `execve`/`execveat` (`EPERM`) | Enforced via Landlock LSM (`ro_paths` read-only, `rw_paths` read-write) | `PR_SET_NO_NEW_PRIVS` + kills process on foreign ABI/arch syscall spoofing |
 | **macOS (ARM64 / x86_64)** | **Apple Seatbelt** (`sandbox_init_with_parameters`, SBPL v1) | Blocks `network*` (`EPERM` on `connect`/`bind`/`listen`) | Blocks `process-exec*` & `process-fork` (`EPERM`) | Enforced via parameterized `(param "RO_i")`/`(param "RW_i")` rules with `realpath` canonicalization (no SBPL string interpolation) | Single atomic Seatbelt kernel transition per process |
-| **Windows (x86_64 / ARM64)** | **Win32 Job Object** + **`SetProcessMitigationPolicy`** + **Token Privilege Drop** | Blocks remote UNC/SMB DLL loads (`NoRemoteImages`); in-process socket filtering requires WFP/AppContainer | Blocks child process creation (`ActiveProcessLimit = 1` + `ProcessChildProcessPolicy`) | Advisory only; returns `ISURUS_SANDBOX_ERR_UNSUPPORTED` in `--os-sandbox-strict` mode (no in-process Win32 path allowlist without AppContainer re-exec) | `JOB_OBJECT_UILIMIT_*` desktop/clipboard isolation + `AdjustTokenPrivileges(DisableAllPrivileges)` |
+| **Windows (x86_64 / ARM64)** | **Win32 Job Object** + **`SetProcessMitigationPolicy`** + **Token Privilege Drop** | Blocks remote UNC/SMB DLL loads (`NoRemoteImages`); in-process socket filtering requires WFP/AppContainer | Blocks child process creation (`ActiveProcessLimit = 1` + `ProcessChildProcessPolicy`) | Advisory only; returns `NC_SANDBOX_ERR_UNSUPPORTED` in `--os-sandbox-strict` mode (no in-process Win32 path allowlist without AppContainer re-exec) | `JOB_OBJECT_UILIMIT_*` desktop/clipboard isolation + `AdjustTokenPrivileges(DisableAllPrivileges)` |
 | **Other OSes** | Fail-closed / advisory guard | `ERR_UNSUPPORTED` when `strict = 1`, `OK` when `strict = 0` | Same | Same |: |
 
 ## Verification
@@ -43,4 +43,4 @@ cargo test --test macros_and_landlock_cli
 ## v3.5.0 Win32 & Cross-OS Path Guard Updates
 
 - Windows Job Object now sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` and enables `ProcessStrictHandleCheckPolicy` and `ProcessDynamicCodePolicy` (`ProhibitDynamicCode`).
-- Adds fail-closed `isurus_sandbox_check_fs_path()` rejecting `..` traversal, UNC/device prefixes (`\\\\`, `//`), and paths outside configured `ro_paths` / `rw_paths`.
+- Adds fail-closed `nc_sandbox_check_fs_path()` rejecting `..` traversal, UNC/device prefixes (`\\\\`, `//`), and paths outside configured `ro_paths` / `rw_paths`.

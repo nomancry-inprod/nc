@@ -11,7 +11,7 @@ fn unique_temp_dir(prefix: &str) -> PathBuf {
 
 #[test]
 fn workspace_check_passes_valid_members_and_skips_excluded() {
-    let root = unique_temp_dir("isurus_workspace_cli");
+    let root = unique_temp_dir("nc_workspace_cli");
     let root_manifest = root.join("nc.toml");
     fs::write(
         &root_manifest,
@@ -92,7 +92,7 @@ entry = "main.nc"
         .args(["check", "--workspace", "--manifest"])
         .arg(&root_manifest)
         .output()
-        .expect("run isurus check --workspace");
+        .expect("run nc check --workspace");
 
     let stdout = String::from_utf8_lossy(&output.stdout);
     let stderr = String::from_utf8_lossy(&output.stderr);

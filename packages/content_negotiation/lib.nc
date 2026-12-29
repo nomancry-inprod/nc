@@ -1,7 +1,7 @@
 mod content_negotiation
 
 // Pure zero-capability RFC 9110 Accept & Accept-Language parser and matcher
-// for Isurus.
+// for Nomancry.
 //
 // Security properties:
 // - Zero capabilities (`uses []` / `[policy] allow = []`)

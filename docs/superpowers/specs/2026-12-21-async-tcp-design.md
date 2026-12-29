@@ -24,7 +24,7 @@ TCP, UDP, TLS, files, pipes, and consoles are later milestones.
 blocking sockets and use `strlen` for writes.
 
 `runtime/nc_rt.h:3811–3969` ships a **readiness** reactor
-(`reactor_new/add/del/poll/close`, `ISURUS_IO_READ=1`, `ISURUS_IO_WRITE=2`) backed
+(`reactor_new/add/del/poll/close`, `NC_IO_READ=1`, `NC_IO_WRITE=2`) backed
 by:
 
 | Platform | Backend | Notes |

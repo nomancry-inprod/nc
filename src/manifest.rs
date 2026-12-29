@@ -66,13 +66,13 @@ impl Manifest {
                 0,
                 format!("failed to read manifest '{}': {}", path_str, e),
             )
-            .with_patch("create a nc.toml file or run 'isurus init <name>'")
+            .with_patch("create a nc.toml file or run 'nc init <name>'")
         })?;
         Self::parse(&path_str, &content)
     }
 
     pub fn parse(path_str: &str, src: &str) -> Result<Self, Diagnostic> {
-        let mut name = String::from("isurus_app");
+        let mut name = String::from("nc_app");
         let mut version = String::from("0.1.0");
         let mut entry: Option<String> = None;
         let mut allow: Option<Vec<String>> = None;
@@ -1022,7 +1022,7 @@ bar = ["Log"]
 
     #[test]
     fn write_manifest_atomic_validates_and_writes() {
-        let dir = std::env::temp_dir().join(format!("isurus_manifest_test_{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("nc_manifest_test_{}", std::process::id()));
         let _ = fs::create_dir_all(&dir);
         let path = dir.join("nc.toml");
 

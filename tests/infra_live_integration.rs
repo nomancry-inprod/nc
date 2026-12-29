@@ -5,7 +5,7 @@ use std::thread;
 use std::time::Duration;
 
 fn write_and_run_c_test(name: &str, c_src: &str) {
-    let dir = std::env::temp_dir().join(format!("isurus_live_{}_{}", name, std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nc_live_{}_{}", name, std::process::id()));
     std::fs::create_dir_all(&dir).expect("create temp dir");
     let c_file = dir.join(format!("{}.c", name));
     let bin_file = dir.join(name);
@@ -125,20 +125,20 @@ int main(void) {{
 
     uint8_t wire[512];
     size_t wlen = 0;
-    if (isurus_nats_encode_connect("{{\"verbose\":true}}", 16, wire, sizeof(wire), &wlen) != 0) return 5;
+    if (nc_nats_encode_connect("{{\"verbose\":true}}", 16, wire, sizeof(wire), &wlen) != 0) return 5;
     if (send_all(fd, wire, wlen) != 0) return 6;
     r = read(fd, buf, sizeof(buf) - 1);
     if (r <= 0 || strncmp(buf, "+OK\r\n", 5) != 0) return 7;
 
-    if (isurus_nats_encode_ping(wire, sizeof(wire), &wlen) != 0) return 8;
+    if (nc_nats_encode_ping(wire, sizeof(wire), &wlen) != 0) return 8;
     if (send_all(fd, wire, wlen) != 0) return 9;
     r = read(fd, buf, sizeof(buf) - 1);
     if (r <= 0 || strncmp(buf, "PONG\r\n", 6) != 0) return 10;
 
-    if (isurus_nats_encode_sub("orders.*", 8, NULL, 0, "1", 1, wire, sizeof(wire), &wlen) != 0) return 11;
+    if (nc_nats_encode_sub("orders.*", 8, NULL, 0, "1", 1, wire, sizeof(wire), &wlen) != 0) return 11;
     if (send_all(fd, wire, wlen) != 0) return 12;
 
-    if (isurus_nats_encode_pub("orders.created", 14, NULL, 0, (const uint8_t *)"hello", 5, wire, sizeof(wire), &wlen) != 0) return 13;
+    if (nc_nats_encode_pub("orders.created", 14, NULL, 0, (const uint8_t *)"hello", 5, wire, sizeof(wire), &wlen) != 0) return 13;
     if (send_all(fd, wire, wlen) != 0) return 14;
 
     r = read(fd, buf, sizeof(buf) - 1);

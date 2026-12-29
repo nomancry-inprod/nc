@@ -8,34 +8,34 @@ let client;
 let pending = Promise.resolve();
 
 function compiler() {
-  const exe = vscode.workspace.getConfiguration('isurus').get('executablePath', 'isurus').trim();
-  if (exe === 'isurus' || path.isAbsolute(exe)) return exe;
-  throw new Error('Set isurus.executablePath to isurus or an absolute file path.');
+  const exe = vscode.workspace.getConfiguration('nc').get('executablePath', 'nc').trim();
+  if (exe === 'nc' || path.isAbsolute(exe)) return exe;
+  throw new Error('Set nc.executablePath to nc or an absolute file path.');
 }
 
-class IsurusDebugAdapterDescriptorFactory {
+class NomancryDebugAdapterDescriptorFactory {
   createDebugAdapterDescriptor(_session) {
     return new vscode.DebugAdapterExecutable(compiler(), ['dap']);
   }
 }
 
-class IsurusDebugConfigurationProvider {
+class NomancryDebugConfigurationProvider {
   resolveDebugConfiguration(folder, config) {
     if (!config.type && !config.request && !config.name) {
       const editor = vscode.window.activeTextEditor;
-      if (editor && editor.document.languageId === 'isurus') {
-        config.type = 'isurus';
-        config.name = 'Isurus: Debug (Native DAP)';
+      if (editor && editor.document.languageId === 'nc') {
+        config.type = 'nc';
+        config.name = 'Nomancry: Debug (Native DAP)';
         config.request = 'launch';
         config.program = editor.document.fileName;
         config.stopOnEntry = true;
       }
     }
     if (!config.program && config.request !== 'attach') {
-      return vscode.window.showInformationMessage('Open an Isurus (.nc) file to debug.').then(() => undefined);
+      return vscode.window.showInformationMessage('Open an Nomancry (.nc) file to debug.').then(() => undefined);
     }
     if (!config.backend) {
-      config.backend = vscode.workspace.getConfiguration('isurus').get('debug.backend', 'auto');
+      config.backend = vscode.workspace.getConfiguration('nc').get('debug.backend', 'auto');
     }
     if (!config.cwd) {
       config.cwd = folder ? folder.uri.fsPath : path.dirname(config.program || '.');
@@ -45,7 +45,7 @@ class IsurusDebugConfigurationProvider {
 }
 
 function provideFormattingEdits(document) {
-  const cfg = vscode.workspace.getConfiguration('isurus');
+  const cfg = vscode.workspace.getConfiguration('nc');
   if (!vscode.workspace.isTrusted || !cfg.get('fmt.enable', true) || cfg.get('languageServer.enabled', true)) {
     return Promise.resolve([]);
   }
@@ -67,17 +67,17 @@ function restart() {
     if (client?.needsStop()) await client.stop();
     client = undefined;
     if (!vscode.workspace.isTrusted ||
-        !vscode.workspace.getConfiguration('isurus').get('languageServer.enabled', true)) return;
-    client = new LanguageClient('isurus', 'Isurus Language Server',
+        !vscode.workspace.getConfiguration('nc').get('languageServer.enabled', true)) return;
+    client = new LanguageClient('nc', 'Nomancry Language Server',
       { command: compiler(), args: ['lsp'], options: { shell: false } },
-      { documentSelector: [{ language: 'isurus', scheme: 'file' }, { language: 'isurus', scheme: 'untitled' }],
+      { documentSelector: [{ language: 'nc', scheme: 'file' }, { language: 'nc', scheme: 'untitled' }],
         initializationFailedHandler: () => false });
     await client.start();
   }).catch(() => {
-    vscode.window.showWarningMessage('Could not start isurus lsp. Install Isurus or set isurus.executablePath, then restart the language server.',
-      'Settings', 'Download Isurus').then(choice => {
-      if (choice === 'Settings') vscode.commands.executeCommand('workbench.action.openSettings', 'isurus.executablePath');
-      if (choice === 'Download Isurus') vscode.env.openExternal(vscode.Uri.parse('https://benthica.github.io/isurus/download'));
+    vscode.window.showWarningMessage('Could not start nc lsp. Install Nomancry or set nc.executablePath, then restart the language server.',
+      'Settings', 'Download Nomancry').then(choice => {
+      if (choice === 'Settings') vscode.commands.executeCommand('workbench.action.openSettings', 'nc.executablePath');
+      if (choice === 'Download Nomancry') vscode.env.openExternal(vscode.Uri.parse('https://benthica.github.io/nc/download'));
     });
   });
   return pending;
@@ -85,30 +85,30 @@ function restart() {
 
 async function run(command, extraArgs = []) {
   const doc = vscode.window.activeTextEditor?.document;
-  if (!vscode.workspace.isTrusted || doc?.languageId !== 'isurus' || doc.uri.scheme !== 'file') {
-    return vscode.window.showInformationMessage('Open a saved Isurus file in a trusted workspace.');
+  if (!vscode.workspace.isTrusted || doc?.languageId !== 'nc' || doc.uri.scheme !== 'file') {
+    return vscode.window.showInformationMessage('Open a saved Nomancry file in a trusted workspace.');
   }
   if (doc.isDirty && !await doc.save()) return;
   const folder = vscode.workspace.getWorkspaceFolder(doc.uri);
   const cwd = folder?.uri.fsPath || path.dirname(doc.fileName);
   const exec = new vscode.ProcessExecution(compiler(), [command, doc.fileName, ...extraArgs], { cwd });
-  const task = new vscode.Task({ type: 'isurus', command }, folder || vscode.TaskScope.Global,
-    command, 'Isurus', exec);
+  const task = new vscode.Task({ type: 'nc', command }, folder || vscode.TaskScope.Global,
+    command, 'Nomancry', exec);
   return vscode.tasks.executeTask(task);
 }
 
 async function debugCurrentFile() {
   const doc = vscode.window.activeTextEditor?.document;
-  if (!vscode.workspace.isTrusted || doc?.languageId !== 'isurus' || doc.uri.scheme !== 'file') {
-    return vscode.window.showInformationMessage('Open a saved Isurus file in a trusted workspace.');
+  if (!vscode.workspace.isTrusted || doc?.languageId !== 'nc' || doc.uri.scheme !== 'file') {
+    return vscode.window.showInformationMessage('Open a saved Nomancry file in a trusted workspace.');
   }
   if (doc.isDirty && !await doc.save()) return;
   const folder = vscode.workspace.getWorkspaceFolder(doc.uri);
-  const backend = vscode.workspace.getConfiguration('isurus').get('debug.backend', 'auto');
+  const backend = vscode.workspace.getConfiguration('nc').get('debug.backend', 'auto');
   return vscode.debug.startDebugging(folder, {
-    type: 'isurus',
+    type: 'nc',
     request: 'launch',
-    name: 'Isurus: Debug (Native DAP)',
+    name: 'Nomancry: Debug (Native DAP)',
     program: doc.fileName,
     stopOnEntry: true,
     backend
@@ -117,30 +117,30 @@ async function debugCurrentFile() {
 
 function activate(context) {
   const formatter = { provideDocumentFormattingEdits: provideFormattingEdits };
-  const debugFactory = new IsurusDebugAdapterDescriptorFactory();
-  const debugProvider = new IsurusDebugConfigurationProvider();
+  const debugFactory = new NomancryDebugAdapterDescriptorFactory();
+  const debugProvider = new NomancryDebugConfigurationProvider();
 
   context.subscriptions.push(
-    vscode.debug.registerDebugAdapterDescriptorFactory('isurus', debugFactory),
-    vscode.debug.registerDebugConfigurationProvider('isurus', debugProvider),
-    vscode.languages.registerDocumentFormattingEditProvider({ language: 'isurus', scheme: 'file' }, formatter),
-    vscode.commands.registerCommand('isurus.check', () => run('check')),
-    vscode.commands.registerCommand('isurus.audit', () => run('audit')),
-    vscode.commands.registerCommand('isurus.formatDocument', () =>
+    vscode.debug.registerDebugAdapterDescriptorFactory('nc', debugFactory),
+    vscode.debug.registerDebugConfigurationProvider('nc', debugProvider),
+    vscode.languages.registerDocumentFormattingEditProvider({ language: 'nc', scheme: 'file' }, formatter),
+    vscode.commands.registerCommand('nc.check', () => run('check')),
+    vscode.commands.registerCommand('nc.audit', () => run('audit')),
+    vscode.commands.registerCommand('nc.formatDocument', () =>
       vscode.commands.executeCommand('editor.action.formatDocument')),
-    vscode.commands.registerCommand('isurus.generateDocs', () =>
+    vscode.commands.registerCommand('nc.generateDocs', () =>
       run('doc', ['--format', 'html', '--out-dir', 'docs'])),
-    vscode.commands.registerCommand('isurus.runBenchmarks', () => run('bench')),
-    vscode.commands.registerCommand('isurus.buildWasm', () => {
-      const target = vscode.workspace.getConfiguration('isurus').get('wasm.defaultTarget', 'wasm32-wasi');
+    vscode.commands.registerCommand('nc.runBenchmarks', () => run('bench')),
+    vscode.commands.registerCommand('nc.buildWasm', () => {
+      const target = vscode.workspace.getConfiguration('nc').get('wasm.defaultTarget', 'wasm32-wasi');
       return run('build', ['--target', target]);
     }),
-    vscode.commands.registerCommand('isurus.debugCurrentFile', debugCurrentFile),
-    vscode.commands.registerCommand('isurus.restart', restart),
+    vscode.commands.registerCommand('nc.debugCurrentFile', debugCurrentFile),
+    vscode.commands.registerCommand('nc.restart', restart),
     vscode.workspace.onDidGrantWorkspaceTrust(restart),
     vscode.workspace.onDidChangeConfiguration(event => {
-      if (event.affectsConfiguration('isurus.executablePath') ||
-          event.affectsConfiguration('isurus.languageServer.enabled')) restart();
+      if (event.affectsConfiguration('nc.executablePath') ||
+          event.affectsConfiguration('nc.languageServer.enabled')) restart();
     }));
   return restart();
 }
@@ -153,6 +153,6 @@ async function deactivate() {
 module.exports = {
   activate,
   deactivate,
-  IsurusDebugAdapterDescriptorFactory,
-  IsurusDebugConfigurationProvider
+  NomancryDebugAdapterDescriptorFactory,
+  NomancryDebugConfigurationProvider
 };

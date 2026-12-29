@@ -1,6 +1,6 @@
-mod isurus_ffi
+mod nc_ffi
 
-// Pure-Isurus C FFI utility helpers using first-class extern "C".
+// Pure-Nomancry C FFI utility helpers using first-class extern "C".
 
 extern "C" {
     pub fn strlen(s: c_str) -> c_size uses [FFI("c")]

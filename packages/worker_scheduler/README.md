@@ -6,10 +6,10 @@ Pure 0-capability (`uses []`, `[policy] allow = []`) Nomancry package mirroring 
 
 | `.nc` variant | C99 enum (`runtime/nc_scheduler.h`) | Value |
 | --- | --- | --- |
-| `SchedStatus::Ok` | `ISURUS_SCHED_OK` | `0` |
-| `SchedStatus::Full` | `ISURUS_SCHED_FULL` | `1` |
-| `SchedStatus::Shutdown` | `ISURUS_SCHED_SHUTDOWN` | `2` |
-| `SchedStatus::Expired` | `ISURUS_SCHED_EXPIRED` | `3` |
+| `SchedStatus::Ok` | `NC_SCHED_OK` | `0` |
+| `SchedStatus::Full` | `NC_SCHED_FULL` | `1` |
+| `SchedStatus::Shutdown` | `NC_SCHED_SHUTDOWN` | `2` |
+| `SchedStatus::Expired` | `NC_SCHED_EXPIRED` | `3` |
 
 ## Compiler Builtin Wiring Note
 

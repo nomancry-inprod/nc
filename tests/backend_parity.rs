@@ -1,10 +1,10 @@
 //! Backend parity integration tests: C99 (`--backend c99`) vs `nc-cranelift` (`--backend cranelift`).
 //!
 //! Compares exact stdout and exit codes (including arithmetic trap `106` and
-//! assertion failure `101`) across representative scalar Isurus programs, and
+//! assertion failure `101`) across representative scalar Nomancry programs, and
 //! verifies the `--backend auto` fallback path to C99 for unsupported constructs.
 //!
-//! Locate `nc-cranelift` via `ISURUS_CRANELIFT`, sibling of `current_exe()`,
+//! Locate `nc-cranelift` via `NC_CRANELIFT`, sibling of `current_exe()`,
 //! `tools/nc-cranelift/target/{release,debug}/nc-cranelift`, or `PATH`.
 //! If `nc-cranelift` has not been built, tests print a `SKIP` notice and pass
 //! so root `cargo test` stays green without requiring the optional companion crate.
@@ -55,7 +55,7 @@ pub fn main() -> i64 uses [IO] {
 
 #[test]
 fn full_runtime_constructs_fall_back_to_c99() {
-    let Some(companion) = find_isurus_cranelift() else { return };
+    let Some(companion) = find_nc_cranelift() else { return };
     let cases = [
         ("closure", r#"mod fallback_closure
 pub fn main() uses [IO] {
@@ -76,7 +76,7 @@ pub fn main() uses [IO] { print_i64(positive(str_len(""))) }
 "#, Some(101), ""),
     ];
     for (name, source, code, stdout) in cases {
-        let path = write_temp_isurus(name, source);
+        let path = write_temp_nc(name, source);
         let (reference, _) = run_with_backend(&path, "c99", &companion);
         let (automatic, _) = run_with_backend(&path, "auto", &companion);
         let (explicit, _) = run_with_backend(&path, "cranelift", &companion);
@@ -93,8 +93,8 @@ pub fn main() uses [IO] { print_i64(positive(str_len(""))) }
 
 #[test]
 fn untrusted_sink_is_rejected_before_backend_selection() {
-    let Some(companion) = find_isurus_cranelift() else { return };
-    let path = write_temp_isurus("taint_rejection", r#"mod taint_rejection
+    let Some(companion) = find_nc_cranelift() else { return };
+    let path = write_temp_nc("taint_rejection", r#"mod taint_rejection
 pub fn main() uses [FS.Read] {
     let path: untrusted[str] = untrusted("document.txt")
     let _ = fs_read(path)
@@ -103,11 +103,11 @@ pub fn main() uses [FS.Read] {
     let outputs: Vec<_> = ["c99", "cranelift", "auto"]
         .into_iter()
         .map(|backend| {
-            Command::new(isurus_bin())
+            Command::new(nc_bin())
                 .args(["run", "--ai", "--backend", backend, "--no-manifest"])
                 .arg(&path)
-                .env("ISURUS_CRANELIFT", &companion)
-                .env("ISURUS_JIT_VERIFY", "strict")
+                .env("NC_CRANELIFT", &companion)
+                .env("NC_JIT_VERIFY", "strict")
                 .output()
                 .expect("run backend diagnostic")
         })
@@ -121,12 +121,12 @@ pub fn main() uses [FS.Read] {
         assert!(!String::from_utf8_lossy(&output.stderr).contains("executing native JIT"));
     }
 }
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
-fn find_isurus_cranelift() -> Option<PathBuf> {
-    if let Ok(val) = env::var("ISURUS_CRANELIFT") {
+fn find_nc_cranelift() -> Option<PathBuf> {
+    if let Ok(val) = env::var("NC_CRANELIFT") {
         let trimmed = val.trim();
         if !trimmed.is_empty() {
             let p = PathBuf::from(trimmed);
@@ -136,8 +136,8 @@ fn find_isurus_cranelift() -> Option<PathBuf> {
         }
     }
     assert!(
-        env::var_os("ISURUS_REQUIRE_CRANELIFT").is_none(),
-        "ISURUS_CRANELIFT must point to the built companion in CI"
+        env::var_os("NC_REQUIRE_CRANELIFT").is_none(),
+        "NC_CRANELIFT must point to the built companion in CI"
     );
 
     let bin_name = if cfg!(windows) {
@@ -186,10 +186,10 @@ fn find_isurus_cranelift() -> Option<PathBuf> {
     None
 }
 
-fn write_temp_isurus(name: &str, src: &str) -> PathBuf {
+fn write_temp_nc(name: &str, src: &str) -> PathBuf {
     let id = COUNTER.fetch_add(1, Ordering::Relaxed);
     let pid = std::process::id();
-    let dir = env::temp_dir().join(format!("isurus_backend_parity_{pid}_{id}"));
+    let dir = env::temp_dir().join(format!("nc_backend_parity_{pid}_{id}"));
     fs::create_dir_all(&dir).expect("create temp dir");
     let path = dir.join(format!("{name}.nc"));
     fs::write(&path, src).expect("write temp .nc file");
@@ -198,23 +198,23 @@ fn write_temp_isurus(name: &str, src: &str) -> PathBuf {
 
 fn run_with_backend(path: &Path, backend: &str, cranelift_bin: &Path) -> (Output, Duration) {
     let start = Instant::now();
-    let output = Command::new(isurus_bin())
+    let output = Command::new(nc_bin())
         .args(["run", "--backend", backend])
         .arg(path)
-        .env("ISURUS_CRANELIFT", cranelift_bin)
-        .env("ISURUS_JIT_VERIFY", "strict")
+        .env("NC_CRANELIFT", cranelift_bin)
+        .env("NC_JIT_VERIFY", "strict")
         .output()
-        .expect("spawn isurus run");
+        .expect("spawn nc run");
     (output, start.elapsed())
 }
 
 fn assert_parity(name: &str, src: &str, expected_exit: i32, expected_stdout: &str) {
-    let Some(cranelift_bin) = find_isurus_cranelift() else {
+    let Some(cranelift_bin) = find_nc_cranelift() else {
         eprintln!("SKIP {name}: nc-cranelift binary not found");
         return;
     };
 
-    let path = write_temp_isurus(name, src);
+    let path = write_temp_nc(name, src);
     let (c99_out, _c99_dur) = run_with_backend(&path, "c99", &cranelift_bin);
     let (cl_out, _cl_dur) = run_with_backend(&path, "cranelift", &cranelift_bin);
     let _ = fs::remove_file(&path);
@@ -385,7 +385,7 @@ pub fn main() -> i64
 
 #[test]
 fn parity_auto_fallback_on_struct() {
-    let Some(cranelift_bin) = find_isurus_cranelift() else {
+    let Some(cranelift_bin) = find_nc_cranelift() else {
         eprintln!("SKIP fallback_struct: nc-cranelift binary not found");
         return;
     };
@@ -405,7 +405,7 @@ pub fn main() -> i64
     return 0
 }
 "#;
-    let path = write_temp_isurus("fallback_struct", src);
+    let path = write_temp_nc("fallback_struct", src);
     let (c99_out, _) = run_with_backend(&path, "c99", &cranelift_bin);
     let (auto_out, _) = run_with_backend(&path, "auto", &cranelift_bin);
     let (cl_out, _) = run_with_backend(&path, "cranelift", &cranelift_bin);
@@ -426,7 +426,7 @@ pub fn main() -> i64
 
 #[test]
 fn parity_auto_fallback_on_secret() {
-    let Some(cranelift_bin) = find_isurus_cranelift() else {
+    let Some(cranelift_bin) = find_nc_cranelift() else {
         eprintln!("SKIP fallback_secret: nc-cranelift binary not found");
         return;
     };
@@ -441,7 +441,7 @@ pub fn main() -> i64
     return 0
 }
 "#;
-    let path = write_temp_isurus("fallback_secret", src);
+    let path = write_temp_nc("fallback_secret", src);
     let (c99_out, _) = run_with_backend(&path, "c99", &cranelift_bin);
     let (auto_out, _) = run_with_backend(&path, "auto", &cranelift_bin);
     let (cl_out, _) = run_with_backend(&path, "cranelift", &cranelift_bin);

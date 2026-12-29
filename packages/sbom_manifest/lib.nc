@@ -1,7 +1,7 @@
 mod sbom_manifest
 
 // Zero-capability CycloneDX / SPDX-lite deterministic JSON SBOM metadata
-// validator and builder for Isurus packages.
+// validator and builder for Nomancry packages.
 
 pub enum SbomFormat {
     CycloneDx,
@@ -28,7 +28,7 @@ pub struct SbomComponent {
     source_url: str,
 }
 
-// Note: enum fields are stored as i64 in structs because the Isurus C backend
+// Note: enum fields are stored as i64 in structs because the Nomancry C backend
 // currently emits struct typedefs before enum typedefs.
 pub struct SbomManifest {
     format: i64,
@@ -228,7 +228,7 @@ pub fn sbom_default_spec_version(fmt: SbomFormat) -> str
 
 // --- Package name validation ---
 
-// Validates an Isurus package name:
+// Validates an Nomancry package name:
 // - non-empty, length <= 64, no CR/LF
 // - starts with lowercase ASCII letter [a-z]
 // - contains only [a-z0-9_-]
@@ -686,7 +686,7 @@ pub fn format_component_json(comp: SbomComponent) -> str
     if norm.valid {
         digest_out = norm.digest
     }
-    let purl = str_concat(str_concat("pkg:isurus/", comp.name), str_concat("@", comp.version))
+    let purl = str_concat(str_concat("pkg:nc/", comp.name), str_concat("@", comp.version))
     let cap_summary = format_cap_summary(comp.caps)
 
     let mut out = "{\"name\":"
@@ -736,7 +736,7 @@ pub fn sbom_to_spdx_lite_json(manifest: SbomManifest) -> str
     if str_len(manifest.dependencies_json) > 0 {
         packages = str_concat(str_concat(root_json, ","), manifest.dependencies_json)
     }
-    let ns = str_concat("https://isurus.dev/spdx/", manifest.serial_number)
+    let ns = str_concat("https://nc.dev/spdx/", manifest.serial_number)
     let mut out = "{\"spdxVersion\":"
     out = str_concat(out, json_quote(str_concat("SPDX-", manifest.spec_version)))
     out = str_concat(out, ",\"dataLicense\":\"CC0-1.0\",\"SPDXID\":\"SPDXRef-DOCUMENT\",\"name\":")
@@ -745,7 +745,7 @@ pub fn sbom_to_spdx_lite_json(manifest: SbomManifest) -> str
     out = str_concat(out, json_quote(ns))
     out = str_concat(out, ",\"creationInfo\":{\"created\":")
     out = str_concat(out, json_quote(manifest.timestamp))
-    out = str_concat(out, ",\"creators\":[\"Tool: isurus-sbom_manifest-0.1.0\"]},\"packages\":[")
+    out = str_concat(out, ",\"creators\":[\"Tool: nc-sbom_manifest-0.1.0\"]},\"packages\":[")
     out = str_concat(out, packages)
     out = str_concat(out, "]}")
     return out

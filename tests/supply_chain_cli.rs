@@ -2,12 +2,12 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
 fn temp_project_dir(label: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("isurus_sc_cli_{}_{}", label, std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nc_sc_cli_{}_{}", label, std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("create temp project dir");
     dir
@@ -53,7 +53,7 @@ fn sbom_spdx_outputs_valid_23_json_with_checksums_and_relationships() {
     write_sample_project(&dir);
     let manifest = dir.join("nc.toml");
 
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .args([
             "sbom",
             "--format",
@@ -63,7 +63,7 @@ fn sbom_spdx_outputs_valid_23_json_with_checksums_and_relationships() {
         ])
         .env("SOURCE_DATE_EPOCH", "1766707200")
         .output()
-        .expect("run isurus sbom --format spdx");
+        .expect("run nc sbom --format spdx");
 
     assert!(
         out.status.success(),
@@ -75,7 +75,7 @@ fn sbom_spdx_outputs_valid_23_json_with_checksums_and_relationships() {
     assert!(json.contains("\"dataLicense\": \"CC0-1.0\""), "{}", json);
     assert!(json.contains("\"SPDXID\": \"SPDXRef-DOCUMENT\""), "{}", json);
     assert!(
-        json.contains("\"documentNamespace\": \"https://spdx.org/spdxdocs/isurus-demo-app-0.2.0-"),
+        json.contains("\"documentNamespace\": \"https://spdx.org/spdxdocs/nc-demo-app-0.2.0-"),
         "{}",
         json
     );
@@ -88,7 +88,7 @@ fn sbom_spdx_outputs_valid_23_json_with_checksums_and_relationships() {
     assert!(json.contains("\"SPDXRef-Package-json-codec-0.3.1\""), "{}", json);
 
     // Deterministic output for identical input and SOURCE_DATE_EPOCH.
-    let out2 = Command::new(isurus_bin())
+    let out2 = Command::new(nc_bin())
         .args([
             "sbom",
             "--format=spdx",
@@ -97,7 +97,7 @@ fn sbom_spdx_outputs_valid_23_json_with_checksums_and_relationships() {
         ])
         .env("SOURCE_DATE_EPOCH", "1766707200")
         .output()
-        .expect("run second isurus sbom --format=spdx");
+        .expect("run second nc sbom --format=spdx");
     assert!(out2.status.success());
     assert_eq!(out.stdout, out2.stdout);
 
@@ -111,7 +111,7 @@ fn sbom_default_cyclonedx_and_out_file() {
     let manifest = dir.join("nc.toml");
     let out_file = dir.join("bom.cdx.json");
 
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .args([
             "sbom",
             "--manifest",
@@ -120,7 +120,7 @@ fn sbom_default_cyclonedx_and_out_file() {
             out_file.to_str().unwrap(),
         ])
         .output()
-        .expect("run isurus sbom");
+        .expect("run nc sbom");
 
     assert!(
         out.status.success(),
@@ -130,11 +130,11 @@ fn sbom_default_cyclonedx_and_out_file() {
     let json = fs::read_to_string(&out_file).expect("read cyclonedx file");
     assert!(json.contains("\"bomFormat\": \"CycloneDX\""), "{}", json);
     assert!(json.contains("\"specVersion\": \"1.5\""), "{}", json);
-    assert!(json.contains("\"isurus-root:demo_app@0.2.0\""), "{}", json);
-    assert!(json.contains("\"isurus:json_codec@0.3.1\""), "{}", json);
+    assert!(json.contains("\"nc-root:demo_app@0.2.0\""), "{}", json);
+    assert!(json.contains("\"nc:json_codec@0.3.1\""), "{}", json);
     assert!(json.contains("\"alg\": \"SHA-256\""), "{}", json);
 
-    let bad = Command::new(isurus_bin())
+    let bad = Command::new(nc_bin())
         .args([
             "sbom",
             "--format",
@@ -143,7 +143,7 @@ fn sbom_default_cyclonedx_and_out_file() {
             manifest.to_str().unwrap(),
         ])
         .output()
-        .expect("run isurus sbom --format unknown");
+        .expect("run nc sbom --format unknown");
     assert!(!bad.status.success());
     assert!(String::from_utf8_lossy(&bad.stderr).contains("unsupported SBOM format"));
 

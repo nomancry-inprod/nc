@@ -27,14 +27,14 @@ static void test_crc32(void) {
     const uint8_t* vec = (const uint8_t*)"123456789";
     uint32_t crc;
 
-    assert(isurus_cmp_crc32((const uint8_t*)"", 0) == 0x00000000U);
-    crc = isurus_cmp_crc32(vec, 9);
+    assert(nc_cmp_crc32((const uint8_t*)"", 0) == 0x00000000U);
+    crc = nc_cmp_crc32(vec, 9);
     assert(crc == 0xCBF43926U);
 
     /* Incremental update must match one-shot. */
     crc = 0U;
-    crc = isurus_cmp_crc32_update(crc, vec, 4);
-    crc = isurus_cmp_crc32_update(crc, vec + 4, 5);
+    crc = nc_cmp_crc32_update(crc, vec, 4);
+    crc = nc_cmp_crc32_update(crc, vec + 4, 5);
     assert(crc == 0xCBF43926U);
 
     printf("PASS test_crc32 (vec=0x%08X)\n", crc);
@@ -58,17 +58,17 @@ static void test_lz4_roundtrip(void) {
     }; /* 2 literals "AB", offset=2, match_len=6+4=10 -> "ABABABABABAB", then 0 trailing literals */
 
     /* Empty payload */
-    assert(isurus_cmp_lz4_compress(NULL, 0, comp, sizeof(comp), &clen) == ISURUS_CMP_OK);
+    assert(nc_cmp_lz4_compress(NULL, 0, comp, sizeof(comp), &clen) == NC_CMP_OK);
     assert(clen == 0);
-    assert(isurus_cmp_lz4_decompress(comp, 0, decomp, sizeof(decomp), &dlen) == ISURUS_CMP_OK);
+    assert(nc_cmp_lz4_decompress(comp, 0, decomp, sizeof(decomp), &dlen) == NC_CMP_OK);
     assert(dlen == 0);
 
     /* Small payloads */
     fill_prng(small_buf, sizeof(small_buf), 0x12345678U);
     for (i = 0; i < sizeof(small_lens) / sizeof(small_lens[0]); i++) {
         size_t n = small_lens[i];
-        assert(isurus_cmp_lz4_compress(small_buf, n, comp, sizeof(comp), &clen) == ISURUS_CMP_OK);
-        assert(isurus_cmp_lz4_decompress(comp, clen, decomp, sizeof(decomp), &dlen) == ISURUS_CMP_OK);
+        assert(nc_cmp_lz4_compress(small_buf, n, comp, sizeof(comp), &clen) == NC_CMP_OK);
+        assert(nc_cmp_lz4_decompress(comp, clen, decomp, sizeof(decomp), &dlen) == NC_CMP_OK);
         assert(dlen == n);
         assert(memcmp(small_buf, decomp, n) == 0);
     }
@@ -77,36 +77,36 @@ static void test_lz4_roundtrip(void) {
     {
         size_t rep_clen = 0, rle_clen = 0;
         for (i = 0; i < sizeof(rep); i++) {
-            rep[i] = (uint8_t)("isurus-streaming-lz4-test-block-"[i & 31U]);
+            rep[i] = (uint8_t)("nc-streaming-lz4-test-block-"[i & 31U]);
         }
-        assert(isurus_cmp_lz4_compress(rep, sizeof(rep), comp, sizeof(comp), &rep_clen) == ISURUS_CMP_OK);
+        assert(nc_cmp_lz4_compress(rep, sizeof(rep), comp, sizeof(comp), &rep_clen) == NC_CMP_OK);
         assert(rep_clen < sizeof(rep) / 10U);
-        assert(isurus_cmp_lz4_decompress(comp, rep_clen, decomp, sizeof(decomp), &dlen) == ISURUS_CMP_OK);
+        assert(nc_cmp_lz4_decompress(comp, rep_clen, decomp, sizeof(decomp), &dlen) == NC_CMP_OK);
         assert(dlen == sizeof(rep));
         assert(memcmp(rep, decomp, sizeof(rep)) == 0);
 
         /* Overlapping RLE match payload */
         memset(rle, 'X', sizeof(rle));
-        assert(isurus_cmp_lz4_compress(rle, sizeof(rle), comp, sizeof(comp), &rle_clen) == ISURUS_CMP_OK);
+        assert(nc_cmp_lz4_compress(rle, sizeof(rle), comp, sizeof(comp), &rle_clen) == NC_CMP_OK);
         assert(rle_clen < 64U);
-        assert(isurus_cmp_lz4_decompress(comp, rle_clen, decomp, sizeof(decomp), &dlen) == ISURUS_CMP_OK);
+        assert(nc_cmp_lz4_decompress(comp, rle_clen, decomp, sizeof(decomp), &dlen) == NC_CMP_OK);
         assert(dlen == sizeof(rle));
         assert(memcmp(rle, decomp, sizeof(rle)) == 0);
 
         /* Manual overlapping RLE decode */
-        assert(isurus_cmp_lz4_decompress(manual_rle, sizeof(manual_rle), decomp, sizeof(decomp), &dlen) == ISURUS_CMP_OK);
+        assert(nc_cmp_lz4_decompress(manual_rle, sizeof(manual_rle), decomp, sizeof(decomp), &dlen) == NC_CMP_OK);
         assert(dlen == 10U);
         assert(memcmp(decomp, "AAAAAAAAAA", 10) == 0);
 
-        assert(isurus_cmp_lz4_decompress(manual_rle2, sizeof(manual_rle2), decomp, sizeof(decomp), &dlen) == ISURUS_CMP_OK);
+        assert(nc_cmp_lz4_decompress(manual_rle2, sizeof(manual_rle2), decomp, sizeof(decomp), &dlen) == NC_CMP_OK);
         assert(dlen == 12U);
         assert(memcmp(decomp, "ABABABABABAB", 12) == 0);
 
         /* Pseudo-random incompressible payload */
         fill_prng(prng, sizeof(prng), 0xDEADBEEFU);
-        assert(isurus_cmp_lz4_compress(prng, sizeof(prng), comp, sizeof(comp), &clen) == ISURUS_CMP_OK);
-        assert(clen <= isurus_cmp_lz4_compress_bound(sizeof(prng)));
-        assert(isurus_cmp_lz4_decompress(comp, clen, decomp, sizeof(decomp), &dlen) == ISURUS_CMP_OK);
+        assert(nc_cmp_lz4_compress(prng, sizeof(prng), comp, sizeof(comp), &clen) == NC_CMP_OK);
+        assert(clen <= nc_cmp_lz4_compress_bound(sizeof(prng)));
+        assert(nc_cmp_lz4_decompress(comp, clen, decomp, sizeof(decomp), &dlen) == NC_CMP_OK);
         assert(dlen == sizeof(prng));
         assert(memcmp(prng, decomp, sizeof(prng)) == 0);
 
@@ -133,13 +133,13 @@ static void test_lz4_malformed(void) {
     /* Zip-bomb / output buffer overflow */
     const uint8_t bomb[] = { 0x1F, 'A', 0x01, 0x00, 0xFF, 0x00 };
 
-    assert(isurus_cmp_lz4_decompress(bad_off0, sizeof(bad_off0), dst, sizeof(dst), &dlen) == ISURUS_CMP_ERR_CORRUPT);
-    assert(isurus_cmp_lz4_decompress(bad_off_oob, sizeof(bad_off_oob), dst, sizeof(dst), &dlen) == ISURUS_CMP_ERR_CORRUPT);
-    assert(isurus_cmp_lz4_decompress(trunc_litlen, sizeof(trunc_litlen), dst, sizeof(dst), &dlen) == ISURUS_CMP_ERR_TRUNCATED);
-    assert(isurus_cmp_lz4_decompress(trunc_lits, sizeof(trunc_lits), dst, sizeof(dst), &dlen) == ISURUS_CMP_ERR_TRUNCATED);
-    assert(isurus_cmp_lz4_decompress(trunc_off, sizeof(trunc_off), dst, sizeof(dst), &dlen) == ISURUS_CMP_ERR_TRUNCATED);
-    assert(isurus_cmp_lz4_decompress(trunc_mlen, sizeof(trunc_mlen), dst, sizeof(dst), &dlen) == ISURUS_CMP_ERR_TRUNCATED);
-    assert(isurus_cmp_lz4_decompress(bomb, sizeof(bomb), dst, 16, &dlen) == ISURUS_CMP_ERR_OVERFLOW);
+    assert(nc_cmp_lz4_decompress(bad_off0, sizeof(bad_off0), dst, sizeof(dst), &dlen) == NC_CMP_ERR_CORRUPT);
+    assert(nc_cmp_lz4_decompress(bad_off_oob, sizeof(bad_off_oob), dst, sizeof(dst), &dlen) == NC_CMP_ERR_CORRUPT);
+    assert(nc_cmp_lz4_decompress(trunc_litlen, sizeof(trunc_litlen), dst, sizeof(dst), &dlen) == NC_CMP_ERR_TRUNCATED);
+    assert(nc_cmp_lz4_decompress(trunc_lits, sizeof(trunc_lits), dst, sizeof(dst), &dlen) == NC_CMP_ERR_TRUNCATED);
+    assert(nc_cmp_lz4_decompress(trunc_off, sizeof(trunc_off), dst, sizeof(dst), &dlen) == NC_CMP_ERR_TRUNCATED);
+    assert(nc_cmp_lz4_decompress(trunc_mlen, sizeof(trunc_mlen), dst, sizeof(dst), &dlen) == NC_CMP_ERR_TRUNCATED);
+    assert(nc_cmp_lz4_decompress(bomb, sizeof(bomb), dst, 16, &dlen) == NC_CMP_ERR_OVERFLOW);
 
     printf("PASS test_lz4_malformed\n");
 }
@@ -153,17 +153,17 @@ static void test_gzip_deflate_roundtrip(void) {
     size_t i;
 
     /* Empty payload */
-    assert(isurus_cmp_gzip_compress(NULL, 0, comp, sizeof(comp), &clen) == ISURUS_CMP_OK);
+    assert(nc_cmp_gzip_compress(NULL, 0, comp, sizeof(comp), &clen) == NC_CMP_OK);
     assert(clen >= 18U);
     assert(comp[0] == 0x1FU && comp[1] == 0x8BU && comp[2] == 0x08U);
-    assert(isurus_cmp_gzip_decompress(comp, clen, decomp, sizeof(decomp), &dlen) == ISURUS_CMP_OK);
+    assert(nc_cmp_gzip_decompress(comp, clen, decomp, sizeof(decomp), &dlen) == NC_CMP_OK);
     assert(dlen == 0);
 
     /* Small payload */
     {
-        const uint8_t msg[] = "Hello, Isurus streaming gzip/deflate codec!";
-        assert(isurus_cmp_gzip_compress(msg, sizeof(msg) - 1, comp, sizeof(comp), &clen) == ISURUS_CMP_OK);
-        assert(isurus_cmp_gzip_decompress(comp, clen, decomp, sizeof(decomp), &dlen) == ISURUS_CMP_OK);
+        const uint8_t msg[] = "Hello, Nomancry streaming gzip/deflate codec!";
+        assert(nc_cmp_gzip_compress(msg, sizeof(msg) - 1, comp, sizeof(comp), &clen) == NC_CMP_OK);
+        assert(nc_cmp_gzip_decompress(comp, clen, decomp, sizeof(decomp), &dlen) == NC_CMP_OK);
         assert(dlen == sizeof(msg) - 1);
         assert(memcmp(msg, decomp, dlen) == 0);
     }
@@ -172,46 +172,46 @@ static void test_gzip_deflate_roundtrip(void) {
     for (i = 0; i < sizeof(rep); i++) {
         rep[i] = (uint8_t)("RFC1951-RFC1952-gzip-deflate-ok!"[i & 31U]);
     }
-    assert(isurus_cmp_gzip_compress(rep, sizeof(rep), comp, sizeof(comp), &clen) == ISURUS_CMP_OK);
+    assert(nc_cmp_gzip_compress(rep, sizeof(rep), comp, sizeof(comp), &clen) == NC_CMP_OK);
     assert(comp[0] == 0x1FU && comp[1] == 0x8BU && comp[2] == 0x08U);
     assert(clen < sizeof(rep) / 10U);
-    assert(isurus_cmp_gzip_decompress(comp, clen, decomp, sizeof(decomp), &dlen) == ISURUS_CMP_OK);
+    assert(nc_cmp_gzip_decompress(comp, clen, decomp, sizeof(decomp), &dlen) == NC_CMP_OK);
     assert(dlen == sizeof(rep));
     assert(memcmp(rep, decomp, sizeof(rep)) == 0);
 
     /* Pseudo-random incompressible payload (stored block fallback) */
     fill_prng(prng, sizeof(prng), 0xCAFEBABEU);
-    assert(isurus_cmp_gzip_compress(prng, sizeof(prng), comp, sizeof(comp), &clen) == ISURUS_CMP_OK);
-    assert(clen <= isurus_cmp_gzip_compress_bound(sizeof(prng)));
-    assert(isurus_cmp_gzip_decompress(comp, clen, decomp, sizeof(decomp), &dlen) == ISURUS_CMP_OK);
+    assert(nc_cmp_gzip_compress(prng, sizeof(prng), comp, sizeof(comp), &clen) == NC_CMP_OK);
+    assert(clen <= nc_cmp_gzip_compress_bound(sizeof(prng)));
+    assert(nc_cmp_gzip_decompress(comp, clen, decomp, sizeof(decomp), &dlen) == NC_CMP_OK);
     assert(dlen == sizeof(prng));
     assert(memcmp(prng, decomp, sizeof(prng)) == 0);
 
     /* Corrupted CRC32 rejection */
     comp[clen - 8U] ^= 0xFFU;
-    assert(isurus_cmp_gzip_decompress(comp, clen, decomp, sizeof(decomp), &dlen) == ISURUS_CMP_ERR_CRC);
+    assert(nc_cmp_gzip_decompress(comp, clen, decomp, sizeof(decomp), &dlen) == NC_CMP_ERR_CRC);
     comp[clen - 8U] ^= 0xFFU;
 
     /* Corrupted ISIZE rejection */
     comp[clen - 4U] ^= 0x01U;
-    assert(isurus_cmp_gzip_decompress(comp, clen, decomp, sizeof(decomp), &dlen) == ISURUS_CMP_ERR_ISIZE);
+    assert(nc_cmp_gzip_decompress(comp, clen, decomp, sizeof(decomp), &dlen) == NC_CMP_ERR_ISIZE);
     comp[clen - 4U] ^= 0x01U;
 
     /* Bad header rejection */
     comp[0] = 0x00U;
-    assert(isurus_cmp_gzip_decompress(comp, clen, decomp, sizeof(decomp), &dlen) == ISURUS_CMP_ERR_HEADER);
+    assert(nc_cmp_gzip_decompress(comp, clen, decomp, sizeof(decomp), &dlen) == NC_CMP_ERR_HEADER);
     comp[0] = 0x1FU;
 
     /* Truncated stream rejection */
-    assert(isurus_cmp_gzip_decompress(comp, clen - 1U, decomp, sizeof(decomp), &dlen) == ISURUS_CMP_ERR_TRUNCATED);
+    assert(nc_cmp_gzip_decompress(comp, clen - 1U, decomp, sizeof(decomp), &dlen) == NC_CMP_ERR_TRUNCATED);
 
     /* Output overflow rejection */
-    assert(isurus_cmp_gzip_decompress(comp, clen, decomp, 16U, &dlen) == ISURUS_CMP_ERR_OVERFLOW);
+    assert(nc_cmp_gzip_decompress(comp, clen, decomp, 16U, &dlen) == NC_CMP_ERR_OVERFLOW);
 
     /* Reserved Deflate BTYPE=11 rejection */
     {
         const uint8_t bad_btype[] = { 0x07U, 0x00U }; /* BFINAL=1, BTYPE=11 */
-        assert(isurus_cmp_deflate_decompress(bad_btype, sizeof(bad_btype), decomp, sizeof(decomp), &dlen) == ISURUS_CMP_ERR_CORRUPT);
+        assert(nc_cmp_deflate_decompress(bad_btype, sizeof(bad_btype), decomp, sizeof(decomp), &dlen) == NC_CMP_ERR_CORRUPT);
     }
 
     printf("PASS test_gzip_deflate_roundtrip (gz_prng=%zu)\n", clen);
@@ -237,7 +237,7 @@ static void test_gzip_dynamic_huffman_and_multiblock(void) {
     size_t pos = 0;
     size_t i;
 
-    const char* part1 = "isurus dynamic huffman interop test payload! AAAAABBBBCCCDDE";
+    const char* part1 = "nc dynamic huffman interop test payload! AAAAABBBBCCCDDE";
     const char* part2 = "0123456789abcdef";
     for (i = 0; i < 40; i++) {
         memcpy(expected + pos, part1, 60);
@@ -249,7 +249,7 @@ static void test_gzip_dynamic_huffman_and_multiblock(void) {
     }
     assert(pos == 2560U);
 
-    assert(isurus_cmp_gzip_decompress(dyn_gz, sizeof(dyn_gz), out, sizeof(out), &dlen) == ISURUS_CMP_OK);
+    assert(nc_cmp_gzip_decompress(dyn_gz, sizeof(dyn_gz), out, sizeof(out), &dlen) == NC_CMP_OK);
     assert(dlen == sizeof(expected));
     assert(memcmp(out, expected, sizeof(expected)) == 0);
 
@@ -257,14 +257,14 @@ static void test_gzip_dynamic_huffman_and_multiblock(void) {
     {
         size_t big_len = 70000U;
         uint8_t* big = (uint8_t*)malloc(big_len);
-        size_t cap = isurus_cmp_gzip_compress_bound(big_len);
+        size_t cap = nc_cmp_gzip_compress_bound(big_len);
         uint8_t* gz = (uint8_t*)malloc(cap);
         uint8_t* rt = (uint8_t*)malloc(big_len);
         size_t gl = 0, rl = 0;
         assert(big && gz && rt);
         fill_prng(big, big_len, 0x55AA33CCU);
-        assert(isurus_cmp_gzip_compress(big, big_len, gz, cap, &gl) == ISURUS_CMP_OK);
-        assert(isurus_cmp_gzip_decompress(gz, gl, rt, big_len, &rl) == ISURUS_CMP_OK);
+        assert(nc_cmp_gzip_compress(big, big_len, gz, cap, &gl) == NC_CMP_OK);
+        assert(nc_cmp_gzip_decompress(gz, gl, rt, big_len, &rl) == NC_CMP_OK);
         assert(rl == big_len);
         assert(memcmp(big, rt, big_len) == 0);
         free(big);

@@ -40,7 +40,7 @@ fn main() uses [IO] { print_i64(a() + b() + c() + d().unwrap_or(0) + e() + g() +
 
 #[test]
 fn temporaries_are_released_when_an_arm_or_loop_body_returns() {
-    let dir: PathBuf = std::env::temp_dir().join(format!("isurus_early_exit_{}", std::process::id()));
+    let dir: PathBuf = std::env::temp_dir().join(format!("nc_early_exit_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let src = dir.join("early_exit.nc");
     std::fs::write(&src, PROGRAM).unwrap();

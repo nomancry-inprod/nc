@@ -1,4 +1,4 @@
-mod test_isurus_http_resilient
+mod test_nc_http_resilient
 import lib
 
 pub fn test_retry_and_circuit() -> bool {

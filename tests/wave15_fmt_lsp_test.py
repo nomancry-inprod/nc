@@ -21,7 +21,7 @@ def recv_msg(proc):
     while True:
         line = proc.stdout.readline()
         if not line:
-            raise EOFError("Unexpected EOF from isurus lsp stdout")
+            raise EOFError("Unexpected EOF from nc lsp stdout")
         text = line.decode("ascii", errors="replace").strip()
         if text == "":
             break
@@ -34,7 +34,7 @@ def recv_msg(proc):
 
 
 def check_fmt_idempotent(binary, repo_root, rel_paths):
-    with tempfile.TemporaryDirectory(prefix="isurus_w15_fmt_") as tmpdir:
+    with tempfile.TemporaryDirectory(prefix="nc_w15_fmt_") as tmpdir:
         for rel in rel_paths:
             src_path = os.path.join(repo_root, rel)
             assert os.path.exists(src_path), f"missing test file: {src_path}"
@@ -113,7 +113,7 @@ def check_lsp_wave15(binary):
             "params": {
                 "textDocument": {
                     "uri": uri,
-                    "languageId": "isurus",
+                    "languageId": "nc",
                     "version": 1,
                     "text": src,
                 }
@@ -199,9 +199,9 @@ def check_lsp_wave15(binary):
 def main():
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     binary = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
-        repo_root, "target", "debug", "isurus"
+        repo_root, "target", "debug", "nc"
     )
-    assert os.path.exists(binary), f"isurus binary not found: {binary}"
+    assert os.path.exists(binary), f"nc binary not found: {binary}"
 
     fmt_files = [
         "tests/async_spawn_await_test.nc",

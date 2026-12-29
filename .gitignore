@@ -29,9 +29,9 @@ timeout-*
 oom-*
 /fuzz/corpus/
 
-# Isurus runtime cache, traces & soak outputs
+# Nomancry runtime cache, traces & soak outputs
 .nc/
-.isurus-cache/
+.nc-cache/
 *.ytrace
 soak_*.log
 soak_*.json

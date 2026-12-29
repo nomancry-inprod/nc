@@ -70,7 +70,7 @@ jobs:
           cd dist
           "./$exe" --version
           "./$exe" check hello.nc
-          test "$("./$exe" run hello.nc | tr -d '\r')" = "hello from Isurus v0.1"
+          test "$("./$exe" run hello.nc | tr -d '\r')" = "hello from Nomancry v0.1"
       - name: Archive Unix distribution
         if: matrix.archive == 'tar.gz'
         run: tar -czf "${{ matrix.asset }}.tar.gz" -C dist nc LICENSE hello.nc
@@ -106,7 +106,7 @@ jobs:
           cp target/aarch64-apple-darwin/release/nc LICENSE examples/hello.nc dist-arm64/
           cp target/x86_64-apple-darwin/release/nc LICENSE examples/hello.nc dist-x64/
 
-          (cd dist-arm64 && ./nc --version && ./nc check hello.nc && test "$(./nc run hello.nc | tr -d '\r')" = "hello from Isurus v0.1")
+          (cd dist-arm64 && ./nc --version && ./nc check hello.nc && test "$(./nc run hello.nc | tr -d '\r')" = "hello from Nomancry v0.1")
           file dist-x64/nc | grep -qi "x86_64"
 
           tar -czf nc-macos-arm64.tar.gz -C dist-arm64 nc LICENSE hello.nc

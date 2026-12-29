@@ -1,11 +1,11 @@
 /*
- * auth_store.h — isurus-authd Crash-Safe Disk Store, RFC 9700 Refresh Token
+ * auth_store.h — nc-authd Crash-Safe Disk Store, RFC 9700 Refresh Token
  *                Rotation & Reuse Detection, JTI Revocation, Brute-Force Lockout
  *
  * Strict ISO C99, header-only (all static inline), zero external deps, NO -lm.
  */
-#ifndef ISURUS_AUTHD_STORE_H
-#define ISURUS_AUTHD_STORE_H
+#ifndef NC_AUTHD_STORE_H
+#define NC_AUTHD_STORE_H
 
 #ifndef _POSIX_C_SOURCE
 #define _POSIX_C_SOURCE 200809L
@@ -351,7 +351,7 @@ static inline int authd_store_wal_append(
     hdr.type = type;
     hdr.reserved = 0u;
     hdr.payload_len = (uint32_t)payload_len;
-    isurus_jwt_sha256(payload_len > 0u ? (const uint8_t *)payload : (const uint8_t *)"",
+    nc_jwt_sha256(payload_len > 0u ? (const uint8_t *)payload : (const uint8_t *)"",
                       payload_len, hdr.sha256);
 
     fp = fopen(path, "ab");
@@ -508,7 +508,7 @@ static inline void authd_store_make_refresh_token(
         mlen += flen;
     }
     (void)st;
-    isurus_jwt_sha256(msg, mlen, digest);
+    nc_jwt_sha256(msg, mlen, digest);
     authd_store_hex_encode(digest, 32u, out);
 }
 
@@ -562,7 +562,7 @@ static inline int authd_store_issue_refresh_token(
     rt->active = 1;
     rt->consumed = 0;
     rt->revoked = 0;
-    isurus_jwt_sha256((const uint8_t *)token_out, strlen(token_out), rt->token_hash);
+    nc_jwt_sha256((const uint8_t *)token_out, strlen(token_out), rt->token_hash);
     authd_store_str_copy(rt->family_id, sizeof(rt->family_id), fam->family_id);
     authd_store_str_copy(rt->tenant_id, sizeof(rt->tenant_id), tenant_id);
     authd_store_str_copy(rt->user_id, sizeof(rt->user_id), user_id);
@@ -615,7 +615,7 @@ static inline int authd_store_rotate_refresh_token(
         return AUTHD_STORE_ERR_INVALID_ARG;
     }
 
-    isurus_jwt_sha256((const uint8_t *)presented_token, strlen(presented_token), thash);
+    nc_jwt_sha256((const uint8_t *)presented_token, strlen(presented_token), thash);
     for (i = 0u; i < AUTHD_MAX_REFRESH_TOKENS; i++) {
         if (st->refresh_tokens[i].active &&
             memcmp(st->refresh_tokens[i].token_hash, thash, 32u) == 0) {
@@ -668,7 +668,7 @@ static inline int authd_store_rotate_refresh_token(
     child->active = 1;
     child->consumed = 0;
     child->revoked = 0;
-    isurus_jwt_sha256((const uint8_t *)new_token_out, strlen(new_token_out), child->token_hash);
+    nc_jwt_sha256((const uint8_t *)new_token_out, strlen(new_token_out), child->token_hash);
     authd_store_str_copy(child->family_id, sizeof(child->family_id), parent->family_id);
     authd_store_str_copy(child->tenant_id, sizeof(child->tenant_id), parent->tenant_id);
     authd_store_str_copy(child->user_id, sizeof(child->user_id), parent->user_id);
@@ -694,7 +694,7 @@ static inline int authd_store_revoke_refresh_token(
     if (!st || !presented_token || presented_token[0] == '\0') {
         return AUTHD_STORE_ERR_INVALID_ARG;
     }
-    isurus_jwt_sha256((const uint8_t *)presented_token, strlen(presented_token), thash);
+    nc_jwt_sha256((const uint8_t *)presented_token, strlen(presented_token), thash);
     for (i = 0u; i < AUTHD_MAX_REFRESH_TOKENS; i++) {
         if (st->refresh_tokens[i].active &&
             memcmp(st->refresh_tokens[i].token_hash, thash, 32u) == 0) {
@@ -827,7 +827,7 @@ static inline int authd_store_write_snapshot(
     char dst_path[AUTHD_STORE_PATH_MAX];
     char wal_path[AUTHD_STORE_PATH_MAX];
     authd_snap_hdr_t hdr;
-    isurus_jwt_sha256_ctx sha;
+    nc_jwt_sha256_ctx sha;
     FILE *fp;
     int fd;
     uint32_t i;
@@ -858,34 +858,34 @@ static inline int authd_store_write_snapshot(
     hdr.jti_count = jti_n;
     hdr.lockout_count = lo_n;
 
-    isurus_jwt_sha256_init(&sha);
+    nc_jwt_sha256_init(&sha);
     for (i = 0u; i < user_count; i++) {
-        isurus_jwt_sha256_update(&sha, (const uint8_t *)&users[i], sizeof(users[i]));
+        nc_jwt_sha256_update(&sha, (const uint8_t *)&users[i], sizeof(users[i]));
     }
     for (i = 0u; i < cred_count; i++) {
-        isurus_jwt_sha256_update(&sha, (const uint8_t *)&creds[i], sizeof(creds[i]));
+        nc_jwt_sha256_update(&sha, (const uint8_t *)&creds[i], sizeof(creds[i]));
     }
     for (i = 0u; i < AUTHD_MAX_REFRESH_FAMILIES; i++) {
         if (st->families[i].active) {
-            isurus_jwt_sha256_update(&sha, (const uint8_t *)&st->families[i], sizeof(st->families[i]));
+            nc_jwt_sha256_update(&sha, (const uint8_t *)&st->families[i], sizeof(st->families[i]));
         }
     }
     for (i = 0u; i < AUTHD_MAX_REFRESH_TOKENS; i++) {
         if (st->refresh_tokens[i].active) {
-            isurus_jwt_sha256_update(&sha, (const uint8_t *)&st->refresh_tokens[i], sizeof(st->refresh_tokens[i]));
+            nc_jwt_sha256_update(&sha, (const uint8_t *)&st->refresh_tokens[i], sizeof(st->refresh_tokens[i]));
         }
     }
     for (i = 0u; i < AUTHD_MAX_REVOKED_JTIS; i++) {
         if (st->revoked_jtis[i].active) {
-            isurus_jwt_sha256_update(&sha, (const uint8_t *)&st->revoked_jtis[i], sizeof(st->revoked_jtis[i]));
+            nc_jwt_sha256_update(&sha, (const uint8_t *)&st->revoked_jtis[i], sizeof(st->revoked_jtis[i]));
         }
     }
     for (i = 0u; i < AUTHD_MAX_LOCKOUT_ENTRIES; i++) {
         if (st->lockouts[i].active) {
-            isurus_jwt_sha256_update(&sha, (const uint8_t *)&st->lockouts[i], sizeof(st->lockouts[i]));
+            nc_jwt_sha256_update(&sha, (const uint8_t *)&st->lockouts[i], sizeof(st->lockouts[i]));
         }
     }
-    isurus_jwt_sha256_final(&sha, hdr.sha256);
+    nc_jwt_sha256_final(&sha, hdr.sha256);
 
     fp = fopen(tmp_path, "wb");
     if (!fp) return AUTHD_STORE_ERR_IO;
@@ -1071,7 +1071,7 @@ static inline int authd_store_load_from_disk(
             hdr.refresh_count <= AUTHD_MAX_REFRESH_TOKENS &&
             hdr.jti_count <= AUTHD_MAX_REVOKED_JTIS &&
             hdr.lockout_count <= AUTHD_MAX_LOCKOUT_ENTRIES) {
-            isurus_jwt_sha256_ctx sha;
+            nc_jwt_sha256_ctx sha;
             uint8_t digest[32];
             uint32_t i;
             int ok = 1;
@@ -1089,32 +1089,32 @@ static inline int authd_store_load_from_disk(
                 return AUTHD_STORE_ERR_IO;
             }
 
-            isurus_jwt_sha256_init(&sha);
+            nc_jwt_sha256_init(&sha);
             for (i = 0u; i < hdr.user_count && ok; i++) {
                 if (fread(&tmp_u[i], 1u, sizeof(tmp_u[i]), fp) != sizeof(tmp_u[i])) ok = 0;
-                else isurus_jwt_sha256_update(&sha, (const uint8_t *)&tmp_u[i], sizeof(tmp_u[i]));
+                else nc_jwt_sha256_update(&sha, (const uint8_t *)&tmp_u[i], sizeof(tmp_u[i]));
             }
             for (i = 0u; i < hdr.cred_count && ok; i++) {
                 if (fread(&tmp_c[i], 1u, sizeof(tmp_c[i]), fp) != sizeof(tmp_c[i])) ok = 0;
-                else isurus_jwt_sha256_update(&sha, (const uint8_t *)&tmp_c[i], sizeof(tmp_c[i]));
+                else nc_jwt_sha256_update(&sha, (const uint8_t *)&tmp_c[i], sizeof(tmp_c[i]));
             }
             for (i = 0u; i < hdr.family_count && ok; i++) {
                 if (fread(&tmp_f[i], 1u, sizeof(tmp_f[i]), fp) != sizeof(tmp_f[i])) ok = 0;
-                else isurus_jwt_sha256_update(&sha, (const uint8_t *)&tmp_f[i], sizeof(tmp_f[i]));
+                else nc_jwt_sha256_update(&sha, (const uint8_t *)&tmp_f[i], sizeof(tmp_f[i]));
             }
             for (i = 0u; i < hdr.refresh_count && ok; i++) {
                 if (fread(&tmp_r[i], 1u, sizeof(tmp_r[i]), fp) != sizeof(tmp_r[i])) ok = 0;
-                else isurus_jwt_sha256_update(&sha, (const uint8_t *)&tmp_r[i], sizeof(tmp_r[i]));
+                else nc_jwt_sha256_update(&sha, (const uint8_t *)&tmp_r[i], sizeof(tmp_r[i]));
             }
             for (i = 0u; i < hdr.jti_count && ok; i++) {
                 if (fread(&tmp_j[i], 1u, sizeof(tmp_j[i]), fp) != sizeof(tmp_j[i])) ok = 0;
-                else isurus_jwt_sha256_update(&sha, (const uint8_t *)&tmp_j[i], sizeof(tmp_j[i]));
+                else nc_jwt_sha256_update(&sha, (const uint8_t *)&tmp_j[i], sizeof(tmp_j[i]));
             }
             for (i = 0u; i < hdr.lockout_count && ok; i++) {
                 if (fread(&tmp_l[i], 1u, sizeof(tmp_l[i]), fp) != sizeof(tmp_l[i])) ok = 0;
-                else isurus_jwt_sha256_update(&sha, (const uint8_t *)&tmp_l[i], sizeof(tmp_l[i]));
+                else nc_jwt_sha256_update(&sha, (const uint8_t *)&tmp_l[i], sizeof(tmp_l[i]));
             }
-            isurus_jwt_sha256_final(&sha, digest);
+            nc_jwt_sha256_final(&sha, digest);
 
             if (ok && memcmp(digest, hdr.sha256, 32u) == 0) {
                 if (hdr.token_seq > st->token_seq) st->token_seq = hdr.token_seq;
@@ -1157,7 +1157,7 @@ static inline int authd_store_load_from_disk(
                 st->wal_corrupt_stopped++;
                 break;
             }
-            isurus_jwt_sha256(whdr.payload_len > 0u ? payload_buf : (const uint8_t *)"",
+            nc_jwt_sha256(whdr.payload_len > 0u ? payload_buf : (const uint8_t *)"",
                               whdr.payload_len, digest);
             if (memcmp(digest, whdr.sha256, 32u) != 0) {
                 st->wal_corrupt_stopped++;
@@ -1243,4 +1243,4 @@ static inline int authd_store_load_from_disk(
 }
 #endif
 
-#endif /* ISURUS_AUTHD_STORE_H */
+#endif /* NC_AUTHD_STORE_H */

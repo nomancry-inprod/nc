@@ -1,4 +1,4 @@
-mod isurus_async_std
+mod nc_async_std
 
 // Pure zero-capability structured async primitives matching runtime/nc_async_runtime.h.
 //
@@ -503,7 +503,7 @@ pub fn select_outcome_code(o: SelectOutcome) -> i64
 }
 
 // ---------------------------------------------------------------------------
-// Unit tests for isurus_async_std (TimeoutBudget, CancelToken, TaskGroup,
+// Unit tests for nc_async_std (TimeoutBudget, CancelToken, TaskGroup,
 // BoundedChannel, SelectOutcome)
 // ---------------------------------------------------------------------------
 

@@ -1,4 +1,4 @@
-//! Zero-dependency SPDX 2.3 JSON SBOM emitter for Isurus projects.
+//! Zero-dependency SPDX 2.3 JSON SBOM emitter for Nomancry projects.
 //!
 //! Complements the CycloneDX 1.5 generator (`tools/gen_sbom.py`) with a
 //! native pure-Rust SPDX 2.3 emitter covering package metadata, SHA-256
@@ -117,7 +117,7 @@ fn deterministic_uuid_from_hex(hex_digest: &str) -> String {
 pub fn deterministic_namespace(name: &str, version: &str, seed_hex: &str) -> String {
     let uuid = deterministic_uuid_from_hex(seed_hex);
     format!(
-        "https://spdx.org/spdxdocs/isurus-{}-{}-{}",
+        "https://spdx.org/spdxdocs/nc-{}-{}-{}",
         spdx_id_sanitize(name),
         spdx_id_sanitize(version),
         uuid
@@ -140,12 +140,12 @@ fn format_capabilities_comment(caps: &[String], extra: Option<&str>) -> Option<S
         }
     }
     if caps.is_empty() {
-        parts.push("isurus:capabilities=none".to_string());
+        parts.push("nc:capabilities=none".to_string());
     } else {
         let mut sorted = caps.to_vec();
         sorted.sort();
         sorted.dedup();
-        parts.push(format!("isurus:capabilities={}", sorted.join(",")));
+        parts.push(format!("nc:capabilities={}", sorted.join(",")));
     }
     if parts.is_empty() {
         None
@@ -191,7 +191,7 @@ pub fn build_spdx_from_lock(
         capabilities: sorted_root_caps.clone(),
         entry: None,
         manifest_rel: Some("nc.toml".to_string()),
-        comment: format_capabilities_comment(&sorted_root_caps, Some("isurus:role=root")),
+        comment: format_capabilities_comment(&sorted_root_caps, Some("nc:role=root")),
     });
 
     let mut name_to_id: BTreeMap<String, String> = BTreeMap::new();
@@ -242,7 +242,7 @@ pub fn build_spdx_from_lock(
             capabilities: caps.clone(),
             entry: Some(dep.path.clone()),
             manifest_rel: None,
-            comment: format_capabilities_comment(&caps, Some("isurus:role=dependency")),
+            comment: format_capabilities_comment(&caps, Some("nc:role=dependency")),
         });
     }
 
@@ -306,7 +306,7 @@ pub fn build_spdx_from_lock(
         name: format!("{}-{}", root_name, root_version),
         document_namespace: deterministic_namespace(root_name, root_version, &seed_hex),
         created: created_iso.to_string(),
-        creators: vec![format!("Tool: isurus-{}", env!("CARGO_PKG_VERSION"))],
+        creators: vec![format!("Tool: nc-{}", env!("CARGO_PKG_VERSION"))],
         packages,
         relationships,
     }
@@ -494,9 +494,9 @@ mod tests {
         assert!(json.contains("\"dataLicense\": \"CC0-1.0\""));
         assert!(json.contains("\"SPDXID\": \"SPDXRef-DOCUMENT\""));
         assert!(json.contains("\"name\": \"my_app-1.0.0\""));
-        assert!(json.contains("\"documentNamespace\": \"https://spdx.org/spdxdocs/isurus-my-app-1.0.0-"));
+        assert!(json.contains("\"documentNamespace\": \"https://spdx.org/spdxdocs/nc-my-app-1.0.0-"));
         assert!(json.contains("\"created\": \"2026-12-26T00:00:00Z\""));
-        assert!(json.contains(&format!("\"Tool: isurus-{}\"", env!("CARGO_PKG_VERSION"))));
+        assert!(json.contains(&format!("\"Tool: nc-{}\"", env!("CARGO_PKG_VERSION"))));
         assert!(json.contains("\"filesAnalyzed\": false"));
         assert!(json.contains("\"licenseConcluded\": \"NOASSERTION\""));
         assert!(json.contains("\"licenseDeclared\": \"NOASSERTION\""));
@@ -598,7 +598,7 @@ mod tests {
     #[test]
     fn project_sbom_reads_manifest_and_computes_hash() {
         let tmp = std::env::temp_dir().join(format!(
-            "isurus_spdx_test_{}",
+            "nc_spdx_test_{}",
             std::process::id()
         ));
         let _ = fs::remove_dir_all(&tmp);

@@ -1,4 +1,4 @@
-mod isurus_async_std
+mod nc_async_std
 
 // Pure zero-capability structured async primitives matching runtime/nc_async_runtime.h.
 //

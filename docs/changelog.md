@@ -22,24 +22,24 @@ All releases are tagged on [GitHub Releases](https://github.com/nomancry-inprod/
 - Cache garbage collection (`nc cache gc`): deterministic LRU eviction (`--max-mb`, `--max-age-days`, `--dry-run`, `--manifest`) with atomic `.gc.lock`, `.use-<pid>` lease markers, `.atime/` tracking, `*.isr_hash` sidecar protection, and stale marker reaping (`src/cache.rs`)
 - Backend routing (`nc run --backend <auto|cranelift|c99>`): automatic discovery of `nc-cranelift` with explicit C99 fallback/enforcement and guardrails for C99-only flags (`--hardened`, `--target`, `--record`) (`src/main.rs`, `tools/nc-cranelift/`)
 - Target matrix builds (`nc build --targets <a,b,c>`): multi-target build orchestration with atomic `SHA256SUMS` output (`src/main.rs`)
-- Stdlib & runtime hardening (`runtime/nc_rt.h`, `src/checker.rs`, `src/codegen_c.rs`): added `csv_encode_field`, `csv_encode_row`, `toml_encode_kv`, and `http_route_param`; tightened path traversal checks (`isurus_path_has_parent_segment`, `isurus_http_path_has_traversal`), strict UTF-8 decoding in HTTP route params, `ISURUS_HWKEY_STRICT_HW`, and `isurus_str_format_i64` overflow guards
+- Stdlib & runtime hardening (`runtime/nc_rt.h`, `src/checker.rs`, `src/codegen_c.rs`): added `csv_encode_field`, `csv_encode_row`, `toml_encode_kv`, and `http_route_param`; tightened path traversal checks (`nc_path_has_parent_segment`, `nc_http_path_has_traversal`), strict UTF-8 decoding in HTTP route params, `NC_HWKEY_STRICT_HW`, and `nc_str_format_i64` overflow guards
 
 ### PR #109 (`493105b`, `feat/mega-swarm-all`), Hardening, hybrid PQC signatures, PoW/tarpit, RC elision & YDIR validator
-- Compiler hardening (`1916daa`, `#15` `[~]`): target/compiler-aware `--hardened` flags in `src/cc.rs`, PIE (`-fPIE`/`-pie`), Full RELRO (`-Wl,-z,relro,-z,now`), NX stack (`-Wl,-z,noexecstack`), stack canary, `-U_FORTIFY_SOURCE` + `-D_FORTIFY_SOURCE=3` (`=2` fallback), CET `endbr64` (`-fcf-protection=full` on x86_64; `-mbranch-protection=standard` on aarch64 Linux), `-fzero-call-used-regs=used-gpr`, and opt-in Clang CFI (`ISURUS_ENABLE_CFI=1`), preserving `check_native_min_cc` (`E255`)
+- Compiler hardening (`1916daa`, `#15` `[~]`): target/compiler-aware `--hardened` flags in `src/cc.rs`, PIE (`-fPIE`/`-pie`), Full RELRO (`-Wl,-z,relro,-z,now`), NX stack (`-Wl,-z,noexecstack`), stack canary, `-U_FORTIFY_SOURCE` + `-D_FORTIFY_SOURCE=3` (`=2` fallback), CET `endbr64` (`-fcf-protection=full` on x86_64; `-mbranch-protection=standard` on aarch64 Linux), `-fzero-call-used-regs=used-gpr`, and opt-in Clang CFI (`NC_ENABLE_CFI=1`), preserving `check_native_min_cc` (`E255`)
 - Hybrid PQC signatures (`5ae6393`, `#12` `[~]`): `Ed25519 + ML-DSA-65` (`runtime/nc_hybrid_sig.h`, `runtime/nc_hybrid_sig_core.h`, `tests/hybrid_sig.rs`), RFC 8032 verified, 5,619 keygen/s, 2,033 sign/s, 3,837 verify/s, 0/1,000 false accepts
 - Hardware keys (`5ae6393`, `#13` `[~]`): Unix `hwkey` provider probes (`macos_keychain`, `tpm2_tss2`, `secret_tool`) with fail-closed `E245_HWKEY_BACKEND_UNAVAILABLE` diagnostics when no native backend binding is enabled
-- Deception runtime (`d698a47`, `#18` `[~]`): adaptive FIPS 180-4 SHA-256 PoW (`isurus_deception_pow_difficulty`, `isurus_deception_pow_issue`, `isurus_deception_pow_verify_sha256`, 1.16M H/s) and bounded non-blocking tarpit helper
-- Perceus RC (`02f0ad3`, `#20` `[~]`): immortal static string RC elision (803M ops/s) and empty-table atomic fast path (`isurus_str_rc_live_fast` in `runtime/nc_rt.h`)
+- Deception runtime (`d698a47`, `#18` `[~]`): adaptive FIPS 180-4 SHA-256 PoW (`nc_deception_pow_difficulty`, `nc_deception_pow_issue`, `nc_deception_pow_verify_sha256`, 1.16M H/s) and bounded non-blocking tarpit helper
+- Perceus RC (`02f0ad3`, `#20` `[~]`): immortal static string RC elision (803M ops/s) and empty-table atomic fast path (`nc_str_rc_live_fast` in `runtime/nc_rt.h`)
 - Cranelift companion (`77aad63` `[~]`): standalone `tools/nc-cranelift/` YDIR v1 validator (zero root deps, 15/15 CLI cases, exit `75` fallback to C99; live JIT lowering remains future work)
-- Tooling benchmarks (debug): `nc check`, `1.54 ms` small / `2.63 ms` medium / `23.55 ms` large; `nc mcp` `isurus_check` (p50), `0.35 ms` small / `1.52 ms` medium / `7.99 ms` large
+- Tooling benchmarks (debug): `nc check`, `1.54 ms` small / `2.63 ms` medium / `23.55 ms` large; `nc mcp` `nc_check` (p50), `0.35 ms` small / `1.52 ms` medium / `7.99 ms` large
 
 ### `75e094b`: Engine patches & design specs
 - Lexer: `\xNN` ASCII hex escapes (`0x01`..=`0x7f`); rejects NUL, non-ASCII, truncated, and non-hex escapes with `E101_LEX_ERROR`
 - Control flow: `continue` and `break` inside `while`/`for` loops (`E252_CONTINUE_OUTSIDE_LOOP`, `E253_BREAK_OUTSIDE_LOOP`) with Perceus RC and `zeroize` cleanup across nested loop scopes
 - Structs: `Stmt::FieldAssign` (`x.f = expr`) across parser, checker (`mut`, struct, field, and type checks), formatter, loader, monomorphizer, audit, prover (explicit unsupported error), and C99 codegen (Perceus RC-safe for `str` fields)
-- Runtime & Perceus RC: fixed `ISURUS_DEFINE_MAP_set` overwrite UAF (decrement old value after retaining new), wrapped 15 heap-returning C99 helpers (24 return sites) in `isurus_str_own`, extended `is_borrowed_alias` for `.get`/`.at` and `?`, and emitted temp `_dec` cleanup on `map.set`/`vec.push`
+- Runtime & Perceus RC: fixed `NC_DEFINE_MAP_set` overwrite UAF (decrement old value after retaining new), wrapped 15 heap-returning C99 helpers (24 return sites) in `nc_str_own`, extended `is_borrowed_alias` for `.get`/`.at` and `?`, and emitted temp `_dec` cleanup on `map.set`/`vec.push`
 - Debugging: statement-level `#line` directives gated by `--debug` (`emit_c_with_options`, escaping module names with `c_escape`)
-- Performance: single-pass `ml_cosine_sim`, `const double*` pointer caching in `ml_dot`, hoisted row pointers in tensor `matmul`, and early exit / single-pass length calculation in `isurus_str_replace`
+- Performance: single-pass `ml_cosine_sim`, `const double*` pointer caching in `ml_dot`, hoisted row pointers in tensor `matmul`, and early exit / single-pass length calculation in `nc_str_replace`
 - Design specs (proposed): added [`docs/superpowers/specs/2026-12-23-cranelift-backend-design.md`](superpowers/specs/2026-12-23-cranelift-backend-design.md) and [`docs/superpowers/specs/2026-12-23-ffi-registry-wrappers-and-tiny-cc-design.md`](superpowers/specs/2026-12-23-ffi-registry-wrappers-and-tiny-cc-design.md)
 
 ### `5069abb`: CLI & diagnostic UX fixes
@@ -51,14 +51,14 @@ All releases are tagged on [GitHub Releases](https://github.com/nomancry-inprod/
 ## v2.7.0
 - Native `f32` and statically shaped `tensor[T, ...]` primitives
 - WebSocket framing, streaming stdout, and native `Crypto.HardwareKey` support
-- Security hardening with `isurus_secret_barrier` and `--hardened` MTD layout randomization
+- Security hardening with `nc_secret_barrier` and `--hardened` MTD layout randomization
 - Perceus RC and automatic reclamation for dynamic `str` values
 - Expanded stdlib: `fs_list_dir`, CSV/TOML encoders, `time_format_tz`, `http_route_match`, and `ws_accept_key`
 
 ## v2.6.0
 - Embedded NIST FIPS-203 ML-KEM-768 + pinned X-Wing hybrid KEM (`mldsa-native` / `mlkem-native` vendored C99)
 - Embedded NIST FIPS-204 ML-DSA-65 post-quantum signatures (`mldsa-native v2.1.0`)
-- Hybrid PQC KEM/Sign envelopes, `sleep_ms`, and 12-tool MCP (`isurus_replay`, `isurus_trace_diff`)
+- Hybrid PQC KEM/Sign envelopes, `sleep_ms`, and 12-tool MCP (`nc_replay`, `nc_trace_diff`)
 - Strict JSON access/encoding helpers, CLI flag parsing, and UTC time builtins
 - SHA-256 dependency checksums, Git dependencies, and incremental build cache
 
@@ -75,7 +75,7 @@ First official release under the **Nomancry** name (renamed cleanly from Ur with
 - Static traits & interfaces with zero-cost static dispatch (`E229_MISSING_TRAIT_IMPL`, `E230_TRAIT_SIG_MISMATCH`, `E231_DUPLICATE_TRAIT_IMPL`)
 - Static interval analysis for compile-time division-by-zero and shift bounds (`E232_DIV_BY_ZERO`, `E233_SHIFT_OUT_OF_RANGE`)
 - Cross-OS async I/O reactor (`epoll` on Linux, `kqueue` on macOS/FreeBSD, `WSAPoll` on Windows)
-- Deep container RC hooks (retain-on-insert for nested `vec`/`map`), `ISURUS_CC_FLAGS`, and `asan-lsan` CI job
+- Deep container RC hooks (retain-on-insert for nested `vec`/`map`), `NC_CC_FLAGS`, and `asan-lsan` CI job
 - Capability-preserving `Type::Fn` types and fail-closed `is_send_type`
 - Strict stdlib parsers (`json_parse_i64`, `json_obj_get`, `csv_parse_field`, `toml_get`)
 - `utf8_char_count`, linear-time Thompson NFA `regex_match`, and ISO-8601 time helpers
@@ -107,7 +107,7 @@ First official release under the **Nomancry** name (renamed cleanly from Ur with
 
 ## [v0.8.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.8.0)
 - Pure string and JSON stdlib (`str_len`, `str_concat`, `str_contains`, `str_trim`, `str_eq`, `i64_to_str`, `json_get`)
-- Built-in unit test runner (`nc test [--ai]`, `assert`/`assert_eq`/`assert_str_eq`) and 8th MCP tool (`isurus_test`)
+- Built-in unit test runner (`nc test [--ai]`, `assert`/`assert_eq`/`assert_str_eq`) and 8th MCP tool (`nc_test`)
 - Capability-gated HTTP server (`Net.Listen` / `http_serve_once`)
 
 ## [v0.7.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.7.0)

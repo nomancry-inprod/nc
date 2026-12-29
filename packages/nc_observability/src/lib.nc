@@ -1,4 +1,4 @@
-mod isurus_observability
+mod nc_observability
 
 #[derive(Json)]
 pub struct LogEvent {

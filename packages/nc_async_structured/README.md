@@ -1,4 +1,4 @@
-# isurus_async_structured
+# nc_async_structured
 
 Zero-capability structured concurrency & resilience primitives for Nomancry (strict ISO C99 backend, pure deterministic state machines).
 

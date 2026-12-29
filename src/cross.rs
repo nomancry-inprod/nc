@@ -24,7 +24,7 @@ pub struct CrossTarget {
     pub cross_gcc_prefix: Option<&'static str>,
 }
 
-/// Static table of first-class Isurus cross-compilation targets.
+/// Static table of first-class Nomancry cross-compilation targets.
 pub const CROSS_TARGETS: &[CrossTarget] = &[
     CrossTarget {
         alias: "linux-amd64",
@@ -472,10 +472,10 @@ pub fn host_zig_release() -> Option<&'static ZigReleaseSpec> {
     zig_release_for_platform(&host_platform_key())
 }
 
-/// Root directory for managed Isurus toolchains:
-/// `ISURUS_TOOLCHAIN_DIR` if set and non-empty, otherwise `~/.nc/toolchains`.
+/// Root directory for managed Nomancry toolchains:
+/// `NC_TOOLCHAIN_DIR` if set and non-empty, otherwise `~/.nc/toolchains`.
 pub fn toolchain_root_dir() -> PathBuf {
-    if let Ok(override_dir) = env::var("ISURUS_TOOLCHAIN_DIR") {
+    if let Ok(override_dir) = env::var("NC_TOOLCHAIN_DIR") {
         let trimmed = override_dir.trim();
         if !trimmed.is_empty() {
             return PathBuf::from(trimmed);
@@ -512,7 +512,7 @@ impl ManagedToolchain {
         let root_dir = toolchain_root_dir();
         let zig_path = managed_zig_path();
         let installed = zig_path.is_file();
-        let env_override = env::var("ISURUS_ZIG_BIN")
+        let env_override = env::var("NC_ZIG_BIN")
             .ok()
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty())
@@ -584,14 +584,14 @@ fn probe_cc(prog: &str) -> bool {
 /// Select the best available cross-compilation backend for `target`.
 ///
 /// Priority order:
-/// 1. `ISURUS_ZIG_BIN` env override
+/// 1. `NC_ZIG_BIN` env override
 /// 2. Managed Zig under `~/.nc/toolchains/zig/<ver>/zig[.exe]`
 /// 3. System `zig` on `PATH`
 /// 4. Host native `cc`/`clang`/`gcc` (when `target` matches host OS & arch)
 /// 5. Cross-prefix gcc (e.g. `aarch64-linux-gnu-gcc`, `x86_64-w64-mingw32-gcc`)
-/// 6. Actionable `Missing` with `isurus toolchain install zig` hint
+/// 6. Actionable `Missing` with `nc toolchain install zig` hint
 pub fn select_cross_backend(target: &ResolvedTarget) -> ToolchainPlan {
-    let env_zig = env::var("ISURUS_ZIG_BIN").ok();
+    let env_zig = env::var("NC_ZIG_BIN").ok();
     let managed = managed_zig_path();
     select_cross_backend_with_probes(
         target,
@@ -614,7 +614,7 @@ where
     FZ: Fn(&str) -> bool,
     FC: Fn(&str) -> bool,
 {
-    // 1. ISURUS_ZIG_BIN
+    // 1. NC_ZIG_BIN
     if let Some(raw) = env_zig_bin {
         let trimmed = raw.trim();
         if !trimmed.is_empty() {
@@ -628,7 +628,7 @@ where
                         "-target".to_string(),
                         target.zig_target.clone(),
                     ],
-                    reason: format!("using ISURUS_ZIG_BIN override ({})", trimmed),
+                    reason: format!("using NC_ZIG_BIN override ({})", trimmed),
                 };
             }
         }
@@ -690,7 +690,7 @@ where
 
     // 6. Actionable Missing
     let hint = format!(
-        "no cross-compiler found for target '{}' ({}). Run `isurus toolchain install zig` to install pinned Zig {} or set ISURUS_ZIG_BIN=/path/to/zig",
+        "no cross-compiler found for target '{}' ({}). Run `nc toolchain install zig` to install pinned Zig {} or set NC_ZIG_BIN=/path/to/zig",
         target.alias.as_deref().unwrap_or(&target.triple),
         target.triple,
         ZIG_PINNED_VERSION
@@ -1027,7 +1027,7 @@ pub fn format_toolchain_status(json: bool) -> String {
         if tc.installed { "installed" } else { "not installed" }
     ));
     if !env_override_str.is_empty() {
-        out.push_str(&format!("ISURUS_ZIG_BIN:  {}\n", env_override_str));
+        out.push_str(&format!("NC_ZIG_BIN:  {}\n", env_override_str));
     }
     out.push_str(&format!(
         "system zig:      {}\n",
@@ -1151,8 +1151,8 @@ mod tests {
 
     #[test]
     fn toolchain_paths_respect_env_override() {
-        let prev = env::var_os("ISURUS_TOOLCHAIN_DIR");
-        env::set_var("ISURUS_TOOLCHAIN_DIR", "/tmp/nc_tc_test");
+        let prev = env::var_os("NC_TOOLCHAIN_DIR");
+        env::set_var("NC_TOOLCHAIN_DIR", "/tmp/nc_tc_test");
         assert_eq!(toolchain_root_dir(), PathBuf::from("/tmp/nc_tc_test"));
         let expected_bin = if cfg!(windows) { "zig.exe" } else { "zig" };
         assert_eq!(
@@ -1163,17 +1163,17 @@ mod tests {
                 .join(expected_bin)
         );
         match prev {
-            Some(v) => env::set_var("ISURUS_TOOLCHAIN_DIR", v),
-            None => env::remove_var("ISURUS_TOOLCHAIN_DIR"),
+            Some(v) => env::set_var("NC_TOOLCHAIN_DIR", v),
+            None => env::remove_var("NC_TOOLCHAIN_DIR"),
         }
     }
 
     #[test]
     fn select_backend_priority_order() {
         let win = resolve_target_alias("windows-amd64").unwrap();
-        let nonexistent = Path::new("/tmp/does_not_exist_isurus_zig_bin");
+        let nonexistent = Path::new("/tmp/does_not_exist_nc_zig_bin");
 
-        // 1. ISURUS_ZIG_BIN wins over everything
+        // 1. NC_ZIG_BIN wins over everything
         let p_env = select_cross_backend_with_probes(
             &win,
             Some("/custom/zig"),
@@ -1185,7 +1185,7 @@ mod tests {
         assert_eq!(p_env.args_prefix, vec!["cc", "-target", "x86_64-windows-gnu"]);
 
         // 2. Managed zig wins over system zig when present
-        let tmp_zig = env::temp_dir().join(format!("isurus_fake_zig_{}", std::process::id()));
+        let tmp_zig = env::temp_dir().join(format!("nc_fake_zig_{}", std::process::id()));
         fs::write(&tmp_zig, b"fake").unwrap();
         let p_managed = select_cross_backend_with_probes(
             &win,
@@ -1243,7 +1243,7 @@ mod tests {
         );
         match p_missing.backend {
             ToolchainBackend::Missing(msg) => {
-                assert!(msg.contains("isurus toolchain install zig"));
+                assert!(msg.contains("nc toolchain install zig"));
                 assert!(msg.contains("0.13.0"));
             }
             other => panic!("expected Missing, got {:?}", other),
@@ -1284,7 +1284,7 @@ mod tests {
 
     #[test]
     fn sha256_file_hex_matches_known_vector() {
-        let path = env::temp_dir().join(format!("isurus_sha_test_{}", std::process::id()));
+        let path = env::temp_dir().join(format!("nc_sha_test_{}", std::process::id()));
         fs::write(&path, b"abc").unwrap();
         let digest = sha256_file_hex(&path).unwrap();
         let _ = fs::remove_file(&path);

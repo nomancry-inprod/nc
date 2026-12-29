@@ -78,14 +78,14 @@ case "$IMPL" in
         CARGO_TARGET_DIR="$RUST_TARGET" cargo build --release --locked -j1 \
             --manifest-path "$ROOT/bench/backend_api/rust/Cargo.toml"
         SERVER=("$RUST_TARGET/release/notes-api-baseline") ;;
-    nc|isurus)
+    nc|nc)
         SRC="$HERE/server.nc"
         [ -f "$SRC" ] || { echo "$SRC does not exist yet" >&2; exit 2; }
-        if [ -z "${ISURUS:-}" ]; then
+        if [ -z "${NC:-}" ]; then
             (cd "$ROOT" && cargo build --release -j1)
-            ISURUS=$ROOT/target/release/nc
+            NC=$ROOT/target/release/nc
         fi
-        "$ISURUS" build --release "$SRC" -o "$WORK/server"
+        "$NC" build --release "$SRC" -o "$WORK/server"
         CONFORMANCE_FLAGS+=(--notes-idempotency)
         SERVER=("$WORK/server") ;;
     cmd)

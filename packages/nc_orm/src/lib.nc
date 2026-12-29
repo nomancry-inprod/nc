@@ -1,15 +1,15 @@
-mod isurus_orm
+mod nc_orm
 
-// Type-Safe SQL Query Builder & Migration Engine (`isurus_orm`)
+// Type-Safe SQL Query Builder & Migration Engine (`nc_orm`)
 //
-// Zero-capability (`uses []`) pure Isurus (`.nc`) library providing:
+// Zero-capability (`uses []`) pure Nomancry (`.nc`) library providing:
 //   - Strict identifier allowlist validation (`[a-zA-Z_][a-zA-Z0-9_]*`, len 1..=63)
 //     rejecting SQL injection tokens (quotes, semicolons, `--`, comments, whitespace)
 //   - Parameterized `SelectQuery`, `InsertQuery`, `UpdateQuery`, `DeleteQuery` builders
 //     emitting PostgreSQL `$1, $2, ...` placeholders + bound parameter lists (`QueryPlan`)
 //   - Bounded pagination (`LIMIT`/`OFFSET`) with formal `pre`/`post` contracts
 //   - Schema migration version ledger (`MigrationStep`) with monotonic version validation
-//   - Built-in `pub fn test_*()` unit tests runnable via `isurus test`
+//   - Built-in `pub fn test_*()` unit tests runnable via `nc test`
 
 // ---------------------------------------------------------------------------
 // Core Data Models (`#[derive(Json)]`)
@@ -542,7 +542,7 @@ pub fn pending_migrations_count(steps: vec[MigrationStep], current_version: i64)
 }
 
 // ---------------------------------------------------------------------------
-// Built-in Unit Tests (run via `isurus test`)
+// Built-in Unit Tests (run via `nc test`)
 // ---------------------------------------------------------------------------
 
 pub fn test_identifier_allowlist_blocks_sqli() {

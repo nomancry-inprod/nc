@@ -6,14 +6,14 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 static COUNTER: AtomicUsize = AtomicUsize::new(0);
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
 fn temp_project(label: &str) -> PathBuf {
     let id = COUNTER.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "isurus_mod_cache_test_{}_{}_{}",
+        "nc_mod_cache_test_{}_{}_{}",
         label,
         std::process::id(),
         id
@@ -88,7 +88,7 @@ fn check_populates_mod_cache_and_stats_json_reports_accurately() {
     let dir = temp_project("check_stats");
     let manifest = write_sample_project(&dir);
 
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .args(["check", "--manifest", manifest.to_str().unwrap()])
         .output()
         .unwrap();
@@ -121,7 +121,7 @@ fn check_populates_mod_cache_and_stats_json_reports_accurately() {
     }
     assert!(saw_math && saw_main, "expected both math and main .meta entries");
 
-    let stats_out = Command::new(isurus_bin())
+    let stats_out = Command::new(nc_bin())
         .args(["cache", "stats", "--manifest", manifest.to_str().unwrap(), "--json"])
         .output()
         .unwrap();
@@ -153,7 +153,7 @@ fn editing_one_module_preserves_unchanged_module_entry() {
     let dir = temp_project("partial_invalidation");
     let manifest = write_sample_project(&dir);
 
-    let c1 = Command::new(isurus_bin())
+    let c1 = Command::new(nc_bin())
         .args(["check", "--manifest", manifest.to_str().unwrap()])
         .output()
         .unwrap();
@@ -180,7 +180,7 @@ fn editing_one_module_preserves_unchanged_module_entry() {
     )
     .unwrap();
 
-    let c2 = Command::new(isurus_bin())
+    let c2 = Command::new(nc_bin())
         .args(["check", "--manifest", manifest.to_str().unwrap()])
         .output()
         .unwrap();
@@ -206,16 +206,16 @@ fn no_cache_and_gc_dry_run_and_max_age_zero() {
     let manifest = write_sample_project(&dir);
 
     // 1. --no-cache must not create .nc/mod_cache
-    let nc = Command::new(isurus_bin())
+    let nc = Command::new(nc_bin())
         .args(["check", "--no-cache", "--manifest", manifest.to_str().unwrap()])
         .output()
         .unwrap();
     assert!(nc.status.success());
     assert!(!dir.join(".nc").join("mod_cache").exists());
 
-    // 2. ISURUS_NO_CACHE=1 must not create .nc/mod_cache
-    let env_nc = Command::new(isurus_bin())
-        .env("ISURUS_NO_CACHE", "1")
+    // 2. NC_NO_CACHE=1 must not create .nc/mod_cache
+    let env_nc = Command::new(nc_bin())
+        .env("NC_NO_CACHE", "1")
         .args(["check", "--manifest", manifest.to_str().unwrap()])
         .output()
         .unwrap();
@@ -223,7 +223,7 @@ fn no_cache_and_gc_dry_run_and_max_age_zero() {
     assert!(!dir.join(".nc").join("mod_cache").exists());
 
     // 3. Normal check populates .nc/mod_cache
-    let c = Command::new(isurus_bin())
+    let c = Command::new(nc_bin())
         .args(["check", "--manifest", manifest.to_str().unwrap()])
         .output()
         .unwrap();
@@ -232,7 +232,7 @@ fn no_cache_and_gc_dry_run_and_max_age_zero() {
     assert_eq!(read_meta_files(&mod_cache_dir).len(), 2);
 
     // 4. gc --dry-run --max-age-days 0 keeps files
-    let dry = Command::new(isurus_bin())
+    let dry = Command::new(nc_bin())
         .args([
             "cache",
             "gc",
@@ -250,7 +250,7 @@ fn no_cache_and_gc_dry_run_and_max_age_zero() {
     assert_eq!(read_meta_files(&mod_cache_dir).len(), 2);
 
     // 5. gc --max-age-days 0 evicts .meta files
-    let real = Command::new(isurus_bin())
+    let real = Command::new(nc_bin())
         .args([
             "cache",
             "gc",
@@ -266,7 +266,7 @@ fn no_cache_and_gc_dry_run_and_max_age_zero() {
     assert!(real_out.contains("evicted_age=2"), "{}", real_out);
     assert_eq!(read_meta_files(&mod_cache_dir).len(), 0);
 
-    let stats_after = Command::new(isurus_bin())
+    let stats_after = Command::new(nc_bin())
         .args(["cache", "stats", "--manifest", manifest.to_str().unwrap(), "--json"])
         .output()
         .unwrap();
@@ -284,7 +284,7 @@ fn build_populates_mod_cache() {
     let manifest = write_sample_project(&dir);
     let out_bin = dir.join(if cfg!(windows) { "demo.exe" } else { "demo" });
 
-    let b = Command::new(isurus_bin())
+    let b = Command::new(nc_bin())
         .args([
             "build",
             "--manifest",

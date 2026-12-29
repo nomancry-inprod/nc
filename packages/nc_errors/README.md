@@ -1,4 +1,4 @@
-# isurus_errors
+# nc_errors
 
 Zero-capability structured error handling for Nomancry (strict ISO C99 backend, no heap-leak risk, pure functional API).
 

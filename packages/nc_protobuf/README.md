@@ -1,4 +1,4 @@
-# `isurus_protobuf`
+# `nc_protobuf`
 
 Pure zero-capability Protobuf (proto3) wire codec implemented in Nomancry.
 

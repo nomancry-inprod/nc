@@ -1,5 +1,5 @@
-#ifndef ISURUS_PG_DRIVER_H
-#define ISURUS_PG_DRIVER_H
+#ifndef NC_PG_DRIVER_H
+#define NC_PG_DRIVER_H
 
 /*
  * PostgreSQL driver behind the `pg_pool` / `pg_exec` family of built-ins.
@@ -16,11 +16,11 @@
  * Requires nc_rt.h (SHA-256, HMAC, CSPRNG, zeroize, host policy) and
  * nc_pg_wire.h (message encoders and decoders) before it.
  *
- * TLS needs -DISURUS_TLS_ENABLE_OPENSSL -lssl -lcrypto. Without it
+ * TLS needs -DNC_TLS_ENABLE_OPENSSL -lssl -lcrypto. Without it
  * tls=verify-full fails.
  */
 
-#ifndef ISURUS_PG_WIRE_H
+#ifndef NC_PG_WIRE_H
 #include "nc_pg_wire.h"
 #endif
 
@@ -33,8 +33,8 @@
   #include <winsock2.h>
   #include <ws2tcpip.h>
   #include <windows.h>
-  typedef SOCKET isurus_pgd_sock_t;
-  #define ISURUS_PGD_NO_SOCK INVALID_SOCKET
+  typedef SOCKET nc_pgd_sock_t;
+  #define NC_PGD_NO_SOCK INVALID_SOCKET
 #else
   #include <fcntl.h>
   #include <netdb.h>
@@ -46,26 +46,26 @@
   #include <sys/types.h>
   #include <time.h>
   #include <unistd.h>
-  typedef int isurus_pgd_sock_t;
-  #define ISURUS_PGD_NO_SOCK (-1)
+  typedef int nc_pgd_sock_t;
+  #define NC_PGD_NO_SOCK (-1)
 #endif
 
-#ifdef ISURUS_TLS_ENABLE_OPENSSL
+#ifdef NC_TLS_ENABLE_OPENSSL
   #include <openssl/err.h>
   #include <openssl/ssl.h>
   #include <openssl/x509v3.h>
 #endif
 
-#define ISURUS_PGD_ERR_CAP 512
-#define ISURUS_PGD_MAX_POOLS 64
-#define ISURUS_PGD_MAX_CONNS 256
-#define ISURUS_PGD_MAX_SQL ((size_t)16u * 1024u * 1024u)
-#define ISURUS_PGD_MAX_PARAM_BYTES ((size_t)256u * 1024u * 1024u)
-#define ISURUS_PGD_HANDSHAKE_MSG_MAX (64u * 1024u)
-#define ISURUS_PGD_MAX_SCRAM_ITER 1000000L
+#define NC_PGD_ERR_CAP 512
+#define NC_PGD_MAX_POOLS 64
+#define NC_PGD_MAX_CONNS 256
+#define NC_PGD_MAX_SQL ((size_t)16u * 1024u * 1024u)
+#define NC_PGD_MAX_PARAM_BYTES ((size_t)256u * 1024u * 1024u)
+#define NC_PGD_HANDSHAKE_MSG_MAX (64u * 1024u)
+#define NC_PGD_MAX_SCRAM_ITER 1000000L
 /* Statements each connection keeps prepared, and the longest text worth keeping. */
-#define ISURUS_PGD_MAX_PREPARED 64
-#define ISURUS_PGD_MAX_PREPARED_SQL 8192u
+#define NC_PGD_MAX_PREPARED 64
+#define NC_PGD_MAX_PREPARED_SQL 8192u
 
 typedef struct {
     int max_conns;
@@ -78,7 +78,7 @@ typedef struct {
     bool allow_no_auth;
     bool tls;
     bool prepare;
-} isurus_pgd_opts;
+} nc_pgd_opts;
 
 typedef struct {
     char* host;
@@ -86,12 +86,12 @@ typedef struct {
     char* db;
     char* password;
     char port[8];
-    isurus_pgd_opts opt;
-} isurus_pgd_config;
+    nc_pgd_opts opt;
+} nc_pgd_config;
 
 typedef struct {
-    isurus_pgd_sock_t fd;
-#ifdef ISURUS_TLS_ENABLE_OPENSSL
+    nc_pgd_sock_t fd;
+#ifdef NC_TLS_ENABLE_OPENSSL
     SSL_CTX* ssl_ctx;
     SSL* ssl;
 #endif
@@ -106,10 +106,10 @@ typedef struct {
     uint8_t* msg;
     size_t msg_cap;
     /* SQL text of the server's prepared statement "s<index>", or NULL. */
-    char* prepared[ISURUS_PGD_MAX_PREPARED];
-    bool prepared_used[ISURUS_PGD_MAX_PREPARED]; /* the server may still have the name */
+    char* prepared[NC_PGD_MAX_PREPARED];
+    bool prepared_used[NC_PGD_MAX_PREPARED]; /* the server may still have the name */
     int next_prepared; /* the one to replace next */
-} isurus_pgd_conn;
+} nc_pgd_conn;
 
 typedef struct {
     size_t ncols;
@@ -118,16 +118,16 @@ typedef struct {
     char** columns;
     char** cells; /* nrows * ncols, NULL means SQL NULL */
     int64_t affected;
-} isurus_pgd_result;
+} nc_pgd_result;
 
 /* ------------------------------------------------------------------------ */
 /* Small helpers                                                             */
 
-static inline void isurus_pgd_set_err(char* err, const char* msg) {
-    snprintf(err, ISURUS_PGD_ERR_CAP, "pg: %s", msg);
+static inline void nc_pgd_set_err(char* err, const char* msg) {
+    snprintf(err, NC_PGD_ERR_CAP, "pg: %s", msg);
 }
 
-static inline char* isurus_pgd_dup(const char* s, size_t n) {
+static inline char* nc_pgd_dup(const char* s, size_t n) {
     char* out = (char*)malloc(n + 1u);
     if (!out) return NULL;
     if (n) memcpy(out, s, n);
@@ -135,7 +135,7 @@ static inline char* isurus_pgd_dup(const char* s, size_t n) {
     return out;
 }
 
-static inline int64_t isurus_pgd_now_ms(void) {
+static inline int64_t nc_pgd_now_ms(void) {
 #ifdef _WIN32
     return (int64_t)GetTickCount64();
 #else
@@ -145,7 +145,7 @@ static inline int64_t isurus_pgd_now_ms(void) {
 #endif
 }
 
-static inline void isurus_pgd_close_sock(isurus_pgd_sock_t fd) {
+static inline void nc_pgd_close_sock(nc_pgd_sock_t fd) {
 #ifdef _WIN32
     closesocket(fd);
 #else
@@ -154,7 +154,7 @@ static inline void isurus_pgd_close_sock(isurus_pgd_sock_t fd) {
 }
 
 /* 1 ready, 0 timed out, -1 error. */
-static inline int isurus_pgd_wait_fd(isurus_pgd_sock_t fd, bool for_write, int64_t ms) {
+static inline int nc_pgd_wait_fd(nc_pgd_sock_t fd, bool for_write, int64_t ms) {
     if (ms < 0) ms = 0;
     if (ms > 2000000000) ms = 2000000000;
 #ifdef _WIN32
@@ -172,10 +172,10 @@ static inline int isurus_pgd_wait_fd(isurus_pgd_sock_t fd, bool for_write, int64
     return n > 0 ? 1 : (n == 0 ? 0 : -1);
 #else
     struct pollfd p;
-    int64_t until = isurus_pgd_now_ms() + ms;
+    int64_t until = nc_pgd_now_ms() + ms;
     for (;;) {
         int n;
-        int64_t left = until - isurus_pgd_now_ms();
+        int64_t left = until - nc_pgd_now_ms();
         p.fd = fd;
         p.events = (short)(for_write ? POLLOUT : POLLIN);
         p.revents = 0;
@@ -187,7 +187,7 @@ static inline int isurus_pgd_wait_fd(isurus_pgd_sock_t fd, bool for_write, int64
 #endif
 }
 
-static inline bool isurus_pgd_would_block(void) {
+static inline bool nc_pgd_would_block(void) {
 #ifdef _WIN32
     int e = WSAGetLastError();
     return e == WSAEWOULDBLOCK || e == WSAEINTR;
@@ -199,7 +199,7 @@ static inline bool isurus_pgd_would_block(void) {
 /* ------------------------------------------------------------------------ */
 /* Transport                                                                 */
 
-#ifdef ISURUS_TLS_ENABLE_OPENSSL
+#ifdef NC_TLS_ENABLE_OPENSSL
 /* OpenSSL writes with write(2), which raises SIGPIPE on a closed socket.
  * Block it around the call and discard the one this thread caused. */
 typedef struct {
@@ -209,9 +209,9 @@ typedef struct {
 #else
     int unused;
 #endif
-} isurus_pgd_pipe_guard;
+} nc_pgd_pipe_guard;
 
-static inline void isurus_pgd_pipe_block(isurus_pgd_pipe_guard* g) {
+static inline void nc_pgd_pipe_block(nc_pgd_pipe_guard* g) {
 #if !defined(_WIN32) && !defined(__APPLE__)
     sigset_t set;
     sigset_t pending;
@@ -225,7 +225,7 @@ static inline void isurus_pgd_pipe_block(isurus_pgd_pipe_guard* g) {
 #endif
 }
 
-static inline void isurus_pgd_pipe_restore(isurus_pgd_pipe_guard* g) {
+static inline void nc_pgd_pipe_restore(nc_pgd_pipe_guard* g) {
 #if !defined(_WIN32) && !defined(__APPLE__)
     int saved = errno;
     if (!g->was_pending) {
@@ -247,20 +247,20 @@ static inline void isurus_pgd_pipe_restore(isurus_pgd_pipe_guard* g) {
 #endif
 
 /* Returns bytes moved (> 0), or -1 on error, close or deadline. */
-static inline int isurus_pgd_io(isurus_pgd_conn* c, uint8_t* buf, size_t len, bool writing) {
+static inline int nc_pgd_io(nc_pgd_conn* c, uint8_t* buf, size_t len, bool writing) {
     if (len > 1u << 20) len = 1u << 20;
     for (;;) {
         bool want_write = writing;
         int n;
-#ifdef ISURUS_TLS_ENABLE_OPENSSL
+#ifdef NC_TLS_ENABLE_OPENSSL
         if (c->ssl) {
-            isurus_pgd_pipe_guard guard;
+            nc_pgd_pipe_guard guard;
             int reason;
-            isurus_pgd_pipe_block(&guard);
+            nc_pgd_pipe_block(&guard);
             ERR_clear_error();
             n = writing ? SSL_write(c->ssl, buf, (int)len) : SSL_read(c->ssl, buf, (int)len);
             reason = n > 0 ? SSL_ERROR_NONE : SSL_get_error(c->ssl, n);
-            isurus_pgd_pipe_restore(&guard);
+            nc_pgd_pipe_restore(&guard);
             if (n > 0) return n;
             if (reason == SSL_ERROR_WANT_READ) want_write = false;
             else if (reason == SSL_ERROR_WANT_WRITE) want_write = true;
@@ -278,19 +278,19 @@ static inline int isurus_pgd_io(isurus_pgd_conn* c, uint8_t* buf, size_t len, bo
 #endif
 #endif
             if (n > 0) return n;
-            if (n == 0 || !isurus_pgd_would_block()) return -1;
+            if (n == 0 || !nc_pgd_would_block()) return -1;
         }
         {
-            int64_t left = c->deadline - isurus_pgd_now_ms();
-            if (left <= 0 || isurus_pgd_wait_fd(c->fd, want_write, left) != 1) return -1;
+            int64_t left = c->deadline - nc_pgd_now_ms();
+            if (left <= 0 || nc_pgd_wait_fd(c->fd, want_write, left) != 1) return -1;
         }
     }
 }
 
-static inline bool isurus_pgd_send_all(isurus_pgd_conn* c, const uint8_t* buf, size_t len) {
+static inline bool nc_pgd_send_all(nc_pgd_conn* c, const uint8_t* buf, size_t len) {
     size_t done = 0;
     while (done < len) {
-        int n = isurus_pgd_io(c, (uint8_t*)(uintptr_t)(buf + done), len - done, true);
+        int n = nc_pgd_io(c, (uint8_t*)(uintptr_t)(buf + done), len - done, true);
         if (n <= 0) {
             c->broken = true;
             return false;
@@ -300,7 +300,7 @@ static inline bool isurus_pgd_send_all(isurus_pgd_conn* c, const uint8_t* buf, s
     return true;
 }
 
-static inline bool isurus_pgd_recv_all(isurus_pgd_conn* c, uint8_t* out, size_t len) {
+static inline bool nc_pgd_recv_all(nc_pgd_conn* c, uint8_t* out, size_t len) {
     size_t done = 0;
     while (done < len) {
         size_t have = c->rend - c->rstart;
@@ -312,7 +312,7 @@ static inline bool isurus_pgd_recv_all(isurus_pgd_conn* c, uint8_t* out, size_t 
             continue;
         }
         {
-            int n = isurus_pgd_io(c, c->rbuf, sizeof(c->rbuf), false);
+            int n = nc_pgd_io(c, c->rbuf, sizeof(c->rbuf), false);
             if (n <= 0) {
                 c->broken = true;
                 return false;
@@ -325,19 +325,19 @@ static inline bool isurus_pgd_recv_all(isurus_pgd_conn* c, uint8_t* out, size_t 
 }
 
 /* Reads one backend message. The payload stays valid until the next read. */
-static inline bool isurus_pgd_read_msg(isurus_pgd_conn* c, size_t max_payload,
-                                       isurus_pg_frame_t* f, char* err) {
+static inline bool nc_pgd_read_msg(nc_pgd_conn* c, size_t max_payload,
+                                       nc_pg_frame_t* f, char* err) {
     uint8_t hdr[5];
     uint32_t len;
     size_t plen;
-    if (!isurus_pgd_recv_all(c, hdr, sizeof(hdr))) {
-        isurus_pgd_set_err(err, "connection lost or timed out");
+    if (!nc_pgd_recv_all(c, hdr, sizeof(hdr))) {
+        nc_pgd_set_err(err, "connection lost or timed out");
         return false;
     }
-    len = isurus_pg_read_u32_be(hdr + 1);
+    len = nc_pg_read_u32_be(hdr + 1);
     if (len < 4u || (size_t)(len - 4u) > max_payload) {
         c->broken = true;
-        isurus_pgd_set_err(err, len < 4u ? "malformed message length from server"
+        nc_pgd_set_err(err, len < 4u ? "malformed message length from server"
                                          : "server message exceeds the size limit");
         return false;
     }
@@ -346,14 +346,14 @@ static inline bool isurus_pgd_read_msg(isurus_pgd_conn* c, size_t max_payload,
         uint8_t* grown = (uint8_t*)realloc(c->msg, plen + 1u);
         if (!grown) {
             c->broken = true;
-            isurus_pgd_set_err(err, "out of memory");
+            nc_pgd_set_err(err, "out of memory");
             return false;
         }
         c->msg = grown;
         c->msg_cap = plen + 1u;
     }
-    if (plen && !isurus_pgd_recv_all(c, c->msg, plen)) {
-        isurus_pgd_set_err(err, "connection lost or timed out inside a message");
+    if (plen && !nc_pgd_recv_all(c, c->msg, plen)) {
+        nc_pgd_set_err(err, "connection lost or timed out inside a message");
         return false;
     }
     f->type = hdr[0];
@@ -364,30 +364,30 @@ static inline bool isurus_pgd_read_msg(isurus_pgd_conn* c, size_t max_payload,
     return true;
 }
 
-static inline void isurus_pgd_forget_prepared(isurus_pgd_conn* c) {
+static inline void nc_pgd_forget_prepared(nc_pgd_conn* c) {
     int i;
-    for (i = 0; i < ISURUS_PGD_MAX_PREPARED; i++) {
+    for (i = 0; i < NC_PGD_MAX_PREPARED; i++) {
         free(c->prepared[i]);
         c->prepared[i] = NULL;
     }
     c->next_prepared = 0;
 }
 
-static inline void isurus_pgd_conn_free(isurus_pgd_conn* c) {
+static inline void nc_pgd_conn_free(nc_pgd_conn* c) {
     if (!c) return;
-    if (c->fd != ISURUS_PGD_NO_SOCK) {
+    if (c->fd != NC_PGD_NO_SOCK) {
         if (!c->broken) {
             static const uint8_t bye[5] = { 'X', 0, 0, 0, 4 };
-            c->deadline = isurus_pgd_now_ms() + 200;
-            (void)isurus_pgd_send_all(c, bye, sizeof(bye));
+            c->deadline = nc_pgd_now_ms() + 200;
+            (void)nc_pgd_send_all(c, bye, sizeof(bye));
         }
-#ifdef ISURUS_TLS_ENABLE_OPENSSL
+#ifdef NC_TLS_ENABLE_OPENSSL
         if (c->ssl) SSL_free(c->ssl);
         if (c->ssl_ctx) SSL_CTX_free(c->ssl_ctx);
 #endif
-        isurus_pgd_close_sock(c->fd);
+        nc_pgd_close_sock(c->fd);
     }
-    isurus_pgd_forget_prepared(c);
+    nc_pgd_forget_prepared(c);
     free(c->msg);
     free(c);
 }
@@ -395,7 +395,7 @@ static inline void isurus_pgd_conn_free(isurus_pgd_conn* c) {
 /* ------------------------------------------------------------------------ */
 /* Base64, MD5, PBKDF2                                                       */
 
-static inline size_t isurus_pgd_b64_encode(const uint8_t* src, size_t n, char* out) {
+static inline size_t nc_pgd_b64_encode(const uint8_t* src, size_t n, char* out) {
     static const char tab[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     size_t i = 0, o = 0;
     while (i < n) {
@@ -414,7 +414,7 @@ static inline size_t isurus_pgd_b64_encode(const uint8_t* src, size_t n, char* o
 }
 
 /* Strict padded base64. Returns the decoded length or -1. */
-static inline int isurus_pgd_b64_decode(const char* s, size_t n, uint8_t* out, size_t cap) {
+static inline int nc_pgd_b64_decode(const char* s, size_t n, uint8_t* out, size_t cap) {
     size_t i, o = 0;
     if (n == 0 || n % 4 != 0) return -1;
     for (i = 0; i < n; i += 4) {
@@ -442,7 +442,7 @@ static inline int isurus_pgd_b64_decode(const char* s, size_t n, uint8_t* out, s
 }
 
 /* MD5 (RFC 1321), only for servers that ask for md5 auth and programs that allow it. */
-static inline void isurus_pgd_md5_block(uint32_t h[4], const uint8_t* p) {
+static inline void nc_pgd_md5_block(uint32_t h[4], const uint8_t* p) {
     static const uint32_t K[64] = {
         0xd76aa478u, 0xe8c7b756u, 0x242070dbu, 0xc1bdceeeu, 0xf57c0fafu, 0x4787c62au, 0xa8304613u, 0xfd469501u,
         0x698098d8u, 0x8b44f7afu, 0xffff5bb1u, 0x895cd7beu, 0x6b901122u, 0xfd987193u, 0xa679438eu, 0x49b40821u,
@@ -480,7 +480,7 @@ static inline void isurus_pgd_md5_block(uint32_t h[4], const uint8_t* p) {
     h[3] += d;
 }
 
-static inline void isurus_pgd_md5_hex(const uint8_t* a, size_t an, const uint8_t* b, size_t bn, char out[33]) {
+static inline void nc_pgd_md5_hex(const uint8_t* a, size_t an, const uint8_t* b, size_t bn, char out[33]) {
     uint32_t h[4] = { 0x67452301u, 0xefcdab89u, 0x98badcfeu, 0x10325476u };
     uint8_t block[64];
     size_t fill = 0, total = an + bn, i;
@@ -488,28 +488,28 @@ static inline void isurus_pgd_md5_hex(const uint8_t* a, size_t an, const uint8_t
     static const char hex[] = "0123456789abcdef";
     for (i = 0; i < total; i++) {
         block[fill++] = i < an ? a[i] : b[i - an];
-        if (fill == 64) { isurus_pgd_md5_block(h, block); fill = 0; }
+        if (fill == 64) { nc_pgd_md5_block(h, block); fill = 0; }
     }
     block[fill++] = 0x80u;
     if (fill > 56) {
         memset(block + fill, 0, 64 - fill);
-        isurus_pgd_md5_block(h, block);
+        nc_pgd_md5_block(h, block);
         fill = 0;
     }
     memset(block + fill, 0, 56 - fill);
     for (i = 0; i < 8; i++) block[56 + i] = (uint8_t)(bits >> (8 * i));
-    isurus_pgd_md5_block(h, block);
+    nc_pgd_md5_block(h, block);
     for (i = 0; i < 16; i++) {
         uint8_t v = (uint8_t)(h[i / 4] >> (8 * (i % 4)));
         out[2 * i] = hex[v >> 4];
         out[2 * i + 1] = hex[v & 15u];
     }
     out[32] = '\0';
-    isurus_zeroize(block, sizeof(block));
+    nc_zeroize(block, sizeof(block));
 }
 
 /* PBKDF2-HMAC-SHA256 with a 32 byte output (one block). */
-static inline void isurus_pgd_pbkdf2(const char* pw, const uint8_t* salt, size_t salt_len,
+static inline void nc_pgd_pbkdf2(const char* pw, const uint8_t* salt, size_t salt_len,
                                      long iter, uint8_t out[32]) {
     uint8_t first[256 + 4], u[32], next[32];
     long i;
@@ -519,97 +519,97 @@ static inline void isurus_pgd_pbkdf2(const char* pw, const uint8_t* salt, size_t
     first[salt_len + 1] = 0;
     first[salt_len + 2] = 0;
     first[salt_len + 3] = 1;
-    isurus_hmac_sha256((const uint8_t*)pw, strlen(pw), first, salt_len + 4, u);
+    nc_hmac_sha256((const uint8_t*)pw, strlen(pw), first, salt_len + 4, u);
     memcpy(out, u, 32);
     for (i = 1; i < iter; i++) {
-        isurus_hmac_sha256((const uint8_t*)pw, strlen(pw), u, 32, next);
+        nc_hmac_sha256((const uint8_t*)pw, strlen(pw), u, 32, next);
         memcpy(u, next, 32);
         for (k = 0; k < 32; k++) out[k] ^= u[k];
     }
-    isurus_zeroize(u, sizeof(u));
-    isurus_zeroize(next, sizeof(next));
+    nc_zeroize(u, sizeof(u));
+    nc_zeroize(next, sizeof(next));
 }
 
 /* ------------------------------------------------------------------------ */
 /* Server error text                                                         */
 
 /* With SCRAM the server never learns the password, so `password` is NULL. */
-static inline void isurus_pgd_server_error(const isurus_pg_frame_t* f, const char* password, char* err) {
-    isurus_pg_error_t e;
+static inline void nc_pgd_server_error(const nc_pg_frame_t* f, const char* password, char* err) {
+    nc_pg_error_t e;
     size_t i;
-    if (isurus_pg_decode_error_or_notice(f, &e) != ISURUS_PG_OK) {
-        isurus_pgd_set_err(err, "malformed error response from server");
+    if (nc_pg_decode_error_or_notice(f, &e) != NC_PG_OK) {
+        nc_pgd_set_err(err, "malformed error response from server");
         return;
     }
-    snprintf(err, ISURUS_PGD_ERR_CAP, "pg: %.400s (SQLSTATE %.5s)",
+    snprintf(err, NC_PGD_ERR_CAP, "pg: %.400s (SQLSTATE %.5s)",
              e.message ? e.message : "server error", e.code ? e.code : "?????");
     for (i = 0; err[i]; i++) {
         if ((unsigned char)err[i] < 0x20u || err[i] == 0x7f) err[i] = ' ';
     }
     if (password && password[0] && strstr(err, password)) {
-        isurus_pgd_set_err(err, "server error (message withheld because it repeats the password)");
+        nc_pgd_set_err(err, "server error (message withheld because it repeats the password)");
     }
 }
 
 /* ------------------------------------------------------------------------ */
 /* Authentication                                                            */
 
-static inline bool isurus_pgd_send_password(isurus_pgd_conn* c, const uint8_t* body, size_t len) {
+static inline bool nc_pgd_send_password(nc_pgd_conn* c, const uint8_t* body, size_t len) {
     uint8_t stack[5];
     stack[0] = 'p';
-    isurus_pg_write_u32_be(stack + 1, (uint32_t)(len + 4u));
-    return isurus_pgd_send_all(c, stack, 5) && isurus_pgd_send_all(c, body, len);
+    nc_pg_write_u32_be(stack + 1, (uint32_t)(len + 4u));
+    return nc_pgd_send_all(c, stack, 5) && nc_pgd_send_all(c, body, len);
 }
 
 typedef struct {
     char client_nonce[36];
     char first_bare[48];
     uint8_t server_signature[32];
-} isurus_pgd_scram;
+} nc_pgd_scram;
 
-static inline bool isurus_pgd_scram_start(isurus_pgd_conn* c, isurus_pgd_scram* s,
-                                          const isurus_pg_auth_t* auth, char* err) {
-    isurus_pg_sasl_iter_t it;
+static inline bool nc_pgd_scram_start(nc_pgd_conn* c, nc_pgd_scram* s,
+                                          const nc_pg_auth_t* auth, char* err) {
+    nc_pg_sasl_iter_t it;
     const char* mech = NULL;
     size_t mlen = 0, n;
     bool offered = false;
     uint8_t raw[18];
     uint8_t body[96];
     static const char name[] = "SCRAM-SHA-256";
-    if (isurus_pg_sasl_iter_init(auth, &it) != ISURUS_PG_OK) return false;
+    if (nc_pg_sasl_iter_init(auth, &it) != NC_PG_OK) return false;
     for (;;) {
-        isurus_pg_status_t st = isurus_pg_sasl_iter_next(&it, &mech, &mlen);
-        if (st == ISURUS_PG_NEED_MORE) break;
-        if (st != ISURUS_PG_OK) {
-            isurus_pgd_set_err(err, "malformed SASL mechanism list");
+        nc_pg_status_t st = nc_pg_sasl_iter_next(&it, &mech, &mlen);
+        if (st == NC_PG_NEED_MORE) break;
+        if (st != NC_PG_OK) {
+            nc_pgd_set_err(err, "malformed SASL mechanism list");
             return false;
         }
         if (mlen == sizeof(name) - 1 && memcmp(mech, name, mlen) == 0) offered = true;
     }
     if (!offered) {
-        isurus_pgd_set_err(err, "server offers no supported SASL mechanism (need SCRAM-SHA-256)");
+        nc_pgd_set_err(err, "server offers no supported SASL mechanism (need SCRAM-SHA-256)");
         return false;
     }
-    isurus_csprng_fill(raw, sizeof(raw));
-    isurus_pgd_b64_encode(raw, sizeof(raw), s->client_nonce);
+    nc_csprng_fill(raw, sizeof(raw));
+    nc_pgd_b64_encode(raw, sizeof(raw), s->client_nonce);
     snprintf(s->first_bare, sizeof(s->first_bare), "n=,r=%s", s->client_nonce);
     n = sizeof(name); /* includes the NUL */
     memcpy(body, name, n);
-    isurus_pg_write_u32_be(body + n, (uint32_t)(strlen(s->first_bare) + 3u));
+    nc_pg_write_u32_be(body + n, (uint32_t)(strlen(s->first_bare) + 3u));
     n += 4;
     memcpy(body + n, "n,,", 3);
     n += 3;
     memcpy(body + n, s->first_bare, strlen(s->first_bare));
     n += strlen(s->first_bare);
-    if (!isurus_pgd_send_password(c, body, n)) {
-        isurus_pgd_set_err(err, "connection lost during authentication");
+    if (!nc_pgd_send_password(c, body, n)) {
+        nc_pgd_set_err(err, "connection lost during authentication");
         return false;
     }
     return true;
 }
 
 /* server-first-message: r=<nonce>,s=<salt>,i=<iterations> */
-static inline bool isurus_pgd_scram_continue(isurus_pgd_conn* c, isurus_pgd_scram* s, const char* password,
+static inline bool nc_pgd_scram_continue(nc_pgd_conn* c, nc_pgd_scram* s, const char* password,
                                              const uint8_t* data, size_t len, char* err) {
     char msg[1024];
     char auth_message[2560];
@@ -637,17 +637,17 @@ static inline bool isurus_pgd_scram_continue(isurus_pgd_conn* c, isurus_pgd_scra
     iter_s = p + 3;
     if (strlen(nonce) <= strlen(s->client_nonce) || strlen(nonce) > 512 ||
         strncmp(nonce, s->client_nonce, strlen(s->client_nonce)) != 0) {
-        isurus_pgd_set_err(err, "SCRAM server nonce does not extend the client nonce");
+        nc_pgd_set_err(err, "SCRAM server nonce does not extend the client nonce");
         return false;
     }
     if (iter_s[0] < '1' || iter_s[0] > '9') goto malformed;
     iter = strtol(iter_s, &end, 10);
     if (*end != '\0' && *end != ',') goto malformed;
-    if (iter > ISURUS_PGD_MAX_SCRAM_ITER) {
-        isurus_pgd_set_err(err, "SCRAM iteration count is too large");
+    if (iter > NC_PGD_MAX_SCRAM_ITER) {
+        nc_pgd_set_err(err, "SCRAM iteration count is too large");
         return false;
     }
-    salt_len = isurus_pgd_b64_decode(salt_b64, strlen(salt_b64), salt, sizeof(salt));
+    salt_len = nc_pgd_b64_decode(salt_b64, strlen(salt_b64), salt, sizeof(salt));
     if (salt_len <= 0) goto malformed;
 
     n = snprintf(final_bare, sizeof(final_bare), "c=biws,r=%s", nonce);
@@ -656,42 +656,42 @@ static inline bool isurus_pgd_scram_continue(isurus_pgd_conn* c, isurus_pgd_scra
                  final_bare);
     if (n < 0 || (size_t)n >= sizeof(auth_message)) goto malformed;
 
-    isurus_pgd_pbkdf2(password, salt, (size_t)salt_len, iter, salted);
-    isurus_hmac_sha256(salted, 32, (const uint8_t*)"Client Key", 10, client_key);
-    isurus_sha256(client_key, 32, stored_key);
-    isurus_hmac_sha256(stored_key, 32, (const uint8_t*)auth_message, strlen(auth_message), sig);
+    nc_pgd_pbkdf2(password, salt, (size_t)salt_len, iter, salted);
+    nc_hmac_sha256(salted, 32, (const uint8_t*)"Client Key", 10, client_key);
+    nc_sha256(client_key, 32, stored_key);
+    nc_hmac_sha256(stored_key, 32, (const uint8_t*)auth_message, strlen(auth_message), sig);
     for (i = 0; i < 32; i++) proof[i] = (uint8_t)(client_key[i] ^ sig[i]);
-    isurus_hmac_sha256(salted, 32, (const uint8_t*)"Server Key", 10, server_key);
-    isurus_hmac_sha256(server_key, 32, (const uint8_t*)auth_message, strlen(auth_message), s->server_signature);
-    isurus_pgd_b64_encode(proof, 32, proof_b64);
+    nc_hmac_sha256(salted, 32, (const uint8_t*)"Server Key", 10, server_key);
+    nc_hmac_sha256(server_key, 32, (const uint8_t*)auth_message, strlen(auth_message), s->server_signature);
+    nc_pgd_b64_encode(proof, 32, proof_b64);
     snprintf(reply, sizeof(reply), "%s,p=%s", final_bare, proof_b64);
-    ok = isurus_pgd_send_password(c, (const uint8_t*)reply, strlen(reply));
-    isurus_zeroize(salted, sizeof(salted));
-    isurus_zeroize(client_key, sizeof(client_key));
-    isurus_zeroize(stored_key, sizeof(stored_key));
-    isurus_zeroize(server_key, sizeof(server_key));
-    isurus_zeroize(proof, sizeof(proof));
-    isurus_zeroize(reply, sizeof(reply));
-    if (!ok) isurus_pgd_set_err(err, "connection lost during authentication");
+    ok = nc_pgd_send_password(c, (const uint8_t*)reply, strlen(reply));
+    nc_zeroize(salted, sizeof(salted));
+    nc_zeroize(client_key, sizeof(client_key));
+    nc_zeroize(stored_key, sizeof(stored_key));
+    nc_zeroize(server_key, sizeof(server_key));
+    nc_zeroize(proof, sizeof(proof));
+    nc_zeroize(reply, sizeof(reply));
+    if (!ok) nc_pgd_set_err(err, "connection lost during authentication");
     return ok;
 malformed:
-    isurus_pgd_set_err(err, "malformed SCRAM message from server");
+    nc_pgd_set_err(err, "malformed SCRAM message from server");
     return false;
 }
 
-static inline bool isurus_pgd_scram_verify(const isurus_pgd_scram* s, const uint8_t* data, size_t len, char* err) {
+static inline bool nc_pgd_scram_verify(const nc_pgd_scram* s, const uint8_t* data, size_t len, char* err) {
     uint8_t got[32];
     /* "v=" + 44 base64 characters for 32 bytes, optionally followed by extensions */
     if (len >= 46 && data[0] == 'v' && data[1] == '=' && (len == 46 || data[46] == ',') &&
-        isurus_pgd_b64_decode((const char*)data + 2, 44, got, sizeof(got)) == 32 &&
-        isurus_ct_eq_mem(got, s->server_signature, 32)) {
+        nc_pgd_b64_decode((const char*)data + 2, 44, got, sizeof(got)) == 32 &&
+        nc_ct_eq_mem(got, s->server_signature, 32)) {
         return true;
     }
-    isurus_pgd_set_err(err, "SCRAM server signature verification failed: the server does not know the password");
+    nc_pgd_set_err(err, "SCRAM server signature verification failed: the server does not know the password");
     return false;
 }
 
-static inline bool isurus_pgd_is_loopback(const struct sockaddr* sa) {
+static inline bool nc_pgd_is_loopback(const struct sockaddr* sa) {
     if (sa->sa_family == AF_INET) {
         const struct sockaddr_in* in = (const struct sockaddr_in*)(const void*)sa;
         return (ntohl(in->sin_addr.s_addr) >> 24) == 127u;
@@ -707,7 +707,7 @@ static inline bool isurus_pgd_is_loopback(const struct sockaddr* sa) {
 /* ------------------------------------------------------------------------ */
 /* Connect                                                                   */
 
-static inline bool isurus_pgd_tcp_connect(isurus_pgd_conn* c, const isurus_pgd_config* cfg,
+static inline bool nc_pgd_tcp_connect(nc_pgd_conn* c, const nc_pgd_config* cfg,
                                           bool* loopback, char* err) {
     struct addrinfo hints, *res = NULL, *rp;
 #ifdef _WIN32
@@ -721,13 +721,13 @@ static inline bool isurus_pgd_tcp_connect(isurus_pgd_conn* c, const isurus_pgd_c
     hints.ai_family = AF_UNSPEC;
     hints.ai_socktype = SOCK_STREAM;
     if (getaddrinfo(cfg->host, cfg->port, &hints, &res) != 0 || !res) {
-        isurus_pgd_set_err(err, "cannot resolve the database host");
+        nc_pgd_set_err(err, "cannot resolve the database host");
         return false;
     }
     for (rp = res; rp; rp = rp->ai_next) {
-        isurus_pgd_sock_t fd = socket(rp->ai_family, rp->ai_socktype, rp->ai_protocol);
+        nc_pgd_sock_t fd = socket(rp->ai_family, rp->ai_socktype, rp->ai_protocol);
         bool connected = false;
-        if (fd == ISURUS_PGD_NO_SOCK) continue;
+        if (fd == NC_PGD_NO_SOCK) continue;
 #ifdef _WIN32
         {
             u_long on = 1;
@@ -761,7 +761,7 @@ static inline bool isurus_pgd_tcp_connect(isurus_pgd_conn* c, const isurus_pgd_c
 #else
             bool pending = errno == EINPROGRESS || errno == EINTR;
 #endif
-            if (pending && isurus_pgd_wait_fd(fd, true, c->deadline - isurus_pgd_now_ms()) == 1) {
+            if (pending && nc_pgd_wait_fd(fd, true, c->deadline - nc_pgd_now_ms()) == 1) {
                 int so_error = 0;
                 socklen_t so_len = (socklen_t)sizeof(so_error);
                 connected = getsockopt(fd, SOL_SOCKET, SO_ERROR, (char*)&so_error, &so_len) == 0 && so_error == 0;
@@ -769,36 +769,36 @@ static inline bool isurus_pgd_tcp_connect(isurus_pgd_conn* c, const isurus_pgd_c
         }
         if (connected) {
             c->fd = fd;
-            *loopback = isurus_pgd_is_loopback(rp->ai_addr);
+            *loopback = nc_pgd_is_loopback(rp->ai_addr);
             break;
         }
-        isurus_pgd_close_sock(fd);
+        nc_pgd_close_sock(fd);
     }
     freeaddrinfo(res);
-    if (c->fd == ISURUS_PGD_NO_SOCK) {
-        isurus_pgd_set_err(err, "cannot connect to the database");
+    if (c->fd == NC_PGD_NO_SOCK) {
+        nc_pgd_set_err(err, "cannot connect to the database");
         return false;
     }
     return true;
 }
 
-static inline bool isurus_pgd_tls_start(isurus_pgd_conn* c, const isurus_pgd_config* cfg, char* err) {
-#ifdef ISURUS_TLS_ENABLE_OPENSSL
+static inline bool nc_pgd_tls_start(nc_pgd_conn* c, const nc_pgd_config* cfg, char* err) {
+#ifdef NC_TLS_ENABLE_OPENSSL
     /* SSLRequest */
     static const uint8_t request[8] = { 0, 0, 0, 8, 0x04, 0xd2, 0x16, 0x2f };
     uint8_t answer = 0;
     uint8_t ip[16];
     X509_VERIFY_PARAM* param;
-    isurus_pgd_pipe_guard guard;
+    nc_pgd_pipe_guard guard;
     bool is_ip;
     int ok;
-    if (!isurus_pgd_send_all(c, request, sizeof(request)) || !isurus_pgd_recv_all(c, &answer, 1)) {
-        isurus_pgd_set_err(err, "connection lost while asking for TLS");
+    if (!nc_pgd_send_all(c, request, sizeof(request)) || !nc_pgd_recv_all(c, &answer, 1)) {
+        nc_pgd_set_err(err, "connection lost while asking for TLS");
         return false;
     }
     /* Bytes after the answer would be injected plaintext. */
     if (answer != 'S' || c->rstart != c->rend) {
-        isurus_pgd_set_err(err, "server refused TLS");
+        nc_pgd_set_err(err, "server refused TLS");
         return false;
     }
     c->ssl_ctx = SSL_CTX_new(TLS_client_method());
@@ -820,132 +820,132 @@ static inline bool isurus_pgd_tls_start(isurus_pgd_conn* c, const isurus_pgd_con
     if (SSL_set_fd(c->ssl, (int)c->fd) != 1) goto fail;
     for (;;) {
         int reason;
-        isurus_pgd_pipe_block(&guard);
+        nc_pgd_pipe_block(&guard);
         ERR_clear_error();
         ok = SSL_connect(c->ssl);
         reason = ok == 1 ? SSL_ERROR_NONE : SSL_get_error(c->ssl, ok);
-        isurus_pgd_pipe_restore(&guard);
+        nc_pgd_pipe_restore(&guard);
         if (ok == 1) return true;
         if (reason != SSL_ERROR_WANT_READ && reason != SSL_ERROR_WANT_WRITE) break;
-        if (isurus_pgd_wait_fd(c->fd, reason == SSL_ERROR_WANT_WRITE, c->deadline - isurus_pgd_now_ms()) != 1) break;
+        if (nc_pgd_wait_fd(c->fd, reason == SSL_ERROR_WANT_WRITE, c->deadline - nc_pgd_now_ms()) != 1) break;
     }
 fail:
-    isurus_pgd_set_err(err, "TLS handshake or certificate verification failed");
+    nc_pgd_set_err(err, "TLS handshake or certificate verification failed");
     return false;
 #else
     (void)c;
     (void)cfg;
-    isurus_pgd_set_err(err, "tls=verify-full needs a build with -DISURUS_TLS_ENABLE_OPENSSL -lssl -lcrypto");
+    nc_pgd_set_err(err, "tls=verify-full needs a build with -DNC_TLS_ENABLE_OPENSSL -lssl -lcrypto");
     return false;
 #endif
 }
 
-static inline bool isurus_pgd_startup(isurus_pgd_conn* c, const isurus_pgd_config* cfg, char* err) {
+static inline bool nc_pgd_startup(nc_pgd_conn* c, const nc_pgd_config* cfg, char* err) {
     enum { WAIT, PASSWORD_SENT, SASL_FIRST, SASL_FINAL, SASL_VERIFIED, AUTHED } state = WAIT;
-    isurus_pgd_scram scram;
-    isurus_pg_frame_t f;
-    isurus_pg_param_kv_t utf8;
+    nc_pgd_scram scram;
+    nc_pg_frame_t f;
+    nc_pg_param_kv_t utf8;
     uint8_t* out;
     size_t cap, len = 0;
     bool loopback = false, sent;
     int messages;
 
-    if (!isurus_pgd_tcp_connect(c, cfg, &loopback, err)) return false;
-    if (cfg->opt.tls && !isurus_pgd_tls_start(c, cfg, err)) return false;
+    if (!nc_pgd_tcp_connect(c, cfg, &loopback, err)) return false;
+    if (cfg->opt.tls && !nc_pgd_tls_start(c, cfg, err)) return false;
 
     utf8.key = "client_encoding";
     utf8.value = "UTF8";
     cap = strlen(cfg->user) + strlen(cfg->db) + 128u;
     out = (uint8_t*)malloc(cap);
     if (!out) {
-        isurus_pgd_set_err(err, "out of memory");
+        nc_pgd_set_err(err, "out of memory");
         return false;
     }
-    if (isurus_pg_encode_startup(out, cap, &len, cfg->user, cfg->db, NULL, &utf8, 1) != ISURUS_PG_OK) {
+    if (nc_pg_encode_startup(out, cap, &len, cfg->user, cfg->db, NULL, &utf8, 1) != NC_PG_OK) {
         free(out);
-        isurus_pgd_set_err(err, "cannot encode the startup message");
+        nc_pgd_set_err(err, "cannot encode the startup message");
         return false;
     }
-    sent = isurus_pgd_send_all(c, out, len);
+    sent = nc_pgd_send_all(c, out, len);
     free(out);
     if (!sent) {
-        isurus_pgd_set_err(err, "connection lost during startup");
+        nc_pgd_set_err(err, "connection lost during startup");
         return false;
     }
 
     for (messages = 0; messages < 512; messages++) {
-        if (!isurus_pgd_read_msg(c, ISURUS_PGD_HANDSHAKE_MSG_MAX, &f, err)) return false;
-        if (f.type == ISURUS_PG_BE_ERROR_RESPONSE) {
-            isurus_pgd_server_error(&f, c->sent_password ? cfg->password : NULL, err);
+        if (!nc_pgd_read_msg(c, NC_PGD_HANDSHAKE_MSG_MAX, &f, err)) return false;
+        if (f.type == NC_PG_BE_ERROR_RESPONSE) {
+            nc_pgd_server_error(&f, c->sent_password ? cfg->password : NULL, err);
             return false;
         }
-        if (f.type == ISURUS_PG_BE_NOTICE_RESPONSE) continue;
-        if (f.type == ISURUS_PG_BE_AUTH) {
-            isurus_pg_auth_t a;
-            if (state == AUTHED || isurus_pg_decode_auth(&f, &a) != ISURUS_PG_OK) goto unexpected;
-            if (a.auth_code == ISURUS_PG_AUTH_OK) {
+        if (f.type == NC_PG_BE_NOTICE_RESPONSE) continue;
+        if (f.type == NC_PG_BE_AUTH) {
+            nc_pg_auth_t a;
+            if (state == AUTHED || nc_pg_decode_auth(&f, &a) != NC_PG_OK) goto unexpected;
+            if (a.auth_code == NC_PG_AUTH_OK) {
                 if (state == WAIT) {
                     if (cfg->password[0] && !cfg->opt.allow_no_auth) {
-                        isurus_pgd_set_err(err, "server did not ask for the password; refusing (allow_no_auth=1 to permit)");
+                        nc_pgd_set_err(err, "server did not ask for the password; refusing (allow_no_auth=1 to permit)");
                         return false;
                     }
                 } else if (state != PASSWORD_SENT && state != SASL_VERIFIED) {
                     goto unexpected;
                 }
                 state = AUTHED;
-            } else if (a.auth_code == ISURUS_PG_AUTH_SASL) {
+            } else if (a.auth_code == NC_PG_AUTH_SASL) {
                 if (state != WAIT) goto unexpected;
                 if (!cfg->password[0]) goto no_password;
-                if (!isurus_pgd_scram_start(c, &scram, &a, err)) return false;
+                if (!nc_pgd_scram_start(c, &scram, &a, err)) return false;
                 state = SASL_FIRST;
-            } else if (a.auth_code == ISURUS_PG_AUTH_SASL_CONTINUE) {
+            } else if (a.auth_code == NC_PG_AUTH_SASL_CONTINUE) {
                 if (state != SASL_FIRST) goto unexpected;
-                if (!isurus_pgd_scram_continue(c, &scram, cfg->password, a.data, a.data_len, err)) return false;
+                if (!nc_pgd_scram_continue(c, &scram, cfg->password, a.data, a.data_len, err)) return false;
                 state = SASL_FINAL;
-            } else if (a.auth_code == ISURUS_PG_AUTH_SASL_FINAL) {
+            } else if (a.auth_code == NC_PG_AUTH_SASL_FINAL) {
                 if (state != SASL_FINAL) goto unexpected;
-                if (!isurus_pgd_scram_verify(&scram, a.data, a.data_len, err)) return false;
+                if (!nc_pgd_scram_verify(&scram, a.data, a.data_len, err)) return false;
                 state = SASL_VERIFIED;
-            } else if (a.auth_code == ISURUS_PG_AUTH_MD5) {
+            } else if (a.auth_code == NC_PG_AUTH_MD5) {
                 char inner[33], outer[33], body[36];
                 if (state != WAIT) goto unexpected;
                 if (!cfg->opt.allow_md5) {
-                    isurus_pgd_set_err(err, "server asks for MD5 authentication; refusing (allow_md5=1 to permit)");
+                    nc_pgd_set_err(err, "server asks for MD5 authentication; refusing (allow_md5=1 to permit)");
                     return false;
                 }
                 if (!cfg->password[0]) goto no_password;
-                isurus_pgd_md5_hex((const uint8_t*)cfg->password, strlen(cfg->password),
+                nc_pgd_md5_hex((const uint8_t*)cfg->password, strlen(cfg->password),
                                    (const uint8_t*)cfg->user, strlen(cfg->user), inner);
-                isurus_pgd_md5_hex((const uint8_t*)inner, 32, a.md5_salt, 4, outer);
+                nc_pgd_md5_hex((const uint8_t*)inner, 32, a.md5_salt, 4, outer);
                 snprintf(body, sizeof(body), "md5%s", outer);
                 c->sent_password = true;
-                sent = isurus_pgd_send_password(c, (const uint8_t*)body, strlen(body) + 1u);
-                isurus_zeroize(inner, sizeof(inner));
-                isurus_zeroize(body, sizeof(body));
+                sent = nc_pgd_send_password(c, (const uint8_t*)body, strlen(body) + 1u);
+                nc_zeroize(inner, sizeof(inner));
+                nc_zeroize(body, sizeof(body));
                 if (!sent) goto lost;
                 state = PASSWORD_SENT;
-            } else if (a.auth_code == ISURUS_PG_AUTH_CLEARTEXT) {
+            } else if (a.auth_code == NC_PG_AUTH_CLEARTEXT) {
                 bool encrypted = cfg->opt.tls;
                 if (state != WAIT) goto unexpected;
                 if (!cfg->opt.allow_cleartext || (!encrypted && !loopback)) {
-                    isurus_pgd_set_err(err, !cfg->opt.allow_cleartext
+                    nc_pgd_set_err(err, !cfg->opt.allow_cleartext
                         ? "server asks for a cleartext password; refusing (allow_cleartext=1 to permit)"
                         : "refusing to send a cleartext password over an unencrypted non-loopback connection");
                     return false;
                 }
                 if (!cfg->password[0]) goto no_password;
                 c->sent_password = true;
-                if (!isurus_pgd_send_password(c, (const uint8_t*)cfg->password, strlen(cfg->password) + 1u)) goto lost;
+                if (!nc_pgd_send_password(c, (const uint8_t*)cfg->password, strlen(cfg->password) + 1u)) goto lost;
                 state = PASSWORD_SENT;
             } else {
-                isurus_pgd_set_err(err, "server asks for an unsupported authentication method");
+                nc_pgd_set_err(err, "server asks for an unsupported authentication method");
                 return false;
             }
-        } else if (f.type == ISURUS_PG_BE_PARAM_STATUS || f.type == ISURUS_PG_BE_BACKEND_KEY_DATA) {
+        } else if (f.type == NC_PG_BE_PARAM_STATUS || f.type == NC_PG_BE_BACKEND_KEY_DATA) {
             if (state != AUTHED) goto unexpected;
-        } else if (f.type == ISURUS_PG_BE_READY_FOR_QUERY) {
-            isurus_pg_ready_t ready;
-            if (state != AUTHED || isurus_pg_decode_ready_for_query(&f, &ready) != ISURUS_PG_OK) goto unexpected;
+        } else if (f.type == NC_PG_BE_READY_FOR_QUERY) {
+            nc_pg_ready_t ready;
+            if (state != AUTHED || nc_pg_decode_ready_for_query(&f, &ready) != NC_PG_OK) goto unexpected;
             c->tx = ready.tx_status;
             return true;
         } else {
@@ -953,43 +953,43 @@ static inline bool isurus_pgd_startup(isurus_pgd_conn* c, const isurus_pgd_confi
         }
     }
 unexpected:
-    isurus_pgd_set_err(err, "unexpected or malformed message from server during startup");
+    nc_pgd_set_err(err, "unexpected or malformed message from server during startup");
     return false;
 no_password:
-    isurus_pgd_set_err(err, "server requires a password and none was given");
+    nc_pgd_set_err(err, "server requires a password and none was given");
     return false;
 lost:
-    isurus_pgd_set_err(err, "connection lost during authentication");
+    nc_pgd_set_err(err, "connection lost during authentication");
     return false;
 }
 
-static inline isurus_pgd_conn* isurus_pgd_connect(const isurus_pgd_config* cfg, char* err) {
-    isurus_pgd_conn* c = (isurus_pgd_conn*)calloc(1, sizeof(*c));
+static inline nc_pgd_conn* nc_pgd_connect(const nc_pgd_config* cfg, char* err) {
+    nc_pgd_conn* c = (nc_pgd_conn*)calloc(1, sizeof(*c));
     if (!c) {
-        isurus_pgd_set_err(err, "out of memory");
+        nc_pgd_set_err(err, "out of memory");
         return NULL;
     }
-    c->fd = ISURUS_PGD_NO_SOCK;
+    c->fd = NC_PGD_NO_SOCK;
     c->tx = 'I';
-    c->deadline = isurus_pgd_now_ms() + cfg->opt.connect_ms;
-    if (!isurus_pgd_startup(c, cfg, err)) {
+    c->deadline = nc_pgd_now_ms() + cfg->opt.connect_ms;
+    if (!nc_pgd_startup(c, cfg, err)) {
         c->broken = true;
-        isurus_pgd_conn_free(c);
+        nc_pgd_conn_free(c);
         return NULL;
     }
     return c;
 }
 
 /* True when an idle connection can be reused: nothing to read and not closed. */
-static inline bool isurus_pgd_conn_alive(isurus_pgd_conn* c) {
+static inline bool nc_pgd_conn_alive(nc_pgd_conn* c) {
     if (c->broken || c->rstart != c->rend) return false;
-    return isurus_pgd_wait_fd(c->fd, false, 0) == 0;
+    return nc_pgd_wait_fd(c->fd, false, 0) == 0;
 }
 
 /* ------------------------------------------------------------------------ */
 /* Statements                                                                */
 
-static inline void isurus_pgd_result_free(isurus_pgd_result* r) {
+static inline void nc_pgd_result_free(nc_pgd_result* r) {
     size_t i;
     if (r->columns) {
         for (i = 0; i < r->ncols; i++) free(r->columns[i]);
@@ -1004,28 +1004,28 @@ static inline void isurus_pgd_result_free(isurus_pgd_result* r) {
 
 /* `name` is "" for a one-time statement. `parse` sends its text first; `replace`
  * also closes the statement that had the name. */
-static inline bool isurus_pgd_send_statement(isurus_pgd_conn* c, const char* sql, size_t nparams,
+static inline bool nc_pgd_send_statement(nc_pgd_conn* c, const char* sql, size_t nparams,
                                              const char* const* params, const char* name,
                                              bool parse, bool replace, char* err) {
     size_t sql_len = strlen(sql), total = 0, cap, pos = 0, len = 0, i;
-    isurus_pg_bind_param_t* binds = NULL;
+    nc_pg_bind_param_t* binds = NULL;
     uint8_t* out = NULL;
     bool ok = false;
-    if (sql_len > ISURUS_PGD_MAX_SQL) {
-        isurus_pgd_set_err(err, "SQL text is too long");
+    if (sql_len > NC_PGD_MAX_SQL) {
+        nc_pgd_set_err(err, "SQL text is too long");
         return false;
     }
     if (nparams > 65535u) {
-        isurus_pgd_set_err(err, "too many parameters");
+        nc_pgd_set_err(err, "too many parameters");
         return false;
     }
-    binds = (isurus_pg_bind_param_t*)calloc(nparams ? nparams : 1u, sizeof(*binds));
+    binds = (nc_pg_bind_param_t*)calloc(nparams ? nparams : 1u, sizeof(*binds));
     if (!binds) goto oom;
     for (i = 0; i < nparams; i++) {
         binds[i].data = (const uint8_t*)params[i];
         binds[i].len = params[i] ? strlen(params[i]) : 0;
-        if (binds[i].len > ISURUS_PGD_MAX_PARAM_BYTES - total) {
-            isurus_pgd_set_err(err, "parameters are too large");
+        if (binds[i].len > NC_PGD_MAX_PARAM_BYTES - total) {
+            nc_pgd_set_err(err, "parameters are too large");
             goto done;
         }
         total += binds[i].len;
@@ -1036,32 +1036,32 @@ static inline bool isurus_pgd_send_statement(isurus_pgd_conn* c, const char* sql
     if (replace) {
         size_t n = strlen(name) + 1u;
         out[pos] = 'C';
-        isurus_pg_write_u32_be(out + pos + 1, (uint32_t)(n + 5u));
+        nc_pg_write_u32_be(out + pos + 1, (uint32_t)(n + 5u));
         out[pos + 5] = 'S';
         memcpy(out + pos + 6, name, n);
         pos += n + 6u;
     }
     if (parse) {
-        if (isurus_pg_encode_parse(out + pos, cap - pos, &len, name, sql, NULL, 0) != ISURUS_PG_OK) goto encode;
+        if (nc_pg_encode_parse(out + pos, cap - pos, &len, name, sql, NULL, 0) != NC_PG_OK) goto encode;
         pos += len;
     }
-    if (isurus_pg_encode_bind(out + pos, cap - pos, &len, "", name, NULL, 0, binds, (uint16_t)nparams, NULL, 0)
-        != ISURUS_PG_OK) goto encode;
+    if (nc_pg_encode_bind(out + pos, cap - pos, &len, "", name, NULL, 0, binds, (uint16_t)nparams, NULL, 0)
+        != NC_PG_OK) goto encode;
     pos += len;
-    if (isurus_pg_encode_describe(out + pos, cap - pos, &len, ISURUS_PG_DESCRIBE_PORTAL, "") != ISURUS_PG_OK) goto encode;
+    if (nc_pg_encode_describe(out + pos, cap - pos, &len, NC_PG_DESCRIBE_PORTAL, "") != NC_PG_OK) goto encode;
     pos += len;
-    if (isurus_pg_encode_execute(out + pos, cap - pos, &len, "", 0) != ISURUS_PG_OK) goto encode;
+    if (nc_pg_encode_execute(out + pos, cap - pos, &len, "", 0) != NC_PG_OK) goto encode;
     pos += len;
-    if (isurus_pg_encode_sync(out + pos, cap - pos, &len) != ISURUS_PG_OK) goto encode;
+    if (nc_pg_encode_sync(out + pos, cap - pos, &len) != NC_PG_OK) goto encode;
     pos += len;
-    ok = isurus_pgd_send_all(c, out, pos);
-    if (!ok) isurus_pgd_set_err(err, "connection lost while sending the statement");
+    ok = nc_pgd_send_all(c, out, pos);
+    if (!ok) nc_pgd_set_err(err, "connection lost while sending the statement");
     goto done;
 encode:
-    isurus_pgd_set_err(err, "cannot encode the statement");
+    nc_pgd_set_err(err, "cannot encode the statement");
     goto done;
 oom:
-    isurus_pgd_set_err(err, "out of memory");
+    nc_pgd_set_err(err, "out of memory");
 done:
     free(binds);
     free(out);
@@ -1069,19 +1069,19 @@ done:
 }
 
 /* Copies a length-delimited server string. NUL bytes would truncate it, so they are rejected. */
-static inline char* isurus_pgd_field(const uint8_t* data, size_t len) {
+static inline char* nc_pgd_field(const uint8_t* data, size_t len) {
     if (len && memchr(data, 0, len)) return NULL;
-    return isurus_pgd_dup((const char*)data, len);
+    return nc_pgd_dup((const char*)data, len);
 }
 
 /*
  * Runs one statement. A server error leaves the connection usable and returns
  * false. Protocol errors, timeouts and an oversized result set c->broken.
  */
-static inline bool isurus_pgd_run_once(isurus_pgd_conn* c, const isurus_pgd_config* cfg, const char* sql,
+static inline bool nc_pgd_run_once(nc_pgd_conn* c, const nc_pgd_config* cfg, const char* sql,
                                        size_t nparams, const char* const* params,
-                                       isurus_pgd_result* r, char* err, bool* stale) {
-    isurus_pg_frame_t f;
+                                       nc_pgd_result* r, char* err, bool* stale) {
+    nc_pg_frame_t f;
     size_t used = 0;
     bool described = false, completed = false, failed = false;
     bool parse = true, replace = false;
@@ -1091,28 +1091,28 @@ static inline bool isurus_pgd_run_once(isurus_pgd_conn* c, const isurus_pgd_conf
     *stale = false;
     memset(r, 0, sizeof(*r));
     if (c->broken) {
-        isurus_pgd_set_err(err, "connection is broken");
+        nc_pgd_set_err(err, "connection is broken");
         return false;
     }
-    c->deadline = isurus_pgd_now_ms() + cfg->opt.timeout_ms;
-    if (cfg->opt.prepare && strlen(sql) <= ISURUS_PGD_MAX_PREPARED_SQL) {
-        for (slot = 0; slot < ISURUS_PGD_MAX_PREPARED; slot++) {
+    c->deadline = nc_pgd_now_ms() + cfg->opt.timeout_ms;
+    if (cfg->opt.prepare && strlen(sql) <= NC_PGD_MAX_PREPARED_SQL) {
+        for (slot = 0; slot < NC_PGD_MAX_PREPARED; slot++) {
             if (c->prepared[slot] && strcmp(c->prepared[slot], sql) == 0) break;
         }
-        parse = slot == ISURUS_PGD_MAX_PREPARED;
+        parse = slot == NC_PGD_MAX_PREPARED;
         if (parse) {
             slot = c->next_prepared;
             replace = c->prepared_used[slot];
         }
         snprintf(name, sizeof(name), "s%d", slot);
     }
-    if (!isurus_pgd_send_statement(c, sql, nparams, params, name, parse, replace, err)) return false;
+    if (!nc_pgd_send_statement(c, sql, nparams, params, name, parse, replace, err)) return false;
 
     for (;;) {
-        size_t limit = cfg->opt.max_result_bytes + ISURUS_PGD_HANDSHAKE_MSG_MAX;
-        if (!isurus_pgd_read_msg(c, limit, &f, err)) goto broken;
-        if (isurus_pgd_now_ms() > c->deadline) {
-            isurus_pgd_set_err(err, "statement timed out");
+        size_t limit = cfg->opt.max_result_bytes + NC_PGD_HANDSHAKE_MSG_MAX;
+        if (!nc_pgd_read_msg(c, limit, &f, err)) goto broken;
+        if (nc_pgd_now_ms() > c->deadline) {
+            nc_pgd_set_err(err, "statement timed out");
             goto broken;
         }
         switch (f.type) {
@@ -1128,9 +1128,9 @@ static inline bool isurus_pgd_run_once(isurus_pgd_conn* c, const isurus_pgd_conf
             if (slot >= 0) {
                 c->prepared_used[slot] = true;
                 /* It stays prepared even if running it fails. */
-                c->prepared[slot] = isurus_pgd_dup(sql, strlen(sql));
+                c->prepared[slot] = nc_pgd_dup(sql, strlen(sql));
                 if (!c->prepared[slot]) goto oom;
-                c->next_prepared = (slot + 1) % ISURUS_PGD_MAX_PREPARED;
+                c->next_prepared = (slot + 1) % NC_PGD_MAX_PREPARED;
             }
             break;
         case '2': /* BindComplete */
@@ -1139,17 +1139,17 @@ static inline bool isurus_pgd_run_once(isurus_pgd_conn* c, const isurus_pgd_conf
             if (f.payload_len != 0 || failed || completed) goto malformed;
             if (f.type == 'I') completed = true;
             break;
-        case ISURUS_PG_BE_NOTICE_RESPONSE:
-        case ISURUS_PG_BE_PARAM_STATUS:
+        case NC_PG_BE_NOTICE_RESPONSE:
+        case NC_PG_BE_PARAM_STATUS:
         case 'A': /* NotificationResponse */
             break;
-        case ISURUS_PG_BE_ERROR_RESPONSE: {
-            isurus_pg_error_t e;
+        case NC_PG_BE_ERROR_RESPONSE: {
+            nc_pg_error_t e;
             if (failed) goto malformed;
             failed = true;
-            isurus_pgd_server_error(&f, c->sent_password ? cfg->password : NULL, err);
+            nc_pgd_server_error(&f, c->sent_password ? cfg->password : NULL, err);
             /* FATAL and PANIC end the session. */
-            if (isurus_pg_decode_error_or_notice(&f, &e) != ISURUS_PG_OK) goto broken;
+            if (nc_pg_decode_error_or_notice(&f, &e) != NC_PG_OK) goto broken;
             if (e.severity_nonloc && (strcmp(e.severity_nonloc, "FATAL") == 0 ||
                                       strcmp(e.severity_nonloc, "PANIC") == 0)) goto broken;
             /* The statement was dropped by DISCARD or DEALLOCATE (26000), or a
@@ -1158,32 +1158,32 @@ static inline bool isurus_pgd_run_once(isurus_pgd_conn* c, const isurus_pgd_conf
                      (strcmp(e.code, "26000") == 0 || strcmp(e.code, "0A000") == 0);
             break;
         }
-        case ISURUS_PG_BE_ROW_DESCRIPTION: {
-            isurus_pg_row_desc_iter_t it;
-            isurus_pg_field_desc_t fd;
+        case NC_PG_BE_ROW_DESCRIPTION: {
+            nc_pg_row_desc_iter_t it;
+            nc_pg_field_desc_t fd;
             size_t i;
             if (described || failed || completed) goto malformed;
             described = true;
-            if (isurus_pg_row_desc_init(&f, &it) != ISURUS_PG_OK) goto malformed;
+            if (nc_pg_row_desc_init(&f, &it) != NC_PG_OK) goto malformed;
             used += f.payload_len + (size_t)it.num_fields * 16u;
             if (used > cfg->opt.max_result_bytes) goto too_big;
             r->columns = (char**)calloc(it.num_fields ? it.num_fields : 1u, sizeof(char*));
             if (!r->columns) goto oom;
             r->ncols = it.num_fields;
             for (i = 0; i < r->ncols; i++) {
-                if (isurus_pg_row_desc_next(&it, &fd) != ISURUS_PG_OK) goto malformed;
-                r->columns[i] = isurus_pgd_dup(fd.name, fd.name_len);
+                if (nc_pg_row_desc_next(&it, &fd) != NC_PG_OK) goto malformed;
+                r->columns[i] = nc_pgd_dup(fd.name, fd.name_len);
                 if (!r->columns[i]) goto oom;
             }
             if (it.rem != 0) goto malformed;
             break;
         }
-        case ISURUS_PG_BE_DATA_ROW: {
-            isurus_pg_data_row_iter_t it;
-            isurus_pg_bytes_t cell;
+        case NC_PG_BE_DATA_ROW: {
+            nc_pg_data_row_iter_t it;
+            nc_pg_bytes_t cell;
             size_t i, base;
             if (!described || failed || completed) goto malformed;
-            if (isurus_pg_data_row_init(&f, &it) != ISURUS_PG_OK || it.num_cols != r->ncols) goto malformed;
+            if (nc_pg_data_row_init(&f, &it) != NC_PG_OK || it.num_cols != r->ncols) goto malformed;
             /* every row costs memory, even one with no columns */
             used += f.payload_len + 32u + r->ncols * 16u;
             if (used > cfg->opt.max_result_bytes) goto too_big;
@@ -1199,29 +1199,29 @@ static inline bool isurus_pgd_run_once(isurus_pgd_conn* c, const isurus_pgd_conf
             for (i = 0; i < r->ncols; i++) r->cells[base + i] = NULL;
             r->nrows++;
             for (i = 0; i < r->ncols; i++) {
-                if (isurus_pg_data_row_next(&it, &cell) != ISURUS_PG_OK) goto malformed;
+                if (nc_pg_data_row_next(&it, &cell) != NC_PG_OK) goto malformed;
                 if (!cell.is_null) {
-                    r->cells[base + i] = isurus_pgd_field(cell.data, cell.len);
+                    r->cells[base + i] = nc_pgd_field(cell.data, cell.len);
                     if (!r->cells[base + i]) goto malformed;
                 }
             }
             if (it.rem != 0) goto malformed;
             break;
         }
-        case ISURUS_PG_BE_COMMAND_COMPLETE: {
-            isurus_pg_cmd_complete_t cc;
+        case NC_PG_BE_COMMAND_COMPLETE: {
+            nc_pg_cmd_complete_t cc;
             const char* last;
             if (failed || completed) goto malformed;
             completed = true;
-            if (isurus_pg_decode_cmd_complete(&f, &cc) != ISURUS_PG_OK) goto malformed;
+            if (nc_pg_decode_cmd_complete(&f, &cc) != NC_PG_OK) goto malformed;
             last = strrchr(cc.tag, ' ');
             r->affected = 0;
             if (last && last[1] >= '0' && last[1] <= '9') r->affected = (int64_t)strtoll(last + 1, NULL, 10);
             break;
         }
-        case ISURUS_PG_BE_READY_FOR_QUERY: {
-            isurus_pg_ready_t ready;
-            if (isurus_pg_decode_ready_for_query(&f, &ready) != ISURUS_PG_OK) goto malformed;
+        case NC_PG_BE_READY_FOR_QUERY: {
+            nc_pg_ready_t ready;
+            if (nc_pg_decode_ready_for_query(&f, &ready) != NC_PG_OK) goto malformed;
             if (!failed && !completed) goto malformed;
             c->tx = ready.tx_status;
             if (c->msg_cap > (1u << 20)) {
@@ -1230,7 +1230,7 @@ static inline bool isurus_pgd_run_once(isurus_pgd_conn* c, const isurus_pgd_conf
                 c->msg_cap = 0;
             }
             if (failed) {
-                isurus_pgd_result_free(r);
+                nc_pgd_result_free(r);
                 return false;
             }
             return true;
@@ -1238,77 +1238,77 @@ static inline bool isurus_pgd_run_once(isurus_pgd_conn* c, const isurus_pgd_conf
         case 'G': /* CopyInResponse */
         case 'H': /* CopyOutResponse */
         case 'W': /* CopyBothResponse */
-            isurus_pgd_set_err(err, "COPY is not supported");
+            nc_pgd_set_err(err, "COPY is not supported");
             goto broken;
         default:
             goto malformed;
         }
     }
 too_big:
-    isurus_pgd_set_err(err, "result exceeds max_result_bytes");
+    nc_pgd_set_err(err, "result exceeds max_result_bytes");
     goto broken;
 oom:
-    isurus_pgd_set_err(err, "out of memory");
+    nc_pgd_set_err(err, "out of memory");
     goto broken;
 malformed:
-    isurus_pgd_set_err(err, "malformed or unexpected message from server");
+    nc_pgd_set_err(err, "malformed or unexpected message from server");
 broken:
     c->broken = true;
-    isurus_pgd_result_free(r);
+    nc_pgd_result_free(r);
     return false;
 }
 
-static inline bool isurus_pgd_run(isurus_pgd_conn* c, const isurus_pgd_config* cfg, const char* sql,
+static inline bool nc_pgd_run(nc_pgd_conn* c, const nc_pgd_config* cfg, const char* sql,
                                   size_t nparams, const char* const* params,
-                                  isurus_pgd_result* r, char* err) {
+                                  nc_pgd_result* r, char* err) {
     bool stale, idle = c->tx == 'I';
-    if (isurus_pgd_run_once(c, cfg, sql, nparams, params, r, err, &stale)) return true;
+    if (nc_pgd_run_once(c, cfg, sql, nparams, params, r, err, &stale)) return true;
     if (!stale) return false;
-    isurus_pgd_forget_prepared(c);
+    nc_pgd_forget_prepared(c);
     /* Only a statement on its own can be run again: a transaction has failed. */
     if (c->broken || !idle || c->tx != 'I') return false;
-    return isurus_pgd_run_once(c, cfg, sql, nparams, params, r, err, &stale);
+    return nc_pgd_run_once(c, cfg, sql, nparams, params, r, err, &stale);
 }
 
 /* ------------------------------------------------------------------------ */
 /* Pool                                                                      */
 
-enum { ISURUS_PGD_EMPTY = 0, ISURUS_PGD_IDLE, ISURUS_PGD_LEASED };
+enum { NC_PGD_EMPTY = 0, NC_PGD_IDLE, NC_PGD_LEASED };
 
 typedef struct {
     int state;
     bool busy;     /* a thread is doing I/O on conn */
     uint64_t lease; /* serial of the current holder's handle */
-    isurus_pgd_conn* conn;
-} isurus_pgd_slot;
+    nc_pgd_conn* conn;
+} nc_pgd_slot;
 
 typedef struct {
     uint64_t serial;
     bool closed;
     int users; /* threads inside a pool function */
-    isurus_pgd_config cfg; /* immutable after creation */
-    isurus_pgd_slot* slots;
-} isurus_pgd_pool;
+    nc_pgd_config cfg; /* immutable after creation */
+    nc_pgd_slot* slots;
+} nc_pgd_pool;
 
-static isurus_pgd_pool* isurus_pgd_pools[ISURUS_PGD_MAX_POOLS];
-static uint64_t isurus_pgd_serial = 0;
+static nc_pgd_pool* nc_pgd_pools[NC_PGD_MAX_POOLS];
+static uint64_t nc_pgd_serial = 0;
 
 #ifdef _WIN32
-static SRWLOCK isurus_pgd_mu = SRWLOCK_INIT;
-static CONDITION_VARIABLE isurus_pgd_cv = CONDITION_VARIABLE_INIT;
-static inline void isurus_pgd_lock(void) { AcquireSRWLockExclusive(&isurus_pgd_mu); }
-static inline void isurus_pgd_unlock(void) { ReleaseSRWLockExclusive(&isurus_pgd_mu); }
-static inline void isurus_pgd_signal(void) { WakeAllConditionVariable(&isurus_pgd_cv); }
-static inline void isurus_pgd_sleep(int64_t ms) {
-    (void)SleepConditionVariableSRW(&isurus_pgd_cv, &isurus_pgd_mu, (DWORD)ms, 0);
+static SRWLOCK nc_pgd_mu = SRWLOCK_INIT;
+static CONDITION_VARIABLE nc_pgd_cv = CONDITION_VARIABLE_INIT;
+static inline void nc_pgd_lock(void) { AcquireSRWLockExclusive(&nc_pgd_mu); }
+static inline void nc_pgd_unlock(void) { ReleaseSRWLockExclusive(&nc_pgd_mu); }
+static inline void nc_pgd_signal(void) { WakeAllConditionVariable(&nc_pgd_cv); }
+static inline void nc_pgd_sleep(int64_t ms) {
+    (void)SleepConditionVariableSRW(&nc_pgd_cv, &nc_pgd_mu, (DWORD)ms, 0);
 }
 #else
-static pthread_mutex_t isurus_pgd_mu = PTHREAD_MUTEX_INITIALIZER;
-static pthread_cond_t isurus_pgd_cv = PTHREAD_COND_INITIALIZER;
-static inline void isurus_pgd_lock(void) { pthread_mutex_lock(&isurus_pgd_mu); }
-static inline void isurus_pgd_unlock(void) { pthread_mutex_unlock(&isurus_pgd_mu); }
-static inline void isurus_pgd_signal(void) { pthread_cond_broadcast(&isurus_pgd_cv); }
-static inline void isurus_pgd_sleep(int64_t ms) {
+static pthread_mutex_t nc_pgd_mu = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t nc_pgd_cv = PTHREAD_COND_INITIALIZER;
+static inline void nc_pgd_lock(void) { pthread_mutex_lock(&nc_pgd_mu); }
+static inline void nc_pgd_unlock(void) { pthread_mutex_unlock(&nc_pgd_mu); }
+static inline void nc_pgd_signal(void) { pthread_cond_broadcast(&nc_pgd_cv); }
+static inline void nc_pgd_sleep(int64_t ms) {
     struct timespec ts;
     if (clock_gettime(CLOCK_REALTIME, &ts) != 0) return;
     ts.tv_sec += (time_t)(ms / 1000);
@@ -1317,7 +1317,7 @@ static inline void isurus_pgd_sleep(int64_t ms) {
         ts.tv_sec++;
         ts.tv_nsec -= 1000000000L;
     }
-    (void)pthread_cond_timedwait(&isurus_pgd_cv, &isurus_pgd_mu, &ts);
+    (void)pthread_cond_timedwait(&nc_pgd_cv, &nc_pgd_mu, &ts);
 }
 #endif
 
@@ -1326,21 +1326,21 @@ static inline void isurus_pgd_sleep(int64_t ms) {
  * never reused, so a stale handle is rejected instead of reaching another
  * connection.
  */
-static inline int64_t isurus_pgd_handle(uint64_t serial, int pool, int slot, bool is_conn) {
+static inline int64_t nc_pgd_handle(uint64_t serial, int pool, int slot, bool is_conn) {
     return (int64_t)((serial << 16) | ((uint64_t)pool << 9) | ((uint64_t)slot << 1) | (is_conn ? 1u : 0u));
 }
 
 /* Lock held. Returns the pool for a pool or connection handle. */
-static inline isurus_pgd_pool* isurus_pgd_find(int64_t h, int* pool_index, int* slot) {
+static inline nc_pgd_pool* nc_pgd_find(int64_t h, int* pool_index, int* slot) {
     int p = (int)(((uint64_t)h >> 9) & 127u);
     int s = (int)(((uint64_t)h >> 1) & 255u);
     uint64_t serial = (uint64_t)h >> 16;
-    isurus_pgd_pool* pool;
-    if (h <= 0 || p >= ISURUS_PGD_MAX_POOLS) return NULL;
-    pool = isurus_pgd_pools[p];
+    nc_pgd_pool* pool;
+    if (h <= 0 || p >= NC_PGD_MAX_POOLS) return NULL;
+    pool = nc_pgd_pools[p];
     if (!pool) return NULL;
     if (h & 1) {
-        if (s >= pool->cfg.opt.max_conns || pool->slots[s].state != ISURUS_PGD_LEASED ||
+        if (s >= pool->cfg.opt.max_conns || pool->slots[s].state != NC_PGD_LEASED ||
             pool->slots[s].lease != serial) return NULL;
     } else if (pool->serial != serial || pool->closed) {
         return NULL;
@@ -1350,8 +1350,8 @@ static inline isurus_pgd_pool* isurus_pgd_find(int64_t h, int* pool_index, int* 
     return pool;
 }
 
-static inline void isurus_pgd_config_free(isurus_pgd_config* cfg) {
-    if (cfg->password) isurus_zeroize(cfg->password, strlen(cfg->password));
+static inline void nc_pgd_config_free(nc_pgd_config* cfg) {
+    if (cfg->password) nc_zeroize(cfg->password, strlen(cfg->password));
     free(cfg->password);
     free(cfg->host);
     free(cfg->user);
@@ -1360,20 +1360,20 @@ static inline void isurus_pgd_config_free(isurus_pgd_config* cfg) {
 }
 
 /* Lock held. Frees a closed pool once nothing refers to it. */
-static inline void isurus_pgd_maybe_free(int index) {
-    isurus_pgd_pool* pool = isurus_pgd_pools[index];
+static inline void nc_pgd_maybe_free(int index) {
+    nc_pgd_pool* pool = nc_pgd_pools[index];
     int i;
     if (!pool || !pool->closed || pool->users > 0) return;
     for (i = 0; i < pool->cfg.opt.max_conns; i++) {
-        if (pool->slots[i].state != ISURUS_PGD_EMPTY) return;
+        if (pool->slots[i].state != NC_PGD_EMPTY) return;
     }
-    isurus_pgd_pools[index] = NULL;
-    isurus_pgd_config_free(&pool->cfg);
+    nc_pgd_pools[index] = NULL;
+    nc_pgd_config_free(&pool->cfg);
     free(pool->slots);
     free(pool);
 }
 
-static inline bool isurus_pgd_parse_int(const char* v, size_t n, int64_t lo, int64_t hi, int64_t* out) {
+static inline bool nc_pgd_parse_int(const char* v, size_t n, int64_t lo, int64_t hi, int64_t* out) {
     int64_t x = 0;
     size_t i;
     if (n == 0 || n > 12) return false;
@@ -1387,7 +1387,7 @@ static inline bool isurus_pgd_parse_int(const char* v, size_t n, int64_t lo, int
 }
 
 /* "key=value" words separated by spaces or commas. An unknown key is an error. */
-static inline bool isurus_pgd_parse_options(const char* s, isurus_pgd_opts* o, char* err) {
+static inline bool nc_pgd_parse_options(const char* s, nc_pgd_opts* o, char* err) {
     o->max_conns = 4;
     o->wait_ms = 5000;
     o->connect_ms = 5000;
@@ -1412,32 +1412,32 @@ static inline bool isurus_pgd_parse_options(const char* s, isurus_pgd_opts* o, c
         val = ++s;
         while (*s && *s != ' ' && *s != ',') s++;
         vlen = (size_t)(s - val);
-#define ISURUS_PGD_KEY(name) (klen == sizeof(name) - 1 && memcmp(key, name, klen) == 0)
-        if (ISURUS_PGD_KEY("max")) {
-            ok = isurus_pgd_parse_int(val, vlen, 1, ISURUS_PGD_MAX_CONNS, &n);
+#define NC_PGD_KEY(name) (klen == sizeof(name) - 1 && memcmp(key, name, klen) == 0)
+        if (NC_PGD_KEY("max")) {
+            ok = nc_pgd_parse_int(val, vlen, 1, NC_PGD_MAX_CONNS, &n);
             o->max_conns = (int)n;
-        } else if (ISURUS_PGD_KEY("wait_ms")) {
-            ok = isurus_pgd_parse_int(val, vlen, 0, 86400000, &o->wait_ms);
-        } else if (ISURUS_PGD_KEY("connect_ms")) {
-            ok = isurus_pgd_parse_int(val, vlen, 1, 86400000, &o->connect_ms);
-        } else if (ISURUS_PGD_KEY("timeout_ms")) {
-            ok = isurus_pgd_parse_int(val, vlen, 1, 86400000, &o->timeout_ms);
-        } else if (ISURUS_PGD_KEY("max_result_bytes")) {
-            ok = isurus_pgd_parse_int(val, vlen, 1, 1073741824, &n);
+        } else if (NC_PGD_KEY("wait_ms")) {
+            ok = nc_pgd_parse_int(val, vlen, 0, 86400000, &o->wait_ms);
+        } else if (NC_PGD_KEY("connect_ms")) {
+            ok = nc_pgd_parse_int(val, vlen, 1, 86400000, &o->connect_ms);
+        } else if (NC_PGD_KEY("timeout_ms")) {
+            ok = nc_pgd_parse_int(val, vlen, 1, 86400000, &o->timeout_ms);
+        } else if (NC_PGD_KEY("max_result_bytes")) {
+            ok = nc_pgd_parse_int(val, vlen, 1, 1073741824, &n);
             o->max_result_bytes = (size_t)n;
-        } else if (ISURUS_PGD_KEY("allow_md5")) {
-            ok = isurus_pgd_parse_int(val, vlen, 0, 1, &n);
+        } else if (NC_PGD_KEY("allow_md5")) {
+            ok = nc_pgd_parse_int(val, vlen, 0, 1, &n);
             o->allow_md5 = n == 1;
-        } else if (ISURUS_PGD_KEY("allow_cleartext")) {
-            ok = isurus_pgd_parse_int(val, vlen, 0, 1, &n);
+        } else if (NC_PGD_KEY("allow_cleartext")) {
+            ok = nc_pgd_parse_int(val, vlen, 0, 1, &n);
             o->allow_cleartext = n == 1;
-        } else if (ISURUS_PGD_KEY("allow_no_auth")) {
-            ok = isurus_pgd_parse_int(val, vlen, 0, 1, &n);
+        } else if (NC_PGD_KEY("allow_no_auth")) {
+            ok = nc_pgd_parse_int(val, vlen, 0, 1, &n);
             o->allow_no_auth = n == 1;
-        } else if (ISURUS_PGD_KEY("prepare")) {
-            ok = isurus_pgd_parse_int(val, vlen, 0, 1, &n);
+        } else if (NC_PGD_KEY("prepare")) {
+            ok = nc_pgd_parse_int(val, vlen, 0, 1, &n);
             o->prepare = n == 1;
-        } else if (ISURUS_PGD_KEY("tls")) {
+        } else if (NC_PGD_KEY("tls")) {
             if (vlen == 3 && memcmp(val, "off", 3) == 0) {
                 o->tls = false;
                 ok = true;
@@ -1446,26 +1446,26 @@ static inline bool isurus_pgd_parse_options(const char* s, isurus_pgd_opts* o, c
                 ok = true;
             }
         }
-#undef ISURUS_PGD_KEY
+#undef NC_PGD_KEY
         if (!ok) goto bad;
     }
     return true;
 bad:
-    isurus_pgd_set_err(err, "invalid pool option (known: max wait_ms connect_ms timeout_ms max_result_bytes "
+    nc_pgd_set_err(err, "invalid pool option (known: max wait_ms connect_ms timeout_ms max_result_bytes "
                             "allow_md5 allow_cleartext allow_no_auth prepare tls=off|verify-full)");
     return false;
 }
 
 /* Lock held, slot reserved (LEASED, busy). Releases the lock around connect. */
-static inline bool isurus_pgd_fill_slot(isurus_pgd_pool* pool, int s, char* err) {
-    isurus_pgd_conn* c;
-    isurus_pgd_unlock();
-    c = isurus_pgd_connect(&pool->cfg, err);
-    isurus_pgd_lock();
+static inline bool nc_pgd_fill_slot(nc_pgd_pool* pool, int s, char* err) {
+    nc_pgd_conn* c;
+    nc_pgd_unlock();
+    c = nc_pgd_connect(&pool->cfg, err);
+    nc_pgd_lock();
     if (!c) {
-        pool->slots[s].state = ISURUS_PGD_EMPTY;
+        pool->slots[s].state = NC_PGD_EMPTY;
         pool->slots[s].busy = false;
-        isurus_pgd_signal();
+        nc_pgd_signal();
         return false;
     }
     pool->slots[s].conn = c;
@@ -1473,54 +1473,54 @@ static inline bool isurus_pgd_fill_slot(isurus_pgd_pool* pool, int s, char* err)
 }
 
 /* Lock held. Leases a connection, waiting up to wait_ms. Returns the slot or -1. */
-static inline int isurus_pgd_lease(isurus_pgd_pool* pool, char* err) {
-    int64_t until = isurus_pgd_now_ms() + pool->cfg.opt.wait_ms;
+static inline int nc_pgd_lease(nc_pgd_pool* pool, char* err) {
+    int64_t until = nc_pgd_now_ms() + pool->cfg.opt.wait_ms;
     for (;;) {
         int i, empty = -1;
         int64_t left;
         if (pool->closed) {
-            isurus_pgd_set_err(err, "pool is closed");
+            nc_pgd_set_err(err, "pool is closed");
             return -1;
         }
         for (i = 0; i < pool->cfg.opt.max_conns; i++) {
-            isurus_pgd_slot* slot = &pool->slots[i];
-            if (slot->state == ISURUS_PGD_IDLE) {
-                if (isurus_pgd_conn_alive(slot->conn)) {
-                    slot->state = ISURUS_PGD_LEASED;
+            nc_pgd_slot* slot = &pool->slots[i];
+            if (slot->state == NC_PGD_IDLE) {
+                if (nc_pgd_conn_alive(slot->conn)) {
+                    slot->state = NC_PGD_LEASED;
                     slot->busy = false;
-                    slot->lease = ++isurus_pgd_serial;
+                    slot->lease = ++nc_pgd_serial;
                     return i;
                 }
                 slot->conn->broken = true;
-                isurus_pgd_conn_free(slot->conn);
+                nc_pgd_conn_free(slot->conn);
                 slot->conn = NULL;
-                slot->state = ISURUS_PGD_EMPTY;
+                slot->state = NC_PGD_EMPTY;
             }
-            if (slot->state == ISURUS_PGD_EMPTY && empty < 0) empty = i;
+            if (slot->state == NC_PGD_EMPTY && empty < 0) empty = i;
         }
         if (empty >= 0) {
-            isurus_pgd_slot* slot = &pool->slots[empty];
-            slot->state = ISURUS_PGD_LEASED;
+            nc_pgd_slot* slot = &pool->slots[empty];
+            slot->state = NC_PGD_LEASED;
             slot->busy = true;
             slot->lease = 0; /* no handle can name it yet */
-            if (!isurus_pgd_fill_slot(pool, empty, err)) return -1;
+            if (!nc_pgd_fill_slot(pool, empty, err)) return -1;
             slot->busy = false;
-            slot->lease = ++isurus_pgd_serial;
+            slot->lease = ++nc_pgd_serial;
             if (pool->closed) {
-                isurus_pgd_conn_free(slot->conn);
+                nc_pgd_conn_free(slot->conn);
                 slot->conn = NULL;
-                slot->state = ISURUS_PGD_EMPTY;
-                isurus_pgd_set_err(err, "pool is closed");
+                slot->state = NC_PGD_EMPTY;
+                nc_pgd_set_err(err, "pool is closed");
                 return -1;
             }
             return empty;
         }
-        left = until - isurus_pgd_now_ms();
+        left = until - nc_pgd_now_ms();
         if (left <= 0) {
-            isurus_pgd_set_err(err, "timed out waiting for a pooled connection");
+            nc_pgd_set_err(err, "timed out waiting for a pooled connection");
             return -1;
         }
-        isurus_pgd_sleep(left < 100 ? left : 100);
+        nc_pgd_sleep(left < 100 ? left : 100);
     }
 }
 
@@ -1528,222 +1528,222 @@ static inline int isurus_pgd_lease(isurus_pgd_pool* pool, char* err) {
  * Lock held, the caller holds the slot. Rolls back an open transaction and
  * returns the connection to the pool, or closes it.
  */
-static inline void isurus_pgd_give_back(isurus_pgd_pool* pool, int s) {
-    isurus_pgd_slot* slot = &pool->slots[s];
-    isurus_pgd_conn* c = slot->conn;
+static inline void nc_pgd_give_back(nc_pgd_pool* pool, int s) {
+    nc_pgd_slot* slot = &pool->slots[s];
+    nc_pgd_conn* c = slot->conn;
     slot->lease = 0;
     slot->busy = true;
     if (!c->broken && !pool->closed && c->tx != 'I') {
-        isurus_pgd_result r;
-        char ignored[ISURUS_PGD_ERR_CAP];
-        isurus_pgd_unlock();
-        if (!isurus_pgd_run(c, &pool->cfg, "ROLLBACK", 0, NULL, &r, ignored) || c->tx != 'I') c->broken = true;
-        isurus_pgd_result_free(&r);
-        isurus_pgd_lock();
+        nc_pgd_result r;
+        char ignored[NC_PGD_ERR_CAP];
+        nc_pgd_unlock();
+        if (!nc_pgd_run(c, &pool->cfg, "ROLLBACK", 0, NULL, &r, ignored) || c->tx != 'I') c->broken = true;
+        nc_pgd_result_free(&r);
+        nc_pgd_lock();
     }
     slot->busy = false;
     if (c->broken || pool->closed) {
-        isurus_pgd_conn_free(c);
+        nc_pgd_conn_free(c);
         slot->conn = NULL;
-        slot->state = ISURUS_PGD_EMPTY;
+        slot->state = NC_PGD_EMPTY;
     } else {
-        slot->state = ISURUS_PGD_IDLE;
+        slot->state = NC_PGD_IDLE;
     }
-    isurus_pgd_signal();
+    nc_pgd_signal();
 }
 
-static inline int64_t isurus_pgd_pool_open(const char* host, int64_t port, const char* user, const char* db,
+static inline int64_t nc_pgd_pool_open(const char* host, int64_t port, const char* user, const char* db,
                                            const char* password, const char* options, char* err) {
-    isurus_pgd_pool* pool;
+    nc_pgd_pool* pool;
     int64_t handle;
     int p, s;
     if (!host || !host[0] || !user || !user[0] || !db || !db[0] || port < 1 || port > 65535) {
-        isurus_pgd_set_err(err, "host, port, user and database are required");
+        nc_pgd_set_err(err, "host, port, user and database are required");
         return 0;
     }
-    if (!isurus_policy_host_allowed(host)) {
-        isurus_pgd_set_err(err, "host is not in [policy].allow_hosts");
+    if (!nc_policy_host_allowed(host)) {
+        nc_pgd_set_err(err, "host is not in [policy].allow_hosts");
         return 0;
     }
     if ((password && strlen(password) > 1024) || strlen(user) > 1024 || strlen(db) > 1024 || strlen(host) > 1024) {
-        isurus_pgd_set_err(err, "connection parameter is too long");
+        nc_pgd_set_err(err, "connection parameter is too long");
         return 0;
     }
-    pool = (isurus_pgd_pool*)calloc(1, sizeof(*pool));
+    pool = (nc_pgd_pool*)calloc(1, sizeof(*pool));
     if (!pool) {
-        isurus_pgd_set_err(err, "out of memory");
+        nc_pgd_set_err(err, "out of memory");
         return 0;
     }
-    if (!isurus_pgd_parse_options(options ? options : "", &pool->cfg.opt, err)) {
+    if (!nc_pgd_parse_options(options ? options : "", &pool->cfg.opt, err)) {
         free(pool);
         return 0;
     }
-    pool->cfg.host = isurus_pgd_dup(host, strlen(host));
-    pool->cfg.user = isurus_pgd_dup(user, strlen(user));
-    pool->cfg.db = isurus_pgd_dup(db, strlen(db));
-    pool->cfg.password = isurus_pgd_dup(password ? password : "", password ? strlen(password) : 0);
+    pool->cfg.host = nc_pgd_dup(host, strlen(host));
+    pool->cfg.user = nc_pgd_dup(user, strlen(user));
+    pool->cfg.db = nc_pgd_dup(db, strlen(db));
+    pool->cfg.password = nc_pgd_dup(password ? password : "", password ? strlen(password) : 0);
     snprintf(pool->cfg.port, sizeof(pool->cfg.port), "%d", (int)port);
-    pool->slots = (isurus_pgd_slot*)calloc((size_t)pool->cfg.opt.max_conns, sizeof(*pool->slots));
+    pool->slots = (nc_pgd_slot*)calloc((size_t)pool->cfg.opt.max_conns, sizeof(*pool->slots));
     if (!pool->cfg.host || !pool->cfg.user || !pool->cfg.db || !pool->cfg.password || !pool->slots) {
-        isurus_pgd_set_err(err, "out of memory");
-        isurus_pgd_config_free(&pool->cfg);
+        nc_pgd_set_err(err, "out of memory");
+        nc_pgd_config_free(&pool->cfg);
         free(pool->slots);
         free(pool);
         return 0;
     }
-    isurus_pgd_lock();
-    for (p = 0; p < ISURUS_PGD_MAX_POOLS && isurus_pgd_pools[p]; p++) {
+    nc_pgd_lock();
+    for (p = 0; p < NC_PGD_MAX_POOLS && nc_pgd_pools[p]; p++) {
     }
-    if (p == ISURUS_PGD_MAX_POOLS) {
-        isurus_pgd_unlock();
-        isurus_pgd_set_err(err, "too many pools");
-        isurus_pgd_config_free(&pool->cfg);
+    if (p == NC_PGD_MAX_POOLS) {
+        nc_pgd_unlock();
+        nc_pgd_set_err(err, "too many pools");
+        nc_pgd_config_free(&pool->cfg);
         free(pool->slots);
         free(pool);
         return 0;
     }
-    pool->serial = ++isurus_pgd_serial;
+    pool->serial = ++nc_pgd_serial;
     pool->users = 1;
-    isurus_pgd_pools[p] = pool;
-    handle = isurus_pgd_handle(pool->serial, p, 0, false);
+    nc_pgd_pools[p] = pool;
+    handle = nc_pgd_handle(pool->serial, p, 0, false);
     /* Connect once now so that bad settings fail here. */
-    s = isurus_pgd_lease(pool, err);
-    if (s >= 0) isurus_pgd_give_back(pool, s);
+    s = nc_pgd_lease(pool, err);
+    if (s >= 0) nc_pgd_give_back(pool, s);
     else pool->closed = true;
     pool->users--;
-    isurus_pgd_maybe_free(p);
-    isurus_pgd_unlock();
+    nc_pgd_maybe_free(p);
+    nc_pgd_unlock();
     return s >= 0 ? handle : 0;
 }
 
-static inline bool isurus_pgd_pool_close(int64_t h) {
-    isurus_pgd_pool* pool;
+static inline bool nc_pgd_pool_close(int64_t h) {
+    nc_pgd_pool* pool;
     int p, s, i;
-    isurus_pgd_lock();
-    pool = isurus_pgd_find(h, &p, &s);
+    nc_pgd_lock();
+    pool = nc_pgd_find(h, &p, &s);
     if (!pool || (h & 1)) {
-        isurus_pgd_unlock();
+        nc_pgd_unlock();
         return false;
     }
     pool->closed = true;
     for (i = 0; i < pool->cfg.opt.max_conns; i++) {
-        if (pool->slots[i].state == ISURUS_PGD_IDLE) {
-            isurus_pgd_conn_free(pool->slots[i].conn);
+        if (pool->slots[i].state == NC_PGD_IDLE) {
+            nc_pgd_conn_free(pool->slots[i].conn);
             pool->slots[i].conn = NULL;
-            pool->slots[i].state = ISURUS_PGD_EMPTY;
+            pool->slots[i].state = NC_PGD_EMPTY;
         }
     }
-    isurus_pgd_signal();
-    isurus_pgd_maybe_free(p);
-    isurus_pgd_unlock();
+    nc_pgd_signal();
+    nc_pgd_maybe_free(p);
+    nc_pgd_unlock();
     return true;
 }
 
-static inline int64_t isurus_pgd_acquire(int64_t h, char* err) {
-    isurus_pgd_pool* pool;
+static inline int64_t nc_pgd_acquire(int64_t h, char* err) {
+    nc_pgd_pool* pool;
     int64_t out = 0;
     int p, s;
-    isurus_pgd_lock();
-    pool = isurus_pgd_find(h, &p, &s);
+    nc_pgd_lock();
+    pool = nc_pgd_find(h, &p, &s);
     if (!pool || (h & 1)) {
-        isurus_pgd_unlock();
-        isurus_pgd_set_err(err, "invalid or closed pool handle");
+        nc_pgd_unlock();
+        nc_pgd_set_err(err, "invalid or closed pool handle");
         return 0;
     }
     pool->users++;
-    s = isurus_pgd_lease(pool, err);
-    if (s >= 0) out = isurus_pgd_handle(pool->slots[s].lease, p, s, true);
+    s = nc_pgd_lease(pool, err);
+    if (s >= 0) out = nc_pgd_handle(pool->slots[s].lease, p, s, true);
     pool->users--;
-    isurus_pgd_maybe_free(p);
-    isurus_pgd_unlock();
+    nc_pgd_maybe_free(p);
+    nc_pgd_unlock();
     return out;
 }
 
-static inline bool isurus_pgd_release(int64_t h) {
-    isurus_pgd_pool* pool;
+static inline bool nc_pgd_release(int64_t h) {
+    nc_pgd_pool* pool;
     int p, s;
-    isurus_pgd_lock();
-    pool = isurus_pgd_find(h, &p, &s);
+    nc_pgd_lock();
+    pool = nc_pgd_find(h, &p, &s);
     if (!pool || !(h & 1) || pool->slots[s].busy) {
-        isurus_pgd_unlock();
+        nc_pgd_unlock();
         return false;
     }
     pool->users++;
-    isurus_pgd_give_back(pool, s);
+    nc_pgd_give_back(pool, s);
     pool->users--;
-    isurus_pgd_maybe_free(p);
-    isurus_pgd_unlock();
+    nc_pgd_maybe_free(p);
+    nc_pgd_unlock();
     return true;
 }
 
-enum { ISURUS_PGD_EXEC = 0, ISURUS_PGD_BEGIN, ISURUS_PGD_COMMIT, ISURUS_PGD_ROLLBACK };
+enum { NC_PGD_EXEC = 0, NC_PGD_BEGIN, NC_PGD_COMMIT, NC_PGD_ROLLBACK };
 
 /*
  * Runs a statement on a connection handle, or on a pool handle by leasing a
  * connection for this one statement.
  */
-static inline bool isurus_pgd_exec(int64_t h, int op, const char* sql, size_t nparams,
-                                   const char* const* params, isurus_pgd_result* r, char* err) {
-    isurus_pgd_pool* pool;
-    isurus_pgd_conn* c;
+static inline bool nc_pgd_exec(int64_t h, int op, const char* sql, size_t nparams,
+                                   const char* const* params, nc_pgd_result* r, char* err) {
+    nc_pgd_pool* pool;
+    nc_pgd_conn* c;
     int p, s;
     bool ok = false, is_conn = (h & 1) != 0;
     memset(r, 0, sizeof(*r));
-    isurus_pgd_lock();
-    pool = isurus_pgd_find(h, &p, &s);
+    nc_pgd_lock();
+    pool = nc_pgd_find(h, &p, &s);
     if (!pool) {
-        isurus_pgd_unlock();
-        isurus_pgd_set_err(err, "invalid, closed or released handle");
+        nc_pgd_unlock();
+        nc_pgd_set_err(err, "invalid, closed or released handle");
         return false;
     }
-    if (op != ISURUS_PGD_EXEC && !is_conn) {
-        isurus_pgd_unlock();
-        isurus_pgd_set_err(err, "a transaction needs a connection from pg_acquire");
+    if (op != NC_PGD_EXEC && !is_conn) {
+        nc_pgd_unlock();
+        nc_pgd_set_err(err, "a transaction needs a connection from pg_acquire");
         return false;
     }
     pool->users++;
     if (is_conn) {
         if (pool->slots[s].busy) {
-            isurus_pgd_set_err(err, "connection is in use by another thread");
+            nc_pgd_set_err(err, "connection is in use by another thread");
             goto out;
         }
     } else {
-        s = isurus_pgd_lease(pool, err);
+        s = nc_pgd_lease(pool, err);
         if (s < 0) goto out;
     }
     c = pool->slots[s].conn;
     pool->slots[s].busy = true;
-    isurus_pgd_unlock();
+    nc_pgd_unlock();
 
     if (c->broken) {
-        isurus_pgd_set_err(err, "connection is broken");
-    } else if (op == ISURUS_PGD_BEGIN && c->tx != 'I') {
-        isurus_pgd_set_err(err, "a transaction is already open");
-    } else if (op == ISURUS_PGD_COMMIT && c->tx == 'I') {
-        isurus_pgd_set_err(err, "no transaction is open");
-    } else if (op == ISURUS_PGD_COMMIT && c->tx == 'E') {
+        nc_pgd_set_err(err, "connection is broken");
+    } else if (op == NC_PGD_BEGIN && c->tx != 'I') {
+        nc_pgd_set_err(err, "a transaction is already open");
+    } else if (op == NC_PGD_COMMIT && c->tx == 'I') {
+        nc_pgd_set_err(err, "no transaction is open");
+    } else if (op == NC_PGD_COMMIT && c->tx == 'E') {
         /* The server would answer COMMIT with a silent rollback. */
-        if (!isurus_pgd_run(c, &pool->cfg, "ROLLBACK", 0, NULL, r, err) || c->tx != 'I') c->broken = true;
-        isurus_pgd_set_err(err, "the transaction had failed and was rolled back");
-    } else if (op == ISURUS_PGD_ROLLBACK && c->tx == 'I') {
+        if (!nc_pgd_run(c, &pool->cfg, "ROLLBACK", 0, NULL, r, err) || c->tx != 'I') c->broken = true;
+        nc_pgd_set_err(err, "the transaction had failed and was rolled back");
+    } else if (op == NC_PGD_ROLLBACK && c->tx == 'I') {
         ok = true;
     } else {
-        ok = isurus_pgd_run(c, &pool->cfg, sql, nparams, params, r, err);
+        ok = nc_pgd_run(c, &pool->cfg, sql, nparams, params, r, err);
     }
     if (ok && !is_conn && c->tx != 'I') {
         ok = false;
-        isurus_pgd_result_free(r);
-        isurus_pgd_set_err(err, "statement left a transaction open on a pool handle; use pg_acquire");
+        nc_pgd_result_free(r);
+        nc_pgd_set_err(err, "statement left a transaction open on a pool handle; use pg_acquire");
     }
 
-    isurus_pgd_lock();
+    nc_pgd_lock();
     pool->slots[s].busy = false;
-    if (!is_conn) isurus_pgd_give_back(pool, s);
+    if (!is_conn) nc_pgd_give_back(pool, s);
 out:
     pool->users--;
-    isurus_pgd_maybe_free(p);
-    isurus_pgd_unlock();
+    nc_pgd_maybe_free(p);
+    nc_pgd_unlock();
     return ok;
 }
 
-#endif /* ISURUS_PG_DRIVER_H */
+#endif /* NC_PG_DRIVER_H */

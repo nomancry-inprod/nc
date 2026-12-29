@@ -1,16 +1,16 @@
 /*
- * authd_core.h — isurus-authd: Zero-Trust Identity Provider Core
+ * authd_core.h — nc-authd: Zero-Trust Identity Provider Core
  *
  * Strict ISO C99, header-only (all static inline), zero external deps, NO -lm.
- * Composes existing Isurus runtime headers:
+ * Composes existing Nomancry runtime headers:
  *   - nc_webauthn.h    (Passkey Ed25519 WebAuthn assertion + signCount)
  *   - nc_oauth2_oidc.h (OAuth2 PKCE S256 + TOTP MFA + CSRF state)
  *   - nc_jwt_jwks.h    (EdDSA JWT signing/verification + JWKS keyring)
  *   - nc_rbac_abac.h   (Multi-Tenant RBAC/ABAC policy engine)
  *   - nc_x509_der.h    (X.509 DER/PEM validity + SAN DNS/IP matching)
  */
-#ifndef ISURUS_AUTHD_CORE_H
-#define ISURUS_AUTHD_CORE_H
+#ifndef NC_AUTHD_CORE_H
+#define NC_AUTHD_CORE_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -64,9 +64,9 @@ typedef enum {
     AUTHD_ERR_PKCE_MISMATCH     = -12,
     AUTHD_ERR_TOTP_INVALID      = -13,
     AUTHD_ERR_TOTP_REPLAY       = -14,
-    AUTHD_ERR_WEBAUTHN_BASE     = -100, /* + isurus_wa_err */
-    AUTHD_ERR_JWT_BASE          = -200, /* + isurus_jwt_err */
-    AUTHD_ERR_X509_BASE         = -300, /* + isurus_x509_err */
+    AUTHD_ERR_WEBAUTHN_BASE     = -100, /* + nc_wa_err */
+    AUTHD_ERR_JWT_BASE          = -200, /* + nc_jwt_err */
+    AUTHD_ERR_X509_BASE         = -300, /* + nc_x509_err */
     AUTHD_ERR_AUTHZ_DENIED      = -400
 } authd_err_t;
 
@@ -78,7 +78,7 @@ typedef struct {
     char user_id[AUTHD_MAX_ID_LEN];
     char email[AUTHD_MAX_EMAIL_LEN];
     char dept[AUTHD_MAX_ID_LEN];
-    char roles[AUTHD_MAX_USER_ROLES][ISURUS_AUTHZ_MAX_NAME];
+    char roles[AUTHD_MAX_USER_ROLES][NC_AUTHZ_MAX_NAME];
     size_t role_count;
     int totp_enabled;
     uint8_t totp_secret[AUTHD_MAX_TOTP_SEC_LEN];
@@ -91,7 +91,7 @@ typedef struct {
     size_t user_idx;
     uint8_t cred_id[AUTHD_MAX_CRED_ID_LEN];
     size_t cred_id_len;
-    isurus_wa_cose_key cose_key;
+    nc_wa_cose_key cose_key;
     uint32_t sign_count;
 } authd_passkey_t;
 
@@ -102,7 +102,7 @@ typedef struct {
     char client_id[AUTHD_MAX_ID_LEN];
     size_t user_idx;
     char redirect_uri[AUTHD_MAX_URI_LEN];
-    char code_challenge[ISURUS_OAUTH_PKCE_CHALLENGE_LEN + 1u];
+    char code_challenge[NC_OAUTH_PKCE_CHALLENGE_LEN + 1u];
     char csrf_state[AUTHD_MAX_CSRF_LEN];
     uint64_t expires_at;
 } authd_auth_code_t;
@@ -125,14 +125,14 @@ typedef struct {
     char redirect_allowlist[AUTHD_MAX_REDIRECTS][AUTHD_MAX_URI_LEN];
     size_t redirect_count;
 
-    char active_kid[ISURUS_JWKS_MAX_KID_LEN + 1u];
+    char active_kid[NC_JWKS_MAX_KID_LEN + 1u];
     uint8_t jwt_ed_seed[32];
     uint8_t jwt_ed_pub[32];
     uint8_t csrf_secret[32];
     uint64_t jti_seq;
 
-    isurus_jwks_keyring keyring;
-    isurus_authz_store_t authz;
+    nc_jwks_keyring keyring;
+    nc_authz_store_t authz;
 
     authd_user_t users[AUTHD_MAX_USERS];
     authd_passkey_t creds[AUTHD_MAX_CREDS];
@@ -160,13 +160,13 @@ static inline void authd_str_copy(char *dst, size_t cap, const char *src) {
 static inline const char *authd_strerror(int err) {
     if (err == AUTHD_OK) return "ok";
     if (err <= AUTHD_ERR_WEBAUTHN_BASE && err > AUTHD_ERR_JWT_BASE) {
-        return isurus_wa_strerror(err - AUTHD_ERR_WEBAUTHN_BASE);
+        return nc_wa_strerror(err - AUTHD_ERR_WEBAUTHN_BASE);
     }
     if (err <= AUTHD_ERR_JWT_BASE && err > AUTHD_ERR_X509_BASE) {
-        return isurus_jwt_strerror(err - AUTHD_ERR_JWT_BASE);
+        return nc_jwt_strerror(err - AUTHD_ERR_JWT_BASE);
     }
     if (err <= AUTHD_ERR_X509_BASE && err > AUTHD_ERR_AUTHZ_DENIED) {
-        return isurus_x509_strerror(err - AUTHD_ERR_X509_BASE);
+        return nc_x509_strerror(err - AUTHD_ERR_X509_BASE);
     }
     if (err <= AUTHD_STORE_ERR_NULL) {
         return authd_store_strerror(err);
@@ -215,13 +215,13 @@ static inline int authd_init(
     memcpy(s->csrf_secret, csrf_secret, 32u);
     s->jti_seq = 1u;
 
-    isurus_jwks_init(&s->keyring);
-    isurus_authz_store_init(&s->authz);
+    nc_jwks_init(&s->keyring);
+    nc_authz_store_init(&s->authz);
     authd_store_init(&s->store);
 
-    isurus_jwt_ed25519_keypair(s->jwt_ed_pub, s->jwt_ed_seed, jwt_seed);
-    rc = isurus_jwks_add_ed25519(&s->keyring, s->active_kid, s->jwt_ed_pub);
-    if (rc != ISURUS_JWT_OK) {
+    nc_jwt_ed25519_keypair(s->jwt_ed_pub, s->jwt_ed_seed, jwt_seed);
+    rc = nc_jwks_add_ed25519(&s->keyring, s->active_kid, s->jwt_ed_pub);
+    if (rc != NC_JWT_OK) {
         return AUTHD_ERR_JWT_BASE + rc;
     }
     return AUTHD_OK;
@@ -229,8 +229,8 @@ static inline int authd_init(
 
 static inline void authd_wipe(authd_state_t *s) {
     if (!s) return;
-    isurus_jwks_wipe(&s->keyring);
-    isurus_jwt_wipe(s, sizeof(*s));
+    nc_jwks_wipe(&s->keyring);
+    nc_jwt_wipe(s, sizeof(*s));
 }
 
 static inline int authd_add_redirect_uri(authd_state_t *s, const char *uri) {
@@ -251,24 +251,24 @@ static inline int authd_rotate_jwt_key(
     uint8_t seed_copy[32];
     int rc;
     if (!s || !new_kid || !new_seed) return AUTHD_ERR_NULL;
-    isurus_jwt_ed25519_keypair(new_pub, seed_copy, new_seed);
-    rc = isurus_jwks_add_ed25519(&s->keyring, new_kid, new_pub);
-    if (rc != ISURUS_JWT_OK) {
-        isurus_jwt_wipe(seed_copy, sizeof(seed_copy));
+    nc_jwt_ed25519_keypair(new_pub, seed_copy, new_seed);
+    rc = nc_jwks_add_ed25519(&s->keyring, new_kid, new_pub);
+    if (rc != NC_JWT_OK) {
+        nc_jwt_wipe(seed_copy, sizeof(seed_copy));
         return AUTHD_ERR_JWT_BASE + rc;
     }
     memcpy(s->jwt_ed_seed, seed_copy, 32u);
     memcpy(s->jwt_ed_pub, new_pub, 32u);
     authd_str_copy(s->active_kid, sizeof(s->active_kid), new_kid);
-    isurus_jwt_wipe(seed_copy, sizeof(seed_copy));
+    nc_jwt_wipe(seed_copy, sizeof(seed_copy));
     return AUTHD_OK;
 }
 
 static inline int authd_revoke_jwt_key(authd_state_t *s, const char *kid) {
     int rc;
     if (!s || !kid) return AUTHD_ERR_NULL;
-    rc = isurus_jwks_revoke(&s->keyring, kid);
-    return (rc == ISURUS_JWT_OK) ? AUTHD_OK : (AUTHD_ERR_JWT_BASE + rc);
+    rc = nc_jwks_revoke(&s->keyring, kid);
+    return (rc == NC_JWT_OK) ? AUTHD_OK : (AUTHD_ERR_JWT_BASE + rc);
 }
 
 /* Exports RFC 7517 JWKS JSON for active (non-revoked) Ed25519 keys. */
@@ -288,17 +288,17 @@ static inline int authd_jwks_json(
     if (n < 0 || (size_t)n >= out_cap) return AUTHD_ERR_BUF_TOO_SMALL;
     pos = (size_t)n;
 
-    for (i = 0u; i < ISURUS_JWKS_MAX_KEYS; i++) {
-        const isurus_jwks_key *k = &s->keyring.keys[i];
+    for (i = 0u; i < NC_JWKS_MAX_KEYS; i++) {
+        const nc_jwks_key *k = &s->keyring.keys[i];
         char x_b64[64];
         size_t x_len = 0u;
         int rc;
 
         if (!k->active || k->revoked) continue;
-        if (k->kty != ISURUS_JWKS_KTY_OKP_ED25519 || k->key_len != 32u) continue;
+        if (k->kty != NC_JWKS_KTY_OKP_ED25519 || k->key_len != 32u) continue;
 
-        rc = isurus_jwt_base64url_encode(k->key_bytes, 32u, x_b64, sizeof(x_b64), &x_len);
-        if (rc != ISURUS_JWT_OK) return AUTHD_ERR_JWT_BASE + rc;
+        rc = nc_jwt_base64url_encode(k->key_bytes, 32u, x_b64, sizeof(x_b64), &x_len);
+        if (rc != NC_JWT_OK) return AUTHD_ERR_JWT_BASE + rc;
 
         n = snprintf(out + pos, out_cap - pos,
                      "%s{\"kty\":\"OKP\",\"crv\":\"Ed25519\",\"use\":\"sig\","
@@ -597,7 +597,7 @@ static inline int authd_register_passkey(
     const char *user_id,
     const uint8_t *cred_id,
     size_t cred_id_len,
-    const isurus_wa_cose_key *cose_key,
+    const nc_wa_cose_key *cose_key,
     uint32_t initial_sign_count
 ) {
     int uidx;
@@ -688,8 +688,8 @@ static inline int authd_issue_jwt(
                  (long long)now_sec, (long long)now_sec, (long long)exp_sec);
     if (n < 0 || (size_t)n >= sizeof(payload)) return AUTHD_ERR_BUF_TOO_SMALL;
 
-    rc = isurus_jwt_sign_eddsa(s->active_kid, s->jwt_ed_seed, payload, out, out_cap, out_len);
-    if (rc != ISURUS_JWT_OK) return AUTHD_ERR_JWT_BASE + rc;
+    rc = nc_jwt_sign_eddsa(s->active_kid, s->jwt_ed_seed, payload, out, out_cap, out_len);
+    if (rc != NC_JWT_OK) return AUTHD_ERR_JWT_BASE + rc;
     s->jti_seq++;
     s->stats.tokens_issued++;
     return AUTHD_OK;
@@ -701,10 +701,10 @@ static inline int authd_verify_jwt(
     size_t token_len,
     const char *required_aud,
     int64_t now_sec,
-    isurus_jwt_header *hdr_out,
-    isurus_jwt_claims *claims_out
+    nc_jwt_header *hdr_out,
+    nc_jwt_claims *claims_out
 ) {
-    isurus_jwt_validate_opts opts;
+    nc_jwt_validate_opts opts;
     int rc;
 
     if (!s || !token) return AUTHD_ERR_NULL;
@@ -713,22 +713,22 @@ static inline int authd_verify_jwt(
     opts.clock_skew_sec = 30;
     opts.required_iss = s->issuer;
     opts.required_aud = required_aud;
-    opts.allowed_alg_mask = ISURUS_JWT_ALG_MASK_EDDSA;
+    opts.allowed_alg_mask = NC_JWT_ALG_MASK_EDDSA;
     opts.require_exp = 1;
     opts.require_nbf = 1;
     opts.require_iat = 1;
     opts.require_kid = 1;
 
-    rc = isurus_jwt_validate(token, token_len, &s->keyring, &opts, hdr_out, claims_out);
-    if (rc != ISURUS_JWT_OK) return AUTHD_ERR_JWT_BASE + rc;
+    rc = nc_jwt_validate(token, token_len, &s->keyring, &opts, hdr_out, claims_out);
+    if (rc != NC_JWT_OK) return AUTHD_ERR_JWT_BASE + rc;
     if (claims_out && claims_out->has_jti &&
         authd_store_is_jti_revoked(&s->store, claims_out->jti)) {
         return AUTHD_STORE_ERR_TOKEN_REVOKED;
     }
     if (!claims_out) {
-        isurus_jwt_claims tmp_cl;
+        nc_jwt_claims tmp_cl;
         memset(&tmp_cl, 0, sizeof(tmp_cl));
-        if (isurus_jwt_validate(token, token_len, &s->keyring, &opts, NULL, &tmp_cl) == ISURUS_JWT_OK &&
+        if (nc_jwt_validate(token, token_len, &s->keyring, &opts, NULL, &tmp_cl) == NC_JWT_OK &&
             tmp_cl.has_jti && authd_store_is_jti_revoked(&s->store, tmp_cl.jti)) {
             return AUTHD_STORE_ERR_TOKEN_REVOKED;
         }
@@ -759,8 +759,8 @@ static inline int authd_login_passkey(
     size_t *jwt_len_out
 ) {
     authd_passkey_t *pk;
-    isurus_wa_assertion_req req;
-    isurus_wa_auth_data out_auth;
+    nc_wa_assertion_req req;
+    nc_wa_auth_data out_auth;
     int rc;
 
     if (!s || !cred_id || !challenge || !auth_data || !client_data_json || !signature || !aud) {
@@ -785,8 +785,8 @@ static inline int authd_login_passkey(
     req.require_uv = require_uv;
 
     memset(&out_auth, 0, sizeof(out_auth));
-    rc = isurus_wa_verify_assertion(&req, &out_auth);
-    if (rc != ISURUS_WA_OK) {
+    rc = nc_wa_verify_assertion(&req, &out_auth);
+    if (rc != NC_WA_OK) {
         return AUTHD_ERR_WEBAUTHN_BASE + rc;
     }
 
@@ -820,13 +820,13 @@ static inline int authd_issue_csrf_state(
     size_t out_cap,
     size_t *out_len
 ) {
-    isurus_oauth_err_t oerr;
+    nc_oauth_err_t oerr;
     if (!s || !session_id || !nonce || !out) return AUTHD_ERR_NULL;
-    oerr = isurus_oauth_csrf_sign(s->csrf_secret, sizeof(s->csrf_secret),
+    oerr = nc_oauth_csrf_sign(s->csrf_secret, sizeof(s->csrf_secret),
                                   session_id, strlen(session_id),
                                   expires_at, nonce, nonce_len,
                                   out, out_cap, out_len);
-    return (oerr == ISURUS_OAUTH_OK) ? AUTHD_OK : AUTHD_ERR_CSRF_INVALID;
+    return (oerr == NC_OAUTH_OK) ? AUTHD_OK : AUTHD_ERR_CSRF_INVALID;
 }
 
 static inline int authd_verify_csrf_state(
@@ -835,12 +835,12 @@ static inline int authd_verify_csrf_state(
     const char *state,
     uint64_t now_sec
 ) {
-    isurus_oauth_err_t oerr;
+    nc_oauth_err_t oerr;
     if (!s || !session_id || !state) return AUTHD_ERR_NULL;
-    oerr = isurus_oauth_csrf_verify(s->csrf_secret, sizeof(s->csrf_secret),
+    oerr = nc_oauth_csrf_verify(s->csrf_secret, sizeof(s->csrf_secret),
                                     session_id, strlen(session_id),
                                     state, strlen(state), now_sec);
-    return (oerr == ISURUS_OAUTH_OK) ? AUTHD_OK : AUTHD_ERR_CSRF_INVALID;
+    return (oerr == NC_OAUTH_OK) ? AUTHD_OK : AUTHD_ERR_CSRF_INVALID;
 }
 
 static inline int authd_oauth_authorize(
@@ -860,14 +860,14 @@ static inline int authd_oauth_authorize(
     size_t i;
     int slot = -1;
     const char *allowlist[AUTHD_MAX_REDIRECTS];
-    isurus_oauth_err_t oerr;
+    nc_oauth_err_t oerr;
     authd_auth_code_t *ac;
 
     if (!s || !tenant_id || !user_id || !client_id || !redirect_uri ||
         !session_id || !code_challenge || !csrf_state || !code_value) {
         return AUTHD_ERR_NULL;
     }
-    if (ttl_sec == 0u || strlen(code_challenge) != ISURUS_OAUTH_PKCE_CHALLENGE_LEN) {
+    if (ttl_sec == 0u || strlen(code_challenge) != NC_OAUTH_PKCE_CHALLENGE_LEN) {
         return AUTHD_ERR_INVALID_ARG;
     }
     uidx = authd_find_user_idx(s, tenant_id, user_id);
@@ -876,8 +876,8 @@ static inline int authd_oauth_authorize(
     for (i = 0u; i < s->redirect_count; i++) {
         allowlist[i] = s->redirect_allowlist[i];
     }
-    oerr = isurus_oauth_validate_redirect_uri(redirect_uri, allowlist, s->redirect_count);
-    if (oerr != ISURUS_OAUTH_OK) {
+    oerr = nc_oauth_validate_redirect_uri(redirect_uri, allowlist, s->redirect_count);
+    if (oerr != NC_OAUTH_OK) {
         return AUTHD_ERR_REDIRECT_MISMATCH;
     }
 
@@ -925,7 +925,7 @@ static inline int authd_oauth_token_exchange(
     size_t i;
     authd_auth_code_t *ac = NULL;
     authd_user_t *user;
-    isurus_oauth_err_t oerr;
+    nc_oauth_err_t oerr;
 
     if (!s || !code || !client_id || !redirect_uri || !code_verifier ||
         !session_id || !csrf_state || !aud) {
@@ -949,21 +949,21 @@ static inline int authd_oauth_token_exchange(
         return AUTHD_ERR_CSRF_INVALID;
     }
 
-    oerr = isurus_oauth_pkce_verify_s256(code_verifier, strlen(code_verifier),
+    oerr = nc_oauth_pkce_verify_s256(code_verifier, strlen(code_verifier),
                                          ac->code_challenge, strlen(ac->code_challenge));
-    if (oerr != ISURUS_OAUTH_OK) {
+    if (oerr != NC_OAUTH_OK) {
         return AUTHD_ERR_PKCE_MISMATCH;
     }
 
     user = &s->users[ac->user_idx];
     if (user->totp_enabled) {
         if (!totp_code) return AUTHD_ERR_TOTP_INVALID;
-        oerr = isurus_oauth_totp_verify(ISURUS_OAUTH_HASH_SHA1,
+        oerr = nc_oauth_totp_verify(NC_OAUTH_HASH_SHA1,
                                         user->totp_secret, user->totp_secret_len,
                                         totp_code, strlen(totp_code),
                                         now_sec, 30u, 6u, 1, &user->totp_last_step);
-        if (oerr == ISURUS_OAUTH_ERR_REPLAY_DETECTED) return AUTHD_ERR_TOTP_REPLAY;
-        if (oerr != ISURUS_OAUTH_OK) return AUTHD_ERR_TOTP_INVALID;
+        if (oerr == NC_OAUTH_ERR_REPLAY_DETECTED) return AUTHD_ERR_TOTP_REPLAY;
+        if (oerr != NC_OAUTH_OK) return AUTHD_ERR_TOTP_INVALID;
         s->stats.totp_verifications++;
     }
 
@@ -986,26 +986,26 @@ static inline int authd_verify_mtls_der(
     const char *expected_hostname,
     const uint8_t *expected_ip,
     size_t expected_ip_len,
-    isurus_x509_cert *cert_out
+    nc_x509_cert *cert_out
 ) {
-    isurus_x509_cert cert;
+    nc_x509_cert cert;
     int rc;
 
     if (!der || der_len == 0u) return AUTHD_ERR_NULL;
     memset(&cert, 0, sizeof(cert));
-    rc = isurus_x509_parse_der(der, der_len, &cert);
-    if (rc != ISURUS_X509_OK) return AUTHD_ERR_X509_BASE + rc;
+    rc = nc_x509_parse_der(der, der_len, &cert);
+    if (rc != NC_X509_OK) return AUTHD_ERR_X509_BASE + rc;
 
-    rc = isurus_x509_check_validity(&cert, now_epoch);
-    if (rc != ISURUS_X509_OK) return AUTHD_ERR_X509_BASE + rc;
+    rc = nc_x509_check_validity(&cert, now_epoch);
+    if (rc != NC_X509_OK) return AUTHD_ERR_X509_BASE + rc;
 
     if (expected_hostname && expected_hostname[0] != '\0') {
-        rc = isurus_x509_match_hostname(&cert, expected_hostname);
-        if (rc != ISURUS_X509_OK) return AUTHD_ERR_X509_BASE + rc;
+        rc = nc_x509_match_hostname(&cert, expected_hostname);
+        if (rc != NC_X509_OK) return AUTHD_ERR_X509_BASE + rc;
     }
     if (expected_ip && expected_ip_len > 0u) {
-        rc = isurus_x509_match_san_ip(&cert, expected_ip, expected_ip_len);
-        if (rc != ISURUS_X509_OK) return AUTHD_ERR_X509_BASE + rc;
+        rc = nc_x509_match_san_ip(&cert, expected_ip, expected_ip_len);
+        if (rc != NC_X509_OK) return AUTHD_ERR_X509_BASE + rc;
     }
 
     if (s) s->stats.mtls_verifications++;
@@ -1024,14 +1024,14 @@ static inline int authd_verify_mtls_pem(
     const char *expected_hostname,
     const uint8_t *expected_ip,
     size_t expected_ip_len,
-    isurus_x509_cert *cert_out
+    nc_x509_cert *cert_out
 ) {
     size_t dlen = 0u;
     int rc;
 
     if (!pem || !der_buf || der_cap == 0u) return AUTHD_ERR_NULL;
-    rc = isurus_x509_pem_decode(pem, pem_len, der_buf, der_cap, &dlen);
-    if (rc != ISURUS_X509_OK) return AUTHD_ERR_X509_BASE + rc;
+    rc = nc_x509_pem_decode(pem, pem_len, der_buf, der_cap, &dlen);
+    if (rc != NC_X509_OK) return AUTHD_ERR_X509_BASE + rc;
     if (der_len_out) *der_len_out = dlen;
     return authd_verify_mtls_der(s, der_buf, dlen, now_epoch,
                                  expected_hostname, expected_ip, expected_ip_len, cert_out);
@@ -1039,7 +1039,7 @@ static inline int authd_verify_mtls_pem(
 
 /* ── Pillar 5: Multi-Tenant RBAC/ABAC Authorization ─────────────────────── */
 
-static inline isurus_authz_decision_t authd_authorize(
+static inline nc_authz_decision_t authd_authorize(
     authd_state_t *s,
     const char *subject_tenant,
     const char *user_id,
@@ -1052,30 +1052,30 @@ static inline isurus_authz_decision_t authd_authorize(
     const char *action,
     const char *env_mtls_verified
 ) {
-    isurus_authz_subject_t subj;
-    isurus_authz_resource_t res;
-    isurus_authz_env_t env;
-    isurus_authz_decision_t dec;
+    nc_authz_subject_t subj;
+    nc_authz_resource_t res;
+    nc_authz_env_t env;
+    nc_authz_decision_t dec;
 
-    isurus_authz_subject_init(&subj, subject_tenant, user_id, false);
+    nc_authz_subject_init(&subj, subject_tenant, user_id, false);
     if (role_name && role_name[0] != '\0') {
-        (void)isurus_authz_subject_add_role(&subj, role_name);
+        (void)nc_authz_subject_add_role(&subj, role_name);
     }
     if (subject_dept && subject_dept[0] != '\0') {
-        (void)isurus_authz_subject_set_attr(&subj, "dept", subject_dept);
+        (void)nc_authz_subject_set_attr(&subj, "dept", subject_dept);
     }
 
-    isurus_authz_resource_init(&res, resource_tenant, resource_name, resource_owner);
+    nc_authz_resource_init(&res, resource_tenant, resource_name, resource_owner);
     if (resource_env && resource_env[0] != '\0') {
-        (void)isurus_authz_resource_set_attr(&res, "env", resource_env);
+        (void)nc_authz_resource_set_attr(&res, "env", resource_env);
     }
 
-    isurus_authz_env_init(&env);
+    nc_authz_env_init(&env);
     if (env_mtls_verified && env_mtls_verified[0] != '\0') {
-        (void)isurus_authz_env_set_attr(&env, "mtls_verified", env_mtls_verified);
+        (void)nc_authz_env_set_attr(&env, "mtls_verified", env_mtls_verified);
     }
 
-    dec = isurus_authz_evaluate(&s->authz, &subj, &res, action, &env);
+    dec = nc_authz_evaluate(&s->authz, &subj, &res, action, &env);
     if (s) {
         if (dec.allowed) s->stats.authz_allows++;
         else s->stats.authz_denies++;
@@ -1182,8 +1182,8 @@ static inline int authd_revoke_token(
     const char *token,
     int64_t now_sec
 ) {
-    isurus_jwt_header hdr;
-    isurus_jwt_claims cl;
+    nc_jwt_header hdr;
+    nc_jwt_claims cl;
     if (!s || !token || token[0] == '\0') return AUTHD_ERR_INVALID_ARG;
 
     /* Try as JWT first (extract JTI and revoke it) */
@@ -1211,8 +1211,8 @@ static inline int authd_introspect_json(
     size_t out_cap,
     size_t *out_len
 ) {
-    isurus_jwt_header hdr;
-    isurus_jwt_claims cl;
+    nc_jwt_header hdr;
+    nc_jwt_claims cl;
     int rc, n;
 
     if (!s || !token || !out || out_cap == 0u) return AUTHD_ERR_NULL;
@@ -1529,39 +1529,39 @@ static inline int authd_demo_seed(authd_state_t *s) {
     size_t rule_idx = 0u;
     int rc;
 
-    rc = authd_init(s, "https://auth.isurus.local", "auth.isurus.local",
-                    "https://auth.isurus.local", "isurus-ed25519-k1",
+    rc = authd_init(s, "https://auth.nc.local", "auth.nc.local",
+                    "https://auth.nc.local", "nc-ed25519-k1",
                     jwt_seed, csrf_sec);
     if (rc != AUTHD_OK) return rc;
 
-    rc = authd_add_redirect_uri(s, "https://app.isurus.local/callback");
+    rc = authd_add_redirect_uri(s, "https://app.nc.local/callback");
     if (rc != AUTHD_OK) return rc;
 
     /* Tenant "acme" RBAC hierarchy: admin -> editor -> viewer */
-    if (isurus_authz_add_role(&s->authz, "acme", "viewer") != ISURUS_AUTHZ_OK) return AUTHD_ERR_INVALID_ARG;
-    if (isurus_authz_add_role(&s->authz, "acme", "editor") != ISURUS_AUTHZ_OK) return AUTHD_ERR_INVALID_ARG;
-    if (isurus_authz_add_role(&s->authz, "acme", "admin") != ISURUS_AUTHZ_OK) return AUTHD_ERR_INVALID_ARG;
-    if (isurus_authz_role_inherits(&s->authz, "acme", "editor", "viewer") != ISURUS_AUTHZ_OK) return AUTHD_ERR_INVALID_ARG;
-    if (isurus_authz_role_inherits(&s->authz, "acme", "admin", "editor") != ISURUS_AUTHZ_OK) return AUTHD_ERR_INVALID_ARG;
-    if (isurus_authz_grant_role_perm(&s->authz, "acme", "viewer", "doc.*:read", ISURUS_AUTHZ_EFFECT_ALLOW) != ISURUS_AUTHZ_OK) return AUTHD_ERR_INVALID_ARG;
-    if (isurus_authz_grant_role_perm(&s->authz, "acme", "editor", "doc.*:write", ISURUS_AUTHZ_EFFECT_ALLOW) != ISURUS_AUTHZ_OK) return AUTHD_ERR_INVALID_ARG;
-    if (isurus_authz_grant_role_perm(&s->authz, "acme", "admin", "secret.*:delete", ISURUS_AUTHZ_EFFECT_ALLOW) != ISURUS_AUTHZ_OK) return AUTHD_ERR_INVALID_ARG;
+    if (nc_authz_add_role(&s->authz, "acme", "viewer") != NC_AUTHZ_OK) return AUTHD_ERR_INVALID_ARG;
+    if (nc_authz_add_role(&s->authz, "acme", "editor") != NC_AUTHZ_OK) return AUTHD_ERR_INVALID_ARG;
+    if (nc_authz_add_role(&s->authz, "acme", "admin") != NC_AUTHZ_OK) return AUTHD_ERR_INVALID_ARG;
+    if (nc_authz_role_inherits(&s->authz, "acme", "editor", "viewer") != NC_AUTHZ_OK) return AUTHD_ERR_INVALID_ARG;
+    if (nc_authz_role_inherits(&s->authz, "acme", "admin", "editor") != NC_AUTHZ_OK) return AUTHD_ERR_INVALID_ARG;
+    if (nc_authz_grant_role_perm(&s->authz, "acme", "viewer", "doc.*:read", NC_AUTHZ_EFFECT_ALLOW) != NC_AUTHZ_OK) return AUTHD_ERR_INVALID_ARG;
+    if (nc_authz_grant_role_perm(&s->authz, "acme", "editor", "doc.*:write", NC_AUTHZ_EFFECT_ALLOW) != NC_AUTHZ_OK) return AUTHD_ERR_INVALID_ARG;
+    if (nc_authz_grant_role_perm(&s->authz, "acme", "admin", "secret.*:delete", NC_AUTHZ_EFFECT_ALLOW) != NC_AUTHZ_OK) return AUTHD_ERR_INVALID_ARG;
 
     /* ABAC rule: require mTLS for prod deploy */
-    if (isurus_authz_add_abac_rule(&s->authz, "allow-prod-mtls-eng", "acme",
-                                   ISURUS_AUTHZ_EFFECT_ALLOW, "svc.*", "deploy", &rule_idx) != ISURUS_AUTHZ_OK) {
+    if (nc_authz_add_abac_rule(&s->authz, "allow-prod-mtls-eng", "acme",
+                                   NC_AUTHZ_EFFECT_ALLOW, "svc.*", "deploy", &rule_idx) != NC_AUTHZ_OK) {
         return AUTHD_ERR_INVALID_ARG;
     }
-    if (isurus_authz_rule_add_pred(&s->authz, rule_idx, ISURUS_ATTR_SRC_SUBJECT,
-                                   ISURUS_ABAC_OP_EQ, "dept", "eng") != ISURUS_AUTHZ_OK) {
+    if (nc_authz_rule_add_pred(&s->authz, rule_idx, NC_ATTR_SRC_SUBJECT,
+                                   NC_ABAC_OP_EQ, "dept", "eng") != NC_AUTHZ_OK) {
         return AUTHD_ERR_INVALID_ARG;
     }
-    if (isurus_authz_rule_add_pred(&s->authz, rule_idx, ISURUS_ATTR_SRC_RESOURCE,
-                                   ISURUS_ABAC_OP_EQ, "env", "prod") != ISURUS_AUTHZ_OK) {
+    if (nc_authz_rule_add_pred(&s->authz, rule_idx, NC_ATTR_SRC_RESOURCE,
+                                   NC_ABAC_OP_EQ, "env", "prod") != NC_AUTHZ_OK) {
         return AUTHD_ERR_INVALID_ARG;
     }
-    if (isurus_authz_rule_add_pred(&s->authz, rule_idx, ISURUS_ATTR_SRC_ENV,
-                                   ISURUS_ABAC_OP_EQ, "mtls_verified", "true") != ISURUS_AUTHZ_OK) {
+    if (nc_authz_rule_add_pred(&s->authz, rule_idx, NC_ATTR_SRC_ENV,
+                                   NC_ABAC_OP_EQ, "mtls_verified", "true") != NC_AUTHZ_OK) {
         return AUTHD_ERR_INVALID_ARG;
     }
 
@@ -1592,15 +1592,15 @@ static inline int authd_build_test_assertion(
     uint8_t signed_buf[69];
     int n;
 
-    isurus_wa_sha256((const uint8_t *)rp_id, strlen(rp_id), auth_data_out);
+    nc_wa_sha256((const uint8_t *)rp_id, strlen(rp_id), auth_data_out);
     auth_data_out[32] = flags;
     auth_data_out[33] = (uint8_t)((sign_count >> 24) & 0xFFu);
     auth_data_out[34] = (uint8_t)((sign_count >> 16) & 0xFFu);
     auth_data_out[35] = (uint8_t)((sign_count >> 8) & 0xFFu);
     auth_data_out[36] = (uint8_t)(sign_count & 0xFFu);
 
-    if (isurus_wa_base64url_encode(challenge, challenge_len,
-                                   chal_b64, sizeof(chal_b64), &chal_b64_len) != ISURUS_WA_OK) {
+    if (nc_wa_base64url_encode(challenge, challenge_len,
+                                   chal_b64, sizeof(chal_b64), &chal_b64_len) != NC_WA_OK) {
         return AUTHD_ERR_BUF_TOO_SMALL;
     }
     n = snprintf(client_data_out, 256u,
@@ -1609,10 +1609,10 @@ static inline int authd_build_test_assertion(
     if (n < 0 || n >= 256) return AUTHD_ERR_BUF_TOO_SMALL;
     *client_data_len_out = (size_t)n;
 
-    isurus_wa_sha256((const uint8_t *)client_data_out, (size_t)n, client_hash);
+    nc_wa_sha256((const uint8_t *)client_data_out, (size_t)n, client_hash);
     memcpy(signed_buf, auth_data_out, 37u);
     memcpy(signed_buf + 37u, client_hash, 32u);
-    isurus_wa_ed25519_sign(sig_out, wa_seed, signed_buf, 69u);
+    nc_wa_ed25519_sign(sig_out, wa_seed, signed_buf, 69u);
     return AUTHD_OK;
 }
 
@@ -1622,7 +1622,7 @@ static inline int authd_self_test(void) {
     int64_t now = 1766739600; /* 2025-12-26T09:00:00Z */
     uint8_t wa_seed[32], wa_seed_copy[32], wa_pk[32];
     uint8_t cred_id[16] = { 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16 };
-    isurus_wa_cose_key ck;
+    nc_wa_cose_key ck;
     uint8_t chal[16] = { 0xDE,0xAD,0xBE,0xEF,0x01,0x02,0x03,0x04,0x05,0x06,0x07,0x08,0x09,0x0A,0x0B,0x0C };
     uint8_t ad[37], sig[64];
     char cd[256];
@@ -1630,17 +1630,17 @@ static inline int authd_self_test(void) {
     char jwt[AUTHD_MAX_JWT_LEN], jwks[AUTHD_MAX_JWKS_LEN];
     size_t jwt_len = 0u, jwks_len = 0u;
     const char *verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
-    char challenge_s256[ISURUS_OAUTH_PKCE_CHALLENGE_LEN + 1u];
+    char challenge_s256[NC_OAUTH_PKCE_CHALLENGE_LEN + 1u];
     char csrf[AUTHD_MAX_CSRF_LEN];
     uint8_t nonce[16] = { 0x55,0x66,0x77,0x88,0x99,0xAA,0xBB,0xCC,0x11,0x22,0x33,0x44,0xAA,0x55,0x00,0xFF };
     char totp[16];
     uint8_t der[1024];
     size_t der_len;
     const uint8_t ip4[4] = { 10, 0, 1, 42 };
-    isurus_x509_cert cert;
-    isurus_authz_decision_t dec;
-    isurus_jwt_header hdr;
-    isurus_jwt_claims cl;
+    nc_x509_cert cert;
+    nc_authz_decision_t dec;
+    nc_jwt_header hdr;
+    nc_jwt_claims cl;
 
     if (!s) return 1;
     rc = authd_demo_seed(s);
@@ -1648,32 +1648,32 @@ static inline int authd_self_test(void) {
 
     /* 1. Passkey Ed25519 WebAuthn assertion login + anti-cloning signCount */
     memset(wa_seed, 0x42, sizeof(wa_seed));
-    isurus_wa_ed25519_keypair(wa_pk, wa_seed_copy, wa_seed);
+    nc_wa_ed25519_keypair(wa_pk, wa_seed_copy, wa_seed);
     memset(&ck, 0, sizeof(ck));
-    ck.kty = ISURUS_WA_KTY_OKP;
-    ck.alg = ISURUS_WA_ALG_EDDSA;
-    ck.crv = ISURUS_WA_CRV_ED25519;
+    ck.kty = NC_WA_KTY_OKP;
+    ck.alg = NC_WA_ALG_EDDSA;
+    ck.crv = NC_WA_CRV_ED25519;
     memcpy(ck.x, wa_pk, 32u);
     ck.has_x = 1;
 
     if (authd_register_passkey(s, "acme", "alice", cred_id, sizeof(cred_id), &ck, 5u) < 0) { free(s); return 3; }
     if (authd_build_test_assertion(s->rp_id, s->origin, chal, sizeof(chal),
-                                   ISURUS_WA_FLAG_UP | ISURUS_WA_FLAG_UV, 6u,
+                                   NC_WA_FLAG_UP | NC_WA_FLAG_UV, 6u,
                                    wa_seed, ad, cd, &cd_len, sig) != AUTHD_OK) { free(s); return 4; }
     rc = authd_login_passkey(s, cred_id, sizeof(cred_id), chal, sizeof(chal),
                              ad, sizeof(ad), cd, cd_len, sig, sizeof(sig),
-                             1, now, "isurus-api", jwt, sizeof(jwt), &jwt_len);
+                             1, now, "nc-api", jwt, sizeof(jwt), &jwt_len);
     if (rc != AUTHD_OK) { free(s); return 5; }
 
     /* Replay with stale signCount=6 (must rollback-fail!) */
     rc = authd_login_passkey(s, cred_id, sizeof(cred_id), chal, sizeof(chal),
                              ad, sizeof(ad), cd, cd_len, sig, sizeof(sig),
-                             1, now, "isurus-api", jwt, sizeof(jwt), &jwt_len);
-    if (rc != AUTHD_ERR_WEBAUTHN_BASE + ISURUS_WA_ERR_SIGN_COUNT_ROLLBACK) { free(s); return 6; }
+                             1, now, "nc-api", jwt, sizeof(jwt), &jwt_len);
+    if (rc != AUTHD_ERR_WEBAUTHN_BASE + NC_WA_ERR_SIGN_COUNT_ROLLBACK) { free(s); return 6; }
 
     /* 2. OAuth2 PKCE S256 + CSRF + TOTP MFA */
-    if (isurus_oauth_pkce_s256_challenge(verifier, strlen(verifier),
-                                         challenge_s256, sizeof(challenge_s256)) != ISURUS_OAUTH_OK) {
+    if (nc_oauth_pkce_s256_challenge(verifier, strlen(verifier),
+                                         challenge_s256, sizeof(challenge_s256)) != NC_OAUTH_OK) {
         free(s); return 7;
     }
     if (authd_issue_csrf_state(s, "sess-1", (uint64_t)now + 300u,
@@ -1681,24 +1681,24 @@ static inline int authd_self_test(void) {
         free(s); return 8;
     }
     if (authd_oauth_authorize(s, "acme", "alice", "cli-web",
-                              "https://app.isurus.local/callback", "sess-1",
+                              "https://app.nc.local/callback", "sess-1",
                               challenge_s256, csrf, "code-abc-123",
                               (uint64_t)now, 60u) != AUTHD_OK) {
         free(s); return 9;
     }
-    if (isurus_oauth_totp(ISURUS_OAUTH_HASH_SHA1, s->users[0].totp_secret,
+    if (nc_oauth_totp(NC_OAUTH_HASH_SHA1, s->users[0].totp_secret,
                           s->users[0].totp_secret_len, (uint64_t)now, 30u, 6u,
-                          totp, sizeof(totp)) != ISURUS_OAUTH_OK) {
+                          totp, sizeof(totp)) != NC_OAUTH_OK) {
         free(s); return 10;
     }
     rc = authd_oauth_token_exchange(s, "code-abc-123", "cli-web",
-                                    "https://app.isurus.local/callback", verifier,
+                                    "https://app.nc.local/callback", verifier,
                                     "sess-1", csrf, totp, (uint64_t)now,
-                                    "isurus-api", jwt, sizeof(jwt), &jwt_len);
+                                    "nc-api", jwt, sizeof(jwt), &jwt_len);
     if (rc != AUTHD_OK) { free(s); return 11; }
 
     /* 3. Verify JWT + export JWKS */
-    if (authd_verify_jwt(s, jwt, jwt_len, "isurus-api", now, &hdr, &cl) != AUTHD_OK) { free(s); return 12; }
+    if (authd_verify_jwt(s, jwt, jwt_len, "nc-api", now, &hdr, &cl) != AUTHD_OK) { free(s); return 12; }
     if (strcmp(cl.sub, "alice") != 0) { free(s); return 13; }
     if (authd_jwks_json(s, jwks, sizeof(jwks), &jwks_len) != AUTHD_OK) { free(s); return 14; }
     if (!strstr(jwks, "\"kty\":\"OKP\"") || !strstr(jwks, s->active_kid)) { free(s); return 15; }
@@ -1717,10 +1717,10 @@ static inline int authd_self_test(void) {
     if (!dec.allowed) { free(s); return 18; }
     dec = authd_authorize(s, "acme", "alice", "editor", "eng",
                           "other-tenant", "doc.design", "bob", "prod", "read", "true");
-    if (dec.allowed || dec.reason_code != ISURUS_AUTHZ_DENY_TENANT_MISMATCH) { free(s); return 19; }
+    if (dec.allowed || dec.reason_code != NC_AUTHZ_DENY_TENANT_MISMATCH) { free(s); return 19; }
     dec = authd_authorize(s, "acme", "alice", "editor", "eng",
                           "acme", "svc.payments", "alice", "prod", "deploy", "true");
-    if (!dec.allowed || dec.reason_code != ISURUS_AUTHZ_ALLOW_ABAC) { free(s); return 20; }
+    if (!dec.allowed || dec.reason_code != NC_AUTHZ_ALLOW_ABAC) { free(s); return 20; }
 
     authd_wipe(s);
     free(s);
@@ -1731,4 +1731,4 @@ static inline int authd_self_test(void) {
 }
 #endif
 
-#endif /* ISURUS_AUTHD_CORE_H */
+#endif /* NC_AUTHD_CORE_H */

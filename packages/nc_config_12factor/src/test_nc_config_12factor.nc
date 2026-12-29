@@ -1,4 +1,4 @@
-mod test_isurus_config_12factor
+mod test_nc_config_12factor
 import lib
 
 pub fn test_secret_redaction_and_bool() -> bool {

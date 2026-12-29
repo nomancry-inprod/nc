@@ -22,7 +22,7 @@ pub fn normalize_rel(path: &Path) -> String {
 /// relative POSIX path -> file bytes. Deterministic across platforms.
 pub fn hash_tree(entries: &BTreeMap<String, Vec<u8>>) -> String {
     let mut h = Sha256::new();
-    h.update(b"isurus-dep-tree-v1\n");
+    h.update(b"nc-dep-tree-v1\n");
     for (key, bytes) in entries {
         h.update(key.as_bytes());
         h.update(&[0u8]);

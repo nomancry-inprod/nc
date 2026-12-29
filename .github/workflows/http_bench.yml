@@ -107,19 +107,19 @@ jobs:
             fi
           } | tee "$BENCH_OUT_DIR/host_meta.txt"
 
-      - name: Build Isurus compiler
+      - name: Build Nomancry compiler
         run: cargo build --release --locked
 
-      - name: Build HTTP benchmark servers (Isurus, C99, Rust std, Go)
+      - name: Build HTTP benchmark servers (Nomancry, C99, Rust std, Go)
         shell: bash
         run: |
           set -eu
-          ISURUS_BIN="./target/release/nc"
+          NC_BIN="./target/release/nc"
           mkdir -p "$BENCH_BIN_DIR"
 
-          echo "=== Building Isurus HTTP server ==="
+          echo "=== Building Nomancry HTTP server ==="
           if [ -f "bench/http_baselines/nc_server_reactor_v2.nc" ]; then
-            "$ISURUS_BIN" build --no-manifest --no-cache bench/http_baselines/nc_server_reactor_v2.nc -o "$BENCH_BIN_DIR/server_isurus"
+            "$NC_BIN" build --no-manifest --no-cache bench/http_baselines/nc_server_reactor_v2.nc -o "$BENCH_BIN_DIR/server_nc"
           else
             echo "WARN: bench/http_baselines/nc_server_reactor_v2.nc not found; target will be reported as N/A"
           fi
@@ -165,7 +165,7 @@ jobs:
           fi
 
           python3 bench/http_load_bench.py \
-            --isurus ./target/release/nc \
+            --nc ./target/release/nc \
             --cc cc \
             --rustc rustc \
             --go go \

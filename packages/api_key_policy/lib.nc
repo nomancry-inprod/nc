@@ -318,8 +318,8 @@ pub fn validate_test_key(key: str) -> ApiKeyDecision
 
 // ── Constant-time comparison & verification ───────────────────────────────────
 
-// Compares two API keys in constant time using Isurus's built-in `ct_eq`
-// runtime intrinsic (`isurus_ct_eq_str`). Fails closed on empty or CRLF inputs.
+// Compares two API keys in constant time using Nomancry's built-in `ct_eq`
+// runtime intrinsic (`nc_ct_eq_str`). Fails closed on empty or CRLF inputs.
 pub fn api_key_ct_eq(expected: str, provided: str) -> bool
     uses []
 {

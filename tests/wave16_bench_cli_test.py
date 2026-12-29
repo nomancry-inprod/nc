@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Wave 16 Track 03 CLI test suite for `isurus bench`.
+"""Wave 16 Track 03 CLI test suite for `nc bench`.
 
 Tests:
   - Discovering and executing `bench_*` functions in wave16_bench_test.nc
@@ -8,7 +8,7 @@ Tests:
   - --save-baseline and --compare round-trip
   - --fail-on-regression-pct behavior
 
-Binary lookup: ISURUS_BIN env var, else target/release/nc.
+Binary lookup: NC_BIN env var, else target/release/nc.
 """
 
 import json
@@ -20,22 +20,22 @@ from pathlib import Path
 
 
 def resolve_bin() -> str:
-    env_bin = os.environ.get("ISURUS_BIN")
+    env_bin = os.environ.get("NC_BIN")
     if env_bin:
         return env_bin
     candidate = Path("target/release/nc")
     if candidate.exists():
         return str(candidate)
-    return str(Path("/tmp/wave16/isurus/target/release/nc"))
+    return str(Path("/tmp/wave16/nc/target/release/nc"))
 
 
-ISURUS = resolve_bin()
+NC = resolve_bin()
 BENCH_FILE = Path(__file__).resolve().parent / "wave16_bench_test.nc"
 
 
 def run_bench(*args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [ISURUS, "bench", *args],
+        [NC, "bench", *args],
         text=True,
         capture_output=True,
         timeout=60,
@@ -141,11 +141,11 @@ def test_json_and_baseline(tmp: Path) -> None:
 
 
 def main() -> int:
-    if not Path(ISURUS).exists():
-        print(f"ERROR: isurus binary not found at {ISURUS} (set ISURUS_BIN)", file=sys.stderr)
+    if not Path(NC).exists():
+        print(f"ERROR: nc binary not found at {NC} (set NC_BIN)", file=sys.stderr)
         return 2
     failed = 0
-    with tempfile.TemporaryDirectory(prefix="isurus_w16_bench_cli_") as td:
+    with tempfile.TemporaryDirectory(prefix="nc_w16_bench_cli_") as td:
         tmp = Path(td)
         for name, fn in [
             ("table_and_filter", test_table_and_filter),

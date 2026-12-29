@@ -3,13 +3,13 @@
 const vscode = require('vscode');
 const { spawn } = require('child_process');
 
-const LANGUAGE_ID = 'isurus';
+const LANGUAGE_ID = 'nc';
 const SELECTOR = { language: LANGUAGE_ID, scheme: 'file' };
 
 /**
- * Minimal zero-dependency JSON-RPC 2.0 stdio client for `isurus lsp`.
+ * Minimal zero-dependency JSON-RPC 2.0 stdio client for `nc lsp`.
  */
-class IsurusLspClient {
+class NomancryLspClient {
   constructor(command, outputChannel, diagnostics) {
     this.command = command;
     this.outputChannel = outputChannel;
@@ -26,13 +26,13 @@ class IsurusLspClient {
     if (this.proc || this.disposed) {
       return Promise.resolve();
     }
-    this.outputChannel.appendLine(`[isurus-lsp] Starting: ${this.command} lsp`);
+    this.outputChannel.appendLine(`[nc-lsp] Starting: ${this.command} lsp`);
     try {
       this.proc = spawn(this.command, ['lsp'], {
         stdio: ['pipe', 'pipe', 'pipe'],
       });
     } catch (err) {
-      this.outputChannel.appendLine(`[isurus-lsp] Failed to spawn: ${err.message}`);
+      this.outputChannel.appendLine(`[nc-lsp] Failed to spawn: ${err.message}`);
       return Promise.reject(err);
     }
 
@@ -40,20 +40,20 @@ class IsurusLspClient {
     this.proc.stderr.on('data', (chunk) => {
       const text = chunk.toString('utf8').trim();
       if (text) {
-        this.outputChannel.appendLine(`[isurus-lsp stderr] ${text}`);
+        this.outputChannel.appendLine(`[nc-lsp stderr] ${text}`);
       }
     });
     this.proc.on('error', (err) => {
-      this.outputChannel.appendLine(`[isurus-lsp] Process error: ${err.message}`);
+      this.outputChannel.appendLine(`[nc-lsp] Process error: ${err.message}`);
       this._rejectAll(err);
       this.proc = null;
       this.initialized = false;
     });
     this.proc.on('exit', (code, signal) => {
       this.outputChannel.appendLine(
-        `[isurus-lsp] Exited (code=${code}, signal=${signal || 'none'})`
+        `[nc-lsp] Exited (code=${code}, signal=${signal || 'none'})`
       );
-      this._rejectAll(new Error(`isurus lsp exited with code ${code}`));
+      this._rejectAll(new Error(`nc lsp exited with code ${code}`));
       this.proc = null;
       this.initialized = false;
     });
@@ -80,7 +80,7 @@ class IsurusLspClient {
       this.initialized = true;
       this.notify('initialized', {});
       this.outputChannel.appendLine(
-        `[isurus-lsp] Initialized (${(result && result.serverInfo && result.serverInfo.version) || 'unknown'})`
+        `[nc-lsp] Initialized (${(result && result.serverInfo && result.serverInfo.version) || 'unknown'})`
       );
       for (const doc of vscode.workspace.textDocuments) {
         if (doc.languageId === LANGUAGE_ID && doc.uri.scheme === 'file') {
@@ -101,7 +101,7 @@ class IsurusLspClient {
 
   request(method, params) {
     if (!this.proc) {
-      return Promise.reject(new Error('isurus lsp is not running'));
+      return Promise.reject(new Error('nc lsp is not running'));
     }
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
@@ -160,7 +160,7 @@ class IsurusLspClient {
       try {
         msg = JSON.parse(bodyBuf.toString('utf8'));
       } catch (err) {
-        this.outputChannel.appendLine(`[isurus-lsp] Invalid JSON message: ${err.message}`);
+        this.outputChannel.appendLine(`[nc-lsp] Invalid JSON message: ${err.message}`);
         continue;
       }
       this._handleMessage(msg);
@@ -291,7 +291,7 @@ class IsurusLspClient {
     } catch (_) {
       // Process may already have exited
     }
-    this._rejectAll(new Error('isurus lsp stopped'));
+    this._rejectAll(new Error('nc lsp stopped'));
   }
 }
 
@@ -325,7 +325,7 @@ let outputChannel = null;
 let diagnostics = null;
 
 function getConfig() {
-  return vscode.workspace.getConfiguration('isurus');
+  return vscode.workspace.getConfiguration('nc');
 }
 
 async function restartClient() {
@@ -335,21 +335,21 @@ async function restartClient() {
   }
   const cfg = getConfig();
   if (!cfg.get('lsp.enable', true)) {
-    outputChannel.appendLine('[isurus-lsp] Disabled via isurus.lsp.enable');
+    outputChannel.appendLine('[nc-lsp] Disabled via nc.lsp.enable');
     return;
   }
   if (!vscode.workspace.isTrusted) {
-    outputChannel.appendLine('[isurus-lsp] Skipped in untrusted workspace.');
+    outputChannel.appendLine('[nc-lsp] Skipped in untrusted workspace.');
     return;
   }
-  const binary = cfg.get('lsp.path', 'isurus') || 'isurus';
-  const client = new IsurusLspClient(binary, outputChannel, diagnostics);
+  const binary = cfg.get('lsp.path', 'nc') || 'nc';
+  const client = new NomancryLspClient(binary, outputChannel, diagnostics);
   activeClient = client;
   try {
     await client.start();
   } catch (err) {
     vscode.window.showWarningMessage(
-      `Isurus LSP failed to start (${binary} lsp): ${err.message}. Set isurus.lsp.path in Settings.`
+      `Nomancry LSP failed to start (${binary} lsp): ${err.message}. Set nc.lsp.path in Settings.`
     );
   }
 }
@@ -370,13 +370,13 @@ async function provideFormattingEdits(document) {
       vscode.TextEdit.replace(lspRangeToVscode(edit.range), edit.newText || '')
     );
   } catch (err) {
-    outputChannel.appendLine(`[isurus-lsp] formatting failed: ${err.message}`);
+    outputChannel.appendLine(`[nc-lsp] formatting failed: ${err.message}`);
     return [];
   }
 }
 
 function activate(context) {
-  outputChannel = vscode.window.createOutputChannel('Isurus Language Server');
+  outputChannel = vscode.window.createOutputChannel('Nomancry Language Server');
   diagnostics = vscode.languages.createDiagnosticCollection(LANGUAGE_ID);
   context.subscriptions.push(outputChannel, diagnostics);
 
@@ -412,8 +412,8 @@ function activate(context) {
     }),
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (
-        event.affectsConfiguration('isurus.lsp.enable') ||
-        event.affectsConfiguration('isurus.lsp.path')
+        event.affectsConfiguration('nc.lsp.enable') ||
+        event.affectsConfiguration('nc.lsp.path')
       ) {
         restartClient();
       }
@@ -581,8 +581,8 @@ function activate(context) {
 
   // Commands
   context.subscriptions.push(
-    vscode.commands.registerCommand('isurus.restartLsp', () => restartClient()),
-    vscode.commands.registerCommand('isurus.formatDocument', async () => {
+    vscode.commands.registerCommand('nc.restartLsp', () => restartClient()),
+    vscode.commands.registerCommand('nc.formatDocument', async () => {
       const editor = vscode.window.activeTextEditor;
       if (!editor || editor.document.languageId !== LANGUAGE_ID) {
         return;

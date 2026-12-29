@@ -1,6 +1,6 @@
 mod db_migrate
 
-// Zero-capability (`allow = []`) pure-Isurus migration planning utilities:
+// Zero-capability (`allow = []`) pure-Nomancry migration planning utilities:
 // - Versioned migration filename parsing (`V001__create_users.sql`)
 // - Case-insensitive 64-character hex SHA-256 checksum drift validation
 // - Monotonic version ordering checks

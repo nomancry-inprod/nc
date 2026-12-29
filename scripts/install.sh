@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Isurus one-command installer for Linux (x86_64/aarch64) and macOS (x86_64/arm64).
-# Repository: https://github.com/benthica/isurus
+# Nomancry one-command installer for Linux (x86_64/aarch64) and macOS (x86_64/arm64).
+# Repository: https://github.com/nomancry-inprod/nomancry
 
 set -eu
 
-REPO="benthica/isurus"
+REPO="nomancry-inprod/nomancry"
 DEFAULT_VERSION="latest"
 DEFAULT_PREFIX="${HOME:-/usr/local}/.local"
 
-VERSION="${ISURUS_VERSION:-$DEFAULT_VERSION}"
-PREFIX="${ISURUS_PREFIX:-$DEFAULT_PREFIX}"
+VERSION="${NC_VERSION:-$DEFAULT_VERSION}"
+PREFIX="${NC_PREFIX:-$DEFAULT_PREFIX}"
 FROM_SOURCE=0
 DRY_RUN=0
 
@@ -17,20 +17,20 @@ usage() {
     cat <<'EOF'
 Usage: install.sh [OPTIONS]
 
-Install the Isurus compiler binary from GitHub Releases or build from source.
+Install the Nomancry compiler binary from GitHub Releases or build from source.
 
 Options:
   --version <ver>   Release version to install (e.g. 3.2.0, v3.2.0, or latest)
-                    [default: latest; env: ISURUS_VERSION]
-  --prefix <dir>    Installation prefix; binary installs to <dir>/bin/isurus
-                    [default: $HOME/.local; env: ISURUS_PREFIX]
+                    [default: latest; env: NC_VERSION]
+  --prefix <dir>    Installation prefix; binary installs to <dir>/bin/nc
+                    [default: $HOME/.local; env: NC_PREFIX]
   --from-source     Build and install from source using cargo
   --dry-run         Print detected OS/arch, URLs, and install plan without
                     downloading or modifying any files
   -h, --help        Show this help message and exit
 
 Examples:
-  curl -fsSL https://github.com/benthica/isurus/releases/latest/download/install.sh | bash
+  curl -fsSL https://github.com/nomancry-inprod/nomancry/releases/latest/download/install.sh | bash
   bash scripts/install.sh --version v3.2.0 --prefix /usr/local
   bash scripts/install.sh --from-source --prefix "$HOME/.local"
   bash scripts/install.sh --dry-run
@@ -38,11 +38,11 @@ EOF
 }
 
 log() {
-    printf 'isurus-install: %s\n' "$*"
+    printf 'nc-install: %s\n' "$*"
 }
 
 err() {
-    printf 'isurus-install: error: %s\n' "$*" >&2
+    printf 'nc-install: error: %s\n' "$*" >&2
     exit 1
 }
 
@@ -75,7 +75,7 @@ detect_platform() {
         *) err "unsupported CPU architecture: $raw_arch" ;;
     esac
 
-    ASSET="isurus-${OS_NAME}-${ARCH_NAME}.tar.gz"
+    ASSET="nc-${OS_NAME}-${ARCH_NAME}.tar.gz"
 }
 
 check_downloader() {
@@ -142,7 +142,7 @@ check_c_compiler() {
     elif command -v clang >/dev/null 2>&1; then
         log "C compiler detected: $(command -v clang) (note: install a 'cc' symlink if needed)"
     else
-        log "warning: no C compiler ('cc') found on PATH. Isurus emits ISO C99 and requires cc/gcc/clang to build native binaries."
+        log "warning: no C compiler ('cc') found on PATH. Nomancry emits ISO C99 and requires cc/gcc/clang to build native binaries."
     fi
 }
 
@@ -201,7 +201,7 @@ done
 detect_platform
 VERSION="$(normalize_version "$VERSION")"
 BIN_DIR="${PREFIX%/}/bin"
-DEST_BIN="${BIN_DIR}/isurus"
+DEST_BIN="${BIN_DIR}/nc"
 
 if [ "$VERSION" = "latest" ]; then
     BASE_URL="https://github.com/${REPO}/releases/latest/download"
@@ -232,7 +232,7 @@ fi
 
 if [ "$FROM_SOURCE" -eq 1 ]; then
     command -v cargo >/dev/null 2>&1 || err "cargo is required for --from-source installation"
-    log "building Isurus from source with cargo build --release..."
+    log "building Nomancry from source with cargo build --release..."
     cargo build --release
     mkdir -p "$BIN_DIR"
     install -m 0755 "target/release/nc" "$DEST_BIN"
@@ -243,7 +243,7 @@ if [ "$FROM_SOURCE" -eq 1 ]; then
 fi
 
 check_downloader
-TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/isurus-install.XXXXXX")"
+TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/nc-install.XXXXXX")"
 trap 'rm -rf "$TMP_DIR"' EXIT INT TERM
 
 ARCHIVE_PATH="${TMP_DIR}/${ASSET}"
@@ -260,9 +260,9 @@ verify_checksum "$ARCHIVE_PATH" "$ASSET" "$SUMS_PATH"
 log "extracting ${ASSET}"
 tar -xzf "$ARCHIVE_PATH" -C "$TMP_DIR"
 
-SRC_BIN="$(find "$TMP_DIR" -maxdepth 3 -type f -name "isurus" | head -n 1 || true)"
+SRC_BIN="$(find "$TMP_DIR" -maxdepth 3 -type f -name "nc" | head -n 1 || true)"
 if [ -z "$SRC_BIN" ]; then
-    err "extracted archive did not contain an 'isurus' binary"
+    err "extracted archive did not contain an 'nc' binary"
 fi
 
 mkdir -p "$BIN_DIR"

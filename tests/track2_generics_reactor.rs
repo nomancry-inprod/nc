@@ -5,27 +5,27 @@ use std::path::PathBuf;
 use std::process::Command;
 use std::time::{Duration, Instant};
 
-fn isurus_bin() -> PathBuf {
+fn nc_bin() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_nc"))
 }
 
 fn temp_dir(name: &str) -> PathBuf {
     let mut p = std::env::temp_dir();
-    p.push(format!("isurus_track2_{}_{}", name, std::process::id()));
+    p.push(format!("nc_track2_{}_{}", name, std::process::id()));
     let _ = fs::remove_dir_all(&p);
     fs::create_dir_all(&p).expect("create temp dir");
     p
 }
 
-fn run_isurus_source(name: &str, src: &str) -> (i32, String, String) {
+fn run_nc_source(name: &str, src: &str) -> (i32, String, String) {
     let dir = temp_dir(name);
     let file = dir.join("main.nc");
     fs::write(&file, src).expect("write source");
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .arg("run")
         .arg(&file)
         .output()
-        .expect("run isurus");
+        .expect("run nc");
     let code = out.status.code().unwrap_or(-1);
     let stdout = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     let stderr = String::from_utf8_lossy(&out.stderr).replace("\r\n", "\n");
@@ -57,7 +57,7 @@ fn main() -> i64 uses [IO] {
     return s.second + p2.first
 }
 "#;
-    let (code, stdout, stderr) = run_isurus_source("gen_struct_pair", src);
+    let (code, stdout, stderr) = run_nc_source("gen_struct_pair", src);
     assert_eq!(code, 49, "stderr: {stderr}\nstdout: {stdout}");
     assert_eq!(stdout, "hello\n42\nworld\n");
 }
@@ -98,7 +98,7 @@ fn main() -> i64 uses [IO] {
     }
 }
 "#;
-    let (code, stdout, stderr) = run_isurus_source("gen_enum_either", src);
+    let (code, stdout, stderr) = run_nc_source("gen_enum_either", src);
     assert_eq!(code, 10, "stderr: {stderr}\nstdout: {stdout}");
     assert_eq!(stdout, "L:10\nR:ok\n");
 }
@@ -131,7 +131,7 @@ fn main() -> i64 uses [IO] {
     return 0
 }
 "#;
-    let (code, stdout, stderr) = run_isurus_source("nested_generics", src);
+    let (code, stdout, stderr) = run_nc_source("nested_generics", src);
     assert_eq!(code, 0, "stderr: {stderr}\nstdout: {stdout}");
     assert_eq!(stdout, "100\n");
 }
@@ -171,7 +171,7 @@ fn main() -> i64 uses [IO] {
     return 0
 }
 "#;
-    let (code, stdout, stderr) = run_isurus_source("gen_closure_trait", src);
+    let (code, stdout, stderr) = run_nc_source("gen_closure_trait", src);
     assert_eq!(code, 0, "stderr: {stderr}\nstdout: {stdout}");
     assert_eq!(stdout, "42\n");
 }
@@ -182,7 +182,7 @@ fn http_router_package_checks_cleanly() {
         .join("packages")
         .join("http_router")
         .join("nc.toml");
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .args(["check", "--manifest"])
         .arg(&manifest)
         .output()
@@ -282,7 +282,7 @@ fn main() -> i64 uses [IO] {
     return 0
 }
 "#;
-    let (code, stdout, stderr) = run_isurus_source("http_router_ws", src);
+    let (code, stdout, stderr) = run_nc_source("http_router_ws", src);
     assert_eq!(code, 0, "stderr: {stderr}\nstdout: {stdout}");
     assert_eq!(
         stdout,
@@ -301,7 +301,7 @@ fn main() -> i64 {
     return 0
 }
 "#;
-    let (code, _stdout, stderr) = run_isurus_source("tarpit_cap_denied", src);
+    let (code, _stdout, stderr) = run_nc_source("tarpit_cap_denied", src);
     assert_ne!(code, 0);
     assert!(
         stderr.contains("E204_MISSING_CAPABILITY") && stderr.contains("Deception.Tarpit"),
@@ -397,7 +397,7 @@ fn main() -> i64 uses [IO, Net.Listen, Deception.Tarpit] {
     let bin = dir.join("server");
     fs::write(&file, src).expect("write source");
 
-    let build = Command::new(isurus_bin())
+    let build = Command::new(nc_bin())
         .args(["build", "-o"])
         .arg(&bin)
         .arg(&file)

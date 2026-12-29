@@ -11,7 +11,7 @@ Nomancry ships a zero-dependency package manager (`nc add`, `nc remove`, `nc loc
   ```
 - Versioned dependency shorthand:
   ```bash
-  nc add isurus_http_resilient@^1.0.0
+  nc add nc_http_resilient@^1.0.0
   ```
 
 Both forms update `[dependencies]` in `nc.toml` and automatically refresh `nc.lock` with deterministic SHA-256 tree checksums covering all `.nc` files and the dependency's `nc.toml`.

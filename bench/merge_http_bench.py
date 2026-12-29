@@ -222,7 +222,7 @@ def load_input_files(paths: list[str | Path]) -> tuple[list[dict[str, Any]], lis
 
 def merge_results(
     paths: list[str | Path],
-    baseline: str = "isurus",
+    baseline: str = "nc",
 ) -> dict[str, Any]:
     """Aggregate repeated HTTP bench runs into statistics and honesty-checked ratios."""
     cells, meta_records, warnings = load_input_files(paths)
@@ -444,8 +444,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("input_files", nargs="+", help="One or more HTTP bench JSON result files.")
     parser.add_argument(
         "--baseline",
-        default="isurus",
-        help="Baseline target name for ratio calculations (default: isurus).",
+        default="nc",
+        help="Baseline target name for ratio calculations (default: nc).",
     )
     parser.add_argument("--json-out", help="Write merged JSON output to this path.")
     parser.add_argument("--md-out", help="Write Markdown table output to this path.")

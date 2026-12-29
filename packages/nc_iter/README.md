@@ -1,4 +1,4 @@
-# `isurus_iter`
+# `nc_iter`
 
 Zero-capability (`allow = []`) pure functional iterator and collection combinators for Nomancry v3.2.0.
 

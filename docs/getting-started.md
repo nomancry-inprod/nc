@@ -82,4 +82,4 @@ nc fuzz --ai
 }
 ```
 
-Tools exposed by `nc mcp`: `isurus_check`, `isurus_audit`, `isurus_audit_diff`, `isurus_fuzz`, `isurus_test`, `isurus_attest`, `isurus_fmt`, `isurus_emit_c`, `isurus_run`, `isurus_context_pack`, `isurus_prove`, `isurus_replay`, `isurus_trace_diff`, `isurus_bindgen_preview`, `isurus_audit_capabilities`, and `isurus_wgsl_preview`.
+Tools exposed by `nc mcp`: `nc_check`, `nc_audit`, `nc_audit_diff`, `nc_fuzz`, `nc_test`, `nc_attest`, `nc_fmt`, `nc_emit_c`, `nc_run`, `nc_context_pack`, `nc_prove`, `nc_replay`, `nc_trace_diff`, `nc_bindgen_preview`, `nc_audit_capabilities`, and `nc_wgsl_preview`.

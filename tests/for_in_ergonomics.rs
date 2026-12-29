@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 static TEST_COUNTER: AtomicU64 = AtomicU64::new(0);
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
@@ -12,7 +12,7 @@ fn temp_isr_path(name: &str) -> PathBuf {
     let id = TEST_COUNTER.fetch_add(1, Ordering::Relaxed);
     let mut p = std::env::temp_dir();
     p.push(format!(
-        "isurus_for_in_{}_{}_{}.nc",
+        "nc_for_in_{}_{}_{}.nc",
         name,
         std::process::id(),
         id
@@ -23,10 +23,10 @@ fn temp_isr_path(name: &str) -> PathBuf {
 fn run_isr(name: &str, src: &str) -> String {
     let path = temp_isr_path(name);
     std::fs::write(&path, src).expect("write temp .nc");
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .args(["run", path.to_str().unwrap()])
         .output()
-        .expect("run isurus");
+        .expect("run nc");
     let _ = std::fs::remove_file(&path);
     assert!(
         out.status.success(),
@@ -41,10 +41,10 @@ fn run_isr(name: &str, src: &str) -> String {
 fn check_ai_fails(name: &str, src: &str, expected_code: &str) {
     let path = temp_isr_path(name);
     std::fs::write(&path, src).expect("write temp .nc");
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .args(["check", "--ai", path.to_str().unwrap()])
         .output()
-        .expect("check --ai isurus");
+        .expect("check --ai nc");
     let _ = std::fs::remove_file(&path);
     assert!(
         !out.status.success(),

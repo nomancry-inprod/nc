@@ -1,8 +1,8 @@
 mod v08_str_json_test
 
 pub fn test_strings() {
-    let clean = str_trim("  isurus  ")
-    assert_str_eq(clean, "isurus")
+    let clean = str_trim("  nc  ")
+    assert_str_eq(clean, "nc")
     assert(str_contains(clean, "sur"))
     assert_eq(str_len(clean), 6)
     let joined = str_concat("v", i64_to_str(8))
@@ -28,5 +28,5 @@ pub fn test_json_extract() {
 pub fn main()
     uses [IO]
 {
-    print(str_concat("isurus ", i64_to_str(8)))
+    print(str_concat("nc ", i64_to_str(8)))
 }

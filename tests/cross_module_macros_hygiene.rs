@@ -2,7 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
@@ -21,7 +21,7 @@ struct TempCase {
 impl TempCase {
     fn new(label: &str) -> Self {
         let dir = std::env::temp_dir().join(format!(
-            "isurus_xmod_mac_{}_{}",
+            "nc_xmod_mac_{}_{}",
             label,
             std::process::id()
         ));
@@ -40,11 +40,11 @@ impl TempCase {
     }
 
     fn run_args(&self, args: &[&str]) -> std::process::Output {
-        Command::new(isurus_bin())
+        Command::new(nc_bin())
             .current_dir(&self.dir)
             .args(args)
             .output()
-            .expect("invoke isurus binary")
+            .expect("invoke nc binary")
     }
 }
 
@@ -241,7 +241,7 @@ pub fn main() uses [IO] {
     let lock_out = tc.run_args(&["lock"]);
     assert!(
         lock_out.status.success(),
-        "isurus lock failed:\nstdout:\n{}\nstderr:\n{}",
+        "nc lock failed:\nstdout:\n{}\nstderr:\n{}",
         stdout_norm(&lock_out),
         stderr_norm(&lock_out)
     );
@@ -249,7 +249,7 @@ pub fn main() uses [IO] {
     let run_out = tc.run_args(&["run", main.to_str().unwrap()]);
     assert!(
         run_out.status.success(),
-        "isurus run failed:\nstdout:\n{}\nstderr:\n{}",
+        "nc run failed:\nstdout:\n{}\nstderr:\n{}",
         stdout_norm(&run_out),
         stderr_norm(&run_out)
     );

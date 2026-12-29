@@ -3,15 +3,15 @@ mod test_postgres_e2e
 import lib
 
 // Live E2E test exercising the real ffi_postgres bindings against PostgreSQL.
-// Requires libpq-dev headers and the native isurus_pq_* C shim at link time (CI-only).
+// Requires libpq-dev headers and the native nc_pq_* C shim at link time (CI-only).
 //
 // Connection URL is read from DATABASE_URL; if unset, defaults to the
 // db-integration service container defined in .github/workflows/ci.yml
-// (postgres:16-alpine on 127.0.0.1:5432, db=isurus_ci, user=isurus).
+// (postgres:16-alpine on 127.0.0.1:5432, db=nc_ci, user=nc).
 // sslmode=disable matches the unencrypted CI service container while
-// ffi_postgres keeps ISURUS_PG_SSLMODE_VERIFY_DEFAULT=1 for production defaults.
+// ffi_postgres keeps NC_PG_SSLMODE_VERIFY_DEFAULT=1 for production defaults.
 //
-// Linear handle note: in Isurus v3.2.0, reading `.handle` on a linear struct
+// Linear handle note: in Nomancry v3.2.0, reading `.handle` on a linear struct
 // consumes that binding (E219_USE_AFTER_MOVE if reused). We extract each handle
 // once into an `i64` for the raw-handle query calls and reconstruct
 // `PgConn { handle: ... }` / `PgResult { handle: ... }` when calling
@@ -22,9 +22,9 @@ fn get_database_url() -> str
 {
     match env_get("DATABASE_URL") {
         Some(url) => return url,
-        None => return "postgresql://isurus:isurus_ci_password@127.0.0.1:5432/isurus_ci?sslmode=disable",
+        None => return "postgresql://nc:nc_ci_password@127.0.0.1:5432/nc_ci?sslmode=disable",
     }
-    return "postgresql://isurus:isurus_ci_password@127.0.0.1:5432/isurus_ci?sslmode=disable"
+    return "postgresql://nc:nc_ci_password@127.0.0.1:5432/nc_ci?sslmode=disable"
 }
 
 fn check_command_ok(res_h: i64, label: str) -> i64
@@ -71,7 +71,7 @@ fn run_postgres_e2e() -> i64
     // 1. Create a session-scoped temporary table (no raw string interpolation).
     let res_create: PgResult = pg_exec_params_0(
         conn_h,
-        "CREATE TEMP TABLE isurus_e2e_items (id SERIAL PRIMARY KEY, slug TEXT NOT NULL UNIQUE, label TEXT NOT NULL)",
+        "CREATE TEMP TABLE nc_e2e_items (id SERIAL PRIMARY KEY, slug TEXT NOT NULL UNIQUE, label TEXT NOT NULL)",
     )
     let create_h: i64 = res_create.handle
     if create_h == 0 {
@@ -90,9 +90,9 @@ fn run_postgres_e2e() -> i64
     // 2. Parameterized INSERT using pg_exec_params_2_text ($1, $2).
     let res_ins: PgResult = pg_exec_params_2_text(
         conn_h,
-        "INSERT INTO isurus_e2e_items (slug, label) VALUES ($1, $2)",
+        "INSERT INTO nc_e2e_items (slug, label) VALUES ($1, $2)",
         "alpha-1",
-        "isurus_pg_ok",
+        "nc_pg_ok",
     )
     let ins_h: i64 = res_ins.handle
     if ins_h == 0 {
@@ -111,7 +111,7 @@ fn run_postgres_e2e() -> i64
     // 3. Parameterized SELECT using pg_exec_params_1_text ($1) and verify result.
     let res_sel: PgResult = pg_exec_params_1_text(
         conn_h,
-        "SELECT slug, label FROM isurus_e2e_items WHERE slug = $1",
+        "SELECT slug, label FROM nc_e2e_items WHERE slug = $1",
         "alpha-1",
     )
     let sel_h: i64 = res_sel.handle
@@ -147,7 +147,7 @@ fn run_postgres_e2e() -> i64
         print("FAIL SELECT returned unexpected row/col count")
         return 1
     }
-    if !str_eq(got_slug, "alpha-1") || !str_eq(got_label, "isurus_pg_ok") {
+    if !str_eq(got_slug, "alpha-1") || !str_eq(got_label, "nc_pg_ok") {
         let _fin7: i64 = pg_finish(PgConn { handle: conn_h })
         print(str_concat("FAIL SELECT value mismatch: ", got_label))
         return 1
@@ -156,7 +156,7 @@ fn run_postgres_e2e() -> i64
     // 4. Clean up temporary table via pg_exec_params_0.
     let res_drop: PgResult = pg_exec_params_0(
         conn_h,
-        "DROP TABLE isurus_e2e_items",
+        "DROP TABLE nc_e2e_items",
     )
     let drop_h: i64 = res_drop.handle
     if drop_h == 0 {

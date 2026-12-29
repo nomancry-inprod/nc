@@ -12,7 +12,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cross_lang_bench as clb  # noqa: E402
 
-ARGS = argparse.Namespace(isurus="isurus", cc="zig cc", cxx="c++", rustc="rustc", go="go")
+ARGS = argparse.Namespace(nc="nc", cc="zig cc", cxx="c++", rustc="rustc", go="go")
 
 
 class TestFairness(unittest.TestCase):
@@ -31,12 +31,12 @@ class TestFairness(unittest.TestCase):
         checked = clb.LANGUAGE_SPECS["rust-checked"].compile_args(ARGS, "O2")
         self.assertEqual(checked, [*plain, "-C", "overflow-checks=on"])
 
-    def test_zig_targets_baseline_cpu_for_c_and_isurus(self) -> None:
+    def test_zig_targets_baseline_cpu_for_c_and_nc(self) -> None:
         self.assertIn("-mcpu=baseline", clb.LANGUAGE_SPECS["c99"].compile_args(ARGS, "O2"))
         self.assertNotIn("-mcpu=baseline", clb.LANGUAGE_SPECS["cxx"].compile_args(ARGS, "O2"))
-        with mock.patch.dict(clb.os.environ, {"ISURUS_CC_FLAGS": "-DX"}):
-            env = clb.isurus_env("zig cc")
-        self.assertEqual((env["CC"], env["ISURUS_CC_FLAGS"]), ("zig", "-DX -mcpu=baseline"))
+        with mock.patch.dict(clb.os.environ, {"NC_CC_FLAGS": "-DX"}):
+            env = clb.nc_env("zig cc")
+        self.assertEqual((env["CC"], env["NC_CC_FLAGS"]), ("zig", "-DX -mcpu=baseline"))
 
     def test_runs_are_interleaved_and_warmup_is_discarded(self) -> None:
         langs = {l: {"compile_ok": True, "binary": l} for l in ("a", "b")}

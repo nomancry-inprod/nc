@@ -10,6 +10,6 @@ allow_ffi = ["tls"]
 [native]
 native_id = "tls"
 native_mode = "system_lib"
-native_defines = ["ISURUS_TLS_VERIFY_DEFAULT=1"]
+native_defines = ["NC_TLS_VERIFY_DEFAULT=1"]
 native_link_libs = ["ssl", "crypto"]
 native_min_cc = "any"

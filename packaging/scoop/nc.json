@@ -1,15 +1,15 @@
 {
   "version": "3.5.0",
-  "description": "Isurus programming language compiler with capability checks, contracts and ISO C99 code generation.",
-  "homepage": "https://benthica.github.io/isurus/",
+  "description": "Nomancry programming language compiler with capability checks, contracts and ISO C99 code generation.",
+  "homepage": "https://benthica.github.io/nc/",
   "license": "MIT",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/benthica/isurus/releases/download/v3.5.0/nc-windows-x86_64.zip",
+      "url": "https://github.com/nomancry-inprod/nomancry/releases/download/v3.5.0/nc-windows-x86_64.zip",
       "hash": "b6a5b15eb229f652b2bd701b70d7403fff2ac16d2d0729598e7409508b8bc4a4"
     }
   },
-  "bin": "isurus.exe",
+  "bin": "nc.exe",
   "suggest": {
     "C compiler (for build/run)": [
       "main/zig",
@@ -17,12 +17,12 @@
     ]
   },
   "checkver": {
-    "github": "https://github.com/benthica/isurus"
+    "github": "https://github.com/nomancry-inprod/nomancry"
   },
   "autoupdate": {
     "architecture": {
       "64bit": {
-        "url": "https://github.com/benthica/isurus/releases/download/v$version/nc-windows-x86_64.zip"
+        "url": "https://github.com/nomancry-inprod/nomancry/releases/download/v$version/nc-windows-x86_64.zip"
       }
     },
     "hash": {

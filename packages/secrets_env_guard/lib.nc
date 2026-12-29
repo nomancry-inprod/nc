@@ -1,7 +1,7 @@
 mod secrets_env_guard
 
 // Zero-capability (allow = [], no capabilities/FFI) startup config/env
-// validation and redacted diagnostic summary reporter for Isurus.
+// validation and redacted diagnostic summary reporter for Nomancry.
 //
 // Features:
 // - Required non-empty key/value validation

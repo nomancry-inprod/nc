@@ -15,15 +15,15 @@ static void sleep_ms(int ms) {
 }
 
 typedef struct {
-    isurus_cancel_token* tok;
+    nc_cancel_token* tok;
     int saw_cancel;
 } worker_ctx;
 
 static void* worker_poll_fn(void* arg) {
     worker_ctx* ctx = (worker_ctx*)arg;
-    int64_t start = isurus_mono_ms();
-    while (!isurus_cancel_is_cancelled(ctx->tok)) {
-        if (isurus_mono_ms() - start > 5000) {
+    int64_t start = nc_mono_ms();
+    while (!nc_cancel_is_cancelled(ctx->tok)) {
+        if (nc_mono_ms() - start > 5000) {
             ctx->saw_cancel = 0;
             return NULL;
         }
@@ -34,54 +34,54 @@ static void* worker_poll_fn(void* arg) {
 }
 
 static void* trigger_after_delay_fn(void* arg) {
-    isurus_cancel_token* tok = (isurus_cancel_token*)arg;
+    nc_cancel_token* tok = (nc_cancel_token*)arg;
     sleep_ms(20);
-    isurus_cancel_trigger(tok);
+    nc_cancel_trigger(tok);
     return NULL;
 }
 
 int main(void) {
     /* 1. NULL safety */
-    isurus_cancel_init(NULL);
-    isurus_cancel_init_deadline(NULL, 50);
-    isurus_cancel_trigger(NULL);
-    assert(isurus_cancel_is_cancelled(NULL) == 0);
+    nc_cancel_init(NULL);
+    nc_cancel_init_deadline(NULL, 50);
+    nc_cancel_trigger(NULL);
+    assert(nc_cancel_is_cancelled(NULL) == 0);
 
     /* 2. Manual init / trigger / const check */
-    isurus_cancel_token tok;
-    isurus_cancel_init(&tok);
+    nc_cancel_token tok;
+    nc_cancel_init(&tok);
     assert(tok.deadline_ms == 0);
-    assert(isurus_cancel_is_cancelled(&tok) == 0);
-    isurus_cancel_trigger(&tok);
-    const isurus_cancel_token* ctok = &tok;
-    assert(isurus_cancel_is_cancelled(ctok) == 1);
+    assert(nc_cancel_is_cancelled(&tok) == 0);
+    nc_cancel_trigger(&tok);
+    const nc_cancel_token* ctok = &tok;
+    assert(nc_cancel_is_cancelled(ctok) == 1);
     /* Re-init resets cancelled flag and deadline */
-    isurus_cancel_init(&tok);
-    assert(isurus_cancel_is_cancelled(&tok) == 0);
+    nc_cancel_init(&tok);
+    assert(nc_cancel_is_cancelled(&tok) == 0);
 
     /* 3. Non-positive timeout means no deadline */
-    isurus_cancel_init_deadline(&tok, 0);
+    nc_cancel_init_deadline(&tok, 0);
     assert(tok.deadline_ms == 0);
-    assert(isurus_cancel_is_cancelled(&tok) == 0);
-    isurus_cancel_init_deadline(&tok, -10);
+    assert(nc_cancel_is_cancelled(&tok) == 0);
+    nc_cancel_init_deadline(&tok, -10);
     assert(tok.deadline_ms == 0);
-    assert(isurus_cancel_is_cancelled(&tok) == 0);
+    assert(nc_cancel_is_cancelled(&tok) == 0);
 
     /* 4. Positive deadline expires monotonically */
-    isurus_cancel_init_deadline(&tok, 40);
+    nc_cancel_init_deadline(&tok, 40);
     assert(tok.deadline_ms > 0);
-    assert(isurus_cancel_is_cancelled(&tok) == 0);
+    assert(nc_cancel_is_cancelled(&tok) == 0);
     sleep_ms(55);
-    assert(isurus_cancel_is_cancelled(&tok) == 1);
+    assert(nc_cancel_is_cancelled(&tok) == 1);
 
     /* 5. Overflow saturation guard */
-    isurus_cancel_init_deadline(&tok, INT64_MAX);
+    nc_cancel_init_deadline(&tok, INT64_MAX);
     assert(tok.deadline_ms == INT64_MAX);
-    assert(isurus_cancel_is_cancelled(&tok) == 0);
+    assert(nc_cancel_is_cancelled(&tok) == 0);
 
     /* 6. Multi-thread cancel test: 4 reader threads + 1 delayed trigger thread */
-    isurus_cancel_token mt_tok;
-    isurus_cancel_init(&mt_tok);
+    nc_cancel_token mt_tok;
+    nc_cancel_init(&mt_tok);
     pthread_t workers[4];
     worker_ctx ctxs[4];
     for (int i = 0; i < 4; i++) {
@@ -96,11 +96,11 @@ int main(void) {
         assert(pthread_join(workers[i], NULL) == 0);
         assert(ctxs[i].saw_cancel == 1);
     }
-    assert(isurus_cancel_is_cancelled(&mt_tok) == 1);
+    assert(nc_cancel_is_cancelled(&mt_tok) == 1);
 
     /* 7. Multi-thread manual trigger overrides long deadline */
-    isurus_cancel_token dt_tok;
-    isurus_cancel_init_deadline(&dt_tok, 60000);
+    nc_cancel_token dt_tok;
+    nc_cancel_init_deadline(&dt_tok, 60000);
     worker_ctx dctx;
     dctx.tok = &dt_tok;
     dctx.saw_cancel = 0;

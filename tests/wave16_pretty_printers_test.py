@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for Isurus Wave 16 Track 05 GDB & LLDB pretty printers v2."""
+"""Unit tests for Nomancry Wave 16 Track 05 GDB & LLDB pretty printers v2."""
 
 import json
 import os
@@ -12,8 +12,8 @@ if os.path.isdir(DEBUG_DIR):
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
-import isurus_gdb  # noqa: E402
-import isurus_lldb  # noqa: E402
+import nc_gdb  # noqa: E402
+import nc_lldb  # noqa: E402
 
 
 def verify_module(mod, label: str) -> None:
@@ -72,7 +72,7 @@ def verify_module(mod, label: str) -> None:
     assert stkids == [("[0]", 3), ("[1]", 4)]
 
     # 8. Security invariant: secret[T] MUST be redacted
-    sec, sec_kids = mod.format_value("isurus_secret_str", {"value": "topsecret"})
+    sec, sec_kids = mod.format_value("nc_secret_str", {"value": "topsecret"})
     assert sec == "<REDACTED secret[str]>" and sec_kids == [], f"{label} secret leak: {sec}"
 
 
@@ -83,17 +83,17 @@ def verify_launch_json() -> None:
     assert data["version"] == "0.2.0"
     cfgs = data["configurations"]
     by_name = {c["name"]: c for c in cfgs}
-    assert "Isurus: Debug (Native DAP)" in by_name
-    assert by_name["Isurus: Debug (Native DAP)"]["type"] == "isurus"
-    assert "Isurus: Debug with LLDB + Pretty Printers" in by_name
-    assert by_name["Isurus: Debug with LLDB + Pretty Printers"]["type"] == "lldb"
-    assert "Isurus: Debug with GDB + Pretty Printers" in by_name
-    assert by_name["Isurus: Debug with GDB + Pretty Printers"]["type"] == "cppdbg"
+    assert "Nomancry: Debug (Native DAP)" in by_name
+    assert by_name["Nomancry: Debug (Native DAP)"]["type"] == "nc"
+    assert "Nomancry: Debug with LLDB + Pretty Printers" in by_name
+    assert by_name["Nomancry: Debug with LLDB + Pretty Printers"]["type"] == "lldb"
+    assert "Nomancry: Debug with GDB + Pretty Printers" in by_name
+    assert by_name["Nomancry: Debug with GDB + Pretty Printers"]["type"] == "cppdbg"
 
 
 def main() -> int:
-    verify_module(isurus_gdb, "gdb")
-    verify_module(isurus_lldb, "lldb")
+    verify_module(nc_gdb, "gdb")
+    verify_module(nc_lldb, "lldb")
     verify_launch_json()
     print("PASS: Track 05 GDB & LLDB pretty printers v2 + launch.json verified (100%).")
     return 0

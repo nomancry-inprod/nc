@@ -121,9 +121,9 @@ pub fn main() uses [IO] {
 ### Wave 13 Multi-Core C99 Work-Stealing Runtime
 
 Beneath the compiler, `runtime/nc_async_runtime.h` provides a standalone ISO C99 (`-std=c99 -O2 -Wall -Wextra -Werror -pthread`, zero `-lm`) work-stealing async runtime with:
-- **Work-stealing deques** (`isurus_async_runtime_t`): LIFO `pop_bottom` for owners, FIFO `steal_top` for thieves.
-- **Task handles & combinators**: `isurus_async_spawn`, `isurus_async_await`, `isurus_async_join_all`, `isurus_async_select_first`.
-- **Hierarchical cancellation**: `isurus_cancel_token_t` with parent-to-child propagation and monotonic deadline clamping.
+- **Work-stealing deques** (`nc_async_runtime_t`): LIFO `pop_bottom` for owners, FIFO `steal_top` for thieves.
+- **Task handles & combinators**: `nc_async_spawn`, `nc_async_await`, `nc_async_join_all`, `nc_async_select_first`.
+- **Hierarchical cancellation**: `nc_cancel_token_t` with parent-to-child propagation and monotonic deadline clamping.
 - **Cross-OS non-blocking I/O poller**: `epoll` (Linux), `kqueue` (macOS/BSD), `poll` (other POSIX), `WSAPoll` (Windows).
 - **Pure Nomancry API layer**: `packages/nc_async_std/` (`TimeoutBudget`, `CancelToken`, `TaskGroup`, `BoundedChannel`, `SelectOutcome`) with zero declared capabilities (`uses []`).
 
@@ -131,7 +131,7 @@ See [ASYNC_RUNTIME_ARCHITECTURE.md](ASYNC_RUNTIME_ARCHITECTURE.md) for measured 
 
 ### Planned Wave 14+ Surface Syntax (`async fn` / `await`)
 
-Surface `async fn` and `await` keywords are specified in [DESIGN_GENERICS_AND_ASYNC.md](DESIGN_GENERICS_AND_ASYNC.md) but are **not yet enabled** in `src/lexer.rs` / `src/parser.rs` at HEAD `43cbfb3`. Until lowered, use `scope { spawn ... }` with bounded channels in `.nc` code and `isurus_async_spawn` / `isurus_async_await` in C99 runtime integrations.
+Surface `async fn` and `await` keywords are specified in [DESIGN_GENERICS_AND_ASYNC.md](DESIGN_GENERICS_AND_ASYNC.md) but are **not yet enabled** in `src/lexer.rs` / `src/parser.rs` at HEAD `43cbfb3`. Until lowered, use `scope { spawn ... }` with bounded channels in `.nc` code and `nc_async_spawn` / `nc_async_await` in C99 runtime integrations.
 
 ---
 
@@ -172,7 +172,7 @@ pub fn main() uses [Net, IO] {
 
 For high-concurrency C99 integrations, `runtime/nc_conn_pool.h` and `runtime/nc_https_client.h` provide:
 - Bounded thread-safe connection pooling with idle reaping, `max_lifetime_ms` rotation, and `MSG_PEEK` dead-socket checks.
-- Optional OpenSSL 3.x TLS 1.3 mode (`-DISURUS_TLS_OPENSSL -lssl -lcrypto`) with strict certificate verification, SNI, and ALPN.
+- Optional OpenSSL 3.x TLS 1.3 mode (`-DNC_TLS_OPENSSL -lssl -lcrypto`) with strict certificate verification, SNI, and ALPN.
 - Always-on CRLF header-injection rejection and SSRF private-IP blocking by default.
 
 See [TLS_AND_POOLING_GUIDE.md](TLS_AND_POOLING_GUIDE.md) for configuration fields and build flags.

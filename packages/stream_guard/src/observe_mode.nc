@@ -4,7 +4,7 @@ import sliding_window
 
 // Production Hardening Pack 1 — Pillar 3: --observe Audit-Only Mode & Zero-Friction Onboarding
 // Pure module (uses []): evaluates requests without breaking live MCP workflows,
-// aligns preflight doctor output with `isurus doctor --ai` JSON schema, and generates
+// aligns preflight doctor output with `nc doctor --ai` JSON schema, and generates
 // 1-command wrap configs for existing MCP servers.
 
 pub fn mode_observe() -> str {
@@ -262,8 +262,8 @@ pub fn doctor_check_to_json(name: str, status: str, detail: str) -> str {
     return out
 }
 
-// Preflight doctor check aligned with `isurus doctor --ai` JSON structure.
-pub fn run_preflight_doctor(cfg: StreamConfig, mode: str, protocol: str, isurus_version: str) -> DoctorReport {
+// Preflight doctor check aligned with `nc doctor --ai` JSON structure.
+pub fn run_preflight_doctor(cfg: StreamConfig, mode: str, protocol: str, nc_version: str) -> DoctorReport {
     let mut checks_json: vec[str] = []
     let mut all_ok: bool = true
 
@@ -318,7 +318,7 @@ pub fn run_preflight_doctor(cfg: StreamConfig, mode: str, protocol: str, isurus_
 
     return DoctorReport {
         ok: all_ok,
-        version: isurus_version,
+        version: nc_version,
         mode: mode,
         protocol: protocol,
         checks_json: checks_json,
@@ -361,7 +361,7 @@ pub fn generate_wrap_config(wc: WrapConfig) -> str {
     }
     let mut out: str = "{\"mcpServers\":{\""
     out = str_concat(out, json_escape(wc.server_name))
-    out = str_concat(out, "\":{\"command\":\"isurus\",\"args\":[\"run\",\"--manifest\",\"stream_guard/nc.toml\",\"--\",")
+    out = str_concat(out, "\":{\"command\":\"nc\",\"args\":[\"run\",\"--manifest\",\"stream_guard/nc.toml\",\"--\",")
     out = str_concat(out, "\"")
     out = str_concat(out, mode_flag)
     out = str_concat(out, "\",\"--protocol\",\"")

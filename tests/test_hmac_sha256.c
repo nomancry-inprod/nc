@@ -21,7 +21,7 @@ static int run_case(const char* name,
     uint8_t digest[32];
     char actual_hex[65];
 
-    isurus_hmac_sha256(key, key_len, msg, msg_len, digest);
+    nc_hmac_sha256(key, key_len, msg, msg_len, digest);
     to_hex(digest, actual_hex);
 
     if (strcmp(actual_hex, expected_hex) != 0) {

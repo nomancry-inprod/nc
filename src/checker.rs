@@ -2620,7 +2620,7 @@ pub fn check_module(file: &str, module: &Module) -> CheckResult {
             let Some(got) = impl_by_name.get(req.name.as_str()) else {
                 if !req.is_extern {
                     let mangled = format!(
-                        "isurus_trait_{}_{}_{}",
+                        "nc_trait_{}_{}_{}",
                         im.trait_name,
                         im.target_ty.c_mangled(),
                         req.name
@@ -2684,7 +2684,7 @@ pub fn check_module(file: &str, module: &Module) -> CheckResult {
                 ));
                 continue;
             }
-            let mangled = format!("isurus_trait_{}_{}_{}", im.trait_name, im.target_ty.c_mangled(), got.name);
+            let mangled = format!("nc_trait_{}_{}_{}", im.trait_name, im.target_ty.c_mangled(), got.name);
             trait_methods.insert(
                 (im.target_ty.c_mangled(), got.name.clone()),
                 (
@@ -8994,7 +8994,7 @@ impl<'a> FnChecker<'a> {
                                                     .collect();
                                                 let ret = subst_self_ty(&m.ret_ty, &recv_ty);
                                                 found_bound = Some((
-                                                    format!("isurus_trait_{}_{}_{}", tr_name, recv_ty.c_mangled(), m.name),
+                                                    format!("nc_trait_{}_{}_{}", tr_name, recv_ty.c_mangled(), m.name),
                                                     FnSig {
                                                         params,
                                                         ret,

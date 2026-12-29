@@ -6,7 +6,7 @@ Optional out-of-process fast dev backend for Nomancry that consumes **YDIR v1** 
 
 - This crate is **standalone** (`tools/nc-cranelift/Cargo.toml`).
 - Do **not** add `[workspace]` or `cranelift-*` dependencies to the root `Cargo.toml`.
-- Core `nc` discovers this binary via `ISURUS_CRANELIFT`, as a sibling of `current_exe()`, or on `PATH`.
+- Core `nc` discovers this binary via `NC_CRANELIFT`, as a sibling of `current_exe()`, or on `PATH`.
 
 ## Schema Alignment (`ydir_version`)
 

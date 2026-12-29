@@ -1,4 +1,4 @@
-# `isurus_stack_kv`: Native Nomancry KV, Cache & Double-Entry Ledger Library
+# `nc_stack_kv`: Native Nomancry KV, Cache & Double-Entry Ledger Library
 
 Pure 0-capability Nomancry (`.nc`) storage and FinTech library combining a RESP3 wire-protocol codec, contract-verified double-entry ledger validation with banker's rounding fees, and Jump Consistent Hash partitioning.
 

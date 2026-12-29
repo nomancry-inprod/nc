@@ -41,7 +41,7 @@ Two distinct bottlenecks were identified via `gcc -ftime-report` and code inspec
 - **`minimal_num`** (3,088 lines, 228 `static inline`): `phase parsing` = **0.06s** (3,695k GGC), `phase opt and generate` = **0.04s** (720k GGC; `callgraph functions expansion` = 0.03s / 562k GGC). Total = **0.11s**, GGC = **5,630k**.
 - **`str_basic`** (3,100 lines, 228 `static inline`): `phase parsing` = **0.07s** (3,699k GGC), `phase opt and generate` = **0.11s** (3,528k GGC; `callgraph functions expansion` = **0.09s / 2,374k GGC**). Total = **0.18s**, GGC = **8,442k**.
 
-Calling `str_trim` / `str_concat` / `str_contains` / `str_len` prevents GCC from dead-code-eliminating the `static inline` string RC/hash-table runtime in `runtime/nc_rt.h` (lines 571-1242). GCC optimizes and inlines `isurus_str_own_cap` (704 B), `isurus_str_dec.part.0` (436 B), `isurus_str_len_slow` (310 B), etc. into `isurus_fn_transform` (**1,192 B**). Opt+codegen time jumps **2.75×** and GGC memory jumps **4.9×**.
+Calling `str_trim` / `str_concat` / `str_contains` / `str_len` prevents GCC from dead-code-eliminating the `static inline` string RC/hash-table runtime in `runtime/nc_rt.h` (lines 571-1242). GCC optimizes and inlines `nc_str_own_cap` (704 B), `nc_str_dec.part.0` (436 B), `nc_str_len_slow` (310 B), etc. into `nc_fn_transform` (**1,192 B**). Opt+codegen time jumps **2.75×** and GGC memory jumps **4.9×**.
 
 ### Bottleneck B, False-Positive Section Inclusion Bloats `str_heavy.c` by 2.21× (+3,752 lines)
 `runtime/nc_rt.h` is **8,289 lines (288,792 bytes)** split into:
@@ -62,13 +62,13 @@ Calling `str_trim` / `str_concat` / `str_contains` / `str_len` prevents GCC from
 | `AI_ML` | 136 | 1.6% |
 | `SIGNALS_V21` | 122 | 1.5% |
 
-For `minimal_num`, `str_basic`, and `multi_mod_app`, `filter_runtime_header` enables **0 optional sections** (`#define ISURUS_RT_SLIM 1` only).  
+For `minimal_num`, `str_basic`, and `multi_mod_app`, `filter_runtime_header` enables **0 optional sections** (`#define NC_RT_SLIM 1` only).  
 For `str_heavy` (which only uses `str_trim`, `str_split`, `str_join`, `str_concat`, `str_contains`, `str_len`, `print`), it enables **7 of 12 optional sections**:
 `DECEPTION`, `CRYPTO`, `SIGNALS_V21`, `REGEX_TIME_V24`, `DATA_V24`, `STDLIB_V26`, `HTTP_WS_T2`.
 
 **Root cause in `src/codegen_c.rs`:**
-1. `str_split` returns `Vec<str>`, so `emit_generic_def` (`src/codegen_c.rs:956-1029`) emits `isurus_vec_str` **and** its element option type `isurus_opt_str` (line 959).
-2. `emit_generic_def` unconditionally emits unused `static inline isurus_stdlib_*` wrappers whenever `isurus_opt_str` (lines 901-918), `isurus_res_str_str` (lines 934-942), `isurus_res_i64_str` (lines 943-954), or `isurus_vec_str` (lines 969-1029) are emitted, covering `json_*`, `csv_*`, `toml_*`, `ws_*`, `http_*`, `hwkey_*`, and `fs_list_dir`.
+1. `str_split` returns `Vec<str>`, so `emit_generic_def` (`src/codegen_c.rs:956-1029`) emits `nc_vec_str` **and** its element option type `nc_opt_str` (line 959).
+2. `emit_generic_def` unconditionally emits unused `static inline nc_stdlib_*` wrappers whenever `nc_opt_str` (lines 901-918), `nc_res_str_str` (lines 934-942), `nc_res_i64_str` (lines 943-954), or `nc_vec_str` (lines 969-1029) are emitted, covering `json_*`, `csv_*`, `toml_*`, `ws_*`, `http_*`, `hwkey_*`, and `fs_list_dir`.
 3. `filter_runtime_header` (`src/codegen_c.rs:95, 99-302`) scans the entire emitted `&gen.out` with `body.contains(needle)`. The unused wrapper bodies match needles for `DATA_V24`, `STDLIB_V26`, and `HTTP_WS_T2`, whose transitive closure pulls in `DECEPTION`, `CRYPTO`, `SIGNALS_V21`, and `REGEX_TIME_V24`.
 4. Result: `str_heavy.c` balloons from **3,100 → 6,852 lines** (`static inline` count: **228 → 395**), and `gcc -O2 -ftime-report` jumps to **0.30s / 12M GGC** (237.08 ms median standalone `gcc -O2`).
 
@@ -80,11 +80,11 @@ For `str_heavy` (which only uses `str_trim`, `str_split`, `str_join`, `str_conca
 
 ## 3. Top 3 Actionable Optimizations (Ranked by Effort vs. Impact)
 
-1. **Emit only actually-called `isurus_stdlib_*` wrappers in `emit_generic_def` (`src/codegen_c.rs:901-1029`)**  
-   - **Effort:** Low (1-2 hours, collect called stdlib names in `CGen` and gate each `isurus_stdlib_*` line).  
+1. **Emit only actually-called `nc_stdlib_*` wrappers in `emit_generic_def` (`src/codegen_c.rs:901-1029`)**  
+   - **Effort:** Low (1-2 hours, collect called stdlib names in `CGen` and gate each `nc_stdlib_*` line).  
    - **Impact:** High for any program touching `Vec<str>`, `Option<str>`, or `Result<str, str>`. Eliminates all 7 falsely pulled-in optional runtime sections from `str_heavy`: drops emitted C from **6,852 → ~3,150 lines (-54%)**, `static inline` count from **395 → ~230**, and `gcc -O2` time from **~237 ms → ~165 ms (-30%)**.
 
-2. **Precompile `isurus_rt` core (and/or move `static inline` string RC/hash functions out-of-line into a cached `libisurus_rt.a` / `.o`)**  
+2. **Precompile `nc_rt` core (and/or move `static inline` string RC/hash functions out-of-line into a cached `libnc_rt.a` / `.o`)**  
    - **Effort:** Medium (half-day to 1 day, split `runtime/nc_rt.h` declarations from definitions and compile once into the build cache).  
    - **Impact:** Very High across **all** programs. Removes the 2,917-line unsectioned `CORE` header parse (~65-85 ms floor on `minimal_num`) **and** eliminates GCC's 2.75× `opt and generate` blowup on `str_basic` (**165.84 ms → expected sub-30 ms** per incremental build).
 

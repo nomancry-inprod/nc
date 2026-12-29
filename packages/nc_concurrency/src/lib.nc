@@ -1,6 +1,6 @@
-mod isurus_concurrency
+mod nc_concurrency
 
-// Structured Concurrency & Reactor Ergonomics for Isurus (0-capability pure library).
+// Structured Concurrency & Reactor Ergonomics for Nomancry (0-capability pure library).
 //
 // Building blocks:
 //   - DeadlineBudget: monotonic deadline tracking, remaining ms, child clamping
@@ -789,7 +789,7 @@ pub fn fanout_eval_quorum(plan: FanOutPlan, succeeded: i64, failed: i64) -> Quor
 }
 
 // ---------------------------------------------------------------------------
-// Built-in unit tests (run via `isurus test`)
+// Built-in unit tests (run via `nc test`)
 // ---------------------------------------------------------------------------
 
 pub fn test_deadline_budget_and_clamping() {

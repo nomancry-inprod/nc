@@ -1,4 +1,4 @@
-// Isurus v3.1 Track 2 (Ecosystem & Tooling) — LSP Hover & Inlay Hints Helpers
+// Nomancry v3.1 Track 2 (Ecosystem & Tooling) — LSP Hover & Inlay Hints Helpers
 // Zero external dependencies (std only).
 //
 // Displays:

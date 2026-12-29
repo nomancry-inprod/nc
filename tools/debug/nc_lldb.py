@@ -1,13 +1,13 @@
-"""LLDB summary and synthetic children providers v2 for Isurus C99 runtime types.
+"""LLDB summary and synthetic children providers v2 for Nomancry C99 runtime types.
 
 Usage inside LLDB:
     command script import tools/debug/nc_lldb.py
 
 Or in ~/.lldbinit:
-    command script import /path/to/isurus/tools/debug/nc_lldb.py
+    command script import /path/to/nc/tools/debug/nc_lldb.py
 
 Security invariant:
-    Values of type ``secret[T]`` (C type ``isurus_secret_*``) are ALWAYS
+    Values of type ``secret[T]`` (C type ``nc_secret_*``) are ALWAYS
     summarized as ``<REDACTED secret[T]>`` with zero synthetic children.
 
 Pure Python 3 formatting helpers are importable standalone without LLDB
@@ -27,7 +27,7 @@ except ImportError:  # pragma: no cover - standalone import outside LLDB
 # Reuse identical formatting core when placed beside nc_gdb.py, or define
 # self-contained stdlib helpers so nc_lldb.py also works completely alone.
 try:
-    from isurus_gdb import (
+    from nc_gdb import (
         format_dyn_trait,
         format_map,
         format_option,
@@ -107,7 +107,7 @@ except ImportError:  # pragma: no cover
         return f"Err({err!r})" if isinstance(err, str) else f"Err({err})", [("err", err)]
 
     def format_dyn_trait(type_name: str, fields: Mapping[str, Any]) -> Tuple[str, List[Tuple[str, Any]]]:
-        trait = re.sub(r"^(isurus_)?dyn_", "", type_name).strip() or "Trait"
+        trait = re.sub(r"^(nc_)?dyn_", "", type_name).strip() or "Trait"
         data = _to_hex(fields.get("data", 0))
         vtable = fields.get("vtable", 0)
         if isinstance(vtable, Mapping):
@@ -144,28 +144,28 @@ except ImportError:  # pragma: no cover
         return f"Set[len={length}] = {{{', '.join(preview)}}}", [(f"[{i}]", x) for i, x in enumerate(items[:max_items])]
 
     def format_secret(type_name: str) -> Tuple[str, List[Tuple[str, Any]]]:
-        inner = re.sub(r"^(isurus_)?secret_", "", type_name).strip() or "T"
+        inner = re.sub(r"^(nc_)?secret_", "", type_name).strip() or "T"
         return f"<REDACTED secret[{inner}]>", []
 
     def format_value(type_name: str, fields: Mapping[str, Any]) -> Tuple[str, List[Tuple[str, Any]]]:
         low = type_name.strip().lower()
-        if low.startswith(("isurus_secret_", "isrsecret", "secret[")):
+        if low.startswith(("nc_secret_", "isrsecret", "secret[")):
             return format_secret(type_name)
-        if low in ("str", "isrstr", "isurus_str", "isurus_str_t"):
+        if low in ("str", "isrstr", "nc_str", "nc_str_t"):
             return format_str(fields)
-        if low.startswith(("vec_", "isrvec", "isurus_vec_", "vec[")) or low == "vec":
+        if low.startswith(("vec_", "isrvec", "nc_vec_", "vec[")) or low == "vec":
             return format_vec(fields)
-        if low.startswith(("option_", "isurus_opt_", "isropt", "opt[")) or low == "option":
+        if low.startswith(("option_", "nc_opt_", "isropt", "opt[")) or low == "option":
             return format_option(fields)
-        if low.startswith(("result_", "isurus_res_", "isrres", "res[")) or low == "result":
+        if low.startswith(("result_", "nc_res_", "isrres", "res[")) or low == "result":
             return format_result(fields)
-        if low.startswith(("dyn_", "isurus_dyn_", "isrdyn", "dyn ")):
+        if low.startswith(("dyn_", "nc_dyn_", "isrdyn", "dyn ")):
             return format_dyn_trait(type_name, fields)
-        if low.startswith(("task_", "isrtask", "isurus_task_", "task[")) or low == "task":
+        if low.startswith(("task_", "isrtask", "nc_task_", "task[")) or low == "task":
             return format_task(fields)
-        if low.startswith(("map_", "isrmap", "isurus_map_", "map[")) or low == "map":
+        if low.startswith(("map_", "isrmap", "nc_map_", "map[")) or low == "map":
             return format_map(fields)
-        if low.startswith(("set_", "isrset", "isurus_set_", "set[")) or low == "set":
+        if low.startswith(("set_", "isrset", "nc_set_", "set[")) or low == "set":
             return format_set(fields)
         return str(fields), []
 
@@ -194,45 +194,45 @@ def _valobj_fields(valobj) -> Dict[str, Any]:
     return out
 
 
-def isurus_str_summary(valobj, _internal_dict) -> str:
+def nc_str_summary(valobj, _internal_dict) -> str:
     return format_str(_valobj_fields(valobj))[0]
 
 
-def isurus_vec_summary(valobj, _internal_dict) -> str:
+def nc_vec_summary(valobj, _internal_dict) -> str:
     return format_vec(_valobj_fields(valobj))[0]
 
 
-def isurus_opt_summary(valobj, _internal_dict) -> str:
+def nc_opt_summary(valobj, _internal_dict) -> str:
     return format_option(_valobj_fields(valobj))[0]
 
 
-def isurus_res_summary(valobj, _internal_dict) -> str:
+def nc_res_summary(valobj, _internal_dict) -> str:
     return format_result(_valobj_fields(valobj))[0]
 
 
-def isurus_dyn_summary(valobj, _internal_dict) -> str:
+def nc_dyn_summary(valobj, _internal_dict) -> str:
     tname = valobj.GetTypeName() if (lldb and valobj and valobj.IsValid()) else "Trait"
     return format_dyn_trait(tname, _valobj_fields(valobj))[0]
 
 
-def isurus_task_summary(valobj, _internal_dict) -> str:
+def nc_task_summary(valobj, _internal_dict) -> str:
     return format_task(_valobj_fields(valobj))[0]
 
 
-def isurus_map_summary(valobj, _internal_dict) -> str:
+def nc_map_summary(valobj, _internal_dict) -> str:
     return format_map(_valobj_fields(valobj))[0]
 
 
-def isurus_set_summary(valobj, _internal_dict) -> str:
+def nc_set_summary(valobj, _internal_dict) -> str:
     return format_set(_valobj_fields(valobj))[0]
 
 
-def isurus_secret_summary(valobj, _internal_dict) -> str:
+def nc_secret_summary(valobj, _internal_dict) -> str:
     tname = valobj.GetTypeName() if (lldb and valobj and valobj.IsValid()) else "T"
     return format_secret(tname)[0]
 
 
-class IsurusSecretSyntheticProvider:
+class NomancrySecretSyntheticProvider:
     def __init__(self, valobj, _internal_dict):
         self.valobj = valobj
 
@@ -249,10 +249,10 @@ class IsurusSecretSyntheticProvider:
         return False
 
 
-def cmd_isurus_rc(debugger, command: str, result, _internal_dict) -> None:
+def cmd_nc_rc(debugger, command: str, result, _internal_dict) -> None:
     expr = command.strip()
     if not expr:
-        result.PutCString("Usage: isurus-rc <expr>\n")
+        result.PutCString("Usage: nc-rc <expr>\n")
         return
     frame = debugger.GetSelectedTarget().GetProcess().GetSelectedThread().GetSelectedFrame()
     val = frame.EvaluateExpression(expr)
@@ -261,7 +261,7 @@ def cmd_isurus_rc(debugger, command: str, result, _internal_dict) -> None:
     result.PutCString(f"{expr}: rc={rc}\n" if rc is not None else f"{expr}: no rc header\n")
 
 
-def cmd_isurus_bt(debugger, _command: str, result, _internal_dict) -> None:
+def cmd_nc_bt(debugger, _command: str, result, _internal_dict) -> None:
     thread = debugger.GetSelectedTarget().GetProcess().GetSelectedThread()
     for i in range(thread.GetNumFrames()):
         frame = thread.GetFrameAtIndex(i)
@@ -274,19 +274,19 @@ def cmd_isurus_bt(debugger, _command: str, result, _internal_dict) -> None:
 def __lldb_init_module(debugger, _internal_dict) -> None:
     mod = __name__
     commands = [
-        f'type summary add --no-value -F {mod}.isurus_secret_summary -x "^(isurus_)?secret_.*$" -w isurus',
-        f'type synthetic add -l {mod}.IsurusSecretSyntheticProvider -x "^(isurus_)?secret_.*$" -w isurus',
-        f'type summary add -F {mod}.isurus_str_summary -x "^(isurus_str(_t)?|IsrStr)$" -w isurus',
-        f'type summary add -F {mod}.isurus_vec_summary -x "^(isurus_vec_|Vec_|IsrVec).*$" -w isurus',
-        f'type summary add -F {mod}.isurus_opt_summary -x "^(isurus_opt_|Option_).*$" -w isurus',
-        f'type summary add -F {mod}.isurus_res_summary -x "^(isurus_res_|Result_).*$" -w isurus',
-        f'type summary add -F {mod}.isurus_dyn_summary -x "^(isurus_)?dyn_.*$" -w isurus',
-        f'type summary add -F {mod}.isurus_task_summary -x "^(isurus_task_|Task_|IsrTask).*$" -w isurus',
-        f'type summary add -F {mod}.isurus_map_summary -x "^(isurus_map_|Map_).*$" -w isurus',
-        f'type summary add -F {mod}.isurus_set_summary -x "^(isurus_set_|Set_).*$" -w isurus',
-        f'command script add -f {mod}.cmd_isurus_rc isurus-rc',
-        f'command script add -f {mod}.cmd_isurus_bt isurus-bt',
-        "type category enable isurus",
+        f'type summary add --no-value -F {mod}.nc_secret_summary -x "^(nc_)?secret_.*$" -w nc',
+        f'type synthetic add -l {mod}.NomancrySecretSyntheticProvider -x "^(nc_)?secret_.*$" -w nc',
+        f'type summary add -F {mod}.nc_str_summary -x "^(nc_str(_t)?|IsrStr)$" -w nc',
+        f'type summary add -F {mod}.nc_vec_summary -x "^(nc_vec_|Vec_|IsrVec).*$" -w nc',
+        f'type summary add -F {mod}.nc_opt_summary -x "^(nc_opt_|Option_).*$" -w nc',
+        f'type summary add -F {mod}.nc_res_summary -x "^(nc_res_|Result_).*$" -w nc',
+        f'type summary add -F {mod}.nc_dyn_summary -x "^(nc_)?dyn_.*$" -w nc',
+        f'type summary add -F {mod}.nc_task_summary -x "^(nc_task_|Task_|IsrTask).*$" -w nc',
+        f'type summary add -F {mod}.nc_map_summary -x "^(nc_map_|Map_).*$" -w nc',
+        f'type summary add -F {mod}.nc_set_summary -x "^(nc_set_|Set_).*$" -w nc',
+        f'command script add -f {mod}.cmd_nc_rc nc-rc',
+        f'command script add -f {mod}.cmd_nc_bt nc-bt',
+        "type category enable nc",
     ]
     for cmd in commands:
         debugger.HandleCommand(cmd)

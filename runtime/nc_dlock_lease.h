@@ -1,11 +1,11 @@
-#ifndef ISURUS_DLOCK_LEASE_H
-#define ISURUS_DLOCK_LEASE_H
+#ifndef NC_DLOCK_LEASE_H
+#define NC_DLOCK_LEASE_H
 
 /*
  * Thread-safe keyed distributed lock & monotonic fencing-token lease manager
  * with injectable clock support and a storage-side fencing guard validator.
  *
- * Part of benthica/isurus Wave 6 #58.
+ * Part of nomancry-inprod/nomancry Wave 6 #58.
  * Compiles cleanly under strict ISO C99 (-std=c99 -Wall -Wextra -Werror -pthread)
  * on Linux, macOS, and Windows (MSVC/MinGW/Clang) with zero external deps.
  */
@@ -40,23 +40,23 @@ extern "C" {
 
 /* --- Constants & Status Codes --- */
 
-#define ISURUS_DLOCK_MAX_KEY_LEN   128U
-#define ISURUS_DLOCK_MAX_OWNER_LEN 128U
+#define NC_DLOCK_MAX_KEY_LEN   128U
+#define NC_DLOCK_MAX_OWNER_LEN 128U
 
 typedef enum {
-    ISURUS_DLOCK_ERR            = -1,
-    ISURUS_DLOCK_OK             =  0,
-    ISURUS_DLOCK_HELD           =  1,
-    ISURUS_DLOCK_EXPIRED        =  2,
-    ISURUS_DLOCK_NOT_FOUND      =  3,
-    ISURUS_DLOCK_STALE_TOKEN    =  4,
-    ISURUS_DLOCK_OWNER_MISMATCH =  5,
-    ISURUS_DLOCK_FULL           =  6
-} isurus_dlock_status_t;
+    NC_DLOCK_ERR            = -1,
+    NC_DLOCK_OK             =  0,
+    NC_DLOCK_HELD           =  1,
+    NC_DLOCK_EXPIRED        =  2,
+    NC_DLOCK_NOT_FOUND      =  3,
+    NC_DLOCK_STALE_TOKEN    =  4,
+    NC_DLOCK_OWNER_MISMATCH =  5,
+    NC_DLOCK_FULL           =  6
+} nc_dlock_status_t;
 
 /* --- Time Helpers --- */
 
-static inline int64_t isurus_dlock_mono_ms(void) {
+static inline int64_t nc_dlock_mono_ms(void) {
 #ifdef _WIN32
     return (int64_t)GetTickCount64();
 #else
@@ -68,7 +68,7 @@ static inline int64_t isurus_dlock_mono_ms(void) {
 #endif
 }
 
-static inline int64_t isurus_dlock_add_ms(int64_t base, int64_t delta) {
+static inline int64_t nc_dlock_add_ms(int64_t base, int64_t delta) {
     if (delta <= 0) return base;
     if (base > INT64_MAX - delta) return INT64_MAX;
     return base + delta;
@@ -82,7 +82,7 @@ static inline int64_t isurus_dlock_add_ms(int64_t base, int64_t delta) {
  * incoming_token < storage_last_token. Equal tokens are accepted so the
  * current lease holder can perform multiple writes under its active token.
  */
-static inline bool isurus_fencing_guard_check(uint64_t storage_last_token,
+static inline bool nc_fencing_guard_check(uint64_t storage_last_token,
                                               uint64_t incoming_token) {
     if (incoming_token == 0ULL) return false;
     return incoming_token >= storage_last_token;
@@ -92,40 +92,40 @@ static inline bool isurus_fencing_guard_check(uint64_t storage_last_token,
  * Validates incoming_token against *storage_last_token and advances
  * *storage_last_token when accepted.
  */
-static inline isurus_dlock_status_t isurus_fencing_guard_apply(
+static inline nc_dlock_status_t nc_fencing_guard_apply(
     uint64_t* storage_last_token,
     uint64_t incoming_token) {
-    if (!storage_last_token) return ISURUS_DLOCK_ERR;
-    if (!isurus_fencing_guard_check(*storage_last_token, incoming_token)) {
-        return ISURUS_DLOCK_STALE_TOKEN;
+    if (!storage_last_token) return NC_DLOCK_ERR;
+    if (!nc_fencing_guard_check(*storage_last_token, incoming_token)) {
+        return NC_DLOCK_STALE_TOKEN;
     }
     *storage_last_token = incoming_token;
-    return ISURUS_DLOCK_OK;
+    return NC_DLOCK_OK;
 }
 
 /* --- Types --- */
 
 typedef struct {
     size_t max_keys; /* 0 = unlimited */
-} isurus_dlock_config_t;
+} nc_dlock_config_t;
 
 typedef struct {
-    char     key[ISURUS_DLOCK_MAX_KEY_LEN];
-    char     owner_id[ISURUS_DLOCK_MAX_OWNER_LEN];
+    char     key[NC_DLOCK_MAX_KEY_LEN];
+    char     owner_id[NC_DLOCK_MAX_OWNER_LEN];
     uint64_t fencing_token;
     int64_t  acquired_at_ms;
     int64_t  expires_at_ms;
-} isurus_dlock_lease_t;
+} nc_dlock_lease_t;
 
 typedef struct {
-    char     key[ISURUS_DLOCK_MAX_KEY_LEN];
-    char     owner_id[ISURUS_DLOCK_MAX_OWNER_LEN];
+    char     key[NC_DLOCK_MAX_KEY_LEN];
+    char     owner_id[NC_DLOCK_MAX_OWNER_LEN];
     bool     held;
     uint64_t last_token;    /* Strictly monotonically increasing per key. */
     uint64_t fencing_token; /* Active token when held == true, else 0. */
     int64_t  acquired_at_ms;
     int64_t  expires_at_ms;
-} isurus_dlock_entry_t;
+} nc_dlock_entry_t;
 
 typedef struct {
     size_t   total_keys;
@@ -137,13 +137,13 @@ typedef struct {
     uint64_t renew_rejected;
     uint64_t releases;
     uint64_t release_rejected;
-} isurus_dlock_stats_t;
+} nc_dlock_stats_t;
 
 typedef struct {
-    isurus_dlock_config_t cfg;
+    nc_dlock_config_t cfg;
     bool                  init_ok;
 
-    isurus_dlock_entry_t* entries;
+    nc_dlock_entry_t* entries;
     size_t                entry_count;
     size_t                entry_cap;
 
@@ -160,11 +160,11 @@ typedef struct {
 #else
     pthread_mutex_t  mu;
 #endif
-} isurus_dlock_mgr_t;
+} nc_dlock_mgr_t;
 
 /* --- Internal Lock Helpers --- */
 
-static inline void isurus_dlock_lock(isurus_dlock_mgr_t* mgr) {
+static inline void nc_dlock_lock(nc_dlock_mgr_t* mgr) {
 #ifdef _WIN32
     EnterCriticalSection(&mgr->mu);
 #else
@@ -172,7 +172,7 @@ static inline void isurus_dlock_lock(isurus_dlock_mgr_t* mgr) {
 #endif
 }
 
-static inline void isurus_dlock_unlock(isurus_dlock_mgr_t* mgr) {
+static inline void nc_dlock_unlock(nc_dlock_mgr_t* mgr) {
 #ifdef _WIN32
     LeaveCriticalSection(&mgr->mu);
 #else
@@ -180,14 +180,14 @@ static inline void isurus_dlock_unlock(isurus_dlock_mgr_t* mgr) {
 #endif
 }
 
-static inline bool isurus_dlock_valid_str(const char* s, size_t max_len) {
+static inline bool nc_dlock_valid_str(const char* s, size_t max_len) {
     size_t len;
     if (!s || s[0] == '\0') return false;
     len = strlen(s);
     return len > 0 && len < max_len;
 }
 
-static inline int isurus_dlock_find_locked(const isurus_dlock_mgr_t* mgr,
+static inline int nc_dlock_find_locked(const nc_dlock_mgr_t* mgr,
                                            const char* key) {
     size_t i;
     for (i = 0; i < mgr->entry_count; i++) {
@@ -198,8 +198,8 @@ static inline int isurus_dlock_find_locked(const isurus_dlock_mgr_t* mgr,
     return -1;
 }
 
-static inline void isurus_dlock_fill_lease(isurus_dlock_lease_t* out,
-                                           const isurus_dlock_entry_t* e) {
+static inline void nc_dlock_fill_lease(nc_dlock_lease_t* out,
+                                           const nc_dlock_entry_t* e) {
     if (!out) return;
     memset(out, 0, sizeof(*out));
     memcpy(out->key, e->key, sizeof(out->key));
@@ -211,30 +211,30 @@ static inline void isurus_dlock_fill_lease(isurus_dlock_lease_t* out,
 
 /* --- Public API --- */
 
-static inline isurus_dlock_config_t isurus_dlock_default_config(void) {
-    isurus_dlock_config_t cfg;
+static inline nc_dlock_config_t nc_dlock_default_config(void) {
+    nc_dlock_config_t cfg;
     cfg.max_keys = 0;
     return cfg;
 }
 
-static inline int isurus_dlock_mgr_init(isurus_dlock_mgr_t* mgr,
-                                        const isurus_dlock_config_t* cfg) {
-    if (!mgr) return ISURUS_DLOCK_ERR;
+static inline int nc_dlock_mgr_init(nc_dlock_mgr_t* mgr,
+                                        const nc_dlock_config_t* cfg) {
+    if (!mgr) return NC_DLOCK_ERR;
     memset(mgr, 0, sizeof(*mgr));
-    mgr->cfg = cfg ? *cfg : isurus_dlock_default_config();
+    mgr->cfg = cfg ? *cfg : nc_dlock_default_config();
 
 #ifdef _WIN32
     InitializeCriticalSection(&mgr->mu);
 #else
     if (pthread_mutex_init(&mgr->mu, NULL) != 0) {
-        return ISURUS_DLOCK_ERR;
+        return NC_DLOCK_ERR;
     }
 #endif
     mgr->init_ok = true;
-    return ISURUS_DLOCK_OK;
+    return NC_DLOCK_OK;
 }
 
-static inline void isurus_dlock_mgr_destroy(isurus_dlock_mgr_t* mgr) {
+static inline void nc_dlock_mgr_destroy(nc_dlock_mgr_t* mgr) {
     if (!mgr || !mgr->init_ok) return;
     free(mgr->entries);
     mgr->entries = NULL;
@@ -256,50 +256,50 @@ static inline void isurus_dlock_mgr_destroy(isurus_dlock_mgr_t* mgr) {
  * (`now_ms >= expires_at_ms`). Every grant issues a strictly monotonically
  * increasing per-key `fencing_token` (>= 1).
  */
-static inline isurus_dlock_status_t isurus_dlock_try_acquire(
-    isurus_dlock_mgr_t* mgr,
+static inline nc_dlock_status_t nc_dlock_try_acquire(
+    nc_dlock_mgr_t* mgr,
     const char* key,
     const char* owner_id,
     int64_t ttl_ms,
     int64_t now_ms,
-    isurus_dlock_lease_t* out_lease) {
+    nc_dlock_lease_t* out_lease) {
     int idx;
     bool was_expired_takeover = false;
-    isurus_dlock_entry_t* e;
+    nc_dlock_entry_t* e;
     size_t key_len;
     size_t owner_len;
 
-    if (!mgr || !mgr->init_ok || ttl_ms <= 0) return ISURUS_DLOCK_ERR;
-    if (!isurus_dlock_valid_str(key, ISURUS_DLOCK_MAX_KEY_LEN)) {
-        return ISURUS_DLOCK_ERR;
+    if (!mgr || !mgr->init_ok || ttl_ms <= 0) return NC_DLOCK_ERR;
+    if (!nc_dlock_valid_str(key, NC_DLOCK_MAX_KEY_LEN)) {
+        return NC_DLOCK_ERR;
     }
-    if (!isurus_dlock_valid_str(owner_id, ISURUS_DLOCK_MAX_OWNER_LEN)) {
-        return ISURUS_DLOCK_ERR;
+    if (!nc_dlock_valid_str(owner_id, NC_DLOCK_MAX_OWNER_LEN)) {
+        return NC_DLOCK_ERR;
     }
 
     key_len = strlen(key);
     owner_len = strlen(owner_id);
 
-    isurus_dlock_lock(mgr);
+    nc_dlock_lock(mgr);
 
-    idx = isurus_dlock_find_locked(mgr, key);
+    idx = nc_dlock_find_locked(mgr, key);
     if (idx < 0) {
         if (mgr->cfg.max_keys > 0 && mgr->entry_count >= mgr->cfg.max_keys) {
-            isurus_dlock_unlock(mgr);
-            return ISURUS_DLOCK_FULL;
+            nc_dlock_unlock(mgr);
+            return NC_DLOCK_FULL;
         }
         if (mgr->entry_count == mgr->entry_cap) {
             size_t new_cap = (mgr->entry_cap == 0) ? 16U : mgr->entry_cap * 2U;
-            isurus_dlock_entry_t* arr;
+            nc_dlock_entry_t* arr;
             if (new_cap < mgr->entry_cap) {
-                isurus_dlock_unlock(mgr);
-                return ISURUS_DLOCK_ERR;
+                nc_dlock_unlock(mgr);
+                return NC_DLOCK_ERR;
             }
-            arr = (isurus_dlock_entry_t*)realloc(
-                mgr->entries, new_cap * sizeof(isurus_dlock_entry_t));
+            arr = (nc_dlock_entry_t*)realloc(
+                mgr->entries, new_cap * sizeof(nc_dlock_entry_t));
             if (!arr) {
-                isurus_dlock_unlock(mgr);
-                return ISURUS_DLOCK_ERR;
+                nc_dlock_unlock(mgr);
+                return NC_DLOCK_ERR;
             }
             mgr->entries = arr;
             mgr->entry_cap = new_cap;
@@ -312,16 +312,16 @@ static inline isurus_dlock_status_t isurus_dlock_try_acquire(
         if (e->held) {
             if (now_ms < e->expires_at_ms) {
                 mgr->stats_contentions++;
-                isurus_dlock_unlock(mgr);
-                return ISURUS_DLOCK_HELD;
+                nc_dlock_unlock(mgr);
+                return NC_DLOCK_HELD;
             }
             was_expired_takeover = true;
         }
     }
 
     if (e->last_token == UINT64_MAX) {
-        isurus_dlock_unlock(mgr);
-        return ISURUS_DLOCK_ERR;
+        nc_dlock_unlock(mgr);
+        return NC_DLOCK_ERR;
     }
 
     e->last_token += 1ULL;
@@ -330,122 +330,122 @@ static inline isurus_dlock_status_t isurus_dlock_try_acquire(
     memset(e->owner_id, 0, sizeof(e->owner_id));
     memcpy(e->owner_id, owner_id, owner_len + 1U);
     e->acquired_at_ms = now_ms;
-    e->expires_at_ms  = isurus_dlock_add_ms(now_ms, ttl_ms);
+    e->expires_at_ms  = nc_dlock_add_ms(now_ms, ttl_ms);
 
     mgr->stats_acquires++;
     if (was_expired_takeover) {
         mgr->stats_takeovers++;
     }
 
-    isurus_dlock_fill_lease(out_lease, e);
+    nc_dlock_fill_lease(out_lease, e);
 
-    isurus_dlock_unlock(mgr);
-    return ISURUS_DLOCK_OK;
+    nc_dlock_unlock(mgr);
+    return NC_DLOCK_OK;
 }
 
 /*
  * Extends the lease TTL for `key` ONLY if `owner_id` AND `fencing_token`
  * match the active lease AND the lease has not expired (`now_ms < expires_at_ms`).
  */
-static inline isurus_dlock_status_t isurus_dlock_renew(
-    isurus_dlock_mgr_t* mgr,
+static inline nc_dlock_status_t nc_dlock_renew(
+    nc_dlock_mgr_t* mgr,
     const char* key,
     const char* owner_id,
     uint64_t fencing_token,
     int64_t ttl_ms,
     int64_t now_ms) {
     int idx;
-    isurus_dlock_entry_t* e;
+    nc_dlock_entry_t* e;
 
     if (!mgr || !mgr->init_ok || fencing_token == 0ULL || ttl_ms <= 0) {
-        return ISURUS_DLOCK_ERR;
+        return NC_DLOCK_ERR;
     }
-    if (!isurus_dlock_valid_str(key, ISURUS_DLOCK_MAX_KEY_LEN)) {
-        return ISURUS_DLOCK_ERR;
+    if (!nc_dlock_valid_str(key, NC_DLOCK_MAX_KEY_LEN)) {
+        return NC_DLOCK_ERR;
     }
-    if (!isurus_dlock_valid_str(owner_id, ISURUS_DLOCK_MAX_OWNER_LEN)) {
-        return ISURUS_DLOCK_ERR;
+    if (!nc_dlock_valid_str(owner_id, NC_DLOCK_MAX_OWNER_LEN)) {
+        return NC_DLOCK_ERR;
     }
 
-    isurus_dlock_lock(mgr);
+    nc_dlock_lock(mgr);
 
-    idx = isurus_dlock_find_locked(mgr, key);
+    idx = nc_dlock_find_locked(mgr, key);
     if (idx < 0 || !mgr->entries[idx].held) {
         mgr->stats_renew_rejected++;
-        isurus_dlock_unlock(mgr);
-        return ISURUS_DLOCK_NOT_FOUND;
+        nc_dlock_unlock(mgr);
+        return NC_DLOCK_NOT_FOUND;
     }
 
     e = &mgr->entries[idx];
     if (e->fencing_token != fencing_token) {
         mgr->stats_renew_rejected++;
-        isurus_dlock_unlock(mgr);
-        return ISURUS_DLOCK_STALE_TOKEN;
+        nc_dlock_unlock(mgr);
+        return NC_DLOCK_STALE_TOKEN;
     }
     if (strcmp(e->owner_id, owner_id) != 0) {
         mgr->stats_renew_rejected++;
-        isurus_dlock_unlock(mgr);
-        return ISURUS_DLOCK_OWNER_MISMATCH;
+        nc_dlock_unlock(mgr);
+        return NC_DLOCK_OWNER_MISMATCH;
     }
     if (now_ms >= e->expires_at_ms) {
         mgr->stats_renew_rejected++;
-        isurus_dlock_unlock(mgr);
-        return ISURUS_DLOCK_EXPIRED;
+        nc_dlock_unlock(mgr);
+        return NC_DLOCK_EXPIRED;
     }
 
-    e->expires_at_ms = isurus_dlock_add_ms(now_ms, ttl_ms);
+    e->expires_at_ms = nc_dlock_add_ms(now_ms, ttl_ms);
     mgr->stats_renews++;
 
-    isurus_dlock_unlock(mgr);
-    return ISURUS_DLOCK_OK;
+    nc_dlock_unlock(mgr);
+    return NC_DLOCK_OK;
 }
 
 /*
  * Releases the lock for `key` ONLY if `owner_id` AND `fencing_token` match
  * the active lease. Stale owners attempting to release a newer owner's lock
- * are rejected with ISURUS_DLOCK_STALE_TOKEN. Preserves `last_token` so future
+ * are rejected with NC_DLOCK_STALE_TOKEN. Preserves `last_token` so future
  * acquires on this key continue issuing strictly higher fencing tokens.
  */
-static inline isurus_dlock_status_t isurus_dlock_release(
-    isurus_dlock_mgr_t* mgr,
+static inline nc_dlock_status_t nc_dlock_release(
+    nc_dlock_mgr_t* mgr,
     const char* key,
     const char* owner_id,
     uint64_t fencing_token,
     int64_t now_ms) {
     int idx;
-    isurus_dlock_entry_t* e;
+    nc_dlock_entry_t* e;
 
     (void)now_ms;
 
     if (!mgr || !mgr->init_ok || fencing_token == 0ULL) {
-        return ISURUS_DLOCK_ERR;
+        return NC_DLOCK_ERR;
     }
-    if (!isurus_dlock_valid_str(key, ISURUS_DLOCK_MAX_KEY_LEN)) {
-        return ISURUS_DLOCK_ERR;
+    if (!nc_dlock_valid_str(key, NC_DLOCK_MAX_KEY_LEN)) {
+        return NC_DLOCK_ERR;
     }
-    if (!isurus_dlock_valid_str(owner_id, ISURUS_DLOCK_MAX_OWNER_LEN)) {
-        return ISURUS_DLOCK_ERR;
+    if (!nc_dlock_valid_str(owner_id, NC_DLOCK_MAX_OWNER_LEN)) {
+        return NC_DLOCK_ERR;
     }
 
-    isurus_dlock_lock(mgr);
+    nc_dlock_lock(mgr);
 
-    idx = isurus_dlock_find_locked(mgr, key);
+    idx = nc_dlock_find_locked(mgr, key);
     if (idx < 0 || !mgr->entries[idx].held) {
         mgr->stats_release_rejected++;
-        isurus_dlock_unlock(mgr);
-        return ISURUS_DLOCK_NOT_FOUND;
+        nc_dlock_unlock(mgr);
+        return NC_DLOCK_NOT_FOUND;
     }
 
     e = &mgr->entries[idx];
     if (e->fencing_token != fencing_token) {
         mgr->stats_release_rejected++;
-        isurus_dlock_unlock(mgr);
-        return ISURUS_DLOCK_STALE_TOKEN;
+        nc_dlock_unlock(mgr);
+        return NC_DLOCK_STALE_TOKEN;
     }
     if (strcmp(e->owner_id, owner_id) != 0) {
         mgr->stats_release_rejected++;
-        isurus_dlock_unlock(mgr);
-        return ISURUS_DLOCK_OWNER_MISMATCH;
+        nc_dlock_unlock(mgr);
+        return NC_DLOCK_OWNER_MISMATCH;
     }
 
     e->held = false;
@@ -455,52 +455,52 @@ static inline isurus_dlock_status_t isurus_dlock_release(
     e->expires_at_ms = 0;
     mgr->stats_releases++;
 
-    isurus_dlock_unlock(mgr);
-    return ISURUS_DLOCK_OK;
+    nc_dlock_unlock(mgr);
+    return NC_DLOCK_OK;
 }
 
 /*
- * Returns ISURUS_DLOCK_OK and populates `out_lease` if `key` currently holds
+ * Returns NC_DLOCK_OK and populates `out_lease` if `key` currently holds
  * an unexpired lease at `now_ms`.
  */
-static inline isurus_dlock_status_t isurus_dlock_peek(
-    isurus_dlock_mgr_t* mgr,
+static inline nc_dlock_status_t nc_dlock_peek(
+    nc_dlock_mgr_t* mgr,
     const char* key,
     int64_t now_ms,
-    isurus_dlock_lease_t* out_lease) {
+    nc_dlock_lease_t* out_lease) {
     int idx;
-    const isurus_dlock_entry_t* e;
+    const nc_dlock_entry_t* e;
 
-    if (!mgr || !mgr->init_ok) return ISURUS_DLOCK_ERR;
-    if (!isurus_dlock_valid_str(key, ISURUS_DLOCK_MAX_KEY_LEN)) {
-        return ISURUS_DLOCK_ERR;
+    if (!mgr || !mgr->init_ok) return NC_DLOCK_ERR;
+    if (!nc_dlock_valid_str(key, NC_DLOCK_MAX_KEY_LEN)) {
+        return NC_DLOCK_ERR;
     }
 
-    isurus_dlock_lock(mgr);
-    idx = isurus_dlock_find_locked(mgr, key);
+    nc_dlock_lock(mgr);
+    idx = nc_dlock_find_locked(mgr, key);
     if (idx < 0 || !mgr->entries[idx].held) {
-        isurus_dlock_unlock(mgr);
-        return ISURUS_DLOCK_NOT_FOUND;
+        nc_dlock_unlock(mgr);
+        return NC_DLOCK_NOT_FOUND;
     }
     e = &mgr->entries[idx];
     if (now_ms >= e->expires_at_ms) {
-        isurus_dlock_unlock(mgr);
-        return ISURUS_DLOCK_EXPIRED;
+        nc_dlock_unlock(mgr);
+        return NC_DLOCK_EXPIRED;
     }
-    isurus_dlock_fill_lease(out_lease, e);
-    isurus_dlock_unlock(mgr);
-    return ISURUS_DLOCK_OK;
+    nc_dlock_fill_lease(out_lease, e);
+    nc_dlock_unlock(mgr);
+    return NC_DLOCK_OK;
 }
 
-static inline isurus_dlock_status_t isurus_dlock_get_stats(
-    isurus_dlock_mgr_t* mgr,
+static inline nc_dlock_status_t nc_dlock_get_stats(
+    nc_dlock_mgr_t* mgr,
     int64_t now_ms,
-    isurus_dlock_stats_t* out_stats) {
+    nc_dlock_stats_t* out_stats) {
     size_t i;
     size_t active = 0;
-    if (!mgr || !mgr->init_ok || !out_stats) return ISURUS_DLOCK_ERR;
+    if (!mgr || !mgr->init_ok || !out_stats) return NC_DLOCK_ERR;
 
-    isurus_dlock_lock(mgr);
+    nc_dlock_lock(mgr);
     for (i = 0; i < mgr->entry_count; i++) {
         if (mgr->entries[i].held && now_ms < mgr->entries[i].expires_at_ms) {
             active++;
@@ -515,12 +515,12 @@ static inline isurus_dlock_status_t isurus_dlock_get_stats(
     out_stats->renew_rejected   = mgr->stats_renew_rejected;
     out_stats->releases         = mgr->stats_releases;
     out_stats->release_rejected = mgr->stats_release_rejected;
-    isurus_dlock_unlock(mgr);
-    return ISURUS_DLOCK_OK;
+    nc_dlock_unlock(mgr);
+    return NC_DLOCK_OK;
 }
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* ISURUS_DLOCK_LEASE_H */
+#endif /* NC_DLOCK_LEASE_H */

@@ -1,8 +1,8 @@
-mod isurus_async_structured
+mod nc_async_structured
 
 // Ergonomic Retry/Backoff Policies, Deadline Budgets, Fan-Out/Fan-In Batch
 // Partitioning, Cooperative Cancellation, Supervisor Escalation, and
-// Circuit-Breaker State Machine for Isurus (0-capability pure library).
+// Circuit-Breaker State Machine for Nomancry (0-capability pure library).
 
 // ---------------------------------------------------------------------------
 // 1. RetryPolicy & deterministic exponential backoff with jitter

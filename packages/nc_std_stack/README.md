@@ -1,4 +1,4 @@
-# `isurus_std_stack`
+# `nc_std_stack`
 
 Unified pure Nomancry (`.nc`) standard-stack ergonomic facade mirroring the
 54-module C99 runtime bridge (`runtime/nc_isr_bridge.h`).

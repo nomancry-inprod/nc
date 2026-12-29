@@ -18,7 +18,7 @@ pub enum BeginAction {
 
 // Record view for a single idempotency key.
 // `state` stores the integer tag from `idem_state_to_i64(IdemState.*)`
-// to avoid Isurus C codegen struct-before-enum ordering issues.
+// to avoid Nomancry C codegen struct-before-enum ordering issues.
 pub struct IdemEntry {
     key: str,
     state: i64,
@@ -30,7 +30,7 @@ pub struct IdemEntry {
 }
 
 // Pure, immutable idempotency store snapshot using parallel primitive vecs
-// (avoids Isurus C codegen struct-before-vec-of-struct ordering issues).
+// (avoids Nomancry C codegen struct-before-vec-of-struct ordering issues).
 pub struct IdemStore {
     keys: vec[str],
     states: vec[i64],

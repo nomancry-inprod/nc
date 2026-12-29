@@ -1,13 +1,13 @@
-mod isurus_stack_kv
+mod nc_stack_kv
 
-// Native Isurus KV, Cache & Double-Entry Ledger Library
+// Native Nomancry KV, Cache & Double-Entry Ledger Library
 //
 // Pure 0-capability package providing:
 //   - RESP3 command builder (PING, SET, GET, DEL, INCR, EXPIRE) & response parser
 //   - Double-entry ledger validator & banker's rounding fee calculator
 //     with compile-time `pre`/`post` balance-conservation contracts
-//   - Jump Consistent Hash partition selector (pure Isurus)
-//   - Built-in `test_*` unit tests runnable via `isurus test`
+//   - Jump Consistent Hash partition selector (pure Nomancry)
+//   - Built-in `test_*` unit tests runnable via `nc test`
 
 // ---------------------------------------------------------------------------
 // Internal pure character / integer helpers
@@ -415,7 +415,7 @@ pub fn validate_ledger_entry(entry_id: str, lines: vec[LedgerLine]) -> res[i64, 
 // 3. Jump Consistent Hash Partition Selector (Lamping & Veach, 2014)
 // ---------------------------------------------------------------------------
 
-// Pure Isurus Jump Consistent Hash mapping a 64-bit unsigned key into [0, num_buckets).
+// Pure Nomancry Jump Consistent Hash mapping a 64-bit unsigned key into [0, num_buckets).
 pub fn jump_consistent_hash(key: u64, num_buckets: i64) -> i64
     pre num_buckets > 0 && num_buckets <= 1048576
     post (bucket) => bucket >= 0 && bucket < num_buckets
@@ -496,7 +496,7 @@ pub fn select_partition_for_key(key: str, num_buckets: i64) -> res[i64, str] {
 }
 
 // ---------------------------------------------------------------------------
-// 4. Built-in Unit Tests (`isurus test`)
+// 4. Built-in Unit Tests (`nc test`)
 // ---------------------------------------------------------------------------
 
 pub fn test_resp3_command_builders() {

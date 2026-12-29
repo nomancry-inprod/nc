@@ -3,12 +3,12 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
 fn tmp_dir(tag: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("isurus_attest_{}_{}", tag, std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nc_attest_{}_{}", tag, std::process::id()));
     let _ = fs::create_dir_all(&dir);
     dir
 }
@@ -43,7 +43,7 @@ fn attest_unsigned_verify_and_source_digest() {
     let src_path = dir.join("sample.nc");
     fs::write(&src_path, sample_src()).unwrap();
 
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .args(["attest"])
         .arg(&src_path)
         .output()
@@ -54,7 +54,7 @@ fn attest_unsigned_verify_and_source_digest() {
         String::from_utf8_lossy(&out.stderr)
     );
     let text = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
-    assert!(text.contains("schema = \"isurus.attest/v1\""), "{}", text);
+    assert!(text.contains("schema = \"nc.attest/v1\""), "{}", text);
     assert!(text.contains("module = \"attest_demo\""), "{}", text);
     assert!(text.contains("functions = 3"), "{}", text);
     assert!(text.contains("pre_contracts = 2"), "{}", text);
@@ -66,7 +66,7 @@ fn attest_unsigned_verify_and_source_digest() {
     fs::write(&att_path, &text).unwrap();
 
     // Unsigned attestations are not accepted by default.
-    let rejected = Command::new(isurus_bin())
+    let rejected = Command::new(nc_bin())
         .args(["attest", "--verify"])
         .arg(&att_path)
         .arg(&src_path)
@@ -76,7 +76,7 @@ fn attest_unsigned_verify_and_source_digest() {
     assert!(String::from_utf8_lossy(&rejected.stderr).contains("unsigned"));
 
     // With --allow-unsigned the digest check passes and reports JSON.
-    let ok = Command::new(isurus_bin())
+    let ok = Command::new(nc_bin())
         .args(["attest", "--verify"])
         .arg(&att_path)
         .arg(&src_path)
@@ -97,7 +97,7 @@ fn attest_unsigned_verify_and_source_digest() {
     // A modified source file must fail the digest check.
     let changed = dir.join("changed.nc");
     fs::write(&changed, format!("{} ", sample_src())).unwrap();
-    let mismatch = Command::new(isurus_bin())
+    let mismatch = Command::new(nc_bin())
         .args(["attest", "--verify"])
         .arg(&att_path)
         .arg(&changed)
@@ -124,7 +124,7 @@ fn attest_signed_verifies_and_detects_tampering() {
     let att_path = dir.join("sample.attest");
     fs::write(&src_path, sample_src()).unwrap();
 
-    let keygen = Command::new(isurus_bin())
+    let keygen = Command::new(nc_bin())
         .args(["keygen", "--out"])
         .arg(&key_path)
         .output()
@@ -135,7 +135,7 @@ fn attest_signed_verifies_and_detects_tampering() {
         String::from_utf8_lossy(&keygen.stderr)
     );
 
-    let create = Command::new(isurus_bin())
+    let create = Command::new(nc_bin())
         .args(["attest"])
         .arg(&src_path)
         .args(["--key"])
@@ -157,7 +157,7 @@ fn attest_signed_verifies_and_detects_tampering() {
         signed_text
     );
 
-    let verify = Command::new(isurus_bin())
+    let verify = Command::new(nc_bin())
         .args(["attest", "--verify"])
         .arg(&att_path)
         .arg(&src_path)
@@ -188,7 +188,7 @@ fn attest_signed_verifies_and_detects_tampering() {
     let mutated = signed_text.replace("functions = 3", "functions = 4");
     assert_ne!(mutated, signed_text);
     fs::write(&tampered, mutated).unwrap();
-    let bad = Command::new(isurus_bin())
+    let bad = Command::new(nc_bin())
         .args(["attest", "--verify"])
         .arg(&tampered)
         .arg(&src_path)
@@ -207,17 +207,17 @@ fn attest_signed_verifies_and_detects_tampering() {
 
 #[test]
 fn mcp_attest_tool_returns_unsigned_json() {
-    let mut child = Command::new(isurus_bin())
+    let mut child = Command::new(nc_bin())
         .arg("mcp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("spawn isurus mcp");
+        .expect("spawn nc mcp");
     let requests = concat!(
         r#"{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}"#,
         "\n",
-        r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"isurus_attest","arguments":{"code":"mod mcp_att\npub fn f(x: i64) -> i64\n    pre x >= 0\n    post (r) => r >= 0\n{\n    return x\n}\n"}}}"#,
+        r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"nc_attest","arguments":{"code":"mod mcp_att\npub fn f(x: i64) -> i64\n    pre x >= 0\n    post (r) => r >= 0\n{\n    return x\n}\n"}}}"#,
         "\n"
     );
     child
@@ -232,9 +232,9 @@ fn mcp_attest_tool_returns_unsigned_json() {
     let stdout = String::from_utf8_lossy(&out.stdout);
     let lines: Vec<&str> = stdout.lines().collect();
     assert_eq!(lines.len(), 2, "got:\n{}", stdout);
-    assert!(lines[0].contains("\"isurus_attest\""), "{}", lines[0]);
+    assert!(lines[0].contains("\"nc_attest\""), "{}", lines[0]);
     assert!(
-        lines[1].contains("\\\"schema\\\":\\\"isurus.attest/v1\\\""),
+        lines[1].contains("\\\"schema\\\":\\\"nc.attest/v1\\\""),
         "{}",
         lines[1]
     );
@@ -242,26 +242,26 @@ fn mcp_attest_tool_returns_unsigned_json() {
 }
 
 #[test]
-fn attest_signs_with_isurus_signing_key_env_and_ai_json() {
+fn attest_signs_with_nc_signing_key_env_and_ai_json() {
     let dir = tmp_dir("envkey");
     let src_path = dir.join("sample.nc");
     let key_path = dir.join("key.toml");
     let att_path = dir.join("sample.attest");
     fs::write(&src_path, sample_src()).unwrap();
 
-    let keygen = Command::new(isurus_bin())
+    let keygen = Command::new(nc_bin())
         .args(["keygen", "--out"])
         .arg(&key_path)
         .output()
         .expect("keygen");
     assert!(keygen.status.success());
 
-    let create = Command::new(isurus_bin())
+    let create = Command::new(nc_bin())
         .args(["attest"])
         .arg(&src_path)
         .args(["--ai", "--out"])
         .arg(&att_path)
-        .env("ISURUS_SIGNING_KEY", &key_path)
+        .env("NC_SIGNING_KEY", &key_path)
         .output()
         .expect("attest env key");
     assert!(
@@ -270,13 +270,13 @@ fn attest_signs_with_isurus_signing_key_env_and_ai_json() {
         String::from_utf8_lossy(&create.stderr)
     );
     let json = String::from_utf8_lossy(&create.stdout);
-    assert!(json.contains("\"schema\":\"isurus.attest/v1\""), "{}", json);
+    assert!(json.contains("\"schema\":\"nc.attest/v1\""), "{}", json);
     assert!(json.contains("\"signed\":true"), "{}", json);
     assert!(json.contains("\"key_fingerprint\":\""), "{}", json);
     let written = fs::read_to_string(&att_path).unwrap();
     assert!(written.contains("[signature]"), "{}", written);
 
-    let verify = Command::new(isurus_bin())
+    let verify = Command::new(nc_bin())
         .args(["attest", "--verify"])
         .arg(&att_path)
         .arg(&src_path)
@@ -300,7 +300,7 @@ fn concurrent_first_use_builds_the_signing_helper_safely() {
     let dir = tmp_dir("race");
     let children: Vec<_> = (0..4)
         .map(|i| {
-            Command::new(isurus_bin())
+            Command::new(nc_bin())
                 .args(["keygen", "--out"])
                 .arg(dir.join(format!("key{i}.toml")))
                 .env("HOME", &dir)

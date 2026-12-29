@@ -8,13 +8,13 @@ const FIXTURE: &str = include_str!("fixtures/vec_mutation.nc");
 const EXPECTED: &str = include_str!("fixtures/vec_mutation.expected");
 
 fn temp_dir(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("isurus_vec_mut_{}_{}", name, std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nc_vec_mut_{}_{}", name, std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     dir
 }
 
-fn isurus(name: &str, args: &[&str], src: &str) -> Output {
+fn nc(name: &str, args: &[&str], src: &str) -> Output {
     let dir = temp_dir(name);
     let file = dir.join("main.nc");
     fs::write(&file, src).unwrap();
@@ -22,7 +22,7 @@ fn isurus(name: &str, args: &[&str], src: &str) -> Output {
         .args(args)
         .arg(&file)
         .output()
-        .expect("run isurus");
+        .expect("run nc");
     let _ = fs::remove_dir_all(&dir);
     out
 }
@@ -37,7 +37,7 @@ fn text(out: &Output) -> String {
 }
 
 fn assert_rejected(name: &str, src: &str, code: &str) {
-    let out = isurus(name, &["check"], src);
+    let out = nc(name, &["check"], src);
     let msg = text(&out);
     assert!(!out.status.success(), "{name} should be rejected:\n{msg}");
     assert!(msg.contains(code), "{name} should report {code}:\n{msg}");
@@ -47,7 +47,7 @@ fn assert_rejected(name: &str, src: &str, code: &str) {
 /// collection, and that every reference is released (`live 0`).
 #[test]
 fn mutation_keeps_value_semantics_and_does_not_leak() {
-    let out = isurus("fixture", &["run"], FIXTURE);
+    let out = nc("fixture", &["run"], FIXTURE);
     assert!(out.status.success(), "{}", text(&out));
     assert_eq!(
         String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n"),
@@ -60,7 +60,7 @@ fn mutation_keeps_value_semantics_and_does_not_leak() {
 #[cfg(target_os = "linux")]
 #[test]
 fn mutation_is_clean_under_sanitizers() {
-    let out = isurus("asan_emit", &["emit-c"], FIXTURE);
+    let out = nc("asan_emit", &["emit-c"], FIXTURE);
     assert!(out.status.success(), "{}", text(&out));
     let dir = temp_dir("asan");
     let c = dir.join("main.c");
@@ -93,7 +93,7 @@ fn out_of_bounds_writes_trap() {
         ("oob_swap", "v.swap(0, 2)"),
     ] {
         let src = format!("mod m\n\npub fn main() {{\n    let mut v = [1, 2]\n    {stmt}\n}}\n");
-        let out = isurus(name, &["run"], &src);
+        let out = nc(name, &["run"], &src);
         assert_eq!(out.status.code(), Some(102), "{name}:\n{}", text(&out));
     }
 }
@@ -127,20 +127,20 @@ fn immutable_and_unsupported_targets_are_rejected() {
 #[test]
 fn user_defined_sort_wins() {
     let src = "mod m\n\ntrait S {\n    fn sort(self: Self) -> i64\n}\n\nimpl S for vec[i64] {\n    fn sort(self: vec[i64]) -> i64 {\n        return 42\n    }\n}\n\npub fn main()\n    uses [IO]\n{\n    let v = [1]\n    print_i64(v.sort())\n}\n";
-    let out = isurus("user_sort", &["run"], src);
+    let out = nc("user_sort", &["run"], src);
     assert_eq!(text(&out).trim(), "42");
 }
 
 #[test]
 fn prover_does_not_ignore_element_writes() {
     let src = "mod m\n\npub fn f() -> i64\n    post (r) => r == 1\n{\n    let mut v = [1]\n    v[0] = 2\n    return 1\n}\n";
-    let out = isurus("prove", &["prove"], src);
+    let out = nc("prove", &["prove"], src);
     assert!(text(&out).contains("[UNSUPPORTED] f"), "{}", text(&out));
 }
 
 #[test]
 fn formatter_is_canonical() {
     let src = "mod m\n\npub fn f() -> i64 {\n    let mut g = [[1, 2]]\n    g[0][1] = 5 + 1\n    g[0].swap(0, 1)\n    g[0].sort()\n    return g[0][0]\n}\n";
-    let out = isurus("fmt", &["fmt", "--check"], src);
+    let out = nc("fmt", &["fmt", "--check"], src);
     assert!(out.status.success(), "{}", text(&out));
 }

@@ -144,7 +144,7 @@ pub fn evaluate_defense_gate(cfg: DefenseConfig, req: DefenseRequest) -> Defense
             req,
             403,
             "ip_cidr",
-            "https://errors.isurus.dev/ip-denied",
+            "https://errors.nc.dev/ip-denied",
             ip_res.reason,
             str_concat("source IP rejected: ", ip_res.reason),
         )
@@ -158,7 +158,7 @@ pub fn evaluate_defense_gate(cfg: DefenseConfig, req: DefenseRequest) -> Defense
             req,
             403,
             "oauth_scope",
-            "https://errors.isurus.dev/insufficient-scope",
+            "https://errors.nc.dev/insufficient-scope",
             parsed_scopes.err,
             str_concat("invalid OAuth scope string: ", parsed_scopes.err),
         )
@@ -174,7 +174,7 @@ pub fn evaluate_defense_gate(cfg: DefenseConfig, req: DefenseRequest) -> Defense
             req,
             403,
             "oauth_scope",
-            "https://errors.isurus.dev/insufficient-scope",
+            "https://errors.nc.dev/insufficient-scope",
             scope_res.err,
             str_concat("OAuth scope denied: ", scope_res.err),
         )
@@ -188,7 +188,7 @@ pub fn evaluate_defense_gate(cfg: DefenseConfig, req: DefenseRequest) -> Defense
             req,
             400,
             "url_ssrf_guard",
-            "https://errors.isurus.dev/ssrf-blocked",
+            "https://errors.nc.dev/ssrf-blocked",
             url_res.error,
             str_concat("webhook URL rejected: ", url_res.error),
         )
@@ -202,7 +202,7 @@ pub fn evaluate_defense_gate(cfg: DefenseConfig, req: DefenseRequest) -> Defense
             req,
             400,
             "json_patch_guard",
-            "https://errors.isurus.dev/invalid-patch",
+            "https://errors.nc.dev/invalid-patch",
             patch_res.err,
             str_concat("JSON Patch rejected: ", patch_res.err),
         )
@@ -216,7 +216,7 @@ pub fn evaluate_defense_gate(cfg: DefenseConfig, req: DefenseRequest) -> Defense
             req,
             400,
             "graphql_guard",
-            "https://errors.isurus.dev/graphql-blocked",
+            "https://errors.nc.dev/graphql-blocked",
             gql_res.err,
             str_concat("GraphQL query rejected: ", gql_res.err),
         )
@@ -238,7 +238,7 @@ pub fn evaluate_defense_gate(cfg: DefenseConfig, req: DefenseRequest) -> Defense
             req,
             400,
             "sbom_manifest",
-            "https://errors.isurus.dev/invalid-sbom",
+            "https://errors.nc.dev/invalid-sbom",
             sbom_res.error,
             str_concat("SBOM metadata rejected: ", sbom_res.error),
         )
@@ -249,7 +249,7 @@ pub fn evaluate_defense_gate(cfg: DefenseConfig, req: DefenseRequest) -> Defense
             req,
             400,
             "sbom_manifest",
-            "https://errors.isurus.dev/invalid-sbom",
+            "https://errors.nc.dev/invalid-sbom",
             "sbom_not_zero_cap",
             "SBOM metadata rejected: component declares non-empty capabilities",
         )

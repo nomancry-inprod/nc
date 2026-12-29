@@ -8,11 +8,11 @@
 //! so CI logs and automation never break.
 //!
 //! Environment controls:
-//! - `ISURUS_DISPLAY=rich|plain` overrides TTY auto-detection.
+//! - `NC_DISPLAY=rich|plain` overrides TTY auto-detection.
 //! - `NO_COLOR` (non-empty) or `TERM=dumb` disables ANSI colour escapes.
-//! - `CLICOLOR_FORCE` / `FORCE_COLOR` / `ISURUS_FORCE_COLOR` forces colour in rich mode.
+//! - `CLICOLOR_FORCE` / `FORCE_COLOR` / `NC_FORCE_COLOR` forces colour in rich mode.
 //! - `COLORTERM=truecolor|24bit` enables 24-bit TrueColor ocean gradients.
-//! - `ISURUS_THEME=ocean|black-ocean|mono` selects the terminal colour palette.
+//! - `NC_THEME=ocean|black-ocean|mono` selects the terminal colour palette.
 //! - `COLUMNS` overrides detected terminal width (default 80).
 
 use crate::diag::Diagnostic;
@@ -75,7 +75,7 @@ const BANNER_CHROME: &[&str] = &[
     " ╝╚╝ ╚═╝ ╩ ╩ ╩ ╩ ╝╚╝ ╚═╝ ╩╚═  ╩ ",
 ];
 
-/// Pure 7-bit ASCII fallback wordmark (used when `ISURUS_ASCII=1` or non-UTF-8 locale).
+/// Pure 7-bit ASCII fallback wordmark (used when `NC_ASCII=1` or non-UTF-8 locale).
 const BANNER_ASCII: &[&str] = &[
     r"  _   _   ___   __  __    _    _   _   ___  ___  __   __",
     r" | \ | | / _ \ |  \/  |  / \  | \ | | / __|| _ \ \ \ / /",
@@ -117,7 +117,7 @@ enum Theme {
 
 impl Theme {
     fn from_env() -> Self {
-        match std::env::var("ISURUS_THEME")
+        match std::env::var("NC_THEME")
             .unwrap_or_default()
             .trim()
             .to_ascii_lowercase()
@@ -149,14 +149,14 @@ struct Style {
 
 impl Style {
     fn detect(is_terminal: bool, fd: i32) -> Self {
-        let rich = match std::env::var("ISURUS_DISPLAY").as_deref() {
+        let rich = match std::env::var("NC_DISPLAY").as_deref() {
             Ok("rich") => true,
             Ok("plain") => false,
             _ => is_terminal,
         };
         let set = |name: &str| std::env::var_os(name).is_some_and(|v| !v.is_empty());
         let dumb = std::env::var("TERM").is_ok_and(|t| t == "dumb");
-        let force_color = set("CLICOLOR_FORCE") || set("FORCE_COLOR") || set("ISURUS_FORCE_COLOR");
+        let force_color = set("CLICOLOR_FORCE") || set("FORCE_COLOR") || set("NC_FORCE_COLOR");
         // The legacy Windows console prints escape codes as text.
         let ansi = !cfg!(windows) || set("WT_SESSION") || set("TERM");
         let color_enabled = rich && (is_terminal || force_color) && ansi && !dumb && !set("NO_COLOR");
@@ -168,7 +168,7 @@ impl Style {
             ColorMode::Ansi16
         };
         let theme = Theme::from_env();
-        let unicode = rich && !dumb && !set("ISURUS_ASCII") && is_unicode_env();
+        let unicode = rich && !dumb && !set("NC_ASCII") && is_unicode_env();
         let width = detect_terminal_width(is_terminal, fd);
         Style {
             rich,
@@ -430,8 +430,8 @@ fn paint_banner_lines(lines: &[&str], version: &str, style: Style) -> String {
     out
 }
 
-/// Renders the responsive Isurus logo banner (`oh-my-logo` ANSI Shadow / chrome in UTF-8 mode,
-/// pure 7-bit ASCII wordmark when `ISURUS_ASCII=1` or non-UTF-8).
+/// Renders the responsive Nomancry logo banner (`oh-my-logo` ANSI Shadow / chrome in UTF-8 mode,
+/// pure 7-bit ASCII wordmark when `NC_ASCII=1` or non-UTF-8).
 fn render_banner(version: &str, style: Style) -> String {
     let mut out = String::new();
     if style.unicode {
@@ -481,7 +481,7 @@ fn render_banner(version: &str, style: Style) -> String {
     out
 }
 
-/// Prints the ASCII banner to stderr on interactive terminals (or when `ISURUS_DISPLAY=rich`).
+/// Prints the ASCII banner to stderr on interactive terminals (or when `NC_DISPLAY=rich`).
 /// Falls back to a single-line header when piped so CI logs and scripts stay compact.
 pub fn eprint_banner(version: &str) {
     let style = Style::detect(std::io::stderr().is_terminal(), 2);
@@ -489,7 +489,7 @@ pub fn eprint_banner(version: &str) {
         eprintln!("{}", render_banner(version, style));
         eprintln!();
     } else {
-        eprintln!("Isurus v{} -- Systems language (static capabilities, ISO C99)", version);
+        eprintln!("Nomancry v{} -- Systems language (static capabilities, ISO C99)", version);
     }
 }
 
@@ -499,18 +499,18 @@ pub fn eprint_section(title: &str) {
     eprintln!("{}", style.paint(Tone::Accent, title));
 }
 
-/// Prints a styled CLI usage line (`  isurus <cmd> <args...>`), highlighting the subcommand.
+/// Prints a styled CLI usage line (`  nc <cmd> <args...>`), highlighting the subcommand.
 pub fn eprint_usage_cmd(cmd: &str, args: &str) {
     let style = Style::detect(std::io::stderr().is_terminal(), 2);
     if !style.rich {
         if args.is_empty() {
-            eprintln!("  isurus {cmd}");
+            eprintln!("  nc {cmd}");
         } else {
-            eprintln!("  isurus {cmd} {args}");
+            eprintln!("  nc {cmd} {args}");
         }
         return;
     }
-    let prefix = style.paint(Tone::Muted, "isurus");
+    let prefix = style.paint(Tone::Muted, "nc");
     let sub = style.paint(Tone::Bold, cmd);
     if args.is_empty() {
         eprintln!("  {prefix} {sub}");
@@ -529,12 +529,12 @@ pub fn eprint_help_footer() {
     eprintln!("{}", style.paint(Tone::Accent, "Display:"));
     eprintln!(
         "  {}  {}",
-        style.paint(Tone::Bold, "ISURUS_DISPLAY=rich|plain"),
+        style.paint(Tone::Bold, "NC_DISPLAY=rich|plain"),
         style.paint(Tone::Muted, "Force rich terminal UI or plain script output")
     );
     eprintln!(
         "  {}  {}",
-        style.paint(Tone::Bold, "ISURUS_THEME=ocean|black-ocean|mono"),
+        style.paint(Tone::Bold, "NC_THEME=ocean|black-ocean|mono"),
         style.paint(Tone::Muted, "Select terminal colour theme (default: ocean)")
     );
     eprintln!(
@@ -544,16 +544,16 @@ pub fn eprint_help_footer() {
     );
     eprintln!(
         "  {}               {}",
-        style.paint(Tone::Bold, "ISURUS_ASCII=1"),
+        style.paint(Tone::Bold, "NC_ASCII=1"),
         style.paint(Tone::Muted, "Use 7-bit ASCII banner instead of Unicode blocks")
     );
 }
 
-/// Prints `isurus --version` — plain single line when piped, rich banner + metadata card on TTY.
+/// Prints `nc --version` — plain single line when piped, rich banner + metadata card on TTY.
 pub fn print_version(version: &str, git_sha: &str, build_date: &str) {
     let style = Style::detect(std::io::stdout().is_terminal(), 1);
     if !style.rich {
-        println!("isurus {} ({} {})", version, git_sha, build_date);
+        println!("nc {} ({} {})", version, git_sha, build_date);
         return;
     }
     println!("{}", render_version_rich(version, git_sha, build_date, style));
@@ -590,7 +590,7 @@ pub fn print_repl_banner(version: &str, backend: &str) {
     let style = Style::detect(std::io::stdout().is_terminal(), 1);
     if !style.rich {
         println!(
-            "Isurus REPL v{} — type :help for commands, :quit to exit",
+            "Nomancry REPL v{} — type :help for commands, :quit to exit",
             version
         );
         return;
@@ -616,7 +616,7 @@ pub fn repl_prompt() -> String {
     }
     format!(
         "{}{} ",
-        style.paint(Tone::BrandTop, "isurus"),
+        style.paint(Tone::BrandTop, "nc"),
         style.paint(Tone::Accent, ">")
     )
 }
@@ -625,14 +625,14 @@ pub fn repl_prompt() -> String {
 pub fn print_repl_help() {
     let style = Style::detect(std::io::stdout().is_terminal(), 1);
     if !style.rich {
-        println!("Isurus REPL commands:");
+        println!("Nomancry REPL commands:");
         println!("  :help         Show this help");
         println!("  :type <expr>  Show inferred type of an expression");
         println!("  :clear        Reset session bindings and definitions");
         println!("  :quit, :exit  Exit the REPL");
         return;
     }
-    println!("{}", style.paint(Tone::Accent, "Isurus REPL commands:"));
+    println!("{}", style.paint(Tone::Accent, "Nomancry REPL commands:"));
     let cmds = [
         (":help", "Show this help"),
         (":type <expr>", "Show inferred type of an expression"),
@@ -663,7 +663,7 @@ pub fn print_repl_type(ty: &str) {
 pub fn eprint_status(badge: &str, detail: &str, ok: bool) {
     let style = Style::detect(std::io::stderr().is_terminal(), 2);
     if !style.rich {
-        eprintln!("isurus: {} {}", badge.to_ascii_lowercase(), detail);
+        eprintln!("nc: {} {}", badge.to_ascii_lowercase(), detail);
         return;
     }
     let tone = if ok { Tone::Success } else { Tone::Error };
@@ -685,7 +685,7 @@ pub fn print_status_or_plain(badge: &str, detail: &str, ok: bool, plain: &str) {
     println!("  {} {}", style.paint(tone, &format!("{badge:>9}")), detail);
 }
 
-/// Renders and prints `isurus doctor` checks as a structured table in rich mode,
+/// Renders and prints `nc doctor` checks as a structured table in rich mode,
 /// or keeps the exact legacy plain format when piped.
 pub fn print_doctor_report(
     version: &str,
@@ -694,7 +694,7 @@ pub fn print_doctor_report(
 ) {
     let style = Style::detect(std::io::stdout().is_terminal(), 1);
     if !style.rich {
-        println!("isurus doctor");
+        println!("nc doctor");
         for (status, name, detail) in checks {
             let tag = format!("[{status}]");
             println!("  {:<6} {}: {}", tag, name, detail);
@@ -714,7 +714,7 @@ fn render_doctor_table(
     let rule_w = style.width.clamp(44, 96);
     out.push_str(&format!(
         "{} {} {}\n",
-        style.paint(Tone::BrandTop, "isurus doctor"),
+        style.paint(Tone::BrandTop, "nc doctor"),
         style.paint(Tone::Success, &format!("v{version}")),
         style.paint(Tone::Muted, &format!("({})", format_duration(elapsed)))
     ));
@@ -795,7 +795,7 @@ fn render_doctor_table(
     out
 }
 
-/// Prints a formatted table for `isurus build --targets` matrix builds.
+/// Prints a formatted table for `nc build --targets` matrix builds.
 pub fn print_target_matrix(rows: &[(String, String, usize, String, String)], elapsed: Duration) {
     let style = Style::detect(std::io::stdout().is_terminal(), 1);
     if !style.rich {
@@ -1268,7 +1268,7 @@ fn render_bench_report(report: &crate::bench::BaselineReport, style: Style) -> S
     let mut out = String::new();
     out.push_str(&format!(
         "{} {}\n",
-        style.paint(Tone::BrandTop, "Isurus Benchmarks"),
+        style.paint(Tone::BrandTop, "Nomancry Benchmarks"),
         style.paint(Tone::Muted, &format!("({} cases)", report.benchmarks.len()))
     ));
     out.push_str(&style.rule(rule_w));
@@ -1369,12 +1369,12 @@ fn render_bench_deltas(deltas: &[crate::bench::BenchDelta], style: Style) -> Str
     out
 }
 
-/// Prints `isurus cache stats` as a structured dashboard on TTY, or exact legacy line when piped.
+/// Prints `nc cache stats` as a structured dashboard on TTY, or exact legacy line when piped.
 pub fn print_cache_stats(stats: &crate::cache::CacheStats) {
     let style = Style::detect(std::io::stdout().is_terminal(), 1);
     if !style.rich {
         println!(
-            "isurus cache stats: total_entries={} total_bytes={} rt_cache={}/{}B build_cache={}/{}B mod_cache={}/{}B ast_hits={} ast_misses={} check_hits={} disk_ifaces={} disk_checks={}",
+            "nc cache stats: total_entries={} total_bytes={} rt_cache={}/{}B build_cache={}/{}B mod_cache={}/{}B ast_hits={} ast_misses={} check_hits={} disk_ifaces={} disk_checks={}",
             stats.total_entries,
             stats.total_bytes,
             stats.rt_cache.entries,
@@ -1403,7 +1403,7 @@ fn render_cache_stats(stats: &crate::cache::CacheStats, style: Style) -> String 
     let mut out = String::new();
     out.push_str(&format!(
         "{} {}\n",
-        style.paint(Tone::BrandTop, "Isurus Cache"),
+        style.paint(Tone::BrandTop, "Nomancry Cache"),
         style.paint(
             Tone::Muted,
             &format!(
@@ -1473,7 +1473,7 @@ fn render_cache_stats(stats: &crate::cache::CacheStats, style: Style) -> String 
 }
 
 /// Lightweight zero-dependency TTY spinner for long-running CLI tasks.
-/// Completely silent when stderr is piped or `ISURUS_DISPLAY=plain`.
+/// Completely silent when stderr is piped or `NC_DISPLAY=plain`.
 pub struct Spinner {
     stop: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
     handle: Option<std::thread::JoinHandle<()>>,
@@ -1723,7 +1723,7 @@ mod tests {
             ("skip", "manifest", "skipped".to_string()),
         ];
         let out = render_doctor_table("3.5.0", &checks, Duration::from_millis(12), ASCII_WIDE);
-        assert!(out.contains("isurus doctor v3.5.0 (12ms)"), "{out}");
+        assert!(out.contains("nc doctor v3.5.0 (12ms)"), "{out}");
         assert!(out.contains("[OK]"), "{out}");
         assert!(out.contains("[WARN]"), "{out}");
         assert!(out.contains("[SKIP]"), "{out}");
@@ -1818,7 +1818,7 @@ mod tests {
             ],
         };
         let out = render_bench_report(&report, UNICODE_WIDE);
-        assert!(out.contains("Isurus Benchmarks (2 cases)"), "{out}");
+        assert!(out.contains("Nomancry Benchmarks (2 cases)"), "{out}");
         assert!(out.contains("fast_op") && out.contains("slow_op"), "{out}");
         assert!(out.contains("█"), "{out}");
 
@@ -1835,7 +1835,7 @@ mod tests {
             disk_checks: 4,
         };
         let c_out = render_cache_stats(&stats, UNICODE_WIDE);
-        assert!(c_out.contains("Isurus Cache (10 entries, 20.0 KiB)"), "{c_out}");
+        assert!(c_out.contains("Nomancry Cache (10 entries, 20.0 KiB)"), "{c_out}");
         assert!(c_out.contains("80%"), "{c_out}");
     }
 }

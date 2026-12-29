@@ -1,7 +1,7 @@
 #define _GNU_SOURCE
 /*
  * tsan_concurrency_stress.c — Strict ISO C99 ThreadSanitizer stress driver
- * exercising Isurus runtime synchronization primitives (rwlock).
+ * exercising Nomancry runtime synchronization primitives (rwlock).
  */
 #include <stdint.h>
 #include <stdio.h>
@@ -17,7 +17,7 @@ int main(void) {
 #include "nc_tls_transport.h"
 
 typedef struct {
-    isurus_tls_tr_rwlock_t lock;
+    nc_tls_tr_rwlock_t lock;
     uint64_t shared_counter;
     uint64_t read_sum;
 } rwlock_stress_t;
@@ -33,18 +33,18 @@ static void *rwlock_worker(void *arg) {
     uint64_t local = 0;
     for (int i = 0; i < w->iters; i++) {
         if ((i + w->worker_id) % 5 == 0) {
-            isurus_tls_tr_wrlock(&w->ctx->lock);
+            nc_tls_tr_wrlock(&w->ctx->lock);
             w->ctx->shared_counter += 1ULL;
-            isurus_tls_tr_wrunlock(&w->ctx->lock);
+            nc_tls_tr_wrunlock(&w->ctx->lock);
         } else {
-            isurus_tls_tr_rdlock(&w->ctx->lock);
+            nc_tls_tr_rdlock(&w->ctx->lock);
             local += w->ctx->shared_counter;
-            isurus_tls_tr_rdunlock(&w->ctx->lock);
+            nc_tls_tr_rdunlock(&w->ctx->lock);
         }
     }
-    isurus_tls_tr_wrlock(&w->ctx->lock);
+    nc_tls_tr_wrlock(&w->ctx->lock);
     w->ctx->read_sum += local;
-    isurus_tls_tr_wrunlock(&w->ctx->lock);
+    nc_tls_tr_wrunlock(&w->ctx->lock);
     return NULL;
 }
 
@@ -53,7 +53,7 @@ int main(void) {
     rwlock_stress_t ctx;
     ctx.shared_counter = 0;
     ctx.read_sum = 0;
-    if (isurus_tls_tr_rwlock_init(&ctx.lock) != 0) {
+    if (nc_tls_tr_rwlock_init(&ctx.lock) != 0) {
         fprintf(stderr, "rwlock_init failed\n");
         return 1;
     }
@@ -73,7 +73,7 @@ int main(void) {
         pthread_join(threads[i], NULL);
     }
 
-    isurus_tls_tr_rwlock_destroy(&ctx.lock);
+    nc_tls_tr_rwlock_destroy(&ctx.lock);
     if (ctx.shared_counter != (uint64_t)(N_THREADS * (N_ITERS / 5))) {
         fprintf(stderr, "unexpected counter: %llu\n",
                 (unsigned long long)ctx.shared_counter);

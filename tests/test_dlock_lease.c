@@ -31,16 +31,16 @@
 #define ASSERT_EQ_U64(a, b) ASSERT_TRUE((uint64_t)(a) == (uint64_t)(b))
 
 static int test_acquire_contention_release(void) {
-    isurus_dlock_mgr_t mgr;
-    isurus_dlock_lease_t l1, l2, peek;
-    isurus_dlock_stats_t st;
+    nc_dlock_mgr_t mgr;
+    nc_dlock_lease_t l1, l2, peek;
+    nc_dlock_stats_t st;
 
-    ASSERT_EQ_INT(isurus_dlock_mgr_init(&mgr, NULL), ISURUS_DLOCK_OK);
+    ASSERT_EQ_INT(nc_dlock_mgr_init(&mgr, NULL), NC_DLOCK_OK);
 
     /* First acquire succeeds with fencing token 1. */
     ASSERT_EQ_INT(
-        isurus_dlock_try_acquire(&mgr, "db/primary", "node-a", 5000, 1000, &l1),
-        ISURUS_DLOCK_OK);
+        nc_dlock_try_acquire(&mgr, "db/primary", "node-a", 5000, 1000, &l1),
+        NC_DLOCK_OK);
     ASSERT_EQ_U64(l1.fencing_token, 1ULL);
     ASSERT_EQ_INT(l1.acquired_at_ms, 1000);
     ASSERT_EQ_INT(l1.expires_at_ms, 6000);
@@ -49,121 +49,121 @@ static int test_acquire_contention_release(void) {
 
     /* Contention from another owner and from same owner while unexpired. */
     ASSERT_EQ_INT(
-        isurus_dlock_try_acquire(&mgr, "db/primary", "node-b", 5000, 1001, &l2),
-        ISURUS_DLOCK_HELD);
+        nc_dlock_try_acquire(&mgr, "db/primary", "node-b", 5000, 1001, &l2),
+        NC_DLOCK_HELD);
     ASSERT_EQ_INT(
-        isurus_dlock_try_acquire(&mgr, "db/primary", "node-a", 5000, 5999, &l2),
-        ISURUS_DLOCK_HELD);
+        nc_dlock_try_acquire(&mgr, "db/primary", "node-a", 5000, 5999, &l2),
+        NC_DLOCK_HELD);
 
     /* Peek shows active lease. */
-    ASSERT_EQ_INT(isurus_dlock_peek(&mgr, "db/primary", 5999, &peek),
-                  ISURUS_DLOCK_OK);
+    ASSERT_EQ_INT(nc_dlock_peek(&mgr, "db/primary", 5999, &peek),
+                  NC_DLOCK_OK);
     ASSERT_EQ_U64(peek.fencing_token, 1ULL);
     ASSERT_TRUE(strcmp(peek.owner_id, "node-a") == 0);
 
     /* Release with matching owner + token succeeds. */
     ASSERT_EQ_INT(
-        isurus_dlock_release(&mgr, "db/primary", "node-a", l1.fencing_token, 2000),
-        ISURUS_DLOCK_OK);
-    ASSERT_EQ_INT(isurus_dlock_peek(&mgr, "db/primary", 2000, &peek),
-                  ISURUS_DLOCK_NOT_FOUND);
+        nc_dlock_release(&mgr, "db/primary", "node-a", l1.fencing_token, 2000),
+        NC_DLOCK_OK);
+    ASSERT_EQ_INT(nc_dlock_peek(&mgr, "db/primary", 2000, &peek),
+                  NC_DLOCK_NOT_FOUND);
 
     /* Second release fails with NOT_FOUND. */
     ASSERT_EQ_INT(
-        isurus_dlock_release(&mgr, "db/primary", "node-a", l1.fencing_token, 2001),
-        ISURUS_DLOCK_NOT_FOUND);
+        nc_dlock_release(&mgr, "db/primary", "node-a", l1.fencing_token, 2001),
+        NC_DLOCK_NOT_FOUND);
 
     /* Re-acquire after release issues strictly higher token 2. */
     ASSERT_EQ_INT(
-        isurus_dlock_try_acquire(&mgr, "db/primary", "node-b", 5000, 2002, &l2),
-        ISURUS_DLOCK_OK);
+        nc_dlock_try_acquire(&mgr, "db/primary", "node-b", 5000, 2002, &l2),
+        NC_DLOCK_OK);
     ASSERT_EQ_U64(l2.fencing_token, 2ULL);
 
     /* Separate key has its own independent monotonic sequence starting at 1. */
     ASSERT_EQ_INT(
-        isurus_dlock_try_acquire(&mgr, "cache/leader", "node-c", 5000, 2002, &peek),
-        ISURUS_DLOCK_OK);
+        nc_dlock_try_acquire(&mgr, "cache/leader", "node-c", 5000, 2002, &peek),
+        NC_DLOCK_OK);
     ASSERT_EQ_U64(peek.fencing_token, 1ULL);
 
-    ASSERT_EQ_INT(isurus_dlock_get_stats(&mgr, 2002, &st), ISURUS_DLOCK_OK);
+    ASSERT_EQ_INT(nc_dlock_get_stats(&mgr, 2002, &st), NC_DLOCK_OK);
     ASSERT_EQ_U64(st.total_keys, 2ULL);
     ASSERT_EQ_U64(st.active_leases, 2ULL);
     ASSERT_EQ_U64(st.acquires, 3ULL);
     ASSERT_EQ_U64(st.contentions, 2ULL);
     ASSERT_EQ_U64(st.releases, 1ULL);
 
-    isurus_dlock_mgr_destroy(&mgr);
+    nc_dlock_mgr_destroy(&mgr);
     return 0;
 }
 
 static int test_ttl_expiry_takeover_and_monotonicity(void) {
-    isurus_dlock_mgr_t mgr;
-    isurus_dlock_lease_t l1, l2, l3, peek;
-    isurus_dlock_stats_t st;
+    nc_dlock_mgr_t mgr;
+    nc_dlock_lease_t l1, l2, l3, peek;
+    nc_dlock_stats_t st;
 
-    ASSERT_EQ_INT(isurus_dlock_mgr_init(&mgr, NULL), ISURUS_DLOCK_OK);
+    ASSERT_EQ_INT(nc_dlock_mgr_init(&mgr, NULL), NC_DLOCK_OK);
 
     ASSERT_EQ_INT(
-        isurus_dlock_try_acquire(&mgr, "job/compaction", "worker-1", 1000, 10000, &l1),
-        ISURUS_DLOCK_OK);
+        nc_dlock_try_acquire(&mgr, "job/compaction", "worker-1", 1000, 10000, &l1),
+        NC_DLOCK_OK);
     ASSERT_EQ_U64(l1.fencing_token, 1ULL);
 
     /* Still held 1 ms before expiry. */
     ASSERT_EQ_INT(
-        isurus_dlock_try_acquire(&mgr, "job/compaction", "worker-2", 1000, 10999, &l2),
-        ISURUS_DLOCK_HELD);
+        nc_dlock_try_acquire(&mgr, "job/compaction", "worker-2", 1000, 10999, &l2),
+        NC_DLOCK_HELD);
 
     /* Taken over at exact expiry boundary now_ms == expires_at_ms. */
     ASSERT_EQ_INT(
-        isurus_dlock_try_acquire(&mgr, "job/compaction", "worker-2", 2000, 11000, &l2),
-        ISURUS_DLOCK_OK);
+        nc_dlock_try_acquire(&mgr, "job/compaction", "worker-2", 2000, 11000, &l2),
+        NC_DLOCK_OK);
     ASSERT_EQ_U64(l2.fencing_token, 2ULL);
     ASSERT_TRUE(l2.fencing_token > l1.fencing_token);
     ASSERT_EQ_INT(l2.expires_at_ms, 13000);
 
     /* Worker-1 cannot renew with stale token. */
     ASSERT_EQ_INT(
-        isurus_dlock_renew(&mgr, "job/compaction", "worker-1", l1.fencing_token, 5000, 11100),
-        ISURUS_DLOCK_STALE_TOKEN);
+        nc_dlock_renew(&mgr, "job/compaction", "worker-1", l1.fencing_token, 5000, 11100),
+        NC_DLOCK_STALE_TOKEN);
 
     /* Worker-1 cannot release worker-2's active lock. */
     ASSERT_EQ_INT(
-        isurus_dlock_release(&mgr, "job/compaction", "worker-1", l1.fencing_token, 11100),
-        ISURUS_DLOCK_STALE_TOKEN);
+        nc_dlock_release(&mgr, "job/compaction", "worker-1", l1.fencing_token, 11100),
+        NC_DLOCK_STALE_TOKEN);
 
     /* Wrong owner_id with matching token is also rejected on renew & release. */
     ASSERT_EQ_INT(
-        isurus_dlock_renew(&mgr, "job/compaction", "worker-1", l2.fencing_token, 5000, 11100),
-        ISURUS_DLOCK_OWNER_MISMATCH);
+        nc_dlock_renew(&mgr, "job/compaction", "worker-1", l2.fencing_token, 5000, 11100),
+        NC_DLOCK_OWNER_MISMATCH);
     ASSERT_EQ_INT(
-        isurus_dlock_release(&mgr, "job/compaction", "worker-1", l2.fencing_token, 11100),
-        ISURUS_DLOCK_OWNER_MISMATCH);
+        nc_dlock_release(&mgr, "job/compaction", "worker-1", l2.fencing_token, 11100),
+        NC_DLOCK_OWNER_MISMATCH);
 
     /* Worker-2's lease is untouched. */
-    ASSERT_EQ_INT(isurus_dlock_peek(&mgr, "job/compaction", 11100, &peek),
-                  ISURUS_DLOCK_OK);
+    ASSERT_EQ_INT(nc_dlock_peek(&mgr, "job/compaction", 11100, &peek),
+                  NC_DLOCK_OK);
     ASSERT_EQ_U64(peek.fencing_token, 2ULL);
     ASSERT_TRUE(strcmp(peek.owner_id, "worker-2") == 0);
 
     /* Worker-2 renews before expiry -> extends TTL. */
     ASSERT_EQ_INT(
-        isurus_dlock_renew(&mgr, "job/compaction", "worker-2", l2.fencing_token, 4000, 12500),
-        ISURUS_DLOCK_OK);
-    ASSERT_EQ_INT(isurus_dlock_peek(&mgr, "job/compaction", 16499, &peek),
-                  ISURUS_DLOCK_OK);
+        nc_dlock_renew(&mgr, "job/compaction", "worker-2", l2.fencing_token, 4000, 12500),
+        NC_DLOCK_OK);
+    ASSERT_EQ_INT(nc_dlock_peek(&mgr, "job/compaction", 16499, &peek),
+                  NC_DLOCK_OK);
     ASSERT_EQ_INT(peek.expires_at_ms, 16500);
 
     /* Worker-2 tries to renew after expiry -> EXPIRED, does not revive. */
     ASSERT_EQ_INT(
-        isurus_dlock_renew(&mgr, "job/compaction", "worker-2", l2.fencing_token, 4000, 16500),
-        ISURUS_DLOCK_EXPIRED);
-    ASSERT_EQ_INT(isurus_dlock_peek(&mgr, "job/compaction", 16500, &peek),
-                  ISURUS_DLOCK_EXPIRED);
+        nc_dlock_renew(&mgr, "job/compaction", "worker-2", l2.fencing_token, 4000, 16500),
+        NC_DLOCK_EXPIRED);
+    ASSERT_EQ_INT(nc_dlock_peek(&mgr, "job/compaction", 16500, &peek),
+                  NC_DLOCK_EXPIRED);
 
     /* Worker-3 takes over expired lease -> strictly higher token 3. */
     ASSERT_EQ_INT(
-        isurus_dlock_try_acquire(&mgr, "job/compaction", "worker-3", 1000, 16500, &l3),
-        ISURUS_DLOCK_OK);
+        nc_dlock_try_acquire(&mgr, "job/compaction", "worker-3", 1000, 16500, &l3),
+        NC_DLOCK_OK);
     ASSERT_EQ_U64(l3.fencing_token, 3ULL);
     ASSERT_TRUE(l3.fencing_token > l2.fencing_token);
 
@@ -172,106 +172,106 @@ static int test_ttl_expiry_takeover_and_monotonicity(void) {
         uint64_t prev = l3.fencing_token;
         int i;
         for (i = 0; i < 10; i++) {
-            isurus_dlock_lease_t lx;
+            nc_dlock_lease_t lx;
             int64_t t = 20000 + (int64_t)i * 2000;
             ASSERT_EQ_INT(
-                isurus_dlock_try_acquire(&mgr, "job/compaction", "worker-n", 500, t, &lx),
-                ISURUS_DLOCK_OK);
+                nc_dlock_try_acquire(&mgr, "job/compaction", "worker-n", 500, t, &lx),
+                NC_DLOCK_OK);
             ASSERT_TRUE(lx.fencing_token > prev);
             prev = lx.fencing_token;
         }
     }
 
-    ASSERT_EQ_INT(isurus_dlock_get_stats(&mgr, 40000, &st), ISURUS_DLOCK_OK);
+    ASSERT_EQ_INT(nc_dlock_get_stats(&mgr, 40000, &st), NC_DLOCK_OK);
     ASSERT_EQ_U64(st.takeovers, 12ULL);
     ASSERT_EQ_U64(st.renew_rejected, 3ULL);
     ASSERT_EQ_U64(st.release_rejected, 2ULL);
 
-    isurus_dlock_mgr_destroy(&mgr);
+    nc_dlock_mgr_destroy(&mgr);
     return 0;
 }
 
 static int test_fencing_guard_split_brain(void) {
-    isurus_dlock_mgr_t mgr;
-    isurus_dlock_lease_t old_leader, new_leader;
+    nc_dlock_mgr_t mgr;
+    nc_dlock_lease_t old_leader, new_leader;
     uint64_t storage_last_token = 0ULL;
 
-    ASSERT_EQ_INT(isurus_dlock_mgr_init(&mgr, NULL), ISURUS_DLOCK_OK);
+    ASSERT_EQ_INT(nc_dlock_mgr_init(&mgr, NULL), NC_DLOCK_OK);
 
     /* Token 0 is always rejected. */
-    ASSERT_TRUE(!isurus_fencing_guard_check(0ULL, 0ULL));
-    ASSERT_EQ_INT(isurus_fencing_guard_apply(&storage_last_token, 0ULL),
-                  ISURUS_DLOCK_STALE_TOKEN);
+    ASSERT_TRUE(!nc_fencing_guard_check(0ULL, 0ULL));
+    ASSERT_EQ_INT(nc_fencing_guard_apply(&storage_last_token, 0ULL),
+                  NC_DLOCK_STALE_TOKEN);
 
     /* Simulate classic Kleppmann split-brain: old_leader pauses past TTL. */
     ASSERT_EQ_INT(
-        isurus_dlock_try_acquire(&mgr, "ledger/write", "leader-old", 1000, 0, &old_leader),
-        ISURUS_DLOCK_OK);
+        nc_dlock_try_acquire(&mgr, "ledger/write", "leader-old", 1000, 0, &old_leader),
+        NC_DLOCK_OK);
     ASSERT_EQ_INT(
-        isurus_dlock_try_acquire(&mgr, "ledger/write", "leader-new", 1000, 1500, &new_leader),
-        ISURUS_DLOCK_OK);
+        nc_dlock_try_acquire(&mgr, "ledger/write", "leader-new", 1000, 1500, &new_leader),
+        NC_DLOCK_OK);
     ASSERT_TRUE(new_leader.fencing_token > old_leader.fencing_token);
 
     /* New leader writes first -> storage advances last_token to 2. */
-    ASSERT_TRUE(isurus_fencing_guard_check(storage_last_token, new_leader.fencing_token));
-    ASSERT_EQ_INT(isurus_fencing_guard_apply(&storage_last_token, new_leader.fencing_token),
-                  ISURUS_DLOCK_OK);
+    ASSERT_TRUE(nc_fencing_guard_check(storage_last_token, new_leader.fencing_token));
+    ASSERT_EQ_INT(nc_fencing_guard_apply(&storage_last_token, new_leader.fencing_token),
+                  NC_DLOCK_OK);
     ASSERT_EQ_U64(storage_last_token, 2ULL);
 
     /* Same active token is allowed for subsequent writes by new leader. */
-    ASSERT_TRUE(isurus_fencing_guard_check(storage_last_token, new_leader.fencing_token));
-    ASSERT_EQ_INT(isurus_fencing_guard_apply(&storage_last_token, new_leader.fencing_token),
-                  ISURUS_DLOCK_OK);
+    ASSERT_TRUE(nc_fencing_guard_check(storage_last_token, new_leader.fencing_token));
+    ASSERT_EQ_INT(nc_fencing_guard_apply(&storage_last_token, new_leader.fencing_token),
+                  NC_DLOCK_OK);
 
     /* Old leader wakes up from GC pause and tries to write with stale token 1. */
-    ASSERT_TRUE(!isurus_fencing_guard_check(storage_last_token, old_leader.fencing_token));
-    ASSERT_EQ_INT(isurus_fencing_guard_apply(&storage_last_token, old_leader.fencing_token),
-                  ISURUS_DLOCK_STALE_TOKEN);
+    ASSERT_TRUE(!nc_fencing_guard_check(storage_last_token, old_leader.fencing_token));
+    ASSERT_EQ_INT(nc_fencing_guard_apply(&storage_last_token, old_leader.fencing_token),
+                  NC_DLOCK_STALE_TOKEN);
     ASSERT_EQ_U64(storage_last_token, 2ULL);
 
     /* NULL pointer guard. */
-    ASSERT_EQ_INT(isurus_fencing_guard_apply(NULL, 5ULL), ISURUS_DLOCK_ERR);
+    ASSERT_EQ_INT(nc_fencing_guard_apply(NULL, 5ULL), NC_DLOCK_ERR);
 
-    isurus_dlock_mgr_destroy(&mgr);
+    nc_dlock_mgr_destroy(&mgr);
     return 0;
 }
 
 static int test_validation_and_limits(void) {
-    isurus_dlock_config_t cfg;
-    isurus_dlock_mgr_t mgr;
-    isurus_dlock_lease_t lease;
-    char long_buf[ISURUS_DLOCK_MAX_KEY_LEN + 8U];
+    nc_dlock_config_t cfg;
+    nc_dlock_mgr_t mgr;
+    nc_dlock_lease_t lease;
+    char long_buf[NC_DLOCK_MAX_KEY_LEN + 8U];
 
-    cfg = isurus_dlock_default_config();
+    cfg = nc_dlock_default_config();
     cfg.max_keys = 2U;
-    ASSERT_EQ_INT(isurus_dlock_mgr_init(&mgr, &cfg), ISURUS_DLOCK_OK);
+    ASSERT_EQ_INT(nc_dlock_mgr_init(&mgr, &cfg), NC_DLOCK_OK);
 
     memset(long_buf, 'a', sizeof(long_buf) - 1U);
     long_buf[sizeof(long_buf) - 1U] = '\0';
 
     /* Reject bad inputs. */
-    ASSERT_EQ_INT(isurus_dlock_try_acquire(NULL, "k", "o", 100, 0, &lease), ISURUS_DLOCK_ERR);
-    ASSERT_EQ_INT(isurus_dlock_try_acquire(&mgr, NULL, "o", 100, 0, &lease), ISURUS_DLOCK_ERR);
-    ASSERT_EQ_INT(isurus_dlock_try_acquire(&mgr, "", "o", 100, 0, &lease), ISURUS_DLOCK_ERR);
-    ASSERT_EQ_INT(isurus_dlock_try_acquire(&mgr, "k", "", 100, 0, &lease), ISURUS_DLOCK_ERR);
-    ASSERT_EQ_INT(isurus_dlock_try_acquire(&mgr, long_buf, "o", 100, 0, &lease), ISURUS_DLOCK_ERR);
-    ASSERT_EQ_INT(isurus_dlock_try_acquire(&mgr, "k", long_buf, 100, 0, &lease), ISURUS_DLOCK_ERR);
-    ASSERT_EQ_INT(isurus_dlock_try_acquire(&mgr, "k", "o", 0, 0, &lease), ISURUS_DLOCK_ERR);
-    ASSERT_EQ_INT(isurus_dlock_try_acquire(&mgr, "k", "o", -5, 0, &lease), ISURUS_DLOCK_ERR);
-    ASSERT_EQ_INT(isurus_dlock_renew(&mgr, "k", "o", 0, 100, 0), ISURUS_DLOCK_ERR);
-    ASSERT_EQ_INT(isurus_dlock_release(&mgr, "k", "o", 0, 0), ISURUS_DLOCK_ERR);
+    ASSERT_EQ_INT(nc_dlock_try_acquire(NULL, "k", "o", 100, 0, &lease), NC_DLOCK_ERR);
+    ASSERT_EQ_INT(nc_dlock_try_acquire(&mgr, NULL, "o", 100, 0, &lease), NC_DLOCK_ERR);
+    ASSERT_EQ_INT(nc_dlock_try_acquire(&mgr, "", "o", 100, 0, &lease), NC_DLOCK_ERR);
+    ASSERT_EQ_INT(nc_dlock_try_acquire(&mgr, "k", "", 100, 0, &lease), NC_DLOCK_ERR);
+    ASSERT_EQ_INT(nc_dlock_try_acquire(&mgr, long_buf, "o", 100, 0, &lease), NC_DLOCK_ERR);
+    ASSERT_EQ_INT(nc_dlock_try_acquire(&mgr, "k", long_buf, 100, 0, &lease), NC_DLOCK_ERR);
+    ASSERT_EQ_INT(nc_dlock_try_acquire(&mgr, "k", "o", 0, 0, &lease), NC_DLOCK_ERR);
+    ASSERT_EQ_INT(nc_dlock_try_acquire(&mgr, "k", "o", -5, 0, &lease), NC_DLOCK_ERR);
+    ASSERT_EQ_INT(nc_dlock_renew(&mgr, "k", "o", 0, 100, 0), NC_DLOCK_ERR);
+    ASSERT_EQ_INT(nc_dlock_release(&mgr, "k", "o", 0, 0), NC_DLOCK_ERR);
 
     /* Respect max_keys. */
-    ASSERT_EQ_INT(isurus_dlock_try_acquire(&mgr, "k1", "o1", 100, 0, &lease), ISURUS_DLOCK_OK);
-    ASSERT_EQ_INT(isurus_dlock_try_acquire(&mgr, "k2", "o1", 100, 0, &lease), ISURUS_DLOCK_OK);
-    ASSERT_EQ_INT(isurus_dlock_try_acquire(&mgr, "k3", "o1", 100, 0, &lease), ISURUS_DLOCK_FULL);
+    ASSERT_EQ_INT(nc_dlock_try_acquire(&mgr, "k1", "o1", 100, 0, &lease), NC_DLOCK_OK);
+    ASSERT_EQ_INT(nc_dlock_try_acquire(&mgr, "k2", "o1", 100, 0, &lease), NC_DLOCK_OK);
+    ASSERT_EQ_INT(nc_dlock_try_acquire(&mgr, "k3", "o1", 100, 0, &lease), NC_DLOCK_FULL);
 
     /* Saturating addition avoids signed overflow UB. */
-    ASSERT_EQ_INT(isurus_dlock_try_acquire(&mgr, "k1", "o2", 5000, INT64_MAX - 10, &lease),
-                  ISURUS_DLOCK_OK);
+    ASSERT_EQ_INT(nc_dlock_try_acquire(&mgr, "k1", "o2", 5000, INT64_MAX - 10, &lease),
+                  NC_DLOCK_OK);
     ASSERT_EQ_INT(lease.expires_at_ms, INT64_MAX);
 
-    isurus_dlock_mgr_destroy(&mgr);
+    nc_dlock_mgr_destroy(&mgr);
     return 0;
 }
 
@@ -281,7 +281,7 @@ static int test_validation_and_limits(void) {
 #define STRESS_ACQUIRES_PER_THREAD 200
 
 typedef struct {
-    isurus_dlock_mgr_t* mgr;
+    nc_dlock_mgr_t* mgr;
     volatile int        in_cs;
     volatile int        violations;
     uint64_t            last_token;
@@ -303,11 +303,11 @@ static void* stress_worker(void* arg) {
     snprintf(owner, sizeof(owner), "thr-%d", wa->tid);
 
     while (done < STRESS_ACQUIRES_PER_THREAD) {
-        isurus_dlock_lease_t lease;
-        int64_t now = isurus_dlock_mono_ms();
-        isurus_dlock_status_t st = isurus_dlock_try_acquire(
+        nc_dlock_lease_t lease;
+        int64_t now = nc_dlock_mono_ms();
+        nc_dlock_status_t st = nc_dlock_try_acquire(
             ctx->mgr, "stress/shared", owner, 60000, now, &lease);
-        if (st == ISURUS_DLOCK_OK) {
+        if (st == NC_DLOCK_OK) {
             /* Mutual exclusion + strict token monotonicity while inside CS. */
             if (ctx->in_cs != 0) {
                 ctx->violations++;
@@ -320,14 +320,14 @@ static void* stress_worker(void* arg) {
             ctx->total_grants++;
             ctx->in_cs = 0;
 
-            st = isurus_dlock_release(
+            st = nc_dlock_release(
                 ctx->mgr, "stress/shared", owner, lease.fencing_token, now);
-            if (st != ISURUS_DLOCK_OK) {
+            if (st != NC_DLOCK_OK) {
                 ctx->failed = 1;
                 return NULL;
             }
             done++;
-        } else if (st != ISURUS_DLOCK_HELD) {
+        } else if (st != NC_DLOCK_HELD) {
             ctx->failed = 1;
             return NULL;
         }
@@ -336,14 +336,14 @@ static void* stress_worker(void* arg) {
 }
 
 static int test_concurrent_8_threads(void) {
-    isurus_dlock_mgr_t mgr;
+    nc_dlock_mgr_t mgr;
     stress_ctx_t ctx;
     worker_arg_t args[STRESS_THREADS];
     pthread_t threads[STRESS_THREADS];
-    isurus_dlock_stats_t st;
+    nc_dlock_stats_t st;
     int i;
 
-    ASSERT_EQ_INT(isurus_dlock_mgr_init(&mgr, NULL), ISURUS_DLOCK_OK);
+    ASSERT_EQ_INT(nc_dlock_mgr_init(&mgr, NULL), NC_DLOCK_OK);
     memset(&ctx, 0, sizeof(ctx));
     ctx.mgr = &mgr;
 
@@ -363,13 +363,13 @@ static int test_concurrent_8_threads(void) {
     ASSERT_EQ_U64(ctx.last_token,
                   (uint64_t)(STRESS_THREADS * STRESS_ACQUIRES_PER_THREAD));
 
-    ASSERT_EQ_INT(isurus_dlock_get_stats(&mgr, isurus_dlock_mono_ms(), &st),
-                  ISURUS_DLOCK_OK);
+    ASSERT_EQ_INT(nc_dlock_get_stats(&mgr, nc_dlock_mono_ms(), &st),
+                  NC_DLOCK_OK);
     ASSERT_EQ_U64(st.active_leases, 0ULL);
     ASSERT_EQ_U64(st.acquires, ctx.total_grants);
     ASSERT_EQ_U64(st.releases, ctx.total_grants);
 
-    isurus_dlock_mgr_destroy(&mgr);
+    nc_dlock_mgr_destroy(&mgr);
     return 0;
 }
 

@@ -13,24 +13,24 @@ cc -std=c99 -Wall -Wextra -Werror -pthread -Iruntime <source.c> -o <out>
 Common optional feature flags:
 
 - `-D_POSIX_C_SOURCE=200809L` (POSIX APIs; macOS keeps `#define _DARWIN_C_SOURCE` before system includes)
-- `-DISURUS_HEAP_PROF_THREADSAFE` (mutex-protected tracking in `runtime/nc_heap_prof.h`)
-- `-DISURUS_TLS_ENABLE_OPENSSL -lssl -lcrypto` (OpenSSL backend for `runtime/nc_tls_server.h`)
-- `-DISURUS_USE_AUDITED_CRYPTO runtime/vendor/monocypher.c` (audited crypto bridge in `runtime/nc_rt.h`)
-- `-DISURUS_HARDENED=1` (enabled via `nc build --hardened`)
+- `-DNC_HEAP_PROF_THREADSAFE` (mutex-protected tracking in `runtime/nc_heap_prof.h`)
+- `-DNC_TLS_ENABLE_OPENSSL -lssl -lcrypto` (OpenSSL backend for `runtime/nc_tls_server.h`)
+- `-DNC_USE_AUDITED_CRYPTO runtime/vendor/monocypher.c` (audited crypto bridge in `runtime/nc_rt.h`)
+- `-DNC_HARDENED=1` (enabled via `nc build --hardened`)
 - ASan/UBSan baseline (from `.github/workflows/ci.yml`):
   `-fsanitize=address,undefined -fno-omit-frame-pointer -Wall -Wextra -Werror`
 
-## 2. Runtime Headers (`runtime/isurus_*.h`)
+## 2. Runtime Headers (`runtime/nc_*.h`)
 
 | Header | Wave | Responsibility | C Test Suite |
 | --- | --- | --- | --- |
-| `runtime/nc_rt.h` | Core + W1/W2 | Cross-platform C99 core runtime (checked ints, CSPRNG, `ct_eq`, `isurus_zeroize`, `isurus_secret_barrier`, Perceus RC, HTTP/TLS, PQC, policy guards, audited crypto bridge) | `tests/test_rt_safety.c`, `tests/test_str_len_safety.c`, `tests/test_rt_audited_bridge.c`, `tests/test_prod_runtime_e2e.c` |
+| `runtime/nc_rt.h` | Core + W1/W2 | Cross-platform C99 core runtime (checked ints, CSPRNG, `ct_eq`, `nc_zeroize`, `nc_secret_barrier`, Perceus RC, HTTP/TLS, PQC, policy guards, audited crypto bridge) | `tests/test_rt_safety.c`, `tests/test_str_len_safety.c`, `tests/test_rt_audited_bridge.c`, `tests/test_prod_runtime_e2e.c` |
 | `runtime/nc_shutdown.h` | W1 | Signal-safe graceful shutdown & connection draining | `tests/test_graceful_shutdown.c` |
 | `runtime/nc_scheduler.h` | W1 | Work-stealing / multi-worker task scheduler | `tests/test_worker_scheduler.c` |
 | `runtime/nc_ws_full.h` | W1 | Full RFC 6455 WebSocket framing & control frame handling | `tests/test_ws_full.c` |
 | `runtime/nc_crypto_audited.h` | W1 | Audited crypto primitives backed by vendored `runtime/vendor/monocypher.c` | `tests/test_crypto_audited.c` |
-| `runtime/nc_heap_prof.h` | W1 | Lightweight heap allocation profiler (`-DISURUS_HEAP_PROF_THREADSAFE`) | `tests/test_heap_prof.c` |
-| `runtime/nc_tls_server.h` | W2 | Server-side TLS wrapper (`-DISURUS_TLS_ENABLE_OPENSSL`) | `tests/test_tls_server.c` |
+| `runtime/nc_heap_prof.h` | W1 | Lightweight heap allocation profiler (`-DNC_HEAP_PROF_THREADSAFE`) | `tests/test_heap_prof.c` |
+| `runtime/nc_tls_server.h` | W2 | Server-side TLS wrapper (`-DNC_TLS_ENABLE_OPENSSL`) | `tests/test_tls_server.c` |
 | `runtime/nc_h2_proto.h` | W2 | HTTP/2 frame codec & protocol state | `tests/test_h2_proto.c` |
 | `runtime/nc_h2_mux.h` | W3 | RFC 9113 HTTP/2 multiplexed connection engine + HPACK Huffman | `tests/test_h2_mux.c` |
 | `runtime/nc_db_pool.h` | W3 | Thread-safe database connection pool | `tests/test_db_pool.c` |
@@ -161,7 +161,7 @@ cc -std=c99 -Wall -Wextra -Werror -pthread -D_POSIX_C_SOURCE=200809L -Iruntime t
 cc -std=c99 -Wall -Wextra -Werror -pthread -D_POSIX_C_SOURCE=200809L -Iruntime tests/test_db_migrate.c -o /tmp/test_db_migrate && /tmp/test_db_migrate
 
 # Wave 2 end-to-end runtime test (with audited crypto + heap profiler)
-cc -std=c99 -Wall -Wextra -Werror -pthread -D_POSIX_C_SOURCE=200809L -DISURUS_HEAP_PROF_THREADSAFE -Iruntime tests/test_prod_runtime_e2e.c runtime/vendor/monocypher.c -lm -o /tmp/test_prod_runtime_e2e && /tmp/test_prod_runtime_e2e
+cc -std=c99 -Wall -Wextra -Werror -pthread -D_POSIX_C_SOURCE=200809L -DNC_HEAP_PROF_THREADSAFE -Iruntime tests/test_prod_runtime_e2e.c runtime/vendor/monocypher.c -lm -o /tmp/test_prod_runtime_e2e && /tmp/test_prod_runtime_e2e
 
 # Wave 5 #50 full-stack integrated backend E2E test (ASan + UBSan)
 cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread -I runtime tests/test_full_backend_e2e.c -o /tmp/test_full_backend_e2e && /tmp/test_full_backend_e2e && rm -f /tmp/test_full_backend_e2e
@@ -198,7 +198,7 @@ nc test --workspace --manifest nc.toml
 
 | Track | Artifact(s) | Capabilities & Verification |
 | :--- | :--- | :--- |
-| **#91** | `runtime/nc_tls_transport.h`, `tests/test_tls_transport.c` | Live TLS 1.2/1.3 + mTLS transport (`-DISURUS_TLS_OPENSSL`: ALPN `h2`, SNI, client-cert verification, atomic hot cert reload, 3/3 PASS) + zero-dep loopback mode (3/3 PASS ASan+UBSan) |
+| **#91** | `runtime/nc_tls_transport.h`, `tests/test_tls_transport.c` | Live TLS 1.2/1.3 + mTLS transport (`-DNC_TLS_OPENSSL`: ALPN `h2`, SNI, client-cert verification, atomic hot cert reload, 3/3 PASS) + zero-dep loopback mode (3/3 PASS ASan+UBSan) |
 | **#92** | `packages/nc_stack_web/` | Pure Nomancry (`.nc`) zero-capability web framework (`HttpRequest`/`HttpResponse`/`ProblemDetails`, path-traversal-safe routing, token-bucket rate limiter, 6/6 `nc test` PASS) |
 | **#93** | `packages/nc_stack_kv/` | Pure Nomancry (`.nc`) zero-capability KV & ledger library (RESP3 builder/parser, banker's rounding, double-entry invariants, overflow-safe Jump Consistent Hash, 5/5 `nc test` PASS) |
 | **#94** | `packages/nc_stack_auth/` | Pure Nomancry (`.nc`) zero-capability Zero-Trust Auth library (multi-tenant RBAC/ABAC, `ct_eq` constant-time equality, SSRF IPv4/IPv6 blocker, exponential backoff lockout, 6/6 `nc test` PASS) |

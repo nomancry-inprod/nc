@@ -1,4 +1,4 @@
-//! Pure-Rust Semantic Versioning 2.0.0 support for the Isurus package resolver.
+//! Pure-Rust Semantic Versioning 2.0.0 support for the Nomancry package resolver.
 //!
 //! This module is dependency-free and provides:
 //!

@@ -1,6 +1,6 @@
 mod session_manage
 
-// Cookie session management for Isurus:
+// Cookie session management for Nomancry:
 // - signed, stateless session tokens (`v1.<base64url(payload)>.<base64url(hmac)>`)
 //   using the zero-capability `hmac_sha256*` and `base64url_*` builtins
 // - strict issuer/audience/TTL/clock-skew validation and constant-time MAC checks
@@ -145,7 +145,7 @@ pub fn session_default_policy() -> SessionPolicy
     uses []
 {
     return SessionPolicy {
-        issuer: "isurus",
+        issuer: "nc",
         audience: "web",
         max_ttl_ms: 3600000,
         clock_skew_ms: 60000,

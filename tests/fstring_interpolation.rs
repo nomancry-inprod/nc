@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
@@ -15,7 +15,7 @@ static COUNTER: AtomicUsize = AtomicUsize::new(0);
 
 fn write_temp_isr(name: &str, src: &str) -> PathBuf {
     let id = COUNTER.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("isurus_fstr_test_{}_{}", std::process::id(), id));
+    let dir = std::env::temp_dir().join(format!("nc_fstr_test_{}_{}", std::process::id(), id));
     fs::create_dir_all(&dir).expect("create temp dir");
     let path = dir.join(name);
     fs::write(&path, src).expect("write temp .nc");
@@ -24,14 +24,14 @@ fn write_temp_isr(name: &str, src: &str) -> PathBuf {
 
 fn run_isr(name: &str, src: &str) -> String {
     let path = write_temp_isr(name, src);
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .args(["run", path.to_str().unwrap()])
         .output()
-        .expect("run isurus");
+        .expect("run nc");
     let _ = fs::remove_dir_all(path.parent().unwrap());
     assert!(
         out.status.success(),
-        "isurus run failed for {}:\nstdout: {}\nstderr: {}",
+        "nc run failed for {}:\nstdout: {}\nstderr: {}",
         name,
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
@@ -41,7 +41,7 @@ fn run_isr(name: &str, src: &str) -> String {
 
 fn check_ai_err(name: &str, src: &str, expected_code: &str) {
     let path = write_temp_isr(name, src);
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .args(["check", "--ai", path.to_str().unwrap()])
         .output()
         .expect("check --ai");

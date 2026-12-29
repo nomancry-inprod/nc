@@ -1,8 +1,8 @@
-#ifndef ISURUS_HTTP_CLIENT_LIVE_H
-#define ISURUS_HTTP_CLIENT_LIVE_H
+#ifndef NC_HTTP_CLIENT_LIVE_H
+#define NC_HTTP_CLIENT_LIVE_H
 
 /*
- * Isurus Wave 11 #103 — Live TCP HTTP/1.1 Client (Zero-Dep ISO C99)
+ * Nomancry Wave 11 #103 — Live TCP HTTP/1.1 Client (Zero-Dep ISO C99)
  * Supports GET/POST/PUT/DELETE, custom headers, Content-Length & chunked
  * transfer-encoding decoding, timeout, and opt-in SSRF private-IP guard.
  */
@@ -16,9 +16,9 @@
 #ifdef _WIN32
   #include <winsock2.h>
   #include <ws2tcpip.h>
-  typedef SOCKET isurus_hc_sock_t;
-  #define ISURUS_HC_INVALID_SOCK INVALID_SOCKET
-  static inline void isurus_hc_close_sock(isurus_hc_sock_t s) { closesocket(s); }
+  typedef SOCKET nc_hc_sock_t;
+  #define NC_HC_INVALID_SOCK INVALID_SOCKET
+  static inline void nc_hc_close_sock(nc_hc_sock_t s) { closesocket(s); }
 #else
   #include <unistd.h>
   #include <sys/types.h>
@@ -26,9 +26,9 @@
   #include <sys/time.h>
   #include <netinet/in.h>
   #include <arpa/inet.h>
-  typedef int isurus_hc_sock_t;
-  #define ISURUS_HC_INVALID_SOCK (-1)
-  static inline void isurus_hc_close_sock(isurus_hc_sock_t s) { close(s); }
+  typedef int nc_hc_sock_t;
+  #define NC_HC_INVALID_SOCK (-1)
+  static inline void nc_hc_close_sock(nc_hc_sock_t s) { close(s); }
 #endif
 
 typedef struct {
@@ -37,9 +37,9 @@ typedef struct {
     char body[4096];
     size_t body_len;
     int was_chunked;
-} isurus_http_resp_t;
+} nc_http_resp_t;
 
-static inline int isurus_http_is_private_ipv4(const char *host) {
+static inline int nc_http_is_private_ipv4(const char *host) {
     unsigned a = 0, b = 0, c = 0, d = 0;
     if (!host || sscanf(host, "%u.%u.%u.%u", &a, &b, &c, &d) != 4) return 0;
     if (a == 127 || a == 10 || a == 0) return 1;
@@ -49,7 +49,7 @@ static inline int isurus_http_is_private_ipv4(const char *host) {
     return 0;
 }
 
-static inline int isurus_http_decode_chunked(const char *src, size_t slen, char *dst, size_t dcap, size_t *out_len) {
+static inline int nc_http_decode_chunked(const char *src, size_t slen, char *dst, size_t dcap, size_t *out_len) {
     size_t pos = 0, w = 0;
     while (pos < slen) {
         const char *eol = (const char *)memchr(src + pos, '\n', slen - pos);
@@ -76,14 +76,14 @@ static inline int isurus_http_decode_chunked(const char *src, size_t slen, char 
     return -1;
 }
 
-static inline int isurus_http_request(const char *host, uint16_t port,
+static inline int nc_http_request(const char *host, uint16_t port,
                                       const char *method, const char *path,
                                       const char *extra_headers, const char *body,
                                       int block_private_ips, int timeout_ms,
-                                      isurus_http_resp_t *out) {
+                                      nc_http_resp_t *out) {
     if (!host || !method || !path || !out) return -1;
     memset(out, 0, sizeof(*out));
-    if (block_private_ips && isurus_http_is_private_ipv4(host)) return -2;
+    if (block_private_ips && nc_http_is_private_ipv4(host)) return -2;
 
     /* Reject CRLF header injection in method/path */
     if (strchr(method, '\r') || strchr(method, '\n') || strchr(path, '\r') || strchr(path, '\n')) return -3;
@@ -94,8 +94,8 @@ static inline int isurus_http_request(const char *host, uint16_t port,
     addr.sin_port = htons(port);
     if (inet_pton(AF_INET, host, &addr.sin_addr) != 1) return -1;
 
-    isurus_hc_sock_t fd = socket(AF_INET, SOCK_STREAM, 0);
-    if (fd == ISURUS_HC_INVALID_SOCK) return -1;
+    nc_hc_sock_t fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (fd == NC_HC_INVALID_SOCK) return -1;
 #ifndef _WIN32
     if (timeout_ms > 0) {
         struct timeval tv;
@@ -108,7 +108,7 @@ static inline int isurus_http_request(const char *host, uint16_t port,
     (void)timeout_ms;
 #endif
     if (connect(fd, (struct sockaddr *)&addr, sizeof(addr)) != 0) {
-        isurus_hc_close_sock(fd);
+        nc_hc_close_sock(fd);
         return -1;
     }
 
@@ -120,14 +120,14 @@ static inline int isurus_http_request(const char *host, uint16_t port,
                      extra_headers ? extra_headers : "",
                      body ? body : "");
     if (n <= 0 || (size_t)n >= sizeof(req)) {
-        isurus_hc_close_sock(fd);
+        nc_hc_close_sock(fd);
         return -1;
     }
 
     size_t sent = 0;
     while (sent < (size_t)n) {
         int s = (int)send(fd, req + sent, (int)((size_t)n - sent), 0);
-        if (s <= 0) { isurus_hc_close_sock(fd); return -1; }
+        if (s <= 0) { nc_hc_close_sock(fd); return -1; }
         sent += (size_t)s;
     }
 
@@ -139,7 +139,7 @@ static inline int isurus_http_request(const char *host, uint16_t port,
         got += (size_t)r;
     }
     raw[got] = '\0';
-    isurus_hc_close_sock(fd);
+    nc_hc_close_sock(fd);
 
     const char *sep = strstr(raw, "\r\n\r\n");
     if (!sep) return -1;
@@ -163,7 +163,7 @@ static inline int isurus_http_request(const char *host, uint16_t port,
     const char *te = strstr(raw, "Transfer-Encoding: chunked");
     if (te && te < sep) {
         out->was_chunked = 1;
-        return isurus_http_decode_chunked(raw_body, raw_blen, out->body, sizeof(out->body), &out->body_len);
+        return nc_http_decode_chunked(raw_body, raw_blen, out->body, sizeof(out->body), &out->body_len);
     }
 
     if (raw_blen >= sizeof(out->body)) raw_blen = sizeof(out->body) - 1;
@@ -173,4 +173,4 @@ static inline int isurus_http_request(const char *host, uint16_t port,
     return 0;
 }
 
-#endif /* ISURUS_HTTP_CLIENT_LIVE_H */
+#endif /* NC_HTTP_CLIENT_LIVE_H */

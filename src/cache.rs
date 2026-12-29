@@ -33,11 +33,11 @@ pub fn mod_cache_dir(project_root: &Path) -> PathBuf {
 }
 
 pub fn obj_cache_dir(project_root: &Path, profile: &str) -> PathBuf {
-    project_root.join(".isurus-cache").join("obj").join(profile)
+    project_root.join(".nc-cache").join("obj").join(profile)
 }
 
 pub fn gen_cache_dir(project_root: &Path, profile: &str) -> PathBuf {
-    project_root.join(".isurus-cache").join("gen").join(profile)
+    project_root.join(".nc-cache").join("gen").join(profile)
 }
 
 fn sanitize_cache_segment(name: &str) -> String {
@@ -71,7 +71,7 @@ pub fn compute_modular_obj_hash(
     body_hash: &str,
 ) -> String {
     let mut h = Sha256::new();
-    h.update(b"isurus-mod-obj-v1\n");
+    h.update(b"nc-mod-obj-v1\n");
     h.update(compiler_key.as_bytes());
     h.update(b"\n");
     h.update(profile.as_bytes());
@@ -754,22 +754,22 @@ fn feed_compiler_fingerprint(h: &mut Sha256, compiler_version: &str) {
 }
 
 /// Feeds the environment that selects the C compiler and its flags. Without it,
-/// a build with `ISURUS_CC_FLAGS=-fsanitize=thread` or with TLS turned on would
-/// reuse a binary built without them. Every `ISURUS_*` variable counts, so a
+/// a build with `NC_CC_FLAGS=-fsanitize=thread` or with TLS turned on would
+/// reuse a binary built without them. Every `NC_*` variable counts, so a
 /// new one is covered by default, except those that cannot change the output.
 fn feed_build_env(h: &mut Sha256) {
     const NO_EFFECT: [&str; 5] = [
-        "ISURUS_NO_CACHE",
-        "ISURUS_DISPLAY",
-        "ISURUS_SIGNING_KEY",
-        "ISURUS_REGISTRY",
-        "ISURUS_REGISTRY_MIRROR",
+        "NC_NO_CACHE",
+        "NC_DISPLAY",
+        "NC_SIGNING_KEY",
+        "NC_REGISTRY",
+        "NC_REGISTRY_MIRROR",
     ];
     let mut vars: Vec<(String, String)> = std::env::vars_os()
         .map(|(k, v)| (k.to_string_lossy().into_owned(), v.to_string_lossy().into_owned()))
         .filter(|(k, v)| {
             !v.is_empty()
-                && (k == "CC" || (k.starts_with("ISURUS_") && !NO_EFFECT.contains(&k.as_str())))
+                && (k == "CC" || (k.starts_with("NC_") && !NO_EFFECT.contains(&k.as_str())))
         })
         .collect();
     vars.sort();
@@ -1035,7 +1035,7 @@ pub fn gc(
 ) -> Result<GcReport, String> {
     let dir = cache_dir(project_root);
     let mdir = mod_cache_dir(project_root);
-    let odir = project_root.join(".isurus-cache").join("obj");
+    let odir = project_root.join(".nc-cache").join("obj");
     if !dir.is_dir() && !mdir.is_dir() && !odir.is_dir() {
         return Ok(GcReport {
             dry_run,
@@ -1311,7 +1311,7 @@ mod tests {
     fn temp_project(label: &str) -> PathBuf {
         let id = TEST_COUNTER.fetch_add(1, Ordering::Relaxed);
         let dir = std::env::temp_dir().join(format!(
-            "isurus_cache_gc_test_{}_{}_{}",
+            "nc_cache_gc_test_{}_{}_{}",
             label,
             std::process::id(),
             id
@@ -1626,7 +1626,7 @@ mod tests {
         assert_ne!(h1, h_dep_sig);
 
         let obj = modular_obj_path(&root, "release", "math", &h1);
-        assert!(obj.to_string_lossy().contains(".isurus-cache"));
+        assert!(obj.to_string_lossy().contains(".nc-cache"));
         assert!(obj.to_string_lossy().contains("obj"));
         assert!(obj.to_string_lossy().contains("release"));
         assert!(obj.file_name().unwrap().to_string_lossy().starts_with("math-"));

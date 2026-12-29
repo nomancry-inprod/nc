@@ -112,7 +112,7 @@ static int rec_on_pair(void *ud,
 }
 
 static void test_boundary_extraction(void) {
-    char b[ISURUS_MP_MAX_BOUNDARY_LEN + 1u];
+    char b[NC_MP_MAX_BOUNDARY_LEN + 1u];
     size_t blen = 0;
     const char *s;
     char long_ok[128];
@@ -120,42 +120,42 @@ static void test_boundary_extraction(void) {
     size_t i;
 
     s = "multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW";
-    assert(isurus_mp_extract_boundary(s, strlen(s), b, sizeof(b), &blen) == ISURUS_MP_OK);
+    assert(nc_mp_extract_boundary(s, strlen(s), b, sizeof(b), &blen) == NC_MP_OK);
     assert(strcmp(b, "----WebKitFormBoundary7MA4YWxkTrZu0gW") == 0);
     assert(blen == strlen("----WebKitFormBoundary7MA4YWxkTrZu0gW"));
 
     s = "MULTIPART/FORM-DATA; charset=utf-8; BOUNDARY=\"abc-123_XYZ\"";
-    assert(isurus_mp_extract_boundary(s, strlen(s), b, sizeof(b), &blen) == ISURUS_MP_OK);
+    assert(nc_mp_extract_boundary(s, strlen(s), b, sizeof(b), &blen) == NC_MP_OK);
     assert(strcmp(b, "abc-123_XYZ") == 0);
 
     /* Exactly 70 chars (RFC 2046 max) should pass */
     strcpy(long_ok, "multipart/form-data; boundary=");
     for (i = 0; i < 70u; i++) long_ok[30u + i] = 'a';
     long_ok[100u] = '\0';
-    assert(isurus_mp_extract_boundary(long_ok, strlen(long_ok), b, sizeof(b), &blen) == ISURUS_MP_OK);
+    assert(nc_mp_extract_boundary(long_ok, strlen(long_ok), b, sizeof(b), &blen) == NC_MP_OK);
     assert(blen == 70u);
 
     /* 71 chars must be rejected */
     strcpy(long_bad, "multipart/form-data; boundary=");
     for (i = 0; i < 71u; i++) long_bad[30u + i] = 'a';
     long_bad[101u] = '\0';
-    assert(isurus_mp_extract_boundary(long_bad, strlen(long_bad), b, sizeof(b), &blen) == ISURUS_MP_ERR_BAD_BOUNDARY);
+    assert(nc_mp_extract_boundary(long_bad, strlen(long_bad), b, sizeof(b), &blen) == NC_MP_ERR_BAD_BOUNDARY);
 
     /* Empty / missing / trailing space / duplicate / wrong media type */
     s = "multipart/form-data; boundary=";
-    assert(isurus_mp_extract_boundary(s, strlen(s), b, sizeof(b), &blen) == ISURUS_MP_ERR_BAD_BOUNDARY);
+    assert(nc_mp_extract_boundary(s, strlen(s), b, sizeof(b), &blen) == NC_MP_ERR_BAD_BOUNDARY);
     s = "multipart/form-data; boundary=\"\"";
-    assert(isurus_mp_extract_boundary(s, strlen(s), b, sizeof(b), &blen) == ISURUS_MP_ERR_BAD_BOUNDARY);
+    assert(nc_mp_extract_boundary(s, strlen(s), b, sizeof(b), &blen) == NC_MP_ERR_BAD_BOUNDARY);
     s = "multipart/form-data; boundary=\"abc \"";
-    assert(isurus_mp_extract_boundary(s, strlen(s), b, sizeof(b), &blen) == ISURUS_MP_ERR_BAD_BOUNDARY);
+    assert(nc_mp_extract_boundary(s, strlen(s), b, sizeof(b), &blen) == NC_MP_ERR_BAD_BOUNDARY);
     s = "multipart/form-data; boundary=a; boundary=b";
-    assert(isurus_mp_extract_boundary(s, strlen(s), b, sizeof(b), &blen) == ISURUS_MP_ERR_BAD_BOUNDARY);
+    assert(nc_mp_extract_boundary(s, strlen(s), b, sizeof(b), &blen) == NC_MP_ERR_BAD_BOUNDARY);
     s = "multipart/form-data; charset=utf-8";
-    assert(isurus_mp_extract_boundary(s, strlen(s), b, sizeof(b), &blen) == ISURUS_MP_ERR_NO_BOUNDARY);
+    assert(nc_mp_extract_boundary(s, strlen(s), b, sizeof(b), &blen) == NC_MP_ERR_NO_BOUNDARY);
     s = "application/json; boundary=abc";
-    assert(isurus_mp_extract_boundary(s, strlen(s), b, sizeof(b), &blen) == ISURUS_MP_ERR_NO_BOUNDARY);
+    assert(nc_mp_extract_boundary(s, strlen(s), b, sizeof(b), &blen) == NC_MP_ERR_NO_BOUNDARY);
     s = "multipart/form-data; boundary=bad@char";
-    assert(isurus_mp_extract_boundary(s, strlen(s), b, sizeof(b), &blen) == ISURUS_MP_ERR_BAD_BOUNDARY);
+    assert(nc_mp_extract_boundary(s, strlen(s), b, sizeof(b), &blen) == NC_MP_ERR_BAD_BOUNDARY);
 
     printf("  [PASS] test_boundary_extraction\n");
 }
@@ -164,25 +164,25 @@ static void test_filename_sanitization(void) {
     char out[128];
     size_t out_len = 0;
 
-    assert(isurus_mp_sanitize_filename("../../etc/passwd", 16u, out, sizeof(out), &out_len) == ISURUS_MP_OK);
+    assert(nc_mp_sanitize_filename("../../etc/passwd", 16u, out, sizeof(out), &out_len) == NC_MP_OK);
     assert(strcmp(out, "passwd") == 0 && out_len == 6u);
 
-    assert(isurus_mp_sanitize_filename("C:\\evil\\a.exe", 13u, out, sizeof(out), &out_len) == ISURUS_MP_OK);
+    assert(nc_mp_sanitize_filename("C:\\evil\\a.exe", 13u, out, sizeof(out), &out_len) == NC_MP_OK);
     assert(strcmp(out, "a.exe") == 0 && out_len == 5u);
 
-    assert(isurus_mp_sanitize_filename("/var/tmp/report.pdf", 19u, out, sizeof(out), &out_len) == ISURUS_MP_OK);
+    assert(nc_mp_sanitize_filename("/var/tmp/report.pdf", 19u, out, sizeof(out), &out_len) == NC_MP_OK);
     assert(strcmp(out, "report.pdf") == 0 && out_len == 10u);
 
-    assert(isurus_mp_sanitize_filename("C:foo.txt", 9u, out, sizeof(out), &out_len) == ISURUS_MP_OK);
+    assert(nc_mp_sanitize_filename("C:foo.txt", 9u, out, sizeof(out), &out_len) == NC_MP_OK);
     assert(strcmp(out, "foo.txt") == 0);
 
     /* Reject traversal-only, empty, trailing slash, control chars, NUL */
-    assert(isurus_mp_sanitize_filename("..", 2u, out, sizeof(out), &out_len) != ISURUS_MP_OK);
-    assert(isurus_mp_sanitize_filename("../../..", 8u, out, sizeof(out), &out_len) != ISURUS_MP_OK);
-    assert(isurus_mp_sanitize_filename(".", 1u, out, sizeof(out), &out_len) != ISURUS_MP_OK);
-    assert(isurus_mp_sanitize_filename("dir/", 4u, out, sizeof(out), &out_len) != ISURUS_MP_OK);
-    assert(isurus_mp_sanitize_filename("bad\r\nname", 9u, out, sizeof(out), &out_len) == ISURUS_MP_ERR_SYNTAX);
-    assert(isurus_mp_sanitize_filename("bad\0name", 8u, out, sizeof(out), &out_len) == ISURUS_MP_ERR_NUL_BYTE);
+    assert(nc_mp_sanitize_filename("..", 2u, out, sizeof(out), &out_len) != NC_MP_OK);
+    assert(nc_mp_sanitize_filename("../../..", 8u, out, sizeof(out), &out_len) != NC_MP_OK);
+    assert(nc_mp_sanitize_filename(".", 1u, out, sizeof(out), &out_len) != NC_MP_OK);
+    assert(nc_mp_sanitize_filename("dir/", 4u, out, sizeof(out), &out_len) != NC_MP_OK);
+    assert(nc_mp_sanitize_filename("bad\r\nname", 9u, out, sizeof(out), &out_len) == NC_MP_ERR_SYNTAX);
+    assert(nc_mp_sanitize_filename("bad\0name", 8u, out, sizeof(out), &out_len) == NC_MP_ERR_NUL_BYTE);
 
     printf("  [PASS] test_filename_sanitization\n");
 }
@@ -225,10 +225,10 @@ static void run_streaming_case(size_t chunk_size) {
     };
     uint8_t body[1024];
     size_t body_len = build_sample_multipart(body, bin, sizeof(bin));
-    isurus_mp_parser_t parser;
+    nc_mp_parser_t parser;
     rec_ctx_t ctx;
-    isurus_mp_callbacks_t cb;
-    isurus_mp_err_t rc = ISURUS_MP_OK;
+    nc_mp_callbacks_t cb;
+    nc_mp_err_t rc = NC_MP_OK;
     size_t off = 0;
 
     memset(&ctx, 0, sizeof(ctx));
@@ -238,18 +238,18 @@ static void run_streaming_case(size_t chunk_size) {
     cb.on_part_data = rec_on_data;
     cb.on_part_end = rec_on_end;
 
-    assert(isurus_mp_init(&parser, "BOUND", 5u, &cb, NULL) == ISURUS_MP_OK);
+    assert(nc_mp_init(&parser, "BOUND", 5u, &cb, NULL) == NC_MP_OK);
 
     while (off < body_len) {
         size_t n = body_len - off;
         if (n > chunk_size) n = chunk_size;
-        rc = isurus_mp_feed(&parser, body + off, n);
+        rc = nc_mp_feed(&parser, body + off, n);
         off += n;
-        if (rc == ISURUS_MP_DONE) break;
-        assert(rc == ISURUS_MP_OK);
+        if (rc == NC_MP_DONE) break;
+        assert(rc == NC_MP_OK);
     }
-    assert(isurus_mp_finish(&parser) == ISURUS_MP_DONE);
-    isurus_mp_free(&parser);
+    assert(nc_mp_finish(&parser) == NC_MP_DONE);
+    nc_mp_free(&parser);
 
     assert(ctx.count == 3u);
 
@@ -295,44 +295,44 @@ static void test_dos_limits(void) {
         "Content-Disposition: form-data; name=\"b\"\r\n\r\n"
         "789\r\n"
         "--B--\r\n";
-    isurus_mp_parser_t p;
-    isurus_mp_limits_t lim;
+    nc_mp_parser_t p;
+    nc_mp_limits_t lim;
 
     /* max_parts = 1 */
     memset(&lim, 0, sizeof(lim));
     lim.max_parts = 1u;
-    assert(isurus_mp_init(&p, "B", 1u, NULL, &lim) == ISURUS_MP_OK);
-    assert(isurus_mp_feed(&p, (const uint8_t *)two_parts, strlen(two_parts)) == ISURUS_MP_ERR_LIMIT_PARTS);
-    isurus_mp_free(&p);
+    assert(nc_mp_init(&p, "B", 1u, NULL, &lim) == NC_MP_OK);
+    assert(nc_mp_feed(&p, (const uint8_t *)two_parts, strlen(two_parts)) == NC_MP_ERR_LIMIT_PARTS);
+    nc_mp_free(&p);
 
     /* max_header_bytes = 20 */
     memset(&lim, 0, sizeof(lim));
     lim.max_header_bytes = 20u;
-    assert(isurus_mp_init(&p, "B", 1u, NULL, &lim) == ISURUS_MP_OK);
-    assert(isurus_mp_feed(&p, (const uint8_t *)two_parts, strlen(two_parts)) == ISURUS_MP_ERR_LIMIT_HEADER);
-    isurus_mp_free(&p);
+    assert(nc_mp_init(&p, "B", 1u, NULL, &lim) == NC_MP_OK);
+    assert(nc_mp_feed(&p, (const uint8_t *)two_parts, strlen(two_parts)) == NC_MP_ERR_LIMIT_HEADER);
+    nc_mp_free(&p);
 
     /* max_part_bytes = 4 */
     memset(&lim, 0, sizeof(lim));
     lim.max_part_bytes = 4u;
-    assert(isurus_mp_init(&p, "B", 1u, NULL, &lim) == ISURUS_MP_OK);
-    assert(isurus_mp_feed(&p, (const uint8_t *)two_parts, strlen(two_parts)) == ISURUS_MP_ERR_LIMIT_PART);
-    isurus_mp_free(&p);
+    assert(nc_mp_init(&p, "B", 1u, NULL, &lim) == NC_MP_OK);
+    assert(nc_mp_feed(&p, (const uint8_t *)two_parts, strlen(two_parts)) == NC_MP_ERR_LIMIT_PART);
+    nc_mp_free(&p);
 
     /* max_total_bytes = 32 */
     memset(&lim, 0, sizeof(lim));
     lim.max_total_bytes = 32u;
-    assert(isurus_mp_init(&p, "B", 1u, NULL, &lim) == ISURUS_MP_OK);
-    assert(isurus_mp_feed(&p, (const uint8_t *)two_parts, strlen(two_parts)) == ISURUS_MP_ERR_LIMIT_TOTAL);
-    isurus_mp_free(&p);
+    assert(nc_mp_init(&p, "B", 1u, NULL, &lim) == NC_MP_OK);
+    assert(nc_mp_feed(&p, (const uint8_t *)two_parts, strlen(two_parts)) == NC_MP_ERR_LIMIT_TOTAL);
+    nc_mp_free(&p);
 
     /* Incomplete stream (missing closing --B--) */
     {
         const char *trunc = "--B\r\nContent-Disposition: form-data; name=\"x\"\r\n\r\nhi";
-        assert(isurus_mp_init(&p, "B", 1u, NULL, NULL) == ISURUS_MP_OK);
-        assert(isurus_mp_feed(&p, (const uint8_t *)trunc, strlen(trunc)) == ISURUS_MP_OK);
-        assert(isurus_mp_finish(&p) == ISURUS_MP_ERR_INCOMPLETE);
-        isurus_mp_free(&p);
+        assert(nc_mp_init(&p, "B", 1u, NULL, NULL) == NC_MP_OK);
+        assert(nc_mp_feed(&p, (const uint8_t *)trunc, strlen(trunc)) == NC_MP_OK);
+        assert(nc_mp_finish(&p) == NC_MP_ERR_INCOMPLETE);
+        nc_mp_free(&p);
     }
 
     printf("  [PASS] test_dos_limits\n");
@@ -340,14 +340,14 @@ static void test_dos_limits(void) {
 
 static void test_urlencoded_form(void) {
     form_ctx_t ctx;
-    isurus_form_opts_t opts;
+    nc_form_opts_t opts;
     const char *body = "greeting=hello+world&pct=%41%62%2F&empty=&flag&";
 
     memset(&ctx, 0, sizeof(ctx));
     memset(&opts, 0, sizeof(opts));
     opts.reject_nul = true;
 
-    assert(isurus_form_parse(body, strlen(body), &opts, rec_on_pair, &ctx) == ISURUS_MP_OK);
+    assert(nc_form_parse(body, strlen(body), &opts, rec_on_pair, &ctx) == NC_MP_OK);
     assert(ctx.count == 4u);
     assert(strcmp(ctx.pairs[0].key, "greeting") == 0);
     assert(strcmp(ctx.pairs[0].val, "hello world") == 0);
@@ -359,17 +359,17 @@ static void test_urlencoded_form(void) {
     assert(strcmp(ctx.pairs[3].val, "") == 0);
 
     /* Invalid % escapes */
-    assert(isurus_form_parse("a=%", 3u, &opts, rec_on_pair, &ctx) == ISURUS_MP_ERR_BAD_ENCODING);
-    assert(isurus_form_parse("a=%2", 4u, &opts, rec_on_pair, &ctx) == ISURUS_MP_ERR_BAD_ENCODING);
-    assert(isurus_form_parse("a=%ZZ", 5u, &opts, rec_on_pair, &ctx) == ISURUS_MP_ERR_BAD_ENCODING);
-    assert(isurus_form_parse("a=%2G", 5u, &opts, rec_on_pair, &ctx) == ISURUS_MP_ERR_BAD_ENCODING);
+    assert(nc_form_parse("a=%", 3u, &opts, rec_on_pair, &ctx) == NC_MP_ERR_BAD_ENCODING);
+    assert(nc_form_parse("a=%2", 4u, &opts, rec_on_pair, &ctx) == NC_MP_ERR_BAD_ENCODING);
+    assert(nc_form_parse("a=%ZZ", 5u, &opts, rec_on_pair, &ctx) == NC_MP_ERR_BAD_ENCODING);
+    assert(nc_form_parse("a=%2G", 5u, &opts, rec_on_pair, &ctx) == NC_MP_ERR_BAD_ENCODING);
 
     /* NUL %00 rejection vs allowance */
-    assert(isurus_form_parse("a=hi%00x", 8u, &opts, rec_on_pair, &ctx) == ISURUS_MP_ERR_NUL_BYTE);
+    assert(nc_form_parse("a=hi%00x", 8u, &opts, rec_on_pair, &ctx) == NC_MP_ERR_NUL_BYTE);
 
     memset(&ctx, 0, sizeof(ctx));
     opts.reject_nul = false;
-    assert(isurus_form_parse("a=hi%00x", 8u, &opts, rec_on_pair, &ctx) == ISURUS_MP_OK);
+    assert(nc_form_parse("a=hi%00x", 8u, &opts, rec_on_pair, &ctx) == NC_MP_OK);
     assert(ctx.count == 1u);
     assert(ctx.pairs[0].val_len == 4u);
     assert(memcmp(ctx.pairs[0].val, "hi\0x", 4u) == 0);
@@ -377,17 +377,17 @@ static void test_urlencoded_form(void) {
     /* Limits */
     opts.reject_nul = true;
     opts.max_pairs = 1u;
-    assert(isurus_form_parse("a=1&b=2", 7u, &opts, rec_on_pair, &ctx) == ISURUS_MP_ERR_LIMIT_PARTS);
+    assert(nc_form_parse("a=1&b=2", 7u, &opts, rec_on_pair, &ctx) == NC_MP_ERR_LIMIT_PARTS);
     opts.max_pairs = 0u;
     opts.max_input_bytes = 5u;
-    assert(isurus_form_parse("a=1&b=2", 7u, &opts, rec_on_pair, &ctx) == ISURUS_MP_ERR_LIMIT_TOTAL);
+    assert(nc_form_parse("a=1&b=2", 7u, &opts, rec_on_pair, &ctx) == NC_MP_ERR_LIMIT_TOTAL);
 
     printf("  [PASS] test_urlencoded_form\n");
 }
 
 int main(void) {
     /* Verify runtime co-inclusion works */
-    isurus_print("test_multipart:");
+    nc_print("test_multipart:");
     test_boundary_extraction();
     test_filename_sanitization();
     test_streaming_multipart();

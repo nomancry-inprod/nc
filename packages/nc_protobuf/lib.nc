@@ -1,6 +1,6 @@
-mod isurus_protobuf
+mod nc_protobuf
 
-// Pure `.nc` Protocol Buffers v3 Wire Format Codec (`isurus_protobuf`).
+// Pure `.nc` Protocol Buffers v3 Wire Format Codec (`nc_protobuf`).
 // Zero capabilities (`uses []`): deterministic, side-effect-free, safe under
 // strict capability sandboxing.
 

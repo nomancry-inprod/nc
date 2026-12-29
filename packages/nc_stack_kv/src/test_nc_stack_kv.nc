@@ -1,4 +1,4 @@
-mod test_isurus_stack_kv
+mod test_nc_stack_kv
 import lib
 
 pub fn test_resp3_encoding() -> bool {

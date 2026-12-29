@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """C99 vs Cranelift/auto backend comparison (Gate 6).
 
-Runs matched `.nc` workloads under `isurus run --backend c99` and
-`--backend auto` with `ISURUS_CRANELIFT` pointing at the standalone companion,
+Runs matched `.nc` workloads under `nc run --backend c99` and
+`--backend auto` with `NC_CRANELIFT` pointing at the standalone companion,
 recording wall-clock time, exit code, stdout parity, and fallback events.
 C99 remains the authoritative reference backend; this harness supplies the
 correctness/performance evidence required before any promotion discussion.
@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_ISURUS = str(
+DEFAULT_NC = str(
     REPO_ROOT / "target" / "release" / ("nc.exe" if os.name == "nt" else "nc")
 )
 DEFAULT_CRANELIFT = str(
@@ -42,10 +42,10 @@ def norm_lf(s: str) -> str:
     return s.replace("\r\n", "\n").replace("\r", "\n")
 
 
-def run_one(isurus: Path, backend: str, src: Path, env: dict[str, str], timeout: int) -> dict[str, Any]:
+def run_one(nc: Path, backend: str, src: Path, env: dict[str, str], timeout: int) -> dict[str, Any]:
     t0 = time.perf_counter_ns()
     proc = subprocess.run(
-        [str(isurus), "run", "--backend", backend, "--no-manifest", str(src)],
+        [str(nc), "run", "--backend", backend, "--no-manifest", str(src)],
         capture_output=True,
         text=True,
         check=False,
@@ -54,7 +54,7 @@ def run_one(isurus: Path, backend: str, src: Path, env: dict[str, str], timeout:
     )
     elapsed_ms = (time.perf_counter_ns() - t0) / 1_000_000.0
     execution = "unverified"
-    if backend == "c99" or "isurus: falling back to C99" in proc.stderr:
+    if backend == "c99" or "nc: falling back to C99" in proc.stderr:
         execution = "c99"
     elif "nc-cranelift: executing native JIT" in proc.stderr:
         execution = "native_jit"
@@ -72,7 +72,7 @@ def run_one(isurus: Path, backend: str, src: Path, env: dict[str, str], timeout:
 
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Compare C99 vs Cranelift/auto backends.")
-    p.add_argument("--isurus", default=DEFAULT_ISURUS)
+    p.add_argument("--nc", default=DEFAULT_NC)
     p.add_argument("--cranelift", default=DEFAULT_CRANELIFT)
     p.add_argument("--src-dir", default=str(REPO_ROOT / "bench" / "backend_workloads"))
     p.add_argument("--workloads", nargs="+", default=DEFAULT_WORKLOADS)
@@ -87,17 +87,17 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
-    isurus = Path(args.isurus)
+    nc = Path(args.nc)
     cranelift = Path(args.cranelift).resolve()
     src_dir = Path(args.src_dir)
-    for label, path in (("isurus", isurus), ("cranelift", cranelift), ("src-dir", src_dir)):
+    for label, path in (("nc", nc), ("cranelift", cranelift), ("src-dir", src_dir)):
         if not path.exists():
             print(f"error: {label} not found: {path}", file=sys.stderr)
             return 2
 
     env = os.environ.copy()
-    env["ISURUS_CRANELIFT"] = str(cranelift)
-    env["ISURUS_JIT_VERIFY"] = "trace"
+    env["NC_CRANELIFT"] = str(cranelift)
+    env["NC_JIT_VERIFY"] = "trace"
     rows: list[dict[str, Any]] = []
     all_ok = True
 
@@ -114,8 +114,8 @@ def main() -> int:
         execution_counts: dict[str, int] = {}
         match = True
         for _ in range(args.runs):
-            a = run_one(isurus, "auto", src, env, args.timeout)
-            c = run_one(isurus, "c99", src, env, args.timeout)
+            a = run_one(nc, "auto", src, env, args.timeout)
+            c = run_one(nc, "c99", src, env, args.timeout)
             engine = a["execution"]
             execution_counts[engine] = execution_counts.get(engine, 0) + 1
             match &= (
@@ -150,7 +150,7 @@ def main() -> int:
     payload = {
         "timestamp_utc": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "platform": platform.platform(),
-        "isurus": str(isurus),
+        "nc": str(nc),
         "cranelift": str(cranelift),
         "runs": args.runs,
         "all_outputs_match": all_ok,

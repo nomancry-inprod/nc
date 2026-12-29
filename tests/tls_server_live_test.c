@@ -6,7 +6,7 @@
  *   3. Live SNI selection (api.local vs default.local)
  *   4. Live mTLS (valid client cert accepted + CN extracted; missing cert rejected)
  *   5. Live Atomic Hot Certificate Reload (existing conn stays alive, new conn gets rotated.local)
- *   Also compiles and passes fail-closed stub test without -DISURUS_TLS_OPENSSL.
+ *   Also compiles and passes fail-closed stub test without -DNC_TLS_OPENSSL.
  */
 #define _POSIX_C_SOURCE 200809L
 #include <assert.h>
@@ -22,7 +22,7 @@
 
 #include "nc_tls_server_live.h"
 
-#ifdef ISURUS_TLS_OPENSSL
+#ifdef NC_TLS_OPENSSL
 
 static int make_ephemeral_listener(uint16_t *out_port) {
     int fd = socket(AF_INET, SOCK_STREAM, 0);
@@ -58,7 +58,7 @@ static void gen_certs(const char *dir) {
     char cmd[2048];
     snprintf(cmd, sizeof(cmd),
         "set -e; mkdir -p %s; "
-        "openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=isurus-ca.local' "
+        "openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=nc-ca.local' "
         "  -keyout %s/ca.key -out %s/ca.pem >/dev/null 2>&1; "
         "for name in default.local api.local rotated.local svc-client-01.local; do "
         "  openssl req -newkey rsa:2048 -nodes -subj \"/CN=$name\" "
@@ -72,7 +72,7 @@ static void gen_certs(const char *dir) {
 
 typedef struct {
     int lfd;
-    isurus_tlss_ctx_t *tctx;
+    nc_tlss_ctx_t *tctx;
     int expect_conns;
     int hold_first_for_reload;
     volatile int first_ready;
@@ -82,26 +82,26 @@ typedef struct {
 
 static void *srv_thread(void *arg) {
     srv_arg_t *sa = (srv_arg_t *)arg;
-    isurus_tlss_conn_t held;
+    nc_tlss_conn_t held;
     int held_fd = -1;
     memset(&held, 0, sizeof(held));
 
     for (int i = 0; i < sa->expect_conns; i++) {
         int cfd = accept(sa->lfd, NULL, NULL);
         if (cfd < 0) break;
-        isurus_tlss_conn_t conn;
-        assert(isurus_tlss_conn_init(&conn, sa->tctx, cfd) == ISURUS_TLS_OK);
-        int rc = isurus_tlss_handshake_step(&conn);
-        if (rc == ISURUS_TLS_OK) {
+        nc_tlss_conn_t conn;
+        assert(nc_tlss_conn_init(&conn, sa->tctx, cfd) == NC_TLS_OK);
+        int rc = nc_tlss_handshake_step(&conn);
+        if (rc == NC_TLS_OK) {
             if (sa->tctx->require_mtls) {
-                isurus_tlss_peer_cn(&conn, sa->captured_cn, sizeof(sa->captured_cn));
+                nc_tlss_peer_cn(&conn, sa->captured_cn, sizeof(sa->captured_cn));
             }
             char buf[512];
             size_t n = 0;
-            if (isurus_tlss_read(&conn, buf, sizeof(buf) - 1, &n) == ISURUS_TLS_OK && n > 0) {
+            if (nc_tlss_read(&conn, buf, sizeof(buf) - 1, &n) == NC_TLS_OK && n > 0) {
                 const char *resp = "HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\npong";
                 size_t wn = 0;
-                isurus_tlss_write(&conn, resp, strlen(resp), &wn);
+                nc_tlss_write(&conn, resp, strlen(resp), &wn);
             }
             if (sa->hold_first_for_reload && i == 0) {
                 held = conn;
@@ -110,7 +110,7 @@ static void *srv_thread(void *arg) {
                 continue;
             }
         }
-        isurus_tlss_conn_destroy(&conn);
+        nc_tlss_conn_destroy(&conn);
         close(cfd);
     }
     if (held_fd >= 0) {
@@ -120,11 +120,11 @@ static void *srv_thread(void *arg) {
         }
         char buf[128];
         size_t n = 0;
-        if (isurus_tlss_read(&held, buf, sizeof(buf), &n) == ISURUS_TLS_OK && n > 0) {
+        if (nc_tlss_read(&held, buf, sizeof(buf), &n) == NC_TLS_OK && n > 0) {
             size_t wn = 0;
-            isurus_tlss_write(&held, "ALIVE", 5, &wn);
+            nc_tlss_write(&held, "ALIVE", 5, &wn);
         }
-        isurus_tlss_conn_destroy(&held);
+        nc_tlss_conn_destroy(&held);
         close(held_fd);
     }
     return NULL;
@@ -158,10 +158,10 @@ int main(void) {
     snprintf(cli_key, sizeof(cli_key), "%s/svc-client-01.local.key", dir);
 
     /* Tests 1, 2, 3: ALPN h2, ALPN http/1.1, SNI */
-    isurus_tlss_ctx_t tctx;
-    isurus_tlss_cfg_t cfg = { def_cert, def_key, NULL, ISURUS_TLS_PROTO_TLS1_3, 1, 0 };
-    assert(isurus_tlss_ctx_init(&tctx, &cfg) == ISURUS_TLS_OK);
-    assert(isurus_tlss_add_sni(&tctx, "api.local", api_cert, api_key) == ISURUS_TLS_OK);
+    nc_tlss_ctx_t tctx;
+    nc_tlss_cfg_t cfg = { def_cert, def_key, NULL, NC_TLS_PROTO_TLS1_3, 1, 0 };
+    assert(nc_tlss_ctx_init(&tctx, &cfg) == NC_TLS_OK);
+    assert(nc_tlss_add_sni(&tctx, "api.local", api_cert, api_key) == NC_TLS_OK);
 
     uint16_t port = 0;
     int lfd = make_ephemeral_listener(&port);
@@ -243,13 +243,13 @@ int main(void) {
     }
     pthread_join(th, NULL);
     close(lfd);
-    isurus_tlss_ctx_destroy(&tctx);
+    nc_tlss_ctx_destroy(&tctx);
 
     /* Test 4: mTLS */
     {
-        isurus_tlss_ctx_t mctx;
-        isurus_tlss_cfg_t mcfg = { def_cert, def_key, ca_pem, ISURUS_TLS_PROTO_TLS1_3, 1, 1 };
-        assert(isurus_tlss_ctx_init(&mctx, &mcfg) == ISURUS_TLS_OK);
+        nc_tlss_ctx_t mctx;
+        nc_tlss_cfg_t mcfg = { def_cert, def_key, ca_pem, NC_TLS_PROTO_TLS1_3, 1, 1 };
+        assert(nc_tlss_ctx_init(&mctx, &mcfg) == NC_TLS_OK);
         int mlfd = make_ephemeral_listener(&port);
         srv_arg_t msa = { mlfd, &mctx, 2, 0, 0, 0, {0} };
         assert(pthread_create(&th, NULL, srv_thread, &msa) == 0);
@@ -285,14 +285,14 @@ int main(void) {
         close(mlfd);
         assert(strcmp(msa.captured_cn, "svc-client-01.local") == 0);
         printf("[PASS] Test 4: mTLS | valid_cn=%s accepted, missing_cert rejected\n", msa.captured_cn);
-        isurus_tlss_ctx_destroy(&mctx);
+        nc_tlss_ctx_destroy(&mctx);
     }
 
     /* Test 5: Atomic Hot Certificate Reload */
     {
-        isurus_tlss_ctx_t rctx;
-        isurus_tlss_cfg_t rcfg = { def_cert, def_key, NULL, ISURUS_TLS_PROTO_TLS1_3, 1, 0 };
-        assert(isurus_tlss_ctx_init(&rctx, &rcfg) == ISURUS_TLS_OK);
+        nc_tlss_ctx_t rctx;
+        nc_tlss_cfg_t rcfg = { def_cert, def_key, NULL, NC_TLS_PROTO_TLS1_3, 1, 0 };
+        assert(nc_tlss_ctx_init(&rctx, &rcfg) == NC_TLS_OK);
         int rlfd = make_ephemeral_listener(&port);
         srv_arg_t rsa = { rlfd, &rctx, 2, 1, 0, 0, {0} };
         assert(pthread_create(&th, NULL, srv_thread, &rsa) == 0);
@@ -313,7 +313,7 @@ int main(void) {
         }
 
         /* Hot-reload default cert while conn1 is alive */
-        assert(isurus_tlss_reload_cert(&rctx, rot_cert, rot_key) == ISURUS_TLS_OK);
+        assert(nc_tlss_reload_cert(&rctx, rot_cert, rot_key) == NC_TLS_OK);
         assert(rctx.reload_gen == 2);
 
         /* New conn2 immediately receives rotated.local */
@@ -338,7 +338,7 @@ int main(void) {
         close(rlfd);
         printf("[PASS] Test 5: Hot Cert Reload | conn1=%s (stayed alive), conn2=%s (rotated), gen=%llu\n",
                cn1, cn2, (unsigned long long)rctx.reload_gen);
-        isurus_tlss_ctx_destroy(&rctx);
+        nc_tlss_ctx_destroy(&rctx);
     }
 
     SSL_CTX_free(cctx);
@@ -352,10 +352,10 @@ int main(void) {
 
 #else
 int main(void) {
-    isurus_tlss_ctx_t ctx;
-    isurus_tlss_cfg_t cfg = { "cert.pem", "key.pem", NULL, ISURUS_TLS_PROTO_TLS1_3, 1, 0 };
-    assert(isurus_tlss_ctx_init(&ctx, &cfg) == ISURUS_TLS_ERR_DISABLED);
-    printf("[PASS] Stub mode (ISURUS_TLS_OPENSSL disabled) failed closed cleanly\n");
+    nc_tlss_ctx_t ctx;
+    nc_tlss_cfg_t cfg = { "cert.pem", "key.pem", NULL, NC_TLS_PROTO_TLS1_3, 1, 0 };
+    assert(nc_tlss_ctx_init(&ctx, &cfg) == NC_TLS_ERR_DISABLED);
+    printf("[PASS] Stub mode (NC_TLS_OPENSSL disabled) failed closed cleanly\n");
     return 0;
 }
 #endif

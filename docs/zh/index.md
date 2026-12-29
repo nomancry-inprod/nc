@@ -53,10 +53,10 @@ pub fn main() uses [IO] {
 
 - **编译器级权限隔离**：所有副作用（`IO`、`FS.Read`、`FS.Write`、`Net.Http`、`Net.Https`、`Net.Listen`、`Env`、`Clock`、`Proc`、`FFI`、`Crypto.Rng`、`Crypto.HardwareKey` 等）均通过 `uses [...]` 静态验证，并可在 `nc.toml` 中按策略拒绝。
 - **Perceus 引用计数**：`vec[T]`、`map[K, V]` 与动态 `str` 在唯一引用时原地复用，共享时写时复制，无内存泄漏。
-- **后量子密码学与安全加固**：内置 NIST FIPS-203 ML-KEM-768 / X-Wing 混合 KEM 与 FIPS-204 ML-DSA-65 签名、`secret[T]` 污点追踪、`isurus_secret_barrier` 以及 `--hardened` MTD 防御模式。
+- **后量子密码学与安全加固**：内置 NIST FIPS-203 ML-KEM-768 / X-Wing 混合 KEM 与 FIPS-204 ML-DSA-65 签名、`secret[T]` 污点追踪、`nc_secret_barrier` 以及 `--hardened` MTD 防御模式。
 - **形式化契约证明与自动模糊测试**：通过 `nc prove --emit-smt2` / Z3 验证契约，并用 `nc fuzz` 自动生成反例。
 - **原生 AI 数值与网络能力**：原生支持 `f32`、静态形状 `tensor[T, ...]`、WebSocket 帧与流式 stdout。
-- **内置 12 工具 MCP 服务器**：`nc mcp` 暴露 `isurus_check`、`isurus_audit`、`isurus_audit_diff`、`isurus_fuzz`、`isurus_test`、`isurus_fmt`、`isurus_emit_c`、`isurus_run`、`isurus_prove`、`isurus_context_pack`、`isurus_replay` 和 `isurus_trace_diff`。
+- **内置 12 工具 MCP 服务器**：`nc mcp` 暴露 `nc_check`、`nc_audit`、`nc_audit_diff`、`nc_fuzz`、`nc_test`、`nc_fmt`、`nc_emit_c`、`nc_run`、`nc_prove`、`nc_context_pack`、`nc_replay` 和 `nc_trace_diff`。
 
 ## nomancry-inprod 生态系统
 

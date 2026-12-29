@@ -1,6 +1,6 @@
-mod isurus_zlib
+mod nc_zlib
 
-// Pure-Isurus bindings for system zlib (libz) via first-class extern "C".
+// Pure-Nomancry bindings for system zlib (libz) via first-class extern "C".
 
 pub fn Z_OK() -> i64 { return 0 }
 pub fn Z_STREAM_END() -> i64 { return 1 }

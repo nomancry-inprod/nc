@@ -1,4 +1,4 @@
-# isurus_sql_query
+# nc_sql_query
 
 Stable Nomancry standard-library package.
 

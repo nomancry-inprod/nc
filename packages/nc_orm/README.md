@@ -1,4 +1,4 @@
-# `isurus_orm`
+# `nc_orm`
 
 Zero-capability (`allow = []`) pure Nomancry (`.nc`) type-safe SQL query builder and schema migration ledger.
 

@@ -22,8 +22,8 @@ changes, no external Rust dependencies, strict ISO C99.
 | `json_escape` | `(str) -> str` | none | `runtime/nc_rt.h:2821` |
 
 Regex is a Thompson NFA (no backtracking, `O(m*n)`), with caps
-`ISURUS_REGEX_MAX_PAT_LEN=512`, `ISURUS_REGEX_MAX_STATES=1024`,
-`ISURUS_REGEX_MAX_DEPTH=32`. Supported syntax: literals, escapes
+`NC_REGEX_MAX_PAT_LEN=512`, `NC_REGEX_MAX_STATES=1024`,
+`NC_REGEX_MAX_DEPTH=32`. Supported syntax: literals, escapes
 (`\d \w \s \n \r \t`), `.`, `^`, `$`, groups/alternation, `* + ?`, and nesting up
 to 32. `[` and `{` are literal today. There is **no** CSV or TOML encoder.
 
@@ -36,7 +36,7 @@ to 32. `[` and `{` are literal today. There is **no** CSV or TOML encoder.
    at subsequent positions, so `regex_match("^a|b", "xb")` wrongly returns
    `false`.
 2. **Silent patch-list truncation.** Fragments store at most 64 patch slots
-   (`isurus_re_frag_t.patch[64]`, `:3144`); an alternation with more than 64
+   (`nc_re_frag_t.patch[64]`, `:3144`); an alternation with more than 64
    pending exits is silently truncated instead of failing to compile.
 
 ## Design A, Regex correctness (no grammar expansion)
@@ -45,7 +45,7 @@ to 32. `[` and `{` are literal today. There is **no** CSV or TOML encoder.
 only change results that are currently wrong or ambiguous.
 
 - **A1: Remove the global `anchored_start` optimization.** The BOL state
-  (`ISURUS_RE_BOL`) is already evaluated against the current position, so the
+  (`NC_RE_BOL`) is already evaluated against the current position, so the
   simulation must always add the start state at each position. The existing
   linear bound (`O(states * text)`) is preserved; we only lose a constant
   factor. Any future start-anchor optimization must be exact: it may apply only
@@ -142,8 +142,8 @@ tests in `tests/integration.rs`:
 
 ## Files touched (implementation)
 
-- `runtime/nc_rt.h`: regex fixes, `isurus_raw_csv_encode_row`,
-  `isurus_raw_toml_encode_string_entry`, generated wrappers near the existing
+- `runtime/nc_rt.h`: regex fixes, `nc_raw_csv_encode_row`,
+  `nc_raw_toml_encode_string_entry`, generated wrappers near the existing
   JSON/CSV/TOML wrappers (`src/codegen_c.rs:248–305`).
 - `src/checker.rs`: signatures beside `csv_parse_field` / `toml_get`.
 - `src/codegen_c.rs`, call mapping in the builtin dispatch (`:1713`).

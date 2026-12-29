@@ -1,4 +1,4 @@
-mod test_isurus_iter
+mod test_nc_iter
 import lib
 
 pub fn test_chunk_and_zip_sum() -> bool {

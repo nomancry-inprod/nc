@@ -1,16 +1,16 @@
-mod isurus_pqc_fips
+mod nc_pqc_fips
 
-// Isurus Pure `.nc` FIPS PQC Envelope & Policy Package (`isurus_pqc_fips`)
+// Nomancry Pure `.nc` FIPS PQC Envelope & Policy Package (`nc_pqc_fips`)
 //
-// Zero-capability (`allow = []`) pure Isurus helper layer for FIPS 203
+// Zero-capability (`allow = []`) pure Nomancry helper layer for FIPS 203
 // (ML-KEM-768), FIPS 204 (ML-DSA-65), X-Wing (draft-connolly-cfrg-xwing-kem-11),
 // and Hybrid Ed25519+ML-DSA-65 wire envelopes:
 //   - Canonical parameter & byte-length specs
 //   - Keypair splitting & hex-length validation
 //   - Domain-separated transcript framing (length-prefixed, no ambiguity)
-//   - Envelope framing/parsing (`ISURUS-PQC-V1|<alg>|<domain>|<body_hex>|<auth_hex>`)
+//   - Envelope framing/parsing (`NC-PQC-V1|<alg>|<domain>|<body_hex>|<auth_hex>`)
 //   - Capability-safe verification helpers (pure metadata/structure checks)
-//   - Built-in `test_*` unit tests runnable via `isurus test`
+//   - Built-in `test_*` unit tests runnable via `nc test`
 
 // ---------------------------------------------------------------------------
 // 1. Typed Models (`#[derive(Json)]`)
@@ -217,7 +217,7 @@ pub fn domain_separated_transcript(domain: str, context: str, payload: str) -> r
     }
     let out = str_concat(
         str_concat(
-            str_concat("ISURUS-DS-V1|", domain),
+            str_concat("NC-DS-V1|", domain),
             str_concat("|", context)
         ),
         str_concat("|", payload)
@@ -246,7 +246,7 @@ pub fn frame_pqc_envelope(
             }
             let env = str_concat(
                 str_concat(
-                    str_concat("ISURUS-PQC-V1|", spec.name),
+                    str_concat("NC-PQC-V1|", spec.name),
                     str_concat("|", domain)
                 ),
                 str_concat(
@@ -263,7 +263,7 @@ pub fn frame_pqc_envelope(
 pub fn parse_pqc_envelope(raw: str) -> res[PqcEnvelope, str]
     uses []
 {
-    if !str_starts_with(raw, "ISURUS-PQC-V1|") {
+    if !str_starts_with(raw, "NC-PQC-V1|") {
         return Err("invalid envelope version header")
     }
     if str_contains(raw, "\r") || str_contains(raw, "\n") {
@@ -414,7 +414,7 @@ pub fn verify_envelope_header(raw: str, expected_alg: str, expected_domain: str)
 }
 
 // ---------------------------------------------------------------------------
-// 7. Unit Tests (`isurus test packages/nc_pqc_fips/src/lib.nc`)
+// 7. Unit Tests (`nc test packages/nc_pqc_fips/src/lib.nc`)
 // ---------------------------------------------------------------------------
 
 pub fn test_pqc_specs_and_fips_flags() {
@@ -461,7 +461,7 @@ pub fn test_pqc_specs_and_fips_flags() {
 
 pub fn test_domain_separated_transcript() {
     match domain_separated_transcript("auth-v1", "login", "abcd") {
-        Ok(t) => assert_str_eq(t, "ISURUS-DS-V1|auth-v1|login|abcd"),
+        Ok(t) => assert_str_eq(t, "NC-DS-V1|auth-v1|login|abcd"),
         Err(_e) => assert(false),
     }
     match domain_separated_transcript("", "login", "abcd") {
@@ -492,6 +492,6 @@ pub fn test_envelope_parse_rejects_bad_headers() {
         Ok(_e) => assert(false),
         Err(_e) => assert(true),
     }
-    let bad_rep = verify_envelope_header("ISURUS-PQC-V1|ML-DSA-65|dom|aa|bb", "ml-dsa-65", "dom")
+    let bad_rep = verify_envelope_header("NC-PQC-V1|ML-DSA-65|dom|aa|bb", "ml-dsa-65", "dom")
     assert(!bad_rep.ok)
 }

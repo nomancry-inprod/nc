@@ -11,13 +11,13 @@ A developer running `nc run`, `nc test`, or `nc build` without `--release`, `--h
 ## Architecture & Zero-Dependency Boundary
 
 - Place the companion crate at `tools/nc-cranelift/` with its own `Cargo.toml` and `Cargo.lock` (do not add `[workspace]` to root `Cargo.toml` or `cranelift-*` deps to root).
-- Core `nc` invokes `nc-cranelift` out-of-process (`ISURUS_CRANELIFT` env var, sibling of `current_exe()`, or `PATH`).
+- Core `nc` invokes `nc-cranelift` out-of-process (`NC_CRANELIFT` env var, sibling of `current_exe()`, or `PATH`).
 - Define a small versioned **Nomancry Dev IR (YDIR v1)** emitted by pure-Rust `src/codegen_ydir.rs` after parsing, type-checking, and monomorphization.
 - Anything outside v1 lowering coverage exits with status `75` (`unsupported`), triggering automatic C99 fallback.
 
 ## Backend Selection & Fallback Matrix
 
-CLI flag: `--backend <auto|cranelift|c99>` (or `ISURUS_BACKEND`; default `auto`).
+CLI flag: `--backend <auto|cranelift|c99>` (or `NC_BACKEND`; default `auto`).
 
 | Condition | `auto` (default) | `--backend cranelift` | `--backend c99` |
 | --- | --- | --- | --- |

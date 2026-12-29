@@ -808,7 +808,7 @@ pub fn kv_record_leaf(s: KvStore, seq: i64) -> opt[str] {
     return Some(kv_line_at(s.leaves_nl, seq - s.base_seq - 1))
 }
 
-// --- Pure tests (run with `isurus test`) ---------------------------------------
+// --- Pure tests (run with `nc test`) ---------------------------------------
 
 pub fn test_merkle_proof_roundtrip() -> bool {
     let mut leaves: str = ""

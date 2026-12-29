@@ -6,8 +6,8 @@
  *   - Ed25519 curve/scalar arithmetic from vendored Monocypher.
  */
 
-#ifndef ISURUS_ED25519_H
-#define ISURUS_ED25519_H
+#ifndef NC_ED25519_H
+#define NC_ED25519_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -21,27 +21,27 @@ typedef struct {
     uint64_t bit_len_hi;
     uint8_t buf[128];
     size_t buf_len;
-} isurus_sha512_ctx;
+} nc_sha512_ctx;
 
-static inline uint64_t isurus_sha512_rotr(uint64_t x, unsigned n) {
+static inline uint64_t nc_sha512_rotr(uint64_t x, unsigned n) {
     return (x >> n) | (x << (64U - n));
 }
 
-static inline uint64_t isurus_sha512_load_be64(const uint8_t *p) {
+static inline uint64_t nc_sha512_load_be64(const uint8_t *p) {
     return ((uint64_t)p[0] << 56) | ((uint64_t)p[1] << 48) |
            ((uint64_t)p[2] << 40) | ((uint64_t)p[3] << 32) |
            ((uint64_t)p[4] << 24) | ((uint64_t)p[5] << 16) |
            ((uint64_t)p[6] << 8)  |  (uint64_t)p[7];
 }
 
-static inline void isurus_sha512_store_be64(uint8_t *p, uint64_t v) {
+static inline void nc_sha512_store_be64(uint8_t *p, uint64_t v) {
     p[0] = (uint8_t)(v >> 56); p[1] = (uint8_t)(v >> 48);
     p[2] = (uint8_t)(v >> 40); p[3] = (uint8_t)(v >> 32);
     p[4] = (uint8_t)(v >> 24); p[5] = (uint8_t)(v >> 16);
     p[6] = (uint8_t)(v >> 8);  p[7] = (uint8_t)(v);
 }
 
-static inline void isurus_sha512_compress(isurus_sha512_ctx *ctx, const uint8_t block[128]) {
+static inline void nc_sha512_compress(nc_sha512_ctx *ctx, const uint8_t block[128]) {
     static const uint64_t K[80] = {
         0x428a2f98d728ae22ULL, 0x7137449123ef65cdULL, 0xb5c0fbcfec4d3b2fULL, 0xe9b5dba58189dbbcULL,
         0x3956c25bf348b538ULL, 0x59f111f1b605d019ULL, 0x923f82a4af194f9bULL, 0xab1c5ed5da6d8118ULL,
@@ -66,20 +66,20 @@ static inline void isurus_sha512_compress(isurus_sha512_ctx *ctx, const uint8_t 
     };
     uint64_t w[80];
     for (int i = 0; i < 16; i++) {
-        w[i] = isurus_sha512_load_be64(block + (size_t)i * 8U);
+        w[i] = nc_sha512_load_be64(block + (size_t)i * 8U);
     }
     for (int i = 16; i < 80; i++) {
-        uint64_t s0 = isurus_sha512_rotr(w[i - 15], 1) ^ isurus_sha512_rotr(w[i - 15], 8) ^ (w[i - 15] >> 7);
-        uint64_t s1 = isurus_sha512_rotr(w[i - 2], 19) ^ isurus_sha512_rotr(w[i - 2], 61) ^ (w[i - 2] >> 6);
+        uint64_t s0 = nc_sha512_rotr(w[i - 15], 1) ^ nc_sha512_rotr(w[i - 15], 8) ^ (w[i - 15] >> 7);
+        uint64_t s1 = nc_sha512_rotr(w[i - 2], 19) ^ nc_sha512_rotr(w[i - 2], 61) ^ (w[i - 2] >> 6);
         w[i] = w[i - 16] + s0 + w[i - 7] + s1;
     }
     uint64_t a = ctx->h[0], b = ctx->h[1], c = ctx->h[2], d = ctx->h[3];
     uint64_t e = ctx->h[4], f = ctx->h[5], g = ctx->h[6], h = ctx->h[7];
     for (int i = 0; i < 80; i++) {
-        uint64_t S1 = isurus_sha512_rotr(e, 14) ^ isurus_sha512_rotr(e, 18) ^ isurus_sha512_rotr(e, 41);
+        uint64_t S1 = nc_sha512_rotr(e, 14) ^ nc_sha512_rotr(e, 18) ^ nc_sha512_rotr(e, 41);
         uint64_t ch = (e & f) ^ ((~e) & g);
         uint64_t t1 = h + S1 + ch + K[i] + w[i];
-        uint64_t S0 = isurus_sha512_rotr(a, 28) ^ isurus_sha512_rotr(a, 34) ^ isurus_sha512_rotr(a, 39);
+        uint64_t S0 = nc_sha512_rotr(a, 28) ^ nc_sha512_rotr(a, 34) ^ nc_sha512_rotr(a, 39);
         uint64_t maj = (a & b) ^ (a & c) ^ (b & c);
         uint64_t t2 = S0 + maj;
         h = g; g = f; f = e; e = d + t1;
@@ -89,7 +89,7 @@ static inline void isurus_sha512_compress(isurus_sha512_ctx *ctx, const uint8_t 
     ctx->h[4] += e; ctx->h[5] += f; ctx->h[6] += g; ctx->h[7] += h;
 }
 
-static inline void isurus_sha512_init(isurus_sha512_ctx *ctx) {
+static inline void nc_sha512_init(nc_sha512_ctx *ctx) {
     ctx->h[0] = 0x6a09e667f3bcc908ULL;
     ctx->h[1] = 0xbb67ae8584caa73bULL;
     ctx->h[2] = 0x3c6ef372fe94f82bULL;
@@ -103,7 +103,7 @@ static inline void isurus_sha512_init(isurus_sha512_ctx *ctx) {
     ctx->buf_len = 0;
 }
 
-static inline void isurus_sha512_update(isurus_sha512_ctx *ctx, const uint8_t *data, size_t len) {
+static inline void nc_sha512_update(nc_sha512_ctx *ctx, const uint8_t *data, size_t len) {
     if (len == 0 || !data) return;
     uint64_t add_lo = (uint64_t)len << 3;
     uint64_t add_hi = (uint64_t)len >> 61;
@@ -119,49 +119,49 @@ static inline void isurus_sha512_update(isurus_sha512_ctx *ctx, const uint8_t *d
         data += take;
         len -= take;
         if (ctx->buf_len == 128U) {
-            isurus_sha512_compress(ctx, ctx->buf);
+            nc_sha512_compress(ctx, ctx->buf);
             ctx->buf_len = 0;
         }
     }
 }
 
-static inline void isurus_sha512_final(isurus_sha512_ctx *ctx, uint8_t out[64]) {
+static inline void nc_sha512_final(nc_sha512_ctx *ctx, uint8_t out[64]) {
     ctx->buf[ctx->buf_len++] = 0x80;
     if (ctx->buf_len > 112U) {
         while (ctx->buf_len < 128U) ctx->buf[ctx->buf_len++] = 0;
-        isurus_sha512_compress(ctx, ctx->buf);
+        nc_sha512_compress(ctx, ctx->buf);
         ctx->buf_len = 0;
     }
     while (ctx->buf_len < 112U) ctx->buf[ctx->buf_len++] = 0;
-    isurus_sha512_store_be64(ctx->buf + 112, ctx->bit_len_hi);
-    isurus_sha512_store_be64(ctx->buf + 120, ctx->bit_len_lo);
-    isurus_sha512_compress(ctx, ctx->buf);
+    nc_sha512_store_be64(ctx->buf + 112, ctx->bit_len_hi);
+    nc_sha512_store_be64(ctx->buf + 120, ctx->bit_len_lo);
+    nc_sha512_compress(ctx, ctx->buf);
     for (int i = 0; i < 8; i++) {
-        isurus_sha512_store_be64(out + (size_t)i * 8U, ctx->h[i]);
+        nc_sha512_store_be64(out + (size_t)i * 8U, ctx->h[i]);
     }
     crypto_wipe(ctx, sizeof(*ctx));
 }
 
-static inline void isurus_sha512(uint8_t out[64], const uint8_t *data, size_t len) {
-    isurus_sha512_ctx ctx;
-    isurus_sha512_init(&ctx);
-    isurus_sha512_update(&ctx, data, len);
-    isurus_sha512_final(&ctx, out);
+static inline void nc_sha512(uint8_t out[64], const uint8_t *data, size_t len) {
+    nc_sha512_ctx ctx;
+    nc_sha512_init(&ctx);
+    nc_sha512_update(&ctx, data, len);
+    nc_sha512_final(&ctx, out);
 }
 
 /* ---- RFC 8032 Ed25519 (using SHA-512 + Monocypher curve arithmetic) ---- */
 
-static inline void isurus_ed25519_keypair(uint8_t pk[32], uint8_t seed_out[32],
+static inline void nc_ed25519_keypair(uint8_t pk[32], uint8_t seed_out[32],
                                         const uint8_t seed[32]) {
     uint8_t az[64];
-    isurus_sha512(az, seed, 32);
+    nc_sha512(az, seed, 32);
     crypto_eddsa_trim_scalar(az, az);
     crypto_eddsa_scalarbase(pk, az);
     if (seed_out != seed) memcpy(seed_out, seed, 32);
     crypto_wipe(az, sizeof(az));
 }
 
-static inline void isurus_ed25519_sign(uint8_t sig[64], const uint8_t seed[32],
+static inline void nc_ed25519_sign(uint8_t sig[64], const uint8_t seed[32],
                                      const uint8_t *msg, size_t mlen) {
     uint8_t az[64];
     uint8_t pk[32];
@@ -169,24 +169,24 @@ static inline void isurus_ed25519_sign(uint8_t sig[64], const uint8_t seed[32],
     uint8_t r[32];
     uint8_t k[32];
     uint8_t R[32];
-    isurus_sha512_ctx ctx;
+    nc_sha512_ctx ctx;
 
-    isurus_sha512(az, seed, 32);
+    nc_sha512(az, seed, 32);
     crypto_eddsa_trim_scalar(az, az);
     crypto_eddsa_scalarbase(pk, az);
 
-    isurus_sha512_init(&ctx);
-    isurus_sha512_update(&ctx, az + 32, 32);
-    isurus_sha512_update(&ctx, msg, mlen);
-    isurus_sha512_final(&ctx, digest);
+    nc_sha512_init(&ctx);
+    nc_sha512_update(&ctx, az + 32, 32);
+    nc_sha512_update(&ctx, msg, mlen);
+    nc_sha512_final(&ctx, digest);
     crypto_eddsa_reduce(r, digest);
     crypto_eddsa_scalarbase(R, r);
 
-    isurus_sha512_init(&ctx);
-    isurus_sha512_update(&ctx, R, 32);
-    isurus_sha512_update(&ctx, pk, 32);
-    isurus_sha512_update(&ctx, msg, mlen);
-    isurus_sha512_final(&ctx, digest);
+    nc_sha512_init(&ctx);
+    nc_sha512_update(&ctx, R, 32);
+    nc_sha512_update(&ctx, pk, 32);
+    nc_sha512_update(&ctx, msg, mlen);
+    nc_sha512_final(&ctx, digest);
     crypto_eddsa_reduce(k, digest);
 
     memcpy(sig, R, 32);
@@ -197,18 +197,18 @@ static inline void isurus_ed25519_sign(uint8_t sig[64], const uint8_t seed[32],
     crypto_wipe(r, sizeof(r));
 }
 
-static inline int isurus_ed25519_verify(const uint8_t sig[64], const uint8_t pk[32],
+static inline int nc_ed25519_verify(const uint8_t sig[64], const uint8_t pk[32],
                                       const uint8_t *msg, size_t mlen) {
     uint8_t digest[64];
     uint8_t k[32];
-    isurus_sha512_ctx ctx;
-    isurus_sha512_init(&ctx);
-    isurus_sha512_update(&ctx, sig, 32);
-    isurus_sha512_update(&ctx, pk, 32);
-    isurus_sha512_update(&ctx, msg, mlen);
-    isurus_sha512_final(&ctx, digest);
+    nc_sha512_ctx ctx;
+    nc_sha512_init(&ctx);
+    nc_sha512_update(&ctx, sig, 32);
+    nc_sha512_update(&ctx, pk, 32);
+    nc_sha512_update(&ctx, msg, mlen);
+    nc_sha512_final(&ctx, digest);
     crypto_eddsa_reduce(k, digest);
     return crypto_eddsa_check_equation(sig, pk, k);
 }
 
-#endif /* ISURUS_ED25519_H */
+#endif /* NC_ED25519_H */

@@ -113,7 +113,7 @@ pub struct ModularCOutput {
 }
 
 /// Emit per-module C99 headers (`<mod>.h`), sources (`<mod>.c`), and a shared
-/// runtime/types header (`isurus_shared.h`) for multi-module builds.
+/// runtime/types header (`nc_shared.h`) for multi-module builds.
 /// Returns `None` for single-module programs or programs requiring unity-only
 /// vendor/mock/async/server runtime state so callers fall back cleanly to unity emission.
 #[allow(clippy::too_many_arguments)]
@@ -340,56 +340,56 @@ pub fn emit_with_hook_all_options_ex(
 }
 
 /// Codegen emits a full set of `static inline` helpers per instantiated type
-/// (`isurus_vec_*`, `isurus_opt_*`, `isurus_bytes_*`, ...), and most programs
+/// (`nc_vec_*`, `nc_opt_*`, `nc_bytes_*`, ...), and most programs
 /// call only some of them. Expressions are also emitted fully parenthesized.
 /// Clang, unlike GCC, reports both, which breaks strict `-Wall -Wextra -Werror`
 /// builds.
 /// Converts between the server's C request/reply and the `Request`/`Response`
 /// structs of `packages/http_server`. The checker has verified their shape.
-const HTTPD_SERVE_GLUE: &str = r#"static inline isurus_untrusted_str isurus_httpd_take(char** p) {
-    isurus_untrusted_str u;
-    u.value = isurus_str_own(*p);
+const HTTPD_SERVE_GLUE: &str = r#"static inline nc_untrusted_str nc_httpd_take(char** p) {
+    nc_untrusted_str u;
+    u.value = nc_str_own(*p);
     *p = NULL;
     return u;
 }
 
-static void isurus_httpd_handle(void* user, isurus_hsv_request* in, isurus_hsv_reply* out) {
+static void nc_httpd_handle(void* user, nc_hsv_request* in, nc_hsv_reply* out) {
     @FN@* h = (@FN@*)user;
-    isurus_vec_RequestHeader headers = isurus_vec_RequestHeader_new();
+    nc_vec_RequestHeader headers = nc_vec_RequestHeader_new();
     for (int i = 0; i < in->header_count; i++) {
-        isurus_struct_RequestHeader field;
-        field.name = isurus_httpd_take(&in->headers[i].name);
-        field.value = isurus_httpd_take(&in->headers[i].value);
-        headers = isurus_vec_RequestHeader_push(headers, field);
-        isurus_struct_RequestHeader_dec(field);
+        nc_struct_RequestHeader field;
+        field.name = nc_httpd_take(&in->headers[i].name);
+        field.value = nc_httpd_take(&in->headers[i].value);
+        headers = nc_vec_RequestHeader_push(headers, field);
+        nc_struct_RequestHeader_dec(field);
     }
-    isurus_struct_Request req;
-    req.method = isurus_httpd_take(&in->method);
-    req.path = isurus_httpd_take(&in->path);
-    req.query = isurus_httpd_take(&in->query);
+    nc_struct_Request req;
+    req.method = nc_httpd_take(&in->method);
+    req.path = nc_httpd_take(&in->path);
+    req.query = nc_httpd_take(&in->query);
     req.headers = headers;
-    req.body = isurus_httpd_take(&in->body);
-    isurus_struct_Response resp = h->fn(h->env, req);
-    isurus_hsv_reply_status(out, resp.status);
-    for (int64_t i = 0; i < isurus_vec_Header_len(resp.headers); i++) {
-        isurus_struct_Header field = isurus_vec_Header_at(resp.headers, i);
-        isurus_hsv_reply_header(out, field.name, field.value);
+    req.body = nc_httpd_take(&in->body);
+    nc_struct_Response resp = h->fn(h->env, req);
+    nc_hsv_reply_status(out, resp.status);
+    for (int64_t i = 0; i < nc_vec_Header_len(resp.headers); i++) {
+        nc_struct_Header field = nc_vec_Header_at(resp.headers, i);
+        nc_hsv_reply_header(out, field.name, field.value);
     }
-    isurus_hsv_reply_body(out, resp.body);
-    isurus_struct_Response_dec(resp);
-    isurus_struct_Request_dec(req);
+    nc_hsv_reply_body(out, resp.body);
+    nc_struct_Response_dec(resp);
+    nc_struct_Request_dec(req);
 }
 
-static void isurus_httpd_release(void* user) {
+static void nc_httpd_release(void* user) {
     @FN@_dec(*(@FN@*)user);
     free(user);
 }
 
-static inline isurus_res_i64_str isurus_stdlib_httpd_serve(int64_t srv, isurus_struct_ServerConfig c, @FN@ handler) {
-    isurus_hsv_config cfg;
+static inline nc_res_i64_str nc_stdlib_httpd_serve(int64_t srv, nc_struct_ServerConfig c, @FN@ handler) {
+    nc_hsv_config cfg;
     const char* err = NULL;
     @FN@* user = (@FN@*)malloc(sizeof(*user));
-    if (!user) isurus_oom();
+    if (!user) nc_oom();
     cfg.workers = c.workers;
     cfg.max_connections = c.max_connections;
     cfg.max_header_bytes = c.max_header_bytes;
@@ -403,8 +403,8 @@ static inline isurus_res_i64_str isurus_stdlib_httpd_serve(int64_t srv, isurus_s
     /* The handler is a function name (no environment) or a closure written in
      * the call, which codegen never drops: its reference passes to the server. */
     *user = handler;
-    int64_t n = isurus_hsv_serve(srv, &cfg, isurus_httpd_handle, user, isurus_httpd_release, &err);
-    return n >= 0 ? isurus_res_i64_str_ok(n) : isurus_res_i64_str_err(err);
+    int64_t n = nc_hsv_serve(srv, &cfg, nc_httpd_handle, user, nc_httpd_release, &err);
+    return n >= 0 ? nc_res_i64_str_ok(n) : nc_res_i64_str_err(err);
 }
 
 "#;
@@ -429,178 +429,178 @@ fn rt_section_used(name: &str, body: &str, hook: &str) -> bool {
     };
     match name {
         "DECEPTION" => any(&[
-            "isurus_base64url_",
-            "isurus_deception_",
-            "isurus_fnv1a_mix",
-            "isurus_hmac_sha256",
-            "isurus_sha256",
-            "isurus_tarpit_close",
-            "isurus_tarpit_init",
-            "isurus_tarpit_new",
-            "isurus_tarpit_step",
-            "isurus_tarpit_tick",
-            "ISURUS_TARPIT_",
-            "ISURUS_DECEPTION_",
+            "nc_base64url_",
+            "nc_deception_",
+            "nc_fnv1a_mix",
+            "nc_hmac_sha256",
+            "nc_sha256",
+            "nc_tarpit_close",
+            "nc_tarpit_init",
+            "nc_tarpit_new",
+            "nc_tarpit_step",
+            "nc_tarpit_tick",
+            "NC_TARPIT_",
+            "NC_DECEPTION_",
         ]),
         "CRYPTO" => any(&[
-            "isurus_base64url_",
-            "isurus_blake2b_",
-            "isurus_bytes_to_hex",
-            "isurus_chacha20_",
-            "isurus_crypto_",
-            "isurus_hchacha20",
-            "isurus_hex_",
-            "isurus_hmac_sha256",
-            "isurus_honey_",
-            "isurus_sha256",
-            "isurus_load32_le",
-            "isurus_load64_le",
-            "isurus_poly1305_",
-            "isurus_rotl32_raw",
-            "isurus_rotr64_raw",
-            "isurus_store32_le",
-            "isurus_store64_le",
-            "isurus_xchacha_",
+            "nc_base64url_",
+            "nc_blake2b_",
+            "nc_bytes_to_hex",
+            "nc_chacha20_",
+            "nc_crypto_",
+            "nc_hchacha20",
+            "nc_hex_",
+            "nc_hmac_sha256",
+            "nc_honey_",
+            "nc_sha256",
+            "nc_load32_le",
+            "nc_load64_le",
+            "nc_poly1305_",
+            "nc_rotl32_raw",
+            "nc_rotr64_raw",
+            "nc_store32_le",
+            "nc_store64_le",
+            "nc_xchacha_",
         ]),
-        "PQC_ENV" => any(&["isurus_pqc_"]),
+        "PQC_ENV" => any(&["nc_pqc_"]),
         "AI_ML" => any(&[
-            "isurus_autonomy_budget_check",
-            "isurus_f64_sqrt_portable",
-            "isurus_human_approve",
-            "isurus_policy_ai_model_allowed",
-            "isurus_raw_ai_infer",
+            "nc_autonomy_budget_check",
+            "nc_f64_sqrt_portable",
+            "nc_human_approve",
+            "nc_policy_ai_model_allowed",
+            "nc_raw_ai_infer",
         ]),
         "SIGNALS_V21" => any(&[
-            "isurus_console_ctrl_handler",
-            "isurus_json_escape",
-            "isurus_jx_escape_",
-            "isurus_posix_sig_handler",
-            "isurus_signal_",
-            "isurus_str_ends_with",
+            "nc_console_ctrl_handler",
+            "nc_json_escape",
+            "nc_jx_escape_",
+            "nc_posix_sig_handler",
+            "nc_signal_",
+            "nc_str_ends_with",
         ]),
         "TCP_V22" => any(&[
-            "isurus_http_set_sock_timeouts",
-            "isurus_io_poll_sleep_ms",
-            "isurus_raw_tcp_",
-            "isurus_tcp_accept_timeout",
-            "isurus_tcp_close",
-            "isurus_tcp_connect_timeout",
-            "isurus_tcp_listen",
+            "nc_http_set_sock_timeouts",
+            "nc_io_poll_sleep_ms",
+            "nc_raw_tcp_",
+            "nc_tcp_accept_timeout",
+            "nc_tcp_close",
+            "nc_tcp_connect_timeout",
+            "nc_tcp_listen",
         ]),
         "REGEX_TIME_V24" => any(&[
-            "isurus_civil_from_days",
-            "isurus_days_from_civil",
-            "isurus_parse_nd",
-            "isurus_raw_time_parse_iso8601",
-            "isurus_re_",
-            "isurus_regex_match",
-            "isurus_time_format_iso8601",
-            "isurus_utf8_",
-            "isurus_write_2d",
-            "isurus_write_4d",
+            "nc_civil_from_days",
+            "nc_days_from_civil",
+            "nc_parse_nd",
+            "nc_raw_time_parse_iso8601",
+            "nc_re_",
+            "nc_regex_match",
+            "nc_time_format_iso8601",
+            "nc_utf8_",
+            "nc_write_2d",
+            "nc_write_4d",
         ]),
         "DATA_V24" => any(&[
-            "isurus_json_skip_",
-            "isurus_raw_csv_parse_field",
-            "isurus_raw_json_obj_get",
-            "isurus_raw_json_parse_i64",
-            "isurus_raw_toml_get",
+            "nc_json_skip_",
+            "nc_raw_csv_parse_field",
+            "nc_raw_json_obj_get",
+            "nc_raw_json_parse_i64",
+            "nc_raw_toml_get",
         ]),
         "ASYNC_REACTOR_V24" => any(&[
-            "isurus_hwkey_",
-            "isurus_raw_hwkey_",
-            "isurus_reactor_add",
-            "isurus_reactor_mod",
-            "isurus_reactor_close",
-            "isurus_reactor_del",
-            "isurus_reactor_new",
-            "isurus_reactor_poll",
-            "isurus_reactor_poll_events",
-            "isurus_reactor_last_events",
-            "isurus_reactor_last_events_tls",
-            "ISURUS_IO_",
-            "ISURUS_REACTOR_",
+            "nc_hwkey_",
+            "nc_raw_hwkey_",
+            "nc_reactor_add",
+            "nc_reactor_mod",
+            "nc_reactor_close",
+            "nc_reactor_del",
+            "nc_reactor_new",
+            "nc_reactor_poll",
+            "nc_reactor_poll_events",
+            "nc_reactor_last_events",
+            "nc_reactor_last_events_tls",
+            "NC_IO_",
+            "NC_REACTOR_",
         ]),
         "STDLIB_V26" => any(&[
-            "isurus_cli_",
-            "isurus_clock_now_ns",
-            "isurus_clock_now_s",
-            "isurus_cstr_ptr_cmp",
-            "isurus_csv_",
-            "isurus_floor_div_i64",
-            "isurus_http_ascii_lower",
-            "isurus_http_path_has_traversal",
-            "isurus_http_route_match",
-            "isurus_jx_",
-            "isurus_raw_cli_",
-            "isurus_raw_csv_",
-            "isurus_raw_fs_list_dir",
-            "isurus_raw_http_route_param",
-            "isurus_raw_json_array_",
-            "isurus_raw_json_encode_",
-            "isurus_raw_json_get_",
-            "isurus_raw_json_has_key",
-            "isurus_raw_json_is_valid",
-            "isurus_raw_json_field_",
-            "isurus_raw_json_object_1",
-            "isurus_raw_json_object_2",
-            "isurus_raw_json_object_3",
-            "isurus_raw_json_object_build",
-            "isurus_raw_json_quote",
-            "isurus_raw_time_format_utc",
-            "isurus_raw_time_parse_utc",
-            "isurus_raw_toml_encode_kv",
-            "isurus_raw_ws_decode_frame",
-            "isurus_sha1",
-            "isurus_str_format_i64",
-            "isurus_time_format_tz",
-            "isurus_toml_",
-            "isurus_ws_accept_key",
-            "isurus_ws_encode_text_frame",
+            "nc_cli_",
+            "nc_clock_now_ns",
+            "nc_clock_now_s",
+            "nc_cstr_ptr_cmp",
+            "nc_csv_",
+            "nc_floor_div_i64",
+            "nc_http_ascii_lower",
+            "nc_http_path_has_traversal",
+            "nc_http_route_match",
+            "nc_jx_",
+            "nc_raw_cli_",
+            "nc_raw_csv_",
+            "nc_raw_fs_list_dir",
+            "nc_raw_http_route_param",
+            "nc_raw_json_array_",
+            "nc_raw_json_encode_",
+            "nc_raw_json_get_",
+            "nc_raw_json_has_key",
+            "nc_raw_json_is_valid",
+            "nc_raw_json_field_",
+            "nc_raw_json_object_1",
+            "nc_raw_json_object_2",
+            "nc_raw_json_object_3",
+            "nc_raw_json_object_build",
+            "nc_raw_json_quote",
+            "nc_raw_time_format_utc",
+            "nc_raw_time_parse_utc",
+            "nc_raw_toml_encode_kv",
+            "nc_raw_ws_decode_frame",
+            "nc_sha1",
+            "nc_str_format_i64",
+            "nc_time_format_tz",
+            "nc_toml_",
+            "nc_ws_accept_key",
+            "nc_ws_encode_text_frame",
         ]),
         "HTTP_WS_T2" => any(&[
-            "isurus_ascii_tolower",
-            "isurus_dup_slice",
-            "isurus_h2_",
-            "isurus_http_decode_chunked",
-            "isurus_http_format_response",
-            "isurus_http_format_response_ka",
-            "isurus_http_format_response_len",
-            "isurus_http_has_crlf",
-            "isurus_http_parse_",
-            "isurus_http_status_reason",
-            "isurus_raw_http_decode_chunked",
-            "isurus_raw_http_parse_header",
-            "isurus_raw_ws_upgrade_response",
-            "isurus_reactor_accept_nb",
-            "isurus_reactor_recv_bytes_n",
-            "isurus_reactor_recv_last_status",
-            "isurus_reactor_recv_nb",
-            "isurus_reactor_recv_nb_status",
-            "isurus_reactor_recv_status_tls",
-            "isurus_reactor_send_bytes_n",
-            "isurus_reactor_send_nb",
-            "isurus_reactor_send_nb_off",
-            "isurus_reactor_set_nonblock",
-            "ISURUS_RECV_",
-            "isurus_str_contains_ci",
-            "isurus_tarpit_close",
-            "isurus_tarpit_new",
-            "isurus_tarpit_tick",
-            "isurus_tcp_listen_port",
-            "isurus_tls_",
-            "isurus_ws_is_upgrade",
+            "nc_ascii_tolower",
+            "nc_dup_slice",
+            "nc_h2_",
+            "nc_http_decode_chunked",
+            "nc_http_format_response",
+            "nc_http_format_response_ka",
+            "nc_http_format_response_len",
+            "nc_http_has_crlf",
+            "nc_http_parse_",
+            "nc_http_status_reason",
+            "nc_raw_http_decode_chunked",
+            "nc_raw_http_parse_header",
+            "nc_raw_ws_upgrade_response",
+            "nc_reactor_accept_nb",
+            "nc_reactor_recv_bytes_n",
+            "nc_reactor_recv_last_status",
+            "nc_reactor_recv_nb",
+            "nc_reactor_recv_nb_status",
+            "nc_reactor_recv_status_tls",
+            "nc_reactor_send_bytes_n",
+            "nc_reactor_send_nb",
+            "nc_reactor_send_nb_off",
+            "nc_reactor_set_nonblock",
+            "NC_RECV_",
+            "nc_str_contains_ci",
+            "nc_tarpit_close",
+            "nc_tarpit_new",
+            "nc_tarpit_tick",
+            "nc_tcp_listen_port",
+            "nc_tls_",
+            "nc_ws_is_upgrade",
         ]),
         "STRBUF" => any(&[
-            "isurus_strbuf_",
-            "ISURUS_STRBUF_",
+            "nc_strbuf_",
+            "NC_STRBUF_",
         ]),
         "CONCURRENCY_V1" => any(&[
-            "isurus_mono_now_",
-            "isurus_cancel_",
-            "isurus_timer_",
-            "ISURUS_DEFINE_CHAN",
-            "isurus_chan_",
+            "nc_mono_now_",
+            "nc_cancel_",
+            "nc_timer_",
+            "NC_DEFINE_CHAN",
+            "nc_chan_",
         ]),
         _ => true,
     }
@@ -654,7 +654,7 @@ fn filter_runtime_header(rt: &str, body: &str, hook: &str) -> String {
                 .iter()
                 .any(|n| body.contains(n) || hook.contains(n))
         };
-        if any_used(&["isurus_raw_ws_decode_frame"]) {
+        if any_used(&["nc_raw_ws_decode_frame"]) {
             if needed.insert("CRYPTO") {
                 changed = true;
             }
@@ -663,9 +663,9 @@ fn filter_runtime_header(rt: &str, body: &str, hook: &str) -> String {
             }
         }
         if any_used(&[
-            "isurus_raw_time_format_utc",
-            "isurus_raw_time_parse_utc",
-            "isurus_time_format_tz",
+            "nc_raw_time_format_utc",
+            "nc_raw_time_parse_utc",
+            "nc_time_format_tz",
         ]) {
             if needed.insert("REGEX_TIME_V24") {
                 changed = true;
@@ -675,32 +675,32 @@ fn filter_runtime_header(rt: &str, body: &str, hook: &str) -> String {
 
     let mut out = String::with_capacity(rt.len() / 2);
     // A program that reads its own call stack keeps it in release builds too.
-    if body.contains("isurus_backtrace_") {
-        out.push_str("#define ISURUS_STACK_TRACE 1\n");
+    if body.contains("nc_backtrace_") {
+        out.push_str("#define NC_STACK_TRACE 1\n");
     }
-    out.push_str("#define ISURUS_RT_SLIM 1\n");
-    if !body.contains("isurus_rc_reuses") && !hook.contains("isurus_rc_reuses") {
-        out.push_str("#define ISURUS_NO_REUSE_COUNT 1\n");
+    out.push_str("#define NC_RT_SLIM 1\n");
+    if !body.contains("nc_rc_reuses") && !hook.contains("nc_rc_reuses") {
+        out.push_str("#define NC_NO_REUSE_COUNT 1\n");
     }
-    if !body.contains("isurus_rc_live()") && !hook.contains("isurus_rc_live()") {
-        out.push_str("#define ISURUS_NO_LIVE_COUNT 1\n");
+    if !body.contains("nc_rc_live()") && !hook.contains("nc_rc_live()") {
+        out.push_str("#define NC_NO_LIVE_COUNT 1\n");
     }
     for &sec in ALL_SECS {
         if needed.contains(sec) {
-            out.push_str(&format!("#define ISURUS_RT_NEED_{sec} 1\n"));
+            out.push_str(&format!("#define NC_RT_NEED_{sec} 1\n"));
         }
     }
 
     let mut skipping: Option<String> = None;
     for line in rt.lines() {
         if let Some(ref cur) = skipping {
-            let end_marker = format!("/* === ISURUS_RT_SEC:{cur}_END === */");
+            let end_marker = format!("/* === NC_RT_SEC:{cur}_END === */");
             if line == end_marker {
                 skipping = None;
             }
             continue;
         }
-        if let Some(rest) = line.strip_prefix("/* === ISURUS_RT_SEC:") {
+        if let Some(rest) = line.strip_prefix("/* === NC_RT_SEC:") {
             if let Some(name) = rest.strip_suffix("_BEGIN === */") {
                 if !needed.contains(name) {
                     skipping = Some(name.to_string());
@@ -715,7 +715,7 @@ fn filter_runtime_header(rt: &str, body: &str, hook: &str) -> String {
 }
 
 fn compute_mtd_seed(module_name: &str) -> u64 {
-    if let Ok(raw) = std::env::var("ISURUS_MTD_SEED") {
+    if let Ok(raw) = std::env::var("NC_MTD_SEED") {
         let trimmed = raw.trim();
         if let Ok(v) = trimmed.parse::<u64>() {
             return if v == 0 { 0x9e3779b97f4a7c15 } else { v };
@@ -992,7 +992,7 @@ impl<'a> CGen<'a> {
     }
 
     /// Conservatively lowers a pure, non-trapping, side-effect-free `i64`
-    /// expression to C99 for speculative evaluation inside `isurus_i64_select`.
+    /// expression to C99 for speculative evaluation inside `nc_i64_select`.
     /// Returns `None` for any expression that could trap, trigger C99 UB,
     /// allocate/drop RC values, emit prelude statements, or have side effects.
     fn emit_pure_i64_select_expr(&self, expr: &Expr) -> Option<String> {
@@ -1029,9 +1029,9 @@ impl<'a> CGen<'a> {
                     let lc = self.emit_pure_i64_select_expr(left)?;
                     let rc = self.emit_pure_i64_select_expr(right)?;
                     let helper = match op {
-                        BinOp::Add => "isurus_i64_wrapping_add",
-                        BinOp::Sub => "isurus_i64_wrapping_sub",
-                        BinOp::Mul => "isurus_i64_wrapping_mul",
+                        BinOp::Add => "nc_i64_wrapping_add",
+                        BinOp::Sub => "nc_i64_wrapping_sub",
+                        BinOp::Mul => "nc_i64_wrapping_mul",
                         _ => unreachable!(),
                     };
                     Some(format!("{}({}, {})", helper, lc, rc))
@@ -1365,7 +1365,7 @@ impl<'a> CGen<'a> {
     }
 
     /// Lowers `if n % 2 == 0 { n = n / 2 } else { n = 3 * n + 1 }` inside a
-    /// `while n > K` (`K >= 1`) loop to a single branchless `isurus_i64_select`
+    /// `while n > K` (`K >= 1`) loop to a single branchless `nc_i64_select`
     /// with an exact overflow trap (`exit(106)`) when `odd && n > (INT64_MAX - 1) / 3`.
     fn try_emit_collatz_step_if(
         &mut self,
@@ -1414,10 +1414,10 @@ impl<'a> CGen<'a> {
         self.out.push_str(&format!(
             "{}{{\n\
              {pad}    bool {odd_tmp} = ((({var}) & ((int64_t)1LL)) != ((int64_t)0LL));\n\
-             {pad}    if (ISURUS_UNLIKELY({odd_tmp} && (({var}) > ((int64_t)3074457345618258602LL)))) isurus_arith_fail(\"+\");\n\
+             {pad}    if (NC_UNLIKELY({odd_tmp} && (({var}) > ((int64_t)3074457345618258602LL)))) nc_arith_fail(\"+\");\n\
              {pad}    int64_t {even_tmp} = (int64_t)((uint64_t)({var}) >> 1);\n\
              {pad}    int64_t {next_odd_tmp} = (int64_t)(((uint64_t)({var}) * 3ULL) + 1ULL);\n\
-             {pad}    {var} = isurus_i64_select({odd_tmp}, {next_odd_tmp}, {even_tmp});\n\
+             {pad}    {var} = nc_i64_select({odd_tmp}, {next_odd_tmp}, {even_tmp});\n\
              {pad}}}\n",
             pad
         ));
@@ -1474,10 +1474,10 @@ impl<'a> CGen<'a> {
                 continue;
             }
             let name = &s.name;
-            let ct = format!("isurus_struct_{name}");
-            let res = format!("isurus_res_{name}_str");
+            let ct = format!("nc_struct_{name}");
+            let res = format!("nc_res_{name}_str");
             out.push_str(&format!(
-                "static inline {res} isurus_fn_{name}_from_row(isurus_struct_PgRow row) {{\n    {ct} out;\n    isurus_opt_str cell;\n    const char* why = \"\";\n    memset(&out, 0, sizeof(out));\n    cell = isurus_opt_str_none();\n    (void)row;\n    (void)cell;\n    (void)why;\n"
+                "static inline {res} nc_fn_{name}_from_row(nc_struct_PgRow row) {{\n    {ct} out;\n    nc_opt_str cell;\n    const char* why = \"\";\n    memset(&out, 0, sizeof(out));\n    cell = nc_opt_str_none();\n    (void)row;\n    (void)cell;\n    (void)why;\n"
             ));
             for field in &s.fields {
                 let col = &field.name;
@@ -1488,19 +1488,19 @@ impl<'a> CGen<'a> {
                 let slot = format!("out.{col}");
                 let target = if optional { "value".to_string() } else { slot.clone() };
                 let set = match ty {
-                    Type::Str => format!("{target} = isurus_str_inc(cell.value);"),
+                    Type::Str => format!("{target} = nc_str_inc(cell.value);"),
                     Type::Secret(_) | Type::Untrusted(_) => {
-                        format!("{target}.value = isurus_str_inc(cell.value);")
+                        format!("{target}.value = nc_str_inc(cell.value);")
                     }
                     Type::Bool => format!(
-                        "if (!isurus_pg_parse_bool(cell.value, &{target})) {{ why = \"column '{col}': not a bool\"; goto fail; }}"
+                        "if (!nc_pg_parse_bool(cell.value, &{target})) {{ why = \"column '{col}': not a bool\"; goto fail; }}"
                     ),
                     Type::F32 | Type::F64 => format!(
-                        "{{ double n; if (!isurus_pg_parse_f64(cell.value, &n)) {{ why = \"column '{col}': not a number\"; goto fail; }} {target} = ({})n; }}",
+                        "{{ double n; if (!nc_pg_parse_f64(cell.value, &n)) {{ why = \"column '{col}': not a number\"; goto fail; }} {target} = ({})n; }}",
                         self.c_type(ty)
                     ),
                     Type::U64 => format!(
-                        "if (!isurus_pg_parse_u64(cell.value, &{target})) {{ why = \"column '{col}': not a u64\"; goto fail; }}"
+                        "if (!nc_pg_parse_u64(cell.value, &{target})) {{ why = \"column '{col}': not a u64\"; goto fail; }}"
                     ),
                     _ => {
                         let (lo, hi) = match ty {
@@ -1509,14 +1509,14 @@ impl<'a> CGen<'a> {
                             _ => ("INT64_MIN", "INT64_MAX"),
                         };
                         format!(
-                            "{{ int64_t n; if (!isurus_pg_parse_i64(cell.value, {lo}, {hi}, &n)) {{ why = \"column '{col}': not a {}\"; goto fail; }} {target} = ({})n; }}",
+                            "{{ int64_t n; if (!nc_pg_parse_i64(cell.value, {lo}, {hi}, &n)) {{ why = \"column '{col}': not a {}\"; goto fail; }} {target} = ({})n; }}",
                             ty.display(),
                             self.c_type(ty)
                         )
                     }
                 };
                 out.push_str(&format!(
-                    "    switch (isurus_pg_row_cell(row, \"{col}\", &cell)) {{\n    case 1: why = \"column '{col}': not in the row\"; goto fail;\n    case 2: why = \"column '{col}': appears more than once\"; goto fail;\n    default: break;\n    }}\n"
+                    "    switch (nc_pg_row_cell(row, \"{col}\", &cell)) {{\n    case 1: why = \"column '{col}': not in the row\"; goto fail;\n    case 2: why = \"column '{col}': appears more than once\"; goto fail;\n    default: break;\n    }}\n"
                 ));
                 if optional {
                     let opt = self.c_type(&field.ty);
@@ -1572,9 +1572,9 @@ impl<'a> CGen<'a> {
             return;
         }
         let code = match callee {
-            "httpd_listen" => "static inline isurus_res_i64_str isurus_stdlib_httpd_listen(isurus_str host, int64_t port) {\n    int64_t h = isurus_hsv_listen(host, port);\n    return h >= 0 ? isurus_res_i64_str_ok(h) : isurus_res_i64_str_err(\"httpd_listen failed\");\n}\n\n".to_string(),
-            "httpd_port" => "static inline int64_t isurus_stdlib_httpd_port(int64_t srv) { return isurus_hsv_port(srv); }\n\n".to_string(),
-            "httpd_stop" => "static inline bool isurus_stdlib_httpd_stop(int64_t srv) { return isurus_hsv_stop(srv); }\n\n".to_string(),
+            "httpd_listen" => "static inline nc_res_i64_str nc_stdlib_httpd_listen(nc_str host, int64_t port) {\n    int64_t h = nc_hsv_listen(host, port);\n    return h >= 0 ? nc_res_i64_str_ok(h) : nc_res_i64_str_err(\"httpd_listen failed\");\n}\n\n".to_string(),
+            "httpd_port" => "static inline int64_t nc_stdlib_httpd_port(int64_t srv) { return nc_hsv_port(srv); }\n\n".to_string(),
+            "httpd_stop" => "static inline bool nc_stdlib_httpd_stop(int64_t srv) { return nc_hsv_stop(srv); }\n\n".to_string(),
             _ => {
                 let request = Type::Named("Request".to_string());
                 let response = Type::Named("Response".to_string());
@@ -1603,7 +1603,7 @@ impl<'a> CGen<'a> {
 
     fn fresh_tmp(&mut self, prefix: &str) -> String {
         self.tmp_id += 1;
-        format!("__isurus_{}_{}", prefix, self.tmp_id)
+        format!("__nc_{}_{}", prefix, self.tmp_id)
     }
 
     fn c_type(&self, ty: &Type) -> String {
@@ -1615,7 +1615,7 @@ impl<'a> CGen<'a> {
             Type::F32 => "float".to_string(),
             Type::F64 => "double".to_string(),
             Type::Bool => "bool".to_string(),
-            Type::Str => "isurus_str".to_string(),
+            Type::Str => "nc_str".to_string(),
             Type::Unit => "void".to_string(),
             Type::Ptr => "void*".to_string(),
             Type::PtrT(inner) => if matches!(inner.as_ref(), Type::CVoid) { "const void*".to_string() } else { format!("const {}*", self.c_type(inner)) },
@@ -1634,38 +1634,38 @@ impl<'a> CGen<'a> {
             Type::CFloat => "float".to_string(),
             Type::CDouble => "double".to_string(),
             Type::CVoid => "void".to_string(),
-            Type::Bytes(n) => format!("isurus_bytes_{}", n),
-            Type::Tensor(_, _) => format!("isurus_{}", ty.c_mangled()),
-            Type::Secret(inner) => format!("isurus_secret_{}", inner.c_mangled()),
-            Type::Untrusted(inner) => format!("isurus_untrusted_{}", inner.c_mangled()),
-            Type::Canary(inner) => format!("isurus_canary_{}", inner.c_mangled()),
-            Type::Uncertain(inner) => format!("isurus_uncertain_{}", inner.c_mangled()),
+            Type::Bytes(n) => format!("nc_bytes_{}", n),
+            Type::Tensor(_, _) => format!("nc_{}", ty.c_mangled()),
+            Type::Secret(inner) => format!("nc_secret_{}", inner.c_mangled()),
+            Type::Untrusted(inner) => format!("nc_untrusted_{}", inner.c_mangled()),
+            Type::Canary(inner) => format!("nc_canary_{}", inner.c_mangled()),
+            Type::Uncertain(inner) => format!("nc_uncertain_{}", inner.c_mangled()),
             Type::Named(n) => {
                 if self.module.opaque_types.iter().any(|o| o.name == *n) {
-                    format!("isurus_opaque_{}", n)
+                    format!("nc_opaque_{}", n)
                 } else if self.structs.contains_key(n) {
-                    format!("isurus_struct_{}", n)
+                    format!("nc_struct_{}", n)
                 } else {
-                    format!("isurus_enum_{}", n)
+                    format!("nc_enum_{}", n)
                 }
             }
             Type::GenericInst(_, _) => {
                 let m = ty.c_mangled();
                 if self.structs.contains_key(&m) {
-                    format!("isurus_struct_{}", m)
+                    format!("nc_struct_{}", m)
                 } else {
-                    format!("isurus_enum_{}", m)
+                    format!("nc_enum_{}", m)
                 }
             }
-            Type::Opt(inner) => format!("isurus_opt_{}", inner.c_mangled()),
-            Type::Res(ok, err) => format!("isurus_res_{}_{}", ok.c_mangled(), err.c_mangled()),
-            Type::Vec(inner) => format!("isurus_vec_{}", inner.c_mangled()),
-            Type::Iter(inner) => format!("isurus_iter_{}", inner.c_mangled()),
-            Type::Chan(inner) => format!("isurus_chan_{}", inner.c_mangled()),
-            Type::Task(_) => "isurus_task_handle_t".to_string(),
-            Type::Map(k, v) => format!("isurus_map_{}_{}", k.c_mangled(), v.c_mangled()),
-            Type::Fn(_, _, _) => format!("isurus_{}", ty.c_mangled()),
-            Type::DynTrait(name) => format!("IsurusDyn_{}", name),
+            Type::Opt(inner) => format!("nc_opt_{}", inner.c_mangled()),
+            Type::Res(ok, err) => format!("nc_res_{}_{}", ok.c_mangled(), err.c_mangled()),
+            Type::Vec(inner) => format!("nc_vec_{}", inner.c_mangled()),
+            Type::Iter(inner) => format!("nc_iter_{}", inner.c_mangled()),
+            Type::Chan(inner) => format!("nc_chan_{}", inner.c_mangled()),
+            Type::Task(_) => "nc_task_handle_t".to_string(),
+            Type::Map(k, v) => format!("nc_map_{}_{}", k.c_mangled(), v.c_mangled()),
+            Type::Fn(_, _, _) => format!("nc_{}", ty.c_mangled()),
+            Type::DynTrait(name) => format!("NomancryDyn_{}", name),
         }
     }
 
@@ -1749,7 +1749,7 @@ impl<'a> CGen<'a> {
     fn slot_box(&self, owner: &str, is_field: bool, ty: &Type) -> Option<String> {
         self.type_graph
             .is_boxed(owner, is_field, ty)
-            .then(|| format!("isurus_box_{}", ty.c_mangled()))
+            .then(|| format!("nc_box_{}", ty.c_mangled()))
     }
 
     fn slot_ctype(&self, owner: &str, is_field: bool, ty: &Type) -> String {
@@ -1837,7 +1837,7 @@ impl<'a> CGen<'a> {
     /// releasing them by recursion.
     fn emit_release_decl(&mut self, name: &str) {
         self.out.push_str(&format!(
-            "static inline void {name}_release({name} v, isurus_drop_node** list);\n"
+            "static inline void {name}_release({name} v, nc_drop_node** list);\n"
         ));
     }
 
@@ -1936,8 +1936,8 @@ impl<'a> CGen<'a> {
             let mut held = have_c;
             if let Type::DynTrait(tr) = &want {
                 if !matches!(have, Type::DynTrait(_)) {
-                    value = format!("IsurusDyn_{tr}_from_{}({value})", have.c_mangled());
-                    held = format!("IsurusDyn_{tr}");
+                    value = format!("NomancryDyn_{tr}_from_{}({value})", have.c_mangled());
+                    held = format!("NomancryDyn_{tr}");
                 }
             }
             let tmp = self.fresh_tmp("marg");
@@ -1995,7 +1995,7 @@ impl<'a> CGen<'a> {
     fn emit_json_depth_check(&mut self) {
         if self.depth_aware {
             self.out.push_str(&format!(
-                "    if (depth + {} > ISURUS_MAX_JSON_DEPTH) isurus_depth_fail(\"to_json\", ISURUS_MAX_JSON_DEPTH);\n",
+                "    if (depth + {} > NC_MAX_JSON_DEPTH) nc_depth_fail(\"to_json\", NC_MAX_JSON_DEPTH);\n",
                 self.json_containers
             ));
         }
@@ -2078,26 +2078,26 @@ impl<'a> CGen<'a> {
     fn emit_json_encode(&mut self, ty: &Type, expr: &str) {
         match ty {
             Type::I64 => self.out.push_str(&format!(
-                "    if (isurus_strbuf_push_i64(sb, {expr}) != 0) return -1;\n"
+                "    if (nc_strbuf_push_i64(sb, {expr}) != 0) return -1;\n"
             )),
             Type::U8 | Type::U32 | Type::U64 => self.out.push_str(&format!(
-                "    if (isurus_strbuf_push_u64(sb, (uint64_t)({expr})) != 0) return -1;\n"
+                "    if (nc_strbuf_push_u64(sb, (uint64_t)({expr})) != 0) return -1;\n"
             )),
             Type::Str => self.out.push_str(&format!(
-                "    if (isurus_strbuf_push_json_str(sb, {expr}) != 0) return -1;\n"
+                "    if (nc_strbuf_push_json_str(sb, {expr}) != 0) return -1;\n"
             )),
             Type::Bool => {
                 self.out.push_str(&format!("    if ({expr}) {{\n"));
                 self.out.push_str(
-                    "        if (isurus_strbuf_push(sb, \"true\", 4u) != 0) return -1;\n    } else {\n",
+                    "        if (nc_strbuf_push(sb, \"true\", 4u) != 0) return -1;\n    } else {\n",
                 );
                 self.out.push_str(
-                    "        if (isurus_strbuf_push(sb, \"false\", 5u) != 0) return -1;\n    }\n",
+                    "        if (nc_strbuf_push(sb, \"false\", 5u) != 0) return -1;\n    }\n",
                 );
             }
             Type::F32 => {
                 self.out.push_str(&format!(
-                    "    if (isurus_json_isfinite((double)({expr}))) {{\n"
+                    "    if (nc_json_isfinite((double)({expr}))) {{\n"
                 ));
                 self.out.push_str("        char fbuf[48];\n");
                 self.out.push_str(&format!(
@@ -2107,15 +2107,15 @@ impl<'a> CGen<'a> {
                     "        if (fn < 0 || (size_t)fn >= sizeof(fbuf)) return -1;\n",
                 );
                 self.out.push_str(
-                    "        if (isurus_strbuf_push(sb, fbuf, (size_t)fn) != 0) return -1;\n    } else {\n",
+                    "        if (nc_strbuf_push(sb, fbuf, (size_t)fn) != 0) return -1;\n    } else {\n",
                 );
                 self.out.push_str(
-                    "        if (isurus_strbuf_push(sb, \"null\", 4u) != 0) return -1;\n    }\n",
+                    "        if (nc_strbuf_push(sb, \"null\", 4u) != 0) return -1;\n    }\n",
                 );
             }
             Type::F64 => {
                 self.out.push_str(&format!(
-                    "    if (isurus_json_isfinite({expr})) {{\n"
+                    "    if (nc_json_isfinite({expr})) {{\n"
                 ));
                 self.out.push_str("        char fbuf[48];\n");
                 self.out.push_str(&format!(
@@ -2125,21 +2125,21 @@ impl<'a> CGen<'a> {
                     "        if (fn < 0 || (size_t)fn >= sizeof(fbuf)) return -1;\n",
                 );
                 self.out.push_str(
-                    "        if (isurus_strbuf_push(sb, fbuf, (size_t)fn) != 0) return -1;\n    } else {\n",
+                    "        if (nc_strbuf_push(sb, fbuf, (size_t)fn) != 0) return -1;\n    } else {\n",
                 );
                 self.out.push_str(
-                    "        if (isurus_strbuf_push(sb, \"null\", 4u) != 0) return -1;\n    }\n",
+                    "        if (nc_strbuf_push(sb, \"null\", 4u) != 0) return -1;\n    }\n",
                 );
             }
             Type::Named(sub) => {
                 let depth = self.depth_arg(sub, self.json_containers).unwrap_or_default();
                 if self.enums.contains_key(sub) {
                     self.out.push_str(&format!(
-                        "    if (isurus_enum_{sub}_write_json(sb, {expr}{depth}) != 0) return -1;\n"
+                        "    if (nc_enum_{sub}_write_json(sb, {expr}{depth}) != 0) return -1;\n"
                     ));
                 } else {
                     self.out.push_str(&format!(
-                        "    if (isurus_struct_{sub}_write_json(sb, {expr}{depth}) != 0) return -1;\n"
+                        "    if (nc_struct_{sub}_write_json(sb, {expr}{depth}) != 0) return -1;\n"
                     ));
                 }
             }
@@ -2147,7 +2147,7 @@ impl<'a> CGen<'a> {
                 self.out.push_str(&format!("    if (({expr}).is_some) {{\n"));
                 self.emit_json_encode(inner, &format!("({expr}).value"));
                 self.out.push_str(
-                    "    } else {\n        if (isurus_strbuf_push(sb, \"null\", 4u) != 0) return -1;\n    }\n",
+                    "    } else {\n        if (nc_strbuf_push(sb, \"null\", 4u) != 0) return -1;\n    }\n",
                 );
             }
             Type::Vec(inner) => {
@@ -2155,17 +2155,17 @@ impl<'a> CGen<'a> {
                 self.json_containers += 1;
                 self.emit_json_depth_check();
                 self.out.push_str(
-                    "    if (isurus_strbuf_push(sb, \"[\", 1u) != 0) return -1;\n",
+                    "    if (nc_strbuf_push(sb, \"[\", 1u) != 0) return -1;\n",
                 );
                 self.out.push_str(&format!(
                     "    for (int64_t {idx} = 0; {idx} < ({expr})->len; {idx}++) {{\n"
                 ));
                 self.out.push_str(&format!(
-                    "        if ({idx} > 0) {{ if (isurus_strbuf_push(sb, \",\", 1u) != 0) return -1; }}\n"
+                    "        if ({idx} > 0) {{ if (nc_strbuf_push(sb, \",\", 1u) != 0) return -1; }}\n"
                 ));
                 self.emit_json_encode(inner, &format!("({expr})->data[{idx}]"));
                 self.out.push_str(
-                    "    }\n    if (isurus_strbuf_push(sb, \"]\", 1u) != 0) return -1;\n",
+                    "    }\n    if (nc_strbuf_push(sb, \"]\", 1u) != 0) return -1;\n",
                 );
                 self.json_containers -= 1;
             }
@@ -2174,23 +2174,23 @@ impl<'a> CGen<'a> {
                 self.json_containers += 1;
                 self.emit_json_depth_check();
                 self.out.push_str(
-                    "    if (isurus_strbuf_push(sb, \"{\", 1u) != 0) return -1;\n",
+                    "    if (nc_strbuf_push(sb, \"{\", 1u) != 0) return -1;\n",
                 );
                 self.out.push_str(&format!(
                     "    for (int64_t {idx} = 0; {idx} < ({expr})->len; {idx}++) {{\n"
                 ));
                 self.out.push_str(&format!(
-                    "        if ({idx} > 0) {{ if (isurus_strbuf_push(sb, \",\", 1u) != 0) return -1; }}\n"
+                    "        if ({idx} > 0) {{ if (nc_strbuf_push(sb, \",\", 1u) != 0) return -1; }}\n"
                 ));
                 self.out.push_str(&format!(
-                    "        if (isurus_strbuf_push_json_str(sb, ({expr})->entries[{idx}].key) != 0) return -1;\n"
+                    "        if (nc_strbuf_push_json_str(sb, ({expr})->entries[{idx}].key) != 0) return -1;\n"
                 ));
                 self.out.push_str(
-                    "        if (isurus_strbuf_push(sb, \":\", 1u) != 0) return -1;\n",
+                    "        if (nc_strbuf_push(sb, \":\", 1u) != 0) return -1;\n",
                 );
                 self.emit_json_encode(val, &format!("({expr})->entries[{idx}].val"));
                 self.out.push_str(
-                    "    }\n    if (isurus_strbuf_push(sb, \"}\", 1u) != 0) return -1;\n",
+                    "    }\n    if (nc_strbuf_push(sb, \"}\", 1u) != 0) return -1;\n",
                 );
                 self.json_containers -= 1;
             }
@@ -2236,13 +2236,13 @@ impl<'a> CGen<'a> {
     ) {
         match ty {
             Type::I64 => self.out.push_str(&format!(
-                "    if (!isurus_jx_range_i64({vs}, {ve}, &{target})) {{ err_msg = \"invalid type for field: {label}\"; goto fail; }}\n"
+                "    if (!nc_jx_range_i64({vs}, {ve}, &{target})) {{ err_msg = \"invalid type for field: {label}\"; goto fail; }}\n"
             )),
             Type::U8 => {
                 self.out.push_str("    {\n");
                 self.out.push_str(&format!("        uint64_t {tmp}_u = 0;\n"));
                 self.out.push_str(&format!(
-                    "        if (!isurus_jx_range_u64({vs}, {ve}, &{tmp}_u) || {tmp}_u > 255ULL) {{ err_msg = \"invalid type for field: {label}\"; goto fail; }}\n"
+                    "        if (!nc_jx_range_u64({vs}, {ve}, &{tmp}_u) || {tmp}_u > 255ULL) {{ err_msg = \"invalid type for field: {label}\"; goto fail; }}\n"
                 ));
                 self.out.push_str(&format!("        {target} = (uint8_t){tmp}_u;\n"));
                 self.out.push_str("    }\n");
@@ -2251,29 +2251,29 @@ impl<'a> CGen<'a> {
                 self.out.push_str("    {\n");
                 self.out.push_str(&format!("        uint64_t {tmp}_u = 0;\n"));
                 self.out.push_str(&format!(
-                    "        if (!isurus_jx_range_u64({vs}, {ve}, &{tmp}_u) || {tmp}_u > 4294967295ULL) {{ err_msg = \"invalid type for field: {label}\"; goto fail; }}\n"
+                    "        if (!nc_jx_range_u64({vs}, {ve}, &{tmp}_u) || {tmp}_u > 4294967295ULL) {{ err_msg = \"invalid type for field: {label}\"; goto fail; }}\n"
                 ));
                 self.out.push_str(&format!("        {target} = (uint32_t){tmp}_u;\n"));
                 self.out.push_str("    }\n");
             }
             Type::U64 => self.out.push_str(&format!(
-                "    if (!isurus_jx_range_u64({vs}, {ve}, &{target})) {{ err_msg = \"invalid type for field: {label}\"; goto fail; }}\n"
+                "    if (!nc_jx_range_u64({vs}, {ve}, &{target})) {{ err_msg = \"invalid type for field: {label}\"; goto fail; }}\n"
             )),
             Type::F32 => {
                 self.out.push_str("    {\n");
                 self.out.push_str(&format!("        double {tmp}_d = 0.0;\n"));
                 self.out.push_str(&format!(
-                    "        if (!isurus_jx_range_f64({vs}, {ve}, &{tmp}_d)) {{ err_msg = \"invalid type for field: {label}\"; goto fail; }}\n"
+                    "        if (!nc_jx_range_f64({vs}, {ve}, &{tmp}_d)) {{ err_msg = \"invalid type for field: {label}\"; goto fail; }}\n"
                 ));
                 self.out.push_str(&format!("        float {tmp}_f = (float){tmp}_d;\n"));
                 self.out.push_str(&format!(
-                    "        if (!isurus_json_isfinite((double){tmp}_f)) {{ err_msg = \"invalid type for field: {label}\"; goto fail; }}\n"
+                    "        if (!nc_json_isfinite((double){tmp}_f)) {{ err_msg = \"invalid type for field: {label}\"; goto fail; }}\n"
                 ));
                 self.out.push_str(&format!("        {target} = {tmp}_f;\n"));
                 self.out.push_str("    }\n");
             }
             Type::F64 => self.out.push_str(&format!(
-                "    if (!isurus_jx_range_f64({vs}, {ve}, &{target})) {{ err_msg = \"invalid type for field: {label}\"; goto fail; }}\n"
+                "    if (!nc_jx_range_f64({vs}, {ve}, &{target})) {{ err_msg = \"invalid type for field: {label}\"; goto fail; }}\n"
             )),
             Type::Bool => {
                 self.out.push_str("    {\n");
@@ -2293,10 +2293,10 @@ impl<'a> CGen<'a> {
             }
             Type::Str => {
                 self.out.push_str(&format!(
-                    "    if ({ve} < {vs} + 2 || *{vs} != '\"' || *({ve} - 1) != '\"' || isurus_jx_has_nul({vs}, {ve})) {{ err_msg = \"invalid type for field: {label}\"; goto fail; }}\n"
+                    "    if ({ve} < {vs} + 2 || *{vs} != '\"' || *({ve} - 1) != '\"' || nc_jx_has_nul({vs}, {ve})) {{ err_msg = \"invalid type for field: {label}\"; goto fail; }}\n"
                 ));
                 self.out.push_str(&format!(
-                    "    {target} = isurus_str_own(isurus_jx_decode_string({vs}, {ve}));\n"
+                    "    {target} = nc_str_own(nc_jx_decode_string({vs}, {ve}));\n"
                 ));
             }
             Type::Named(sub) => {
@@ -2317,16 +2317,16 @@ impl<'a> CGen<'a> {
                 self.out.push_str(&format!(
                     "        char* {tmp}_sub_buf = (char*)malloc({tmp}_sub_len + 1u);\n"
                 ));
-                self.out.push_str(&format!("        if (!{tmp}_sub_buf) isurus_oom();\n"));
+                self.out.push_str(&format!("        if (!{tmp}_sub_buf) nc_oom();\n"));
                 self.out.push_str(&format!(
                     "        memcpy({tmp}_sub_buf, {vs}, {tmp}_sub_len);\n"
                 ));
                 self.out.push_str(&format!(
                     "        {tmp}_sub_buf[{tmp}_sub_len] = '\\0';\n"
                 ));
-                let fn_prefix = if is_enum { "isurus_enum" } else { "isurus_struct" };
+                let fn_prefix = if is_enum { "nc_enum" } else { "nc_struct" };
                 self.out.push_str(&format!(
-                    "        isurus_res_{sub}_str {tmp}_sub_res = {fn_prefix}_{sub}_from_json_depth({tmp}_sub_buf, {depth});\n"
+                    "        nc_res_{sub}_str {tmp}_sub_res = {fn_prefix}_{sub}_from_json_depth({tmp}_sub_buf, {depth});\n"
                 ));
                 self.out.push_str(&format!("        free({tmp}_sub_buf);\n"));
                 self.out.push_str(&format!(
@@ -2366,16 +2366,16 @@ impl<'a> CGen<'a> {
                 let vct = self.c_type(ty);
                 let ict = self.c_type(inner);
                 self.out.push_str("    {\n");
-                self.out.push_str(&format!("        isurus_jx_arr_cur {tmp}_arr;\n"));
+                self.out.push_str(&format!("        nc_jx_arr_cur {tmp}_arr;\n"));
                 self.out.push_str(&format!(
-                    "        if (!isurus_jx_arr_begin({vs}, {ve}, &{tmp}_arr)) {{ err_msg = \"invalid type for field: {label}\"; goto fail; }}\n"
+                    "        if (!nc_jx_arr_begin({vs}, {ve}, &{tmp}_arr)) {{ err_msg = \"invalid type for field: {label}\"; goto fail; }}\n"
                 ));
                 self.out.push_str(&format!("        {target} = {vct}_new();\n"));
                 self.out.push_str(&format!(
                     "        const char* {tmp}_evs = NULL;\n        const char* {tmp}_eve = NULL;\n        int {tmp}_rc = 0;\n"
                 ));
                 self.out.push_str(&format!(
-                    "        while (({tmp}_rc = isurus_jx_arr_next(&{tmp}_arr, &{tmp}_evs, &{tmp}_eve)) == 1) {{\n"
+                    "        while (({tmp}_rc = nc_jx_arr_next(&{tmp}_arr, &{tmp}_evs, &{tmp}_eve)) == 1) {{\n"
                 ));
                 self.out.push_str(&format!(
                     "            {ict} {tmp}_elem;\n            memset(&{tmp}_elem, 0, sizeof({tmp}_elem));\n"
@@ -2402,19 +2402,19 @@ impl<'a> CGen<'a> {
                 let mct = self.c_type(ty);
                 let vct = self.c_type(val);
                 self.out.push_str("    {\n");
-                self.out.push_str(&format!("        isurus_jx_obj_cur {tmp}_obj;\n"));
+                self.out.push_str(&format!("        nc_jx_obj_cur {tmp}_obj;\n"));
                 self.out.push_str(&format!(
-                    "        if (!isurus_jx_obj_begin({vs}, {ve}, &{tmp}_obj)) {{ err_msg = \"invalid type for field: {label}\"; goto fail; }}\n"
+                    "        if (!nc_jx_obj_begin({vs}, {ve}, &{tmp}_obj)) {{ err_msg = \"invalid type for field: {label}\"; goto fail; }}\n"
                 ));
                 self.out.push_str(&format!("        {target} = {mct}_new();\n"));
                 self.out.push_str(&format!(
                     "        const char* {tmp}_ks = NULL;\n        const char* {tmp}_ke = NULL;\n        const char* {tmp}_mvs = NULL;\n        const char* {tmp}_mve = NULL;\n        int {tmp}_rc = 0;\n"
                 ));
                 self.out.push_str(&format!(
-                    "        while (({tmp}_rc = isurus_jx_obj_next(&{tmp}_obj, &{tmp}_ks, &{tmp}_ke, &{tmp}_mvs, &{tmp}_mve)) == 1) {{\n"
+                    "        while (({tmp}_rc = nc_jx_obj_next(&{tmp}_obj, &{tmp}_ks, &{tmp}_ke, &{tmp}_mvs, &{tmp}_mve)) == 1) {{\n"
                 ));
                 self.out.push_str(&format!(
-                    "            isurus_str {tmp}_key = isurus_str_own(isurus_jx_decode_string({tmp}_ks, {tmp}_ke));\n"
+                    "            nc_str {tmp}_key = nc_str_own(nc_jx_decode_string({tmp}_ks, {tmp}_ke));\n"
                 ));
                 self.out.push_str(&format!(
                     "            {vct} {tmp}_val;\n            memset(&{tmp}_val, 0, sizeof({tmp}_val));\n"
@@ -2433,7 +2433,7 @@ impl<'a> CGen<'a> {
                 ));
                 self.out.push_str("            }\n");
                 self.out.push_str(&format!(
-                    "            isurus_str_dec({tmp}_key);\n"
+                    "            nc_str_dec({tmp}_key);\n"
                 ));
                 self.emit_json_decode(
                     val,
@@ -2594,13 +2594,13 @@ impl<'a> CGen<'a> {
             Type::Unit => {}
             Type::Str => {
                 self.out.push_str(&format!(
-                    "{indent}if (!isurus_str_eq({a}, {b})) {{ {ok_var} = false; }}\n"
+                    "{indent}if (!nc_str_eq({a}, {b})) {{ {ok_var} = false; }}\n"
                 ));
             }
             Type::Named(sub) => {
                 let call = match self.depth_arg(sub, 1) {
-                    Some(depth) => format!("isurus_eqd_{sub}({a}, {b}{depth})"),
-                    None => format!("isurus_fn_{sub}_eq({a}, {b})"),
+                    Some(depth) => format!("nc_eqd_{sub}({a}, {b}{depth})"),
+                    None => format!("nc_fn_{sub}_eq({a}, {b})"),
                 };
                 self.out.push_str(&format!(
                     "{indent}if (!{call}) {{ {ok_var} = false; }}\n"
@@ -2715,13 +2715,13 @@ impl<'a> CGen<'a> {
         self.depth_aware = self.type_graph.is_recursive(name);
         if self.depth_aware {
             self.out.push_str(&format!(
-                "static inline bool isurus_fn_{name}_eq({ct} a, {ct} b) {{\n    return isurus_eqd_{name}(a, b, 0);\n}}\n\
-                 static inline bool isurus_eqd_{name}({ct} a, {ct} b, int depth) {{\n    \
-                 if (depth >= ISURUS_MAX_VALUE_DEPTH) isurus_depth_fail(\"==\", ISURUS_MAX_VALUE_DEPTH);\n"
+                "static inline bool nc_fn_{name}_eq({ct} a, {ct} b) {{\n    return nc_eqd_{name}(a, b, 0);\n}}\n\
+                 static inline bool nc_eqd_{name}({ct} a, {ct} b, int depth) {{\n    \
+                 if (depth >= NC_MAX_VALUE_DEPTH) nc_depth_fail(\"==\", NC_MAX_VALUE_DEPTH);\n"
             ));
         } else {
             self.out.push_str(&format!(
-                "static inline bool isurus_fn_{name}_eq({ct} a, {ct} b) {{\n"
+                "static inline bool nc_fn_{name}_eq({ct} a, {ct} b) {{\n"
             ));
         }
     }
@@ -2729,25 +2729,25 @@ impl<'a> CGen<'a> {
     fn emit_debug_write(&mut self, ty: &Type, expr: &str) {
         match ty {
             Type::I64 => self.out.push_str(&format!(
-                "    if (isurus_strbuf_push_i64(sb, {expr}) != 0) return -1;\n"
+                "    if (nc_strbuf_push_i64(sb, {expr}) != 0) return -1;\n"
             )),
             Type::U8 | Type::U32 | Type::U64 => self.out.push_str(&format!(
-                "    if (isurus_strbuf_push_u64(sb, (uint64_t)({expr})) != 0) return -1;\n"
+                "    if (nc_strbuf_push_u64(sb, (uint64_t)({expr})) != 0) return -1;\n"
             )),
             Type::Str => self.out.push_str(&format!(
-                "    if (isurus_strbuf_push_json_str(sb, {expr}) != 0) return -1;\n"
+                "    if (nc_strbuf_push_json_str(sb, {expr}) != 0) return -1;\n"
             )),
             Type::Bool => {
                 self.out.push_str(&format!("    if ({expr}) {{\n"));
                 self.out.push_str(
-                    "        if (isurus_strbuf_push(sb, \"true\", 4u) != 0) return -1;\n    } else {\n",
+                    "        if (nc_strbuf_push(sb, \"true\", 4u) != 0) return -1;\n    } else {\n",
                 );
                 self.out.push_str(
-                    "        if (isurus_strbuf_push(sb, \"false\", 5u) != 0) return -1;\n    }\n",
+                    "        if (nc_strbuf_push(sb, \"false\", 5u) != 0) return -1;\n    }\n",
                 );
             }
             Type::Unit => self.out.push_str(
-                "    if (isurus_strbuf_push(sb, \"()\", 2u) != 0) return -1;\n",
+                "    if (nc_strbuf_push(sb, \"()\", 2u) != 0) return -1;\n",
             ),
             Type::Ptr => {
                 self.out.push_str("    {\n        char pbuf[32];\n");
@@ -2755,7 +2755,7 @@ impl<'a> CGen<'a> {
                     "        int pn = snprintf(pbuf, sizeof(pbuf), \"%p\", (const void*)({expr}));\n"
                 ));
                 self.out.push_str("        if (pn < 0 || (size_t)pn >= sizeof(pbuf)) return -1;\n");
-                self.out.push_str("        if (isurus_strbuf_push(sb, pbuf, (size_t)pn) != 0) return -1;\n    }\n");
+                self.out.push_str("        if (nc_strbuf_push(sb, pbuf, (size_t)pn) != 0) return -1;\n    }\n");
             }
             Type::F32 => {
                 self.out.push_str(&format!(
@@ -2766,8 +2766,8 @@ impl<'a> CGen<'a> {
                     "        int fn = snprintf(fbuf, sizeof(fbuf), \"%.9g\", (double)({expr}));\n"
                 ));
                 self.out.push_str("        if (fn < 0 || (size_t)fn >= sizeof(fbuf)) return -1;\n");
-                self.out.push_str("        if (isurus_strbuf_push(sb, fbuf, (size_t)fn) != 0) return -1;\n    } else {\n");
-                self.out.push_str("        if (isurus_strbuf_push(sb, \"NaN\", 3u) != 0) return -1;\n    }\n");
+                self.out.push_str("        if (nc_strbuf_push(sb, fbuf, (size_t)fn) != 0) return -1;\n    } else {\n");
+                self.out.push_str("        if (nc_strbuf_push(sb, \"NaN\", 3u) != 0) return -1;\n    }\n");
             }
             Type::F64 => {
                 self.out.push_str(&format!(
@@ -2778,85 +2778,85 @@ impl<'a> CGen<'a> {
                     "        int fn = snprintf(fbuf, sizeof(fbuf), \"%.17g\", {expr});\n"
                 ));
                 self.out.push_str("        if (fn < 0 || (size_t)fn >= sizeof(fbuf)) return -1;\n");
-                self.out.push_str("        if (isurus_strbuf_push(sb, fbuf, (size_t)fn) != 0) return -1;\n    } else {\n");
-                self.out.push_str("        if (isurus_strbuf_push(sb, \"NaN\", 3u) != 0) return -1;\n    }\n");
+                self.out.push_str("        if (nc_strbuf_push(sb, fbuf, (size_t)fn) != 0) return -1;\n    } else {\n");
+                self.out.push_str("        if (nc_strbuf_push(sb, \"NaN\", 3u) != 0) return -1;\n    }\n");
             }
             Type::Named(sub) => {
                 let depth = self.depth_arg(sub, 1).unwrap_or_default();
                 if self.enums.contains_key(sub) {
                     self.out.push_str(&format!(
-                        "    if (isurus_enum_{sub}_write_debug(sb, {expr}{depth}) != 0) return -1;\n"
+                        "    if (nc_enum_{sub}_write_debug(sb, {expr}{depth}) != 0) return -1;\n"
                     ));
                 } else {
                     self.out.push_str(&format!(
-                        "    if (isurus_struct_{sub}_write_debug(sb, {expr}{depth}) != 0) return -1;\n"
+                        "    if (nc_struct_{sub}_write_debug(sb, {expr}{depth}) != 0) return -1;\n"
                     ));
                 }
             }
             Type::Opt(inner) => {
                 self.out.push_str(&format!("    if (({expr}).is_some) {{\n"));
                 self.out.push_str(
-                    "        if (isurus_strbuf_push(sb, \"Some(\", 5u) != 0) return -1;\n",
+                    "        if (nc_strbuf_push(sb, \"Some(\", 5u) != 0) return -1;\n",
                 );
                 self.emit_debug_write(inner, &format!("({expr}).value"));
                 self.out.push_str(
-                    "        if (isurus_strbuf_push(sb, \")\", 1u) != 0) return -1;\n    } else {\n",
+                    "        if (nc_strbuf_push(sb, \")\", 1u) != 0) return -1;\n    } else {\n",
                 );
                 self.out.push_str(
-                    "        if (isurus_strbuf_push(sb, \"None\", 4u) != 0) return -1;\n    }\n",
+                    "        if (nc_strbuf_push(sb, \"None\", 4u) != 0) return -1;\n    }\n",
                 );
             }
             Type::Res(ok_t, err_t) => {
                 self.out.push_str(&format!("    if (({expr}).is_ok) {{\n"));
                 self.out.push_str(
-                    "        if (isurus_strbuf_push(sb, \"Ok(\", 3u) != 0) return -1;\n",
+                    "        if (nc_strbuf_push(sb, \"Ok(\", 3u) != 0) return -1;\n",
                 );
                 self.emit_debug_write(ok_t, &format!("({expr}).data.ok"));
                 self.out.push_str(
-                    "        if (isurus_strbuf_push(sb, \")\", 1u) != 0) return -1;\n    } else {\n",
+                    "        if (nc_strbuf_push(sb, \")\", 1u) != 0) return -1;\n    } else {\n",
                 );
                 self.out.push_str(
-                    "        if (isurus_strbuf_push(sb, \"Err(\", 4u) != 0) return -1;\n",
+                    "        if (nc_strbuf_push(sb, \"Err(\", 4u) != 0) return -1;\n",
                 );
                 self.emit_debug_write(err_t, &format!("({expr}).data.err"));
                 self.out.push_str(
-                    "        if (isurus_strbuf_push(sb, \")\", 1u) != 0) return -1;\n    }\n",
+                    "        if (nc_strbuf_push(sb, \")\", 1u) != 0) return -1;\n    }\n",
                 );
             }
             Type::Vec(inner) => {
                 let idx = self.fresh_tmp("dbg_i");
                 self.out.push_str(
-                    "    if (isurus_strbuf_push(sb, \"[\", 1u) != 0) return -1;\n",
+                    "    if (nc_strbuf_push(sb, \"[\", 1u) != 0) return -1;\n",
                 );
                 self.out.push_str(&format!(
                     "    for (int64_t {idx} = 0; {idx} < ({expr})->len; {idx}++) {{\n"
                 ));
                 self.out.push_str(&format!(
-                    "        if ({idx} > 0) {{ if (isurus_strbuf_push(sb, \", \", 2u) != 0) return -1; }}\n"
+                    "        if ({idx} > 0) {{ if (nc_strbuf_push(sb, \", \", 2u) != 0) return -1; }}\n"
                 ));
                 self.emit_debug_write(inner, &format!("({expr})->data[{idx}]"));
                 self.out.push_str(
-                    "    }\n    if (isurus_strbuf_push(sb, \"]\", 1u) != 0) return -1;\n",
+                    "    }\n    if (nc_strbuf_push(sb, \"]\", 1u) != 0) return -1;\n",
                 );
             }
             Type::Map(k, v) => {
                 let idx = self.fresh_tmp("dbg_mi");
                 self.out.push_str(
-                    "    if (isurus_strbuf_push(sb, \"{\", 1u) != 0) return -1;\n",
+                    "    if (nc_strbuf_push(sb, \"{\", 1u) != 0) return -1;\n",
                 );
                 self.out.push_str(&format!(
                     "    for (int64_t {idx} = 0; {idx} < ({expr})->len; {idx}++) {{\n"
                 ));
                 self.out.push_str(&format!(
-                    "        if ({idx} > 0) {{ if (isurus_strbuf_push(sb, \", \", 2u) != 0) return -1; }}\n"
+                    "        if ({idx} > 0) {{ if (nc_strbuf_push(sb, \", \", 2u) != 0) return -1; }}\n"
                 ));
                 self.emit_debug_write(k, &format!("({expr})->entries[{idx}].key"));
                 self.out.push_str(
-                    "        if (isurus_strbuf_push(sb, \": \", 2u) != 0) return -1;\n",
+                    "        if (nc_strbuf_push(sb, \": \", 2u) != 0) return -1;\n",
                 );
                 self.emit_debug_write(v, &format!("({expr})->entries[{idx}].val"));
                 self.out.push_str(
-                    "    }\n    if (isurus_strbuf_push(sb, \"}\", 1u) != 0) return -1;\n",
+                    "    }\n    if (nc_strbuf_push(sb, \"}\", 1u) != 0) return -1;\n",
                 );
             }
             _ => unreachable!("filtered by is_trait_derive_supported_ty"),
@@ -2909,57 +2909,57 @@ impl<'a> CGen<'a> {
 
         // Forward declarations for Eq and Debug so nested structs/enums work in any order.
         for s in &eq_structs {
-            let ct = format!("isurus_struct_{}", s.name);
+            let ct = format!("nc_struct_{}", s.name);
             self.out.push_str(&format!(
-                "static inline bool isurus_fn_{name}_eq({ct} a, {ct} b);\n",
+                "static inline bool nc_fn_{name}_eq({ct} a, {ct} b);\n",
                 name = s.name,
             ));
             if self.type_graph.is_recursive(&s.name) {
                 self.out.push_str(&format!(
-                    "static inline bool isurus_eqd_{name}({ct} a, {ct} b, int depth);\n",
+                    "static inline bool nc_eqd_{name}({ct} a, {ct} b, int depth);\n",
                     name = s.name,
                 ));
             }
         }
         for e in &eq_enums {
-            let ct = format!("isurus_enum_{}", e.name);
+            let ct = format!("nc_enum_{}", e.name);
             self.out.push_str(&format!(
-                "static inline bool isurus_fn_{name}_eq({ct} a, {ct} b);\n",
+                "static inline bool nc_fn_{name}_eq({ct} a, {ct} b);\n",
                 name = e.name,
             ));
             if self.type_graph.is_recursive(&e.name) {
                 self.out.push_str(&format!(
-                    "static inline bool isurus_eqd_{name}({ct} a, {ct} b, int depth);\n",
+                    "static inline bool nc_eqd_{name}({ct} a, {ct} b, int depth);\n",
                     name = e.name,
                 ));
             }
         }
         for s in &debug_structs {
-            let ct = format!("isurus_struct_{}", s.name);
+            let ct = format!("nc_struct_{}", s.name);
             let depth = if self.type_graph.is_recursive(&s.name) { ", int depth" } else { "" };
             self.out.push_str(&format!(
-                "static inline int {ct}_write_debug(isurus_strbuf* sb, {ct} v{depth});\n",
+                "static inline int {ct}_write_debug(nc_strbuf* sb, {ct} v{depth});\n",
             ));
             self.out.push_str(&format!(
-                "static inline isurus_str isurus_fn_{name}_debug({ct} v);\n",
+                "static inline nc_str nc_fn_{name}_debug({ct} v);\n",
                 name = s.name,
             ));
         }
         for e in &debug_enums {
-            let ct = format!("isurus_enum_{}", e.name);
+            let ct = format!("nc_enum_{}", e.name);
             let depth = if self.type_graph.is_recursive(&e.name) { ", int depth" } else { "" };
             self.out.push_str(&format!(
-                "static inline int {ct}_write_debug(isurus_strbuf* sb, {ct} v{depth});\n",
+                "static inline int {ct}_write_debug(nc_strbuf* sb, {ct} v{depth});\n",
             ));
             self.out.push_str(&format!(
-                "static inline isurus_str isurus_fn_{name}_debug({ct} v);\n",
+                "static inline nc_str nc_fn_{name}_debug({ct} v);\n",
                 name = e.name,
             ));
         }
 
         // Eq implementations
         for s in &eq_structs {
-            let ct = format!("isurus_struct_{}", s.name);
+            let ct = format!("nc_struct_{}", s.name);
             self.emit_eq_header(&s.name, &ct);
             if s.fields.is_empty() {
                 self.out.push_str("    (void)a;\n    (void)b;\n    return true;\n}\n");
@@ -2982,7 +2982,7 @@ impl<'a> CGen<'a> {
             }
         }
         for e in &eq_enums {
-            let ct = format!("isurus_enum_{}", e.name);
+            let ct = format!("nc_enum_{}", e.name);
             self.emit_eq_header(&e.name, &ct);
             self.out.push_str("    if (a.tag != b.tag) return false;\n");
             let has_payload = e.variants.iter().any(|v| v.payload.is_some());
@@ -2993,7 +2993,7 @@ impl<'a> CGen<'a> {
                 for v in &e.variants {
                     if let Some(pty) = &v.payload {
                         self.out.push_str(&format!(
-                            "    case ISURUS_TAG_{}_{}: {{\n        bool eq = true;\n",
+                            "    case NC_TAG_{}_{}: {{\n        bool eq = true;\n",
                             e.name, v.name,
                         ));
                         let a = format!("a.data.{}", v.name);
@@ -3016,9 +3016,9 @@ impl<'a> CGen<'a> {
 
         // Clone implementations
         for s in &clone_structs {
-            let ct = format!("isurus_struct_{}", s.name);
+            let ct = format!("nc_struct_{}", s.name);
             self.out.push_str(&format!(
-                "static inline {ct} isurus_fn_{name}_clone({ct} v) {{\n",
+                "static inline {ct} nc_fn_{name}_clone({ct} v) {{\n",
                 name = s.name,
             ));
             if self.named_has_rc(&s.name) {
@@ -3028,9 +3028,9 @@ impl<'a> CGen<'a> {
             }
         }
         for e in &clone_enums {
-            let ct = format!("isurus_enum_{}", e.name);
+            let ct = format!("nc_enum_{}", e.name);
             self.out.push_str(&format!(
-                "static inline {ct} isurus_fn_{name}_clone({ct} v) {{\n",
+                "static inline {ct} nc_fn_{name}_clone({ct} v) {{\n",
                 name = e.name,
             ));
             if self.named_has_rc(&e.name) {
@@ -3042,28 +3042,28 @@ impl<'a> CGen<'a> {
 
         // Debug implementations
         for s in &debug_structs {
-            let ct = format!("isurus_struct_{}", s.name);
+            let ct = format!("nc_struct_{}", s.name);
             self.depth_aware = self.type_graph.is_recursive(&s.name);
             let depth = if self.depth_aware { ", int depth" } else { "" };
             let top = if self.depth_aware { ", 0" } else { "" };
             self.out.push_str(&format!(
-                "static inline int {ct}_write_debug(isurus_strbuf* sb, {ct} v{depth}) {{\n"
+                "static inline int {ct}_write_debug(nc_strbuf* sb, {ct} v{depth}) {{\n"
             ));
             if self.depth_aware {
                 self.out.push_str(
-                    "    if (depth >= ISURUS_MAX_VALUE_DEPTH) isurus_depth_fail(\"debug\", ISURUS_MAX_VALUE_DEPTH);\n",
+                    "    if (depth >= NC_MAX_VALUE_DEPTH) nc_depth_fail(\"debug\", NC_MAX_VALUE_DEPTH);\n",
                 );
             }
             if s.fields.is_empty() {
                 let lit = format!("{} {{}}", s.name);
                 self.out.push_str(&format!(
-                    "    (void)v;\n    return isurus_strbuf_push(sb, \"{lit}\", {len}u);\n}}\n",
+                    "    (void)v;\n    return nc_strbuf_push(sb, \"{lit}\", {len}u);\n}}\n",
                     len = lit.len(),
                 ));
             } else {
                 let header = format!("{} {{ ", s.name);
                 self.out.push_str(&format!(
-                    "    if (isurus_strbuf_push(sb, \"{header}\", {len}u) != 0) return -1;\n",
+                    "    if (nc_strbuf_push(sb, \"{header}\", {len}u) != 0) return -1;\n",
                     len = header.len(),
                 ));
                 for (idx, field) in s.fields.iter().enumerate() {
@@ -3073,7 +3073,7 @@ impl<'a> CGen<'a> {
                         format!(", {}: ", field.name)
                     };
                     self.out.push_str(&format!(
-                        "    if (isurus_strbuf_push(sb, \"{prefix}\", {len}u) != 0) return -1;\n",
+                        "    if (nc_strbuf_push(sb, \"{prefix}\", {len}u) != 0) return -1;\n",
                         len = prefix.len(),
                     ));
                     let slot = format!("v.{}", field.name);
@@ -3081,81 +3081,81 @@ impl<'a> CGen<'a> {
                     self.emit_debug_write(&field.ty, &value);
                 }
                 self.out.push_str(
-                    "    return isurus_strbuf_push(sb, \" }\", 2u);\n}\n",
+                    "    return nc_strbuf_push(sb, \" }\", 2u);\n}\n",
                 );
             }
 
             self.out.push_str(&format!(
-                "static inline isurus_str isurus_fn_{name}_debug({ct} v) {{\n",
+                "static inline nc_str nc_fn_{name}_debug({ct} v) {{\n",
                 name = s.name,
             ));
-            self.out.push_str("    isurus_strbuf sb = isurus_strbuf_new();\n");
+            self.out.push_str("    nc_strbuf sb = nc_strbuf_new();\n");
             self.out.push_str(&format!(
                 "    if ({ct}_write_debug(&sb, v{top}) != 0) {{\n"
             ));
-            self.out.push_str("        isurus_strbuf_free(&sb);\n");
-            self.out.push_str("        isurus_oom();\n");
+            self.out.push_str("        nc_strbuf_free(&sb);\n");
+            self.out.push_str("        nc_oom();\n");
             self.out.push_str("    }\n");
-            self.out.push_str("    isurus_str out = isurus_strbuf_finish_own(&sb);\n");
-            self.out.push_str("    isurus_strbuf_free(&sb);\n");
+            self.out.push_str("    nc_str out = nc_strbuf_finish_own(&sb);\n");
+            self.out.push_str("    nc_strbuf_free(&sb);\n");
             self.out.push_str("    return out;\n}\n");
         }
         for e in &debug_enums {
-            let ct = format!("isurus_enum_{}", e.name);
+            let ct = format!("nc_enum_{}", e.name);
             self.depth_aware = self.type_graph.is_recursive(&e.name);
             let depth = if self.depth_aware { ", int depth" } else { "" };
             let top = if self.depth_aware { ", 0" } else { "" };
             self.out.push_str(&format!(
-                "static inline int {ct}_write_debug(isurus_strbuf* sb, {ct} v{depth}) {{\n"
+                "static inline int {ct}_write_debug(nc_strbuf* sb, {ct} v{depth}) {{\n"
             ));
             if self.depth_aware {
                 self.out.push_str(
-                    "    if (depth >= ISURUS_MAX_VALUE_DEPTH) isurus_depth_fail(\"debug\", ISURUS_MAX_VALUE_DEPTH);\n",
+                    "    if (depth >= NC_MAX_VALUE_DEPTH) nc_depth_fail(\"debug\", NC_MAX_VALUE_DEPTH);\n",
                 );
             }
             self.out.push_str("    switch (v.tag) {\n");
             for v in &e.variants {
                 self.out.push_str(&format!(
-                    "    case ISURUS_TAG_{}_{}: {{\n",
+                    "    case NC_TAG_{}_{}: {{\n",
                     e.name, v.name,
                 ));
                 if let Some(pty) = &v.payload {
                     let prefix = format!("{}(", v.name);
                     self.out.push_str(&format!(
-                        "        if (isurus_strbuf_push(sb, \"{prefix}\", {len}u) != 0) return -1;\n",
+                        "        if (nc_strbuf_push(sb, \"{prefix}\", {len}u) != 0) return -1;\n",
                         len = prefix.len(),
                     ));
                     let slot = format!("v.data.{}", v.name);
                     let value = self.slot_get(&e.name, false, pty, &slot);
                     self.emit_debug_write(pty, &value);
                     self.out.push_str(
-                        "        return isurus_strbuf_push(sb, \")\", 1u);\n    }\n",
+                        "        return nc_strbuf_push(sb, \")\", 1u);\n    }\n",
                     );
                 } else {
                     self.out.push_str(&format!(
-                        "        return isurus_strbuf_push(sb, \"{vname}\", {len}u);\n    }}\n",
+                        "        return nc_strbuf_push(sb, \"{vname}\", {len}u);\n    }}\n",
                         vname = v.name,
                         len = v.name.len(),
                     ));
                 }
             }
             self.out.push_str(
-                "    default: return isurus_strbuf_push(sb, \"<unknown>\", 9u);\n    }\n}\n",
+                "    default: return nc_strbuf_push(sb, \"<unknown>\", 9u);\n    }\n}\n",
             );
 
             self.out.push_str(&format!(
-                "static inline isurus_str isurus_fn_{name}_debug({ct} v) {{\n",
+                "static inline nc_str nc_fn_{name}_debug({ct} v) {{\n",
                 name = e.name,
             ));
-            self.out.push_str("    isurus_strbuf sb = isurus_strbuf_new();\n");
+            self.out.push_str("    nc_strbuf sb = nc_strbuf_new();\n");
             self.out.push_str(&format!(
                 "    if ({ct}_write_debug(&sb, v{top}) != 0) {{\n"
             ));
-            self.out.push_str("        isurus_strbuf_free(&sb);\n");
-            self.out.push_str("        isurus_oom();\n");
+            self.out.push_str("        nc_strbuf_free(&sb);\n");
+            self.out.push_str("        nc_oom();\n");
             self.out.push_str("    }\n");
-            self.out.push_str("    isurus_str out = isurus_strbuf_finish_own(&sb);\n");
-            self.out.push_str("    isurus_strbuf_free(&sb);\n");
+            self.out.push_str("    nc_str out = nc_strbuf_finish_own(&sb);\n");
+            self.out.push_str("    nc_strbuf_free(&sb);\n");
             self.out.push_str("    return out;\n}\n");
         }
         self.depth_aware = false;
@@ -3182,7 +3182,7 @@ impl<'a> CGen<'a> {
             Type::Unit => self.out.push_str(&format!("{indent}{target} = 0;\n")),
             Type::Ptr => self.out.push_str(&format!("{indent}{target} = NULL;\n")),
             Type::Named(sub) => {
-                self.out.push_str(&format!("{indent}{target} = isurus_fn_{sub}_default();\n"));
+                self.out.push_str(&format!("{indent}{target} = nc_fn_{sub}_default();\n"));
             }
             Type::Opt(_) => {
                 self.out.push_str(&format!("{indent}memset(&({target}), 0, sizeof({target}));\n"));
@@ -3199,46 +3199,46 @@ impl<'a> CGen<'a> {
         match ty {
             Type::I64 | Type::U8 | Type::U32 | Type::U64 | Type::Bool | Type::Unit => {
                 self.out.push_str(&format!(
-                    "{indent}{h_var} = isurus_hash_mix_u64({h_var}, (uint64_t)({expr}));\n"
+                    "{indent}{h_var} = nc_hash_mix_u64({h_var}, (uint64_t)({expr}));\n"
                 ));
             }
             Type::Ptr => {
                 self.out.push_str(&format!(
-                    "{indent}{h_var} = isurus_hash_mix_u64({h_var}, (uint64_t)(uintptr_t)({expr}));\n"
+                    "{indent}{h_var} = nc_hash_mix_u64({h_var}, (uint64_t)(uintptr_t)({expr}));\n"
                 ));
             }
             Type::F32 => {
                 let tmp_f = self.fresh_tmp("hf32");
                 let tmp_u = self.fresh_tmp("hu32");
                 self.out.push_str(&format!(
-                    "{indent}{{ float {tmp_f} = ({expr}); if ({tmp_f} == 0.0f) {tmp_f} = 0.0f; uint32_t {tmp_u} = 0; memcpy(&{tmp_u}, &{tmp_f}, sizeof({tmp_u})); {h_var} = isurus_hash_mix_u64({h_var}, (uint64_t){tmp_u}); }}\n"
+                    "{indent}{{ float {tmp_f} = ({expr}); if ({tmp_f} == 0.0f) {tmp_f} = 0.0f; uint32_t {tmp_u} = 0; memcpy(&{tmp_u}, &{tmp_f}, sizeof({tmp_u})); {h_var} = nc_hash_mix_u64({h_var}, (uint64_t){tmp_u}); }}\n"
                 ));
             }
             Type::F64 => {
                 let tmp_f = self.fresh_tmp("hf64");
                 let tmp_u = self.fresh_tmp("hu64");
                 self.out.push_str(&format!(
-                    "{indent}{{ double {tmp_f} = ({expr}); if ({tmp_f} == 0.0) {tmp_f} = 0.0; uint64_t {tmp_u} = 0; memcpy(&{tmp_u}, &{tmp_f}, sizeof({tmp_u})); {h_var} = isurus_hash_mix_u64({h_var}, {tmp_u}); }}\n"
+                    "{indent}{{ double {tmp_f} = ({expr}); if ({tmp_f} == 0.0) {tmp_f} = 0.0; uint64_t {tmp_u} = 0; memcpy(&{tmp_u}, &{tmp_f}, sizeof({tmp_u})); {h_var} = nc_hash_mix_u64({h_var}, {tmp_u}); }}\n"
                 ));
             }
             Type::Str => {
                 let tmp_s = self.fresh_tmp("hstr");
                 self.out.push_str(&format!(
-                    "{indent}{{ const char* {tmp_s} = ({expr}) ? ({expr}) : \"\"; size_t {tmp_s}_n = strlen({tmp_s}); {h_var} = isurus_hash_mix_u64({h_var}, (uint64_t){tmp_s}_n); {h_var} = isurus_hash_bytes({h_var}, {tmp_s}, {tmp_s}_n); }}\n"
+                    "{indent}{{ const char* {tmp_s} = ({expr}) ? ({expr}) : \"\"; size_t {tmp_s}_n = strlen({tmp_s}); {h_var} = nc_hash_mix_u64({h_var}, (uint64_t){tmp_s}_n); {h_var} = nc_hash_bytes({h_var}, {tmp_s}, {tmp_s}_n); }}\n"
                 ));
             }
             Type::Named(sub) => {
                 let call = match self.depth_arg(sub, 1) {
-                    Some(depth) => format!("isurus_hashd_{sub}({expr}{depth})"),
-                    None => format!("isurus_fn_{sub}_hash({expr})"),
+                    Some(depth) => format!("nc_hashd_{sub}({expr}{depth})"),
+                    None => format!("nc_fn_{sub}_hash({expr})"),
                 };
                 self.out.push_str(&format!(
-                    "{indent}{h_var} = isurus_hash_mix_u64({h_var}, {call});\n"
+                    "{indent}{h_var} = nc_hash_mix_u64({h_var}, {call});\n"
                 ));
             }
             Type::Opt(inner) => {
                 self.out.push_str(&format!(
-                    "{indent}{h_var} = isurus_hash_mix_u64({h_var}, ({expr}).is_some ? 1ULL : 0ULL);\n"
+                    "{indent}{h_var} = nc_hash_mix_u64({h_var}, ({expr}).is_some ? 1ULL : 0ULL);\n"
                 ));
                 self.out.push_str(&format!("{indent}if (({expr}).is_some) {{\n"));
                 let inner_indent = format!("{indent}    ");
@@ -3247,7 +3247,7 @@ impl<'a> CGen<'a> {
             }
             Type::Res(ok_t, err_t) => {
                 self.out.push_str(&format!(
-                    "{indent}{h_var} = isurus_hash_mix_u64({h_var}, ({expr}).is_ok ? 1ULL : 0ULL);\n"
+                    "{indent}{h_var} = nc_hash_mix_u64({h_var}, ({expr}).is_ok ? 1ULL : 0ULL);\n"
                 ));
                 self.out.push_str(&format!("{indent}if (({expr}).is_ok) {{\n"));
                 let inner_indent = format!("{indent}    ");
@@ -3259,7 +3259,7 @@ impl<'a> CGen<'a> {
             Type::Vec(inner) => {
                 let idx = self.fresh_tmp("h_i");
                 self.out.push_str(&format!(
-                    "{indent}{h_var} = isurus_hash_mix_u64({h_var}, (uint64_t)({expr})->len);\n"
+                    "{indent}{h_var} = nc_hash_mix_u64({h_var}, (uint64_t)({expr})->len);\n"
                 ));
                 self.out.push_str(&format!(
                     "{indent}for (int64_t {idx} = 0; {idx} < ({expr})->len; {idx}++) {{\n"
@@ -3274,7 +3274,7 @@ impl<'a> CGen<'a> {
                 let kh = self.fresh_tmp("h_k");
                 let vh = self.fresh_tmp("h_v");
                 self.out.push_str(&format!(
-                    "{indent}{h_var} = isurus_hash_mix_u64({h_var}, (uint64_t)({expr})->len);\n"
+                    "{indent}{h_var} = nc_hash_mix_u64({h_var}, (uint64_t)({expr})->len);\n"
                 ));
                 self.out.push_str(&format!("{indent}uint64_t {acc} = 0ULL;\n"));
                 self.out.push_str(&format!(
@@ -3294,7 +3294,7 @@ impl<'a> CGen<'a> {
                 ));
                 self.out.push_str(&format!("{indent}}}\n"));
                 self.out.push_str(&format!(
-                    "{indent}{h_var} = isurus_hash_mix_u64({h_var}, {acc});\n"
+                    "{indent}{h_var} = nc_hash_mix_u64({h_var}, {acc});\n"
                 ));
             }
             _ => unreachable!("filtered by is_trait_derive_supported_ty"),
@@ -3304,13 +3304,13 @@ impl<'a> CGen<'a> {
     fn emit_hash_header(&mut self, name: &str, ct: &str) {
         if self.type_graph.is_recursive(name) {
             self.out.push_str(&format!(
-                "static inline uint64_t isurus_fn_{name}_hash({ct} v) {{ return isurus_hashd_{name}(v, 0); }}\n\
-                 static inline uint64_t isurus_hashd_{name}({ct} v, int depth) {{\n\
-                 \x20   if (depth > ISURUS_MAX_DEPTH) {{ isurus_depth_fail(); }}\n"
+                "static inline uint64_t nc_fn_{name}_hash({ct} v) {{ return nc_hashd_{name}(v, 0); }}\n\
+                 static inline uint64_t nc_hashd_{name}({ct} v, int depth) {{\n\
+                 \x20   if (depth > NC_MAX_DEPTH) {{ nc_depth_fail(); }}\n"
             ));
         } else {
             self.out.push_str(&format!(
-                "static inline uint64_t isurus_fn_{name}_hash({ct} v) {{\n"
+                "static inline uint64_t nc_fn_{name}_hash({ct} v) {{\n"
             ));
         }
     }
@@ -3341,8 +3341,8 @@ impl<'a> CGen<'a> {
             }
             Type::Named(sub) => {
                 let call = match self.depth_arg(sub, 1) {
-                    Some(depth) => format!("isurus_cmpd_{sub}({a}, {b}{depth})"),
-                    None => format!("isurus_fn_{sub}_cmp({a}, {b})"),
+                    Some(depth) => format!("nc_cmpd_{sub}({a}, {b}{depth})"),
+                    None => format!("nc_fn_{sub}_cmp({a}, {b})"),
                 };
                 self.out.push_str(&format!("{indent}{cmp_var} = {call};\n"));
             }
@@ -3411,13 +3411,13 @@ impl<'a> CGen<'a> {
     fn emit_ord_header(&mut self, name: &str, ct: &str) {
         if self.type_graph.is_recursive(name) {
             self.out.push_str(&format!(
-                "static inline int64_t isurus_fn_{name}_cmp({ct} a, {ct} b) {{ return isurus_cmpd_{name}(a, b, 0); }}\n\
-                 static inline int64_t isurus_cmpd_{name}({ct} a, {ct} b, int depth) {{\n\
-                 \x20   if (depth > ISURUS_MAX_DEPTH) {{ isurus_depth_fail(); }}\n"
+                "static inline int64_t nc_fn_{name}_cmp({ct} a, {ct} b) {{ return nc_cmpd_{name}(a, b, 0); }}\n\
+                 static inline int64_t nc_cmpd_{name}({ct} a, {ct} b, int depth) {{\n\
+                 \x20   if (depth > NC_MAX_DEPTH) {{ nc_depth_fail(); }}\n"
             ));
         } else {
             self.out.push_str(&format!(
-                "static inline int64_t isurus_fn_{name}_cmp({ct} a, {ct} b) {{\n"
+                "static inline int64_t nc_fn_{name}_cmp({ct} a, {ct} b) {{\n"
             ));
         }
     }
@@ -3478,12 +3478,12 @@ impl<'a> CGen<'a> {
 
         if !hash_structs.is_empty() || !hash_enums.is_empty() {
             self.out.push_str(
-                "static inline uint64_t isurus_hash_mix_u64(uint64_t h, uint64_t x) {\n\
+                "static inline uint64_t nc_hash_mix_u64(uint64_t h, uint64_t x) {\n\
                  \x20   h ^= x;\n\
                  \x20   h *= UINT64_C(1099511628211);\n\
                  \x20   return h;\n\
                  }\n\
-                 static inline uint64_t isurus_hash_bytes(uint64_t h, const void* ptr, size_t n) {\n\
+                 static inline uint64_t nc_hash_bytes(uint64_t h, const void* ptr, size_t n) {\n\
                  \x20   const uint8_t* b = (const uint8_t*)ptr;\n\
                  \x20   for (size_t i = 0; i < n; i++) {\n\
                  \x20       h ^= (uint64_t)b[i];\n\
@@ -3496,67 +3496,67 @@ impl<'a> CGen<'a> {
 
         // Forward declarations
         for s in &default_structs {
-            let ct = format!("isurus_struct_{}", s.name);
+            let ct = format!("nc_struct_{}", s.name);
             self.out.push_str(&format!(
-                "static inline {ct} isurus_fn_{name}_default(void);\n",
+                "static inline {ct} nc_fn_{name}_default(void);\n",
                 name = s.name
             ));
         }
         for e in &default_enums {
-            let ct = format!("isurus_enum_{}", e.name);
+            let ct = format!("nc_enum_{}", e.name);
             self.out.push_str(&format!(
-                "static inline {ct} isurus_fn_{name}_default(void);\n",
+                "static inline {ct} nc_fn_{name}_default(void);\n",
                 name = e.name
             ));
         }
         for s in &hash_structs {
-            let ct = format!("isurus_struct_{}", s.name);
+            let ct = format!("nc_struct_{}", s.name);
             self.out.push_str(&format!(
-                "static inline uint64_t isurus_fn_{name}_hash({ct} v);\n",
+                "static inline uint64_t nc_fn_{name}_hash({ct} v);\n",
                 name = s.name
             ));
             if self.type_graph.is_recursive(&s.name) {
                 self.out.push_str(&format!(
-                    "static inline uint64_t isurus_hashd_{name}({ct} v, int depth);\n",
+                    "static inline uint64_t nc_hashd_{name}({ct} v, int depth);\n",
                     name = s.name
                 ));
             }
         }
         for e in &hash_enums {
-            let ct = format!("isurus_enum_{}", e.name);
+            let ct = format!("nc_enum_{}", e.name);
             self.out.push_str(&format!(
-                "static inline uint64_t isurus_fn_{name}_hash({ct} v);\n",
+                "static inline uint64_t nc_fn_{name}_hash({ct} v);\n",
                 name = e.name
             ));
             if self.type_graph.is_recursive(&e.name) {
                 self.out.push_str(&format!(
-                    "static inline uint64_t isurus_hashd_{name}({ct} v, int depth);\n",
+                    "static inline uint64_t nc_hashd_{name}({ct} v, int depth);\n",
                     name = e.name
                 ));
             }
         }
         for s in &ord_structs {
-            let ct = format!("isurus_struct_{}", s.name);
+            let ct = format!("nc_struct_{}", s.name);
             self.out.push_str(&format!(
-                "static inline int64_t isurus_fn_{name}_cmp({ct} a, {ct} b);\n",
+                "static inline int64_t nc_fn_{name}_cmp({ct} a, {ct} b);\n",
                 name = s.name
             ));
             if self.type_graph.is_recursive(&s.name) {
                 self.out.push_str(&format!(
-                    "static inline int64_t isurus_cmpd_{name}({ct} a, {ct} b, int depth);\n",
+                    "static inline int64_t nc_cmpd_{name}({ct} a, {ct} b, int depth);\n",
                     name = s.name
                 ));
             }
         }
         for e in &ord_enums {
-            let ct = format!("isurus_enum_{}", e.name);
+            let ct = format!("nc_enum_{}", e.name);
             self.out.push_str(&format!(
-                "static inline int64_t isurus_fn_{name}_cmp({ct} a, {ct} b);\n",
+                "static inline int64_t nc_fn_{name}_cmp({ct} a, {ct} b);\n",
                 name = e.name
             ));
             if self.type_graph.is_recursive(&e.name) {
                 self.out.push_str(&format!(
-                    "static inline int64_t isurus_cmpd_{name}({ct} a, {ct} b, int depth);\n",
+                    "static inline int64_t nc_cmpd_{name}({ct} a, {ct} b, int depth);\n",
                     name = e.name
                 ));
             }
@@ -3564,9 +3564,9 @@ impl<'a> CGen<'a> {
 
         // Default implementations
         for s in &default_structs {
-            let ct = format!("isurus_struct_{}", s.name);
+            let ct = format!("nc_struct_{}", s.name);
             self.out.push_str(&format!(
-                "static inline {ct} isurus_fn_{name}_default(void) {{\n    {ct} out;\n    memset(&out, 0, sizeof(out));\n",
+                "static inline {ct} nc_fn_{name}_default(void) {{\n    {ct} out;\n    memset(&out, 0, sizeof(out));\n",
                 name = s.name
             ));
             for field in &s.fields {
@@ -3583,10 +3583,10 @@ impl<'a> CGen<'a> {
             self.out.push_str("    return out;\n}\n");
         }
         for e in &default_enums {
-            let ct = format!("isurus_enum_{}", e.name);
+            let ct = format!("nc_enum_{}", e.name);
             let first = &e.variants[0];
             self.out.push_str(&format!(
-                "static inline {ct} isurus_fn_{name}_default(void) {{\n    {ct} out;\n    memset(&out, 0, sizeof(out));\n    out.tag = ISURUS_TAG_{name}_{vname};\n",
+                "static inline {ct} nc_fn_{name}_default(void) {{\n    {ct} out;\n    memset(&out, 0, sizeof(out));\n    out.tag = NC_TAG_{name}_{vname};\n",
                 name = e.name,
                 vname = first.name
             ));
@@ -3607,7 +3607,7 @@ impl<'a> CGen<'a> {
         // Hash implementations
         self.depth_aware = true;
         for s in &hash_structs {
-            let ct = format!("isurus_struct_{}", s.name);
+            let ct = format!("nc_struct_{}", s.name);
             self.emit_hash_header(&s.name, &ct);
             self.out.push_str("    uint64_t h = UINT64_C(14695981039346656037);\n");
             if s.fields.is_empty() {
@@ -3626,15 +3626,15 @@ impl<'a> CGen<'a> {
             self.out.push_str("    return h;\n}\n");
         }
         for e in &hash_enums {
-            let ct = format!("isurus_enum_{}", e.name);
+            let ct = format!("nc_enum_{}", e.name);
             self.emit_hash_header(&e.name, &ct);
-            self.out.push_str("    uint64_t h = isurus_hash_mix_u64(UINT64_C(14695981039346656037), (uint64_t)v.tag);\n");
+            self.out.push_str("    uint64_t h = nc_hash_mix_u64(UINT64_C(14695981039346656037), (uint64_t)v.tag);\n");
             let has_payload = e.variants.iter().any(|v| v.payload.is_some());
             if has_payload {
                 self.out.push_str("    switch (v.tag) {\n");
                 for v in &e.variants {
                     if let Some(pty) = &v.payload {
-                        self.out.push_str(&format!("    case ISURUS_TAG_{}_{}: {{\n", e.name, v.name));
+                        self.out.push_str(&format!("    case NC_TAG_{}_{}: {{\n", e.name, v.name));
                         let val = format!("v.data.{}", v.name);
                         self.emit_hash_into(
                             pty,
@@ -3652,7 +3652,7 @@ impl<'a> CGen<'a> {
 
         // Ord implementations
         for s in &ord_structs {
-            let ct = format!("isurus_struct_{}", s.name);
+            let ct = format!("nc_struct_{}", s.name);
             self.emit_ord_header(&s.name, &ct);
             if s.fields.is_empty() {
                 self.out.push_str("    (void)a;\n    (void)b;\n    return 0LL;\n}\n");
@@ -3675,7 +3675,7 @@ impl<'a> CGen<'a> {
             }
         }
         for e in &ord_enums {
-            let ct = format!("isurus_enum_{}", e.name);
+            let ct = format!("nc_enum_{}", e.name);
             self.emit_ord_header(&e.name, &ct);
             self.out.push_str("    if (a.tag < b.tag) return -1LL;\n    if (a.tag > b.tag) return 1LL;\n");
             let has_payload = e.variants.iter().any(|v| v.payload.is_some());
@@ -3686,7 +3686,7 @@ impl<'a> CGen<'a> {
                 for v in &e.variants {
                     if let Some(pty) = &v.payload {
                         self.out.push_str(&format!(
-                            "    case ISURUS_TAG_{}_{}: {{\n        int64_t cmp = 0LL;\n",
+                            "    case NC_TAG_{}_{}: {{\n        int64_t cmp = 0LL;\n",
                             e.name, v.name
                         ));
                         let a = format!("a.data.{}", v.name);
@@ -3768,13 +3768,13 @@ impl<'a> CGen<'a> {
         match ty {
             Type::F32 | Type::F64 => {
                 self.out.push_str(&format!(
-                    "    if (!nc_validate_isfinite((double)({expr}))) return isurus_res_bool_str_err(\"{struct_name}.{field_label}: non-finite float\");
+                    "    if (!nc_validate_isfinite((double)({expr}))) return nc_res_bool_str_err(\"{struct_name}.{field_label}: non-finite float\");
 "
                 ));
             }
             Type::Str => {
                 self.out.push_str(&format!(
-                    "    if (!nc_validate_str_safe({expr})) return isurus_res_bool_str_err(\"{struct_name}.{field_label}: invalid control character\");
+                    "    if (!nc_validate_str_safe({expr})) return nc_res_bool_str_err(\"{struct_name}.{field_label}: invalid control character\");
 "
                 ));
             }
@@ -3805,7 +3805,7 @@ impl<'a> CGen<'a> {
                 if has_val {
                     let res_var = format!("_vr_{depth}");
                     self.out.push_str(&format!(
-                        "    {{ isurus_res_bool_str {res_var} = isurus_fn_{sub_name}_validate({expr}); if (!{res_var}.is_ok) return {res_var}; }}
+                        "    {{ nc_res_bool_str {res_var} = nc_fn_{sub_name}_validate({expr}); if (!{res_var}.is_ok) return {res_var}; }}
 "
                     ));
                 }
@@ -3834,7 +3834,7 @@ impl<'a> CGen<'a> {
             let schema = self.openapi_struct_schema(s, 0);
             let escaped = schema.replace('\\', "\\\\").replace('"', "\\\"");
             self.out.push_str(&format!(
-                "static inline isurus_str isurus_fn_{name}_openapi_schema(void) {{
+                "static inline nc_str nc_fn_{name}_openapi_schema(void) {{
     return \"{escaped}\";
 }}
 ",
@@ -3868,17 +3868,17 @@ impl<'a> CGen<'a> {
 ",
             ));
             for s in &validate_structs {
-                let ct = format!("isurus_struct_{}", s.name);
+                let ct = format!("nc_struct_{}", s.name);
                 self.out.push_str(&format!(
-                    "static inline isurus_res_bool_str isurus_fn_{name}_validate({ct} v);
+                    "static inline nc_res_bool_str nc_fn_{name}_validate({ct} v);
 ",
                     name = s.name,
                 ));
             }
             for s in &validate_structs {
-                let ct = format!("isurus_struct_{}", s.name);
+                let ct = format!("nc_struct_{}", s.name);
                 self.out.push_str(&format!(
-                    "static inline isurus_res_bool_str isurus_fn_{name}_validate({ct} v) {{
+                    "static inline nc_res_bool_str nc_fn_{name}_validate({ct} v) {{
     (void)v;
 ",
                     name = s.name,
@@ -3887,7 +3887,7 @@ impl<'a> CGen<'a> {
                     let expr = format!("v.{}", f.name);
                     self.emit_validate_field_check(&s.name, &f.name, &f.ty, &expr, 0);
                 }
-                self.out.push_str("    return isurus_res_bool_str_ok(true);
+                self.out.push_str("    return nc_res_bool_str_ok(true);
 }
 ");
             }
@@ -3916,10 +3916,10 @@ impl<'a> CGen<'a> {
         // Portable C99 finiteness check (avoids requiring <math.h> / -lm) and
         // slice-based f64 decoder that rejects non-numbers and NaN/Inf overflow.
         self.out.push_str(concat!(
-            "static inline int isurus_json_isfinite(double x) {\n",
+            "static inline int nc_json_isfinite(double x) {\n",
             "    return x == x && (x - x) == 0.0;\n",
             "}\n",
-            "static inline int isurus_jx_range_f64(const char* s, const char* e, double* out) {\n",
+            "static inline int nc_jx_range_f64(const char* s, const char* e, double* out) {\n",
             "    if (!s || !e || !out || s >= e) return 0;\n",
             "    if (*s != '-' && (*s < '0' || *s > '9')) return 0;\n",
             "    size_t n = (size_t)(e - s);\n",
@@ -3927,13 +3927,13 @@ impl<'a> CGen<'a> {
             "    char* buf = stack_buf;\n",
             "    if (n >= sizeof(stack_buf)) {\n",
             "        buf = (char*)malloc(n + 1u);\n",
-            "        if (!buf) isurus_oom();\n",
+            "        if (!buf) nc_oom();\n",
             "    }\n",
             "    memcpy(buf, s, n);\n",
             "    buf[n] = '\\0';\n",
             "    char* endp = NULL;\n",
             "    double val = strtod(buf, &endp);\n",
-            "    int ok = (endp == buf + n) && isurus_json_isfinite(val);\n",
+            "    int ok = (endp == buf + n) && nc_json_isfinite(val);\n",
             "    if (buf != stack_buf) free(buf);\n",
             "    if (!ok) return 0;\n",
             "    *out = val;\n",
@@ -3943,60 +3943,60 @@ impl<'a> CGen<'a> {
 
         // Forward declarations so nested structs compile regardless of declaration order.
         for s in &json_structs {
-            let ct = format!("isurus_struct_{}", s.name);
-            let res_ct = format!("isurus_res_{}_str", s.name);
+            let ct = format!("nc_struct_{}", s.name);
+            let res_ct = format!("nc_res_{}_str", s.name);
             let depth = if self.type_graph.is_recursive(&s.name) { ", int depth" } else { "" };
             self.out.push_str(&format!(
-                "static inline int {ct}_write_json(isurus_strbuf* sb, {ct} v{depth});\n",
+                "static inline int {ct}_write_json(nc_strbuf* sb, {ct} v{depth});\n",
             ));
             self.out.push_str(&format!(
-                "static inline isurus_str isurus_fn_{name}_to_json({ct} v);\n",
+                "static inline nc_str nc_fn_{name}_to_json({ct} v);\n",
                 name = s.name,
             ));
             self.out.push_str(&format!(
                 "static inline {res_ct} {ct}_from_json_depth(const char* raw, int depth);\n",
             ));
             self.out.push_str(&format!(
-                "static inline {res_ct} isurus_fn_{name}_from_json(isurus_str raw);\n",
+                "static inline {res_ct} nc_fn_{name}_from_json(nc_str raw);\n",
                 name = s.name,
             ));
         }
         for e in &json_enums {
-            let ct = format!("isurus_enum_{}", e.name);
-            let res_ct = format!("isurus_res_{}_str", e.name);
+            let ct = format!("nc_enum_{}", e.name);
+            let res_ct = format!("nc_res_{}_str", e.name);
             let depth = if self.type_graph.is_recursive(&e.name) { ", int depth" } else { "" };
             self.out.push_str(&format!(
-                "static inline int {ct}_write_json(isurus_strbuf* sb, {ct} v{depth});\n",
+                "static inline int {ct}_write_json(nc_strbuf* sb, {ct} v{depth});\n",
             ));
             self.out.push_str(&format!(
-                "static inline isurus_str isurus_fn_{name}_to_json({ct} v);\n",
+                "static inline nc_str nc_fn_{name}_to_json({ct} v);\n",
                 name = e.name,
             ));
             self.out.push_str(&format!(
                 "static inline {res_ct} {ct}_from_json_depth(const char* raw, int depth);\n",
             ));
             self.out.push_str(&format!(
-                "static inline {res_ct} isurus_fn_{name}_from_json(isurus_str raw);\n",
+                "static inline {res_ct} nc_fn_{name}_from_json(nc_str raw);\n",
                 name = e.name,
             ));
         }
         self.out.push('\n');
 
         for s in &json_structs {
-            let ct = format!("isurus_struct_{}", s.name);
-            let res_ct = format!("isurus_res_{}_str", s.name);
+            let ct = format!("nc_struct_{}", s.name);
+            let res_ct = format!("nc_res_{}_str", s.name);
 
-            // Encoder: isurus_struct_<S>_write_json
+            // Encoder: nc_struct_<S>_write_json
             self.depth_aware = self.type_graph.is_recursive(&s.name);
             let depth = if self.depth_aware { ", int depth" } else { "" };
             let top = if self.depth_aware { ", 0" } else { "" };
             self.out.push_str(&format!(
-                "static inline int {ct}_write_json(isurus_strbuf* sb, {ct} v{depth}) {{\n"
+                "static inline int {ct}_write_json(nc_strbuf* sb, {ct} v{depth}) {{\n"
             ));
             self.json_containers = 1;
             self.emit_json_depth_check();
             self.out.push_str(
-                "    if (isurus_strbuf_push(sb, \"{\", 1u) != 0) return -1;\n",
+                "    if (nc_strbuf_push(sb, \"{\", 1u) != 0) return -1;\n",
             );
             for (idx, field) in s.fields.iter().enumerate() {
                 let prefix = if idx == 0 {
@@ -4010,41 +4010,41 @@ impl<'a> CGen<'a> {
                     field.name.len() + 4
                 };
                 self.out.push_str(&format!(
-                    "    if (isurus_strbuf_push(sb, \"{prefix}\", {prefix_len}u) != 0) return -1;\n"
+                    "    if (nc_strbuf_push(sb, \"{prefix}\", {prefix_len}u) != 0) return -1;\n"
                 ));
                 let slot = format!("v.{}", field.name);
                 let value = self.slot_get(&s.name, true, &field.ty, &slot);
                 self.emit_json_encode(&field.ty, &value);
             }
             self.out.push_str(
-                "    return isurus_strbuf_push(sb, \"}\", 1u);\n}\n",
+                "    return nc_strbuf_push(sb, \"}\", 1u);\n}\n",
             );
             self.depth_aware = false;
 
-            // Top-level encoder: isurus_fn_<S>_to_json
+            // Top-level encoder: nc_fn_<S>_to_json
             self.out.push_str(&format!(
-                "static inline isurus_str isurus_fn_{name}_to_json({ct} v) {{\n",
+                "static inline nc_str nc_fn_{name}_to_json({ct} v) {{\n",
                 name = s.name,
             ));
-            self.out.push_str("    isurus_strbuf sb = isurus_strbuf_new();\n");
+            self.out.push_str("    nc_strbuf sb = nc_strbuf_new();\n");
             self.out.push_str(&format!(
                 "    if ({ct}_write_json(&sb, v{top}) != 0) {{\n"
             ));
-            self.out.push_str("        isurus_strbuf_free(&sb);\n");
-            self.out.push_str("        isurus_oom();\n");
+            self.out.push_str("        nc_strbuf_free(&sb);\n");
+            self.out.push_str("        nc_oom();\n");
             self.out.push_str("    }\n");
-            self.out.push_str("    isurus_str out = isurus_strbuf_finish_own(&sb);\n");
-            self.out.push_str("    isurus_strbuf_free(&sb);\n");
+            self.out.push_str("    nc_str out = nc_strbuf_finish_own(&sb);\n");
+            self.out.push_str("    nc_strbuf_free(&sb);\n");
             self.out.push_str("    return out;\n");
             self.out.push_str("}\n");
 
-            // Depth-bounded decoder: isurus_struct_<S>_from_json_depth
+            // Depth-bounded decoder: nc_struct_<S>_from_json_depth
             let has_rc_cleanup = s.fields.iter().any(|f| self.ty_needs_rc(&f.ty));
             self.out.push_str(&format!(
                 "static inline {res_ct} {ct}_from_json_depth(const char* raw, int depth) {{\n"
             ));
             self.out.push_str(&format!(
-                "    if (depth >= ISURUS_MAX_JSON_DEPTH) return {res_ct}_err(\"json nesting depth exceeded\");\n"
+                "    if (depth >= NC_MAX_JSON_DEPTH) return {res_ct}_err(\"json nesting depth exceeded\");\n"
             ));
             self.out.push_str("    const char* p = raw;\n");
             self.out.push_str(
@@ -4063,7 +4063,7 @@ impl<'a> CGen<'a> {
             for field in &s.fields {
                 let fname = &field.name;
                 self.out.push_str(&format!(
-                    "    if (!isurus_jx_obj_find(raw, \"{fname}\", &vs, &ve)) {{ err_msg = \"missing field: {fname}\"; goto fail; }}\n"
+                    "    if (!nc_jx_obj_find(raw, \"{fname}\", &vs, &ve)) {{ err_msg = \"missing field: {fname}\"; goto fail; }}\n"
                 ));
                 self.emit_json_decode_slot(
                     &s.name,
@@ -4093,12 +4093,12 @@ impl<'a> CGen<'a> {
             }
             self.out.push_str("}\n");
 
-            // Top-level decoder: isurus_fn_<S>_from_json
+            // Top-level decoder: nc_fn_<S>_from_json
             self.out.push_str(&format!(
-                "static inline {res_ct} isurus_fn_{name}_from_json(isurus_str raw) {{\n",
+                "static inline {res_ct} nc_fn_{name}_from_json(nc_str raw) {{\n",
                 name = s.name,
             ));
-            self.out.push_str("    if (!raw || !isurus_raw_json_is_valid(raw)) {\n");
+            self.out.push_str("    if (!raw || !nc_raw_json_is_valid(raw)) {\n");
             self.out.push_str(&format!(
                 "        return {res_ct}_err(\"invalid json\");\n"
             ));
@@ -4110,16 +4110,16 @@ impl<'a> CGen<'a> {
         }
 
         for e in &json_enums {
-            let ct = format!("isurus_enum_{}", e.name);
-            let res_ct = format!("isurus_res_{}_str", e.name);
+            let ct = format!("nc_enum_{}", e.name);
+            let res_ct = format!("nc_res_{}_str", e.name);
             let has_payload_variants = e.variants.iter().any(|v| v.payload.is_some());
 
-            // Encoder: isurus_enum_<E>_write_json
+            // Encoder: nc_enum_<E>_write_json
             self.depth_aware = self.type_graph.is_recursive(&e.name);
             let depth = if self.depth_aware { ", int depth" } else { "" };
             let top = if self.depth_aware { ", 0" } else { "" };
             self.out.push_str(&format!(
-                "static inline int {ct}_write_json(isurus_strbuf* sb, {ct} v{depth}) {{\n"
+                "static inline int {ct}_write_json(nc_strbuf* sb, {ct} v{depth}) {{\n"
             ));
             if self.depth_aware {
                 self.out.push_str("    (void)depth;\n");
@@ -4128,30 +4128,30 @@ impl<'a> CGen<'a> {
             for v in &e.variants {
                 let vname = &v.name;
                 self.out.push_str(&format!(
-                    "        case ISURUS_TAG_{}_{vname}: {{\n",
+                    "        case NC_TAG_{}_{vname}: {{\n",
                     e.name
                 ));
                 if let Some(pty) = &v.payload {
                     self.json_containers = 1;
                     self.emit_json_depth_check();
                     self.out.push_str(
-                        "            if (isurus_strbuf_push(sb, \"{\", 1u) != 0) return -1;\n",
+                        "            if (nc_strbuf_push(sb, \"{\", 1u) != 0) return -1;\n",
                     );
                     self.out.push_str(&format!(
-                        "            if (isurus_strbuf_push_json_str(sb, \"{vname}\") != 0) return -1;\n"
+                        "            if (nc_strbuf_push_json_str(sb, \"{vname}\") != 0) return -1;\n"
                     ));
                     self.out.push_str(
-                        "            if (isurus_strbuf_push(sb, \":\", 1u) != 0) return -1;\n",
+                        "            if (nc_strbuf_push(sb, \":\", 1u) != 0) return -1;\n",
                     );
                     let slot = format!("v.data.{vname}");
                     let value = self.slot_get(&e.name, false, pty, &slot);
                     self.emit_json_encode(pty, &value);
                     self.out.push_str(
-                        "            return isurus_strbuf_push(sb, \"}\", 1u);\n",
+                        "            return nc_strbuf_push(sb, \"}\", 1u);\n",
                     );
                 } else {
                     self.out.push_str(&format!(
-                        "            return isurus_strbuf_push_json_str(sb, \"{vname}\");\n"
+                        "            return nc_strbuf_push_json_str(sb, \"{vname}\");\n"
                     ));
                 }
                 self.out.push_str("        }\n");
@@ -4160,29 +4160,29 @@ impl<'a> CGen<'a> {
             self.out.push_str("    }\n}\n");
             self.depth_aware = false;
 
-            // Top-level encoder: isurus_fn_<E>_to_json
+            // Top-level encoder: nc_fn_<E>_to_json
             self.out.push_str(&format!(
-                "static inline isurus_str isurus_fn_{name}_to_json({ct} v) {{\n",
+                "static inline nc_str nc_fn_{name}_to_json({ct} v) {{\n",
                 name = e.name,
             ));
-            self.out.push_str("    isurus_strbuf sb = isurus_strbuf_new();\n");
+            self.out.push_str("    nc_strbuf sb = nc_strbuf_new();\n");
             self.out.push_str(&format!(
                 "    if ({ct}_write_json(&sb, v{top}) != 0) {{\n"
             ));
-            self.out.push_str("        isurus_strbuf_free(&sb);\n");
-            self.out.push_str("        isurus_oom();\n");
+            self.out.push_str("        nc_strbuf_free(&sb);\n");
+            self.out.push_str("        nc_oom();\n");
             self.out.push_str("    }\n");
-            self.out.push_str("    isurus_str out = isurus_strbuf_finish_own(&sb);\n");
-            self.out.push_str("    isurus_strbuf_free(&sb);\n");
+            self.out.push_str("    nc_str out = nc_strbuf_finish_own(&sb);\n");
+            self.out.push_str("    nc_strbuf_free(&sb);\n");
             self.out.push_str("    return out;\n");
             self.out.push_str("}\n");
 
-            // Depth-bounded decoder: isurus_enum_<E>_from_json_depth
+            // Depth-bounded decoder: nc_enum_<E>_from_json_depth
             self.out.push_str(&format!(
                 "static inline {res_ct} {ct}_from_json_depth(const char* raw, int depth) {{\n"
             ));
             self.out.push_str(&format!(
-                "    if (depth >= ISURUS_MAX_JSON_DEPTH) return {res_ct}_err(\"json nesting depth exceeded\");\n"
+                "    if (depth >= NC_MAX_JSON_DEPTH) return {res_ct}_err(\"json nesting depth exceeded\");\n"
             ));
             self.out.push_str("    const char* p = raw;\n");
             self.out.push_str(
@@ -4195,12 +4195,12 @@ impl<'a> CGen<'a> {
             }
             self.out.push_str("    if (*p == '\"') {\n");
             self.out.push_str(
-                "        isurus_jx_cur cur;\n        cur.p = p;\n        cur.depth = 0;\n        cur.err = 0;\n",
+                "        nc_jx_cur cur;\n        cur.p = p;\n        cur.depth = 0;\n        cur.err = 0;\n",
             );
             self.out.push_str(&format!(
-                "        if (!isurus_jx_string(&cur)) return {res_ct}_err(\"invalid json\");\n"
+                "        if (!nc_jx_string(&cur)) return {res_ct}_err(\"invalid json\");\n"
             ));
-            self.out.push_str("        char* vname = isurus_jx_decode_string(p, cur.p);\n");
+            self.out.push_str("        char* vname = nc_jx_decode_string(p, cur.p);\n");
             for v in e.variants.iter().filter(|v| v.payload.is_none()) {
                 let vname = &v.name;
                 self.out.push_str(&format!(
@@ -4208,7 +4208,7 @@ impl<'a> CGen<'a> {
                 ));
                 self.out.push_str("            free(vname);\n");
                 self.out.push_str(&format!(
-                    "            out.tag = ISURUS_TAG_{}_{vname};\n",
+                    "            out.tag = NC_TAG_{}_{vname};\n",
                     e.name
                 ));
                 self.out.push_str(&format!("            return {res_ct}_ok(out);\n"));
@@ -4219,24 +4219,24 @@ impl<'a> CGen<'a> {
                 "        return {res_ct}_err(\"unknown enum variant\");\n"
             ));
             self.out.push_str("    } else if (*p == '{') {\n");
-            self.out.push_str("        isurus_jx_obj_cur obj;\n");
+            self.out.push_str("        nc_jx_obj_cur obj;\n");
             self.out.push_str(&format!(
-                "        if (!isurus_jx_obj_begin(p, p + strlen(p), &obj)) return {res_ct}_err(\"invalid json\");\n"
+                "        if (!nc_jx_obj_begin(p, p + strlen(p), &obj)) return {res_ct}_err(\"invalid json\");\n"
             ));
             self.out.push_str(
                 "        const char* ks = NULL;\n        const char* ke = NULL;\n        const char* vs = NULL;\n        const char* ve = NULL;\n",
             );
             self.out.push_str(&format!(
-                "        if (isurus_jx_obj_next(&obj, &ks, &ke, &vs, &ve) != 1) return {res_ct}_err(\"expected enum variant object\");\n"
+                "        if (nc_jx_obj_next(&obj, &ks, &ke, &vs, &ve) != 1) return {res_ct}_err(\"expected enum variant object\");\n"
             ));
             self.out.push_str(
                 "        const char* ks2 = NULL;\n        const char* ke2 = NULL;\n        const char* vs2 = NULL;\n        const char* ve2 = NULL;\n",
             );
-            self.out.push_str("        int rc2 = isurus_jx_obj_next(&obj, &ks2, &ke2, &vs2, &ve2);\n");
+            self.out.push_str("        int rc2 = nc_jx_obj_next(&obj, &ks2, &ke2, &vs2, &ve2);\n");
             self.out.push_str(&format!(
                 "        if (rc2 != 0) return {res_ct}_err(\"expected single-key object for enum\");\n"
             ));
-            self.out.push_str("        char* vname = isurus_jx_decode_string(ks, ke);\n");
+            self.out.push_str("        char* vname = nc_jx_decode_string(ks, ke);\n");
             for v in e.variants.iter().filter(|v| v.payload.is_some()) {
                 let vname = &v.name;
                 let pty = v.payload.as_ref().expect("filtered payload");
@@ -4245,7 +4245,7 @@ impl<'a> CGen<'a> {
                 ));
                 self.out.push_str("            free(vname);\n");
                 self.out.push_str(&format!(
-                    "            out.tag = ISURUS_TAG_{}_{vname};\n",
+                    "            out.tag = NC_TAG_{}_{vname};\n",
                     e.name
                 ));
                 self.emit_json_decode_slot(
@@ -4278,12 +4278,12 @@ impl<'a> CGen<'a> {
             }
             self.out.push_str("}\n");
 
-            // Top-level decoder: isurus_fn_<E>_from_json
+            // Top-level decoder: nc_fn_<E>_from_json
             self.out.push_str(&format!(
-                "static inline {res_ct} isurus_fn_{name}_from_json(isurus_str raw) {{\n",
+                "static inline {res_ct} nc_fn_{name}_from_json(nc_str raw) {{\n",
                 name = e.name,
             ));
-            self.out.push_str("    if (!raw || !isurus_raw_json_is_valid(raw)) {\n");
+            self.out.push_str("    if (!raw || !nc_raw_json_is_valid(raw)) {\n");
             self.out.push_str(&format!(
                 "        return {res_ct}_err(\"invalid json\");\n"
             ));
@@ -4479,8 +4479,8 @@ impl<'a> CGen<'a> {
         self.out.push_str(&format!(
             "static inline {name} {name}_inc({name} w);\nstatic inline void {name}_dec({name} w);\n"
         ));
-        let release = if name == "isurus_secret_str" {
-            "isurus_str_dec_wipe".to_string()
+        let release = if name == "nc_secret_str" {
+            "nc_str_dec_wipe".to_string()
         } else {
             format!("{ic}_dec")
         };
@@ -4491,7 +4491,7 @@ impl<'a> CGen<'a> {
         if self.type_graph.is_deep(inner) {
             self.emit_release_decl(name);
             self.pending_opt_res_rc_defs.push(format!(
-                "static inline void {name}_release({name} w, isurus_drop_node** list) {{ {ic}_release(w.value, list); }}\n"
+                "static inline void {name}_release({name} w, nc_drop_node** list) {{ {ic}_release(w.value, list); }}\n"
             ));
         }
     }
@@ -4502,46 +4502,46 @@ impl<'a> CGen<'a> {
                 let name = self.c_type(ty);
                 let inner_c = self.c_type(inner);
                 self.out
-                    .push_str(&format!("ISURUS_DEFINE_OPT({}, {})\n", name, inner_c));
+                    .push_str(&format!("NC_DEFINE_OPT({}, {})\n", name, inner_c));
                 if self.is_managed_ty(inner) {
                     self.out
-                        .push_str(&format!("ISURUS_DEFINE_OPT_RC_DECL({})\n", name));
+                        .push_str(&format!("NC_DEFINE_OPT_RC_DECL({})\n", name));
                     self.pending_opt_res_rc_defs.push(format!(
-                        "ISURUS_DEFINE_OPT_RC({}, {}_inc, {}_dec)\n",
+                        "NC_DEFINE_OPT_RC({}, {}_inc, {}_dec)\n",
                         name, inner_c, inner_c
                     ));
                     if self.type_graph.is_deep(ty) {
                         self.emit_release_decl(&name);
                         self.pending_opt_res_rc_defs.push(format!(
-                            "static inline void {name}_release({name} o, isurus_drop_node** list) {{\n    if (o.is_some) {{ {inner_c}_release(o.value, list); }}\n}}\n"
+                            "static inline void {name}_release({name} o, nc_drop_node** list) {{\n    if (o.is_some) {{ {inner_c}_release(o.value, list); }}\n}}\n"
                         ));
                     }
                 }
             
-                if name == "isurus_opt_str" {
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_env_get", "static inline isurus_opt_str isurus_stdlib_env_get(isurus_str key) { if (isurus_mock_env_get_fn != NULL) { return ((isurus_opt_str (*)(void*, isurus_str))isurus_mock_env_get_fn)(isurus_mock_env_get_env, key); } isurus_str v = isurus_raw_env_get(key); return v ? isurus_opt_str_some(v) : isurus_opt_str_none(); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_args_get", "static inline isurus_opt_str isurus_stdlib_args_get(int64_t idx) { isurus_str v = isurus_raw_args_get(idx); return v ? isurus_opt_str_some(v) : isurus_opt_str_none(); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_json_get", "static inline isurus_opt_str isurus_stdlib_json_get(isurus_str json, isurus_str key) { isurus_str v = isurus_raw_json_get(json, key); return v ? isurus_opt_str_some(v) : isurus_opt_str_none(); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_json_obj_get", "static inline isurus_opt_str isurus_stdlib_json_obj_get(isurus_str json, isurus_str key) { isurus_str v = isurus_raw_json_obj_get(json, key); return v ? isurus_opt_str_some(v) : isurus_opt_str_none(); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_csv_parse_field", "static inline isurus_opt_str isurus_stdlib_csv_parse_field(isurus_str row, int64_t col) { isurus_str v = isurus_raw_csv_parse_field(row, col); return v ? isurus_opt_str_some(v) : isurus_opt_str_none(); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_csv_encode_field", "static inline isurus_opt_str isurus_stdlib_csv_encode_field(isurus_str s) { isurus_str v = isurus_raw_csv_encode_field(s); return v ? isurus_opt_str_some(v) : isurus_opt_str_none(); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_toml_get", "static inline isurus_opt_str isurus_stdlib_toml_get(isurus_str doc, isurus_str section, isurus_str key) { isurus_str v = isurus_raw_toml_get(doc, section, key); return v ? isurus_opt_str_some(v) : isurus_opt_str_none(); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_toml_encode_kv", "static inline isurus_opt_str isurus_stdlib_toml_encode_kv(isurus_str key, isurus_str val) { isurus_str v = isurus_raw_toml_encode_kv(key, val); return v ? isurus_opt_str_some(v) : isurus_opt_str_none(); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_stdin_read_line", "static inline isurus_opt_str isurus_stdlib_stdin_read_line(void) { char* v = isurus_raw_stdin_read_line(); return v ? isurus_opt_str_some(v) : isurus_opt_str_none(); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_cli_flag", "static inline isurus_opt_str isurus_stdlib_cli_flag(isurus_str name) { isurus_str v = isurus_raw_cli_flag(name); return v ? isurus_opt_str_some(v) : isurus_opt_str_none(); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_json_get_str", "static inline isurus_opt_str isurus_stdlib_json_get_str(isurus_str json, isurus_str key) { isurus_str v = isurus_raw_json_get_str(json, key); return v ? isurus_opt_str_some(v) : isurus_opt_str_none(); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_json_array_at", "static inline isurus_opt_str isurus_stdlib_json_array_at(isurus_str json, int64_t idx) { isurus_str v = isurus_raw_json_array_at(json, idx); return v ? isurus_opt_str_some(v) : isurus_opt_str_none(); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_ws_decode_frame", "static inline isurus_opt_str isurus_stdlib_ws_decode_frame(isurus_str frame_hex) { isurus_str v = isurus_raw_ws_decode_frame(frame_hex); return v ? isurus_opt_str_some(v) : isurus_opt_str_none(); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_http_route_param", "static inline isurus_opt_str isurus_stdlib_http_route_param(isurus_str pattern, isurus_str path, isurus_str name) { isurus_str v = isurus_raw_http_route_param(pattern, path, name); return v ? isurus_opt_str_some(v) : isurus_opt_str_none(); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_http_parse_header", "static inline isurus_opt_str isurus_stdlib_http_parse_header(isurus_str raw_req, isurus_str name) { isurus_str v = isurus_raw_http_parse_header(raw_req, name); return v ? isurus_opt_str_some(v) : isurus_opt_str_none(); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_ws_upgrade_response", "static inline isurus_opt_str isurus_stdlib_ws_upgrade_response(isurus_str raw_req) { isurus_str v = isurus_raw_ws_upgrade_response(raw_req); return v ? isurus_opt_str_some(v) : isurus_opt_str_none(); }\n"));
+                if name == "nc_opt_str" {
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_env_get", "static inline nc_opt_str nc_stdlib_env_get(nc_str key) { if (nc_mock_env_get_fn != NULL) { return ((nc_opt_str (*)(void*, nc_str))nc_mock_env_get_fn)(nc_mock_env_get_env, key); } nc_str v = nc_raw_env_get(key); return v ? nc_opt_str_some(v) : nc_opt_str_none(); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_args_get", "static inline nc_opt_str nc_stdlib_args_get(int64_t idx) { nc_str v = nc_raw_args_get(idx); return v ? nc_opt_str_some(v) : nc_opt_str_none(); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_json_get", "static inline nc_opt_str nc_stdlib_json_get(nc_str json, nc_str key) { nc_str v = nc_raw_json_get(json, key); return v ? nc_opt_str_some(v) : nc_opt_str_none(); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_json_obj_get", "static inline nc_opt_str nc_stdlib_json_obj_get(nc_str json, nc_str key) { nc_str v = nc_raw_json_obj_get(json, key); return v ? nc_opt_str_some(v) : nc_opt_str_none(); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_csv_parse_field", "static inline nc_opt_str nc_stdlib_csv_parse_field(nc_str row, int64_t col) { nc_str v = nc_raw_csv_parse_field(row, col); return v ? nc_opt_str_some(v) : nc_opt_str_none(); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_csv_encode_field", "static inline nc_opt_str nc_stdlib_csv_encode_field(nc_str s) { nc_str v = nc_raw_csv_encode_field(s); return v ? nc_opt_str_some(v) : nc_opt_str_none(); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_toml_get", "static inline nc_opt_str nc_stdlib_toml_get(nc_str doc, nc_str section, nc_str key) { nc_str v = nc_raw_toml_get(doc, section, key); return v ? nc_opt_str_some(v) : nc_opt_str_none(); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_toml_encode_kv", "static inline nc_opt_str nc_stdlib_toml_encode_kv(nc_str key, nc_str val) { nc_str v = nc_raw_toml_encode_kv(key, val); return v ? nc_opt_str_some(v) : nc_opt_str_none(); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_stdin_read_line", "static inline nc_opt_str nc_stdlib_stdin_read_line(void) { char* v = nc_raw_stdin_read_line(); return v ? nc_opt_str_some(v) : nc_opt_str_none(); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_cli_flag", "static inline nc_opt_str nc_stdlib_cli_flag(nc_str name) { nc_str v = nc_raw_cli_flag(name); return v ? nc_opt_str_some(v) : nc_opt_str_none(); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_json_get_str", "static inline nc_opt_str nc_stdlib_json_get_str(nc_str json, nc_str key) { nc_str v = nc_raw_json_get_str(json, key); return v ? nc_opt_str_some(v) : nc_opt_str_none(); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_json_array_at", "static inline nc_opt_str nc_stdlib_json_array_at(nc_str json, int64_t idx) { nc_str v = nc_raw_json_array_at(json, idx); return v ? nc_opt_str_some(v) : nc_opt_str_none(); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_ws_decode_frame", "static inline nc_opt_str nc_stdlib_ws_decode_frame(nc_str frame_hex) { nc_str v = nc_raw_ws_decode_frame(frame_hex); return v ? nc_opt_str_some(v) : nc_opt_str_none(); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_http_route_param", "static inline nc_opt_str nc_stdlib_http_route_param(nc_str pattern, nc_str path, nc_str name) { nc_str v = nc_raw_http_route_param(pattern, path, name); return v ? nc_opt_str_some(v) : nc_opt_str_none(); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_http_parse_header", "static inline nc_opt_str nc_stdlib_http_parse_header(nc_str raw_req, nc_str name) { nc_str v = nc_raw_http_parse_header(raw_req, name); return v ? nc_opt_str_some(v) : nc_opt_str_none(); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_ws_upgrade_response", "static inline nc_opt_str nc_stdlib_ws_upgrade_response(nc_str raw_req) { nc_str v = nc_raw_ws_upgrade_response(raw_req); return v ? nc_opt_str_some(v) : nc_opt_str_none(); }\n"));
                 }
-                if name == "isurus_opt_i64" {
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_json_get_i64", "static inline isurus_opt_i64 isurus_stdlib_json_get_i64(isurus_str json, isurus_str key) { int64_t v = 0; return isurus_raw_json_get_i64(json, key, &v) ? isurus_opt_i64_some(v) : isurus_opt_i64_none(); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_json_array_len", "static inline isurus_opt_i64 isurus_stdlib_json_array_len(isurus_str json) { int64_t v = 0; return isurus_raw_json_array_len(json, &v) ? isurus_opt_i64_some(v) : isurus_opt_i64_none(); }\n"));
+                if name == "nc_opt_i64" {
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_json_get_i64", "static inline nc_opt_i64 nc_stdlib_json_get_i64(nc_str json, nc_str key) { int64_t v = 0; return nc_raw_json_get_i64(json, key, &v) ? nc_opt_i64_some(v) : nc_opt_i64_none(); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_json_array_len", "static inline nc_opt_i64 nc_stdlib_json_array_len(nc_str json) { int64_t v = 0; return nc_raw_json_array_len(json, &v) ? nc_opt_i64_some(v) : nc_opt_i64_none(); }\n"));
                 }
-                if name == "isurus_opt_bool" {
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_json_get_bool", "static inline isurus_opt_bool isurus_stdlib_json_get_bool(isurus_str json, isurus_str key) { bool v = false; return isurus_raw_json_get_bool(json, key, &v) ? isurus_opt_bool_some(v) : isurus_opt_bool_none(); }\n"));
+                if name == "nc_opt_bool" {
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_json_get_bool", "static inline nc_opt_bool nc_stdlib_json_get_bool(nc_str json, nc_str key) { bool v = false; return nc_raw_json_get_bool(json, key, &v) ? nc_opt_bool_some(v) : nc_opt_bool_none(); }\n"));
                 }
             }
             Type::Res(ok, err) => {
@@ -4549,24 +4549,24 @@ impl<'a> CGen<'a> {
                 let ok_c = self.c_type(ok);
                 let err_c = self.c_type(err);
                 self.out
-                    .push_str(&format!("ISURUS_DEFINE_RES({}, {}, {})\n", name, ok_c, err_c));
+                    .push_str(&format!("NC_DEFINE_RES({}, {}, {})\n", name, ok_c, err_c));
                 let ok_m = self.is_managed_ty(ok);
                 let err_m = self.is_managed_ty(err);
                 if ok_m || err_m {
                     let (ok_inc, ok_dec) = if ok_m {
                         (format!("{}_inc", ok_c), format!("{}_dec", ok_c))
                     } else {
-                        ("ISURUS_NOOP_RC".to_string(), "ISURUS_NOOP_RC".to_string())
+                        ("NC_NOOP_RC".to_string(), "NC_NOOP_RC".to_string())
                     };
                     let (err_inc, err_dec) = if err_m {
                         (format!("{}_inc", err_c), format!("{}_dec", err_c))
                     } else {
-                        ("ISURUS_NOOP_RC".to_string(), "ISURUS_NOOP_RC".to_string())
+                        ("NC_NOOP_RC".to_string(), "NC_NOOP_RC".to_string())
                     };
                     self.out
-                        .push_str(&format!("ISURUS_DEFINE_RES_RC_DECL({})\n", name));
+                        .push_str(&format!("NC_DEFINE_RES_RC_DECL({})\n", name));
                     self.pending_opt_res_rc_defs.push(format!(
-                        "ISURUS_DEFINE_RES_RC({}, {}, {}, {}, {})\n",
+                        "NC_DEFINE_RES_RC({}, {}, {}, {}, {})\n",
                         name, ok_inc, ok_dec, err_inc, err_dec
                     ));
                     if self.type_graph.is_deep(ty) {
@@ -4574,32 +4574,32 @@ impl<'a> CGen<'a> {
                         let ok_r = self.release_stmt(ok, "r.data.ok").unwrap_or_default();
                         let err_r = self.release_stmt(err, "r.data.err").unwrap_or_default();
                         self.pending_opt_res_rc_defs.push(format!(
-                            "static inline void {name}_release({name} r, isurus_drop_node** list) {{\n    (void)list;\n    if (r.is_ok) {{ {ok_r} }} else {{ {err_r} }}\n}}\n"
+                            "static inline void {name}_release({name} r, nc_drop_node** list) {{\n    (void)list;\n    if (r.is_ok) {{ {ok_r} }} else {{ {err_r} }}\n}}\n"
                         ));
                     }
                 }
             
-                if name == "isurus_res_str_str" {
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_fs_read", "static inline isurus_res_str_str isurus_stdlib_fs_read(isurus_str path) { if (isurus_mock_fs_read_fn != NULL) { return ((isurus_res_str_str (*)(void*, isurus_str))isurus_mock_fs_read_fn)(isurus_mock_fs_read_env, path); } char* b = isurus_raw_fs_read(path); return b ? isurus_res_str_str_ok(b) : isurus_res_str_str_err(\"fs_read failed\"); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_fs_list_dir", "static inline isurus_res_str_str isurus_stdlib_fs_list_dir(isurus_str path) { char* b = isurus_raw_fs_list_dir(path); return b ? isurus_res_str_str_ok(b) : isurus_res_str_str_err(\"fs_list_dir failed\"); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_proc_run", "static inline isurus_res_str_str isurus_stdlib_proc_run(isurus_str cmd) { char* b = isurus_raw_proc_run(cmd); return b ? isurus_res_str_str_ok(b) : isurus_res_str_str_err(\"proc_run failed\"); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_http_get", "static inline isurus_res_str_str isurus_stdlib_http_get(isurus_str url) { if (isurus_mock_http_get_fn != NULL) { return ((isurus_res_str_str (*)(void*, isurus_str))isurus_mock_http_get_fn)(isurus_mock_http_get_env, url); } char* b = isurus_raw_http_get(url); return b ? isurus_res_str_str_ok(b) : isurus_res_str_str_err(\"http_get failed\"); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_http_post", "static inline isurus_res_str_str isurus_stdlib_http_post(isurus_str url, isurus_str body) { char* b = isurus_raw_http_post(url, body); return b ? isurus_res_str_str_ok(b) : isurus_res_str_str_err(\"http_post failed\"); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_http_serve_once", "static inline isurus_res_str_str isurus_stdlib_http_serve_once(int64_t port, isurus_str body) { char* p = isurus_raw_http_serve_once(port, body); return p ? isurus_res_str_str_ok(p) : isurus_res_str_str_err(\"http_serve_once failed\"); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_http_decode_chunked", "static inline isurus_res_str_str isurus_stdlib_http_decode_chunked(isurus_str raw) { char* b = isurus_raw_http_decode_chunked(raw); return b ? isurus_res_str_str_ok(b) : isurus_res_str_str_err(\"invalid chunked encoding\"); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_hwkey_seal", "static inline isurus_res_str_str isurus_stdlib_hwkey_seal(isurus_str data) { char* b = isurus_raw_hwkey_seal(data); return b ? isurus_res_str_str_ok(b) : isurus_res_str_str_err(isurus_hwkey_last_error()); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_hwkey_unseal", "static inline isurus_res_str_str isurus_stdlib_hwkey_unseal(isurus_str blob_hex) { char* b = isurus_raw_hwkey_unseal(blob_hex); return b ? isurus_res_str_str_ok(b) : isurus_res_str_str_err(isurus_hwkey_last_error()); }\n"));
-                } else if name == "isurus_res_i64_str" {
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_fs_write", "static inline isurus_res_i64_str isurus_stdlib_fs_write(isurus_str path, isurus_str content) { int64_t n = isurus_raw_fs_write(path, content); return n >= 0 ? isurus_res_i64_str_ok(n) : isurus_res_i64_str_err(\"fs_write failed\"); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_fs_remove", "static inline isurus_res_i64_str isurus_stdlib_fs_remove(isurus_str path) { int64_t r = isurus_raw_fs_remove(path); return r == 0 ? isurus_res_i64_str_ok(0) : isurus_res_i64_str_err(\"fs_remove failed\"); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_fs_mkdir", "static inline isurus_res_i64_str isurus_stdlib_fs_mkdir(isurus_str path) { int64_t r = isurus_raw_fs_mkdir(path); return r == 0 ? isurus_res_i64_str_ok(0) : isurus_res_i64_str_err(\"fs_mkdir failed\"); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_fs_append", "static inline isurus_res_i64_str isurus_stdlib_fs_append(isurus_str path, isurus_str content) { int64_t n = isurus_raw_fs_append(path, content); return n >= 0 ? isurus_res_i64_str_ok(n) : isurus_res_i64_str_err(\"fs_append failed\"); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_fs_rename", "static inline isurus_res_i64_str isurus_stdlib_fs_rename(isurus_str from, isurus_str to) { int64_t r = isurus_raw_fs_rename(from, to); return r == 0 ? isurus_res_i64_str_ok(0) : isurus_res_i64_str_err(\"fs_rename failed\"); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_fs_sync", "static inline isurus_res_i64_str isurus_stdlib_fs_sync(isurus_str path) { int64_t r = isurus_raw_fs_sync(path); return r == 0 ? isurus_res_i64_str_ok(0) : isurus_res_i64_str_err(\"fs_sync failed\"); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_fs_write_atomic", "static inline isurus_res_i64_str isurus_stdlib_fs_write_atomic(isurus_str path, isurus_str content) { int64_t n = isurus_raw_fs_write_atomic(path, content); return n >= 0 ? isurus_res_i64_str_ok(n) : isurus_res_i64_str_err(\"fs_write_atomic failed\"); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_proc_status", "static inline isurus_res_i64_str isurus_stdlib_proc_status(isurus_str cmd) { int64_t st = isurus_raw_proc_status(cmd); return st >= 0 ? isurus_res_i64_str_ok(st) : isurus_res_i64_str_err(\"proc_status failed\"); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_http_serve_n", "static inline isurus_res_i64_str isurus_stdlib_http_serve_n(int64_t port, int64_t max_reqs, isurus_str body) { int64_t n = isurus_raw_http_serve_n(port, max_reqs, body); return n >= 0 ? isurus_res_i64_str_ok(n) : isurus_res_i64_str_err(\"http_serve_n failed\"); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_time_parse_utc", "static inline isurus_res_i64_str isurus_stdlib_time_parse_utc(isurus_str s) { int64_t v = 0; return isurus_raw_time_parse_utc(s, &v) ? isurus_res_i64_str_ok(v) : isurus_res_i64_str_err(\"invalid UTC timestamp\"); }\n"));
+                if name == "nc_res_str_str" {
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_fs_read", "static inline nc_res_str_str nc_stdlib_fs_read(nc_str path) { if (nc_mock_fs_read_fn != NULL) { return ((nc_res_str_str (*)(void*, nc_str))nc_mock_fs_read_fn)(nc_mock_fs_read_env, path); } char* b = nc_raw_fs_read(path); return b ? nc_res_str_str_ok(b) : nc_res_str_str_err(\"fs_read failed\"); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_fs_list_dir", "static inline nc_res_str_str nc_stdlib_fs_list_dir(nc_str path) { char* b = nc_raw_fs_list_dir(path); return b ? nc_res_str_str_ok(b) : nc_res_str_str_err(\"fs_list_dir failed\"); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_proc_run", "static inline nc_res_str_str nc_stdlib_proc_run(nc_str cmd) { char* b = nc_raw_proc_run(cmd); return b ? nc_res_str_str_ok(b) : nc_res_str_str_err(\"proc_run failed\"); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_http_get", "static inline nc_res_str_str nc_stdlib_http_get(nc_str url) { if (nc_mock_http_get_fn != NULL) { return ((nc_res_str_str (*)(void*, nc_str))nc_mock_http_get_fn)(nc_mock_http_get_env, url); } char* b = nc_raw_http_get(url); return b ? nc_res_str_str_ok(b) : nc_res_str_str_err(\"http_get failed\"); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_http_post", "static inline nc_res_str_str nc_stdlib_http_post(nc_str url, nc_str body) { char* b = nc_raw_http_post(url, body); return b ? nc_res_str_str_ok(b) : nc_res_str_str_err(\"http_post failed\"); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_http_serve_once", "static inline nc_res_str_str nc_stdlib_http_serve_once(int64_t port, nc_str body) { char* p = nc_raw_http_serve_once(port, body); return p ? nc_res_str_str_ok(p) : nc_res_str_str_err(\"http_serve_once failed\"); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_http_decode_chunked", "static inline nc_res_str_str nc_stdlib_http_decode_chunked(nc_str raw) { char* b = nc_raw_http_decode_chunked(raw); return b ? nc_res_str_str_ok(b) : nc_res_str_str_err(\"invalid chunked encoding\"); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_hwkey_seal", "static inline nc_res_str_str nc_stdlib_hwkey_seal(nc_str data) { char* b = nc_raw_hwkey_seal(data); return b ? nc_res_str_str_ok(b) : nc_res_str_str_err(nc_hwkey_last_error()); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_hwkey_unseal", "static inline nc_res_str_str nc_stdlib_hwkey_unseal(nc_str blob_hex) { char* b = nc_raw_hwkey_unseal(blob_hex); return b ? nc_res_str_str_ok(b) : nc_res_str_str_err(nc_hwkey_last_error()); }\n"));
+                } else if name == "nc_res_i64_str" {
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_fs_write", "static inline nc_res_i64_str nc_stdlib_fs_write(nc_str path, nc_str content) { int64_t n = nc_raw_fs_write(path, content); return n >= 0 ? nc_res_i64_str_ok(n) : nc_res_i64_str_err(\"fs_write failed\"); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_fs_remove", "static inline nc_res_i64_str nc_stdlib_fs_remove(nc_str path) { int64_t r = nc_raw_fs_remove(path); return r == 0 ? nc_res_i64_str_ok(0) : nc_res_i64_str_err(\"fs_remove failed\"); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_fs_mkdir", "static inline nc_res_i64_str nc_stdlib_fs_mkdir(nc_str path) { int64_t r = nc_raw_fs_mkdir(path); return r == 0 ? nc_res_i64_str_ok(0) : nc_res_i64_str_err(\"fs_mkdir failed\"); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_fs_append", "static inline nc_res_i64_str nc_stdlib_fs_append(nc_str path, nc_str content) { int64_t n = nc_raw_fs_append(path, content); return n >= 0 ? nc_res_i64_str_ok(n) : nc_res_i64_str_err(\"fs_append failed\"); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_fs_rename", "static inline nc_res_i64_str nc_stdlib_fs_rename(nc_str from, nc_str to) { int64_t r = nc_raw_fs_rename(from, to); return r == 0 ? nc_res_i64_str_ok(0) : nc_res_i64_str_err(\"fs_rename failed\"); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_fs_sync", "static inline nc_res_i64_str nc_stdlib_fs_sync(nc_str path) { int64_t r = nc_raw_fs_sync(path); return r == 0 ? nc_res_i64_str_ok(0) : nc_res_i64_str_err(\"fs_sync failed\"); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_fs_write_atomic", "static inline nc_res_i64_str nc_stdlib_fs_write_atomic(nc_str path, nc_str content) { int64_t n = nc_raw_fs_write_atomic(path, content); return n >= 0 ? nc_res_i64_str_ok(n) : nc_res_i64_str_err(\"fs_write_atomic failed\"); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_proc_status", "static inline nc_res_i64_str nc_stdlib_proc_status(nc_str cmd) { int64_t st = nc_raw_proc_status(cmd); return st >= 0 ? nc_res_i64_str_ok(st) : nc_res_i64_str_err(\"proc_status failed\"); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_http_serve_n", "static inline nc_res_i64_str nc_stdlib_http_serve_n(int64_t port, int64_t max_reqs, nc_str body) { int64_t n = nc_raw_http_serve_n(port, max_reqs, body); return n >= 0 ? nc_res_i64_str_ok(n) : nc_res_i64_str_err(\"http_serve_n failed\"); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_time_parse_utc", "static inline nc_res_i64_str nc_stdlib_time_parse_utc(nc_str s) { int64_t v = 0; return nc_raw_time_parse_utc(s, &v) ? nc_res_i64_str_ok(v) : nc_res_i64_str_err(\"invalid UTC timestamp\"); }\n"));
                 }
             }
             Type::Vec(inner) => {
@@ -4609,58 +4609,58 @@ impl<'a> CGen<'a> {
                 let (e_inc, e_dec) = if self.is_managed_ty(inner) {
                     (format!("{}_inc", inner_c), format!("{}_dec", inner_c))
                 } else {
-                    ("ISURUS_NOOP_RC".to_string(), "ISURUS_NOOP_RC".to_string())
+                    ("NC_NOOP_RC".to_string(), "NC_NOOP_RC".to_string())
                 };
                 if self.type_graph.is_deep(ty) {
                     self.out.push_str(&format!(
-                        "ISURUS_DEFINE_VEC_REC({name}, {inner_c}, {opt_c}, {e_inc}, {inner_c}_release)\n"
+                        "NC_DEFINE_VEC_REC({name}, {inner_c}, {opt_c}, {e_inc}, {inner_c}_release)\n"
                     ));
                 } else {
                     self.out.push_str(&format!(
-                        "ISURUS_DEFINE_VEC({}, {}, {}, {}, {})\n",
+                        "NC_DEFINE_VEC({}, {}, {}, {}, {})\n",
                         name, inner_c, opt_c, e_inc, e_dec
                     ));
                 }
                 self.out
-                    .push_str(&format!("ISURUS_DEFINE_VEC_SORT_BY({name}, {inner_c})\n"));
+                    .push_str(&format!("NC_DEFINE_VEC_SORT_BY({name}, {inner_c})\n"));
                 if inner.is_sortable() {
                     let less = match inner.as_ref() {
-                        Type::Str => "ISURUS_LESS_STR",
-                        Type::F32 | Type::F64 => "ISURUS_LESS_FLOAT",
-                        _ => "ISURUS_LESS_INT",
+                        Type::Str => "NC_LESS_STR",
+                        Type::F32 | Type::F64 => "NC_LESS_FLOAT",
+                        _ => "NC_LESS_INT",
                     };
                     self.out
-                        .push_str(&format!("ISURUS_DEFINE_VEC_SORT({name}, {inner_c}, {less})\n"));
+                        .push_str(&format!("NC_DEFINE_VEC_SORT({name}, {inner_c}, {less})\n"));
                 }
-                if name == "isurus_vec_str" {
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_json_array_build", "static inline isurus_str isurus_stdlib_json_array_build(isurus_vec_str items) { return isurus_raw_json_array_build((const char* const*)(items ? items->data : NULL), items ? items->len : 0); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_csv_encode_row", "static inline isurus_opt_str isurus_stdlib_csv_encode_row(isurus_vec_str items) { isurus_str v = isurus_raw_csv_encode_row((const char* const*)(items ? items->data : NULL), items ? items->len : 0); return v ? isurus_opt_str_some(v) : isurus_opt_str_none(); }\n"));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_str_split",
-r#"static inline isurus_vec_str isurus_stdlib_str_split(isurus_str s, isurus_str sep) {
-    isurus_vec_str out = isurus_vec_str_new();
+                if name == "nc_vec_str" {
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_json_array_build", "static inline nc_str nc_stdlib_json_array_build(nc_vec_str items) { return nc_raw_json_array_build((const char* const*)(items ? items->data : NULL), items ? items->len : 0); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_csv_encode_row", "static inline nc_opt_str nc_stdlib_csv_encode_row(nc_vec_str items) { nc_str v = nc_raw_csv_encode_row((const char* const*)(items ? items->data : NULL), items ? items->len : 0); return v ? nc_opt_str_some(v) : nc_opt_str_none(); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_str_split",
+r#"static inline nc_vec_str nc_stdlib_str_split(nc_str s, nc_str sep) {
+    nc_vec_str out = nc_vec_str_new();
     const char* p = s ? s : "";
     const char* d = sep ? sep : "";
     size_t dlen = strlen(d);
     if (dlen == 0) {
         size_t plen = strlen(p);
         char* buf = (char*)malloc(plen + 1);
-        if (!buf) isurus_oom();
+        if (!buf) nc_oom();
         memcpy(buf, p, plen + 1);
-        isurus_str item = isurus_str_own(buf);
-        out = isurus_vec_str_push(out, item);
-        isurus_str_dec(item);
+        nc_str item = nc_str_own(buf);
+        out = nc_vec_str_push(out, item);
+        nc_str_dec(item);
         return out;
     }
     for (;;) {
         const char* hit = strstr(p, d);
         size_t slen = hit ? (size_t)(hit - p) : strlen(p);
         char* buf = (char*)malloc(slen + 1);
-        if (!buf) isurus_oom();
+        if (!buf) nc_oom();
         if (slen > 0) memcpy(buf, p, slen);
         buf[slen] = '\0';
-        isurus_str item = isurus_str_own(buf);
-        out = isurus_vec_str_push(out, item);
-        isurus_str_dec(item);
+        nc_str item = nc_str_own(buf);
+        out = nc_vec_str_push(out, item);
+        nc_str_dec(item);
         if (!hit) break;
         p = hit + dlen;
     }
@@ -4668,8 +4668,8 @@ r#"static inline isurus_vec_str isurus_stdlib_str_split(isurus_str s, isurus_str
 }
 "#
                     ));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_str_join",
-r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_str sep) {
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_str_join",
+r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
     int64_t n = parts ? parts->len : 0;
     const char* d = sep ? sep : "";
     size_t dlen = strlen(d);
@@ -4680,7 +4680,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
         total += strlen(item);
     }
     char* buf = (char*)malloc(total + 1);
-    if (!buf) isurus_oom();
+    if (!buf) nc_oom();
     size_t pos = 0;
     for (int64_t i = 0; i < n; i++) {
         if (i > 0 && dlen > 0) { memcpy(buf + pos, d, dlen); pos += dlen; }
@@ -4689,41 +4689,41 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
         if (ilen > 0) { memcpy(buf + pos, item, ilen); pos += ilen; }
     }
     buf[pos] = '\0';
-    return isurus_str_own(buf);
+    return nc_str_own(buf);
 }
 "#
                     ));
 
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_json_object_build", "static inline isurus_str isurus_stdlib_json_object_build(isurus_vec_str keys, isurus_vec_str vals) { int64_t n = keys ? keys->len : 0; if (vals && vals->len < n) n = vals->len; if (!keys || !vals) n = 0; return isurus_raw_json_object_build((const char* const*)(keys ? keys->data : NULL), (const char* const*)(vals ? vals->data : NULL), n); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_json_object_build", "static inline nc_str nc_stdlib_json_object_build(nc_vec_str keys, nc_vec_str vals) { int64_t n = keys ? keys->len : 0; if (vals && vals->len < n) n = vals->len; if (!keys || !vals) n = 0; return nc_raw_json_object_build((const char* const*)(keys ? keys->data : NULL), (const char* const*)(vals ? vals->data : NULL), n); }\n"));
                 }
-                if name == "isurus_vec_f64" {
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_ai_embed",
-                        "static inline isurus_vec_f64 isurus_stdlib_ai_embed(isurus_str model, isurus_str text) {\n\
-                         \tisurus_vec_f64 v = isurus_vec_f64_new();\n\
-                         \tif (!isurus_policy_ai_model_allowed(model)) return v;\n\
+                if name == "nc_vec_f64" {
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_ai_embed",
+                        "static inline nc_vec_f64 nc_stdlib_ai_embed(nc_str model, nc_str text) {\n\
+                         \tnc_vec_f64 v = nc_vec_f64_new();\n\
+                         \tif (!nc_policy_ai_model_allowed(model)) return v;\n\
                          \tuint8_t dig[32];\n\
                          \tconst char* t = text ? text : \"\";\n\
                          \tconst char* m = model ? model : \"\";\n\
-                         \tisurus_blake2b_256(dig, (const uint8_t*)t, strlen(t), (const uint8_t*)m, strlen(m));\n\
+                         \tnc_blake2b_256(dig, (const uint8_t*)t, strlen(t), (const uint8_t*)m, strlen(m));\n\
                          \tdouble raw[8];\n\
                          \tdouble norm2 = 0.0;\n\
                          \tfor (int i = 0; i < 8; i++) {\n\
-                         \t\tuint32_t w = isurus_load32_le(dig + (size_t)i * 4U);\n\
+                         \t\tuint32_t w = nc_load32_le(dig + (size_t)i * 4U);\n\
                          \t\traw[i] = ((double)w / 4294967295.0) * 2.0 - 1.0;\n\
                          \t\tnorm2 += raw[i] * raw[i];\n\
                          \t}\n\
-                         \tdouble norm = isurus_f64_sqrt_portable(norm2);\n\
+                         \tdouble norm = nc_f64_sqrt_portable(norm2);\n\
                          \tif (norm == 0.0) norm = 1.0;\n\
-                         \tfor (int i = 0; i < 8; i++) v = isurus_vec_f64_push(v, raw[i] / norm);\n\
+                         \tfor (int i = 0; i < 8; i++) v = nc_vec_f64_push(v, raw[i] / norm);\n\
                          \treturn v;\n\
                          }\n\
 "
                     ));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_ml_dot",
-                        "                         static inline double isurus_stdlib_ml_dot(isurus_vec_f64 a, isurus_vec_f64 b) {\n\
-                         \tconst int64_t la = isurus_vec_f64_len(a);\n\
-                         \tconst int64_t lb = isurus_vec_f64_len(b);\n\
-                         \tif (la != lb) { fprintf(stderr, \"ISURUS BOUNDS FAILURE: ml_dot vector length mismatch\\n\"); exit(102); }\n\
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_ml_dot",
+                        "                         static inline double nc_stdlib_ml_dot(nc_vec_f64 a, nc_vec_f64 b) {\n\
+                         \tconst int64_t la = nc_vec_f64_len(a);\n\
+                         \tconst int64_t lb = nc_vec_f64_len(b);\n\
+                         \tif (la != lb) { fprintf(stderr, \"NC BOUNDS FAILURE: ml_dot vector length mismatch\\n\"); exit(102); }\n\
                          \tconst double* da = la > 0 ? a->data : NULL;\n\
                          \tconst double* db = la > 0 ? b->data : NULL;\n\
                          \tdouble sum = 0.0;\n\
@@ -4732,11 +4732,11 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                          }\n\
 "
                     ));
-                    self.pending_stdlib_wrappers.push(("isurus_stdlib_ml_cosine_sim",
-                        "                         static inline double isurus_stdlib_ml_cosine_sim(isurus_vec_f64 a, isurus_vec_f64 b) {\n\
-                         \tconst int64_t la = isurus_vec_f64_len(a);\n\
-                         \tconst int64_t lb = isurus_vec_f64_len(b);\n\
-                         \tif (la != lb) { fprintf(stderr, \"ISURUS BOUNDS FAILURE: ml_cosine_sim vector length mismatch\\n\"); exit(102); }\n\
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_ml_cosine_sim",
+                        "                         static inline double nc_stdlib_ml_cosine_sim(nc_vec_f64 a, nc_vec_f64 b) {\n\
+                         \tconst int64_t la = nc_vec_f64_len(a);\n\
+                         \tconst int64_t lb = nc_vec_f64_len(b);\n\
+                         \tif (la != lb) { fprintf(stderr, \"NC BOUNDS FAILURE: ml_cosine_sim vector length mismatch\\n\"); exit(102); }\n\
                          \tconst double* da = la > 0 ? a->data : NULL;\n\
                          \tconst double* db = la > 0 ? b->data : NULL;\n\
                          \tdouble d = 0.0, aa = 0.0, bb = 0.0;\n\
@@ -4747,8 +4747,8 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                          \t\taa += ai * ai;\n\
                          \t\tbb += bi * bi;\n\
                          \t}\n\
-                         \tconst double na = isurus_f64_sqrt_portable(aa);\n\
-                         \tconst double nb = isurus_f64_sqrt_portable(bb);\n\
+                         \tconst double na = nc_f64_sqrt_portable(aa);\n\
+                         \tconst double nb = nc_f64_sqrt_portable(bb);\n\
                          \tif (na == 0.0 || nb == 0.0) return 0.0;\n\
                          \treturn d / (na * nb);\n\
                          }\n"
@@ -4786,7 +4786,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                 ps.extend(params.iter().map(|p| self.c_type(p)));
                 let pstr = ps.join(", ");
                 self.out.push_str(&format!(
-                    "typedef struct {{ {rc} (*fn)({pstr}); void* env; }} {name};\n                     static inline {name} {name}_inc({name} c) {{ isurus_closure_env_inc(c.env); return c; }}\n                     static inline void {name}_dec({name} c) {{ isurus_closure_env_dec(c.env); }}\n"
+                    "typedef struct {{ {rc} (*fn)({pstr}); void* env; }} {name};\n                     static inline {name} {name}_inc({name} c) {{ nc_closure_env_inc(c.env); return c; }}\n                     static inline void {name}_dec({name} c) {{ nc_closure_env_dec(c.env); }}\n"
                 ));
             }
             Type::DynTrait(_) => {}
@@ -4794,8 +4794,8 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                 let name = self.c_type(ty);
                 let ic = self.c_type(inner);
                 let eq_body = match inner.as_ref() {
-                    Type::Str => "return isurus_ct_eq_str(a.value, b.value);".to_string(),
-                    _ => "return isurus_ct_eq_mem(&a.value, &b.value, sizeof(a.value));".to_string(),
+                    Type::Str => "return nc_ct_eq_str(a.value, b.value);".to_string(),
+                    _ => "return nc_ct_eq_mem(&a.value, &b.value, sizeof(a.value));".to_string(),
                 };
                 self.out.push_str(&format!(
                     "typedef struct {{ {ic} value; }} {name};\n\
@@ -4812,10 +4812,10 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                 let (e_inc, e_dec) = if self.is_managed_ty(inner) {
                     (format!("{}_inc", inner_c), format!("{}_dec", inner_c))
                 } else {
-                    ("ISURUS_NOOP_RC".to_string(), "ISURUS_NOOP_RC".to_string())
+                    ("NC_NOOP_RC".to_string(), "NC_NOOP_RC".to_string())
                 };
                 self.out.push_str(&format!(
-                    "ISURUS_DEFINE_CHAN_EX({}, {}, {}, {}, {})\n",
+                    "NC_DEFINE_CHAN_EX({}, {}, {}, {}, {})\n",
                     name, inner_c, opt_c, e_inc, e_dec
                 ));
             }
@@ -4824,10 +4824,10 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                 self.out.push_str(&format!(
                     "typedef struct {{ uint8_t data[{n}]; }} {name};\n\
                      static inline uint8_t {name}_at({name} value, int64_t index) {{\n\
-                         return isurus_bytes_at(value.data, {n}, index);\n\
+                         return nc_bytes_at(value.data, {n}, index);\n\
                      }}\n\
                      static inline bool {name}_eq({name} a, {name} b) {{\n\
-                         return isurus_bytes_eq(a.data, b.data, {n});\n\
+                         return nc_bytes_eq(a.data, b.data, {n});\n\
                      }}\n"
                 ));
             }
@@ -4845,28 +4845,28 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                 let vc = self.c_type(v);
                 let opt_c = self.c_type(&Type::Opt(v.clone()));
                 let eq_fn = match k.as_ref() {
-                    Type::I64 => "isurus_eq_i64",
-                    Type::Bool => "isurus_eq_bool",
-                    Type::Str => "isurus_eq_str",
-                    _ => "isurus_eq_i64",
+                    Type::I64 => "nc_eq_i64",
+                    Type::Bool => "nc_eq_bool",
+                    Type::Str => "nc_eq_str",
+                    _ => "nc_eq_i64",
                 };
                 let (k_inc, k_dec) = if self.is_managed_ty(k) {
                     (format!("{}_inc", kc), format!("{}_dec", kc))
                 } else {
-                    ("ISURUS_NOOP_RC".to_string(), "ISURUS_NOOP_RC".to_string())
+                    ("NC_NOOP_RC".to_string(), "NC_NOOP_RC".to_string())
                 };
                 let (v_inc, v_dec) = if self.is_managed_ty(v) {
                     (format!("{}_inc", vc), format!("{}_dec", vc))
                 } else {
-                    ("ISURUS_NOOP_RC".to_string(), "ISURUS_NOOP_RC".to_string())
+                    ("NC_NOOP_RC".to_string(), "NC_NOOP_RC".to_string())
                 };
                 if self.type_graph.is_deep(ty) {
                     self.out.push_str(&format!(
-                        "ISURUS_DEFINE_MAP_REC({name}, {kc}, {vc}, {opt_c}, {eq_fn}, {k_inc}, {k_dec}, {v_inc}, {v_dec}, {vc}_release)\n"
+                        "NC_DEFINE_MAP_REC({name}, {kc}, {vc}, {opt_c}, {eq_fn}, {k_inc}, {k_dec}, {v_inc}, {v_dec}, {vc}_release)\n"
                     ));
                 } else {
                     self.out.push_str(&format!(
-                        "ISURUS_DEFINE_MAP({}, {}, {}, {}, {}, {}, {}, {}, {})\n",
+                        "NC_DEFINE_MAP({}, {}, {}, {}, {}, {}, {}, {}, {})\n",
                         name, kc, vc, opt_c, eq_fn, k_inc, k_dec, v_inc, v_dec
                     ));
                 }
@@ -4887,7 +4887,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
         for i in 0..rank {
             idx_params.push_str(&format!(", int64_t i{i}"));
             bounds.push_str(&format!(
-                "if (i{i} < 0 || i{i} >= {d}) isurus_tensor_bounds_fail(\"{name}\", i{i}, {d}); ",
+                "if (i{i} < 0 || i{i} >= {d}) nc_tensor_bounds_fail(\"{name}\", i{i}, {d}); ",
                 d = dims[i]
             ));
             arg_list.push_str(&format!(", i{i}"));
@@ -4897,7 +4897,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             offset = format!("({offset} * {d} + i{j})", d = dims[j]);
         }
         let shape_chk = if rank == 1 {
-            format!("if (i0 < 0 || i0 >= {total}) isurus_tensor_bounds_fail(\"{name}\", i0, {total});")
+            format!("if (i0 < 0 || i0 >= {total}) nc_tensor_bounds_fail(\"{name}\", i0, {total});")
         } else {
             bounds.clone()
         };
@@ -4911,8 +4911,8 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
              static inline {name} {name}_scale({name} a, {ec} s) {{ {name} r; for (int64_t i = 0; i < {total}; i++) r.data[i] = a.data[i] * s; return r; }}\n\
              static inline {name} {name}_relu({name} a) {{ {name} r; for (int64_t i = 0; i < {total}; i++) r.data[i] = a.data[i] > 0 ? a.data[i] : 0; return r; }}\n\
              static inline {ec} {name}_sum({name} a) {{ {ec} s = 0; for (int64_t i = 0; i < {total}; i++) s += a.data[i]; return s; }}\n\
-             static inline {name} {name}_from_vec(isurus_vec_{el} v) {{ {name} r; if (!v || v->len != {total}) isurus_tensor_shape_fail(\"{name}\", {total}, v ? v->len : 0); for (int64_t i = 0; i < {total}; i++) r.data[i] = v->data[i]; return r; }}\n\
-             static inline isurus_vec_{el} {name}_to_vec({name} a) {{ isurus_vec_{el} out = isurus_vec_{el}_new(); for (int64_t i = 0; i < {total}; i++) out = isurus_vec_{el}_push(out, a.data[i]); return out; }}\n",
+             static inline {name} {name}_from_vec(nc_vec_{el} v) {{ {name} r; if (!v || v->len != {total}) nc_tensor_shape_fail(\"{name}\", {total}, v ? v->len : 0); for (int64_t i = 0; i < {total}; i++) r.data[i] = v->data[i]; return r; }}\n\
+             static inline nc_vec_{el} {name}_to_vec({name} a) {{ nc_vec_{el} out = nc_vec_{el}_new(); for (int64_t i = 0; i < {total}; i++) out = nc_vec_{el}_push(out, a.data[i]); return out; }}\n",
             el = elem.c_mangled(),
         ));
     }
@@ -4945,14 +4945,14 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             if self.type_graph.is_deep(t) {
                 let name = self.c_type(t);
                 self.out
-                    .push_str(&format!("ISURUS_DECLARE_{kind}_HANDLE({name})\n"));
+                    .push_str(&format!("NC_DECLARE_{kind}_HANDLE({name})\n"));
             }
         }
 
         // 1c. Boxes, which likewise only need their handle until the types are complete.
         for t in &self.boxed_slot_types() {
             self.out.push_str(&format!(
-                "ISURUS_DECLARE_BOX(isurus_box_{})\n",
+                "NC_DECLARE_BOX(nc_box_{})\n",
                 t.c_mangled()
             ));
         }
@@ -4965,9 +4965,9 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     .push_str(&format!("    {} {};\n", self.c_type(&f.ty), f.name));
             }
             self.out
-                .push_str(&format!("}} isurus_struct_{};\n", s.name));
+                .push_str(&format!("}} nc_struct_{};\n", s.name));
             if self.named_has_rc(&s.name) {
-                let ct = format!("isurus_struct_{}", s.name);
+                let ct = format!("nc_struct_{}", s.name);
                 self.out.push_str(&format!(
                     "static inline {} {}_inc({} s);\nstatic inline void {}_dec({} s);\n",
                     ct, ct, ct, ct, ct
@@ -5044,21 +5044,21 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             }
             let idx = type_items.len();
             type_name_to_idx
-                .entry(format!("isurus_struct_{}", s.name))
+                .entry(format!("nc_struct_{}", s.name))
                 .or_insert(idx);
             type_items.push(TypeDeclItem::Struct(s_idx));
         }
         for (e_idx, e) in self.module.enums.iter().enumerate() {
             let idx = type_items.len();
             type_name_to_idx
-                .entry(format!("isurus_enum_{}", e.name))
+                .entry(format!("nc_enum_{}", e.name))
                 .or_insert(idx);
             type_items.push(TypeDeclItem::Enum(e_idx));
         }
 
         // Schedule non-Fn compound generics (e.g. vec[T], opt[T], res[O,E], map[K,V])
         // inside the topological sort unless they reference a compound Fn typedef or a
-        // deferred struct, so structs with `vec[T]` fields always see `isurus_vec_T`
+        // deferred struct, so structs with `vec[T]` fields always see `nc_vec_T`
         // (and its element/opt prerequisites) declared before them.
         let mut deferred_compound_indices: Vec<usize> = Vec::new();
         for (c_idx, t) in compound_generics.iter().enumerate() {
@@ -5176,7 +5176,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
         // 2b. Opaque C FFI handle forward declarations
         for ot in &self.module.opaque_types {
             self.out.push_str(&format!(
-                "typedef struct isurus_opaque_{} isurus_opaque_{};\n",
+                "typedef struct nc_opaque_{} nc_opaque_{};\n",
                 ot.name, ot.name
             ));
         }
@@ -5201,9 +5201,9 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         self.out.push_str(&format!("    {} {};\n", ct, f.name));
                     }
                     self.out
-                        .push_str(&format!("}} isurus_struct_{};\n", s.name));
+                        .push_str(&format!("}} nc_struct_{};\n", s.name));
                     if self.named_has_rc(&s.name) {
-                        let ct = format!("isurus_struct_{}", s.name);
+                        let ct = format!("nc_struct_{}", s.name);
                         self.out.push_str(&format!(
                             "static inline {} {}_inc({} s);\nstatic inline void {}_dec({} s);\n",
                             ct, ct, ct, ct, ct
@@ -5225,7 +5225,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     for (tag_num, &vidx) in tag_order.iter().enumerate() {
                         let v = &e.variants[vidx];
                         self.out.push_str(&format!(
-                            "#define ISURUS_TAG_{}_{} {}\n",
+                            "#define NC_TAG_{}_{} {}\n",
                             e.name, v.name, tag_num
                         ));
                         if v.payload.is_some() {
@@ -5245,9 +5245,9 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         }
                         self.out.push_str("    } data;\n");
                     }
-                    self.out.push_str(&format!("}} isurus_enum_{};\n", e.name));
+                    self.out.push_str(&format!("}} nc_enum_{};\n", e.name));
                     if self.named_has_rc(&e.name) {
-                        let ct = format!("isurus_enum_{}", e.name);
+                        let ct = format!("nc_enum_{}", e.name);
                         self.out.push_str(&format!(
                             "static inline {ct} {ct}_inc({ct} e);\nstatic inline void {ct}_dec({ct} e);\n"
                         ));
@@ -5284,9 +5284,9 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                 self.out.push_str(&format!("    {} {};\n", ct, f.name));
             }
             self.out
-                .push_str(&format!("}} isurus_struct_{};\n", s.name));
+                .push_str(&format!("}} nc_struct_{};\n", s.name));
             if self.named_has_rc(&s.name) {
-                let ct = format!("isurus_struct_{}", s.name);
+                let ct = format!("nc_struct_{}", s.name);
                 self.out.push_str(&format!(
                     "static inline {} {}_inc({} s);\nstatic inline void {}_dec({} s);\n",
                     ct, ct, ct, ct, ct
@@ -5346,14 +5346,14 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     }
                     self.out.push_str(&format!("    {} (*{})({});\n", rc, m.name, ps.join(", ")));
                 }
-                self.out.push_str(&format!("}} IsurusVTable_{tr_name};\n"));
+                self.out.push_str(&format!("}} NomancryVTable_{tr_name};\n"));
                 self.out.push_str(&format!(
-                    "typedef struct {{\n    void* data;\n    const IsurusVTable_{tr_name}* vtable;\n}} IsurusDyn_{tr_name};\n\
-                     static inline IsurusDyn_{tr_name} IsurusDyn_{tr_name}_inc(IsurusDyn_{tr_name} d) {{\n\
+                    "typedef struct {{\n    void* data;\n    const NomancryVTable_{tr_name}* vtable;\n}} NomancryDyn_{tr_name};\n\
+                     static inline NomancryDyn_{tr_name} NomancryDyn_{tr_name}_inc(NomancryDyn_{tr_name} d) {{\n\
                          if (d.vtable && d.vtable->rc_inc && d.data) d.vtable->rc_inc(d.data);\n\
                          return d;\n\
                      }}\n\
-                     static inline void IsurusDyn_{tr_name}_dec(IsurusDyn_{tr_name} d) {{\n\
+                     static inline void NomancryDyn_{tr_name}_dec(NomancryDyn_{tr_name} d) {{\n\
                          if (d.vtable && d.vtable->rc_dec && d.data) d.vtable->rc_dec(d.data);\n\
                      }}\n\n"
                 ));
@@ -5372,12 +5372,12 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
         for t in &self.boxed_slot_types() {
             let inner = self.c_type(t);
             let empty = if matches!(t, Type::Opt(_)) {
-                "ISURUS_BOX_IS_NONE"
+                "NC_BOX_IS_NONE"
             } else {
-                "ISURUS_BOX_ALWAYS"
+                "NC_BOX_ALWAYS"
             };
             self.out.push_str(&format!(
-                "ISURUS_DEFINE_BOX(isurus_box_{}, {inner}, {inner}_release, {empty})\n",
+                "NC_DEFINE_BOX(nc_box_{}, {inner}, {inner}_release, {empty})\n",
                 t.c_mangled()
             ));
         }
@@ -5405,14 +5405,14 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             .filter(|s| self.named_has_rc(&s.name))
             .collect();
         for s in &rc_structs {
-            let ct = format!("isurus_struct_{}", s.name);
+            let ct = format!("nc_struct_{}", s.name);
             self.out.push_str(&format!(
                 "static inline {} {}_inc({} s);\nstatic inline void {}_dec({} s);\n",
                 ct, ct, ct, ct, ct
             ));
         }
         for s in &rc_structs {
-            let ct = format!("isurus_struct_{}", s.name);
+            let ct = format!("nc_struct_{}", s.name);
             self.out
                 .push_str(&format!("static inline {} {}_inc({} s) {{\n", ct, ct, ct));
             for field in &s.fields {
@@ -5435,7 +5435,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             self.out.push_str("}\n");
             if self.type_graph.is_deep(&Type::Named(s.name.clone())) {
                 self.out.push_str(&format!(
-                    "static inline void {ct}_release({ct} s, isurus_drop_node** list) {{\n"
+                    "static inline void {ct}_release({ct} s, nc_drop_node** list) {{\n"
                 ));
                 for field in &s.fields {
                     let slot = format!("s.{}", field.name);
@@ -5456,7 +5456,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             .filter(|e| self.named_has_rc(&e.name))
             .collect();
         for e in &rc_enums {
-            let ct = format!("isurus_enum_{}", e.name);
+            let ct = format!("nc_enum_{}", e.name);
             for (op, ret, tail) in [("inc", ct.as_str(), "    return e;\n"), ("dec", "void", "")] {
                 self.out.push_str(&format!(
                     "static inline {ret} {ct}_{op}({ct} e) {{\n    switch (e.tag) {{\n"
@@ -5464,7 +5464,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                 for v in &e.variants {
                     if let Some(ty) = v.payload.as_ref().filter(|ty| self.ty_needs_rc(ty)) {
                         self.out.push_str(&format!(
-                            "    case ISURUS_TAG_{}_{}: {}_{op}(e.data.{}); break;\n",
+                            "    case NC_TAG_{}_{}: {}_{op}(e.data.{}); break;\n",
                             e.name,
                             v.name,
                             self.slot_ctype(&e.name, false, ty),
@@ -5476,7 +5476,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             }
             if self.type_graph.is_deep(&Type::Named(e.name.clone())) {
                 self.out.push_str(&format!(
-                    "static inline void {ct}_release({ct} e, isurus_drop_node** list) {{\n    switch (e.tag) {{\n"
+                    "static inline void {ct}_release({ct} e, nc_drop_node** list) {{\n    switch (e.tag) {{\n"
                 ));
                 for v in &e.variants {
                     let value = format!("e.data.{}", v.name);
@@ -5486,7 +5486,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         .and_then(|ty| self.release_slot(&e.name, false, ty, &value))
                     {
                         self.out.push_str(&format!(
-                            "    case ISURUS_TAG_{}_{}: {stmt} break;\n",
+                            "    case NC_TAG_{}_{}: {stmt} break;\n",
                             e.name, v.name
                         ));
                     }
@@ -5521,7 +5521,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
         if f.name == "main" {
             self.fn_has_frame = true;
             self.out.push_str(&format!(
-                "int main(int argc, char** argv) {{\n  isurus_init_args(argc, argv);\n  isurus_frame_push(\"main\", \"{}.nc\", {});\n",
+                "int main(int argc, char** argv) {{\n  nc_init_args(argc, argv);\n  nc_frame_push(\"main\", \"{}.nc\", {});\n",
                 c_escape(&self.module.name),
                 f.span.line
             ));
@@ -5531,16 +5531,16 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                 for cap in &f.uses {
                     match cap.as_str() {
                         "FS" => {
-                            mask_parts.push("ISURUS_SANDBOX_ALLOW_FS_READ");
-                            mask_parts.push("ISURUS_SANDBOX_ALLOW_FS_WRITE");
+                            mask_parts.push("NC_SANDBOX_ALLOW_FS_READ");
+                            mask_parts.push("NC_SANDBOX_ALLOW_FS_WRITE");
                         }
-                        "FS.Read" => mask_parts.push("ISURUS_SANDBOX_ALLOW_FS_READ"),
-                        "FS.Write" => mask_parts.push("ISURUS_SANDBOX_ALLOW_FS_WRITE"),
+                        "FS.Read" => mask_parts.push("NC_SANDBOX_ALLOW_FS_READ"),
+                        "FS.Write" => mask_parts.push("NC_SANDBOX_ALLOW_FS_WRITE"),
                         c if c == "Net" || c.starts_with("Net.") => {
-                            mask_parts.push("ISURUS_SANDBOX_ALLOW_NET");
+                            mask_parts.push("NC_SANDBOX_ALLOW_NET");
                         }
                         c if c == "Proc" || c.starts_with("Proc.") => {
-                            mask_parts.push("ISURUS_SANDBOX_ALLOW_PROC");
+                            mask_parts.push("NC_SANDBOX_ALLOW_PROC");
                         }
                         _ => {}
                     }
@@ -5548,7 +5548,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                 mask_parts.sort_unstable();
                 mask_parts.dedup();
                 let mask_expr = if mask_parts.is_empty() {
-                    "ISURUS_SANDBOX_ALLOW_NONE".to_string()
+                    "NC_SANDBOX_ALLOW_NONE".to_string()
                 } else {
                     mask_parts.join(" | ")
                 };
@@ -5563,10 +5563,10 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         .map(|p| format!("\"{}\"", c_escape(p)))
                         .collect();
                     self.out.push_str(&format!(
-                        "    const char* isurus_sb_ro[] = {{ {} }};\n",
+                        "    const char* nc_sb_ro[] = {{ {} }};\n",
                         elems.join(", ")
                     ));
-                    ("isurus_sb_ro".to_string(), elems.len())
+                    ("nc_sb_ro".to_string(), elems.len())
                 };
                 let (rw_arg, rw_len) = if self.os_sandbox.rw_paths.is_empty() {
                     ("(const char* const*)NULL".to_string(), 0usize)
@@ -5578,13 +5578,13 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         .map(|p| format!("\"{}\"", c_escape(p)))
                         .collect();
                     self.out.push_str(&format!(
-                        "    const char* isurus_sb_rw[] = {{ {} }};\n",
+                        "    const char* nc_sb_rw[] = {{ {} }};\n",
                         elems.join(", ")
                     ));
-                    ("isurus_sb_rw".to_string(), elems.len())
+                    ("nc_sb_rw".to_string(), elems.len())
                 };
                 self.out.push_str(&format!(
-                    "    int isurus_sb_rc = isurus_sandbox_apply({mask_expr}, {ro_arg}, (size_t){ro_len}u, {rw_arg}, (size_t){rw_len}u, {strict_int});\n    if (isurus_sb_rc != ISURUS_SANDBOX_OK && {strict_int}) {{\n      fprintf(stderr, \"isurus: os sandbox failed (rc=%d)\\n\", isurus_sb_rc);\n      return 126;\n    }}\n  }}\n"
+                    "    int nc_sb_rc = nc_sandbox_apply({mask_expr}, {ro_arg}, (size_t){ro_len}u, {rw_arg}, (size_t){rw_len}u, {strict_int});\n    if (nc_sb_rc != NC_SANDBOX_OK && {strict_int}) {{\n      fprintf(stderr, \"nc: os sandbox failed (rc=%d)\\n\", nc_sb_rc);\n      return 126;\n    }}\n  }}\n"
                 ));
             }
         } else {
@@ -5596,7 +5596,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             self.out.push_str(&sig);
             if self.fn_has_frame {
                 self.out.push_str(&format!(
-                    " {{\n    isurus_frame_push(\"{}\", \"{}.nc\", {});\n",
+                    " {{\n    nc_frame_push(\"{}\", \"{}.nc\", {});\n",
                     c_escape(&f.name),
                     c_escape(&self.module.name),
                     f.span.line
@@ -5622,13 +5622,13 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
         let top_z = self.zeroize_scopes.pop().unwrap_or_default();
         for vname in top_z.into_iter().rev() {
             self.out.push_str(&format!(
-                "    isurus_secret_barrier(&{}, sizeof({}));\n    isurus_zeroize(&{}, sizeof({}));\n",
+                "    nc_secret_barrier(&{}, sizeof({}));\n    nc_zeroize(&{}, sizeof({}));\n",
                 vname, vname, vname, vname
             ));
         }
 
         if self.fn_has_frame {
-            self.out.push_str("    isurus_frame_pop();\n");
+            self.out.push_str("    nc_frame_pop();\n");
         }
         if f.name == "main" && f.ret_ty == Type::Unit {
             self.out.push_str("    return 0;\n");
@@ -5669,7 +5669,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         .clone()
                         .unwrap_or_else(|| crate::loader::extern_link_name(&f.name).to_string())
                 } else {
-                    format!("isurus_fn_{}", f.name)
+                    format!("nc_fn_{}", f.name)
                 };
                 fn_owner_c_sym.insert(c_sym, owner.clone());
             }
@@ -5757,13 +5757,13 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
         let combined_for_rt = format!("{}\n{}\n{}", shared_types_c, wrappers_c, all_bodies_concat);
         let rt = filter_runtime_header(include_str!("../runtime/nc_rt.h"), &combined_for_rt, "");
 
-        let mut shared_header = String::from("#ifndef ISURUS_SHARED_H\n#define ISURUS_SHARED_H\n");
+        let mut shared_header = String::from("#ifndef NC_SHARED_H\n#define NC_SHARED_H\n");
         if !pol_hdr.is_empty() {
             shared_header.push_str(pol_hdr);
         }
         if use_rt_obj {
-            shared_header.push_str("#define ISURUS_RT_USE_OBJ 1\n");
-            shared_header.push_str("#define ISURUS_NEEDS_OS_HEADERS 1\n");
+            shared_header.push_str("#define NC_RT_USE_OBJ 1\n");
+            shared_header.push_str("#define NC_NEEDS_OS_HEADERS 1\n");
         }
         shared_header.push_str(&rt);
         shared_header.push('\n');
@@ -5776,21 +5776,21 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             shared_header.push('\n');
         }
         shared_header.push_str(CLANG_WARNINGS_POP);
-        shared_header.push_str("\n#endif /* ISURUS_SHARED_H */\n");
+        shared_header.push_str("\n#endif /* NC_SHARED_H */\n");
         let shared_hash = crate::sha256::sha256_hex(shared_header.as_bytes());
 
         // Build per-module <mod>.h and <mod>.c
         let mut units: Vec<ModularUnit> = Vec::new();
         for mod_name in &self.module.module_order {
             let guard = format!(
-                "ISURUS_MOD_{}_H",
+                "NC_MOD_{}_H",
                 mod_name
                     .chars()
                     .map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_uppercase() } else { '_' })
                     .collect::<String>()
             );
             let mut header_code = format!(
-                "#ifndef {guard}\n#define {guard}\n#include \"isurus_shared.h\"\n\n"
+                "#ifndef {guard}\n#define {guard}\n#include \"nc_shared.h\"\n\n"
             );
             let mut private_decls = String::new();
             let mut emitted_extern_syms: HashSet<String> = HashSet::new();
@@ -5857,7 +5857,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                 .cloned()
                 .collect();
 
-            let mut source_code = String::from("#include \"isurus_shared.h\"\n");
+            let mut source_code = String::from("#include \"nc_shared.h\"\n");
             for dep in &deps {
                 source_code.push_str(&format!("#include \"{}.h\"\n", dep));
             }
@@ -5903,7 +5903,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             for m in &im.methods {
                 let mut fclone = m.clone();
                 fclone.name = format!("__trait_{}_{}_{}", im.trait_name, tm, m.name);
-                let sig = self.fn_sig_c(&fclone).replace(&format!("isurus_fn___trait_{}_{}_{}", im.trait_name, tm, m.name), &format!("isurus_trait_{}_{}_{}", im.trait_name, tm, m.name));
+                let sig = self.fn_sig_c(&fclone).replace(&format!("nc_fn___trait_{}_{}_{}", im.trait_name, tm, m.name), &format!("nc_trait_{}_{}_{}", im.trait_name, tm, m.name));
                 self.out.push_str(&sig);
                 self.out.push_str(";\n");
             }
@@ -5949,15 +5949,15 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         String::new()
                     };
                     self.out.push_str(&format!(
-                        "typedef struct {{\n    int64_t rc;\n    {tc} value;\n}} IsurusDynBox_{tm};\n\
-                         static void IsurusDynBox_{tm}_rc_inc(void* data) {{\n\
-                             if (data) (void)isurus_rc_add(&((IsurusDynBox_{tm}*)data)->rc, 1);\n\
+                        "typedef struct {{\n    int64_t rc;\n    {tc} value;\n}} NomancryDynBox_{tm};\n\
+                         static void NomancryDynBox_{tm}_rc_inc(void* data) {{\n\
+                             if (data) (void)nc_rc_add(&((NomancryDynBox_{tm}*)data)->rc, 1);\n\
                          }}\n\
-                         static void IsurusDynBox_{tm}_rc_dec(void* data) {{\n\
+                         static void NomancryDynBox_{tm}_rc_dec(void* data) {{\n\
                              if (!data) return;\n\
-                             IsurusDynBox_{tm}* box = (IsurusDynBox_{tm}*)data;\n\
-                             if (isurus_rc_add(&box->rc, -1) == 0) {{\n\
-                         {drop_inner}        ISURUS_COUNT_LIVE(-1);\n\
+                             NomancryDynBox_{tm}* box = (NomancryDynBox_{tm}*)data;\n\
+                             if (nc_rc_add(&box->rc, -1) == 0) {{\n\
+                         {drop_inner}        NC_COUNT_LIVE(-1);\n\
                                  free(box);\n\
                              }}\n\
                          }}\n"
@@ -5966,23 +5966,23 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                 let tr_name = &im.trait_name;
                 if let Some(tr) = self.module.traits.iter().find(|t| &t.name == tr_name) {
                     let mut vtable_entries = vec![
-                        format!("IsurusDynBox_{tm}_rc_inc"),
-                        format!("IsurusDynBox_{tm}_rc_dec"),
+                        format!("NomancryDynBox_{tm}_rc_inc"),
+                        format!("NomancryDynBox_{tm}_rc_dec"),
                     ];
                     for m in &tr.methods {
                         let rc = self.c_type(&m.ret_ty);
-                        let mut ps = vec!["void* __isurus_dyn_self".to_string()];
+                        let mut ps = vec!["void* __nc_dyn_self".to_string()];
                         let mut call_args = vec!["__box->value".to_string()];
                         for (pi, p) in m.params.iter().skip(1).enumerate() {
                             ps.push(format!("{} __arg{}", self.c_type(&p.ty), pi));
                             call_args.push(format!("__arg{}", pi));
                         }
-                        let thunk_name = format!("isurus_dyn_thunk_{tr_name}_{tm}_{}", m.name);
+                        let thunk_name = format!("nc_dyn_thunk_{tr_name}_{tm}_{}", m.name);
                         let ret_kw = if m.ret_ty == Type::Unit { "" } else { "return " };
                         self.out.push_str(&format!(
                             "static {rc} {thunk_name}({}) {{\n\
-                                 IsurusDynBox_{tm}* __box = (IsurusDynBox_{tm}*)__isurus_dyn_self;\n\
-                                 {ret_kw}isurus_trait_{tr_name}_{tm}_{}({});\n\
+                                 NomancryDynBox_{tm}* __box = (NomancryDynBox_{tm}*)__nc_dyn_self;\n\
+                                 {ret_kw}nc_trait_{tr_name}_{tm}_{}({});\n\
                              }}\n",
                             ps.join(", "),
                             m.name,
@@ -5991,16 +5991,16 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         vtable_entries.push(thunk_name);
                     }
                     self.out.push_str(&format!(
-                        "static const IsurusVTable_{tr_name} IsurusVTable_{tr_name}_{tm} = {{ {} }};\n\
-                         static inline IsurusDyn_{tr_name} IsurusDyn_{tr_name}_from_{tm}({tc} val) {{\n\
-                             IsurusDynBox_{tm}* box = (IsurusDynBox_{tm}*)malloc(sizeof(IsurusDynBox_{tm}));\n\
-                             if (!box) isurus_oom();\n\
+                        "static const NomancryVTable_{tr_name} NomancryVTable_{tr_name}_{tm} = {{ {} }};\n\
+                         static inline NomancryDyn_{tr_name} NomancryDyn_{tr_name}_from_{tm}({tc} val) {{\n\
+                             NomancryDynBox_{tm}* box = (NomancryDynBox_{tm}*)malloc(sizeof(NomancryDynBox_{tm}));\n\
+                             if (!box) nc_oom();\n\
                              box->rc = 1;\n\
                              box->value = val;\n\
-                             ISURUS_COUNT_LIVE(1);\n\
-                             IsurusDyn_{tr_name} d;\n\
+                             NC_COUNT_LIVE(1);\n\
+                             NomancryDyn_{tr_name} d;\n\
                              d.data = (void*)box;\n\
-                             d.vtable = &IsurusVTable_{tr_name}_{tm};\n\
+                             d.vtable = &NomancryVTable_{tr_name}_{tm};\n\
                              return d;\n\
                          }}\n\n",
                         vtable_entries.join(", ")
@@ -6023,15 +6023,15 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             self.fn_locals.clear();
                 self.zeroize_scopes.push(Vec::new());
                 self.track_secret_parameters(&f.params);
-                let cname = format!("isurus_trait_{}_{}_{}", im.trait_name, tm, f.name);
+                let cname = format!("nc_trait_{}_{}_{}", im.trait_name, tm, f.name);
                 let mut fclone = f.clone();
                 fclone.name = format!("__trait_{}_{}_{}", im.trait_name, tm, f.name);
-                let sig = self.fn_sig_c(&fclone).replace(&format!("isurus_fn___trait_{}_{}_{}", im.trait_name, tm, f.name), &cname);
+                let sig = self.fn_sig_c(&fclone).replace(&format!("nc_fn___trait_{}_{}_{}", im.trait_name, tm, f.name), &cname);
                 self.fn_has_frame = self.fn_needs_frame(f);
                 self.out.push_str(&sig);
                 if self.fn_has_frame {
                     self.out.push_str(&format!(
-                        " {{\n    isurus_frame_push(\"{}\", \"{}.nc\", {});\n",
+                        " {{\n    nc_frame_push(\"{}\", \"{}.nc\", {});\n",
                         c_escape(&cname),
                         c_escape(&self.module.name),
                         f.span.line
@@ -6053,12 +6053,12 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                 let top_z = self.zeroize_scopes.pop().unwrap_or_default();
                 for vname in top_z.into_iter().rev() {
                     self.out.push_str(&format!(
-                        "    isurus_secret_barrier(&{}, sizeof({}));\n    isurus_zeroize(&{}, sizeof({}));\n",
+                        "    nc_secret_barrier(&{}, sizeof({}));\n    nc_zeroize(&{}, sizeof({}));\n",
                         vname, vname, vname, vname
                     ));
                 }
                 if self.fn_has_frame {
-                    self.out.push_str("    isurus_frame_pop();\n");
+                    self.out.push_str("    nc_frame_pop();\n");
                 }
                 self.out.push_str("}\n\n");
             }
@@ -6083,7 +6083,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             if f.name == "main" {
                 self.fn_has_frame = true;
                 self.out.push_str(&format!(
-                    "int main(int argc, char** argv) {{\n  isurus_init_args(argc, argv);\n  isurus_frame_push(\"main\", \"{}.nc\", {});\n",
+                    "int main(int argc, char** argv) {{\n  nc_init_args(argc, argv);\n  nc_frame_push(\"main\", \"{}.nc\", {});\n",
                     c_escape(&self.module.name),
                     f.span.line
                 ));
@@ -6093,16 +6093,16 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     for cap in &f.uses {
                         match cap.as_str() {
                             "FS" => {
-                                mask_parts.push("ISURUS_SANDBOX_ALLOW_FS_READ");
-                                mask_parts.push("ISURUS_SANDBOX_ALLOW_FS_WRITE");
+                                mask_parts.push("NC_SANDBOX_ALLOW_FS_READ");
+                                mask_parts.push("NC_SANDBOX_ALLOW_FS_WRITE");
                             }
-                            "FS.Read" => mask_parts.push("ISURUS_SANDBOX_ALLOW_FS_READ"),
-                            "FS.Write" => mask_parts.push("ISURUS_SANDBOX_ALLOW_FS_WRITE"),
+                            "FS.Read" => mask_parts.push("NC_SANDBOX_ALLOW_FS_READ"),
+                            "FS.Write" => mask_parts.push("NC_SANDBOX_ALLOW_FS_WRITE"),
                             c if c == "Net" || c.starts_with("Net.") => {
-                                mask_parts.push("ISURUS_SANDBOX_ALLOW_NET");
+                                mask_parts.push("NC_SANDBOX_ALLOW_NET");
                             }
                             c if c == "Proc" || c.starts_with("Proc.") => {
-                                mask_parts.push("ISURUS_SANDBOX_ALLOW_PROC");
+                                mask_parts.push("NC_SANDBOX_ALLOW_PROC");
                             }
                             _ => {}
                         }
@@ -6110,7 +6110,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     mask_parts.sort_unstable();
                     mask_parts.dedup();
                     let mask_expr = if mask_parts.is_empty() {
-                        "ISURUS_SANDBOX_ALLOW_NONE".to_string()
+                        "NC_SANDBOX_ALLOW_NONE".to_string()
                     } else {
                         mask_parts.join(" | ")
                     };
@@ -6125,10 +6125,10 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                             .map(|p| format!("\"{}\"", c_escape(p)))
                             .collect();
                         self.out.push_str(&format!(
-                            "    const char* isurus_sb_ro[] = {{ {} }};\n",
+                            "    const char* nc_sb_ro[] = {{ {} }};\n",
                             elems.join(", ")
                         ));
-                        ("isurus_sb_ro".to_string(), elems.len())
+                        ("nc_sb_ro".to_string(), elems.len())
                     };
                     let (rw_arg, rw_len) = if self.os_sandbox.rw_paths.is_empty() {
                         ("(const char* const*)NULL".to_string(), 0usize)
@@ -6140,13 +6140,13 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                             .map(|p| format!("\"{}\"", c_escape(p)))
                             .collect();
                         self.out.push_str(&format!(
-                            "    const char* isurus_sb_rw[] = {{ {} }};\n",
+                            "    const char* nc_sb_rw[] = {{ {} }};\n",
                             elems.join(", ")
                         ));
-                        ("isurus_sb_rw".to_string(), elems.len())
+                        ("nc_sb_rw".to_string(), elems.len())
                     };
                     self.out.push_str(&format!(
-                        "    int isurus_sb_rc = isurus_sandbox_apply({mask_expr}, {ro_arg}, (size_t){ro_len}u, {rw_arg}, (size_t){rw_len}u, {strict_int});\n    if (isurus_sb_rc != ISURUS_SANDBOX_OK && {strict_int}) {{\n      fprintf(stderr, \"isurus: os sandbox failed (rc=%d)\\n\", isurus_sb_rc);\n      return 126;\n    }}\n  }}\n"
+                        "    int nc_sb_rc = nc_sandbox_apply({mask_expr}, {ro_arg}, (size_t){ro_len}u, {rw_arg}, (size_t){rw_len}u, {strict_int});\n    if (nc_sb_rc != NC_SANDBOX_OK && {strict_int}) {{\n      fprintf(stderr, \"nc: os sandbox failed (rc=%d)\\n\", nc_sb_rc);\n      return 126;\n    }}\n  }}\n"
                     ));
                 }
             } else {
@@ -6159,7 +6159,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                 self.out.push_str(&sig);
                 if self.fn_has_frame {
                     self.out.push_str(&format!(
-                        " {{\n    isurus_frame_push(\"{}\", \"{}.nc\", {});\n",
+                        " {{\n    nc_frame_push(\"{}\", \"{}.nc\", {});\n",
                         c_escape(&f.name),
                         c_escape(&self.module.name),
                         f.span.line
@@ -6186,13 +6186,13 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             let top_z = self.zeroize_scopes.pop().unwrap_or_default();
             for vname in top_z.into_iter().rev() {
                 self.out.push_str(&format!(
-                    "    isurus_secret_barrier(&{}, sizeof({}));\n    isurus_zeroize(&{}, sizeof({}));\n",
+                    "    nc_secret_barrier(&{}, sizeof({}));\n    nc_zeroize(&{}, sizeof({}));\n",
                     vname, vname, vname, vname
                 ));
             }
 
             if self.fn_has_frame {
-                self.out.push_str("    isurus_frame_pop();\n");
+                self.out.push_str("    nc_frame_pop();\n");
             }
             if f.name == "main" && f.ret_ty == Type::Unit {
                 self.out.push_str("    return 0;\n");
@@ -6252,13 +6252,13 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             || self.emits_pqc_bridge_xwing
         {
             if self.emits_pqc_bridge_mldsa {
-                pqc_sources.push_str("#define ISURUS_PQC_BRIDGE_MLDSA 1\n");
+                pqc_sources.push_str("#define NC_PQC_BRIDGE_MLDSA 1\n");
             }
             if self.emits_pqc_bridge_mlkem {
-                pqc_sources.push_str("#define ISURUS_PQC_BRIDGE_MLKEM 1\n");
+                pqc_sources.push_str("#define NC_PQC_BRIDGE_MLKEM 1\n");
             }
             if self.emits_pqc_bridge_xwing {
-                pqc_sources.push_str("#define ISURUS_PQC_BRIDGE_XWING 1\n");
+                pqc_sources.push_str("#define NC_PQC_BRIDGE_XWING 1\n");
             }
             pqc_sources.push_str(include_str!("../runtime/nc_pqc_bridge.h"));
         }
@@ -6267,14 +6267,14 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             pqc_sources.push_str(include_str!("../runtime/nc_redis_client.h"));
             pqc_sources.push_str(
                 &include_str!("../runtime/nc_http_client_live.h")
-                    .replace("isurus_http_decode_chunked", "isurus_hc_decode_chunked"),
+                    .replace("nc_http_decode_chunked", "nc_hc_decode_chunked"),
             );
             pqc_sources.push_str(include_str!("../runtime/nc_live_net_bridge.h"));
             pqc_sources.push_str(
-                "static inline isurus_res_str_str isurus_stdlib_pg_query(isurus_str host, int64_t port, isurus_str user, isurus_str db, isurus_str sql) { if (!isurus_policy_host_allowed(host)) return isurus_res_str_str_err(\"pg_query: host is not in [policy].allow_hosts\"); int ok = 0; char* s = isurus_live_pg_query_str(host, port, user, db, sql, &ok); isurus_str out = s ? isurus_str_own(s) : \"out of memory\"; return ok ? isurus_res_str_str_ok(out) : isurus_res_str_str_err(out); }\n\
-                 static inline isurus_res_str_str isurus_stdlib_redis_cmd(isurus_str host, int64_t port, isurus_str cmd, isurus_str key, isurus_str val) { int ok = 0; char* s = isurus_live_redis_cmd_str(host, port, cmd, key, val, &ok); isurus_str out = s ? isurus_str_own(s) : \"out of memory\"; return ok ? isurus_res_str_str_ok(out) : isurus_res_str_str_err(out); }\n\
-                 static inline isurus_res_str_str isurus_stdlib_http_live_request(isurus_str host, int64_t port, isurus_str method, isurus_str path, isurus_str body) { int ok = 0; char* s = isurus_live_http_req_str(host, port, method, path, NULL, body, &ok); isurus_str out = s ? isurus_str_own(s) : \"out of memory\"; return ok ? isurus_res_str_str_ok(out) : isurus_res_str_str_err(out); }\n\
-                 static inline isurus_res_str_str isurus_stdlib_http_live_post_json(isurus_str host, int64_t port, isurus_str path, isurus_str body) { int ok = 0; char* s = isurus_live_http_req_str(host, port, \"POST\", path, \"Content-Type: application/json\\r\\n\", body, &ok); isurus_str out = s ? isurus_str_own(s) : \"out of memory\"; return ok ? isurus_res_str_str_ok(out) : isurus_res_str_str_err(out); }\n"
+                "static inline nc_res_str_str nc_stdlib_pg_query(nc_str host, int64_t port, nc_str user, nc_str db, nc_str sql) { if (!nc_policy_host_allowed(host)) return nc_res_str_str_err(\"pg_query: host is not in [policy].allow_hosts\"); int ok = 0; char* s = nc_live_pg_query_str(host, port, user, db, sql, &ok); nc_str out = s ? nc_str_own(s) : \"out of memory\"; return ok ? nc_res_str_str_ok(out) : nc_res_str_str_err(out); }\n\
+                 static inline nc_res_str_str nc_stdlib_redis_cmd(nc_str host, int64_t port, nc_str cmd, nc_str key, nc_str val) { int ok = 0; char* s = nc_live_redis_cmd_str(host, port, cmd, key, val, &ok); nc_str out = s ? nc_str_own(s) : \"out of memory\"; return ok ? nc_res_str_str_ok(out) : nc_res_str_str_err(out); }\n\
+                 static inline nc_res_str_str nc_stdlib_http_live_request(nc_str host, int64_t port, nc_str method, nc_str path, nc_str body) { int ok = 0; char* s = nc_live_http_req_str(host, port, method, path, NULL, body, &ok); nc_str out = s ? nc_str_own(s) : \"out of memory\"; return ok ? nc_res_str_str_ok(out) : nc_res_str_str_err(out); }\n\
+                 static inline nc_res_str_str nc_stdlib_http_live_post_json(nc_str host, int64_t port, nc_str path, nc_str body) { int ok = 0; char* s = nc_live_http_req_str(host, port, \"POST\", path, \"Content-Type: application/json\\r\\n\", body, &ok); nc_str out = s ? nc_str_own(s) : \"out of memory\"; return ok ? nc_res_str_str_ok(out) : nc_res_str_str_err(out); }\n"
             );
         }
         if self.type_info.uses_pg {
@@ -6289,55 +6289,55 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
         }
         if self.emits_async_runtime {
             let async_hdr = include_str!("../runtime/nc_async_runtime.h")
-                .replace("isurus_cancel_init", "isurus_ac_cancel_init")
-                .replace("isurus_cancel_trigger", "isurus_ac_cancel_trigger")
-                .replace("isurus_cancel_is_cancelled", "isurus_ac_cancel_is_cancelled");
+                .replace("nc_cancel_init", "nc_ac_cancel_init")
+                .replace("nc_cancel_trigger", "nc_ac_cancel_trigger")
+                .replace("nc_cancel_is_cancelled", "nc_ac_cancel_is_cancelled");
             pqc_sources.push_str(&async_hdr);
             pqc_sources.push_str(
                 "\n/* First-class async/spawn/await lazy global work-stealing pool */\n\
-                 static isurus_async_runtime_t __isurus_global_rt;\n\
-                 static int __isurus_global_rt_inited = 0;\n\
+                 static nc_async_runtime_t __nc_global_rt;\n\
+                 static int __nc_global_rt_inited = 0;\n\
                  #ifndef _WIN32\n\
-                 static pthread_mutex_t __isurus_global_rt_mu = PTHREAD_MUTEX_INITIALIZER;\n\
-                 static pthread_once_t __isurus_global_rt_once = PTHREAD_ONCE_INIT;\n\
-                 static inline void __isurus_global_rt_atexit(void) {\n\
+                 static pthread_mutex_t __nc_global_rt_mu = PTHREAD_MUTEX_INITIALIZER;\n\
+                 static pthread_once_t __nc_global_rt_once = PTHREAD_ONCE_INIT;\n\
+                 static inline void __nc_global_rt_atexit(void) {\n\
                      int inited;\n\
-                     pthread_mutex_lock(&__isurus_global_rt_mu);\n\
-                     inited = __isurus_global_rt_inited;\n\
-                     pthread_mutex_unlock(&__isurus_global_rt_mu);\n\
+                     pthread_mutex_lock(&__nc_global_rt_mu);\n\
+                     inited = __nc_global_rt_inited;\n\
+                     pthread_mutex_unlock(&__nc_global_rt_mu);\n\
                      /* Unlocked: a task that spawns while we drain takes this lock. */\n\
-                     if (inited) isurus_async_runtime_shutdown(&__isurus_global_rt, 1);\n\
+                     if (inited) nc_async_runtime_shutdown(&__nc_global_rt, 1);\n\
                  }\n\
-                 static inline void __isurus_global_rt_reg_atexit(void) {\n\
-                     (void)atexit(__isurus_global_rt_atexit);\n\
+                 static inline void __nc_global_rt_reg_atexit(void) {\n\
+                     (void)atexit(__nc_global_rt_atexit);\n\
                  }\n\
-                 static inline isurus_async_runtime_t* __isurus_get_global_rt(void) {\n\
-                     (void)pthread_once(&__isurus_global_rt_once, __isurus_global_rt_reg_atexit);\n\
-                     pthread_mutex_lock(&__isurus_global_rt_mu);\n\
-                     if (!__isurus_global_rt_inited) {\n\
-                         if (!isurus_str_rc_mt) isurus_str_rc_mt = 1;\n\
-                         if (isurus_async_runtime_init(&__isurus_global_rt, 8U, 64U) == ISURUS_ASYNC_OK) {\n\
-                             __isurus_global_rt_inited = 1;\n\
+                 static inline nc_async_runtime_t* __nc_get_global_rt(void) {\n\
+                     (void)pthread_once(&__nc_global_rt_once, __nc_global_rt_reg_atexit);\n\
+                     pthread_mutex_lock(&__nc_global_rt_mu);\n\
+                     if (!__nc_global_rt_inited) {\n\
+                         if (!nc_str_rc_mt) nc_str_rc_mt = 1;\n\
+                         if (nc_async_runtime_init(&__nc_global_rt, 8U, 64U) == NC_ASYNC_OK) {\n\
+                             __nc_global_rt_inited = 1;\n\
                          }\n\
                      }\n\
-                     pthread_mutex_unlock(&__isurus_global_rt_mu);\n\
-                     return &__isurus_global_rt;\n\
+                     pthread_mutex_unlock(&__nc_global_rt_mu);\n\
+                     return &__nc_global_rt;\n\
                  }\n\
                  #else\n\
-                 static inline void __isurus_global_rt_atexit(void) {\n\
-                     if (__isurus_global_rt_inited) {\n\
-                         isurus_async_runtime_shutdown(&__isurus_global_rt, 1);\n\
+                 static inline void __nc_global_rt_atexit(void) {\n\
+                     if (__nc_global_rt_inited) {\n\
+                         nc_async_runtime_shutdown(&__nc_global_rt, 1);\n\
                      }\n\
                  }\n\
-                 static inline isurus_async_runtime_t* __isurus_get_global_rt(void) {\n\
-                     if (!__isurus_global_rt_inited) {\n\
-                         if (!isurus_str_rc_mt) isurus_str_rc_mt = 1;\n\
-                         if (isurus_async_runtime_init(&__isurus_global_rt, 8U, 64U) == ISURUS_ASYNC_OK) {\n\
-                             __isurus_global_rt_inited = 1;\n\
-                             (void)atexit(__isurus_global_rt_atexit);\n\
+                 static inline nc_async_runtime_t* __nc_get_global_rt(void) {\n\
+                     if (!__nc_global_rt_inited) {\n\
+                         if (!nc_str_rc_mt) nc_str_rc_mt = 1;\n\
+                         if (nc_async_runtime_init(&__nc_global_rt, 8U, 64U) == NC_ASYNC_OK) {\n\
+                             __nc_global_rt_inited = 1;\n\
+                             (void)atexit(__nc_global_rt_atexit);\n\
                          }\n\
                      }\n\
-                     return &__isurus_global_rt;\n\
+                     return &__nc_global_rt;\n\
                  }\n\
                  #endif\n"
             );
@@ -6346,11 +6346,11 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             pqc_sources.push_str(include_str!("../runtime/nc_ws_full.h"));
             pqc_sources.push_str(include_str!("../runtime/nc_http_server_live.h"));
             pqc_sources.push_str(
-                "static inline int64_t isurus_stdlib_http_server_bind(isurus_str host, int64_t port) { return isurus_http_srv_bind(host, port); }\n\
-                 static inline int64_t isurus_stdlib_http_server_port(int64_t srv) { return isurus_http_srv_port(srv); }\n\
-                 static inline isurus_str isurus_stdlib_http_server_accept(int64_t srv, int64_t timeout_ms) { char* s = isurus_http_srv_accept_str(srv, timeout_ms); return s ? isurus_str_own(s) : \"\"; }\n\
-                 static inline bool isurus_stdlib_http_server_respond(int64_t conn_id, int64_t status, isurus_str content_type, isurus_str body) { return isurus_http_srv_respond(conn_id, status, content_type, body) != 0; }\n\
-                 static inline bool isurus_stdlib_http_server_close(int64_t srv) { return isurus_http_srv_close(srv) != 0; }\n"
+                "static inline int64_t nc_stdlib_http_server_bind(nc_str host, int64_t port) { return nc_http_srv_bind(host, port); }\n\
+                 static inline int64_t nc_stdlib_http_server_port(int64_t srv) { return nc_http_srv_port(srv); }\n\
+                 static inline nc_str nc_stdlib_http_server_accept(int64_t srv, int64_t timeout_ms) { char* s = nc_http_srv_accept_str(srv, timeout_ms); return s ? nc_str_own(s) : \"\"; }\n\
+                 static inline bool nc_stdlib_http_server_respond(int64_t conn_id, int64_t status, nc_str content_type, nc_str body) { return nc_http_srv_respond(conn_id, status, content_type, body) != 0; }\n\
+                 static inline bool nc_stdlib_http_server_close(int64_t srv) { return nc_http_srv_close(srv) != 0; }\n"
             );
         }
         if self.emits_httpd {
@@ -6359,45 +6359,45 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
         if self.emits_structured_async {
             pqc_sources.push_str(include_str!("../runtime/nc_structured_async_bridge.h"));
             pqc_sources.push_str(
-                "static inline int64_t isurus_stdlib_cancel_token_new(void) { return isurus_sa_cancel_new(); }\n\
-                 static inline int64_t isurus_stdlib_cancel_token_child(int64_t parent) { return isurus_sa_cancel_child(parent); }\n\
-                 static inline void isurus_stdlib_cancel_token_cancel(int64_t tok) { isurus_sa_cancel_cancel(tok); }\n\
-                 static inline bool isurus_stdlib_cancel_token_is_cancelled(int64_t tok) { return isurus_sa_cancel_is_cancelled(tok) != 0; }\n\
-                 static inline void isurus_stdlib_cancel_token_close(int64_t tok) { isurus_sa_cancel_close(tok); }\n\
-                 static inline bool isurus_stdlib_async_sleep_ms(int64_t ms, int64_t tok) { return isurus_sa_sleep_ms(ms, tok) != 0; }\n\
-                 static inline int64_t isurus_stdlib_async_chan_new(int64_t cap) { return isurus_sa_chan_new(cap); }\n\
-                 static inline bool isurus_stdlib_async_chan_send(int64_t ch, int64_t val, int64_t tok) { return isurus_sa_chan_send(ch, val, tok) != 0; }\n\
-                 static inline void isurus_stdlib_async_chan_close(int64_t ch) { isurus_sa_chan_close(ch); }\n\
-                 static inline void isurus_stdlib_async_chan_free(int64_t ch) { isurus_sa_chan_free(ch); }\n"
+                "static inline int64_t nc_stdlib_cancel_token_new(void) { return nc_sa_cancel_new(); }\n\
+                 static inline int64_t nc_stdlib_cancel_token_child(int64_t parent) { return nc_sa_cancel_child(parent); }\n\
+                 static inline void nc_stdlib_cancel_token_cancel(int64_t tok) { nc_sa_cancel_cancel(tok); }\n\
+                 static inline bool nc_stdlib_cancel_token_is_cancelled(int64_t tok) { return nc_sa_cancel_is_cancelled(tok) != 0; }\n\
+                 static inline void nc_stdlib_cancel_token_close(int64_t tok) { nc_sa_cancel_close(tok); }\n\
+                 static inline bool nc_stdlib_async_sleep_ms(int64_t ms, int64_t tok) { return nc_sa_sleep_ms(ms, tok) != 0; }\n\
+                 static inline int64_t nc_stdlib_async_chan_new(int64_t cap) { return nc_sa_chan_new(cap); }\n\
+                 static inline bool nc_stdlib_async_chan_send(int64_t ch, int64_t val, int64_t tok) { return nc_sa_chan_send(ch, val, tok) != 0; }\n\
+                 static inline void nc_stdlib_async_chan_close(int64_t ch) { nc_sa_chan_close(ch); }\n\
+                 static inline void nc_stdlib_async_chan_free(int64_t ch) { nc_sa_chan_free(ch); }\n"
             );
-            if contains_c_ident(&self.out, "isurus_stdlib_async_chan_recv") {
+            if contains_c_ident(&self.out, "nc_stdlib_async_chan_recv") {
                 pqc_sources.push_str(
-                    "static inline isurus_opt_i64 isurus_stdlib_async_chan_recv(int64_t ch, int64_t tok) { int64_t v = 0; return isurus_sa_chan_recv(ch, tok, &v) ? isurus_opt_i64_some(v) : isurus_opt_i64_none(); }\n"
+                    "static inline nc_opt_i64 nc_stdlib_async_chan_recv(int64_t ch, int64_t tok) { int64_t v = 0; return nc_sa_chan_recv(ch, tok, &v) ? nc_opt_i64_some(v) : nc_opt_i64_none(); }\n"
                 );
             }
-            if contains_c_ident(&self.out, "isurus_stdlib_async_timeout_task") {
+            if contains_c_ident(&self.out, "nc_stdlib_async_timeout_task") {
                 pqc_sources.push_str(
-                    "static inline isurus_opt_i64 isurus_stdlib_async_timeout_task(isurus_task_handle_t task, int64_t timeout_ms) { int64_t v = 0; return isurus_sa_timeout_task_i64(task, timeout_ms, &v) ? isurus_opt_i64_some(v) : isurus_opt_i64_none(); }\n"
+                    "static inline nc_opt_i64 nc_stdlib_async_timeout_task(nc_task_handle_t task, int64_t timeout_ms) { int64_t v = 0; return nc_sa_timeout_task_i64(task, timeout_ms, &v) ? nc_opt_i64_some(v) : nc_opt_i64_none(); }\n"
                 );
             }
-            if contains_c_ident(&self.out, "isurus_stdlib_async_race_2") {
+            if contains_c_ident(&self.out, "nc_stdlib_async_race_2") {
                 pqc_sources.push_str(
-                    "static inline int64_t isurus_stdlib_async_race_2(isurus_task_handle_t t1, isurus_task_handle_t t2) { return isurus_sa_race_2_i64(t1, t2); }\n"
+                    "static inline int64_t nc_stdlib_async_race_2(nc_task_handle_t t1, nc_task_handle_t t2) { return nc_sa_race_2_i64(t1, t2); }\n"
                 );
             }
         }
         if self.emits_c10k_net {
             pqc_sources.push_str(include_str!("../runtime/nc_c10k_isr_bridge.h"));
             pqc_sources.push_str(
-                "static inline int64_t isurus_stdlib_reactor_server_new(int64_t workers, int64_t idle_ms) { return isurus_c10k_isr_new(workers, idle_ms); }\n\
-                 static inline bool isurus_stdlib_reactor_server_route(int64_t h, isurus_str path, int64_t status, isurus_str ctype, isurus_str body) { return isurus_c10k_isr_route(h, path, status, ctype, body); }\n\
-                 static inline int64_t isurus_stdlib_reactor_server_start(int64_t h, isurus_str host, int64_t port) { return isurus_c10k_isr_start(h, host, port); }\n\
-                 static inline int64_t isurus_stdlib_reactor_server_active_conns(int64_t h) { return isurus_c10k_isr_active_conns(h); }\n\
-                 static inline int64_t isurus_stdlib_reactor_server_total_reqs(int64_t h) { return isurus_c10k_isr_total_reqs(h); }\n\
-                 static inline bool isurus_stdlib_reactor_server_is_draining(int64_t h) { return isurus_c10k_isr_is_draining(h); }\n\
-                 static inline int64_t isurus_stdlib_reactor_server_drain(int64_t h, int64_t timeout_ms) { return isurus_c10k_isr_drain(h, timeout_ms); }\n\
-                 static inline void isurus_stdlib_reactor_server_close(int64_t h) { isurus_c10k_isr_close(h); }\n\
-                 static inline isurus_str isurus_stdlib_reactor_backend_name(void) { return isurus_c10k_isr_backend(); }\n"
+                "static inline int64_t nc_stdlib_reactor_server_new(int64_t workers, int64_t idle_ms) { return nc_c10k_isr_new(workers, idle_ms); }\n\
+                 static inline bool nc_stdlib_reactor_server_route(int64_t h, nc_str path, int64_t status, nc_str ctype, nc_str body) { return nc_c10k_isr_route(h, path, status, ctype, body); }\n\
+                 static inline int64_t nc_stdlib_reactor_server_start(int64_t h, nc_str host, int64_t port) { return nc_c10k_isr_start(h, host, port); }\n\
+                 static inline int64_t nc_stdlib_reactor_server_active_conns(int64_t h) { return nc_c10k_isr_active_conns(h); }\n\
+                 static inline int64_t nc_stdlib_reactor_server_total_reqs(int64_t h) { return nc_c10k_isr_total_reqs(h); }\n\
+                 static inline bool nc_stdlib_reactor_server_is_draining(int64_t h) { return nc_c10k_isr_is_draining(h); }\n\
+                 static inline int64_t nc_stdlib_reactor_server_drain(int64_t h, int64_t timeout_ms) { return nc_c10k_isr_drain(h, timeout_ms); }\n\
+                 static inline void nc_stdlib_reactor_server_close(int64_t h) { nc_c10k_isr_close(h); }\n\
+                 static inline nc_str nc_stdlib_reactor_backend_name(void) { return nc_c10k_isr_backend(); }\n"
             );
         }
         self.out.insert_str(pqc_insert_pos, &pqc_sources);
@@ -6847,15 +6847,15 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             let export_name = f.export_name.clone().unwrap_or_else(|| f.name.clone());
             format!("{} {}({})", self.c_type(&f.ret_ty), export_name, pstr)
         } else {
-            format!("{} isurus_fn_{}({})", self.c_type(&f.ret_ty), f.name, pstr)
+            format!("{} nc_fn_{}({})", self.c_type(&f.ret_ty), f.name, pstr)
         }
     }
 
-    const ISURUS_STR_IMMORTAL: &'static str = "isurus_str_immortal";
-    const ISURUS_RC_BORROWED: &'static str = "isurus_rc_borrowed";
+    const NC_STR_IMMORTAL: &'static str = "nc_str_immortal";
+    const NC_RC_BORROWED: &'static str = "nc_rc_borrowed";
 
     fn is_non_owning_rc_tag(cty: &str) -> bool {
-        cty == Self::ISURUS_STR_IMMORTAL || cty == Self::ISURUS_RC_BORROWED
+        cty == Self::NC_STR_IMMORTAL || cty == Self::NC_RC_BORROWED
     }
 
     fn is_immortal_str_name(&self, name: &str) -> bool {
@@ -6864,7 +6864,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             .rev()
             .flat_map(|sc| sc.iter().rev())
             .find(|(vn, _)| vn == name)
-            .map(|(_, cty)| cty == Self::ISURUS_STR_IMMORTAL)
+            .map(|(_, cty)| cty == Self::NC_STR_IMMORTAL)
             .unwrap_or(false)
     }
 
@@ -6887,7 +6887,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             let cond_c = self.emit_expr(&pre.expr, f, 1, &mut prelude);
             self.out.push_str(&prelude);
             self.out.push_str(&format!(
-                "    if (!({})) {{ isurus_contract_fail(\"pre\", \"{}\", \"{}\", {}); }}\n",
+                "    if (!({})) {{ nc_contract_fail(\"pre\", \"{}\", \"{}\", {}); }}\n",
                 cond_c,
                 c_escape(shown_name),
                 c_escape(&pre.raw),
@@ -7145,8 +7145,8 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     .find(|(vn, _)| vn == name)
                     .map(|(_, tag)| tag.as_str());
                 match tag {
-                    Some(Self::ISURUS_STR_IMMORTAL) => false,
-                    Some(Self::ISURUS_RC_BORROWED) | None => true,
+                    Some(Self::NC_STR_IMMORTAL) => false,
+                    Some(Self::NC_RC_BORROWED) | None => true,
                     Some(_) => !returned || !self.moved_locals.insert(name.clone()),
                 }
             }
@@ -7277,7 +7277,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
         }
         for vname in to_zero {
             self.out.push_str(&format!(
-                "{}isurus_secret_barrier(&{}, sizeof({}));\n{}isurus_zeroize(&{}, sizeof({}));\n",
+                "{}nc_secret_barrier(&{}, sizeof({}));\n{}nc_zeroize(&{}, sizeof({}));\n",
                 pad, vname, vname, pad, vname, vname
             ));
         }
@@ -7306,7 +7306,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
         if let Some(zscope) = self.zeroize_scopes.pop() {
             for vname in zscope.into_iter().rev() {
                 self.out.push_str(&format!(
-                    "{}isurus_secret_barrier(&{}, sizeof({}));\n{}isurus_zeroize(&{}, sizeof({}));\n",
+                    "{}nc_secret_barrier(&{}, sizeof({}));\n{}nc_zeroize(&{}, sizeof({}));\n",
                     pad, vname, vname, pad, vname, vname
                 ));
             }
@@ -7317,7 +7317,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
         let mut s = String::new();
         for e in entries.iter().rev() {
             s.push_str(&format!(
-                "{}isurus_mock_{}_fn = {};\n{}isurus_mock_{}_env = {};\n",
+                "{}nc_mock_{}_fn = {};\n{}nc_mock_{}_env = {};\n",
                 pad, e.op_name, e.prev_fn_var, pad, e.op_name, e.prev_env_var
             ));
         }
@@ -7330,7 +7330,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             for e in entries.iter().rev() {
                 if e.rc_depth >= target_depth {
                     self.out.push_str(&format!(
-                        "{pad}isurus_mock_{}_fn = {};\n{pad}isurus_mock_{}_env = {};\n",
+                        "{pad}nc_mock_{}_fn = {};\n{pad}nc_mock_{}_env = {};\n",
                         e.op_name, e.prev_fn_var, e.op_name, e.prev_env_var
                     ));
                 }
@@ -7339,7 +7339,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
         for (sname, depth) in self.scope_stack.iter().rev() {
             if *depth >= target_depth {
                 self.out
-                    .push_str(&format!("{pad}isurus_scope_join(&{sname});\n"));
+                    .push_str(&format!("{pad}nc_scope_join(&{sname});\n"));
             }
         }
         for scope in self.rc_scopes.iter().skip(target_depth).rev() {
@@ -7354,7 +7354,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
         for zscope in self.zeroize_scopes.iter().skip(target_depth).rev() {
             for vname in zscope.iter().rev() {
                 self.out.push_str(&format!(
-                    "{}isurus_secret_barrier(&{}, sizeof({}));\n{}isurus_zeroize(&{}, sizeof({}));\n",
+                    "{}nc_secret_barrier(&{}, sizeof({}));\n{}nc_zeroize(&{}, sizeof({}));\n",
                     pad, vname, vname, pad, vname, vname
                 ));
             }
@@ -7403,7 +7403,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         } else {
                             val_c.clone()
                         };
-                        Some(format!("IsurusDyn_{tr_name}_from_{src_m}({inner_arg})"))
+                        Some(format!("NomancryDyn_{tr_name}_from_{src_m}({inner_arg})"))
                     }
                     _ => None,
                 };
@@ -7437,9 +7437,9 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                 if is_managed {
                     if let Some(scope) = self.rc_scopes.last_mut() {
                         let tag = if skip_for_borrow {
-                            Self::ISURUS_RC_BORROWED.to_string()
+                            Self::NC_RC_BORROWED.to_string()
                         } else if is_immortal_str && !*mutable {
-                            Self::ISURUS_STR_IMMORTAL.to_string()
+                            Self::NC_STR_IMMORTAL.to_string()
                         } else {
                             ct
                         };
@@ -7460,13 +7460,13 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     .find(|(vn, _)| vn == name)
                     .map(|(_, ct)| ct.clone());
                 if let Some(ct) = rc_ct.filter(|c| !Self::is_non_owning_rc_tag(c)) {
-                    if ct == "isurus_str" {
+                    if ct == "nc_str" {
                         if Self::is_self_str_concat(name, &value.kind)
-                            && val_c.starts_with("isurus_str_concat(")
+                            && val_c.starts_with("nc_str_concat(")
                         {
                             let take_c = val_c.replacen(
-                                "isurus_str_concat(",
-                                "isurus_str_concat_take(",
+                                "nc_str_concat(",
+                                "nc_str_concat_take(",
                                 1,
                             );
                             self.out.push_str(&format!("{}{} = {};\n", pad, name, take_c));
@@ -7488,7 +7488,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                             .push_str(&format!("{}{} = {};\n", pad, name, val_c));
                     } else {
                         let skip_immortal =
-                            ct == "isurus_str" && self.is_immortal_str_expr(&value.kind);
+                            ct == "nc_str" && self.is_immortal_str_expr(&value.kind);
                         let rhs_c = if self.borrows(&value.kind) && !skip_immortal {
                             format!("{}_inc({})", ct, val_c)
                         } else {
@@ -7547,14 +7547,14 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     .map(|t| self.c_type(&t));
                 if let Some(ct) = rc_ct {
                     let skip_immortal =
-                        ct == "isurus_str" && self.is_immortal_str_expr(&value.kind);
+                        ct == "nc_str" && self.is_immortal_str_expr(&value.kind);
                     let rhs_c = if self.borrows(&value.kind) && !skip_immortal {
                         format!("{}_inc({})", ct, val_c)
                     } else {
                         val_c
                     };
-                    let tmp = if ct == "isurus_str" && fields.len() == 1 {
-                        "_isurus_next_s".to_string()
+                    let tmp = if ct == "nc_str" && fields.len() == 1 {
+                        "_nc_next_s".to_string()
                     } else {
                         self.fresh_tmp("next_rc")
                     };
@@ -7599,7 +7599,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                 let owned_c = match (&place_ty, &val_ty) {
                     (Type::DynTrait(_), Type::DynTrait(_)) => owned_c,
                     (Type::DynTrait(tr), _) => {
-                        format!("IsurusDyn_{}_from_{}({})", tr, val_ty.c_mangled(), owned_c)
+                        format!("NomancryDyn_{}_from_{}({})", tr, val_ty.c_mangled(), owned_c)
                     }
                     _ => owned_c,
                 };
@@ -7665,7 +7665,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         cond_c
                     };
                     self.out.push_str(&format!(
-                        "{}{} = isurus_i64_select({}, {}, {});\n",
+                        "{}{} = nc_i64_select({}, {}, {});\n",
                         pad, target_name, cond_arg, then_c, else_c
                     ));
                     return;
@@ -7714,7 +7714,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         if !mutated.contains(&var) && self.lookup_hoisted_str_len(&var).is_none() {
                             let tmp = self.fresh_tmp("slen");
                             self.out.push_str(&format!(
-                                "{}int64_t {} = isurus_str_len({});\n",
+                                "{}int64_t {} = nc_str_len({});\n",
                                 pad, tmp, var
                             ));
                             hoisted_map.insert(var, tmp);
@@ -8156,7 +8156,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             Stmt::Scope { body, .. } => {
                 let sname = self.fresh_tmp("scope");
                 self.out.push_str(&format!("{}{{\n", pad));
-                self.out.push_str(&format!("{}    isurus_scope {} = isurus_scope_new();\n", pad, sname));
+                self.out.push_str(&format!("{}    nc_scope {} = nc_scope_new();\n", pad, sname));
                 self.scope_stack.push((sname.clone(), self.rc_scopes.len()));
                 self.rc_scopes.push(Vec::new());
                 self.zeroize_scopes.push(Vec::new());
@@ -8164,7 +8164,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     self.emit_stmt(s, f, indent + 1);
                 }
                 // Threads may still read locals of the block.
-                self.out.push_str(&format!("{}    isurus_scope_join(&{});\n", pad, sname));
+                self.out.push_str(&format!("{}    nc_scope_join(&{});\n", pad, sname));
                 self.emit_dec_top_scope(indent + 1);
                 self.scope_stack.pop();
                 self.out.push_str(&format!("{}}}\n", pad));
@@ -8184,7 +8184,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         "clock_now_ms" => (
                             Type::Fn(vec![], Box::new(Type::I64), Vec::new()),
                             format!(
-                                "{}int64_t (*{})(void*) = isurus_mock_clock_now_ms_fn;\n",
+                                "{}int64_t (*{})(void*) = nc_mock_clock_now_ms_fn;\n",
                                 inner_pad, prev_fn_var
                             ),
                         ),
@@ -8195,7 +8195,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                                 Vec::new(),
                             ),
                             format!(
-                                "{}isurus_mock_fn_t {} = isurus_mock_{}_fn;\n",
+                                "{}nc_mock_fn_t {} = nc_mock_{}_fn;\n",
                                 inner_pad, prev_fn_var, h.op_name
                             ),
                         ),
@@ -8206,14 +8206,14 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                                 Vec::new(),
                             ),
                             format!(
-                                "{}isurus_mock_fn_t {} = isurus_mock_env_get_fn;\n",
+                                "{}nc_mock_fn_t {} = nc_mock_env_get_fn;\n",
                                 inner_pad, prev_fn_var
                             ),
                         ),
                         "csprng_u64" => (
                             Type::Fn(vec![], Box::new(Type::U64), Vec::new()),
                             format!(
-                                "{}isurus_mock_fn_t {} = isurus_mock_csprng_u64_fn;\n",
+                                "{}nc_mock_fn_t {} = nc_mock_csprng_u64_fn;\n",
                                 inner_pad, prev_fn_var
                             ),
                         ),
@@ -8236,22 +8236,22 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     }
                     self.out.push_str(&prev_fn_decl);
                     self.out.push_str(&format!(
-                        "{}void* {} = isurus_mock_{}_env;\n",
+                        "{}void* {} = nc_mock_{}_env;\n",
                         inner_pad, prev_env_var, h.op_name
                     ));
                     if h.op_name == "clock_now_ms" {
                         self.out.push_str(&format!(
-                            "{}isurus_mock_clock_now_ms_fn = {}.fn;\n",
+                            "{}nc_mock_clock_now_ms_fn = {}.fn;\n",
                             inner_pad, h_var
                         ));
                     } else {
                         self.out.push_str(&format!(
-                            "{}isurus_mock_{}_fn = (isurus_mock_fn_t){}.fn;\n",
+                            "{}nc_mock_{}_fn = (nc_mock_fn_t){}.fn;\n",
                             inner_pad, h.op_name, h_var
                         ));
                     }
                     self.out.push_str(&format!(
-                        "{}isurus_mock_{}_env = {}.env;\n",
+                        "{}nc_mock_{}_env = {}.env;\n",
                         inner_pad, h.op_name, h_var
                     ));
                     restore_entries.push(MockRestoreEntry {
@@ -8277,7 +8277,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     .scope_stack
                     .last()
                     .map(|(name, _)| name.clone())
-                    .unwrap_or_else(|| "__isurus_missing_scope".to_string());
+                    .unwrap_or_else(|| "__nc_missing_scope".to_string());
                 let tid = self.fresh_tmp("tramp");
                 let arg_struct = format!("{}_args", tid);
 
@@ -8302,28 +8302,28 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                 let call_args: Vec<String> = (0..args.len()).map(|i| format!("__a->a{}", i)).collect();
                 let pqc_builtin = self.pqc_builtin(callee, f);
                 let c_callee = match callee.as_str() {
-                    _ if pqc_builtin.is_some() => format!("isurus_{callee}"),
-                    name if self.is_pg_builtin(name, f) => format!("isurus_stdlib_{name}"),
-                    "print" => "isurus_print".to_string(),
-                    "print_i64" => "isurus_print_i64".to_string(),
-                    "print_bool" => "isurus_print_bool".to_string(),
-                    "print_f64" => "isurus_print_f64".to_string(),
-                    "print_f32" => "isurus_print_f32".to_string(),
-                    "i64_to_f64" => "isurus_i64_to_f64".to_string(),
-                    "f64_to_i64" => "isurus_f64_to_i64".to_string(),
-                    "f64_to_str" => "isurus_f64_to_str".to_string(),
-                    "f64_abs" => "isurus_f64_abs".to_string(),
-                    "i64_to_f32" => "isurus_i64_to_f32".to_string(),
-                    "f32_to_i64" => "isurus_f32_to_i64".to_string(),
-                    "f32_to_f64" => "isurus_f32_to_f64".to_string(),
-                    "f64_to_f32" => "isurus_f64_to_f32".to_string(),
-                    "f32_to_str" => "isurus_f32_to_str".to_string(),
-                    "f32_abs" => "isurus_f32_abs".to_string(),
+                    _ if pqc_builtin.is_some() => format!("nc_{callee}"),
+                    name if self.is_pg_builtin(name, f) => format!("nc_stdlib_{name}"),
+                    "print" => "nc_print".to_string(),
+                    "print_i64" => "nc_print_i64".to_string(),
+                    "print_bool" => "nc_print_bool".to_string(),
+                    "print_f64" => "nc_print_f64".to_string(),
+                    "print_f32" => "nc_print_f32".to_string(),
+                    "i64_to_f64" => "nc_i64_to_f64".to_string(),
+                    "f64_to_i64" => "nc_f64_to_i64".to_string(),
+                    "f64_to_str" => "nc_f64_to_str".to_string(),
+                    "f64_abs" => "nc_f64_abs".to_string(),
+                    "i64_to_f32" => "nc_i64_to_f32".to_string(),
+                    "f32_to_i64" => "nc_f32_to_i64".to_string(),
+                    "f32_to_f64" => "nc_f32_to_f64".to_string(),
+                    "f64_to_f32" => "nc_f64_to_f32".to_string(),
+                    "f32_to_str" => "nc_f32_to_str".to_string(),
+                    "f32_abs" => "nc_f32_abs".to_string(),
                     "httpd_listen" | "httpd_port" | "httpd_stop"
                         if !self.module.functions.iter().any(|fun| fun.name == *callee) =>
                     {
                         self.emit_httpd_glue(callee);
-                        format!("isurus_stdlib_{callee}")
+                        format!("nc_stdlib_{callee}")
                     }
                     other => {
                         if self.fn_locals.contains(other) || f.params.iter().any(|p| p.name == other && matches!(p.ty, Type::Fn(_, _, _))) {
@@ -8340,7 +8340,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                 if let Some(builtin) = pqc_builtin {
                     if pqc::contains_secret(&builtin.ret) {
                         tdef.push_str(&format!(
-                            "    {} result = {call};\n    isurus_secret_barrier(&result, sizeof(result));\n    isurus_zeroize(&result, sizeof(result));\n",
+                            "    {} result = {call};\n    nc_secret_barrier(&result, sizeof(result));\n    nc_zeroize(&result, sizeof(result));\n",
                             self.c_type(&builtin.ret)
                         ));
                     } else {
@@ -8373,12 +8373,12 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     }
                 }
                 if pqc_wipes_args {
-                    tdef.push_str("    isurus_secret_barrier(__a, sizeof(*__a));\n    isurus_zeroize(__a, sizeof(*__a));\n");
+                    tdef.push_str("    nc_secret_barrier(__a, sizeof(*__a));\n    nc_zeroize(__a, sizeof(*__a));\n");
                 }
                 tdef.push_str("    free(__a);\n    return NULL;\n}\n\n");
                 self.trampolines.push_str(&tdef);
 
-                // Emit heap-allocated args and isurus_scope_spawn call
+                // Emit heap-allocated args and nc_scope_spawn call
                 // Temporaries inside argument expressions die after the spawn call. Top-level managed
                 // arguments are not registered: the trampoline already owns and releases them.
                 self.begin_temp_drops();
@@ -8398,12 +8398,12 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     "{}{}* {} = ({}*)malloc(sizeof({}));\n",
                     pad, arg_struct, ap, arg_struct, arg_struct
                 ));
-                self.out.push_str(&format!("{}if (!{}) isurus_oom();\n", pad, ap));
+                self.out.push_str(&format!("{}if (!{}) nc_oom();\n", pad, ap));
                 for (i, val) in eval_args.iter().enumerate() {
                     self.out.push_str(&format!("{}{}->a{} = {};\n", pad, ap, i, val));
                 }
                 self.out.push_str(&format!(
-                    "{}isurus_scope_spawn(&{}, {}, {});\n",
+                    "{}nc_scope_spawn(&{}, {}, {});\n",
                     pad, scope_var, tid, ap
                 ));
                 self.end_temp_drops(indent);
@@ -8456,7 +8456,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                             } else {
                                 raw_val_c
                             };
-                            format!("IsurusDyn_{tr_name}_from_{src_m}({inner_arg})")
+                            format!("NomancryDyn_{tr_name}_from_{src_m}({inner_arg})")
                         } else {
                             match &expr.kind {
                                 ExprKind::Ident(v)
@@ -8511,17 +8511,17 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     };
                     self.out.push_str(&format!("{}{{\n", pad));
                     self.out
-                        .push_str(&format!("{}    {} __isurus_ret = {};\n", pad, rt, val_c));
+                        .push_str(&format!("{}    {} __nc_ret = {};\n", pad, rt, val_c));
                     for post in &f.post {
                         self.out.push_str(&format!(
-                            "{}    {} {} = __isurus_ret;\n",
+                            "{}    {} {} = __nc_ret;\n",
                             pad, rt, post.result_name
                         ));
                         let mut post_pre = String::new();
                         let pcond = self.emit_expr(&post.expr, f, indent + 1, &mut post_pre);
                         self.out.push_str(&post_pre);
                         self.out.push_str(&format!(
-                            "{}    if (!({})) {{ isurus_contract_fail(\"post\", \"{}\", \"{}\", {}); }}\n",
+                            "{}    if (!({})) {{ nc_contract_fail(\"post\", \"{}\", \"{}\", {}); }}\n",
                             pad,
                             pcond,
                             c_escape(&f.name),
@@ -8535,14 +8535,14 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         self.out.push_str(&rstr);
                     }
                     for (sv, _) in self.scope_stack.clone().into_iter().rev() {
-                        self.out.push_str(&format!("{}    isurus_scope_join(&{});\n", pad, sv));
+                        self.out.push_str(&format!("{}    nc_scope_join(&{});\n", pad, sv));
                     }
                     self.emit_dec_all_scopes(indent + 1, &moved_vars);
                     self.emit_mock_restores(&format!("{}    ", pad));
                     if self.fn_has_frame {
-                        self.out.push_str(&format!("{}    isurus_frame_pop();\n", pad));
+                        self.out.push_str(&format!("{}    nc_frame_pop();\n", pad));
                     }
-                    self.out.push_str(&format!("{}    return __isurus_ret;\n", pad));
+                    self.out.push_str(&format!("{}    return __nc_ret;\n", pad));
                     self.out.push_str(&format!("{}}}\n", pad));
                 }
                 None => {
@@ -8551,12 +8551,12 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         self.out.push_str(&rstr);
                     }
                     for (sv, _) in self.scope_stack.clone().into_iter().rev() {
-                        self.out.push_str(&format!("{}isurus_scope_join(&{});\n", pad, sv));
+                        self.out.push_str(&format!("{}nc_scope_join(&{});\n", pad, sv));
                     }
                     self.emit_dec_all_scopes(indent, &[]);
                     self.emit_mock_restores(&pad);
                     if self.fn_has_frame {
-                        self.out.push_str(&format!("{}isurus_frame_pop();\n", pad));
+                        self.out.push_str(&format!("{}nc_frame_pop();\n", pad));
                     }
                     if f.name == "main" {
                         self.out.push_str(&format!("{}return 0;\n", pad));
@@ -8684,9 +8684,9 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                                         arg_c
                                     };
                                     let tmp = self.fresh_tmp("vdyn");
-                                    let dyn_ct = format!("IsurusDyn_{tr_name}");
+                                    let dyn_ct = format!("NomancryDyn_{tr_name}");
                                     prelude.push_str(&format!(
-                                        "{}{} {} = IsurusDyn_{}_from_{}({});\n",
+                                        "{}{} {} = NomancryDyn_{}_from_{}({});\n",
                                         pad, dyn_ct, tmp, tr_name, src_m, inner_arg
                                     ));
                                     (tmp.clone(), Some((tmp, dyn_ct)))
@@ -8738,7 +8738,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                             let tmp = self.fresh_tmp("ptmp");
                             self.out.push_str(&prelude);
                             self.out.push_str(&format!(
-                                "{}{{ isurus_str {} = {}; isurus_print({}); isurus_str_dec({}); }}\n",
+                                "{}{{ nc_str {} = {}; nc_print({}); nc_str_dec({}); }}\n",
                                 pad, tmp, arg_c, tmp, tmp
                             ));
                             self.end_temp_drops(indent);
@@ -8784,7 +8784,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                 if is_discarded_owned_str {
                     let tmp = self.fresh_tmp("dtmp");
                     self.out.push_str(&format!(
-                        "{}{{ isurus_str {} = {}; isurus_str_dec({}); }}\n",
+                        "{}{{ nc_str {} = {}; nc_str_dec({}); }}\n",
                         pad, tmp, expr_c, tmp
                     ));
                 } else if let Some(ct) = self.discarded_call_owner(expr, f) {
@@ -8825,7 +8825,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             }
             Pattern::Str(s) => {
                 let esc = c_escape(s);
-                conds.push(format!("isurus_str_eq({}, \"{}\")", val, esc));
+                conds.push(format!("nc_str_eq({}, \"{}\")", val, esc));
             }
             Pattern::OptSome(binding) => {
                 conds.push(format!("{}.is_some", val));
@@ -8890,7 +8890,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                 binding,
                 ..
             } => {
-                conds.push(format!("{}.tag == ISURUS_TAG_{}_{}", val, enum_name, variant));
+                conds.push(format!("{}.tag == NC_TAG_{}_{}", val, enum_name, variant));
                 if let Some(bname) = binding {
                     let pty = self
                         .enums
@@ -8914,7 +8914,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                 inner,
                 ..
             } => {
-                conds.push(format!("{}.tag == ISURUS_TAG_{}_{}", val, enum_name, variant));
+                conds.push(format!("{}.tag == NC_TAG_{}_{}", val, enum_name, variant));
                 let pty = self
                     .enums
                     .get(enum_name)
@@ -8969,7 +8969,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
     ) -> String {
         let pad = "    ".repeat(indent);
         let sb = self.fresh_tmp("sb");
-        prelude.push_str(&format!("{pad}isurus_strbuf {sb} = isurus_strbuf_new();\n"));
+        prelude.push_str(&format!("{pad}nc_strbuf {sb} = nc_strbuf_new();\n"));
         for part in parts {
             match part {
                 FStrPart::Literal(s) => {
@@ -8977,7 +8977,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         let esc = c_escape(s);
                         let len = s.len();
                         prelude.push_str(&format!(
-                            "{pad}if (isurus_strbuf_push(&{sb}, \"{esc}\", {len}u) != 0) isurus_oom();\n"
+                            "{pad}if (nc_strbuf_push(&{sb}, \"{esc}\", {len}u) != 0) nc_oom();\n"
                         ));
                     }
                 }
@@ -8988,34 +8988,34 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     match ty {
                         Some(Type::Str) => {
                             prelude.push_str(&format!(
-                                "{pad}if (isurus_strbuf_push_cstr(&{sb}, {val_c}) != 0) isurus_oom();\n"
+                                "{pad}if (nc_strbuf_push_cstr(&{sb}, {val_c}) != 0) nc_oom();\n"
                             ));
                         }
                         Some(Type::I64) => {
                             prelude.push_str(&format!(
-                                "{pad}if (isurus_strbuf_push_i64(&{sb}, {val_c}) != 0) isurus_oom();\n"
+                                "{pad}if (nc_strbuf_push_i64(&{sb}, {val_c}) != 0) nc_oom();\n"
                             ));
                         }
                         Some(Type::U8) | Some(Type::U32) | Some(Type::U64) => {
                             let tmp = self.fresh_tmp("fstr_u");
                             prelude.push_str(&format!(
-                                "{pad}{{ char {tmp}[32]; int {tmp}_n = snprintf({tmp}, sizeof({tmp}), \"%llu\", (unsigned long long)({val_c})); if ({tmp}_n > 0 && isurus_strbuf_push(&{sb}, {tmp}, (size_t){tmp}_n) != 0) isurus_oom(); }}\n"
+                                "{pad}{{ char {tmp}[32]; int {tmp}_n = snprintf({tmp}, sizeof({tmp}), \"%llu\", (unsigned long long)({val_c})); if ({tmp}_n > 0 && nc_strbuf_push(&{sb}, {tmp}, (size_t){tmp}_n) != 0) nc_oom(); }}\n"
                             ));
                         }
                         Some(Type::F32) | Some(Type::F64) => {
                             let tmp = self.fresh_tmp("fstr_f");
                             prelude.push_str(&format!(
-                                "{pad}{{ char {tmp}[64]; int {tmp}_n = snprintf({tmp}, sizeof({tmp}), \"%.17g\", (double)({val_c})); if ({tmp}_n > 0 && isurus_strbuf_push(&{sb}, {tmp}, (size_t){tmp}_n) != 0) isurus_oom(); }}\n"
+                                "{pad}{{ char {tmp}[64]; int {tmp}_n = snprintf({tmp}, sizeof({tmp}), \"%.17g\", (double)({val_c})); if ({tmp}_n > 0 && nc_strbuf_push(&{sb}, {tmp}, (size_t){tmp}_n) != 0) nc_oom(); }}\n"
                             ));
                         }
                         Some(Type::Bool) => {
                             prelude.push_str(&format!(
-                                "{pad}if (isurus_strbuf_push_cstr(&{sb}, ({val_c}) ? \"true\" : \"false\") != 0) isurus_oom();\n"
+                                "{pad}if (nc_strbuf_push_cstr(&{sb}, ({val_c}) ? \"true\" : \"false\") != 0) nc_oom();\n"
                             ));
                         }
                         _ => {
                             prelude.push_str(&format!(
-                                "{pad}if (isurus_strbuf_push_i64(&{sb}, (int64_t)({val_c})) != 0) isurus_oom();\n"
+                                "{pad}if (nc_strbuf_push_i64(&{sb}, (int64_t)({val_c})) != 0) nc_oom();\n"
                             ));
                         }
                     }
@@ -9024,7 +9024,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
         }
         let out = self.fresh_tmp("fstr");
         prelude.push_str(&format!(
-            "{pad}isurus_str {out} = isurus_strbuf_finish_own(&{sb});\n{pad}isurus_strbuf_free(&{sb});\n"
+            "{pad}nc_str {out} = nc_strbuf_finish_own(&{sb});\n{pad}nc_strbuf_free(&{sb});\n"
         ));
         out
     }
@@ -9075,7 +9075,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
             }
             ExprKind::Ident(s) => {
                 if let Some(builtin) = self.pqc_builtin(s, f) {
-                    let wname = format!("isurus_fnwrap_{s}");
+                    let wname = format!("nc_fnwrap_{s}");
                     if self.fn_wrappers.insert(s.clone()) {
                         let c_ret = self.c_type(&builtin.ret);
                         let mut ps = vec!["void* __env".to_string()];
@@ -9085,9 +9085,9 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                             call_args.push(format!("__a{}", i));
                         }
                         let body_line = if builtin.ret == Type::Unit {
-                            format!("    isurus_{s}({});\n", call_args.join(", "))
+                            format!("    nc_{s}({});\n", call_args.join(", "))
                         } else {
-                            format!("    return isurus_{s}({});\n", call_args.join(", "))
+                            format!("    return nc_{s}({});\n", call_args.join(", "))
                         };
                         self.trampolines.push_str(&format!(
                             "static {c_ret} {wname}({}) {{\n    (void)__env;\n{body_line}}}\n\n",
@@ -9115,7 +9115,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     && self.module.functions.iter().any(|fun| fun.name == *s)
                 {
                     let target_fn = self.module.functions.iter().find(|fun| fun.name == *s).unwrap().clone();
-                    let wname = format!("isurus_fnwrap_{s}");
+                    let wname = format!("nc_fnwrap_{s}");
                     if self.fn_wrappers.insert(s.clone()) {
                         let c_ret = self.c_type(&target_fn.ret_ty);
                         let mut ps = vec!["void* __env".to_string()];
@@ -9127,7 +9127,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         let real_callee = if target_fn.is_extern {
                             crate::loader::extern_link_name(s).to_string()
                         } else {
-                            format!("isurus_fn_{s}")
+                            format!("nc_fn_{s}")
                         };
                         let body_line = if target_fn.ret_ty == Type::Unit {
                             format!("    {real_callee}({});\n", call_args.join(", "))
@@ -9169,7 +9169,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     if self.range_plan.can_elide_overflow(expr.span) {
                         return format!("(-({}))", inner_c);
                     }
-                    return format!("isurus_i64_neg({})", inner_c);
+                    return format!("nc_i64_neg({})", inner_c);
                 }
                 if *op == UnaryOp::BitNot {
                     return match self.type_info.expr_types.get(&inner.span) {
@@ -9214,11 +9214,11 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                             if tag == "i64" && self.range_plan.can_elide_overflow(expr.span) {
                                 return format!("({} {} {})", lc, op.symbol(), rc);
                             }
-                            return format!("isurus_{}_{}({}, {})", tag, h, lc, rc);
+                            return format!("nc_{}_{}({}, {})", tag, h, lc, rc);
                         }
                         if matches!(op, BinOp::Shl | BinOp::Shr) {
                             let shift = if *op == BinOp::Shl { "shl" } else { "shr" };
-                            return format!("isurus_{tag}_{shift}({lc}, {})", self.emit_bit_count(right, &rc));
+                            return format!("nc_{tag}_{shift}({lc}, {})", self.emit_bit_count(right, &rc));
                         }
                     }
                 }
@@ -9258,16 +9258,16 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     }
                     "str_from_cstr" if args.len() == 1 => {
                         let a0 = self.emit_expr(&args[0], f, indent, prelude);
-                        return format!("isurus_str_concat(\"\", ({}) ? (const char*)({}) : \"\")", a0, a0);
+                        return format!("nc_str_concat(\"\", ({}) ? (const char*)({}) : \"\")", a0, a0);
                     }
                     "cstr_len" if args.len() == 1 => {
                         self.emits_ffi_runtime = true;
                         let a0 = self.emit_expr(&args[0], f, indent, prelude);
-                        return format!("((uint64_t)isurus_cstr_len_bounded((const char*)({}), (size_t)16777216u))", a0);
+                        return format!("((uint64_t)nc_cstr_len_bounded((const char*)({}), (size_t)16777216u))", a0);
                     }
                     "ffi_errno" if args.is_empty() => {
                         self.emits_ffi_runtime = true;
-                        return "((int64_t)isurus_ffi_errno_get())".to_string();
+                        return "((int64_t)nc_ffi_errno_get())".to_string();
                     }
                     "ffi_sizeof" if args.len() == 1 => {
                         if let Some(ty) = self.type_info.expr_types.get(&args[0].span).cloned() {
@@ -9317,10 +9317,10 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                                 raw
                             };
                             let tmp = self.fresh_tmp("cdyn");
-                            let dyn_ct = format!("IsurusDyn_{tr_name}");
+                            let dyn_ct = format!("NomancryDyn_{tr_name}");
                             let pad = "    ".repeat(indent);
                             prelude.push_str(&format!(
-                                "{pad}{dyn_ct} {tmp} = IsurusDyn_{tr_name}_from_{src_m}({inner_arg});\n"
+                                "{pad}{dyn_ct} {tmp} = NomancryDyn_{tr_name}_from_{src_m}({inner_arg});\n"
                             ));
                             if let Some(top) = self.temp_drops.last_mut() {
                                 top.push((tmp.clone(), dyn_ct));
@@ -9342,7 +9342,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     ac.push(arg_c);
                 }
                 if self.pqc_builtin(callee, f).is_some() {
-                    return format!("isurus_{callee}({})", ac.join(", "));
+                    return format!("nc_{callee}({})", ac.join(", "));
                 }
                 if callee == "pg_text" && self.is_pg_builtin(callee, f) {
                     let tainted = args
@@ -9350,7 +9350,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         .and_then(|a| self.type_info.expr_types.get(&a.span))
                         .is_some_and(|t| matches!(t, Type::Untrusted(_)));
                     let value = if tainted { format!("({}).value", ac[0]) } else { ac[0].clone() };
-                    return format!("isurus_stdlib_pg_text({value})");
+                    return format!("nc_stdlib_pg_text({value})");
                 }
                 let is_intrinsic = matches!(
                     callee.as_str(),
@@ -9450,7 +9450,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         "chan_try_send" => format!("{c_ty}_try_send({a0}, {a1})"),
                         "chan_send_timeout" => format!("{c_ty}_send_timeout({a0}, {a1}, {a2})"),
                         _ => format!(
-                            "{c_ty}_send_cancel({a0}, {a1}, (isurus_cancel_t*)(intptr_t)({a2}))"
+                            "{c_ty}_send_cancel({a0}, {a1}, (nc_cancel_t*)(intptr_t)({a2}))"
                         ),
                     };
                 }
@@ -9478,70 +9478,70 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         "chan_try_recv" => format!("{c_ty}_try_recv({a0})"),
                         "chan_recv_timeout" => format!("{c_ty}_recv_timeout({a0}, {a1})"),
                         "chan_recv_cancel" => format!(
-                            "{c_ty}_recv_cancel({a0}, (isurus_cancel_t*)(intptr_t)({a1}))"
+                            "{c_ty}_recv_cancel({a0}, (nc_cancel_t*)(intptr_t)({a1}))"
                         ),
                         "chan_close" => format!("{c_ty}_close({a0})"),
                         _ => format!("{c_ty}_len({a0})"),
                     };
                 }
                 if is_intrinsic && callee == "mono_now_ms" {
-                    return "isurus_mono_now_ms()".to_string();
+                    return "nc_mono_now_ms()".to_string();
                 }
                 if is_intrinsic && callee == "mono_now_ns" {
-                    return "isurus_mono_now_ns()".to_string();
+                    return "nc_mono_now_ns()".to_string();
                 }
                 if is_intrinsic && callee == "cancel_new" {
                     let a0 = ac.first().map(|s| s.as_str()).unwrap_or("0");
-                    return format!("((int64_t)(intptr_t)isurus_cancel_new({a0}))");
+                    return format!("((int64_t)(intptr_t)nc_cancel_new({a0}))");
                 }
                 if is_intrinsic && callee == "cancel_trigger" {
                     let a0 = ac.first().map(|s| s.as_str()).unwrap_or("0");
-                    return format!("isurus_cancel_trigger((isurus_cancel_t*)(intptr_t)({a0}))");
+                    return format!("nc_cancel_trigger((nc_cancel_t*)(intptr_t)({a0}))");
                 }
                 if is_intrinsic && callee == "cancel_is_cancelled" {
                     let a0 = ac.first().map(|s| s.as_str()).unwrap_or("0");
-                    return format!("(isurus_cancel_is_cancelled((const isurus_cancel_t*)(intptr_t)({a0})) != 0)");
+                    return format!("(nc_cancel_is_cancelled((const nc_cancel_t*)(intptr_t)({a0})) != 0)");
                 }
                 if is_intrinsic && callee == "cancel_remaining_ms" {
                     let a0 = ac.first().map(|s| s.as_str()).unwrap_or("0");
-                    return format!("isurus_cancel_remaining_ms((const isurus_cancel_t*)(intptr_t)({a0}))");
+                    return format!("nc_cancel_remaining_ms((const nc_cancel_t*)(intptr_t)({a0}))");
                 }
                 if is_intrinsic && callee == "cancel_free" {
                     let a0 = ac.first().map(|s| s.as_str()).unwrap_or("0");
-                    return format!("isurus_cancel_free((isurus_cancel_t*)(intptr_t)({a0}))");
+                    return format!("nc_cancel_free((nc_cancel_t*)(intptr_t)({a0}))");
                 }
                 if is_intrinsic && callee == "timer_new" {
-                    return "((int64_t)(intptr_t)isurus_timer_new())".to_string();
+                    return "((int64_t)(intptr_t)nc_timer_new())".to_string();
                 }
                 if is_intrinsic && callee == "timer_schedule" {
                     let a0 = ac.first().map(|s| s.as_str()).unwrap_or("0");
                     let a1 = ac.get(1).map(|s| s.as_str()).unwrap_or("0");
-                    return format!("isurus_timer_schedule((isurus_timer_t*)(intptr_t)({a0}), {a1})");
+                    return format!("nc_timer_schedule((nc_timer_t*)(intptr_t)({a0}), {a1})");
                 }
                 if is_intrinsic && callee == "timer_cancel" {
                     let a0 = ac.first().map(|s| s.as_str()).unwrap_or("0");
                     let a1 = ac.get(1).map(|s| s.as_str()).unwrap_or("0");
-                    return format!("isurus_timer_cancel((isurus_timer_t*)(intptr_t)({a0}), {a1})");
+                    return format!("nc_timer_cancel((nc_timer_t*)(intptr_t)({a0}), {a1})");
                 }
                 if is_intrinsic && callee == "timer_next_timeout_ms" {
                     let a0 = ac.first().map(|s| s.as_str()).unwrap_or("0");
                     let a1 = ac.get(1).map(|s| s.as_str()).unwrap_or("-1");
-                    return format!("isurus_timer_next_timeout_ms((isurus_timer_t*)(intptr_t)({a0}), {a1})");
+                    return format!("nc_timer_next_timeout_ms((nc_timer_t*)(intptr_t)({a0}), {a1})");
                 }
                 if is_intrinsic && callee == "timer_pop_expired" {
                     let a0 = ac.first().map(|s| s.as_str()).unwrap_or("0");
-                    return format!("isurus_timer_pop_expired((isurus_timer_t*)(intptr_t)({a0}))");
+                    return format!("nc_timer_pop_expired((nc_timer_t*)(intptr_t)({a0}))");
                 }
                 if is_intrinsic && callee == "timer_close" {
                     let a0 = ac.first().map(|s| s.as_str()).unwrap_or("0");
-                    return format!("isurus_timer_close((isurus_timer_t*)(intptr_t)({a0}))");
+                    return format!("nc_timer_close((nc_timer_t*)(intptr_t)({a0}))");
                 }
                 if is_intrinsic && callee == "crypto_blake2b" {
                     let pad = "    ".repeat(indent);
                     let tmp = self.fresh_tmp("b2b");
                     let a0 = ac.first().map(|s| s.as_str()).unwrap_or("\"\"");
                     prelude.push_str(&format!(
-                        "{pad}isurus_bytes_32 {tmp}; isurus_blake2b_256({tmp}.data, (const uint8_t*)({a0} ? {a0} : \"\"), strlen({a0} ? {a0} : \"\"), NULL, 0U);\n"
+                        "{pad}nc_bytes_32 {tmp}; nc_blake2b_256({tmp}.data, (const uint8_t*)({a0} ? {a0} : \"\"), strlen({a0} ? {a0} : \"\"), NULL, 0U);\n"
                     ));
                     return tmp;
                 }
@@ -9551,13 +9551,13 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     let a0 = ac.first().map(|s| s.as_str()).unwrap_or("0");
                     let a1 = ac.get(1).map(|s| s.as_str()).unwrap_or("\"\"");
                     prelude.push_str(&format!(
-                        "{pad}isurus_bytes_32 {tmp}; isurus_blake2b_256({tmp}.data, (const uint8_t*)({a1} ? {a1} : \"\"), strlen({a1} ? {a1} : \"\"), ({a0}).value.data, 32U);\n"
+                        "{pad}nc_bytes_32 {tmp}; nc_blake2b_256({tmp}.data, (const uint8_t*)({a1} ? {a1} : \"\"), strlen({a1} ? {a1} : \"\"), ({a0}).value.data, 32U);\n"
                     ));
                     return tmp;
                 }
                 if is_intrinsic && callee == "crypto_bytes_to_hex" {
                     let a0 = ac.first().map(|s| s.as_str()).unwrap_or("0");
-                    return format!("isurus_str_own((char*)isurus_bytes_to_hex(({a0}).data, 32U))");
+                    return format!("nc_str_own((char*)nc_bytes_to_hex(({a0}).data, 32U))");
                 }
                 if is_intrinsic && (callee == "hmac_sha256" || callee == "hmac_sha256_b64url") {
                     let pad = "    ".repeat(indent);
@@ -9568,19 +9568,19 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     let mac = format!("{tmp}_mac");
                     if callee == "hmac_sha256" {
                         prelude.push_str(&format!(
-                            "{pad}isurus_bytes_32 {tmp}; isurus_hmac_sha256((const uint8_t*){key}, strlen({key}), (const uint8_t*)({a1} ? {a1} : \"\"), strlen({a1} ? {a1} : \"\"), {tmp}.data);\n"
+                            "{pad}nc_bytes_32 {tmp}; nc_hmac_sha256((const uint8_t*){key}, strlen({key}), (const uint8_t*)({a1} ? {a1} : \"\"), strlen({a1} ? {a1} : \"\"), {tmp}.data);\n"
                         ));
                         return tmp;
                     }
                     prelude.push_str(&format!(
-                        "{pad}uint8_t {mac}[32]; isurus_hmac_sha256((const uint8_t*){key}, strlen({key}), (const uint8_t*)({a1} ? {a1} : \"\"), strlen({a1} ? {a1} : \"\"), {mac});\n{pad}isurus_str {tmp} = isurus_str_own(isurus_base64url_bytes({mac}, 32U));\n"
+                        "{pad}uint8_t {mac}[32]; nc_hmac_sha256((const uint8_t*){key}, strlen({key}), (const uint8_t*)({a1} ? {a1} : \"\"), strlen({a1} ? {a1} : \"\"), {mac});\n{pad}nc_str {tmp} = nc_str_own(nc_base64url_bytes({mac}, 32U));\n"
                     ));
                     return tmp;
                 }
                 if is_intrinsic && callee == "base64url_encode" {
                     let a0 = ac.first().map(|s| s.as_str()).unwrap_or("\"\"");
                     return format!(
-                        "isurus_str_own(isurus_base64url_bytes((const uint8_t*)({a0} ? {a0} : \"\"), strlen({a0} ? {a0} : \"\")))"
+                        "nc_str_own(nc_base64url_bytes((const uint8_t*)({a0} ? {a0} : \"\"), strlen({a0} ? {a0} : \"\")))"
                     );
                 }
                 if is_intrinsic && callee == "base64url_decode" {
@@ -9588,18 +9588,18 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     let tmp = self.fresh_tmp("b64d");
                     let a0 = ac.first().map(|s| s.as_str()).unwrap_or("\"\"");
                     prelude.push_str(&format!(
-                        "{pad}isurus_opt_str {tmp};\n{pad}{{\n\
+                        "{pad}nc_opt_str {tmp};\n{pad}{{\n\
                          {pad}    size_t {tmp}_in = ({a0} ? strlen({a0}) : 0U);\n\
                          {pad}    size_t {tmp}_cap = {tmp}_in / 4U * 3U + 3U;\n\
                          {pad}    uint8_t* {tmp}_buf = (uint8_t*)malloc({tmp}_cap + 1U);\n\
                          {pad}    size_t {tmp}_len = 0U;\n\
-                         {pad}    if (!{tmp}_buf) {{ isurus_oom(); }}\n\
-                         {pad}    if (isurus_base64url_decode({a0} ? {a0} : \"\", {tmp}_in, {tmp}_buf, {tmp}_cap, &{tmp}_len) == 0 && memchr({tmp}_buf, 0, {tmp}_len) == NULL) {{\n\
+                         {pad}    if (!{tmp}_buf) {{ nc_oom(); }}\n\
+                         {pad}    if (nc_base64url_decode({a0} ? {a0} : \"\", {tmp}_in, {tmp}_buf, {tmp}_cap, &{tmp}_len) == 0 && memchr({tmp}_buf, 0, {tmp}_len) == NULL) {{\n\
                          {pad}        {tmp}_buf[{tmp}_len] = '\\0';\n\
-                         {pad}        {tmp} = isurus_opt_str_some(isurus_str_own((char*){tmp}_buf));\n\
+                         {pad}        {tmp} = nc_opt_str_some(nc_str_own((char*){tmp}_buf));\n\
                          {pad}    }} else {{\n\
                          {pad}        free({tmp}_buf);\n\
-                         {pad}        {tmp} = isurus_opt_str_none();\n\
+                         {pad}        {tmp} = nc_opt_str_none();\n\
                          {pad}    }}\n\
                          {pad}}}\n"
                     ));
@@ -9616,11 +9616,11 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         "{pad}bool {tmp};\n{pad}{{\n\
                          {pad}    uint8_t {tmp}_sig[64];\n\
                          {pad}    size_t {tmp}_sig_len = 0U;\n\
-                         {pad}    if (isurus_base64url_decode({a2} ? {a2} : \"\", {a2} ? strlen({a2}) : 0U, {tmp}_sig, 32U, &{tmp}_sig_len) == 0 && {tmp}_sig_len == 32U) {{\n\
+                         {pad}    if (nc_base64url_decode({a2} ? {a2} : \"\", {a2} ? strlen({a2}) : 0U, {tmp}_sig, 32U, &{tmp}_sig_len) == 0 && {tmp}_sig_len == 32U) {{\n\
                          {pad}        uint8_t {tmp}_mac[32];\n\
-                         {pad}        isurus_hmac_sha256((const uint8_t*){key}, strlen({key}), (const uint8_t*)({a1} ? {a1} : \"\"), strlen({a1} ? {a1} : \"\"), {tmp}_mac);\n\
-                         {pad}        {tmp} = isurus_ct_eq_mem({tmp}_mac, {tmp}_sig, 32U);\n\
-                         {pad}        isurus_zeroize({tmp}_mac, sizeof({tmp}_mac));\n\
+                         {pad}        nc_hmac_sha256((const uint8_t*){key}, strlen({key}), (const uint8_t*)({a1} ? {a1} : \"\"), strlen({a1} ? {a1} : \"\"), {tmp}_mac);\n\
+                         {pad}        {tmp} = nc_ct_eq_mem({tmp}_mac, {tmp}_sig, 32U);\n\
+                         {pad}        nc_zeroize({tmp}_mac, sizeof({tmp}_mac));\n\
                          {pad}    }} else {{\n\
                          {pad}        {tmp} = false;\n\
                          {pad}    }}\n\
@@ -9641,9 +9641,9 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                          {pad}    uint8_t {tmp}_sig[64];\n\
                          {pad}    size_t {tmp}_pk_len = 0U;\n\
                          {pad}    size_t {tmp}_sig_len = 0U;\n\
-                         {pad}    if (isurus_base64url_decode({a0} ? {a0} : \"\", {a0} ? strlen({a0}) : 0U, {tmp}_pk, 32U, &{tmp}_pk_len) == 0 && {tmp}_pk_len == 32U\n\
-                         {pad}        && isurus_base64url_decode({a2} ? {a2} : \"\", {a2} ? strlen({a2}) : 0U, {tmp}_sig, 64U, &{tmp}_sig_len) == 0 && {tmp}_sig_len == 64U) {{\n\
-                         {pad}        {tmp} = (isurus_ed25519_verify({tmp}_sig, {tmp}_pk, (const uint8_t*)({a1} ? {a1} : \"\"), strlen({a1} ? {a1} : \"\")) == 0);\n\
+                         {pad}    if (nc_base64url_decode({a0} ? {a0} : \"\", {a0} ? strlen({a0}) : 0U, {tmp}_pk, 32U, &{tmp}_pk_len) == 0 && {tmp}_pk_len == 32U\n\
+                         {pad}        && nc_base64url_decode({a2} ? {a2} : \"\", {a2} ? strlen({a2}) : 0U, {tmp}_sig, 64U, &{tmp}_sig_len) == 0 && {tmp}_sig_len == 64U) {{\n\
+                         {pad}        {tmp} = (nc_ed25519_verify({tmp}_sig, {tmp}_pk, (const uint8_t*)({a1} ? {a1} : \"\"), strlen({a1} ? {a1} : \"\")) == 0);\n\
                          {pad}    }} else {{\n\
                          {pad}        {tmp} = false;\n\
                          {pad}    }}\n\
@@ -9655,7 +9655,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     let a0 = ac.first().map(|s| s.as_str()).unwrap_or("0");
                     let a1 = ac.get(1).map(|s| s.as_str()).unwrap_or("0");
                     let a2 = ac.get(2).map(|s| s.as_str()).unwrap_or("\"\"");
-                    return format!("isurus_str_own((char*)isurus_crypto_aead_encrypt_raw(({a0}).value.data, ({a1}).data, {a2}))");
+                    return format!("nc_str_own((char*)nc_crypto_aead_encrypt_raw(({a0}).value.data, ({a1}).data, {a2}))");
                 }
                 if is_intrinsic && callee == "crypto_aead_decrypt" {
                     let pad = "    ".repeat(indent);
@@ -9664,10 +9664,10 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     let a1 = ac.get(1).map(|s| s.as_str()).unwrap_or("0");
                     let a2 = ac.get(2).map(|s| s.as_str()).unwrap_or("\"\"");
                     prelude.push_str(&format!(
-                        "{pad}char* {raw_tmp} = isurus_crypto_aead_decrypt_raw(({a0}).value.data, ({a1}).data, {a2});\n"
+                        "{pad}char* {raw_tmp} = nc_crypto_aead_decrypt_raw(({a0}).value.data, ({a1}).data, {a2});\n"
                     ));
                     return format!(
-                        "({raw_tmp} ? isurus_res_str_str_ok({raw_tmp}) : isurus_res_str_str_err(\"authentication failed\"))"
+                        "({raw_tmp} ? nc_res_str_str_ok({raw_tmp}) : nc_res_str_str_err(\"authentication failed\"))"
                     );
                 }
                 if is_intrinsic && callee == "crypto_argon2id" {
@@ -9675,7 +9675,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     let pad = "    ".repeat(indent);
                     let tmp = self.fresh_tmp("argon2");
                     prelude.push_str(&format!(
-                        "{pad}isurus_secret_bytes_32 {tmp}; isurus_argon2id_raw({tmp}.value.data, ({}).value, ({}).data, {}, {});\n",
+                        "{pad}nc_secret_bytes_32 {tmp}; nc_argon2id_raw({tmp}.value.data, ({}).value, ({}).data, {}, {});\n",
                         ac[0], ac[1], ac[2], ac[3]
                     ));
                     if let Some(zscope) = self.zeroize_scopes.last_mut() {
@@ -9690,7 +9690,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     let a1 = ac.get(1).map(|s| s.as_str()).unwrap_or("0");
                     let a2 = ac.get(2).map(|s| s.as_str()).unwrap_or("1");
                     prelude.push_str(&format!(
-                        "{pad}isurus_secret_bytes_32 {tmp}; isurus_crypto_kdf_raw({tmp}.value.data, ({a0}).value, ({a1}).data, {a2});\n"
+                        "{pad}nc_secret_bytes_32 {tmp}; nc_crypto_kdf_raw({tmp}.value.data, ({a0}).value, ({a1}).data, {a2});\n"
                     ));
                     if let Some(zscope) = self.zeroize_scopes.last_mut() {
                         zscope.push(tmp.clone());
@@ -9704,24 +9704,24 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     let a0 = ac.first().map(|s| s.as_str()).unwrap_or("\"\"");
                     let a1 = ac.get(1).map(|s| s.as_str()).unwrap_or("\"\"");
                     prelude.push_str(&format!(
-                        "{pad}isurus_secret_bytes_32 {ss_tmp}; isurus_zeroize(&{ss_tmp}, sizeof({ss_tmp}));\n"
+                        "{pad}nc_secret_bytes_32 {ss_tmp}; nc_zeroize(&{ss_tmp}, sizeof({ss_tmp}));\n"
                     ));
                     if let Some(zscope) = self.zeroize_scopes.last_mut() {
                         zscope.push(ss_tmp.clone());
                     }
                     prelude.push_str(&format!(
-                        "{pad}bool {ok_tmp} = isurus_pqc_kem_decap_raw({ss_tmp}.value.data, {a0}, {a1});\n"
+                        "{pad}bool {ok_tmp} = nc_pqc_kem_decap_raw({ss_tmp}.value.data, {a0}, {a1});\n"
                     ));
                     return format!(
-                        "({ok_tmp} ? isurus_res_secret_bytes_32_str_ok({ss_tmp}) : isurus_res_secret_bytes_32_str_err(\"invalid ciphertext\"))"
+                        "({ok_tmp} ? nc_res_secret_bytes_32_str_ok({ss_tmp}) : nc_res_secret_bytes_32_str_err(\"invalid ciphertext\"))"
                     );
                 }
                 if is_intrinsic && callee == "honey_decrypt" {
                     let a0 = ac.first().map(|s| s.as_str()).unwrap_or("0");
                     let a1 = ac.get(1).map(|s| s.as_str()).unwrap_or("0");
                     let a2 = ac.get(2).map(|s| s.as_str()).unwrap_or("\"\"");
-                    let a3 = ac.get(3).map(|s| s.as_str()).unwrap_or("\"isurus_canary_\"");
-                    return format!("isurus_honey_decrypt_raw(({a0}).value.data, ({a1}).data, {a2}, {a3})");
+                    let a3 = ac.get(3).map(|s| s.as_str()).unwrap_or("\"nc_canary_\"");
+                    return format!("nc_honey_decrypt_raw(({a0}).value.data, ({a1}).data, {a2}, {a3})");
                 }
                 if is_intrinsic && callee == "tcp_read_timeout" {
                     let pad = "    ".repeat(indent);
@@ -9729,9 +9729,9 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     let a0 = ac.first().map(|s| s.as_str()).unwrap_or("-1");
                     let a1 = ac.get(1).map(|s| s.as_str()).unwrap_or("0");
                     let a2 = ac.get(2).map(|s| s.as_str()).unwrap_or("0");
-                    prelude.push_str(&format!("{pad}char* {raw_tmp} = isurus_raw_tcp_read_timeout({a0}, {a1}, {a2});\n"));
+                    prelude.push_str(&format!("{pad}char* {raw_tmp} = nc_raw_tcp_read_timeout({a0}, {a1}, {a2});\n"));
                     return format!(
-                        "({raw_tmp} ? isurus_res_untrusted_str_str_ok(((isurus_untrusted_str){{ .value = {raw_tmp} }})) : isurus_res_untrusted_str_str_err(\"tcp_read_timeout failed\"))"
+                        "({raw_tmp} ? nc_res_untrusted_str_str_ok(((nc_untrusted_str){{ .value = {raw_tmp} }})) : nc_res_untrusted_str_str_err(\"tcp_read_timeout failed\"))"
                     );
                 }
                 if is_intrinsic && callee == "json_parse_i64" {
@@ -9740,9 +9740,9 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     let val_tmp = self.fresh_tmp("ji_val");
                     let a0 = ac.first().map(|s| s.as_str()).unwrap_or("\"\"");
                     prelude.push_str(&format!("{pad}int64_t {val_tmp} = 0;\n"));
-                    prelude.push_str(&format!("{pad}int {ok_tmp} = isurus_raw_json_parse_i64({a0}, &{val_tmp});\n"));
+                    prelude.push_str(&format!("{pad}int {ok_tmp} = nc_raw_json_parse_i64({a0}, &{val_tmp});\n"));
                     return format!(
-                        "({ok_tmp} ? isurus_res_i64_str_ok({val_tmp}) : isurus_res_i64_str_err(\"invalid JSON integer\"))"
+                        "({ok_tmp} ? nc_res_i64_str_ok({val_tmp}) : nc_res_i64_str_err(\"invalid JSON integer\"))"
                     );
                 }
                 if is_intrinsic && callee == "hwkey_open" {
@@ -9752,10 +9752,10 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     let a0 = ac.first().map(|s| s.as_str()).unwrap_or("\"\"");
                     prelude.push_str(&format!("{pad}int64_t {val_tmp} = -1;
 "));
-                    prelude.push_str(&format!("{pad}int {ok_tmp} = isurus_raw_hwkey_open({a0}, &{val_tmp});
+                    prelude.push_str(&format!("{pad}int {ok_tmp} = nc_raw_hwkey_open({a0}, &{val_tmp});
 "));
                     return format!(
-                        "({ok_tmp} ? isurus_res_i64_str_ok({val_tmp}) : isurus_res_i64_str_err(isurus_hwkey_last_error()))"
+                        "({ok_tmp} ? nc_res_i64_str_ok({val_tmp}) : nc_res_i64_str_err(nc_hwkey_last_error()))"
                     );
                 }
                 if is_intrinsic && callee == "hwkey_sign" {
@@ -9763,20 +9763,20 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     let raw_tmp = self.fresh_tmp("hk_sig");
                     let a0 = ac.first().map(|s| s.as_str()).unwrap_or("0");
                     let a1 = ac.get(1).map(|s| s.as_str()).unwrap_or("\"\"");
-                    prelude.push_str(&format!("{pad}char* {raw_tmp} = isurus_raw_hwkey_sign({a0}, {a1});
+                    prelude.push_str(&format!("{pad}char* {raw_tmp} = nc_raw_hwkey_sign({a0}, {a1});
 "));
                     return format!(
-                        "({raw_tmp} ? isurus_res_str_str_ok({raw_tmp}) : isurus_res_str_str_err(isurus_hwkey_last_error()))"
+                        "({raw_tmp} ? nc_res_str_str_ok({raw_tmp}) : nc_res_str_str_err(nc_hwkey_last_error()))"
                     );
                 }
                 if is_intrinsic && callee == "hwkey_pubkey" {
                     let pad = "    ".repeat(indent);
                     let raw_tmp = self.fresh_tmp("hk_pub");
                     let a0 = ac.first().map(|s| s.as_str()).unwrap_or("0");
-                    prelude.push_str(&format!("{pad}char* {raw_tmp} = isurus_raw_hwkey_pubkey({a0});
+                    prelude.push_str(&format!("{pad}char* {raw_tmp} = nc_raw_hwkey_pubkey({a0});
 "));
                     return format!(
-                        "({raw_tmp} ? isurus_res_str_str_ok({raw_tmp}) : isurus_res_str_str_err(isurus_hwkey_last_error()))"
+                        "({raw_tmp} ? nc_res_str_str_ok({raw_tmp}) : nc_res_str_str_err(nc_hwkey_last_error()))"
                     );
                 }
                 if is_intrinsic && callee == "time_parse_iso8601" {
@@ -9785,9 +9785,9 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     let val_tmp = self.fresh_tmp("tp_val");
                     let a0 = ac.first().map(|s| s.as_str()).unwrap_or("\"\"");
                     prelude.push_str(&format!("{pad}int64_t {val_tmp} = 0;\n"));
-                    prelude.push_str(&format!("{pad}int {ok_tmp} = isurus_raw_time_parse_iso8601({a0}, &{val_tmp});\n"));
+                    prelude.push_str(&format!("{pad}int {ok_tmp} = nc_raw_time_parse_iso8601({a0}, &{val_tmp});\n"));
                     return format!(
-                        "({ok_tmp} ? isurus_res_i64_str_ok({val_tmp}) : isurus_res_i64_str_err(\"invalid ISO-8601 timestamp\"))"
+                        "({ok_tmp} ? nc_res_i64_str_ok({val_tmp}) : nc_res_i64_str_err(\"invalid ISO-8601 timestamp\"))"
                     );
                 }
                 if is_intrinsic && callee == "tcp_write_all_timeout" {
@@ -9796,9 +9796,9 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     let a0 = ac.first().map(|s| s.as_str()).unwrap_or("-1");
                     let a1 = ac.get(1).map(|s| s.as_str()).unwrap_or("\"\"");
                     let a2 = ac.get(2).map(|s| s.as_str()).unwrap_or("0");
-                    prelude.push_str(&format!("{pad}int64_t {raw_tmp} = isurus_raw_tcp_write_all_timeout({a0}, {a1}, {a2});\n"));
+                    prelude.push_str(&format!("{pad}int64_t {raw_tmp} = nc_raw_tcp_write_all_timeout({a0}, {a1}, {a2});\n"));
                     return format!(
-                        "({raw_tmp} >= 0 ? isurus_res_i64_str_ok({raw_tmp}) : isurus_res_i64_str_err(\"tcp_write_all_timeout failed\"))"
+                        "({raw_tmp} >= 0 ? nc_res_i64_str_ok({raw_tmp}) : nc_res_i64_str_err(\"tcp_write_all_timeout failed\"))"
                     );
                 }
                 if is_intrinsic && callee == "tcp_write_hex" {
@@ -9807,9 +9807,9 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     let a0 = ac.first().map(|s| s.as_str()).unwrap_or("-1");
                     let a1 = ac.get(1).map(|s| s.as_str()).unwrap_or("\"\"");
                     let a2 = ac.get(2).map(|s| s.as_str()).unwrap_or("0");
-                    prelude.push_str(&format!("{pad}int64_t {raw_tmp} = isurus_raw_tcp_write_hex({a0}, {a1}, {a2});\n"));
+                    prelude.push_str(&format!("{pad}int64_t {raw_tmp} = nc_raw_tcp_write_hex({a0}, {a1}, {a2});\n"));
                     return format!(
-                        "({raw_tmp} >= 0 ? isurus_res_i64_str_ok({raw_tmp}) : isurus_res_i64_str_err(\"tcp_write_hex failed\"))"
+                        "({raw_tmp} >= 0 ? nc_res_i64_str_ok({raw_tmp}) : nc_res_i64_str_err(\"tcp_write_hex failed\"))"
                     );
                 }
                 if is_intrinsic && callee == "ai_infer" {
@@ -9817,9 +9817,9 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     let raw_tmp = self.fresh_tmp("ai_res");
                     let a0 = ac.first().map(|s| s.as_str()).unwrap_or("\"\"");
                     let a1 = ac.get(1).map(|s| s.as_str()).unwrap_or("\"\"");
-                    prelude.push_str(&format!("{pad}char* {raw_tmp} = isurus_raw_ai_infer({a0}, {a1});\n"));
+                    prelude.push_str(&format!("{pad}char* {raw_tmp} = nc_raw_ai_infer({a0}, {a1});\n"));
                     return format!(
-                        "({raw_tmp} ? isurus_res_untrusted_str_str_ok(((isurus_untrusted_str){{ .value = {raw_tmp} }})) : isurus_res_untrusted_str_str_err(\"ai_infer failed or denied by policy\"))"
+                        "({raw_tmp} ? nc_res_untrusted_str_str_ok(((nc_untrusted_str){{ .value = {raw_tmp} }})) : nc_res_untrusted_str_str_err(\"ai_infer failed or denied by policy\"))"
                     );
                 }
                 if is_intrinsic && callee == "ai_infer_retry" {
@@ -9829,9 +9829,9 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     let a1 = ac.get(1).map(|s| s.as_str()).unwrap_or("\"\"");
                     let a2 = ac.get(2).map(|s| s.as_str()).unwrap_or("\"\"");
                     let a3 = ac.get(3).map(|s| s.as_str()).unwrap_or("1");
-                    prelude.push_str(&format!("{pad}char* {raw_tmp} = isurus_raw_ai_infer_retry({a0}, {a1}, {a2}, {a3});\n"));
+                    prelude.push_str(&format!("{pad}char* {raw_tmp} = nc_raw_ai_infer_retry({a0}, {a1}, {a2}, {a3});\n"));
                     return format!(
-                        "({raw_tmp} ? isurus_res_untrusted_str_str_ok(((isurus_untrusted_str){{ .value = {raw_tmp} }})) : isurus_res_untrusted_str_str_err(\"ai_infer_retry failed\"))"
+                        "({raw_tmp} ? nc_res_untrusted_str_str_ok(((nc_untrusted_str){{ .value = {raw_tmp} }})) : nc_res_untrusted_str_str_err(\"ai_infer_retry failed\"))"
                     );
                 }
                 if is_intrinsic && callee == "canary" {
@@ -9920,14 +9920,14 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     let arg0 = ac.first().map(|s| s.as_str()).unwrap_or("0");
                     let arg1 = ac.get(1).map(|s| s.as_str()).unwrap_or("0");
                     return match aty {
-                        Type::Str => format!("isurus_ct_eq_str({arg0}, {arg1})"),
+                        Type::Str => format!("nc_ct_eq_str({arg0}, {arg1})"),
                         Type::Bytes(_) | Type::Secret(_) => format!("{}_eq({arg0}, {arg1})", self.c_type(&aty)),
                         _ => {
                             let ct = self.c_type(&aty);
                             let t1 = self.fresh_tmp("ct");
                             let t2 = self.fresh_tmp("ct");
                             prelude.push_str(&format!("{pad}{ct} {t1} = {arg0}; {ct} {t2} = {arg1};\n"));
-                            format!("isurus_ct_eq_mem(&{t1}, &{t2}, sizeof({t1}))")
+                            format!("nc_ct_eq_mem(&{t1}, &{t2}, sizeof({t1}))")
                         }
                     };
                 }
@@ -9941,7 +9941,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         .expect("checked csprng_bytes type");
                     let bct = self.c_type(&bty);
                     let tmp = self.fresh_tmp("rng");
-                    prelude.push_str(&format!("{pad}{bct} {tmp}; isurus_csprng_fill({tmp}.data, sizeof({tmp}.data));\n"));
+                    prelude.push_str(&format!("{pad}{bct} {tmp}; nc_csprng_fill({tmp}.data, sizeof({tmp}.data));\n"));
                     return tmp;
                 }
                 if is_intrinsic && callee == "bytes_zero" {
@@ -9989,7 +9989,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         _ => "u64",
                     };
                     let count = self.emit_bit_count(&args[1], &ac[1]);
-                    return format!("isurus_{tag}_{callee}({}, {count})", ac[0]);
+                    return format!("nc_{tag}_{callee}({}, {count})", ac[0]);
                 }
                 if callee == "str_len" && args.len() == 1 {
                     if let ExprKind::Ident(var) = &args[0].kind {
@@ -9999,317 +9999,317 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     }
                 }
                 let c_name = if self.mocked_ops.contains(callee.as_str()) {
-                    format!("__isurus_call_{}", callee)
+                    format!("__nc_call_{}", callee)
                 } else {
                     match callee.as_str() {
-                    "print" => "isurus_print".to_string(),
-                    "print_i64" => "isurus_print_i64".to_string(),
-                    "print_bool" => "isurus_print_bool".to_string(),
-                    "print_f64" => "isurus_print_f64".to_string(),
-                    "print_f32" => "isurus_print_f32".to_string(),
-                    "i64_to_f64" => "isurus_i64_to_f64".to_string(),
-                    "f64_to_i64" => "isurus_f64_to_i64".to_string(),
-                    "f64_to_str" => "isurus_f64_to_str".to_string(),
-                    "f64_abs" => "isurus_f64_abs".to_string(),
-                    "i64_to_f32" => "isurus_i64_to_f32".to_string(),
-                    "f32_to_i64" => "isurus_f32_to_i64".to_string(),
-                    "f32_to_f64" => "isurus_f32_to_f64".to_string(),
-                    "f64_to_f32" => "isurus_f64_to_f32".to_string(),
-                    "f32_to_str" => "isurus_f32_to_str".to_string(),
-                    "f32_abs" => "isurus_f32_abs".to_string(),
-                    "rc_live" => "isurus_rc_live".to_string(),
-                    "rc_reuses" => "isurus_rc_reuses".to_string(),
-                    "str_rc_live" => "isurus_str_rc_live".to_string(),
-                    "backtrace_capture" => "isurus_backtrace_capture".to_string(),
-                    "backtrace_depth" => "isurus_backtrace_depth".to_string(),
-                    "fs_read" => "isurus_stdlib_fs_read".to_string(),
-                    "fs_write" => "isurus_stdlib_fs_write".to_string(),
-                    "fs_exists" => "isurus_fs_exists".to_string(),
-                    "fs_remove" => "isurus_stdlib_fs_remove".to_string(),
-                    "fs_mkdir" => "isurus_stdlib_fs_mkdir".to_string(),
-                    "fs_append" => "isurus_stdlib_fs_append".to_string(),
-                    "fs_rename" => "isurus_stdlib_fs_rename".to_string(),
-                    "fs_sync" => "isurus_stdlib_fs_sync".to_string(),
-                    "fs_write_atomic" => "isurus_stdlib_fs_write_atomic".to_string(),
-                    "fs_list_dir" => "isurus_stdlib_fs_list_dir".to_string(),
-                    "env_get" => "isurus_stdlib_env_get".to_string(),
-                    "args_len" => "isurus_args_len".to_string(),
-                    "args_get" => "isurus_stdlib_args_get".to_string(),
-                    "clock_now_ms" => "isurus_clock_now_ms".to_string(),
-                    "sleep_ms" => "isurus_sleep_ms".to_string(),
-                    "csprng_u64" => "isurus_csprng_u64".to_string(),
-                    "pqc_kem_keygen" => "isurus_pqc_kem_keygen".to_string(),
-                    "pqc_kem_encap" => "isurus_pqc_kem_encap".to_string(),
-                    "pqc_sign" => "isurus_pqc_sign".to_string(),
-                    "pqc_verify" => "isurus_pqc_verify".to_string(),
+                    "print" => "nc_print".to_string(),
+                    "print_i64" => "nc_print_i64".to_string(),
+                    "print_bool" => "nc_print_bool".to_string(),
+                    "print_f64" => "nc_print_f64".to_string(),
+                    "print_f32" => "nc_print_f32".to_string(),
+                    "i64_to_f64" => "nc_i64_to_f64".to_string(),
+                    "f64_to_i64" => "nc_f64_to_i64".to_string(),
+                    "f64_to_str" => "nc_f64_to_str".to_string(),
+                    "f64_abs" => "nc_f64_abs".to_string(),
+                    "i64_to_f32" => "nc_i64_to_f32".to_string(),
+                    "f32_to_i64" => "nc_f32_to_i64".to_string(),
+                    "f32_to_f64" => "nc_f32_to_f64".to_string(),
+                    "f64_to_f32" => "nc_f64_to_f32".to_string(),
+                    "f32_to_str" => "nc_f32_to_str".to_string(),
+                    "f32_abs" => "nc_f32_abs".to_string(),
+                    "rc_live" => "nc_rc_live".to_string(),
+                    "rc_reuses" => "nc_rc_reuses".to_string(),
+                    "str_rc_live" => "nc_str_rc_live".to_string(),
+                    "backtrace_capture" => "nc_backtrace_capture".to_string(),
+                    "backtrace_depth" => "nc_backtrace_depth".to_string(),
+                    "fs_read" => "nc_stdlib_fs_read".to_string(),
+                    "fs_write" => "nc_stdlib_fs_write".to_string(),
+                    "fs_exists" => "nc_fs_exists".to_string(),
+                    "fs_remove" => "nc_stdlib_fs_remove".to_string(),
+                    "fs_mkdir" => "nc_stdlib_fs_mkdir".to_string(),
+                    "fs_append" => "nc_stdlib_fs_append".to_string(),
+                    "fs_rename" => "nc_stdlib_fs_rename".to_string(),
+                    "fs_sync" => "nc_stdlib_fs_sync".to_string(),
+                    "fs_write_atomic" => "nc_stdlib_fs_write_atomic".to_string(),
+                    "fs_list_dir" => "nc_stdlib_fs_list_dir".to_string(),
+                    "env_get" => "nc_stdlib_env_get".to_string(),
+                    "args_len" => "nc_args_len".to_string(),
+                    "args_get" => "nc_stdlib_args_get".to_string(),
+                    "clock_now_ms" => "nc_clock_now_ms".to_string(),
+                    "sleep_ms" => "nc_sleep_ms".to_string(),
+                    "csprng_u64" => "nc_csprng_u64".to_string(),
+                    "pqc_kem_keygen" => "nc_pqc_kem_keygen".to_string(),
+                    "pqc_kem_encap" => "nc_pqc_kem_encap".to_string(),
+                    "pqc_sign" => "nc_pqc_sign".to_string(),
+                    "pqc_verify" => "nc_pqc_verify".to_string(),
                     "pqc_mldsa_keygen" => {
                         self.emits_pqc_bridge_mldsa = true;
-                        "isurus_pqc_mldsa_keygen".to_string()
+                        "nc_pqc_mldsa_keygen".to_string()
                     }
                     "pqc_mldsa_sign" => {
                         self.emits_pqc_bridge_mldsa = true;
-                        "isurus_pqc_mldsa_sign".to_string()
+                        "nc_pqc_mldsa_sign".to_string()
                     }
                     "pqc_mldsa_verify" => {
                         self.emits_pqc_bridge_mldsa = true;
-                        "isurus_pqc_mldsa_verify".to_string()
+                        "nc_pqc_mldsa_verify".to_string()
                     }
                     "pqc_mlkem_keygen" => {
                         self.emits_pqc_bridge_mlkem = true;
-                        "isurus_pqc_mlkem_keygen".to_string()
+                        "nc_pqc_mlkem_keygen".to_string()
                     }
                     "pqc_mlkem_encap" => {
                         self.emits_pqc_bridge_mlkem = true;
-                        "isurus_pqc_mlkem_encap".to_string()
+                        "nc_pqc_mlkem_encap".to_string()
                     }
                     "pqc_mlkem_decap" => {
                         self.emits_pqc_bridge_mlkem = true;
-                        "isurus_pqc_mlkem_decap".to_string()
+                        "nc_pqc_mlkem_decap".to_string()
                     }
                     "pqc_xwing_keygen" => {
                         self.emits_pqc_bridge_xwing = true;
-                        "isurus_pqc_xwing_keygen".to_string()
+                        "nc_pqc_xwing_keygen".to_string()
                     }
                     "pqc_xwing_encap" => {
                         self.emits_pqc_bridge_xwing = true;
-                        "isurus_pqc_xwing_encap".to_string()
+                        "nc_pqc_xwing_encap".to_string()
                     }
                     "pqc_xwing_decap" => {
                         self.emits_pqc_bridge_xwing = true;
-                        "isurus_pqc_xwing_decap".to_string()
+                        "nc_pqc_xwing_decap".to_string()
                     }
-                    "proc_run" => "isurus_stdlib_proc_run".to_string(),
-                    "proc_status" => "isurus_stdlib_proc_status".to_string(),
-                    "http_get" => "isurus_stdlib_http_get".to_string(),
-                    "http_post" => "isurus_stdlib_http_post".to_string(),
+                    "proc_run" => "nc_stdlib_proc_run".to_string(),
+                    "proc_status" => "nc_stdlib_proc_status".to_string(),
+                    "http_get" => "nc_stdlib_http_get".to_string(),
+                    "http_post" => "nc_stdlib_http_post".to_string(),
                     "pg_query" => {
                         self.emits_live_net = true;
-                        "isurus_stdlib_pg_query".to_string()
+                        "nc_stdlib_pg_query".to_string()
                     }
-                    name if self.is_pg_builtin(name, f) => format!("isurus_stdlib_{name}"),
+                    name if self.is_pg_builtin(name, f) => format!("nc_stdlib_{name}"),
                     "redis_cmd" => {
                         self.emits_live_net = true;
-                        "isurus_stdlib_redis_cmd".to_string()
+                        "nc_stdlib_redis_cmd".to_string()
                     }
                     "http_live_request" => {
                         self.emits_live_net = true;
-                        "isurus_stdlib_http_live_request".to_string()
+                        "nc_stdlib_http_live_request".to_string()
                     }
                     "http_live_post_json" => {
                         self.emits_live_net = true;
-                        "isurus_stdlib_http_live_post_json".to_string()
+                        "nc_stdlib_http_live_post_json".to_string()
                     }
                     "httpd_listen" | "httpd_port" | "httpd_stop" | "httpd_serve"
                         if !self.module.functions.iter().any(|fun| fun.name == *callee) =>
                     {
                         self.emit_httpd_glue(callee);
-                        format!("isurus_stdlib_{callee}")
+                        format!("nc_stdlib_{callee}")
                     }
                     "http_server_bind" => {
                         self.emits_http_server_live = true;
-                        "isurus_stdlib_http_server_bind".to_string()
+                        "nc_stdlib_http_server_bind".to_string()
                     }
                     "http_server_port" => {
                         self.emits_http_server_live = true;
-                        "isurus_stdlib_http_server_port".to_string()
+                        "nc_stdlib_http_server_port".to_string()
                     }
                     "http_server_accept" => {
                         self.emits_http_server_live = true;
-                        "isurus_stdlib_http_server_accept".to_string()
+                        "nc_stdlib_http_server_accept".to_string()
                     }
                     "http_server_respond" => {
                         self.emits_http_server_live = true;
-                        "isurus_stdlib_http_server_respond".to_string()
+                        "nc_stdlib_http_server_respond".to_string()
                     }
                     "http_server_close" => {
                         self.emits_http_server_live = true;
-                        "isurus_stdlib_http_server_close".to_string()
+                        "nc_stdlib_http_server_close".to_string()
                     }
                     "cancel_token_new" => {
                         self.emits_structured_async = true;
-                        "isurus_stdlib_cancel_token_new".to_string()
+                        "nc_stdlib_cancel_token_new".to_string()
                     }
                     "cancel_token_child" => {
                         self.emits_structured_async = true;
-                        "isurus_stdlib_cancel_token_child".to_string()
+                        "nc_stdlib_cancel_token_child".to_string()
                     }
                     "cancel_token_cancel" => {
                         self.emits_structured_async = true;
-                        "isurus_stdlib_cancel_token_cancel".to_string()
+                        "nc_stdlib_cancel_token_cancel".to_string()
                     }
                     "cancel_token_is_cancelled" => {
                         self.emits_structured_async = true;
-                        "isurus_stdlib_cancel_token_is_cancelled".to_string()
+                        "nc_stdlib_cancel_token_is_cancelled".to_string()
                     }
                     "cancel_token_close" => {
                         self.emits_structured_async = true;
-                        "isurus_stdlib_cancel_token_close".to_string()
+                        "nc_stdlib_cancel_token_close".to_string()
                     }
                     "async_sleep_ms" => {
                         self.emits_structured_async = true;
-                        "isurus_stdlib_async_sleep_ms".to_string()
+                        "nc_stdlib_async_sleep_ms".to_string()
                     }
                     "async_chan_new" => {
                         self.emits_structured_async = true;
-                        "isurus_stdlib_async_chan_new".to_string()
+                        "nc_stdlib_async_chan_new".to_string()
                     }
                     "async_chan_send" => {
                         self.emits_structured_async = true;
-                        "isurus_stdlib_async_chan_send".to_string()
+                        "nc_stdlib_async_chan_send".to_string()
                     }
                     "async_chan_recv" => {
                         self.emits_structured_async = true;
-                        "isurus_stdlib_async_chan_recv".to_string()
+                        "nc_stdlib_async_chan_recv".to_string()
                     }
                     "async_chan_close" => {
                         self.emits_structured_async = true;
-                        "isurus_stdlib_async_chan_close".to_string()
+                        "nc_stdlib_async_chan_close".to_string()
                     }
                     "async_chan_free" => {
                         self.emits_structured_async = true;
-                        "isurus_stdlib_async_chan_free".to_string()
+                        "nc_stdlib_async_chan_free".to_string()
                     }
                     "async_timeout_task" => {
                         self.emits_async_runtime = true;
                         self.emits_structured_async = true;
-                        "isurus_stdlib_async_timeout_task".to_string()
+                        "nc_stdlib_async_timeout_task".to_string()
                     }
                     "async_race_2" => {
                         self.emits_async_runtime = true;
                         self.emits_structured_async = true;
-                        "isurus_stdlib_async_race_2".to_string()
+                        "nc_stdlib_async_race_2".to_string()
                     }
                     "reactor_server_new" => {
                         self.emits_c10k_net = true;
-                        "isurus_stdlib_reactor_server_new".to_string()
+                        "nc_stdlib_reactor_server_new".to_string()
                     }
                     "reactor_server_route" => {
                         self.emits_c10k_net = true;
-                        "isurus_stdlib_reactor_server_route".to_string()
+                        "nc_stdlib_reactor_server_route".to_string()
                     }
                     "reactor_server_start" => {
                         self.emits_c10k_net = true;
-                        "isurus_stdlib_reactor_server_start".to_string()
+                        "nc_stdlib_reactor_server_start".to_string()
                     }
                     "reactor_server_active_conns" => {
                         self.emits_c10k_net = true;
-                        "isurus_stdlib_reactor_server_active_conns".to_string()
+                        "nc_stdlib_reactor_server_active_conns".to_string()
                     }
                     "reactor_server_total_reqs" => {
                         self.emits_c10k_net = true;
-                        "isurus_stdlib_reactor_server_total_reqs".to_string()
+                        "nc_stdlib_reactor_server_total_reqs".to_string()
                     }
                     "reactor_server_is_draining" => {
                         self.emits_c10k_net = true;
-                        "isurus_stdlib_reactor_server_is_draining".to_string()
+                        "nc_stdlib_reactor_server_is_draining".to_string()
                     }
                     "reactor_server_drain" => {
                         self.emits_c10k_net = true;
-                        "isurus_stdlib_reactor_server_drain".to_string()
+                        "nc_stdlib_reactor_server_drain".to_string()
                     }
                     "reactor_server_close" => {
                         self.emits_c10k_net = true;
-                        "isurus_stdlib_reactor_server_close".to_string()
+                        "nc_stdlib_reactor_server_close".to_string()
                     }
                     "reactor_backend_name" => {
                         self.emits_c10k_net = true;
-                        "isurus_stdlib_reactor_backend_name".to_string()
+                        "nc_stdlib_reactor_backend_name".to_string()
                     }
-                    "http_serve_once" => "isurus_stdlib_http_serve_once".to_string(),
-                    "http_serve_n" => "isurus_stdlib_http_serve_n".to_string(),
-                    "tcp_connect_timeout" => "isurus_tcp_connect_timeout".to_string(),
-                    "hwkey_seal" => "isurus_stdlib_hwkey_seal".to_string(),
-                    "hwkey_unseal" => "isurus_stdlib_hwkey_unseal".to_string(),
-                    "assert" => "isurus_assert".to_string(),
-                    "assert_eq" => "isurus_assert_eq".to_string(),
-                    "assert_str_eq" => "isurus_assert_str_eq".to_string(),
-                    "str_len" => "isurus_str_len".to_string(),
-                    "str_concat" => "isurus_str_concat".to_string(),
-                    "str_split" => "isurus_stdlib_str_split".to_string(),
-                    "str_join" => "isurus_stdlib_str_join".to_string(),
-                    "str_contains" => "isurus_str_contains".to_string(),
-                    "str_trim" => "isurus_str_trim".to_string(),
-                    "str_eq" => "isurus_str_eq".to_string(),
-                    "str_starts_with" => "isurus_str_starts_with".to_string(),
-                    "str_slice" => "isurus_str_slice".to_string(),
-                    "str_replace" => "isurus_str_replace".to_string(),
-                    "path_join" => "isurus_path_join".to_string(),
-                    "stdin_read_line" => "isurus_stdlib_stdin_read_line".to_string(),
-                    "i64_to_str" => "isurus_i64_to_str".to_string(),
-                    "wrapping_add" => "isurus_i64_wrapping_add".to_string(),
-                    "wrapping_sub" => "isurus_i64_wrapping_sub".to_string(),
-                    "wrapping_mul" => "isurus_i64_wrapping_mul".to_string(),
-                    "wrapping_neg" => "isurus_i64_wrapping_neg".to_string(),
-                    "json_get" => "isurus_stdlib_json_get".to_string(),
-                    "json_obj_get" => "isurus_stdlib_json_obj_get".to_string(),
-                    "json_is_valid" => "isurus_raw_json_is_valid".to_string(),
-                    "json_has_key" => "isurus_raw_json_has_key".to_string(),
-                    "json_get_str" => "isurus_stdlib_json_get_str".to_string(),
-                    "json_get_i64" => "isurus_stdlib_json_get_i64".to_string(),
-                    "json_get_bool" => "isurus_stdlib_json_get_bool".to_string(),
-                    "json_array_len" => "isurus_stdlib_json_array_len".to_string(),
-                    "json_array_at" => "isurus_stdlib_json_array_at".to_string(),
-                    "json_quote" => "isurus_raw_json_quote".to_string(),
-                    "json_raw_field_raw" => "isurus_raw_json_field_raw".to_string(),
-                    "json_raw_field_str" => "isurus_raw_json_field_str".to_string(),
-                    "json_raw_field_i64" => "isurus_raw_json_field_i64".to_string(),
-                    "json_raw_field_bool" => "isurus_raw_json_field_bool".to_string(),
-                    "json_raw_object_1" => "isurus_raw_json_object_1".to_string(),
-                    "json_raw_object_2" => "isurus_raw_json_object_2".to_string(),
-                    "json_raw_object_3" => "isurus_raw_json_object_3".to_string(),
-                    "json_encode_bool" => "isurus_raw_json_encode_bool".to_string(),
-                    "json_array_build" => "isurus_stdlib_json_array_build".to_string(),
-                    "json_object_build" => "isurus_stdlib_json_object_build".to_string(),
-                    "strbuf_reset" => "isurus_strbuf_reset".to_string(),
-                    "strbuf_reserve" => "isurus_strbuf_reserve".to_string(),
-                    "strbuf_push_i64" => "isurus_strbuf_push_i64".to_string(),
-                    "strbuf_push_json_str" => "isurus_strbuf_push_json_str".to_string(),
-                    "strbuf_finish_own" => "isurus_strbuf_finish_own".to_string(),
-                    "cli_flag" => "isurus_stdlib_cli_flag".to_string(),
-                    "cli_has_flag" => "isurus_raw_cli_has_flag".to_string(),
-                    "time_format_utc" => "isurus_raw_time_format_utc".to_string(),
-                    "time_parse_utc" => "isurus_stdlib_time_parse_utc".to_string(),
-                    "clock_now_s" => "isurus_clock_now_s".to_string(),
-                    "clock_now_ns" => "isurus_clock_now_ns".to_string(),
-                    "csv_parse_field" => "isurus_stdlib_csv_parse_field".to_string(),
-                    "csv_escape_field" => "isurus_csv_escape_field".to_string(),
-                    "csv_encode_field" => "isurus_stdlib_csv_encode_field".to_string(),
-                    "csv_encode_row" => "isurus_stdlib_csv_encode_row".to_string(),
-                    "toml_get" => "isurus_stdlib_toml_get".to_string(),
-                    "toml_encode_str" => "isurus_toml_encode_str".to_string(),
-                    "toml_encode_kv" => "isurus_stdlib_toml_encode_kv".to_string(),
-                    "str_format_i64" => "isurus_str_format_i64".to_string(),
-                    "time_format_tz" => "isurus_time_format_tz".to_string(),
-                    "http_route_match" => "isurus_http_route_match".to_string(),
-                    "http_route_param" => "isurus_stdlib_http_route_param".to_string(),
-                    "ws_accept_key" => "isurus_ws_accept_key".to_string(),
-                    "ws_encode_text_frame" => "isurus_ws_encode_text_frame".to_string(),
-                    "ws_decode_frame" => "isurus_stdlib_ws_decode_frame".to_string(),
-                    "tcp_listen_port" => "isurus_tcp_listen_port".to_string(),
-                    "tcp_read_exact_hex" => "isurus_tcp_read_exact_hex".to_string(),
-                    "reactor_set_nonblock" => "isurus_reactor_set_nonblock".to_string(),
-                    "reactor_accept_nb" => "isurus_reactor_accept_nb".to_string(),
-                    "reactor_recv_nb" => "isurus_reactor_recv_nb".to_string(),
-                    "reactor_recv_nb_status" => "isurus_reactor_recv_nb_status".to_string(),
-                    "reactor_recv_last_status" => "isurus_reactor_recv_last_status".to_string(),
-                    "reactor_send_nb" => "isurus_reactor_send_nb".to_string(),
-                    "reactor_send_nb_off" => "isurus_reactor_send_nb_off".to_string(),
-                    "http_parse_method" => "isurus_http_parse_method".to_string(),
-                    "http_parse_path" => "isurus_http_parse_path".to_string(),
-                    "http_parse_header" => "isurus_stdlib_http_parse_header".to_string(),
-                    "http_status_reason" => "isurus_http_status_reason".to_string(),
-                    "http_format_response" => "isurus_http_format_response".to_string(),
-                    "http_format_response_ka" => "isurus_http_format_response_ka".to_string(),
-                    "http_decode_chunked" => "isurus_stdlib_http_decode_chunked".to_string(),
-                    "h2_is_preface" => "isurus_h2_is_preface_str".to_string(),
-                    "h2_frame_type" => "isurus_h2_frame_type_hex".to_string(),
-                    "ws_is_upgrade" => "isurus_ws_is_upgrade".to_string(),
-                    "ws_upgrade_response" => "isurus_stdlib_ws_upgrade_response".to_string(),
-                    "tarpit_new" => "isurus_tarpit_new".to_string(),
-                    "tarpit_tick" => "isurus_tarpit_tick".to_string(),
-                    "tarpit_close" => "isurus_tarpit_close".to_string(),
-                    "stdout_write" => "isurus_stdout_write".to_string(),
-                    "stdout_flush" => "isurus_stdout_flush".to_string(),
+                    "http_serve_once" => "nc_stdlib_http_serve_once".to_string(),
+                    "http_serve_n" => "nc_stdlib_http_serve_n".to_string(),
+                    "tcp_connect_timeout" => "nc_tcp_connect_timeout".to_string(),
+                    "hwkey_seal" => "nc_stdlib_hwkey_seal".to_string(),
+                    "hwkey_unseal" => "nc_stdlib_hwkey_unseal".to_string(),
+                    "assert" => "nc_assert".to_string(),
+                    "assert_eq" => "nc_assert_eq".to_string(),
+                    "assert_str_eq" => "nc_assert_str_eq".to_string(),
+                    "str_len" => "nc_str_len".to_string(),
+                    "str_concat" => "nc_str_concat".to_string(),
+                    "str_split" => "nc_stdlib_str_split".to_string(),
+                    "str_join" => "nc_stdlib_str_join".to_string(),
+                    "str_contains" => "nc_str_contains".to_string(),
+                    "str_trim" => "nc_str_trim".to_string(),
+                    "str_eq" => "nc_str_eq".to_string(),
+                    "str_starts_with" => "nc_str_starts_with".to_string(),
+                    "str_slice" => "nc_str_slice".to_string(),
+                    "str_replace" => "nc_str_replace".to_string(),
+                    "path_join" => "nc_path_join".to_string(),
+                    "stdin_read_line" => "nc_stdlib_stdin_read_line".to_string(),
+                    "i64_to_str" => "nc_i64_to_str".to_string(),
+                    "wrapping_add" => "nc_i64_wrapping_add".to_string(),
+                    "wrapping_sub" => "nc_i64_wrapping_sub".to_string(),
+                    "wrapping_mul" => "nc_i64_wrapping_mul".to_string(),
+                    "wrapping_neg" => "nc_i64_wrapping_neg".to_string(),
+                    "json_get" => "nc_stdlib_json_get".to_string(),
+                    "json_obj_get" => "nc_stdlib_json_obj_get".to_string(),
+                    "json_is_valid" => "nc_raw_json_is_valid".to_string(),
+                    "json_has_key" => "nc_raw_json_has_key".to_string(),
+                    "json_get_str" => "nc_stdlib_json_get_str".to_string(),
+                    "json_get_i64" => "nc_stdlib_json_get_i64".to_string(),
+                    "json_get_bool" => "nc_stdlib_json_get_bool".to_string(),
+                    "json_array_len" => "nc_stdlib_json_array_len".to_string(),
+                    "json_array_at" => "nc_stdlib_json_array_at".to_string(),
+                    "json_quote" => "nc_raw_json_quote".to_string(),
+                    "json_raw_field_raw" => "nc_raw_json_field_raw".to_string(),
+                    "json_raw_field_str" => "nc_raw_json_field_str".to_string(),
+                    "json_raw_field_i64" => "nc_raw_json_field_i64".to_string(),
+                    "json_raw_field_bool" => "nc_raw_json_field_bool".to_string(),
+                    "json_raw_object_1" => "nc_raw_json_object_1".to_string(),
+                    "json_raw_object_2" => "nc_raw_json_object_2".to_string(),
+                    "json_raw_object_3" => "nc_raw_json_object_3".to_string(),
+                    "json_encode_bool" => "nc_raw_json_encode_bool".to_string(),
+                    "json_array_build" => "nc_stdlib_json_array_build".to_string(),
+                    "json_object_build" => "nc_stdlib_json_object_build".to_string(),
+                    "strbuf_reset" => "nc_strbuf_reset".to_string(),
+                    "strbuf_reserve" => "nc_strbuf_reserve".to_string(),
+                    "strbuf_push_i64" => "nc_strbuf_push_i64".to_string(),
+                    "strbuf_push_json_str" => "nc_strbuf_push_json_str".to_string(),
+                    "strbuf_finish_own" => "nc_strbuf_finish_own".to_string(),
+                    "cli_flag" => "nc_stdlib_cli_flag".to_string(),
+                    "cli_has_flag" => "nc_raw_cli_has_flag".to_string(),
+                    "time_format_utc" => "nc_raw_time_format_utc".to_string(),
+                    "time_parse_utc" => "nc_stdlib_time_parse_utc".to_string(),
+                    "clock_now_s" => "nc_clock_now_s".to_string(),
+                    "clock_now_ns" => "nc_clock_now_ns".to_string(),
+                    "csv_parse_field" => "nc_stdlib_csv_parse_field".to_string(),
+                    "csv_escape_field" => "nc_csv_escape_field".to_string(),
+                    "csv_encode_field" => "nc_stdlib_csv_encode_field".to_string(),
+                    "csv_encode_row" => "nc_stdlib_csv_encode_row".to_string(),
+                    "toml_get" => "nc_stdlib_toml_get".to_string(),
+                    "toml_encode_str" => "nc_toml_encode_str".to_string(),
+                    "toml_encode_kv" => "nc_stdlib_toml_encode_kv".to_string(),
+                    "str_format_i64" => "nc_str_format_i64".to_string(),
+                    "time_format_tz" => "nc_time_format_tz".to_string(),
+                    "http_route_match" => "nc_http_route_match".to_string(),
+                    "http_route_param" => "nc_stdlib_http_route_param".to_string(),
+                    "ws_accept_key" => "nc_ws_accept_key".to_string(),
+                    "ws_encode_text_frame" => "nc_ws_encode_text_frame".to_string(),
+                    "ws_decode_frame" => "nc_stdlib_ws_decode_frame".to_string(),
+                    "tcp_listen_port" => "nc_tcp_listen_port".to_string(),
+                    "tcp_read_exact_hex" => "nc_tcp_read_exact_hex".to_string(),
+                    "reactor_set_nonblock" => "nc_reactor_set_nonblock".to_string(),
+                    "reactor_accept_nb" => "nc_reactor_accept_nb".to_string(),
+                    "reactor_recv_nb" => "nc_reactor_recv_nb".to_string(),
+                    "reactor_recv_nb_status" => "nc_reactor_recv_nb_status".to_string(),
+                    "reactor_recv_last_status" => "nc_reactor_recv_last_status".to_string(),
+                    "reactor_send_nb" => "nc_reactor_send_nb".to_string(),
+                    "reactor_send_nb_off" => "nc_reactor_send_nb_off".to_string(),
+                    "http_parse_method" => "nc_http_parse_method".to_string(),
+                    "http_parse_path" => "nc_http_parse_path".to_string(),
+                    "http_parse_header" => "nc_stdlib_http_parse_header".to_string(),
+                    "http_status_reason" => "nc_http_status_reason".to_string(),
+                    "http_format_response" => "nc_http_format_response".to_string(),
+                    "http_format_response_ka" => "nc_http_format_response_ka".to_string(),
+                    "http_decode_chunked" => "nc_stdlib_http_decode_chunked".to_string(),
+                    "h2_is_preface" => "nc_h2_is_preface_str".to_string(),
+                    "h2_frame_type" => "nc_h2_frame_type_hex".to_string(),
+                    "ws_is_upgrade" => "nc_ws_is_upgrade".to_string(),
+                    "ws_upgrade_response" => "nc_stdlib_ws_upgrade_response".to_string(),
+                    "tarpit_new" => "nc_tarpit_new".to_string(),
+                    "tarpit_tick" => "nc_tarpit_tick".to_string(),
+                    "tarpit_close" => "nc_tarpit_close".to_string(),
+                    "stdout_write" => "nc_stdout_write".to_string(),
+                    "stdout_flush" => "nc_stdout_flush".to_string(),
                     other => {
                         if self.fn_locals.contains(other) || f.params.iter().any(|p| p.name == other && matches!(p.ty, Type::Fn(_, _, _))) {
                             let mut fat_args = vec![format!("{other}.env")];
@@ -10346,7 +10346,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     };
                     inits.push(format!(".{} = {}", fname, init_c));
                 }
-                format!("((isurus_struct_{}){{ {} }})", name, inits.join(", "))
+                format!("((nc_struct_{}){{ {} }})", name, inits.join(", "))
             }
             ExprKind::EnumLit {
                 enum_name,
@@ -10373,12 +10373,12 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         None => pc,
                     };
                     format!(
-                        "((isurus_enum_{}){{ .tag = ISURUS_TAG_{}_{}, .data = {{ .{} = {} }} }})",
+                        "((nc_enum_{}){{ .tag = NC_TAG_{}_{}, .data = {{ .{} = {} }} }})",
                         enum_name, enum_name, variant, variant, pc
                     )
                 }
                 None => format!(
-                    "((isurus_enum_{}){{ .tag = ISURUS_TAG_{}_{} }})",
+                    "((nc_enum_{}){{ .tag = NC_TAG_{}_{} }})",
                     enum_name, enum_name, variant
                 ),
             },
@@ -10513,7 +10513,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         let axis_c = self.emit_expr(&args[0], f, indent, prelude);
                         let tmp = self.fresh_tmp("axis");
                         prelude.push_str(&format!(
-                            "{pad}int64_t {tmp} = {axis_c}; if ({tmp} < 0 || {tmp} >= {rank}) isurus_tensor_axis_fail({tmp}, {rank});\n"
+                            "{pad}int64_t {tmp} = {axis_c}; if ({tmp} < 0 || {tmp} >= {rank}) nc_tensor_axis_fail({tmp}, {rank});\n"
                         ));
                         let mut expr = "0".to_string();
                         for (i, d) in dims.iter().enumerate().rev() {
@@ -10635,7 +10635,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     (Type::Bytes(n), "set") => {
                         let idx_c = self.emit_expr(&args[0], f, indent, prelude);
                         let val_c = self.emit_expr(&args[1], f, indent, prelude);
-                        format!("isurus_bytes_set(({}).data, {}, {}, {})", rc, n, idx_c, val_c)
+                        format!("nc_bytes_set(({}).data, {}, {}, {})", rc, n, idx_c, val_c)
                     }
                     (Type::Str, "len") => {
                         if let ExprKind::Ident(var) = &receiver.kind {
@@ -10644,7 +10644,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                             }
                         }
                         let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
-                        format!("isurus_str_len({})", rc)
+                        format!("nc_str_len({})", rc)
                     }
                     (Type::Vec(_), "len") => {
                         let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
@@ -10683,25 +10683,25 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     }
                     (Type::Str, "is_empty") => {
                         let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
-                        format!("(isurus_str_len({}) == 0)", rc)
+                        format!("(nc_str_len({}) == 0)", rc)
                     }
                     (Type::Str, "starts_with") => {
                         let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
                         let ac = self.emit_expr(&args[0], f, indent, prelude);
                         let ac = self.maybe_materialize_temp(&args[0], ac, indent, prelude);
-                        format!("isurus_str_starts_with({}, {})", rc, ac)
+                        format!("nc_str_starts_with({}, {})", rc, ac)
                     }
                     (Type::Str, "ends_with") => {
                         let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
                         let ac = self.emit_expr(&args[0], f, indent, prelude);
                         let ac = self.maybe_materialize_temp(&args[0], ac, indent, prelude);
-                        format!("isurus_str_ends_with({}, {})", rc, ac)
+                        format!("nc_str_ends_with({}, {})", rc, ac)
                     }
                     (Type::Str, "contains") => {
                         let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
                         let ac = self.emit_expr(&args[0], f, indent, prelude);
                         let ac = self.maybe_materialize_temp(&args[0], ac, indent, prelude);
-                        format!("isurus_str_contains({}, {})", rc, ac)
+                        format!("nc_str_contains({}, {})", rc, ac)
                     }
 
                     (Type::Vec(_), "get") => {
@@ -11281,7 +11281,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         let msg_c = self.maybe_materialize_temp(&args[0], raw_msg, indent + 1, &mut msg_prelude);
                         let else_drops = self.temp_drops.pop().unwrap_or_default();
                         prelude.push_str(&msg_prelude);
-                        prelude.push_str(&format!("{pad}    isurus_str {ctx_str} = isurus_str_context({msg_c}, {ttmp}.data.err);\n"));
+                        prelude.push_str(&format!("{pad}    nc_str {ctx_str} = nc_str_context({msg_c}, {ttmp}.data.err);\n"));
                         prelude.push_str(&format!("{pad}    {rtmp} = {recv_c}_err({ctx_str});\n"));
                         for (dtmp, dct) in else_drops.into_iter().rev() {
                             prelude.push_str(&format!("{pad}    {dct}_dec({dtmp});\n"));
@@ -11298,7 +11298,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                             let dyn_recv_owned = !self.borrows(&receiver.kind);
                             let recv_expr = if dyn_recv_owned {
                                 let dtmp = self.fresh_tmp("dynr");
-                                let dct = format!("IsurusDyn_{tr_name}");
+                                let dct = format!("NomancryDyn_{tr_name}");
                                 prelude.push_str(&format!("{pad}{dct} {dtmp} = {rc};\n"));
                                 if let Some(top) = self.temp_drops.last_mut() {
                                     top.push((dtmp.clone(), dct));
@@ -11479,26 +11479,26 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     }
                     tdef.push_str(&format!("}} {};\n", arg_struct));
                     tdef.push_str(&format!(
-                        "static void* {}(void* __raw, isurus_cancel_token_t* __cancel) {{\n",
+                        "static void* {}(void* __raw, nc_cancel_token_t* __cancel) {{\n",
                         tid
                     ));
                     tdef.push_str("    (void)__cancel;\n");
                     tdef.push_str(&format!("    {}* __a = ({}*)__raw;\n", arg_struct, arg_struct));
                     let call_args: Vec<String> = (0..args.len()).map(|i| format!("__a->a{}", i)).collect();
                     let c_callee = match callee.as_str() {
-                        "print" => "isurus_print".to_string(),
-                        "print_i64" => "isurus_print_i64".to_string(),
-                        "print_bool" => "isurus_print_bool".to_string(),
-                        "print_f64" => "isurus_print_f64".to_string(),
-                        "print_f32" => "isurus_print_f32".to_string(),
-                        "str_concat" => "isurus_str_concat".to_string(),
-                        "str_len" => "isurus_str_len".to_string(),
-                        "str_format_i64" => "isurus_str_format_i64".to_string(),
+                        "print" => "nc_print".to_string(),
+                        "print_i64" => "nc_print_i64".to_string(),
+                        "print_bool" => "nc_print_bool".to_string(),
+                        "print_f64" => "nc_print_f64".to_string(),
+                        "print_f32" => "nc_print_f32".to_string(),
+                        "str_concat" => "nc_str_concat".to_string(),
+                        "str_len" => "nc_str_len".to_string(),
+                        "str_format_i64" => "nc_str_format_i64".to_string(),
                         "httpd_listen" | "httpd_port" | "httpd_stop"
                             if !self.module.functions.iter().any(|fun| fun.name == *callee) =>
                         {
                             self.emit_httpd_glue(callee);
-                            format!("isurus_stdlib_{callee}")
+                            format!("nc_stdlib_{callee}")
                         }
                         other => {
                             if self.fn_locals.contains(other)
@@ -11528,7 +11528,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         tdef.push_str("    free(__a);\n    return NULL;\n}\n\n");
                     } else {
                         tdef.push_str(&format!(
-                            "    {}* __res = ({}*)malloc(sizeof({}));\n    if (!__res) isurus_oom();\n    *__res = {};\n",
+                            "    {}* __res = ({}*)malloc(sizeof({}));\n    if (!__res) nc_oom();\n    *__res = {};\n",
                             ret_c, ret_c, ret_c, call
                         ));
                         for (i, ct) in owned_args.iter().enumerate() {
@@ -11550,14 +11550,14 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     }
                     let ap = self.fresh_tmp("aarg");
                     prelude.push_str(&format!(
-                        "{}{}* {} = ({}*)malloc(sizeof({}));\n{}if (!{}) isurus_oom();\n",
+                        "{}{}* {} = ({}*)malloc(sizeof({}));\n{}if (!{}) nc_oom();\n",
                         pad, arg_struct, ap, arg_struct, arg_struct, pad, ap
                     ));
                     for (i, val) in eval_args.iter().enumerate() {
                         prelude.push_str(&format!("{}{}->a{} = {};\n", pad, ap, i, val));
                     }
                     prelude.push_str(&format!(
-                        "{}isurus_task_handle_t {} = isurus_async_spawn_or_run(__isurus_get_global_rt(), {}, {});\n",
+                        "{}nc_task_handle_t {} = nc_async_spawn_or_run(__nc_get_global_rt(), {}, {});\n",
                         pad, th, tid, ap
                     ));
                 } else {
@@ -11568,7 +11568,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     }
                     let mut tdef = format!("typedef struct {{ {} v; }} {};\n", if inner_ty == Type::Unit { "int" } else { &ret_c }, arg_struct);
                     tdef.push_str(&format!(
-                        "static void* {}(void* __raw, isurus_cancel_token_t* __cancel) {{\n    (void)__cancel;\n",
+                        "static void* {}(void* __raw, nc_cancel_token_t* __cancel) {{\n    (void)__cancel;\n",
                         tid
                     ));
                     if inner_ty == Type::Unit {
@@ -11579,7 +11579,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     self.trampolines.push_str(&tdef);
                     let ap = self.fresh_tmp("aarg");
                     prelude.push_str(&format!(
-                        "{}{}* {} = ({}*)malloc(sizeof({}));\n{}if (!{}) isurus_oom();\n",
+                        "{}{}* {} = ({}*)malloc(sizeof({}));\n{}if (!{}) nc_oom();\n",
                         pad, arg_struct, ap, arg_struct, arg_struct, pad, ap
                     ));
                     if inner_ty == Type::Unit {
@@ -11588,7 +11588,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         prelude.push_str(&format!("{}{}->v = {};\n", pad, ap, val));
                     }
                     prelude.push_str(&format!(
-                        "{}isurus_task_handle_t {} = isurus_async_spawn_or_run(__isurus_get_global_rt(), {}, {});\n",
+                        "{}nc_task_handle_t {} = nc_async_spawn_or_run(__nc_get_global_rt(), {}, {});\n",
                         pad, th, tid, ap
                     ));
                 }
@@ -11623,14 +11623,14 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     };
                     let v = self.emit_expr(inner, f, indent, prelude);
                     let ht = self.fresh_tmp("ath");
-                    prelude.push_str(&format!("{}isurus_task_handle_t {} = {};\n", pad, ht, v));
+                    prelude.push_str(&format!("{}nc_task_handle_t {} = {};\n", pad, ht, v));
                     let hv = ht;
                     (hv, rt)
                 };
                 let raw = self.fresh_tmp("araw");
                 let rc = self.fresh_tmp("arc");
                 prelude.push_str(&format!(
-                    "{}void* {} = NULL;\n{}int {} = isurus_async_await(&{}, &{}, -1, NULL);\n{}if ({} == ISURUS_ASYNC_AWAITED) isurus_task_fail(\"task was already awaited\");\n",
+                    "{}void* {} = NULL;\n{}int {} = nc_async_await(&{}, &{}, -1, NULL);\n{}if ({} == NC_ASYNC_AWAITED) nc_task_fail(\"task was already awaited\");\n",
                     pad, raw, pad, rc, h_var, raw, pad, rc
                 ));
                 if ret_ty == Type::Unit {
@@ -11640,7 +11640,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     let ret_c = self.c_type(&ret_ty);
                     let aval = self.fresh_tmp("aval");
                     prelude.push_str(&format!(
-                        "{}{} {};\n{}memset(&{}, 0, sizeof({}));\n{}if ({} == ISURUS_ASYNC_OK && {} != NULL) {{ {} = *({}*){}; free({}); }}\n",
+                        "{}{} {};\n{}memset(&{}, 0, sizeof({}));\n{}if ({} == NC_ASYNC_OK && {} != NULL) {{ {} = *({}*){}; free({}); }}\n",
                         pad, ret_c, aval, pad, aval, aval, pad, rc, raw, aval, ret_c, raw, raw
                     ));
                     aval
@@ -11665,7 +11665,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     dec_lines.push_str(&Self::mock_restore_str(entries, &format!("{}    ", pad)));
                 }
                 for (sv, _) in self.scope_stack.iter().rev() {
-                    dec_lines.push_str(&format!("{}    isurus_scope_join(&{});\n", pad, sv));
+                    dec_lines.push_str(&format!("{}    nc_scope_join(&{});\n", pad, sv));
                 }
                 for scope in self.rc_scopes.iter().rev() {
                     for (vname, cty) in scope.iter().rev() {
@@ -11679,7 +11679,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                 for scope in self.zeroize_scopes.iter().rev() {
                     for vname in scope.iter().rev() {
                         dec_lines.push_str(&format!(
-                            "{}    isurus_secret_barrier(&{}, sizeof({}));\n{}    isurus_zeroize(&{}, sizeof({}));\n",
+                            "{}    nc_secret_barrier(&{}, sizeof({}));\n{}    nc_zeroize(&{}, sizeof({}));\n",
                             pad, vname, vname, pad, vname, vname
                         ));
                     }
@@ -11690,7 +11690,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     }
                 }
                 if self.fn_has_frame {
-                    dec_lines.push_str(&format!("{}    isurus_frame_pop();\n", pad));
+                    dec_lines.push_str(&format!("{}    nc_frame_pop();\n", pad));
                 }
 
                 match &inner_ty {
@@ -11759,11 +11759,11 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         .map(|(pr, rty)| format!("{} {}", self.c_type(rty), pr.name)),
                 );
 
-                let env_struct_name = format!("isurus_env_{cname}");
-                let env_drop_name = format!("isurus_env_drop_{cname}");
+                let env_struct_name = format!("nc_env_{cname}");
+                let env_drop_name = format!("nc_env_drop_{cname}");
                 let mut env_defs = String::new();
                 if !captures.is_empty() {
-                    env_defs.push_str(&format!("typedef struct {{\n    isurus_closure_env_hdr hdr;\n"));
+                    env_defs.push_str(&format!("typedef struct {{\n    nc_closure_env_hdr hdr;\n"));
                     for cap in &captures {
                         env_defs.push_str(&format!("    {} {};\n", self.c_type(&cap.ty), cap.name));
                     }
@@ -11778,7 +11778,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                         }
                         if pqc::contains_secret(&cap.ty) || matches!(cap.ty, Type::Bytes(_)) {
                             env_defs.push_str(&format!(
-                                "    isurus_secret_barrier(&__e->{0}, sizeof(__e->{0}));\n    isurus_zeroize(&__e->{0}, sizeof(__e->{0}));\n",
+                                "    nc_secret_barrier(&__e->{0}, sizeof(__e->{0}));\n    nc_zeroize(&__e->{0}, sizeof(__e->{0}));\n",
                                 cap.name
                             ));
                         }
@@ -11870,7 +11870,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                 let top_z = self.zeroize_scopes.pop().unwrap_or_default();
                 for vname in top_z.into_iter().rev() {
                     self.out.push_str(&format!(
-                        "    isurus_secret_barrier(&{0}, sizeof({0}));\n    isurus_zeroize(&{0}, sizeof({0}));\n",
+                        "    nc_secret_barrier(&{0}, sizeof({0}));\n    nc_zeroize(&{0}, sizeof({0}));\n",
                         vname
                     ));
                 }
@@ -11895,7 +11895,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     let pad = "    ".repeat(indent);
                     let env_tmp = self.fresh_tmp("cenv");
                     prelude.push_str(&format!(
-                        "{pad}{env_struct_name}* {env_tmp} = ({env_struct_name}*)malloc(sizeof({env_struct_name}));\n                         {pad}if (!{env_tmp}) isurus_oom();\n                         {pad}{env_tmp}->hdr.rc = 1;\n                         {pad}{env_tmp}->hdr.drop = {env_drop_name};\n                         {pad}ISURUS_COUNT_LIVE(1);\n"
+                        "{pad}{env_struct_name}* {env_tmp} = ({env_struct_name}*)malloc(sizeof({env_struct_name}));\n                         {pad}if (!{env_tmp}) nc_oom();\n                         {pad}{env_tmp}->hdr.rc = 1;\n                         {pad}{env_tmp}->hdr.drop = {env_drop_name};\n                         {pad}NC_COUNT_LIVE(1);\n"
                     ));
                     for cap in &captures {
                         if self.is_managed_ty(&cap.ty) {
@@ -12031,7 +12031,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                     self.emit_temp_drops_into(prelude, arm_indent);
                     if let Some(name) = secret_pattern_binding(&arm.pattern, &scrut_ty) {
                         prelude.push_str(&format!(
-                            "{arm_pad}isurus_secret_barrier(&{name}, sizeof({name}));\n{arm_pad}isurus_zeroize(&{name}, sizeof({name}));\n"
+                            "{arm_pad}nc_secret_barrier(&{name}, sizeof({name}));\n{arm_pad}nc_zeroize(&{name}, sizeof({name}));\n"
                         ));
                     }
                     if arm.guard.is_some() {
@@ -12055,7 +12055,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                 self.emit_scrutinee_drop(&scrut_ty, scrutinee, &stmp, &pad, prelude);
                 if pqc::contains_secret(&scrut_ty) {
                     prelude.push_str(&format!(
-                        "{pad}isurus_secret_barrier(&{stmp}, sizeof({stmp}));\n{pad}isurus_zeroize(&{stmp}, sizeof({stmp}));\n"
+                        "{pad}nc_secret_barrier(&{stmp}, sizeof({stmp}));\n{pad}nc_zeroize(&{stmp}, sizeof({stmp}));\n"
                     ));
                 }
                 rtmp
@@ -12120,7 +12120,7 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
 
     fn emit_bit_count(&self, expr: &Expr, value: &str) -> String {
         if self.type_info.expr_types.get(&expr.span) == Some(&Type::U64) {
-            format!("isurus_u64_to_i64({value})")
+            format!("nc_u64_to_i64({value})")
         } else {
             format!("(int64_t)({value})")
         }
@@ -12133,17 +12133,17 @@ r#"static inline isurus_str isurus_stdlib_str_join(isurus_vec_str parts, isurus_
                 | "u64_to_i64" | "i64_to_u64" | "human_approve" | "autonomy_budget_check"
         ) && !self.module.functions.iter().any(|fun| fun.name == name)
         {
-            format!("isurus_{name}")
+            format!("nc_{name}")
         } else if matches!(name, "ai_embed" | "ml_dot" | "ml_cosine_sim")
             && !self.module.functions.iter().any(|fun| fun.name == name)
         {
-            format!("isurus_stdlib_{name}")
+            format!("nc_stdlib_{name}")
         } else if let Some(fun) = self.module.functions.iter().find(|fun| fun.name == name && fun.is_extern) {
             fun.link_name.clone().unwrap_or_else(|| crate::loader::extern_link_name(name).to_string())
         } else if let Some(fun) = self.module.functions.iter().find(|fun| fun.name == name && fun.is_c_abi) {
             fun.export_name.clone().unwrap_or_else(|| fun.name.clone())
         } else {
-            format!("isurus_fn_{name}")
+            format!("nc_fn_{name}")
         }
     }
 }
@@ -12244,11 +12244,11 @@ impl<'a> CGen<'a> {
         for frame in self.mock_restore_stack.iter().rev() {
             for (op, prev_active, prev_fn) in frame.iter().rev() {
                 self.out.push_str(&format!(
-                    "{}__isurus_mock_active_{} = {};\n",
+                    "{}__nc_mock_active_{} = {};\n",
                     pad, op, prev_active
                 ));
                 self.out.push_str(&format!(
-                    "{}__isurus_mock_fn_{} = {};\n",
+                    "{}__nc_mock_fn_{} = {};\n",
                     pad, op, prev_fn
                 ));
             }
@@ -12266,7 +12266,7 @@ impl<'a> CGen<'a> {
             let fn_ct = self.c_type(&fn_ty);
             let ret_ct = self.c_type(&ret);
             self.out.push_str(&format!(
-                "static bool __isurus_mock_active_{op} = false;\nstatic {fn_ct} __isurus_mock_fn_{op};\n"
+                "static bool __nc_mock_active_{op} = false;\nstatic {fn_ct} __nc_mock_fn_{op};\n"
             ));
             let c_params: Vec<String> = params
                 .iter()
@@ -12279,37 +12279,37 @@ impl<'a> CGen<'a> {
                 c_params.join(", ")
             };
             let call_args: Vec<String> = (0..params.len()).map(|i| format!("__a{}", i)).collect();
-            let mut fn_call_args = vec![format!("__isurus_mock_fn_{op}.env")];
+            let mut fn_call_args = vec![format!("__nc_mock_fn_{op}.env")];
             fn_call_args.extend(call_args.iter().cloned());
             let fallback = match op.as_str() {
-                "clock_now_ms" => "return isurus_clock_now_ms();".to_string(),
-                "clock_now_s" => "return isurus_clock_now_s();".to_string(),
-                "clock_now_ns" => "return isurus_clock_now_ns();".to_string(),
-                "env_get" => "if (isurus_mock_env_get_fn != NULL) { return ((isurus_opt_str (*)(void*, isurus_str))isurus_mock_env_get_fn)(isurus_mock_env_get_env, __a0); } isurus_str v = isurus_raw_env_get(__a0); return v ? isurus_opt_str_some(v) : isurus_opt_str_none();".to_string(),
-                "fs_read" => "if (isurus_mock_fs_read_fn != NULL) { return ((isurus_res_str_str (*)(void*, isurus_str))isurus_mock_fs_read_fn)(isurus_mock_fs_read_env, __a0); } char* b = isurus_raw_fs_read(__a0); return b ? isurus_res_str_str_ok(b) : isurus_res_str_str_err(\"fs_read failed\");".to_string(),
-                "fs_write" => "int64_t n = isurus_raw_fs_write(__a0, __a1); return n >= 0 ? isurus_res_i64_str_ok(n) : isurus_res_i64_str_err(\"fs_write failed\");".to_string(),
-                "http_get" => "if (isurus_mock_http_get_fn != NULL) { return ((isurus_res_str_str (*)(void*, isurus_str))isurus_mock_http_get_fn)(isurus_mock_http_get_env, __a0); } char* b = isurus_raw_http_get(__a0); return b ? isurus_res_str_str_ok(b) : isurus_res_str_str_err(\"http_get failed\");".to_string(),
-                "http_post" => "char* b = isurus_raw_http_post(__a0, __a1); return b ? isurus_res_str_str_ok(b) : isurus_res_str_str_err(\"http_post failed\");".to_string(),
-                "print" => "isurus_print(__a0);".to_string(),
-                "csprng_u64" => "return isurus_csprng_u64();".to_string(),
+                "clock_now_ms" => "return nc_clock_now_ms();".to_string(),
+                "clock_now_s" => "return nc_clock_now_s();".to_string(),
+                "clock_now_ns" => "return nc_clock_now_ns();".to_string(),
+                "env_get" => "if (nc_mock_env_get_fn != NULL) { return ((nc_opt_str (*)(void*, nc_str))nc_mock_env_get_fn)(nc_mock_env_get_env, __a0); } nc_str v = nc_raw_env_get(__a0); return v ? nc_opt_str_some(v) : nc_opt_str_none();".to_string(),
+                "fs_read" => "if (nc_mock_fs_read_fn != NULL) { return ((nc_res_str_str (*)(void*, nc_str))nc_mock_fs_read_fn)(nc_mock_fs_read_env, __a0); } char* b = nc_raw_fs_read(__a0); return b ? nc_res_str_str_ok(b) : nc_res_str_str_err(\"fs_read failed\");".to_string(),
+                "fs_write" => "int64_t n = nc_raw_fs_write(__a0, __a1); return n >= 0 ? nc_res_i64_str_ok(n) : nc_res_i64_str_err(\"fs_write failed\");".to_string(),
+                "http_get" => "if (nc_mock_http_get_fn != NULL) { return ((nc_res_str_str (*)(void*, nc_str))nc_mock_http_get_fn)(nc_mock_http_get_env, __a0); } char* b = nc_raw_http_get(__a0); return b ? nc_res_str_str_ok(b) : nc_res_str_str_err(\"http_get failed\");".to_string(),
+                "http_post" => "char* b = nc_raw_http_post(__a0, __a1); return b ? nc_res_str_str_ok(b) : nc_res_str_str_err(\"http_post failed\");".to_string(),
+                "print" => "nc_print(__a0);".to_string(),
+                "csprng_u64" => "return nc_csprng_u64();".to_string(),
                 _ => continue,
             };
             if ret == Type::Unit {
                 self.out.push_str(&format!(
-                    "static inline void __isurus_call_{op}({p_str}) {{\n    if (__isurus_mock_active_{op}) {{ __isurus_mock_fn_{op}.fn({}); return; }}\n    {fallback}\n}}\n",
+                    "static inline void __nc_call_{op}({p_str}) {{\n    if (__nc_mock_active_{op}) {{ __nc_mock_fn_{op}.fn({}); return; }}\n    {fallback}\n}}\n",
                     fn_call_args.join(", ")
                 ));
             } else {
                 self.out.push_str(&format!(
-                    "static inline {ret_ct} __isurus_call_{op}({p_str}) {{\n    if (__isurus_mock_active_{op}) {{ return __isurus_mock_fn_{op}.fn({}); }}\n    {fallback}\n}}\n",
+                    "static inline {ret_ct} __nc_call_{op}({p_str}) {{\n    if (__nc_mock_active_{op}) {{ return __nc_mock_fn_{op}.fn({}); }}\n    {fallback}\n}}\n",
                     fn_call_args.join(", ")
                 ));
             }
         }
-        self.out.push_str("static void isurus_reset_mocks(void) {\n");
+        self.out.push_str("static void nc_reset_mocks(void) {\n");
         for op in &ops {
             self.out
-                .push_str(&format!("    __isurus_mock_active_{op} = false;\n"));
+                .push_str(&format!("    __nc_mock_active_{op} = false;\n"));
         }
         self.out.push_str("}\n\n");
     }

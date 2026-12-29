@@ -46,11 +46,11 @@ pub fn test_bootstrap_ddl_dialects() {
     let sqlite_ddl = bootstrap_ddl(DbDialect.Sqlite)
     let pg_ddl = bootstrap_ddl(DbDialect.Postgres)
 
-    assert(str_contains(sqlite_ddl, "CREATE TABLE IF NOT EXISTS _isurus_schema_migrations"))
+    assert(str_contains(sqlite_ddl, "CREATE TABLE IF NOT EXISTS _nc_schema_migrations"))
     assert(str_contains(sqlite_ddl, "version INTEGER PRIMARY KEY"))
     assert(str_contains(sqlite_ddl, "applied_at INTEGER NOT NULL"))
 
-    assert(str_contains(pg_ddl, "CREATE TABLE IF NOT EXISTS _isurus_schema_migrations"))
+    assert(str_contains(pg_ddl, "CREATE TABLE IF NOT EXISTS _nc_schema_migrations"))
     assert(str_contains(pg_ddl, "version BIGINT PRIMARY KEY"))
     assert(str_contains(pg_ddl, "applied_at BIGINT NOT NULL"))
 }
@@ -196,7 +196,7 @@ pub fn test_render_migration_scripts_sqlite_and_postgres() {
         Ok(up_plan) => {
             let sqlite_sql = render_migration_script(DbDialect.Sqlite, up_plan.steps)
             assert(str_contains(sqlite_sql, "BEGIN IMMEDIATE;"))
-            assert(str_contains(sqlite_sql, "INSERT OR IGNORE INTO _isurus_schema_migrations"))
+            assert(str_contains(sqlite_sql, "INSERT OR IGNORE INTO _nc_schema_migrations"))
             assert(str_contains(sqlite_sql, "CREATE TABLE users"))
             assert(str_contains(sqlite_sql, "COMMIT;"))
 
@@ -216,8 +216,8 @@ pub fn test_render_migration_scripts_sqlite_and_postgres() {
     match plan_down(ms, applied, 0) {
         Ok(down_plan) => {
             let down_sql = render_migration_script(DbDialect.Postgres, down_plan.steps)
-            assert(str_contains(down_sql, "DELETE FROM _isurus_schema_migrations WHERE version = 2;"))
-            assert(str_contains(down_sql, "DELETE FROM _isurus_schema_migrations WHERE version = 1;"))
+            assert(str_contains(down_sql, "DELETE FROM _nc_schema_migrations WHERE version = 2;"))
+            assert(str_contains(down_sql, "DELETE FROM _nc_schema_migrations WHERE version = 1;"))
             assert(str_contains(down_sql, "DROP TABLE sessions;"))
         }
         Err(_e) => assert(false),

@@ -1,4 +1,4 @@
-mod isurus_config_12factor
+mod nc_config_12factor
 
 #[derive(Json)]
 pub struct EnvEntry {

@@ -12,21 +12,21 @@ description: ประวัติการพัฒนาและเวอร�
 ## ยังไม่ปล่อย (หลัง v2.7.0)
 
 ### `02f0ad3` (`feat/mega-swarm-all`), Hardening, ลายเซ็น PQC ลูกผสม, PoW/tarpit, RC elision และ YDIR validator
-- Compiler hardening (`1916daa`, `#15` `[~]`): flag `--hardened` แบบเลือกตาม target และ compiler ใน `src/cc.rs`, PIE (`-fPIE`/`-pie`), Full RELRO (`-Wl,-z,relro,-z,now`), NX stack (`-Wl,-z,noexecstack`), stack canary, `-U_FORTIFY_SOURCE` + `-D_FORTIFY_SOURCE=3` (fallback `=2`), CET `endbr64` (`-fcf-protection=full` บน x86_64; `-mbranch-protection=standard` บน aarch64 Linux), `-fzero-call-used-regs=used-gpr` และ Clang CFI แบบ opt-in (`ISURUS_ENABLE_CFI=1`) พร้อมคง `check_native_min_cc` (`E255`)
+- Compiler hardening (`1916daa`, `#15` `[~]`): flag `--hardened` แบบเลือกตาม target และ compiler ใน `src/cc.rs`, PIE (`-fPIE`/`-pie`), Full RELRO (`-Wl,-z,relro,-z,now`), NX stack (`-Wl,-z,noexecstack`), stack canary, `-U_FORTIFY_SOURCE` + `-D_FORTIFY_SOURCE=3` (fallback `=2`), CET `endbr64` (`-fcf-protection=full` บน x86_64; `-mbranch-protection=standard` บน aarch64 Linux), `-fzero-call-used-regs=used-gpr` และ Clang CFI แบบ opt-in (`NC_ENABLE_CFI=1`) พร้อมคง `check_native_min_cc` (`E255`)
 - ลายเซ็น PQC ลูกผสม (`5ae6393`, `#12` `[~]`): `Ed25519 + ML-DSA-65` (`runtime/nc_hybrid_sig.h`, `runtime/nc_hybrid_sig_core.h`, `tests/hybrid_sig.rs`) ยืนยันตาม RFC 8032, 5,619 keygen/s, 2,033 sign/s, 3,837 verify/s และ false accepts 0/1,000
 - Hardware keys (`5ae6393`, `#13` `[~]`): probe ผู้ให้บริการ `hwkey` บน Unix (`macos_keychain`, `tpm2_tss2`, `secret_tool`) พร้อมข้อความวินิจฉัยแบบ fail-closed `E245_HWKEY_BACKEND_UNAVAILABLE` เมื่อยังไม่ได้เปิดใช้ native backend binding
-- Deception runtime (`d698a47`, `#18` `[~]`): adaptive FIPS 180-4 SHA-256 PoW (`isurus_deception_pow_difficulty`, `isurus_deception_pow_issue`, `isurus_deception_pow_verify_sha256`, 1.16M H/s) และตัวช่วย tarpit แบบมีขอบเขตและไม่บล็อก (non-blocking)
-- Perceus RC (`02f0ad3`, `#20` `[~]`): immortal static string RC elision (803M ops/s) และ empty-table atomic fast path (`isurus_str_rc_live_fast` ใน `runtime/nc_rt.h`)
+- Deception runtime (`d698a47`, `#18` `[~]`): adaptive FIPS 180-4 SHA-256 PoW (`nc_deception_pow_difficulty`, `nc_deception_pow_issue`, `nc_deception_pow_verify_sha256`, 1.16M H/s) และตัวช่วย tarpit แบบมีขอบเขตและไม่บล็อก (non-blocking)
+- Perceus RC (`02f0ad3`, `#20` `[~]`): immortal static string RC elision (803M ops/s) และ empty-table atomic fast path (`nc_str_rc_live_fast` ใน `runtime/nc_rt.h`)
 - Cranelift companion (`77aad63` `[~]`): ตัวตรวจสอบ YDIR v1 แบบ standalone ที่ `tools/nc-cranelift/` (ไม่มี dependency เพิ่มใน root crate, ผ่าน 15/15 CLI cases, exit `75` เพื่อ fallback ไปยัง C99; ส่วน live JIT lowering ยังเป็นงานถัดไป)
-- Benchmark ของเครื่องมือ (debug): `nc check`, `1.54 ms` เล็ก / `2.63 ms` กลาง / `23.55 ms` ใหญ่; `nc mcp` `isurus_check` (p50), `0.35 ms` เล็ก / `1.52 ms` กลาง / `7.99 ms` ใหญ่
+- Benchmark ของเครื่องมือ (debug): `nc check`, `1.54 ms` เล็ก / `2.63 ms` กลาง / `23.55 ms` ใหญ่; `nc mcp` `nc_check` (p50), `0.35 ms` เล็ก / `1.52 ms` กลาง / `7.99 ms` ใหญ่
 
 ### `75e094b`: แพตช์เอนจินและเอกสารออกแบบ
 - Lexer: รองรับ hex escape แบบ ASCII `\xNN` (`0x01`..=`0x7f`) พร้อมปฏิเสธ NUL, non-ASCII, รูปแบบไม่ครบ และอักขระที่ไม่ใช่เลขฐานสิบหกด้วย `E101_LEX_ERROR`
 - Control flow: เพิ่ม `continue` และ `break` ในลูป `while`/`for` (`E252_CONTINUE_OUTSIDE_LOOP`, `E253_BREAK_OUTSIDE_LOOP`) พร้อมคืนทรัพยากร Perceus RC และ `zeroize` ข้ามสโคปที่ซ้อนกัน
 - Structs: เพิ่ม `Stmt::FieldAssign` (`x.f = expr`) ครบทั้ง parser, checker, formatter, loader, monomorphizer, audit, prover (แจ้งข้อผิดพลาดว่ายังไม่รองรับอย่างชัดเจน) และ C99 codegen (ปลอดภัยต่อ Perceus RC สำหรับฟิลด์ `str`)
-- Runtime และ Perceus RC: แก้บั๊ก UAF ใน `ISURUS_DEFINE_MAP_set` (ลด RC ค่าเดิมหลัง retain ค่าใหม่), ห่อค่าคืนใน runtime helper C99 จำนวน 15 ฟังก์ชัน (24 จุด) ด้วย `isurus_str_own`, ขยาย `is_borrowed_alias` ให้ครอบคลุม `.get`/`.at` และ `?` และเพิ่ม `_dec` สำหรับตัวแปรชั่วคราวใน `map.set`/`vec.push`
+- Runtime และ Perceus RC: แก้บั๊ก UAF ใน `NC_DEFINE_MAP_set` (ลด RC ค่าเดิมหลัง retain ค่าใหม่), ห่อค่าคืนใน runtime helper C99 จำนวน 15 ฟังก์ชัน (24 จุด) ด้วย `nc_str_own`, ขยาย `is_borrowed_alias` ให้ครอบคลุม `.get`/`.at` และ `?` และเพิ่ม `_dec` สำหรับตัวแปรชั่วคราวใน `map.set`/`vec.push`
 - Debugging: เพิ่มคำสั่ง `#line` ระดับ statement เมื่อเปิด `--debug` (`emit_c_with_options`, escape ชื่อโมดูลด้วย `c_escape`)
-- ประสิทธิภาพ: ปรับ `ml_cosine_sim` เป็น single-pass, แคชพอยน์เตอร์ใน `ml_dot`, hoist พอยน์เตอร์แถวใน tensor `matmul` และปรับ `isurus_str_replace` ให้ออกเร็วเมื่อไม่พบคำค้นพร้อมคำนวณความยาวท้ายครั้งเดียว
+- ประสิทธิภาพ: ปรับ `ml_cosine_sim` เป็น single-pass, แคชพอยน์เตอร์ใน `ml_dot`, hoist พอยน์เตอร์แถวใน tensor `matmul` และปรับ `nc_str_replace` ให้ออกเร็วเมื่อไม่พบคำค้นพร้อมคำนวณความยาวท้ายครั้งเดียว
 - เอกสารออกแบบ (Proposed): เพิ่ม [`2026-12-23-cranelift-backend-design.md`](../superpowers/specs/2026-12-23-cranelift-backend-design.md) และ [`2026-12-23-ffi-registry-wrappers-and-tiny-cc-design.md`](../superpowers/specs/2026-12-23-ffi-registry-wrappers-and-tiny-cc-design.md)
 
 ### `5069abb`: ปรับปรุง UX ของ CLI และข้อความวินิจฉัย
@@ -38,14 +38,14 @@ description: ประวัติการพัฒนาและเวอร�
 ## v2.7.0
 - เพิ่มชนิดข้อมูล `f32` และ `tensor[T, ...]` แบบ static shape
 - เพิ่มรองรับ WebSocket frames, streaming stdout และ `Crypto.HardwareKey` แบบ native
-- เสริมความปลอดภัยด้วย `isurus_secret_barrier` และ `--hardened` MTD layout randomization
+- เสริมความปลอดภัยด้วย `nc_secret_barrier` และ `--hardened` MTD layout randomization
 - เพิ่ม Perceus RC สำหรับคืนหน่วยความจำอัตโนมัติของ `str` แบบ dynamic
 - เพิ่ม stdlib: `fs_list_dir`, ตัวเข้ารหัส CSV/TOML, `time_format_tz`, `http_route_match` และ `ws_accept_key`
 
 ## v2.6.0
 - ฝัง NIST FIPS-203 ML-KEM-768 + X-Wing hybrid KEM แบบ vendored C99 ใน runtime
 - ฝังลายเซ็นหลังยุคควอนตัม NIST FIPS-204 ML-DSA-65 (`mldsa-native v2.1.0`)
-- เพิ่ม Hybrid PQC KEM/Sign envelopes, `sleep_ms` และ MCP 12 เครื่องมือ (`isurus_replay`, `isurus_trace_diff`)
+- เพิ่ม Hybrid PQC KEM/Sign envelopes, `sleep_ms` และ MCP 12 เครื่องมือ (`nc_replay`, `nc_trace_diff`)
 - เพิ่มตัวช่วย JSON แบบเข้มงวด, การอ่าน CLI flags และฟังก์ชันเวลา UTC
 - เพิ่มการตรวจ SHA-256 ของ dependencies, Git dependencies และ incremental build cache
 
@@ -62,7 +62,7 @@ release แรกอย่างเป็นทางการภายใต้
 - เพิ่ม Static Traits & Interfaces แบบ zero-cost static dispatch (`E229_MISSING_TRAIT_IMPL`, `E230_TRAIT_SIG_MISMATCH`, `E231_DUPLICATE_TRAIT_IMPL`)
 - เพิ่ม Static Interval Analysis ตรวจหารด้วยศูนย์และ shift เกินช่วงตอนคอมไพล์ (`E232_DIV_BY_ZERO`, `E233_SHIFT_OUT_OF_RANGE`)
 - เพิ่ม Cross-OS Async I/O Reactor (`epoll` บน Linux, `kqueue` บน macOS/FreeBSD, `WSAPoll` บน Windows)
-- เพิ่ม Deep Container RC hooks (retain-on-insert สำหรับ `vec`/`map`), `ISURUS_CC_FLAGS` และ job CI `asan-lsan`
+- เพิ่ม Deep Container RC hooks (retain-on-insert สำหรับ `vec`/`map`), `NC_CC_FLAGS` และ job CI `asan-lsan`
 - รองรับ capability ใน `Type::Fn` และ `is_send_type` แบบ fail-closed
 - เพิ่ม stdlib parsers แบบเข้มงวด (`json_parse_i64`, `json_obj_get`, `csv_parse_field`, `toml_get`)
 - เพิ่ม `utf8_char_count`, Thompson NFA `regex_match` แบบ linear-time และตัวช่วยเวลา ISO-8601
@@ -96,7 +96,7 @@ release แรกอย่างเป็นทางการภายใต้
 - เพิ่ม scoped policy (`allow_hosts`, `allow_paths`), `nc lock` (`nc.lock` + `[dep_caps]`) และ `nc lsp`
 
 ## [v0.8.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.8.0)
-- เพิ่ม stdlib สตริงและ JSON, ยูนิตเทสต์ `nc test` + MCP tool ที่ 8 (`isurus_test`) และ `Net.Listen` (`http_serve_once`)
+- เพิ่ม stdlib สตริงและ JSON, ยูนิตเทสต์ `nc test` + MCP tool ที่ 8 (`nc_test`) และ `Net.Listen` (`http_serve_once`)
 
 ## [v0.7.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.7.0)
 - เพิ่ม `Net.Http` (`http_get`, `http_post`), `Proc` (`proc_run`, `proc_status`), `nc.toml` และ `nc init`

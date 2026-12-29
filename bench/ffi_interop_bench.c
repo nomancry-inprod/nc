@@ -54,7 +54,7 @@ int main(void) {
     double dot_ns_per_call = (double)(t3 - t2) / (double)VEC2_ITERS;
 
     /* 3. 1M c_str length/marshal round-trips (cross-TU) */
-    const char *sample = "isurus_wave16_extern_c_ffi_interop_benchmark_payload";
+    const char *sample = "nc_wave16_extern_c_ffi_interop_benchmark_payload";
     volatile size_t sink_len = 0;
     uint64_t t4 = now_ns();
     size_t len_acc = 0;

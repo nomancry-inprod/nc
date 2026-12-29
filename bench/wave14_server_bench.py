@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-Wave 14 Reproducible Benchmark Suite (benthica/isurus).
+Wave 14 Reproducible Benchmark Suite (nomancry-inprod/nomancry).
 
 Runs REAL local benchmarks on this host (no fabricated numbers):
-  1. Isurus C99 work-stealing async runtime (runtime/nc_async_runtime.h)
+  1. Nomancry C99 work-stealing async runtime (runtime/nc_async_runtime.h)
      task throughput & spawn+await latency percentiles across 1, 2, 4 workers.
-  2. Isurus C99 live HTTP/1.1 loopback (nc_http_client_live.h client ->
+  2. Nomancry C99 live HTTP/1.1 loopback (nc_http_client_live.h client ->
      nc_async_runtime.h non-blocking TCP server).
   3. Head-to-head HTTP/1.1 loopback server comparison using an identical
      Python loopback load client across all installed runtimes:
-       - Isurus C99 Async Runtime Server (nc_async_runtime.h)
+       - Nomancry C99 Async Runtime Server (nc_async_runtime.h)
        - Node.js http.createServer (if `node` is installed)
        - Python asyncio raw TCP HTTP/1.1 server
        - Python http.server.ThreadingHTTPServer
@@ -363,7 +363,7 @@ def run_server_suite(name: str, cmd: list[str], ka_reqs: int = 2000, close_reqs:
 def format_report(data: dict) -> str:
     env = data["env"]
     lines: list[str] = [
-        "# Wave 14 Benchmark Report — Isurus Async Runtime & Live HTTP/1.1 Loopback",
+        "# Wave 14 Benchmark Report — Nomancry Async Runtime & Live HTTP/1.1 Loopback",
         "",
         f"- **Generated (UTC)**: `{data['timestamp_utc']}`",
         f"- **Git Commit**: `{env['git_commit']}`",
@@ -377,7 +377,7 @@ def format_report(data: dict) -> str:
         "",
         "> All numbers below are real measured results collected on this VM by running `python3 bench/wave14_server_bench.py`.",
         "",
-        "## 1. Isurus C99 Work-Stealing Async Runtime (`runtime/nc_async_runtime.h`)",
+        "## 1. Nomancry C99 Work-Stealing Async Runtime (`runtime/nc_async_runtime.h`)",
         "",
         "| Backend | Workers | Tasks | Completed | Steals | Elapsed (ms) | Throughput (tasks/s) | p50 (µs) | p95 (µs) | p99 (µs) | max (µs) |",
         "|---------|--------:|------:|----------:|-------:|-------------:|---------------------:|---------:|---------:|---------:|---------:|",
@@ -392,7 +392,7 @@ def format_report(data: dict) -> str:
     c99_cli = data["c99_http_client_live"]
     lines.extend([
         "",
-        "## 2. Isurus C99 Live HTTP/1.1 Loopback (`nc_http_client_live.h` → `nc_async_runtime.h`)",
+        "## 2. Nomancry C99 Live HTTP/1.1 Loopback (`nc_http_client_live.h` → `nc_async_runtime.h`)",
         "",
         "Connection-per-request loopback (`Connection: close`, zero keep-alive pooling):",
         "",
@@ -474,7 +474,7 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(prefix="wave14_bench_") as tmp:
         tdir = Path(tmp)
-        c_bin = tdir / "wave14_isurus_bench"
+        c_bin = tdir / "wave14_nc_bench"
         compile_cmd = [
             "cc",
             "-std=c99",
@@ -518,7 +518,7 @@ def main() -> int:
 
         print("[4/4] Running head-to-head HTTP/1.1 loopback server comparison...", flush=True)
         servers: list[tuple[str, list[str]]] = [
-            ("isurus-c99-async (2w)", [str(c_bin), "http-serve", "0", "2"]),
+            ("nc-c99-async (2w)", [str(c_bin), "http-serve", "0", "2"]),
         ]
         if env["node_version"]:
             node_srv = tdir / "node_server.js"

@@ -1,6 +1,6 @@
 mod schema
 
-// micro_mind M1 schema: pure-Isurus data types (uses [], zero external deps).
+// micro_mind M1 schema: pure-Nomancry data types (uses [], zero external deps).
 
 pub enum MindMode {
     RulesOnly,
@@ -28,7 +28,7 @@ pub struct DecisionInput {
 pub struct Rule {
     id: str,
     priority: i64,
-    // Enum tag via mm_rule_kind_to_i64(RuleKind.*) (avoids Isurus C codegen struct-before-enum ordering).
+    // Enum tag via mm_rule_kind_to_i64(RuleKind.*) (avoids Nomancry C codegen struct-before-enum ordering).
     kind: i64,
     feature_key: str,
     match_val: str,
@@ -52,7 +52,7 @@ pub struct Decision {
 }
 
 pub struct MindConfig {
-    // Enum tag via mm_mode_to_i64(MindMode.*) (avoids Isurus C codegen struct-before-enum ordering).
+    // Enum tag via mm_mode_to_i64(MindMode.*) (avoids Nomancry C codegen struct-before-enum ordering).
     mode: i64,
     min_confidence: f64,
     ema_alpha: f64,

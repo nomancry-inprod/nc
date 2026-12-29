@@ -207,8 +207,8 @@ fn temp_dir(name: &str) -> PathBuf {
     dir
 }
 
-/// Writes `files` into a fresh directory and runs `isurus <args> main.nc` there.
-fn isurus_files(name: &str, args: &[&str], files: &[(&str, &str)]) -> Output {
+/// Writes `files` into a fresh directory and runs `nc <args> main.nc` there.
+fn nc_files(name: &str, args: &[&str], files: &[(&str, &str)]) -> Output {
     let dir = temp_dir(name);
     for (file, src) in files {
         fs::write(dir.join(file), src).unwrap();
@@ -218,13 +218,13 @@ fn isurus_files(name: &str, args: &[&str], files: &[(&str, &str)]) -> Output {
         .arg(dir.join("main.nc"))
         .current_dir(&dir)
         .output()
-        .expect("run isurus");
+        .expect("run nc");
     let _ = fs::remove_dir_all(&dir);
     out
 }
 
-fn isurus(name: &str, args: &[&str], src: &str) -> Output {
-    isurus_files(name, args, &[("main.nc", src)])
+fn nc(name: &str, args: &[&str], src: &str) -> Output {
+    nc_files(name, args, &[("main.nc", src)])
 }
 
 fn stdout(out: &Output) -> String {
@@ -236,7 +236,7 @@ fn text(out: &Output) -> String {
 }
 
 fn assert_runs(name: &str, files: &[(&str, &str)], expected: &str) {
-    let out = isurus_files(name, &["run"], files);
+    let out = nc_files(name, &["run"], files);
     assert!(out.status.success(), "{}", text(&out));
     assert_eq!(stdout(&out), expected.replace("\r\n", "\n"));
 }
@@ -262,7 +262,7 @@ fn compile_c(name: &str, cc: &str, flags: &[&str], files: &[(&str, &str)]) -> Op
         let _ = fs::remove_dir_all(&dir);
         return None;
     }
-    let out = isurus_files(&format!("{name}_emit"), &["emit-c"], files);
+    let out = nc_files(&format!("{name}_emit"), &["emit-c"], files);
     assert!(out.status.success(), "{}", text(&out));
     fs::write(dir.join("main.c"), &out.stdout).unwrap();
     let out = build("main.c", "main").unwrap();
@@ -287,7 +287,7 @@ fn assert_sanitized(name: &str, files: &[(&str, &str)], expected: &str) {
 }
 
 fn assert_rejected(name: &str, src: &str, code: &str, needle: &str) {
-    let out = isurus(name, &["check"], src);
+    let out = nc(name, &["check"], src);
     let msg = text(&out);
     assert!(!out.status.success(), "{name} should be rejected:\n{msg}");
     assert!(msg.contains(code), "{name} should report {code}:\n{msg}");
@@ -438,12 +438,12 @@ fn derived_routines_stop_at_a_depth_limit() {
         ("json_deep", 32, json, false),
         ("json_very_deep", 200000, json, false),
     ] {
-        let out = isurus(name, &["run"], &program(levels, call));
+        let out = nc(name, &["run"], &program(levels, call));
         if fits {
             assert!(out.status.success(), "{name}:\n{}", text(&out));
         } else {
             assert_eq!(out.status.code(), Some(108), "{name}:\n{}", text(&out));
-            assert!(text(&out).contains("ISURUS DEPTH FAILURE"), "{name}:\n{}", text(&out));
+            assert!(text(&out).contains("NC DEPTH FAILURE"), "{name}:\n{}", text(&out));
         }
     }
 }
@@ -481,7 +481,7 @@ fn types_with_a_finite_value_are_accepted() {
         ("container", "struct A { b: vec[B] }\nstruct B { a: A, next: opt[B] }"),
     ] {
         let src = format!("mod m\n\n{decls}\n\nfn main() {{}}\n");
-        let out = isurus(name, &["run"], &src);
+        let out = nc(name, &["run"], &src);
         assert!(out.status.success(), "{name}:\n{}", text(&out));
     }
 }
@@ -573,11 +573,11 @@ fn boxed_backends_without_support_say_so() {
         ("boxed_wgsl", &["build", "--target", "wgsl"][..]),
         ("boxed_cranelift", &["run", "--backend", "cranelift"][..]),
     ] {
-        let out = isurus(name, args, src);
+        let out = nc(name, args, src);
         assert!(!out.status.success(), "{name}:\n{}", text(&out));
         assert!(text(&out).contains("recursive type 'N'"), "{name}:\n{}", text(&out));
     }
-    let out = isurus("boxed_prove", &["prove"], src);
+    let out = nc("boxed_prove", &["prove"], src);
     assert!(text(&out).contains("[UNSUPPORTED] size"), "{}", text(&out));
 }
 
@@ -591,10 +591,10 @@ fn backends_without_support_say_so() {
         ("wgsl", &["build", "--target", "wgsl"][..]),
         ("cranelift", &["run", "--backend", "cranelift"][..]),
     ] {
-        let out = isurus(name, args, src);
+        let out = nc(name, args, src);
         assert!(!out.status.success(), "{name}:\n{}", text(&out));
         assert!(text(&out).contains("recursive type 'N'"), "{name}:\n{}", text(&out));
     }
-    let out = isurus("prove", &["prove"], src);
+    let out = nc("prove", &["prove"], src);
     assert!(text(&out).contains("[UNSUPPORTED] size"), "{}", text(&out));
 }

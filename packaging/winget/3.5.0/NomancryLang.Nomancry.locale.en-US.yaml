@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
+
+PackageIdentifier: NomancryLang.Nomancry
+PackageVersion: 3.5.0
+PackageLocale: en-US
+Publisher: NomancryLang
+PublisherUrl: https://github.com/nomancry-inprod/nomancry
+PublisherSupportUrl: https://github.com/nomancry-inprod/nomancry/issues
+PackageName: Nomancry
+PackageUrl: https://benthica.github.io/nc/
+License: MIT
+LicenseUrl: https://github.com/nomancry-inprod/nomancry/blob/v3.5.0/LICENSE
+ShortDescription: Nomancry programming language compiler with capability checks, contracts and C99 code generation.
+Description: Nomancry includes a compiler, formatter, test runner and language server. Native builds and runs require a C compiler such as Clang or Zig.
+Moniker: nc
+Tags:
+- cli
+- compiler
+- programming-language
+ReleaseNotesUrl: https://github.com/nomancry-inprod/nomancry/releases/tag/v3.5.0
+ManifestType: defaultLocale
+ManifestVersion: 1.28.0

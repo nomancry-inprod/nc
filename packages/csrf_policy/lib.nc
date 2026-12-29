@@ -1,6 +1,6 @@
 mod csrf_policy
 
-// Strict zero-capability CSRF protection policy for Isurus.
+// Strict zero-capability CSRF protection policy for Nomancry.
 // Implements:
 // - Safe method exemptions (GET, HEAD, OPTIONS)
 // - Sec-Fetch-Site enforcement (same-origin allowed; cross-site/same-site/none denied)
@@ -254,7 +254,7 @@ pub fn is_valid_csrf_token(token: str, min_len: i64, max_len: i64) -> bool
     return true
 }
 
-// Constant-time double-submit CSRF token comparison backed by Isurus's built-in
+// Constant-time double-submit CSRF token comparison backed by Nomancry's built-in
 // `ct_eq` intrinsic. Always validates both tokens' length and charset and always
 // invokes `ct_eq` before returning so comparison does not short-circuit.
 pub fn tokens_match_ct(

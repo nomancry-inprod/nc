@@ -108,7 +108,7 @@ static int64_t pipeline_eager(
 }
 
 /*
- * Fused single-pass zero-allocation loop matching Isurus fused `.iter()` codegen.
+ * Fused single-pass zero-allocation loop matching Nomancry fused `.iter()` codegen.
  */
 static int64_t pipeline_fused(
     const int64_t *input,

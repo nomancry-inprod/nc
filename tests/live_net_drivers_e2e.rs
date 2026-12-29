@@ -6,7 +6,7 @@ use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
@@ -20,7 +20,7 @@ impl TempCase {
     fn new(label: &str) -> Self {
         let id = COUNTER.fetch_add(1, Ordering::Relaxed);
         let dir = std::env::temp_dir().join(format!(
-            "isurus_live_net_e2e_{}_{}_{}",
+            "nc_live_net_e2e_{}_{}_{}",
             label,
             std::process::id(),
             id
@@ -38,16 +38,16 @@ impl TempCase {
 
     fn build_and_run(&self, src_path: &PathBuf) -> std::process::Output {
         let bin_path = self.dir.join("app_bin");
-        let build_out = Command::new(isurus_bin())
+        let build_out = Command::new(nc_bin())
             .arg("build")
             .arg(src_path)
             .arg("-o")
             .arg(&bin_path)
             .output()
-            .expect("invoke isurus build");
+            .expect("invoke nc build");
         assert!(
             build_out.status.success(),
-            "isurus build failed:\nstdout: {}\nstderr: {}",
+            "nc build failed:\nstdout: {}\nstderr: {}",
             String::from_utf8_lossy(&build_out.stdout),
             String::from_utf8_lossy(&build_out.stderr)
         );
@@ -108,10 +108,10 @@ fn spawn_mock_pg() -> (u16, thread::JoinHandle<()>) {
         }
         pg_send_msg(&mut sock, b'T', &td);
 
-        // DataRow ('D'): "42", "isurus"
+        // DataRow ('D'): "42", "nc"
         let mut dr = Vec::new();
         dr.extend_from_slice(&2u16.to_be_bytes());
-        for val in [b"42".as_slice(), b"isurus".as_slice()] {
+        for val in [b"42".as_slice(), b"nc".as_slice()] {
             dr.extend_from_slice(&(val.len() as u32).to_be_bytes());
             dr.extend_from_slice(val);
         }
@@ -233,11 +233,11 @@ fn main() uses [IO] {
 }
 "#,
     );
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .arg("check")
         .arg(&src)
         .output()
-        .expect("invoke isurus check");
+        .expect("invoke nc check");
     assert!(
         !out.status.success(),
         "expected capability error when uses [Net] is omitted"
@@ -263,7 +263,7 @@ fn live_pg_query_e2e() {
             r#"mod pg_live
 
 fn run() -> res[str, str] uses [Net] {{
-    let rows = pg_query("127.0.0.1", {pg_port}, "isurus", "appdb", "SELECT id, name FROM tools")?
+    let rows = pg_query("127.0.0.1", {pg_port}, "nc", "appdb", "SELECT id, name FROM tools")?
     return Ok(rows)
 }}
 
@@ -278,7 +278,7 @@ fn main() uses [Net, IO] {{
     pg_th.join().expect("mock pg thread");
     assert!(out.status.success(), "stderr: {}", String::from_utf8_lossy(&out.stderr));
     let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    assert_eq!(stdout, r#"[{"id":"42","name":"isurus"}]"#);
+    assert_eq!(stdout, r#"[{"id":"42","name":"nc"}]"#);
 }
 
 #[test]
@@ -293,7 +293,7 @@ fn live_redis_cmd_e2e() {
 fn main() uses [Net, IO] {{
     let p = redis_cmd("127.0.0.1", {redis_port}, "PING", "", "")
     print(p.unwrap_or("ERR"))
-    let s = redis_cmd("127.0.0.1", {redis_port}, "SET", "lang", "isurus")
+    let s = redis_cmd("127.0.0.1", {redis_port}, "SET", "lang", "nc")
     print(s.unwrap_or("ERR"))
     let g = redis_cmd("127.0.0.1", {redis_port}, "GET", "lang", "")
     print(g.unwrap_or("ERR"))
@@ -307,7 +307,7 @@ fn main() uses [Net, IO] {{
     redis_th.join().expect("mock redis thread");
     assert!(out.status.success(), "stderr: {}", String::from_utf8_lossy(&out.stderr));
     let stdout = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
-    assert_eq!(stdout, "PONG\nOK\nisurus\n1\n");
+    assert_eq!(stdout, "PONG\nOK\nnc\n1\n");
 }
 
 #[test]

@@ -7,7 +7,7 @@ mod cc;
 
 #[test]
 fn ed25519_rfc8032_test_vectors() {
-    let dir = std::env::temp_dir().join(format!("isurus_ed25519_rfc8032_{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nc_ed25519_rfc8032_{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let c_path = dir.join("ed25519_rfc8032.c");
@@ -48,15 +48,15 @@ static int check_vec(const char *seed_h, const char *pk_h, const uint8_t *msg, s
     from_hex(exp_pk, pk_h, 32);
     from_hex(exp_sig, sig_h, 64);
 
-    isurus_ed25519_keypair(got_pk, seed_copy, seed);
+    nc_ed25519_keypair(got_pk, seed_copy, seed);
     if (memcmp(got_pk, exp_pk, 32) != 0) return 1;
 
-    isurus_ed25519_sign(got_sig, seed_copy, msg, mlen);
+    nc_ed25519_sign(got_sig, seed_copy, msg, mlen);
     if (memcmp(got_sig, exp_sig, 64) != 0) return 2;
 
-    if (isurus_ed25519_verify(got_sig, got_pk, msg, mlen) != 0) return 3;
+    if (nc_ed25519_verify(got_sig, got_pk, msg, mlen) != 0) return 3;
     got_sig[63] ^= 0x01;
-    if (isurus_ed25519_verify(got_sig, got_pk, msg, mlen) == 0) return 4;
+    if (nc_ed25519_verify(got_sig, got_pk, msg, mlen) == 0) return 4;
     return 0;
 }}
 
@@ -110,7 +110,7 @@ int main(void) {{
 
 #[test]
 fn hybrid_sig_c99_domain_separation_and_fail_closed() {
-    let dir = std::env::temp_dir().join(format!("isurus_hybrid_sig_c99_{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nc_hybrid_sig_c99_{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let c_path = dir.join("hybrid_check.c");
@@ -133,51 +133,51 @@ fn hybrid_sig_c99_domain_separation_and_fail_closed() {
 #include "{runtime}/nc_hybrid_sig_core.h"
 
 int main(void) {{
-    uint8_t pk[ISURUS_HYBRID_SIG_PK], sk[ISURUS_HYBRID_SIG_SK], sig[ISURUS_HYBRID_SIG_BYTES];
+    uint8_t pk[NC_HYBRID_SIG_PK], sk[NC_HYBRID_SIG_SK], sig[NC_HYBRID_SIG_BYTES];
     uint8_t ed_seed[32] = {{0x42}}, ml_seed[32] = {{0x53}}, rnd[32] = {{0x64}};
-    const uint8_t msg[] = "isurus-hybrid-domain-sep-test";
+    const uint8_t msg[] = "nc-hybrid-domain-sep-test";
     const size_t mlen = sizeof(msg) - 1;
 
-    if (isurus_hybrid_sig_keypair_derand(pk, sk, ed_seed, ml_seed) != ISURUS_HYBRID_SIG_OK) return 1;
-    if (isurus_hybrid_sig_sign_internal(sig, msg, mlen, sk, rnd) != ISURUS_HYBRID_SIG_OK) return 2;
+    if (nc_hybrid_sig_keypair_derand(pk, sk, ed_seed, ml_seed) != NC_HYBRID_SIG_OK) return 1;
+    if (nc_hybrid_sig_sign_internal(sig, msg, mlen, sk, rnd) != NC_HYBRID_SIG_OK) return 2;
 
     /* Valid hybrid signature */
-    if (isurus_hybrid_sig_verify_bytes(sig, sizeof(sig), msg, mlen, pk, sizeof(pk)) != ISURUS_HYBRID_SIG_OK) return 3;
+    if (nc_hybrid_sig_verify_bytes(sig, sizeof(sig), msg, mlen, pk, sizeof(pk)) != NC_HYBRID_SIG_OK) return 3;
 
     /* Reject malformed lengths */
-    if (isurus_hybrid_sig_verify_bytes(sig, sizeof(sig) - 1, msg, mlen, pk, sizeof(pk)) != ISURUS_HYBRID_SIG_ERR_LEN) return 4;
-    if (isurus_hybrid_sig_verify_bytes(sig, sizeof(sig), msg, mlen, pk, sizeof(pk) - 1) != ISURUS_HYBRID_SIG_ERR_LEN) return 5;
-    if (isurus_hybrid_sig_verify_bytes(NULL, sizeof(sig), msg, mlen, pk, sizeof(pk)) != ISURUS_HYBRID_SIG_ERR_NULL) return 6;
+    if (nc_hybrid_sig_verify_bytes(sig, sizeof(sig) - 1, msg, mlen, pk, sizeof(pk)) != NC_HYBRID_SIG_ERR_LEN) return 4;
+    if (nc_hybrid_sig_verify_bytes(sig, sizeof(sig), msg, mlen, pk, sizeof(pk) - 1) != NC_HYBRID_SIG_ERR_LEN) return 5;
+    if (nc_hybrid_sig_verify_bytes(NULL, sizeof(sig), msg, mlen, pk, sizeof(pk)) != NC_HYBRID_SIG_ERR_NULL) return 6;
 
     /* Reject tampered header / version */
     sig[6] = '2';
-    if (isurus_hybrid_sig_verify_bytes(sig, sizeof(sig), msg, mlen, pk, sizeof(pk)) != ISURUS_HYBRID_SIG_ERR_HEADER) return 7;
+    if (nc_hybrid_sig_verify_bytes(sig, sizeof(sig), msg, mlen, pk, sizeof(pk)) != NC_HYBRID_SIG_ERR_HEADER) return 7;
     sig[6] = '1';
 
     /* Reject tampered message */
-    const uint8_t bad_msg[] = "isurus-hybrid-domain-sep-tesT";
-    if (isurus_hybrid_sig_verify_bytes(sig, sizeof(sig), bad_msg, mlen, pk, sizeof(pk)) == ISURUS_HYBRID_SIG_OK) return 8;
+    const uint8_t bad_msg[] = "nc-hybrid-domain-sep-tesT";
+    if (nc_hybrid_sig_verify_bytes(sig, sizeof(sig), bad_msg, mlen, pk, sizeof(pk)) == NC_HYBRID_SIG_OK) return 8;
 
     /* Reject tampered Ed25519 half even when ML-DSA-65 half is valid */
-    sig[ISURUS_HYBRID_SIG_HEADER + 10] ^= 0xff;
-    if (isurus_hybrid_sig_verify_bytes(sig, sizeof(sig), msg, mlen, pk, sizeof(pk)) != ISURUS_HYBRID_SIG_ERR_ED25519) return 9;
-    sig[ISURUS_HYBRID_SIG_HEADER + 10] ^= 0xff;
+    sig[NC_HYBRID_SIG_HEADER + 10] ^= 0xff;
+    if (nc_hybrid_sig_verify_bytes(sig, sizeof(sig), msg, mlen, pk, sizeof(pk)) != NC_HYBRID_SIG_ERR_ED25519) return 9;
+    sig[NC_HYBRID_SIG_HEADER + 10] ^= 0xff;
 
     /* Reject tampered ML-DSA-65 half even when Ed25519 half is valid */
-    sig[ISURUS_HYBRID_SIG_HEADER + ISURUS_HYBRID_SIG_ED25519_SIG + 20] ^= 0xff;
-    if (isurus_hybrid_sig_verify_bytes(sig, sizeof(sig), msg, mlen, pk, sizeof(pk)) != ISURUS_HYBRID_SIG_ERR_MLDSA) return 10;
-    sig[ISURUS_HYBRID_SIG_HEADER + ISURUS_HYBRID_SIG_ED25519_SIG + 20] ^= 0xff;
+    sig[NC_HYBRID_SIG_HEADER + NC_HYBRID_SIG_ED25519_SIG + 20] ^= 0xff;
+    if (nc_hybrid_sig_verify_bytes(sig, sizeof(sig), msg, mlen, pk, sizeof(pk)) != NC_HYBRID_SIG_ERR_MLDSA) return 10;
+    sig[NC_HYBRID_SIG_HEADER + NC_HYBRID_SIG_ED25519_SIG + 20] ^= 0xff;
 
     /* Domain separation: raw Ed25519 + raw ML-DSA-65 signatures over msg (no domain tag) MUST fail */
-    uint8_t raw_sig[ISURUS_HYBRID_SIG_BYTES];
+    uint8_t raw_sig[NC_HYBRID_SIG_BYTES];
     uint8_t pre[2] = {{0, 0}};
-    memcpy(raw_sig, ISURUS_HYBRID_SIG_MAGIC, ISURUS_HYBRID_SIG_HEADER);
-    isurus_ed25519_sign(raw_sig + ISURUS_HYBRID_SIG_HEADER, sk, msg, mlen);
-    if (isurus_mldsa_native_signature_internal(
-            raw_sig + ISURUS_HYBRID_SIG_HEADER + ISURUS_HYBRID_SIG_ED25519_SIG,
+    memcpy(raw_sig, NC_HYBRID_SIG_MAGIC, NC_HYBRID_SIG_HEADER);
+    nc_ed25519_sign(raw_sig + NC_HYBRID_SIG_HEADER, sk, msg, mlen);
+    if (nc_mldsa_native_signature_internal(
+            raw_sig + NC_HYBRID_SIG_HEADER + NC_HYBRID_SIG_ED25519_SIG,
             msg, mlen, pre, sizeof(pre), rnd,
-            sk + ISURUS_HYBRID_SIG_ED25519_SK, 0) != 0) return 11;
-    if (isurus_hybrid_sig_verify_bytes(raw_sig, sizeof(raw_sig), msg, mlen, pk, sizeof(pk)) != ISURUS_HYBRID_SIG_ERR_BOTH) return 12;
+            sk + NC_HYBRID_SIG_ED25519_SK, 0) != 0) return 11;
+    if (nc_hybrid_sig_verify_bytes(raw_sig, sizeof(raw_sig), msg, mlen, pk, sizeof(pk)) != NC_HYBRID_SIG_ERR_BOTH) return 12;
 
     puts("hybrid_sig_c99_ok");
     return 0;
@@ -202,7 +202,7 @@ int main(void) {{
 
 #[test]
 fn hybrid_sig_capabilities_secret_leak_and_coexistence() {
-    let dir = std::env::temp_dir().join(format!("isurus_hybrid_sig_{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nc_hybrid_sig_{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let source = dir.join("hybrid.nc");
@@ -297,7 +297,7 @@ fn main() -> unit uses [IO, Crypto.Rng] {
 
 #[test]
 fn hwkey_unix_dispatch_fail_closed_diagnostics() {
-    let dir = std::env::temp_dir().join(format!("isurus_hwkey_probe_{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nc_hwkey_probe_{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let c_path = dir.join("hwkey_probe.c");
@@ -310,31 +310,31 @@ fn hwkey_unix_dispatch_fail_closed_diagnostics() {
 
     let c_src = format!(
         r#"
-#define ISURUS_HWKEY_REQUIRE_HARDWARE 1
+#define NC_HWKEY_REQUIRE_HARDWARE 1
 #include "{runtime}/nc_rt.h"
 #include <stdio.h>
 #include <string.h>
 
 int main(void) {{
     int64_t handle = 123;
-    if (isurus_raw_hwkey_open("", &handle) != 0 || handle != -1) return 1;
-    if (strstr(isurus_hwkey_last_error(), "empty key label") == NULL) return 2;
+    if (nc_raw_hwkey_open("", &handle) != 0 || handle != -1) return 1;
+    if (strstr(nc_hwkey_last_error(), "empty key label") == NULL) return 2;
 
-    if (isurus_raw_hwkey_open("dev-key", &handle) != 0 || handle != -1) return 3;
-    if (strstr(isurus_hwkey_last_error(), "E245_HWKEY_BACKEND_UNAVAILABLE") == NULL) return 4;
+    if (nc_raw_hwkey_open("dev-key", &handle) != 0 || handle != -1) return 3;
+    if (strstr(nc_hwkey_last_error(), "E245_HWKEY_BACKEND_UNAVAILABLE") == NULL) return 4;
 
-    if (isurus_raw_hwkey_sign(-1, "msg") != NULL) return 5;
-    if (strstr(isurus_hwkey_last_error(), "invalid handle") == NULL) return 6;
+    if (nc_raw_hwkey_sign(-1, "msg") != NULL) return 5;
+    if (strstr(nc_hwkey_last_error(), "invalid handle") == NULL) return 6;
 
-    if (isurus_raw_hwkey_pubkey(-1) != NULL) return 7;
-    if (strstr(isurus_hwkey_last_error(), "invalid handle") == NULL) return 8;
+    if (nc_raw_hwkey_pubkey(-1) != NULL) return 7;
+    if (strstr(nc_hwkey_last_error(), "invalid handle") == NULL) return 8;
 
 #if !defined(_WIN32)
-    if (isurus_raw_hwkey_seal("secret") != NULL) return 9;
-    if (strstr(isurus_hwkey_last_error(), "E245_HWKEY_BACKEND_UNAVAILABLE") == NULL) return 10;
+    if (nc_raw_hwkey_seal("secret") != NULL) return 9;
+    if (strstr(nc_hwkey_last_error(), "E245_HWKEY_BACKEND_UNAVAILABLE") == NULL) return 10;
 
-    if (isurus_raw_hwkey_unseal("deadbeef") != NULL) return 11;
-    if (strstr(isurus_hwkey_last_error(), "E245_HWKEY_BACKEND_UNAVAILABLE") == NULL) return 12;
+    if (nc_raw_hwkey_unseal("deadbeef") != NULL) return 11;
+    if (strstr(nc_hwkey_last_error(), "E245_HWKEY_BACKEND_UNAVAILABLE") == NULL) return 12;
 #endif
 
     puts("hwkey_dispatch_ok");
@@ -360,7 +360,7 @@ int main(void) {{
 
 #[test]
 fn hwkey_require_hardware_zero_vs_one() {
-    let dir = std::env::temp_dir().join(format!("isurus_hwkey_zero_{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nc_hwkey_zero_{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let runtime = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -369,22 +369,22 @@ fn hwkey_require_hardware_zero_vs_one() {
         .to_string()
         .replace('\\', "/");
 
-    // ISURUS_HWKEY_REQUIRE_HARDWARE=0 must NOT activate strict hardware mode
+    // NC_HWKEY_REQUIRE_HARDWARE=0 must NOT activate strict hardware mode
     let c0_path = dir.join("hwkey_zero.c");
     let exe0 = cc::exe_path(&dir.join("hwkey_zero"));
     let c0_src = format!(
         r#"
-#define ISURUS_HWKEY_REQUIRE_HARDWARE 0
+#define NC_HWKEY_REQUIRE_HARDWARE 0
 #include "{runtime}/nc_rt.h"
 #include <stdio.h>
 #include <string.h>
 
 int main(void) {{
-    if (ISURUS_HWKEY_STRICT_HW != 0) return 1;
+    if (NC_HWKEY_STRICT_HW != 0) return 1;
 #if !defined(_WIN32)
-    char* sealed = isurus_raw_hwkey_seal("roundtrip-secret");
+    char* sealed = nc_raw_hwkey_seal("roundtrip-secret");
     if (!sealed) return 2;
-    char* unsealed = isurus_raw_hwkey_unseal(sealed);
+    char* unsealed = nc_raw_hwkey_unseal(sealed);
     if (!unsealed) return 3;
     if (strcmp(unsealed, "roundtrip-secret") != 0) return 4;
 #endif
@@ -407,23 +407,23 @@ int main(void) {{
         "hwkey_zero_ok\n"
     );
 
-    // ISURUS_HWKEY_REQUIRE_HARDWARE=1 MUST activate strict hardware mode
+    // NC_HWKEY_REQUIRE_HARDWARE=1 MUST activate strict hardware mode
     let c1_path = dir.join("hwkey_one.c");
     let exe1 = cc::exe_path(&dir.join("hwkey_one"));
     let c1_src = format!(
         r#"
-#define ISURUS_HWKEY_REQUIRE_HARDWARE 1
+#define NC_HWKEY_REQUIRE_HARDWARE 1
 #include "{runtime}/nc_rt.h"
 #include <stdio.h>
 #include <string.h>
 
 int main(void) {{
-    if (ISURUS_HWKEY_STRICT_HW != 1) return 1;
+    if (NC_HWKEY_STRICT_HW != 1) return 1;
 #if !defined(_WIN32)
-    if (isurus_raw_hwkey_seal("secret") != NULL) return 2;
-    if (strstr(isurus_hwkey_last_error(), "E245_HWKEY_BACKEND_UNAVAILABLE") == NULL) return 3;
-    if (isurus_raw_hwkey_unseal("deadbeef") != NULL) return 4;
-    if (strstr(isurus_hwkey_last_error(), "E245_HWKEY_BACKEND_UNAVAILABLE") == NULL) return 5;
+    if (nc_raw_hwkey_seal("secret") != NULL) return 2;
+    if (strstr(nc_hwkey_last_error(), "E245_HWKEY_BACKEND_UNAVAILABLE") == NULL) return 3;
+    if (nc_raw_hwkey_unseal("deadbeef") != NULL) return 4;
+    if (strstr(nc_hwkey_last_error(), "E245_HWKEY_BACKEND_UNAVAILABLE") == NULL) return 5;
 #endif
     puts("hwkey_one_ok");
     return 0;
@@ -449,7 +449,7 @@ int main(void) {{
 
 #[test]
 fn hwkey_linux_probe_and_backend_info() {
-    let dir = std::env::temp_dir().join(format!("isurus_hwkey_linux_probe_{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nc_hwkey_linux_probe_{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let runtime = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -462,7 +462,7 @@ fn hwkey_linux_probe_and_backend_info() {
     let exe = cc::exe_path(&dir.join("hwkey_linux_probe"));
     let c_src = format!(
         r#"
-#define ISURUS_HWKEY_REQUIRE_HARDWARE 1
+#define NC_HWKEY_REQUIRE_HARDWARE 1
 #include "{runtime}/nc_rt.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -472,7 +472,7 @@ int main(void) {{
 #if !defined(_WIN32)
     /* 1. Unset DBUS_SESSION_BUS_ADDRESS */
     unsetenv("DBUS_SESSION_BUS_ADDRESS");
-    isurus_hwkey_linux_probe_t p0 = isurus_hwkey_probe_linux();
+    nc_hwkey_linux_probe_t p0 = nc_hwkey_probe_linux();
     if (p0.tpmrm0_exists != 0 && p0.tpmrm0_exists != 1) return 1;
     if (p0.tpmrm0_accessible != 0 && p0.tpmrm0_accessible != 1) return 2;
     if (p0.tpmrm0_accessible && !p0.tpmrm0_exists) return 3;
@@ -482,26 +482,26 @@ int main(void) {{
     if (p0.secret_tool_exists != 0 && p0.secret_tool_exists != 1) return 7;
     if (p0.dbus_session_available != 0) return 8;
     if (!p0.tpmrm0_exists && !p0.tpm0_exists &&
-        p0.recommended_provider != ISURUS_HWKEY_PROVIDER_NONE) return 9;
+        p0.recommended_provider != NC_HWKEY_PROVIDER_NONE) return 9;
 
     /* 2. Empty DBUS_SESSION_BUS_ADDRESS must be treated as unavailable */
     setenv("DBUS_SESSION_BUS_ADDRESS", "", 1);
-    isurus_hwkey_linux_probe_t p1 = isurus_hwkey_probe_linux();
+    nc_hwkey_linux_probe_t p1 = nc_hwkey_probe_linux();
     if (p1.dbus_session_available != 0) return 10;
 
     /* 3. Non-empty DBUS_SESSION_BUS_ADDRESS sets dbus_session_available = 1 */
     setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path=/tmp/fake-dbus", 1);
-    isurus_hwkey_linux_probe_t p2 = isurus_hwkey_probe_linux();
+    nc_hwkey_linux_probe_t p2 = nc_hwkey_probe_linux();
     if (p2.dbus_session_available != 1) return 11;
     if (!p2.tpmrm0_exists && !p2.tpm0_exists) {{
-        isurus_hwkey_provider_t expected = p2.secret_tool_exists
-            ? ISURUS_HWKEY_PROVIDER_SECRET_TOOL
-            : ISURUS_HWKEY_PROVIDER_NONE;
+        nc_hwkey_provider_t expected = p2.secret_tool_exists
+            ? NC_HWKEY_PROVIDER_SECRET_TOOL
+            : NC_HWKEY_PROVIDER_NONE;
         if (p2.recommended_provider != expected) return 12;
     }}
 
     /* 4. Diagnostic info string in strict hardware mode */
-    const char* info = isurus_hwkey_backend_info();
+    const char* info = nc_hwkey_backend_info();
     if (!info || info[0] == '\0') return 13;
     if (strstr(info, "provider=none_strict_hw") == NULL) return 14;
     if (strstr(info, "strict_hw=1") == NULL) return 15;
@@ -512,10 +512,10 @@ int main(void) {{
     if (strstr(info, "dbus=1") == NULL) return 20;
 
     /* 5. Strict mode still fails closed */
-    if (isurus_raw_hwkey_seal("secret") != NULL) return 21;
-    if (strstr(isurus_hwkey_last_error(), "E245_HWKEY_BACKEND_UNAVAILABLE") == NULL) return 22;
-    if (isurus_raw_hwkey_unseal("deadbeef") != NULL) return 23;
-    if (strstr(isurus_hwkey_last_error(), "E245_HWKEY_BACKEND_UNAVAILABLE") == NULL) return 24;
+    if (nc_raw_hwkey_seal("secret") != NULL) return 21;
+    if (strstr(nc_hwkey_last_error(), "E245_HWKEY_BACKEND_UNAVAILABLE") == NULL) return 22;
+    if (nc_raw_hwkey_unseal("deadbeef") != NULL) return 23;
+    if (strstr(nc_hwkey_last_error(), "E245_HWKEY_BACKEND_UNAVAILABLE") == NULL) return 24;
 #endif
     puts("hwkey_linux_probe_ok");
     return 0;
@@ -541,13 +541,13 @@ int main(void) {{
     let exe0 = cc::exe_path(&dir.join("hwkey_backend_info_zero"));
     let c0_src = format!(
         r#"
-#define ISURUS_HWKEY_REQUIRE_HARDWARE 0
+#define NC_HWKEY_REQUIRE_HARDWARE 0
 #include "{runtime}/nc_rt.h"
 #include <stdio.h>
 #include <string.h>
 
 int main(void) {{
-    const char* info = isurus_hwkey_backend_info();
+    const char* info = nc_hwkey_backend_info();
     if (!info || info[0] == '\0') return 1;
 #if !defined(_WIN32)
     if (strstr(info, "provider=software_aead_fallback") == NULL) return 2;

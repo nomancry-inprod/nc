@@ -10,8 +10,8 @@ const html = fs.readFileSync(htmlPath, 'utf8');
 // Zero external CDNs check
 assert.ok(!/https?:\/\/[^\s"']*cdn/i.test(html), 'playground must not reference external CDNs');
 
-const match = html.match(/<script id="isurus-wasm-engine">([\s\S]*?)<\/script>/);
-assert.ok(match, 'missing <script id="isurus-wasm-engine"> block');
+const match = html.match(/<script id="nc-wasm-engine">([\s\S]*?)<\/script>/);
+assert.ok(match, 'missing <script id="nc-wasm-engine"> block');
 
 const ctx = {
   globalThis: null,
@@ -25,7 +25,7 @@ const ctx = {
 ctx.globalThis = ctx;
 vm.runInNewContext(match[1], ctx);
 
-const E = ctx.IsurusWasmEngine;
+const E = ctx.NomancryWasmEngine;
 assert.ok(E && typeof E.compileToWasm === 'function' && typeof E.runWasm === 'function');
 
 (async () => {
@@ -33,7 +33,7 @@ assert.ok(E && typeof E.compileToWasm === 'function' && typeof E.runWasm === 'fu
   const hello = await E.runWasm(E.EXAMPLES.hello);
   assert.deepEqual(Array.from(hello.bytes.slice(0, 8)), [0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]);
   assert.equal(WebAssembly.validate(hello.bytes), true);
-  assert.equal(hello.stdout, 'Hello from Isurus WASM!\n42\n');
+  assert.equal(hello.stdout, 'Hello from Nomancry WASM!\n42\n');
   assert.equal(hello.returnValue, 42);
   assert.match(hello.wat, /\(module/);
   assert.match(hello.wat, /\(export "add"\)/);
@@ -56,7 +56,7 @@ assert.ok(E && typeof E.compileToWasm === 'function' && typeof E.runWasm === 'fu
 
   // 5. Formatter
   const ugly = 'mod x\npub fn f(a: i64) -> i64 {\nlet y=a+1\nreturn y\n}\n';
-  const formatted = E.formatIsurus(ugly);
+  const formatted = E.formatNomancry(ugly);
   assert.match(formatted, /    let y=a\+1/);
   assert.match(formatted, /    return y/);
 

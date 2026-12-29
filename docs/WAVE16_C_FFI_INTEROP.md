@@ -102,4 +102,4 @@ Declare `pub opaque type DuckDbDatabase;`, `pub opaque type DuckDbConnection;`, 
 Keep one `#[link(lib = "...")] extern "C"` block per shared library so capability tracking stays granular (`FFI("avformat")`, `FFI("avcodec")`, `FFI("avutil")`). Model `AVFormatContext`, `AVCodecContext`, and `AVFrame` as `opaque type`s rather than duplicating unstable internal layouts.
 
 ### GPU SDKs (`libcuda.so`, `libvulkan.so`)
-Use `isurus_ffi`'s `DynLib` (`dlopen`/`dlsym`) when driver libraries are optional at runtime so binaries run on CPU-only machines. For hard-linked CUDA/Vulkan bindings, isolate GPU calls in a dedicated module gated by `uses [FFI("cuda")]` or `uses [FFI("vulkan")]` and keep buffer lifetimes behind opaque handle wrappers.
+Use `nc_ffi`'s `DynLib` (`dlopen`/`dlsym`) when driver libraries are optional at runtime so binaries run on CPU-only machines. For hard-linked CUDA/Vulkan bindings, isolate GPU calls in a dedicated module gated by `uses [FFI("cuda")]` or `uses [FFI("vulkan")]` and keep buffer lifetimes behind opaque handle wrappers.

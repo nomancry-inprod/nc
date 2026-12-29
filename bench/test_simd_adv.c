@@ -17,8 +17,8 @@ int main(void) {
         float src[8] = {1.5f, -2.5f, 3.0f, 0.0f, -0.0f, 4.25f, 100.0f, -0.5f};
         float dst[8] = {0};
         memcpy(raw + off, src, sizeof(src));
-        isurus_vec8f v = isurus_vec8f_load((const float *)(raw + off));
-        isurus_vec8f_store((float *)(raw + off + 48), v);
+        nc_vec8f v = nc_vec8f_load((const float *)(raw + off));
+        nc_vec8f_store((float *)(raw + off + 48), v);
         memcpy(dst, raw + off + 48, sizeof(dst));
         for (int i = 0; i < 8; i++) {
             CHECK(dst[i] == src[i], "unaligned vec8f roundtrip");
@@ -32,11 +32,11 @@ int main(void) {
     float ninf_v = -(float)INFINITY;
     float edge_a[4] = {nan_v, inf_v, ninf_v, -0.0f};
     float edge_b[4] = {1.0f, 1.0f, 1.0f, -0.0f};
-    isurus_vec4f va = isurus_vec4f_load(edge_a);
-    isurus_vec4f vb = isurus_vec4f_load(edge_b);
-    isurus_vec4f vsum = isurus_vec4f_add(va, vb);
+    nc_vec4f va = nc_vec4f_load(edge_a);
+    nc_vec4f vb = nc_vec4f_load(edge_b);
+    nc_vec4f vsum = nc_vec4f_add(va, vb);
     float out[4];
-    isurus_vec4f_store(out, vsum);
+    nc_vec4f_store(out, vsum);
     CHECK(isnan(out[0]), "NaN propagates through vec4f_add");
     CHECK(isinf(out[1]) && out[1] > 0, "+Inf propagates");
     CHECK(isinf(out[2]) && out[2] < 0, "-Inf propagates");
@@ -46,22 +46,22 @@ int main(void) {
     int32_t ia[4] = {INT32_MAX, INT32_MIN, INT32_MAX, -1};
     int32_t ib[4] = {1, -1, INT32_MAX, INT32_MIN};
     int32_t io[4];
-    isurus_vec4i vi_a = isurus_vec4i_load(ia);
-    isurus_vec4i vi_b = isurus_vec4i_load(ib);
-    isurus_vec4i vi_s = isurus_vec4i_add(vi_a, vi_b);
-    isurus_vec4i_store(io, vi_s);
+    nc_vec4i vi_a = nc_vec4i_load(ia);
+    nc_vec4i vi_b = nc_vec4i_load(ib);
+    nc_vec4i vi_s = nc_vec4i_add(vi_a, vi_b);
+    nc_vec4i_store(io, vi_s);
     CHECK(io[0] == INT32_MIN, "INT32_MAX + 1 wraps cleanly to INT32_MIN");
     CHECK(io[1] == INT32_MAX, "INT32_MIN - 1 wraps cleanly to INT32_MAX");
 
     /* 4. FMA and dot product cancellation */
     float ca[4] = {1e7f, 1.0f, -1e7f, 0.5f};
     float cb[4] = {1.0f, 1.0f, 1.0f, 2.0f};
-    float d = isurus_vec4f_dot(isurus_vec4f_load(ca), isurus_vec4f_load(cb));
+    float d = nc_vec4f_dot(nc_vec4f_load(ca), nc_vec4f_load(cb));
     CHECK(isfinite(d), "dot finite under cancellation");
 
     /* 5. Subnormal floats */
     float sub[4] = {1e-40f, 1e-42f, -1e-40f, 0.0f};
-    float hs = isurus_vec4f_hsum(isurus_vec4f_load(sub));
+    float hs = nc_vec4f_hsum(nc_vec4f_load(sub));
     CHECK(isfinite(hs), "hsum finite on subnormals");
 
     printf("adv_simd finished: fails=%d\n", fails);

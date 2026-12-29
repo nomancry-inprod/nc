@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cross-language benchmark harness: Isurus vs configurable peer languages.
+"""Cross-language benchmark harness: Nomancry vs configurable peer languages.
 
 Compiles and runs matched workloads (by default `hello`, `collatz`, `dot2d`,
 `str_concat`, `str_search`), verifies identical stdout across every enabled
@@ -12,10 +12,10 @@ sources exist for a workload; missing sources are reported as `N/A` with a
 reason rather than crashing the run.
 
 Fairness rules, applied by default:
-- Isurus' C backend is the same compiler as the C99 baseline (`--cc`).
+- Nomancry' C backend is the same compiler as the C99 baseline (`--cc`).
 - Every language targets the baseline CPU; `zig cc` would otherwise use the
   host's full instruction set.
-- Isurus traps on integer overflow, so Rust is also built with overflow checks.
+- Nomancry traps on integer overflow, so Rust is also built with overflow checks.
 - Runs are interleaved across languages so machine drift hits all of them.
 - Peak memory is sampled in a separate, untimed run.
 """
@@ -38,7 +38,7 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_WORKLOADS = ["hello", "collatz", "dot2d", "str_concat", "str_search"]
-DEFAULT_ISURUS = str(
+DEFAULT_NC = str(
     REPO_ROOT / "target" / "release" / ("nc.exe" if os.name == "nt" else "nc")
 )
 DEFAULT_SRC_DIR = REPO_ROOT / "bench" / "workloads"
@@ -61,12 +61,12 @@ def cpu_flags(command: str) -> list[str]:
     return ["-mcpu=baseline"] if is_zig(command) else []
 
 
-def isurus_env(cc: str) -> dict[str, str]:
-    """Make Isurus compile its C with the same compiler and CPU target as C99."""
+def nc_env(cc: str) -> dict[str, str]:
+    """Make Nomancry compile its C with the same compiler and CPU target as C99."""
     env = {**os.environ, "CC": split_cmd(cc)[0]}
-    flags = [*env.get("ISURUS_CC_FLAGS", "").split(), *cpu_flags(cc)]
+    flags = [*env.get("NC_CC_FLAGS", "").split(), *cpu_flags(cc)]
     if flags:
-        env["ISURUS_CC_FLAGS"] = " ".join(flags)
+        env["NC_CC_FLAGS"] = " ".join(flags)
     return env
 
 
@@ -94,8 +94,8 @@ class LanguageSpec:
         return f"{name}.exe" if os.name == "nt" else name
 
 
-def _isurus_compile_args(args: argparse.Namespace, opt: str) -> list[str]:
-    flags = OPT_PROFILES[opt]["isurus"]
+def _nc_compile_args(args: argparse.Namespace, opt: str) -> list[str]:
+    flags = OPT_PROFILES[opt]["nc"]
     return ["build", *flags, "--no-manifest", "--no-cache"]
 
 
@@ -121,13 +121,13 @@ def _cxx_compile_args(args: argparse.Namespace, opt: str) -> list[str]:
 
 
 LANGUAGE_SPECS: dict[str, LanguageSpec] = {
-    "isurus": LanguageSpec(
+    "nc": LanguageSpec(
         ext="nc",
-        compiler_arg="isurus",
-        default_compiler=DEFAULT_ISURUS,
+        compiler_arg="nc",
+        default_compiler=DEFAULT_NC,
         version_flag="--version",
-        compile_args=_isurus_compile_args,
-        binary_suffix="isurus",
+        compile_args=_nc_compile_args,
+        binary_suffix="nc",
     ),
     "c99": LanguageSpec(
         ext="c",
@@ -173,7 +173,7 @@ LANGUAGE_SPECS: dict[str, LanguageSpec] = {
 }
 
 LANG_LABELS = {
-    "isurus": "Isurus",
+    "nc": "Nomancry",
     "c99": "C99",
     "rust": "Rust",
     "rust-checked": "Rust (overflow checks)",
@@ -184,14 +184,14 @@ DEFAULT_LANGS = list(LANGUAGE_SPECS)
 
 OPT_PROFILES: dict[str, dict[str, list[str]]] = {
     "O2": {
-        "isurus": [],
+        "nc": [],
         "c99": ["-O2"],
         "rust": ["-C", "opt-level=2"],
         "go": [],
         "cxx": ["-O2"],
     },
     "O3": {
-        "isurus": ["--release"],
+        "nc": ["--release"],
         "c99": ["-O3", "-DNDEBUG"],
         "rust": ["-C", "opt-level=3"],
         "go": [],
@@ -423,11 +423,11 @@ def fmt_rss_kib(val: float | None) -> str:
     return f"{val:.1f} KiB"
 
 
-def format_isurus_label(version_line: str) -> str:
+def format_nc_label(version_line: str) -> str:
     parts = version_line.strip().split()
-    if len(parts) >= 2 and parts[0].lower() == "isurus":
-        return f"Isurus {parts[1]}"
-    return "Isurus"
+    if len(parts) >= 2 and parts[0].lower() == "nc":
+        return f"Nomancry {parts[1]}"
+    return "Nomancry"
 
 
 def compile_flags_str(lang: str, meta: dict[str, Any]) -> str:
@@ -440,10 +440,10 @@ def render_markdown(data: dict[str, Any]) -> str:
     meta = data["meta"]
     langs: list[str] = meta["langs"]
     opt = meta.get("opt", "O2")
-    isurus_label = format_isurus_label(meta["versions"].get("isurus", "")) if "isurus" in langs else "Isurus"
+    nc_label = format_nc_label(meta["versions"].get("nc", "")) if "nc" in langs else "Nomancry"
 
     lines: list[str] = [
-        f"# Cross-Language Benchmark: {isurus_label} vs {' vs '.join(LANG_LABELS[l] for l in langs if l not in ('isurus', 'rust-checked'))} ({opt})",
+        f"# Cross-Language Benchmark: {nc_label} vs {' vs '.join(LANG_LABELS[l] for l in langs if l not in ('nc', 'rust-checked'))} ({opt})",
         "",
         f"- **Date (UTC):** {meta['timestamp_utc']}",
         f"- **Host:** {meta['platform']} | CPU: {meta['cpu_model']} ({meta['cpu_count']} logical cores)",
@@ -453,12 +453,12 @@ def render_markdown(data: dict[str, Any]) -> str:
     ]
     for lang in langs:
         lines.append(f"- **{LANG_LABELS[lang]}:** `{meta['versions'][lang]}` (`{compile_flags_str(lang, meta)}`)")
-    if meta.get("isurus_cc"):
-        lines.append(f"- **Isurus C backend:** `{meta['isurus_cc']}`")
+    if meta.get("nc_cc"):
+        lines.append(f"- **Nomancry C backend:** `{meta['nc_cc']}`")
     lines.append("")
 
     runtime_cols = [f"{LANG_LABELS[l]} (ms)" for l in langs]
-    ratio_cols = [f"Isurus / {LANG_LABELS[l]}" for l in langs if l != "isurus"]
+    ratio_cols = [f"Nomancry / {LANG_LABELS[l]}" for l in langs if l != "nc"]
     lines.extend([
         "## Runtime Comparison (Median Wall-Clock, ms)",
         "",
@@ -470,7 +470,7 @@ def render_markdown(data: dict[str, Any]) -> str:
         out_str = str(w["expected_output"]) if w["outputs_match"] else "MISMATCH"
         match_str = "PASS" if w["outputs_match"] else "FAIL"
         cells = [fmt_ms(w_langs[l].get("median_ms")) for l in langs]
-        cells += [fmt_ratio(w["ratios"].get(f"isurus_vs_{l}")) for l in langs if l != "isurus"]
+        cells += [fmt_ratio(w["ratios"].get(f"nc_vs_{l}")) for l in langs if l != "nc"]
         lines.append(f"| `{w['name']}` | `{out_str}` | {match_str} | " + " | ".join(cells) + " |")
 
     lines.extend([
@@ -510,14 +510,14 @@ def render_markdown(data: dict[str, Any]) -> str:
         "",
         "## Notes",
         "",
-        "- Below 1.00x means Isurus was faster. Differences smaller than the spread below are noise.",
-        "- Isurus traps on integer overflow. C, C++, Go and default Rust do not check it, so `Rust (overflow checks)` is the like-for-like Rust column for integer loops.",
+        "- Below 1.00x means Nomancry was faster. Differences smaller than the spread below are noise.",
+        "- Nomancry traps on integer overflow. C, C++, Go and default Rust do not check it, so `Rust (overflow checks)` is the like-for-like Rust column for integer loops.",
         "- Every language uses its own idiomatic growable string for `str_concat` (`strings.Builder` in Go, `std::string` in C++, a doubling buffer in C) and its standard substring search for `str_search`.",
         "- `hello` measures process startup only. It is not a language speed result.",
         "- Times are whole-process wall-clock. Languages run in rotation within each round, so machine drift affects all of them.",
         "- Peak memory comes from a separate untimed run: `VmHWM` on Linux, `PeakWorkingSetSize` on Windows, `n/a` elsewhere.",
         "- This is one machine under normal desktop or server conditions. Rerun it on yours before relying on small differences.",
-        "- Compile time is one sample per workload. Isurus uses `--no-manifest --no-cache`, but Go, Zig and the Isurus runtime object keep their own caches, so do not rank compilers by it.",
+        "- Compile time is one sample per workload. Nomancry uses `--no-manifest --no-cache`, but Go, Zig and the Nomancry runtime object keep their own caches, so do not rank compilers by it.",
     ]
     if any(w["skipped"] or any("compile_error" in res for res in w["languages"].values())
            for w in data["workloads"]):
@@ -529,9 +529,9 @@ def render_markdown(data: dict[str, Any]) -> str:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Benchmark Isurus vs configurable peer languages.")
-    parser.add_argument("--isurus", default=DEFAULT_ISURUS, help="Path to isurus compiler binary")
-    parser.add_argument("--cc", default="cc", help="C99 compiler command, also used as Isurus' C backend (e.g. 'zig cc')")
+    parser = argparse.ArgumentParser(description="Benchmark Nomancry vs configurable peer languages.")
+    parser.add_argument("--nc", default=DEFAULT_NC, help="Path to nc compiler binary")
+    parser.add_argument("--cc", default="cc", help="C99 compiler command, also used as Nomancry' C backend (e.g. 'zig cc')")
     parser.add_argument("--cxx", default="c++", help="C++ compiler command")
     parser.add_argument("--rustc", default="rustc", help="Rust compiler command")
     parser.add_argument("--go", default="go", help="Go toolchain command")
@@ -558,8 +558,8 @@ def main() -> int:
     args = parse_args()
     langs = list(dict.fromkeys(args.langs))  # preserve order, deduplicate
     src_dir = Path(args.src_dir)
-    if "isurus" in langs and not Path(args.isurus).is_file():
-        print(f"error: isurus binary not found: {args.isurus}", file=sys.stderr)
+    if "nc" in langs and not Path(args.nc).is_file():
+        print(f"error: nc binary not found: {args.nc}", file=sys.stderr)
         return 1
     if not src_dir.is_dir():
         print(f"error: workload source directory not found: {src_dir}", file=sys.stderr)
@@ -599,9 +599,9 @@ def main() -> int:
         },
     }
     env = None
-    if "isurus" in langs:
-        env = isurus_env(args.cc)
-        meta["isurus_cc"] = " ".join([args.cc, *cpu_flags(args.cc)])
+    if "nc" in langs:
+        env = nc_env(args.cc)
+        meta["nc_cc"] = " ".join([args.cc, *cpu_flags(args.cc)])
 
     workload_results: list[dict[str, Any]] = []
     all_outputs_match = True
@@ -621,7 +621,7 @@ def main() -> int:
                 continue
             compile_cmd = spec.compile_cmd(args, args.opt, src, out_bin)
             languages[lang] = compile_language(
-                lang, src, out_bin, compile_cmd, bin_dir, env if lang == "isurus" else None,
+                lang, src, out_bin, compile_cmd, bin_dir, env if lang == "nc" else None,
             )
         run_interleaved(languages, args.warmup, args.runs, args.timeout)
 
@@ -645,13 +645,13 @@ def main() -> int:
             all_outputs_match = False
             print(f"  [MISMATCH/INCOMPLETE] {name}: outputs={ {l: languages.get(l, {}).get('stdout', 'N/A') for l in langs} }", flush=True)
 
-        i_med = languages.get("isurus", {}).get("median_ms")
+        i_med = languages.get("nc", {}).get("median_ms")
         ratios: dict[str, float | None] = {}
         for lang in langs:
-            if lang != "isurus":
-                ratios[f"isurus_vs_{lang}"] = ratio_or_none(i_med, languages.get(lang, {}).get("median_ms"))
+            if lang != "nc":
+                ratios[f"nc_vs_{lang}"] = ratio_or_none(i_med, languages.get(lang, {}).get("median_ms"))
         for lang in langs:
-            if lang != "isurus":
+            if lang != "nc":
                 ratios[f"{lang}_vs_c99"] = ratio_or_none(
                     languages.get(lang, {}).get("median_ms"),
                     languages.get("c99", {}).get("median_ms"),

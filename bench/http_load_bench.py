@@ -405,7 +405,7 @@ def matrix_main(args):
     requests = args.requests if args.requests is not None else 2000
     suffix = ".exe" if sys.platform.startswith("win") else ""
     specs = [
-        ("isurus", "server_isurus", 18380),
+        ("nc", "server_nc", 18380),
         ("c99", "server_c99", 18081),
         ("rust-std", "server_rust_std", 18082),
         ("go-nethttp", "server_go_nethttp", 18083),
@@ -421,7 +421,7 @@ def matrix_main(args):
                 for c in concs:
                     results.append(_na_cell(target, mode, c, "not_run (binary missing)"))
             continue
-        argv = [exe] if target == "isurus" else [exe, str(port)]
+        argv = [exe] if target == "nc" else [exe, str(port)]
         proc = subprocess.Popen(argv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             if not _wait_ready("127.0.0.1", port, 5.0):
@@ -464,13 +464,13 @@ def matrix_main(args):
         "cpu_governor": "unavailable",
         "cpu_affinity": "none",
         "compilers": {
-            "isurus": args.isurus,
+            "nc": args.nc,
             "cc": args.cc,
             "rustc": args.rustc,
             "go": args.go,
         },
         "versions": {
-            "isurus": _tool_version([args.isurus, "--version"]) if args.isurus else None,
+            "nc": _tool_version([args.nc, "--version"]) if args.nc else None,
             "cc": _tool_version([args.cc, "--version"]) if args.cc else None,
             "rustc": _tool_version([args.rustc, "--version"]) if args.rustc else None,
             "go": _tool_version([args.go, "version"]) if args.go else None,
@@ -505,8 +505,8 @@ def main():
     parser.add_argument("--keep-alive", action="store_true", help="Attempt HTTP/1.1 keep-alive connection reuse")
     parser.add_argument("--format", choices=["json", "markdown", "both"], default="markdown", help="Output format")
     # Matrix mode (target x mode x concurrency) against prebuilt server binaries.
-    parser.add_argument("--bin-dir", help="Matrix mode: directory containing server_isurus/server_c99/server_rust_std/server_go_nethttp binaries")
-    parser.add_argument("--isurus", help="Matrix mode: path to the isurus compiler (metadata only)")
+    parser.add_argument("--bin-dir", help="Matrix mode: directory containing server_nc/server_c99/server_rust_std/server_go_nethttp binaries")
+    parser.add_argument("--nc", help="Matrix mode: path to the nc compiler (metadata only)")
     parser.add_argument("--cc", help="Matrix mode: C compiler command (metadata only)")
     parser.add_argument("--rustc", help="Matrix mode: rustc command (metadata only)")
     parser.add_argument("--go", help="Matrix mode: go command (metadata only)")

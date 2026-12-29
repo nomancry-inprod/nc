@@ -1,4 +1,4 @@
-//! Isurus Wave 16 Edge Worker compute module.
+//! Nomancry Wave 16 Edge Worker compute module.
 //! Exports pure WebAssembly-compatible handlers for WinterCG / Cloudflare Workers.
 mod edge_handler
 

@@ -1,7 +1,7 @@
 mod http_security_headers
 
 // Zero-capability (`allow = []`) HTTP security response header builder and
-// CRLF-safe validator for Isurus.
+// CRLF-safe validator for Nomancry.
 //
 // Covers:
 // - Strict API and web preset header bundles

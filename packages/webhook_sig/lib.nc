@@ -328,8 +328,8 @@ pub fn check_payload_size(payload: str, max_payload_bytes: i64) -> VerifyResult
     return verify_ok(0)
 }
 
-// Constant-time hex digest comparison backed by Isurus's built-in `ct_eq`
-// intrinsic (`isurus_ct_eq_str`). Accepts ASCII hex in upper or lower case and
+// Constant-time hex digest comparison backed by Nomancry's built-in `ct_eq`
+// intrinsic (`nc_ct_eq_str`). Accepts ASCII hex in upper or lower case and
 // compares lowercase-normalized digests. Rejects empty or non-hex inputs.
 pub fn digest_ct_eq(expected_hex: str, provided_hex: str) -> bool
     uses []

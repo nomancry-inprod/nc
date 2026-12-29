@@ -1,6 +1,6 @@
 mod cli_args
 
-// Pure, zero-capability POSIX/GNU CLI argument parser for Isurus services and tools.
+// Pure, zero-capability POSIX/GNU CLI argument parser for Nomancry services and tools.
 // Supports long flags (--verbose), short flags (-v), negated flags (--no-color),
 // key=value options (--port=8080), space-separated options (--port 8080, -p 8080),
 // repeatable options, subcommands, and the "--" end-of-options separator.

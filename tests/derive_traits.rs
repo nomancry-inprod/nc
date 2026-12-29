@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
@@ -21,7 +21,7 @@ struct TempCase {
 impl TempCase {
     fn new(label: &str) -> Self {
         let dir = std::env::temp_dir().join(format!(
-            "isurus_derive_traits_{}_{}",
+            "nc_derive_traits_{}_{}",
             label,
             std::process::id()
         ));
@@ -36,11 +36,11 @@ impl TempCase {
         path
     }
 
-    fn run_isurus(&self, subcmd: &str, file: &Path) -> std::process::Output {
-        Command::new(isurus_bin())
+    fn run_nc(&self, subcmd: &str, file: &Path) -> std::process::Output {
+        Command::new(nc_bin())
             .args([subcmd, file.to_str().expect("utf-8 fixture path")])
             .output()
-            .expect("invoke isurus binary")
+            .expect("invoke nc binary")
     }
 }
 
@@ -105,7 +105,7 @@ pub fn main() uses [IO] {
 }
 "#;
     let file = case.write_file("struct_traits.nc", src);
-    let out = case.run_isurus("run", &file);
+    let out = case.run_nc("run", &file);
     assert!(out.status.success(), "stderr: {}", stderr_norm(&out));
     let expected = concat!(
         "eq_same_ok\n",
@@ -151,7 +151,7 @@ pub fn main() uses [IO] {
 }
 "#;
     let file = case.write_file("enum_traits.nc", src);
-    let out = case.run_isurus("run", &file);
+    let out = case.run_nc("run", &file);
     assert!(out.status.success(), "stderr: {}", stderr_norm(&out));
     let expected = concat!(
         "enum_eq_ok\n",
@@ -170,7 +170,7 @@ fn checker_rejects_secret_in_eq_and_debug_and_linear_in_eq_clone() {
         "eq_secret.nc",
         "mod eq_sec\n#[derive(Eq)]\nstruct S { key: secret[i64] }\n",
     );
-    let out = case.run_isurus("check", &eq_sec);
+    let out = case.run_nc("check", &eq_sec);
     assert!(!out.status.success());
     let stderr = stderr_norm(&out);
     assert!(stderr.contains("E202_TYPE_MISMATCH"), "stderr:\n{stderr}");
@@ -180,7 +180,7 @@ fn checker_rejects_secret_in_eq_and_debug_and_linear_in_eq_clone() {
         "dbg_secret.nc",
         "mod dbg_sec\n#[derive(Debug)]\nenum E { None, Key(secret[str]) }\n",
     );
-    let out = case.run_isurus("check", &dbg_sec);
+    let out = case.run_nc("check", &dbg_sec);
     assert!(!out.status.success());
     let stderr = stderr_norm(&out);
     assert!(stderr.contains("E202_TYPE_MISMATCH"), "stderr:\n{stderr}");
@@ -190,7 +190,7 @@ fn checker_rejects_secret_in_eq_and_debug_and_linear_in_eq_clone() {
         "lin_eq.nc",
         "mod lin_eq\n#[derive(Eq, Clone)]\nlinear struct L { x: i64 }\n",
     );
-    let out = case.run_isurus("check", &lin_eq);
+    let out = case.run_nc("check", &lin_eq);
     assert!(!out.status.success());
     let stderr = stderr_norm(&out);
     assert!(stderr.contains("#[derive(Eq)] is not supported on linear struct 'L'"), "stderr:\n{stderr}");
@@ -200,7 +200,7 @@ fn checker_rejects_secret_in_eq_and_debug_and_linear_in_eq_clone() {
         "unk.nc",
         "mod unk\n#[derive(Bogus)]\nstruct A { x: i64 }\n",
     );
-    let out = case.run_isurus("check", &unk);
+    let out = case.run_nc("check", &unk);
     assert!(!out.status.success());
     let stderr = stderr_norm(&out);
     assert!(
@@ -259,7 +259,7 @@ pub fn main() uses [IO] {
 }
 "#;
     let file = case.write_file("generic_derive.nc", src);
-    let out = case.run_isurus("run", &file);
+    let out = case.run_nc("run", &file);
     assert!(out.status.success(), "stderr: {}", stderr_norm(&out));
     let expected = concat!(
         "box_i64_eq_ok\n",

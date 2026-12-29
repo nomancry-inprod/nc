@@ -7,7 +7,7 @@ mod nc_concurrent_api
 //   - CancelToken parent-child propagation & idempotent first-reason tracking
 //   - BackpressureQueue admission control (200 Admit, 503 ShedLoad + Retry-After, 504 Expired)
 //   - TaskGroup / Nursery bounded concurrency, fail-fast cancellation, and graceful drain
-//   - Built-in `pub fn test_*()` unit tests runnable with `isurus test`
+//   - Built-in `pub fn test_*()` unit tests runnable with `nc test`
 
 // ---------------------------------------------------------------------------
 // Core structured concurrency types
@@ -413,7 +413,7 @@ pub fn pipeline_is_drained(st: PipelineState) -> bool
 }
 
 // ---------------------------------------------------------------------------
-// Built-in unit tests (run via `isurus test`)
+// Built-in unit tests (run via `nc test`)
 // ---------------------------------------------------------------------------
 
 pub fn test_admission_and_backpressure_503() {

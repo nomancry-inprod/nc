@@ -7,7 +7,7 @@ use std::fs;
 use std::process::Command;
 
 /// Deterministic default seed used when `--seed` is not supplied. Keeping it
-/// fixed means `isurus fuzz` and `isurus test` property suites are reproducible
+/// fixed means `nc fuzz` and `nc test` property suites are reproducible
 /// across machines and operating systems.
 pub const DEFAULT_FUZZ_SEED: u64 = 0x9e3779b97f4a7c15;
 
@@ -72,7 +72,7 @@ fn c_param_type(ty: &Type) -> &'static str {
         Type::F32 => "float",
         Type::F64 => "double",
         Type::Bool => "bool",
-        Type::Str => "isurus_str",
+        Type::Str => "nc_str",
         _ => "int64_t",
     }
 }
@@ -122,23 +122,23 @@ pub fn emit_harness_c(
     let mut stripped = module.clone();
     stripped.functions.retain(|f| f.name != "main");
 
-    // Intercept isurus_contract_fail via setjmp/longjmp in fuzz mode
+    // Intercept nc_contract_fail via setjmp/longjmp in fuzz mode
     let fuzz_hook = r#"
 #include <setjmp.h>
-static jmp_buf __isurus_fuzz_jmp;
-static const char* __isurus_fuzz_fail_kind = NULL;
-static const char* __isurus_fuzz_fail_fn = NULL;
-static const char* __isurus_fuzz_fail_expr = NULL;
-static int __isurus_fuzz_fail_line = 0;
+static jmp_buf __nc_fuzz_jmp;
+static const char* __nc_fuzz_fail_kind = NULL;
+static const char* __nc_fuzz_fail_fn = NULL;
+static const char* __nc_fuzz_fail_expr = NULL;
+static int __nc_fuzz_fail_line = 0;
 
-static void isurus_fuzz_contract_fail(const char* kind, const char* fn_name, const char* expr, int line) {
-    __isurus_fuzz_fail_kind = kind;
-    __isurus_fuzz_fail_fn = fn_name;
-    __isurus_fuzz_fail_expr = expr;
-    __isurus_fuzz_fail_line = line;
-    longjmp(__isurus_fuzz_jmp, 1);
+static void nc_fuzz_contract_fail(const char* kind, const char* fn_name, const char* expr, int line) {
+    __nc_fuzz_fail_kind = kind;
+    __nc_fuzz_fail_fn = fn_name;
+    __nc_fuzz_fail_expr = expr;
+    __nc_fuzz_fail_line = line;
+    longjmp(__nc_fuzz_jmp, 1);
 }
-#define isurus_contract_fail isurus_fuzz_contract_fail
+#define nc_contract_fail nc_fuzz_contract_fail
 "#;
 
     let mut base_c = codegen_c::emit_with_hook(&stripped, type_info, fuzz_hook);
@@ -152,21 +152,21 @@ static void isurus_fuzz_contract_fail(const char* kind, const char* fn_name, con
     let mut harness = String::new();
     harness.push_str(&format!(
         r#"
-#define ISURUS_FUZZ_SEED 0x{:016x}ULL
-static uint64_t __isurus_rng_state = 0x{:016x}ULL;
+#define NC_FUZZ_SEED 0x{:016x}ULL
+static uint64_t __nc_rng_state = 0x{:016x}ULL;
 "#,
         seed, seed
     ));
-    harness.push_str(r#"static uint64_t __isurus_rng_next(void) {
-    uint64_t x = __isurus_rng_state;
+    harness.push_str(r#"static uint64_t __nc_rng_next(void) {
+    uint64_t x = __nc_rng_state;
     x ^= x >> 12;
     x ^= x << 25;
     x ^= x >> 27;
-    __isurus_rng_state = x;
+    __nc_rng_state = x;
     return x * 0x2545F4914F6CDD1DULL;
 }
 
-static int64_t __isurus_fuzz_i64(int iter) {
+static int64_t __nc_fuzz_i64(int iter) {
     static const int64_t edges[] = {
         0, 1, -1, 2, -2, 10, -10, 42, -42, 100, -100,
         1024, 8080, 65535, 65536, -65536, 1000000, -1000000,
@@ -174,32 +174,32 @@ static int64_t __isurus_fuzz_i64(int iter) {
     };
     int n_edges = (int)(sizeof(edges) / sizeof(edges[0]));
     if (iter < n_edges) return edges[iter];
-    int64_t r = (int64_t)(__isurus_rng_next() % 200001ULL) - 100000LL;
+    int64_t r = (int64_t)(__nc_rng_next() % 200001ULL) - 100000LL;
     return r;
 }
 
-static uint8_t __isurus_fuzz_u8(int iter) {
+static uint8_t __nc_fuzz_u8(int iter) {
     static const uint8_t edges[] = { 0, 1, 2, 10, 42, 100, 127, 128, 255 };
     int n_edges = (int)(sizeof(edges) / sizeof(edges[0]));
     if (iter < n_edges) return edges[iter];
-    return (uint8_t)(__isurus_rng_next() & 0xFFULL);
+    return (uint8_t)(__nc_rng_next() & 0xFFULL);
 }
 
-static uint32_t __isurus_fuzz_u32(int iter) {
+static uint32_t __nc_fuzz_u32(int iter) {
     static const uint32_t edges[] = { 0, 1, 2, 10, 42, 100, 1024, 65535, 65536, 1000000, UINT32_MAX };
     int n_edges = (int)(sizeof(edges) / sizeof(edges[0]));
     if (iter < n_edges) return edges[iter];
-    return (uint32_t)(__isurus_rng_next() % 1000001ULL);
+    return (uint32_t)(__nc_rng_next() % 1000001ULL);
 }
 
-static uint64_t __isurus_fuzz_u64(int iter) {
+static uint64_t __nc_fuzz_u64(int iter) {
     static const uint64_t edges[] = { 0, 1, 2, 10, 42, 100, 1024, 65535, 65536, 1000000, (uint64_t)UINT32_MAX, UINT64_MAX };
     int n_edges = (int)(sizeof(edges) / sizeof(edges[0]));
     if (iter < n_edges) return edges[iter];
-    return __isurus_rng_next() % 1000001ULL;
+    return __nc_rng_next() % 1000001ULL;
 }
 
-static double __isurus_fuzz_f64(int iter) {
+static double __nc_fuzz_f64(int iter) {
     static const double edges[] = {
         0.0, -0.0, 1.0, -1.0, 0.5, -0.5, 2.0, -2.0, 10.0, -10.0,
         100.0, -100.0, 1024.0, -1024.0, 1e300, -1e300,
@@ -207,24 +207,24 @@ static double __isurus_fuzz_f64(int iter) {
     };
     int n_edges = (int)(sizeof(edges) / sizeof(edges[0]));
     if (iter < n_edges) return edges[iter];
-    return ((double)(int64_t)(__isurus_rng_next() % 200001ULL) - 100000.0) / 100.0;
+    return ((double)(int64_t)(__nc_rng_next() % 200001ULL) - 100000.0) / 100.0;
 }
 
-static float __isurus_fuzz_f32(int iter) {
-    return (float)__isurus_fuzz_f64(iter);
+static float __nc_fuzz_f32(int iter) {
+    return (float)__nc_fuzz_f64(iter);
 }
 
-static bool __isurus_fuzz_bool(int iter) {
+static bool __nc_fuzz_bool(int iter) {
     if (iter == 0) return false;
     if (iter == 1) return true;
-    return (__isurus_rng_next() & 1ULL) != 0;
+    return (__nc_rng_next() & 1ULL) != 0;
 }
 
-static isurus_str __isurus_fuzz_str(int iter) {
-    static const isurus_str corpus[] = { "", "a", "isurus", "hello", "12345", "long-test-string-value" };
+static nc_str __nc_fuzz_str(int iter) {
+    static const nc_str corpus[] = { "", "a", "nc", "hello", "12345", "long-test-string-value" };
     int n = (int)(sizeof(corpus) / sizeof(corpus[0]));
     if (iter < n) return corpus[iter];
-    return corpus[__isurus_rng_next() % (uint64_t)n];
+    return corpus[__nc_rng_next() % (uint64_t)n];
 }
 "#);
 
@@ -237,23 +237,23 @@ static isurus_str __isurus_fuzz_str(int iter) {
             .collect();
         let call_args: Vec<String> = (0..f.params.len()).map(|idx| format!("__p{}", idx)).collect();
         harness.push_str(&format!(
-            "static int __isurus_probe_{}({}, const char** out_expr, int* out_line) {{\n",
+            "static int __nc_probe_{}({}, const char** out_expr, int* out_line) {{\n",
             f.name,
             sig_params.join(", ")
         ));
-        harness.push_str("    if (setjmp(__isurus_fuzz_jmp) == 0) {\n");
+        harness.push_str("    if (setjmp(__nc_fuzz_jmp) == 0) {\n");
         harness.push_str(&format!(
-            "        (void)isurus_fn_{}({});\n",
+            "        (void)nc_fn_{}({});\n",
             f.name,
             call_args.join(", ")
         ));
         harness.push_str("        return 0;\n");
         harness.push_str("    } else {\n");
-        harness.push_str("        if (__isurus_fuzz_fail_kind && strcmp(__isurus_fuzz_fail_kind, \"pre\") == 0) {\n");
+        harness.push_str("        if (__nc_fuzz_fail_kind && strcmp(__nc_fuzz_fail_kind, \"pre\") == 0) {\n");
         harness.push_str("            return 1;\n");
         harness.push_str("        }\n");
-        harness.push_str("        if (out_expr) *out_expr = __isurus_fuzz_fail_expr ? __isurus_fuzz_fail_expr : \"\";\n");
-        harness.push_str("        if (out_line) *out_line = __isurus_fuzz_fail_line;\n");
+        harness.push_str("        if (out_expr) *out_expr = __nc_fuzz_fail_expr ? __nc_fuzz_fail_expr : \"\";\n");
+        harness.push_str("        if (out_line) *out_line = __nc_fuzz_fail_line;\n");
         harness.push_str("        return 2;\n");
         harness.push_str("    }\n");
         harness.push_str("}\n\n");
@@ -276,35 +276,35 @@ static isurus_str __isurus_fuzz_str(int iter) {
             let aname = format!("__a{}", idx);
             match p.ty {
                 Type::I64 => harness.push_str(&format!(
-                    "        int64_t {} = __isurus_fuzz_i64(__i + {});\n",
+                    "        int64_t {} = __nc_fuzz_i64(__i + {});\n",
                     aname, idx
                 )),
                 Type::U8 => harness.push_str(&format!(
-                    "        uint8_t {} = __isurus_fuzz_u8(__i + {});\n",
+                    "        uint8_t {} = __nc_fuzz_u8(__i + {});\n",
                     aname, idx
                 )),
                 Type::U32 => harness.push_str(&format!(
-                    "        uint32_t {} = __isurus_fuzz_u32(__i + {});\n",
+                    "        uint32_t {} = __nc_fuzz_u32(__i + {});\n",
                     aname, idx
                 )),
                 Type::U64 => harness.push_str(&format!(
-                    "        uint64_t {} = __isurus_fuzz_u64(__i + {});\n",
+                    "        uint64_t {} = __nc_fuzz_u64(__i + {});\n",
                     aname, idx
                 )),
                 Type::F32 => harness.push_str(&format!(
-                    "        float {} = __isurus_fuzz_f32(__i + {});\n",
+                    "        float {} = __nc_fuzz_f32(__i + {});\n",
                     aname, idx
                 )),
                 Type::F64 => harness.push_str(&format!(
-                    "        double {} = __isurus_fuzz_f64(__i + {});\n",
+                    "        double {} = __nc_fuzz_f64(__i + {});\n",
                     aname, idx
                 )),
                 Type::Bool => harness.push_str(&format!(
-                    "        bool {} = __isurus_fuzz_bool(__i + {});\n",
+                    "        bool {} = __nc_fuzz_bool(__i + {});\n",
                     aname, idx
                 )),
                 Type::Str => harness.push_str(&format!(
-                    "        isurus_str {} = __isurus_fuzz_str(__i + {});\n",
+                    "        nc_str {} = __nc_fuzz_str(__i + {});\n",
                     aname, idx
                 )),
                 _ => {}
@@ -315,7 +315,7 @@ static isurus_str __isurus_fuzz_str(int iter) {
         harness.push_str("        const char* __fail_expr = \"\";\n");
         harness.push_str("        int __fail_line = 0;\n");
         harness.push_str(&format!(
-            "        int __probe_res = __isurus_probe_{}({}, &__fail_expr, &__fail_line);\n",
+            "        int __probe_res = __nc_probe_{}({}, &__fail_expr, &__fail_line);\n",
             f.name, arg_list
         ));
         harness.push_str("        if (__probe_res == 0) {\n");
@@ -350,7 +350,7 @@ static isurus_str __isurus_fuzz_str(int iter) {
                          \x20                   if ((__c < 0 && __orig > 0) || (__c > 0 && __orig < 0)) continue;\n\
                          \x20                   {aname} = __c;\n\
                          \x20                   __shrink_budget--;\n\
-                         \x20                   if (__isurus_probe_{fn}({args}, &__fail_expr, &__fail_line) == 2) {{\n\
+                         \x20                   if (__nc_probe_{fn}({args}, &__fail_expr, &__fail_line) == 2) {{\n\
                          \x20                       __shrink_steps++;\n\
                          \x20                       __done_q = true;\n\
                          \x20                       break;\n\
@@ -366,7 +366,7 @@ static isurus_str __isurus_fuzz_str(int iter) {
                          \x20                       if (__mid == __lo || __mid == __hi) break;\n\
                          \x20                       {aname} = __mid;\n\
                          \x20                       __shrink_budget--;\n\
-                         \x20                       if (__isurus_probe_{fn}({args}, &__fail_expr, &__fail_line) == 2) {{\n\
+                         \x20                       if (__nc_probe_{fn}({args}, &__fail_expr, &__fail_line) == 2) {{\n\
                          \x20                           __hi = __mid;\n\
                          \x20                           __shrink_steps++;\n\
                          \x20                       }} else {{\n\
@@ -393,7 +393,7 @@ static isurus_str __isurus_fuzz_str(int iter) {
                          \x20                   if (__c >= __orig) continue;\n\
                          \x20                   {aname} = ({cty})__c;\n\
                          \x20                   __shrink_budget--;\n\
-                         \x20                   if (__isurus_probe_{fn}({args}, &__fail_expr, &__fail_line) == 2) {{\n\
+                         \x20                   if (__nc_probe_{fn}({args}, &__fail_expr, &__fail_line) == 2) {{\n\
                          \x20                       __shrink_steps++;\n\
                          \x20                       __done_q = true;\n\
                          \x20                       break;\n\
@@ -409,7 +409,7 @@ static isurus_str __isurus_fuzz_str(int iter) {
                          \x20                       if (__mid == __lo || __mid == __hi) break;\n\
                          \x20                       {aname} = ({cty})__mid;\n\
                          \x20                       __shrink_budget--;\n\
-                         \x20                       if (__isurus_probe_{fn}({args}, &__fail_expr, &__fail_line) == 2) {{\n\
+                         \x20                       if (__nc_probe_{fn}({args}, &__fail_expr, &__fail_line) == 2) {{\n\
                          \x20                           __hi = __mid;\n\
                          \x20                           __shrink_steps++;\n\
                          \x20                       }} else {{\n\
@@ -437,7 +437,7 @@ static isurus_str __isurus_fuzz_str(int iter) {
                          \x20                   if (__c == {aname}) continue;\n\
                          \x20                   {aname} = __c;\n\
                          \x20                   __shrink_budget--;\n\
-                         \x20                   if (__isurus_probe_{fn}({args}, &__fail_expr, &__fail_line) == 2) {{\n\
+                         \x20                   if (__nc_probe_{fn}({args}, &__fail_expr, &__fail_line) == 2) {{\n\
                          \x20                       __shrink_steps++;\n\
                          \x20                       __done_q = true;\n\
                          \x20                       break;\n\
@@ -452,7 +452,7 @@ static isurus_str __isurus_fuzz_str(int iter) {
                          \x20                       if (__half == __prev) break;\n\
                          \x20                       {aname} = __half;\n\
                          \x20                       __shrink_budget--;\n\
-                         \x20                       if (__isurus_probe_{fn}({args}, &__fail_expr, &__fail_line) == 2) {{\n\
+                         \x20                       if (__nc_probe_{fn}({args}, &__fail_expr, &__fail_line) == 2) {{\n\
                          \x20                           __shrink_steps++;\n\
                          \x20                       }} else {{\n\
                          \x20                           {aname} = __prev;\n\
@@ -472,7 +472,7 @@ static isurus_str __isurus_fuzz_str(int iter) {
                         "            if ({aname} && __shrink_budget > 0) {{\n\
                          \x20               {aname} = false;\n\
                          \x20               __shrink_budget--;\n\
-                         \x20               if (__isurus_probe_{fn}({args}, &__fail_expr, &__fail_line) == 2) {{\n\
+                         \x20               if (__nc_probe_{fn}({args}, &__fail_expr, &__fail_line) == 2) {{\n\
                          \x20                   __shrink_steps++;\n\
                          \x20               }} else {{\n\
                          \x20                   {aname} = true;\n\
@@ -492,10 +492,10 @@ static isurus_str __isurus_fuzz_str(int iter) {
                          \x20                   memcpy(__sbuf_{idx}, {aname}, __slen + 1);\n\
                          \x20                   char* __ptrs_{idx}[128];\n\
                          \x20                   int __ptrs_n_{idx} = 0;\n\
-                         \x20                   isurus_str __orig_s = {aname};\n\
+                         \x20                   nc_str __orig_s = {aname};\n\
                          \x20                   {aname} = \"\";\n\
                          \x20                   __shrink_budget--;\n\
-                         \x20                   if (__isurus_probe_{fn}({args}, &__fail_expr, &__fail_line) == 2) {{\n\
+                         \x20                   if (__nc_probe_{fn}({args}, &__fail_expr, &__fail_line) == 2) {{\n\
                          \x20                       __shrink_steps++;\n\
                          \x20                   }} else {{\n\
                          \x20                       {aname} = __sbuf_{idx};\n\
@@ -509,7 +509,7 @@ static isurus_str __isurus_fuzz_str(int iter) {
                          \x20                           __cand[__mid] = '\\0';\n\
                          \x20                           {aname} = __cand;\n\
                          \x20                           __shrink_budget--;\n\
-                         \x20                           if (__isurus_probe_{fn}({args}, &__fail_expr, &__fail_line) == 2) {{\n\
+                         \x20                           if (__nc_probe_{fn}({args}, &__fail_expr, &__fail_line) == 2) {{\n\
                          \x20                               if (__ptrs_n_{idx} < 128) __ptrs_{idx}[__ptrs_n_{idx}++] = __sbuf_{idx};\n\
                          \x20                               __sbuf_{idx} = __cand;\n\
                          \x20                               __hi = __mid;\n\
@@ -528,7 +528,7 @@ static isurus_str __isurus_fuzz_str(int iter) {
                          \x20                               __cand[__k] = 'a';\n\
                          \x20                               {aname} = __cand;\n\
                          \x20                               __shrink_budget--;\n\
-                         \x20                               if (__isurus_probe_{fn}({args}, &__fail_expr, &__fail_line) == 2) {{\n\
+                         \x20                               if (__nc_probe_{fn}({args}, &__fail_expr, &__fail_line) == 2) {{\n\
                          \x20                                   if (__ptrs_n_{idx} < 128) __ptrs_{idx}[__ptrs_n_{idx}++] = __sbuf_{idx};\n\
                          \x20                                   __sbuf_{idx} = __cand;\n\
                          \x20                                   __shrink_steps++;\n\
@@ -647,7 +647,7 @@ impl FuzzReport {
         }
         if !self.ok {
             out.push_str(&format!(
-                "  replay: isurus fuzz --seed {} <file.nc>\n",
+                "  replay: nc fuzz --seed {} <file.nc>\n",
                 self.replay_token
             ));
         }
@@ -703,8 +703,8 @@ pub fn run_harness(
     let (c_code, target_names) = emit_harness_c(module, type_info, iters, seed, mode);
     let target_count = target_names.len();
     let pid = std::process::id();
-    let tmp_c = env::temp_dir().join(format!("isurus_fuzz_{}.c", pid));
-    let tmp_bin = crate::cc::exe_path(&env::temp_dir().join(format!("isurus_fuzz_{}", pid)));
+    let tmp_c = env::temp_dir().join(format!("nc_fuzz_{}.c", pid));
+    let tmp_bin = crate::cc::exe_path(&env::temp_dir().join(format!("nc_fuzz_{}", pid)));
 
     fs::write(&tmp_c, &c_code).map_err(|e| format!("failed to write fuzz C file: {}", e))?;
     let compile = crate::cc::compile_c(&tmp_c, &tmp_bin, crate::cc::OptLevel::O2);

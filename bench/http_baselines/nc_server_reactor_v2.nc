@@ -1,16 +1,16 @@
-mod isurus_server_reactor_v2
+mod nc_server_reactor_v2
 
 // Reactor event flags (matches runtime/nc_rt.h)
-// ISURUS_IO_READ  = 1
-// ISURUS_IO_WRITE = 2
-// ISURUS_IO_ERR   = 4
-// ISURUS_IO_HUP   = 8
+// NC_IO_READ  = 1
+// NC_IO_WRITE = 2
+// NC_IO_ERR   = 4
+// NC_IO_HUP   = 8
 //
 // Recv status codes (matches runtime/nc_rt.h)
-// ISURUS_RECV_OK     =  1
-// ISURUS_RECV_EAGAIN =  0
-// ISURUS_RECV_EOF    = -1
-// ISURUS_RECV_ERR    = -2
+// NC_RECV_OK     =  1
+// NC_RECV_EAGAIN =  0
+// NC_RECV_EOF    = -1
+// NC_RECV_ERR    = -2
 
 #[no_heap]
 pub fn is_valid_port(port: i64) -> bool
@@ -173,7 +173,7 @@ pub fn serve_reactor_v2(port: i64, poll_timeout_ms: i64) -> res[i64, str]
         tcp_close(listen_fd)
         return Err("reactor_new failed")
     }
-    // ISURUS_IO_READ = 1 (EPOLLIN on Linux / EVFILT_READ on kqueue)
+    // NC_IO_READ = 1 (EPOLLIN on Linux / EVFILT_READ on kqueue)
     let rc_add = reactor_add(rx, listen_fd, 1)
     if rc_add < 0 {
         reactor_close(rx)
@@ -181,7 +181,7 @@ pub fn serve_reactor_v2(port: i64, poll_timeout_ms: i64) -> res[i64, str]
         return Err("reactor_add listen_fd failed")
     }
 
-    print(str_format_i64("isurus_server_reactor_v2: listening on http://127.0.0.1:", port, ""))
+    print(str_format_i64("nc_server_reactor_v2: listening on http://127.0.0.1:", port, ""))
     signal_trap_int()
 
     let resp_health_ka = http_format_response_ka(200, "OK", "application/json", "{\"status\":\"ok\"}", true)
@@ -228,13 +228,13 @@ pub fn serve_reactor_v2(port: i64, poll_timeout_ms: i64) -> res[i64, str]
                 let ev_read = ev_mask >= 0 && has_event_flag(ev_mask, 1)
 
                 if ev_err {
-                    // ISURUS_IO_ERR: fatal socket error on polled descriptor
+                    // NC_IO_ERR: fatal socket error on polled descriptor
                     err_ev_count = err_ev_count + 1
                     let _d = reactor_del(rx, ready_fd)
                     tcp_close(ready_fd)
                 } else {
                     if ev_hup && !ev_read {
-                        // ISURUS_IO_HUP without pending read data: peer hung up cleanly
+                        // NC_IO_HUP without pending read data: peer hung up cleanly
                         hup_ev_count = hup_ev_count + 1
                         let _d = reactor_del(rx, ready_fd)
                         tcp_close(ready_fd)
@@ -244,22 +244,22 @@ pub fn serve_reactor_v2(port: i64, poll_timeout_ms: i64) -> res[i64, str]
                         let recv_st = reactor_recv_last_status()
 
                         if recv_st == 0 {
-                            // ISURUS_RECV_EAGAIN: spurious wake or empty read buffer — keep alive
+                            // NC_RECV_EAGAIN: spurious wake or empty read buffer — keep alive
                             eagain_count = eagain_count + 1
                         } else {
                             if recv_st == -1 {
-                                // ISURUS_RECV_EOF: peer closed connection cleanly
+                                // NC_RECV_EOF: peer closed connection cleanly
                                 eof_count = eof_count + 1
                                 let _d = reactor_del(rx, ready_fd)
                                 tcp_close(ready_fd)
                             } else {
                                 if recv_st <= -2 {
-                                    // ISURUS_RECV_ERR: recv error on client socket
+                                    // NC_RECV_ERR: recv error on client socket
                                     err_count = err_count + 1
                                     let _d = reactor_del(rx, ready_fd)
                                     tcp_close(ready_fd)
                                 } else {
-                                    // ISURUS_RECV_OK (1): process request
+                                    // NC_RECV_OK (1): process request
                                     let method = http_parse_method(raw_req)
                                     let path = http_parse_path(raw_req)
                                     let route_id = classify_route(method, path)
@@ -318,11 +318,11 @@ pub fn serve_reactor_v2(port: i64, poll_timeout_ms: i64) -> res[i64, str]
         }
     }
 
-    print(str_format_i64("isurus_server_reactor_v2: eagain=", eagain_count, ""))
-    print(str_format_i64("isurus_server_reactor_v2: eof=", eof_count, ""))
-    print(str_format_i64("isurus_server_reactor_v2: recv_err=", err_count, ""))
-    print(str_format_i64("isurus_server_reactor_v2: hup_ev=", hup_ev_count, ""))
-    print(str_format_i64("isurus_server_reactor_v2: err_ev=", err_ev_count, ""))
+    print(str_format_i64("nc_server_reactor_v2: eagain=", eagain_count, ""))
+    print(str_format_i64("nc_server_reactor_v2: eof=", eof_count, ""))
+    print(str_format_i64("nc_server_reactor_v2: recv_err=", err_count, ""))
+    print(str_format_i64("nc_server_reactor_v2: hup_ev=", hup_ev_count, ""))
+    print(str_format_i64("nc_server_reactor_v2: err_ev=", err_ev_count, ""))
 
     reactor_close(rx)
     tcp_close(listen_fd)
@@ -357,7 +357,7 @@ pub fn main() -> i64
 
     match serve_reactor_v2(18380, 500) {
         Ok(n) => {
-            print(str_format_i64("isurus_server_reactor_v2: served ", n, " requests"))
+            print(str_format_i64("nc_server_reactor_v2: served ", n, " requests"))
             return 0
         }
         Err(e) => {

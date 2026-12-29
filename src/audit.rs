@@ -431,7 +431,7 @@ pub fn yanked_lock_warnings(manifest_path: &std::path::Path) -> Vec<crate::diag:
                         dep.name, version, reason_suffix
                     ),
                 )
-                .with_patch("upgrade to a non-yanked version and re-run `isurus lock`"),
+                .with_patch("upgrade to a non-yanked version and re-run `nc lock`"),
             );
         }
     }
@@ -460,7 +460,7 @@ pub fn render_sarif(file: &str, module: &Module, diags: &[crate::diag::Diagnosti
         if !f.uses.is_empty() {
             let msg = format!("function '{}' uses capabilities [{}]", f.name, f.uses.join(", "));
             results.push(format!(
-                "{{\"ruleId\":\"ISURUS_CAPABILITY_SURFACE\",\"level\":\"note\",\"message\":{{\"text\":\"{}\"}},\"locations\":[{{\"physicalLocation\":{{\"artifactLocation\":{{\"uri\":\"{}\"}},\"region\":{{\"startLine\":{},\"startColumn\":{}}}}}}}]}}",
+                "{{\"ruleId\":\"NC_CAPABILITY_SURFACE\",\"level\":\"note\",\"message\":{{\"text\":\"{}\"}},\"locations\":[{{\"physicalLocation\":{{\"artifactLocation\":{{\"uri\":\"{}\"}},\"region\":{{\"startLine\":{},\"startColumn\":{}}}}}}}]}}",
                 json_escape(&msg),
                 json_escape(file),
                 f.span.line.max(1),
@@ -481,7 +481,7 @@ pub fn render_sarif(file: &str, module: &Module, diags: &[crate::diag::Diagnosti
         })
         .collect();
     format!(
-        "{{\"$schema\":\"https://json.schemastore.org/sarif-2.1.0.json\",\"version\":\"2.1.0\",\"runs\":[{{\"tool\":{{\"driver\":{{\"name\":\"isurus\",\"version\":\"{}\",\"rules\":[{}]}}}},\"results\":[{}]}}]}}",
+        "{{\"$schema\":\"https://json.schemastore.org/sarif-2.1.0.json\",\"version\":\"2.1.0\",\"runs\":[{{\"tool\":{{\"driver\":{{\"name\":\"nc\",\"version\":\"{}\",\"rules\":[{}]}}}},\"results\":[{}]}}]}}",
         env!("CARGO_PKG_VERSION"),
         rules.join(","),
         results.join(",")
@@ -598,7 +598,7 @@ const CT_SARIF_RULES: &[(&str, &str, &str, &str)] = &[
         "warning",
     ),
     (
-        "ISURUS_CAPABILITY_SURFACE",
+        "NC_CAPABILITY_SURFACE",
         "Function capability surface declaration",
         "Documents declared effects/capabilities for security review.",
         "note",
@@ -1100,7 +1100,7 @@ pub fn open_db() -> i64 uses [FFI("sqlite3")] {
         assert!(json.contains("FFI(\\\"sqlite3\\\")"), "{}", json);
 
         let sarif = render_sarif("ffi.nc", &m, &[]);
-        assert!(sarif.contains("ISURUS_CAPABILITY_SURFACE"), "{}", sarif);
+        assert!(sarif.contains("NC_CAPABILITY_SURFACE"), "{}", sarif);
         assert!(sarif.contains("sqlite3"), "{}", sarif);
         assert!(sarif.contains("\"rules\":["), "{}", sarif);
     }

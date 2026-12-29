@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""End-to-end DAP 1.65 protocol test for Isurus Wave 16 Track 04 (`isurus dap`).
+"""End-to-end DAP 1.65 protocol test for Nomancry Wave 16 Track 04 (`nc dap`).
 
 Verifies the full stdio session lifecycle using `Content-Length` framing:
   initialize -> launch -> setBreakpoints -> configurationDone ->
   threads -> stackTrace -> scopes -> variables -> evaluate -> disconnect
 
-Checks Isurus C99 pretty-formatting for str, vec, Option, Result, and
+Checks Nomancry C99 pretty-formatting for str, vec, Option, Result, and
 Perceus RC headers, plus expandable child `variablesReference` lookups.
 
 Usage:
-  python3 wave16_dap_protocol_test.py [path/to/isurus]
+  python3 wave16_dap_protocol_test.py [path/to/nc]
 """
 
 import json
@@ -23,7 +23,7 @@ import tempfile
 SAMPLE_PROGRAM = """mod dap_demo
 
 pub fn main() -> i64 {
-    let greeting = "hello isurus"
+    let greeting = "hello nc"
     return 0
 }
 """
@@ -70,12 +70,12 @@ def expect_response(proc: subprocess.Popen[bytes], command: str, seq: int) -> tu
 
 
 def main() -> int:
-    binary = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("ISURUS_BIN", "isurus")
+    binary = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("NC_BIN", "nc")
     if shutil.which(binary) is None and not os.path.isfile(binary):
-        print(f"error: isurus binary not found: {binary}", file=sys.stderr)
+        print(f"error: nc binary not found: {binary}", file=sys.stderr)
         return 2
 
-    tmp = tempfile.mkdtemp(prefix="isurus_w16_dap_")
+    tmp = tempfile.mkdtemp(prefix="nc_w16_dap_")
     proc = None
     try:
         prog_path = os.path.join(tmp, "dap_demo.nc")
@@ -90,7 +90,7 @@ def main() -> int:
         )
 
         # 1. initialize
-        send_dap(proc, {"seq": 1, "type": "request", "command": "initialize", "arguments": {"adapterID": "isurus"}})
+        send_dap(proc, {"seq": 1, "type": "request", "command": "initialize", "arguments": {"adapterID": "nc"}})
         init_resp, _ = expect_response(proc, "initialize", 1)
         assert init_resp["body"]["supportsConfigurationDoneRequest"] is True
         init_evt = recv_dap(proc)
@@ -145,7 +145,7 @@ def main() -> int:
         send_dap(proc, {"seq": 8, "type": "request", "command": "variables", "arguments": {"variablesReference": locals_ref}})
         vars_resp, _ = expect_response(proc, "variables", 8)
         vars_by_name = {v["name"]: v for v in vars_resp["body"]["variables"]}
-        assert "hello isurus" in vars_by_name["greeting"]["value"]
+        assert "hello nc" in vars_by_name["greeting"]["value"]
         assert "vec(rc=" in vars_by_name["items"]["value"]
         assert vars_by_name["items"]["variablesReference"] > 0
         assert vars_by_name["maybe_val"]["value"].startswith("Some(")
@@ -175,7 +175,7 @@ def main() -> int:
 
         exit_code = proc.wait(timeout=5)
         assert exit_code == 0, f"dap server exited with {exit_code}"
-        print("PASS: Wave 16 Track 04 isurus dap protocol test succeeded.")
+        print("PASS: Wave 16 Track 04 nc dap protocol test succeeded.")
         return 0
     finally:
         if proc is not None and proc.poll() is None:

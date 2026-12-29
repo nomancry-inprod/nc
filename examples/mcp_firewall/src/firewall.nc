@@ -160,7 +160,7 @@ pub fn redact_secrets(text: str) -> str {
     out = str_replace(out, "ghp_", "[REDACTED_GHP]_")
     out = str_replace(out, "AKIA", "[REDACTED_AWS]_")
     out = str_replace(out, "BEARER ", "BEARER [REDACTED] ")
-    out = str_replace(out, "isurus_hw_token_", "[REDACTED_HWKEY]_")
+    out = str_replace(out, "nc_hw_token_", "[REDACTED_HWKEY]_")
     return out
 }
 
@@ -281,12 +281,12 @@ pub fn test_capability_budget() {
 pub fn test_hwkey_secret_roundtrip()
     uses [Crypto.HardwareKey]
 {
-    match seal_proxy_token("isurus_hw_token_demo") {
+    match seal_proxy_token("nc_hw_token_demo") {
         Ok(sealed) => {
             match unseal_proxy_token(sealed) {
                 Ok(tok) => {
                     // Constant-time comparison without ever leaking secret[str]
-                    assert(ct_eq(tok, secret("isurus_hw_token_demo")))
+                    assert(ct_eq(tok, secret("nc_hw_token_demo")))
                 }
                 Err(_) => assert(false),
             }

@@ -18,7 +18,7 @@ pub fn test_mldsa65_roundtrip_and_tamper() -> bool uses [Crypto.Rng] {
         return false
     }
 
-    let msg = "isurus-fips-204-ml-dsa-65-test-message"
+    let msg = "nc-fips-204-ml-dsa-65-test-message"
     let sig = pqc_mldsa_sign(sk, msg)
     if str_len(sig) != 6618 {
         return false
@@ -28,7 +28,7 @@ pub fn test_mldsa65_roundtrip_and_tamper() -> bool uses [Crypto.Rng] {
         return false
     }
 
-    if pqc_mldsa_verify(pk, "isurus-fips-204-ml-dsa-65-tampered-msg", sig) {
+    if pqc_mldsa_verify(pk, "nc-fips-204-ml-dsa-65-tampered-msg", sig) {
         return false
     }
 

@@ -34,14 +34,14 @@ const VEC_EDIT: (&str, &str) = (
 );
 
 fn temp_dir(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("isurus_everyday_{}_{}", name, std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nc_everyday_{}_{}", name, std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     dir
 }
 
-/// Writes `files` into a fresh directory and runs `isurus <args> main.nc` there.
-fn isurus_files(name: &str, args: &[&str], files: &[(&str, &str)]) -> Output {
+/// Writes `files` into a fresh directory and runs `nc <args> main.nc` there.
+fn nc_files(name: &str, args: &[&str], files: &[(&str, &str)]) -> Output {
     let dir = temp_dir(name);
     for (file, src) in files {
         fs::write(dir.join(file), src).unwrap();
@@ -50,13 +50,13 @@ fn isurus_files(name: &str, args: &[&str], files: &[(&str, &str)]) -> Output {
         .args(args)
         .arg(dir.join("main.nc"))
         .output()
-        .expect("run isurus");
+        .expect("run nc");
     let _ = fs::remove_dir_all(&dir);
     out
 }
 
-fn isurus(name: &str, args: &[&str], src: &str) -> Output {
-    isurus_files(name, args, &[("main.nc", src)])
+fn nc(name: &str, args: &[&str], src: &str) -> Output {
+    nc_files(name, args, &[("main.nc", src)])
 }
 
 fn stdout(out: &Output) -> String {
@@ -68,7 +68,7 @@ fn text(out: &Output) -> String {
 }
 
 fn assert_runs(name: &str, files: &[(&str, &str)], expected: &str) {
-    let out = isurus_files(name, &["run"], files);
+    let out = nc_files(name, &["run"], files);
     assert!(out.status.success(), "{}", text(&out));
     assert_eq!(stdout(&out), expected.replace("\r\n", "\n"));
 }
@@ -76,7 +76,7 @@ fn assert_runs(name: &str, files: &[(&str, &str)], expected: &str) {
 /// Builds the generated C with AddressSanitizer, UBSan and the leak checker.
 #[cfg(target_os = "linux")]
 fn assert_sanitized(name: &str, files: &[(&str, &str)], expected: &str) {
-    let out = isurus_files(&format!("{name}_emit"), &["emit-c"], files);
+    let out = nc_files(&format!("{name}_emit"), &["emit-c"], files);
     assert!(out.status.success(), "{}", text(&out));
     let dir = temp_dir(&format!("{name}_asan"));
     let c = dir.join("main.c");
@@ -108,14 +108,14 @@ fn assert_sanitized(name: &str, files: &[(&str, &str)], expected: &str) {
 }
 
 fn assert_rejected(name: &str, src: &str, code: &str) {
-    let out = isurus(name, &["check"], src);
+    let out = nc(name, &["check"], src);
     let msg = text(&out);
     assert!(!out.status.success(), "{name} should be rejected:\n{msg}");
     assert!(msg.contains(code), "{name} should report {code}:\n{msg}");
 }
 
 fn assert_traps(name: &str, src: &str, code: i32) {
-    let out = isurus(name, &["run"], src);
+    let out = nc(name, &["run"], src);
     assert_eq!(out.status.code(), Some(code), "{name}:\n{}", text(&out));
 }
 
@@ -123,7 +123,7 @@ fn main_body(stmts: &str) -> String {
     format!("mod m\n\npub fn main() {{\n    {stmts}\n}}\n")
 }
 
-/// `isurus fmt` rewrites `messy` to `canonical`, which it then leaves alone.
+/// `nc fmt` rewrites `messy` to `canonical`, which it then leaves alone.
 fn assert_formats(name: &str, messy: &str, canonical: &str) {
     let dir = temp_dir(name);
     let file = dir.join("main.nc");
@@ -133,7 +133,7 @@ fn assert_formats(name: &str, messy: &str, canonical: &str) {
             .args(args)
             .arg(&file)
             .output()
-            .expect("run isurus")
+            .expect("run nc")
     };
     let first = run(&["fmt"]);
     assert!(first.status.success(), "{}", text(&first));
@@ -166,8 +166,8 @@ fn compound_assignment_traps_like_the_plain_form() {
         assert_traps(&format!("compound_{name}"), &main_body(&stmts), code);
     }
     // Division by zero exits the same way in both forms.
-    let plain = isurus("div_plain", &["run"], &main_body("let mut x = 1\n    x = x / 0"));
-    let compound = isurus("div_compound", &["run"], &main_body("let mut x = 1\n    x /= 0"));
+    let plain = nc("div_plain", &["run"], &main_body("let mut x = 1\n    x = x / 0"));
+    let compound = nc("div_compound", &["run"], &main_body("let mut x = 1\n    x /= 0"));
     assert!(!plain.status.success());
     assert_eq!(plain.status.code(), compound.status.code());
 }
@@ -211,10 +211,10 @@ fn compound_assignment_is_type_and_mutability_checked() {
 #[test]
 fn prover_does_not_ignore_compound_assignment() {
     let src = "mod m\n\npub fn f() -> i64\n    post (r) => r == 1\n{\n    let mut x = 1\n    x += 1\n    return x\n}\n";
-    let out = isurus("cmp_prove", &["prove"], src);
+    let out = nc("cmp_prove", &["prove"], src);
     assert!(!text(&out).contains("[PROVED] f"), "{}", text(&out));
     let elem = "mod m\n\npub fn f() -> i64\n    post (r) => r == 1\n{\n    let mut v = [1]\n    v[0] += 1\n    return 1\n}\n";
-    let out = isurus("cmp_prove_elem", &["prove"], elem);
+    let out = nc("cmp_prove_elem", &["prove"], elem);
     assert!(text(&out).contains("[UNSUPPORTED] f"), "{}", text(&out));
 }
 
@@ -299,7 +299,7 @@ fn private_constants_stay_in_their_module() {
         ("imported_clash", "const SHOWN: i64 = 2", "E263_SYMBOL_CONFLICT"),
     ] {
         let main = format!("mod main\n\nimport lib\n\n{body}\n");
-        let out = isurus_files(name, &["check"], &[("main.nc", &main), lib]);
+        let out = nc_files(name, &["check"], &[("main.nc", &main), lib]);
         assert!(!out.status.success(), "{name}: {}", text(&out));
         assert!(text(&out).contains(code), "{name}: {}", text(&out));
     }
@@ -309,14 +309,14 @@ fn private_constants_stay_in_their_module() {
 #[test]
 fn const_is_still_an_identifier() {
     let src = "mod m\n\nfn const(x: i64) -> i64 {\n    return x\n}\n\npub fn main()\n    uses [IO]\n{\n    print_i64(const(3))\n}\n";
-    let out = isurus("const_ident", &["run"], src);
+    let out = nc("const_ident", &["run"], src);
     assert_eq!(stdout(&out).trim(), "3", "{}", text(&out));
 }
 
 #[test]
 fn prover_sees_constant_values() {
     let src = "mod m\n\nconst N: i64 = 5\n\npub fn f(x: i64) -> i64\n    pre x >= 0\n    pre x <= N\n    post (r) => r <= N\n{\n    return x\n}\n";
-    let out = isurus("const_prove", &["prove", "--emit-smt2"], src);
+    let out = nc("const_prove", &["prove", "--emit-smt2"], src);
     assert!(out.status.success(), "{}", text(&out));
     assert!(!text(&out).contains("N "), "{}", text(&out));
 }
@@ -333,7 +333,7 @@ fn formatter_keeps_constants() {
 /// The generated C must be warning-free for both compilers CI uses.
 #[cfg(unix)]
 fn assert_strict_c99(name: &str, files: &[(&str, &str)]) {
-    let out = isurus_files(&format!("{name}_strict"), &["emit-c"], files);
+    let out = nc_files(&format!("{name}_strict"), &["emit-c"], files);
     assert!(out.status.success(), "{}", text(&out));
     let dir = temp_dir(&format!("{name}_c99"));
     let c = dir.join("main.c");
@@ -402,7 +402,7 @@ fn if_expression_does_not_hide_secrets_moves_or_capabilities() {
 #[test]
 fn prover_reports_if_expressions_as_unsupported() {
     let src = "mod m\n\npub fn f(a: i64) -> i64\n    post (r) => r == 1\n{\n    return if a > 0 { 1 } else { 2 }\n}\n";
-    let out = isurus("if_prove", &["prove"], src);
+    let out = nc("if_prove", &["prove"], src);
     assert!(text(&out).contains("[UNSUPPORTED] f"), "{}", text(&out));
 }
 
@@ -478,7 +478,7 @@ fn a_trap_inside_a_comparator_stops_the_program() {
 #[test]
 fn prover_does_not_ignore_sort_by() {
     let src = "mod m\n\npub fn f() -> i64\n    post (r) => r == 2\n{\n    let mut v = [2, 1]\n    v.sort_by(|a: i64, b: i64| a < b)\n    return v[0]\n}\n";
-    let out = isurus("sort_by_prove", &["prove"], src);
+    let out = nc("sort_by_prove", &["prove"], src);
     assert!(text(&out).contains("[UNSUPPORTED] f"), "{}", text(&out));
 }
 
@@ -548,7 +548,7 @@ fn user_defined_insert_and_remove_win() {
 #[test]
 fn prover_does_not_ignore_insert_or_remove() {
     let src = "mod m\n\npub fn f() -> i64\n    post (r) => r == 1\n{\n    let mut v = [1, 2]\n    let x = v.remove(0)\n    return v[0]\n}\n\npub fn g() -> i64\n    post (r) => r == 1\n{\n    let mut v = [1, 2]\n    if true { v.insert(0, 5) }\n    return v[0]\n}\n";
-    let out = isurus("edit_prove", &["prove"], src);
+    let out = nc("edit_prove", &["prove"], src);
     for name in ["f", "g"] {
         assert!(text(&out).contains(&format!("[UNSUPPORTED] {name}")), "{}", text(&out));
     }

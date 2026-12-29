@@ -224,7 +224,7 @@ On a terminal, errors also show the source line:
   hint: declare with 'let mut v = ...'
 ```
 
-Piped output leaves the excerpt out. Set `ISURUS_DISPLAY=rich` or `plain` to choose yourself, and `NO_COLOR=1` to turn colour off.
+Piped output leaves the excerpt out. Set `NC_DISPLAY=rich` or `plain` to choose yourself, and `NO_COLOR=1` to turn colour off.
 
 ## Libraries
 
@@ -273,7 +273,7 @@ First-class `extern "C"` FFI runs at **0.92x-0.97x native C99** ([report](bench/
 
 ### Incremental C99 builds and simulation benchmark
 
-Multi-module builds emit per-module `<module>.h` / `<module>.c` units, hash signatures (`sig_hash`) and bodies (`body_hash`) with SHA-256, cache `.o` files under `.nc-cache/obj/<profile>/`, compile dirty modules in parallel, and auto-detect fast linkers (`mold`, `lld`). Release builds emit `static inline` for small pure leaf helpers, `restrict` on provably non-aliasing parameters, cold trap/clone slow paths, and `-O3 -fno-semantic-interposition` (plus optional Clang `-flto=thin` via `ISURUS_LTO=thin`).
+Multi-module builds emit per-module `<module>.h` / `<module>.c` units, hash signatures (`sig_hash`) and bodies (`body_hash`) with SHA-256, cache `.o` files under `.nc-cache/obj/<profile>/`, compile dirty modules in parallel, and auto-detect fast linkers (`mold`, `lld`). Release builds emit `static inline` for small pure leaf helpers, `restrict` on provably non-aliasing parameters, cold trap/clone slow paths, and `-O3 -fno-semantic-interposition` (plus optional Clang `-flto=thin` via `NC_LTO=thin`).
 
 On the deterministic 2D physics + offscreen framebuffer suite ([`bench/run_bench.sh`](bench/run_bench.sh), 5 campaigns, verified checksum `1338917343`, median of 5 runs on Linux x86_64; full tables in [RESULTS.md](bench/RESULTS.md) and [BASELINE.md](bench/BASELINE.md)):
 

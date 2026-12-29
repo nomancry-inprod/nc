@@ -1,5 +1,5 @@
 //! Pure Rust, zero-dependency `.nc` source line mapping and ISO C99 `#line` emitter
-//! for Isurus v3.1 DWARF debug mapping (`gdb`, `lldb`, `perf`).
+//! for Nomancry v3.1 DWARF debug mapping (`gdb`, `lldb`, `perf`).
 //!
 //! Compatible with both:
 //! - Byte-offset / byte-span indexing (`FileLineMap`, `SourceMap`, `ByteSpan`)
@@ -91,7 +91,7 @@ impl FileLineMap {
     }
 
     /// Create a filename-only entry when the caller already has `(line, col)`
-    /// (for example from Isurus `ast::Span`) and does not retain full source text.
+    /// (for example from Nomancry `ast::Span`) and does not retain full source text.
     pub fn filename_only(file_id: u32, filename: impl Into<String>) -> Self {
         Self {
             file_id,
@@ -518,13 +518,13 @@ mod tests {
     #[cfg(target_os = "linux")]
     fn e2e_dwarf_line_mapping_contains_isr_filename() {
         let tmp_dir = std::env::temp_dir().join(format!(
-            "isurus_line_map_e2e_{}",
+            "nc_line_map_e2e_{}",
             std::process::id()
         ));
         let _ = fs::remove_dir_all(&tmp_dir);
         fs::create_dir_all(&tmp_dir).expect("create temp dir");
 
-        let isr_name = "isurus_dwarf_probe.nc";
+        let isr_name = "nc_dwarf_probe.nc";
         let isr_src = "fn helper(x: i64) -> i64 {\n  return x + 1\n}\n\nfn main() -> i64 {\n  return helper(41)\n}\n";
         let mut sm = SourceMap::new();
         let fid = sm.add_file(isr_name, isr_src);

@@ -1,5 +1,5 @@
-#ifndef ISURUS_LEDGER_DISK_H
-#define ISURUS_LEDGER_DISK_H
+#ifndef NC_LEDGER_DISK_H
+#define NC_LEDGER_DISK_H
 
 /*
  * products/nc-ledgerd/ledger_disk.h
@@ -145,7 +145,7 @@ typedef struct {
 } ledger_fx_quote_t;
 
 static inline bool ledger_fx_currency_scale(const char *currency, uint8_t *out_scale) {
-    if (!currency || !isurus_ledger_valid_currency(currency)) {
+    if (!currency || !nc_ledger_valid_currency(currency)) {
         return false;
     }
     if (strcmp(currency, "USD") == 0 ||
@@ -177,12 +177,12 @@ static inline bool ledger_fx_usd_per_unit_micro(const char *currency, uint64_t *
 }
 
 /* Exact unsigned 128-bit divide by uint64_t divisor using binary long division (C99, no __int128). */
-static inline isurus_ledger_u128_t ledger_fx_div_u128_u64(
-    isurus_ledger_u128_t num,
+static inline nc_ledger_u128_t ledger_fx_div_u128_u64(
+    nc_ledger_u128_t num,
     uint64_t den,
     uint64_t *out_rem
 ) {
-    isurus_ledger_u128_t q = {0ULL, 0ULL};
+    nc_ledger_u128_t q = {0ULL, 0ULL};
     uint64_t rem_hi = 0ULL;
     uint64_t rem_lo = 0ULL;
     int i;
@@ -216,12 +216,12 @@ static inline isurus_ledger_u128_t ledger_fx_div_u128_u64(
 }
 
 static inline uint64_t ledger_fx_round_half_even_u128(
-    isurus_ledger_u128_t num,
+    nc_ledger_u128_t num,
     uint64_t den,
     bool *out_overflow
 ) {
     uint64_t rem = 0ULL;
-    isurus_ledger_u128_t q = ledger_fx_div_u128_u64(num, den, &rem);
+    nc_ledger_u128_t q = ledger_fx_div_u128_u64(num, den, &rem);
     bool round_up = false;
 
     if (out_overflow) *out_overflow = false;
@@ -263,7 +263,7 @@ static inline ledgerd_err_t ledger_fx_default_quote(
 ) {
     uint8_t fs = 0U, ts = 0U;
     uint64_t from_usd = 0ULL, to_usd = 0ULL;
-    isurus_ledger_u128_t num;
+    nc_ledger_u128_t num;
     bool ov = false;
 
     if (!out || !ledger_fx_currency_scale(from_ccy, &fs) ||
@@ -283,7 +283,7 @@ static inline ledgerd_err_t ledger_fx_default_quote(
     if (strcmp(from_ccy, to_ccy) == 0) {
         out->rate_micro = LEDGER_FX_RATE_SCALE;
     } else {
-        num = isurus_ledger_mul_u64_u128(from_usd, LEDGER_FX_RATE_SCALE);
+        num = nc_ledger_mul_u64_u128(from_usd, LEDGER_FX_RATE_SCALE);
         out->rate_micro = ledger_fx_round_half_even_u128(num, to_usd, &ov);
         if (ov || out->rate_micro == 0ULL) {
             return LEDGERD_ERR_OVERFLOW;
@@ -310,19 +310,19 @@ static inline ledgerd_err_t ledger_fx_convert(
     uint64_t pow_to = 1ULL;
     uint64_t num_scale = 1ULL;
     uint64_t den_scale = 1ULL;
-    isurus_ledger_u128_t num;
+    nc_ledger_u128_t num;
     uint64_t den;
     uint64_t rounded;
     bool ov = false;
 
     if (!quote || !out_minor || quote->rate_micro == 0ULL ||
         quote->spread_bps < 0 || quote->spread_bps > 10000 ||
-        !isurus_ledger_valid_currency(quote->from_ccy) ||
-        !isurus_ledger_valid_currency(quote->to_ccy)) {
+        !nc_ledger_valid_currency(quote->from_ccy) ||
+        !nc_ledger_valid_currency(quote->to_ccy)) {
         return LEDGERD_ERR_INVALID_ARG;
     }
-    if (!isurus_ledger_pow10_u64(quote->from_scale, &pow_from) ||
-        !isurus_ledger_pow10_u64(quote->to_scale, &pow_to)) {
+    if (!nc_ledger_pow10_u64(quote->from_scale, &pow_from) ||
+        !nc_ledger_pow10_u64(quote->to_scale, &pow_to)) {
         return LEDGERD_ERR_INVALID_ARG;
     }
 
@@ -332,7 +332,7 @@ static inline ledgerd_err_t ledger_fx_convert(
     }
 
     neg = (amount_minor < 0);
-    mag = isurus_ledger_abs_u64(amount_minor);
+    mag = nc_ledger_abs_u64(amount_minor);
 
     if (pow_to >= pow_from) {
         num_scale = pow_to / pow_from;
@@ -351,7 +351,7 @@ static inline ledgerd_err_t ledger_fx_convert(
     if (num_scale > 0ULL && mag > UINT64_MAX / num_scale) {
         return LEDGERD_ERR_OVERFLOW;
     }
-    num = isurus_ledger_mul_u64_u128(mag * num_scale, quote->rate_micro);
+    num = nc_ledger_mul_u64_u128(mag * num_scale, quote->rate_micro);
 
     rounded = ledger_fx_round_half_even_u128(num, den, &ov);
     if (ov) {
@@ -360,7 +360,7 @@ static inline ledgerd_err_t ledger_fx_convert(
 
     /* Apply optional spread (in basis points, deducted from magnitude) using banker's rounding. */
     if (quote->spread_bps > 0) {
-        isurus_ledger_u128_t spread_num = isurus_ledger_mul_u64_u128(
+        nc_ledger_u128_t spread_num = nc_ledger_mul_u64_u128(
             rounded, (uint64_t)(10000 - quote->spread_bps)
         );
         rounded = ledger_fx_round_half_even_u128(spread_num, 10000ULL, &ov);
@@ -522,9 +522,9 @@ static inline int ledger_disk_export_audit_log(const ledgerd_t *svc, const char 
     }
 
     for (i = 0; i < svc->ledger.entry_count; i++) {
-        const isurus_ledger_entry_t *e = &svc->ledger.entries[i];
-        char esc_idem[ISURUS_LEDGER_MAX_IDEM_LEN * 2U];
-        char esc_memo[ISURUS_LEDGER_MAX_MEMO_LEN * 2U];
+        const nc_ledger_entry_t *e = &svc->ledger.entries[i];
+        char esc_idem[NC_LEDGER_MAX_IDEM_LEN * 2U];
+        char esc_memo[NC_LEDGER_MAX_MEMO_LEN * 2U];
         char core[1024];
         char line[1152];
         int clen;
@@ -644,7 +644,7 @@ static inline int ledger_disk_write_wal_frame(
 
 static inline int ledger_disk_append_account_record(
     ledger_disk_store_t *store,
-    const isurus_ledger_account_t *acct
+    const nc_ledger_account_t *acct
 ) {
     uint8_t buf[256];
     size_t pos = 0U;
@@ -670,8 +670,8 @@ static inline int ledger_disk_append_account_record(
 
 static inline int ledger_disk_append_entry_record(
     ledger_disk_store_t *store,
-    const isurus_ledger_t *ledger,
-    const isurus_ledger_entry_t *entry
+    const nc_ledger_t *ledger,
+    const nc_ledger_entry_t *entry
 ) {
     uint8_t *buf;
     size_t max_len;
@@ -685,7 +685,7 @@ static inline int ledger_disk_append_entry_record(
     idem_len = (uint16_t)strlen(entry->idempotency_key);
     memo_len = (uint16_t)strlen(entry->memo);
     max_len = 32U + (size_t)idem_len + (size_t)memo_len +
-              entry->leg_count * (16U + ISURUS_LEDGER_MAX_ID_LEN);
+              entry->leg_count * (16U + NC_LEDGER_MAX_ID_LEN);
     buf = (uint8_t *)malloc(max_len);
     if (!buf) return -1;
 
@@ -698,8 +698,8 @@ static inline int ledger_disk_append_entry_record(
     memcpy(buf + pos, entry->memo, memo_len); pos += memo_len;
 
     for (i = 0; i < entry->leg_count; i++) {
-        const isurus_ledger_leg_record_t *leg = &ledger->legs[entry->first_leg + i];
-        const isurus_ledger_account_t *acct = &ledger->accounts[leg->account_index];
+        const nc_ledger_leg_record_t *leg = &ledger->legs[entry->first_leg + i];
+        const nc_ledger_account_t *acct = &ledger->accounts[leg->account_index];
         uint16_t aid_len = (uint16_t)strlen(acct->id);
         buf[pos++] = (uint8_t)leg->side;
         buf[pos++] = leg->amount.scale;
@@ -737,17 +737,17 @@ static inline int ledger_disk_checkpoint(ledger_disk_store_t *store, const ledge
         cp_entry_id = svc->ledger.entries[svc->ledger.entry_count - 1U].entry_id;
     }
 
-    cap = svc->ledger.account_count * (sizeof(isurus_ledger_account_t) + 16U) +
-          svc->ledger.entry_count * (sizeof(isurus_ledger_entry_t) + 16U) +
-          svc->ledger.leg_count * (sizeof(isurus_ledger_leg_record_t) + 16U) + 64U;
+    cap = svc->ledger.account_count * (sizeof(nc_ledger_account_t) + 16U) +
+          svc->ledger.entry_count * (sizeof(nc_ledger_entry_t) + 16U) +
+          svc->ledger.leg_count * (sizeof(nc_ledger_leg_record_t) + 16U) + 64U;
     payload = (uint8_t *)malloc(cap);
     if (!payload) return -1;
 
     /* Accounts */
     for (i = 0; i < svc->ledger.account_count; i++) {
-        const isurus_ledger_account_t *a = &svc->ledger.accounts[i];
-        memcpy(payload + pos, a->id, ISURUS_LEDGER_MAX_ID_LEN); pos += ISURUS_LEDGER_MAX_ID_LEN;
-        memcpy(payload + pos, a->name, ISURUS_LEDGER_MAX_NAME_LEN); pos += ISURUS_LEDGER_MAX_NAME_LEN;
+        const nc_ledger_account_t *a = &svc->ledger.accounts[i];
+        memcpy(payload + pos, a->id, NC_LEDGER_MAX_ID_LEN); pos += NC_LEDGER_MAX_ID_LEN;
+        memcpy(payload + pos, a->name, NC_LEDGER_MAX_NAME_LEN); pos += NC_LEDGER_MAX_NAME_LEN;
         ledger_disk_put_u32_le(payload + pos, (uint32_t)a->type); pos += 4U;
         memcpy(payload + pos, a->currency, 4U); pos += 4U;
         payload[pos++] = a->scale;
@@ -756,17 +756,17 @@ static inline int ledger_disk_checkpoint(ledger_disk_store_t *store, const ledge
     }
     /* Entries */
     for (i = 0; i < svc->ledger.entry_count; i++) {
-        const isurus_ledger_entry_t *e = &svc->ledger.entries[i];
+        const nc_ledger_entry_t *e = &svc->ledger.entries[i];
         ledger_disk_put_u64_le(payload + pos, e->entry_id); pos += 8U;
-        memcpy(payload + pos, e->idempotency_key, ISURUS_LEDGER_MAX_IDEM_LEN); pos += ISURUS_LEDGER_MAX_IDEM_LEN;
-        memcpy(payload + pos, e->memo, ISURUS_LEDGER_MAX_MEMO_LEN); pos += ISURUS_LEDGER_MAX_MEMO_LEN;
+        memcpy(payload + pos, e->idempotency_key, NC_LEDGER_MAX_IDEM_LEN); pos += NC_LEDGER_MAX_IDEM_LEN;
+        memcpy(payload + pos, e->memo, NC_LEDGER_MAX_MEMO_LEN); pos += NC_LEDGER_MAX_MEMO_LEN;
         ledger_disk_put_i64_le(payload + pos, e->timestamp_ms); pos += 8U;
         ledger_disk_put_u64_le(payload + pos, (uint64_t)e->first_leg); pos += 8U;
         ledger_disk_put_u64_le(payload + pos, (uint64_t)e->leg_count); pos += 8U;
     }
     /* Legs */
     for (i = 0; i < svc->ledger.leg_count; i++) {
-        const isurus_ledger_leg_record_t *l = &svc->ledger.legs[i];
+        const nc_ledger_leg_record_t *l = &svc->ledger.legs[i];
         ledger_disk_put_u64_le(payload + pos, (uint64_t)l->account_index); pos += 8U;
         payload[pos++] = (uint8_t)l->side;
         payload[pos++] = l->amount.scale;
@@ -878,21 +878,21 @@ static inline int ledger_disk_load_snapshot(ledger_disk_store_t *store, ledgerd_
         return -1;
     }
 
-    if (!isurus_ledger_ensure_accounts(&svc->ledger, (size_t)acct_cnt) ||
-        !isurus_ledger_ensure_entries(&svc->ledger, (size_t)entry_cnt) ||
-        !isurus_ledger_ensure_legs(&svc->ledger, (size_t)leg_cnt)) {
+    if (!nc_ledger_ensure_accounts(&svc->ledger, (size_t)acct_cnt) ||
+        !nc_ledger_ensure_entries(&svc->ledger, (size_t)entry_cnt) ||
+        !nc_ledger_ensure_legs(&svc->ledger, (size_t)leg_cnt)) {
         free(payload);
         return -1;
     }
 
     for (i = 0; i < acct_cnt; i++) {
-        isurus_ledger_account_t *a = &svc->ledger.accounts[svc->ledger.account_count++];
+        nc_ledger_account_t *a = &svc->ledger.accounts[svc->ledger.account_count++];
         memset(a, 0, sizeof(*a));
-        memcpy(a->id, payload + pos, ISURUS_LEDGER_MAX_ID_LEN); pos += ISURUS_LEDGER_MAX_ID_LEN;
-        a->id[ISURUS_LEDGER_MAX_ID_LEN - 1U] = '\0';
-        memcpy(a->name, payload + pos, ISURUS_LEDGER_MAX_NAME_LEN); pos += ISURUS_LEDGER_MAX_NAME_LEN;
-        a->name[ISURUS_LEDGER_MAX_NAME_LEN - 1U] = '\0';
-        a->type = (isurus_ledger_account_type_t)ledger_disk_get_u32_le(payload + pos); pos += 4U;
+        memcpy(a->id, payload + pos, NC_LEDGER_MAX_ID_LEN); pos += NC_LEDGER_MAX_ID_LEN;
+        a->id[NC_LEDGER_MAX_ID_LEN - 1U] = '\0';
+        memcpy(a->name, payload + pos, NC_LEDGER_MAX_NAME_LEN); pos += NC_LEDGER_MAX_NAME_LEN;
+        a->name[NC_LEDGER_MAX_NAME_LEN - 1U] = '\0';
+        a->type = (nc_ledger_account_type_t)ledger_disk_get_u32_le(payload + pos); pos += 4U;
         memcpy(a->currency, payload + pos, 4U); pos += 4U;
         a->currency[3] = '\0';
         a->scale = payload[pos++];
@@ -901,22 +901,22 @@ static inline int ledger_disk_load_snapshot(ledger_disk_store_t *store, ledgerd_
         (void)ledgerd__get_or_add_fence_locked(svc, a->id);
     }
     for (i = 0; i < entry_cnt; i++) {
-        isurus_ledger_entry_t *e = &svc->ledger.entries[svc->ledger.entry_count++];
+        nc_ledger_entry_t *e = &svc->ledger.entries[svc->ledger.entry_count++];
         memset(e, 0, sizeof(*e));
         e->entry_id = ledger_disk_get_u64_le(payload + pos); pos += 8U;
-        memcpy(e->idempotency_key, payload + pos, ISURUS_LEDGER_MAX_IDEM_LEN); pos += ISURUS_LEDGER_MAX_IDEM_LEN;
-        e->idempotency_key[ISURUS_LEDGER_MAX_IDEM_LEN - 1U] = '\0';
-        memcpy(e->memo, payload + pos, ISURUS_LEDGER_MAX_MEMO_LEN); pos += ISURUS_LEDGER_MAX_MEMO_LEN;
-        e->memo[ISURUS_LEDGER_MAX_MEMO_LEN - 1U] = '\0';
+        memcpy(e->idempotency_key, payload + pos, NC_LEDGER_MAX_IDEM_LEN); pos += NC_LEDGER_MAX_IDEM_LEN;
+        e->idempotency_key[NC_LEDGER_MAX_IDEM_LEN - 1U] = '\0';
+        memcpy(e->memo, payload + pos, NC_LEDGER_MAX_MEMO_LEN); pos += NC_LEDGER_MAX_MEMO_LEN;
+        e->memo[NC_LEDGER_MAX_MEMO_LEN - 1U] = '\0';
         e->timestamp_ms = ledger_disk_get_i64_le(payload + pos); pos += 8U;
         e->first_leg = (size_t)ledger_disk_get_u64_le(payload + pos); pos += 8U;
         e->leg_count = (size_t)ledger_disk_get_u64_le(payload + pos); pos += 8U;
     }
     for (i = 0; i < leg_cnt; i++) {
-        isurus_ledger_leg_record_t *l = &svc->ledger.legs[svc->ledger.leg_count++];
+        nc_ledger_leg_record_t *l = &svc->ledger.legs[svc->ledger.leg_count++];
         memset(l, 0, sizeof(*l));
         l->account_index = (size_t)ledger_disk_get_u64_le(payload + pos); pos += 8U;
-        l->side = (isurus_ledger_side_t)payload[pos++];
+        l->side = (nc_ledger_side_t)payload[pos++];
         l->amount.scale = payload[pos++];
         memcpy(l->amount.currency, payload + pos, 4U); pos += 4U;
         l->amount.currency[3] = '\0';
@@ -948,9 +948,9 @@ static inline int ledger_disk_replay_wal_record(
         bool allow_od;
         char ccy[4];
         uint16_t id_len, name_len;
-        char id[ISURUS_LEDGER_MAX_ID_LEN];
-        char name[ISURUS_LEDGER_MAX_NAME_LEN];
-        isurus_ledger_err_t lrc;
+        char id[NC_LEDGER_MAX_ID_LEN];
+        char name[NC_LEDGER_MAX_NAME_LEN];
+        nc_ledger_err_t lrc;
 
         if (payload_len < 14U) return -1;
         acct_type = ledger_disk_get_u32_le(payload + pos); pos += 4U;
@@ -967,12 +967,12 @@ static inline int ledger_disk_replay_wal_record(
         memcpy(id, payload + pos, id_len); id[id_len] = '\0'; pos += id_len;
         memcpy(name, payload + pos, name_len); name[name_len] = '\0';
 
-        lrc = isurus_ledger_create_account(
-            &svc->ledger, id, name, (isurus_ledger_account_type_t)acct_type, ccy, scale, allow_od
+        lrc = nc_ledger_create_account(
+            &svc->ledger, id, name, (nc_ledger_account_type_t)acct_type, ccy, scale, allow_od
         );
-        if (lrc == ISURUS_LEDGER_OK) {
+        if (lrc == NC_LEDGER_OK) {
             (void)ledgerd__get_or_add_fence_locked(svc, id);
-        } else if (lrc != ISURUS_LEDGER_ERR_ACCOUNT_EXISTS) {
+        } else if (lrc != NC_LEDGER_ERR_ACCOUNT_EXISTS) {
             return -1;
         }
         return 0;
@@ -984,13 +984,13 @@ static inline int ledger_disk_replay_wal_record(
         int64_t ts_ms;
         uint32_t leg_count;
         uint16_t idem_len, memo_len;
-        char idem[ISURUS_LEDGER_MAX_IDEM_LEN];
-        char memo[ISURUS_LEDGER_MAX_MEMO_LEN];
-        char acct_ids[ISURUS_LEDGER_MAX_ENTRY_LEGS][ISURUS_LEDGER_MAX_ID_LEN];
-        isurus_ledger_leg_input_t legs[ISURUS_LEDGER_MAX_ENTRY_LEGS];
+        char idem[NC_LEDGER_MAX_IDEM_LEN];
+        char memo[NC_LEDGER_MAX_MEMO_LEN];
+        char acct_ids[NC_LEDGER_MAX_ENTRY_LEGS][NC_LEDGER_MAX_ID_LEN];
+        nc_ledger_leg_input_t legs[NC_LEDGER_MAX_ENTRY_LEGS];
         uint32_t i;
         uint64_t out_eid = 0ULL;
-        isurus_ledger_err_t lrc;
+        nc_ledger_err_t lrc;
 
         if (payload_len < 24U) return -1;
         entry_id = ledger_disk_get_u64_le(payload + pos); pos += 8U;
@@ -998,7 +998,7 @@ static inline int ledger_disk_replay_wal_record(
         leg_count = ledger_disk_get_u32_le(payload + pos); pos += 4U;
         idem_len = ledger_disk_get_u16_le(payload + pos); pos += 2U;
         memo_len = ledger_disk_get_u16_le(payload + pos); pos += 2U;
-        if (leg_count < 2U || leg_count > ISURUS_LEDGER_MAX_ENTRY_LEGS ||
+        if (leg_count < 2U || leg_count > NC_LEDGER_MAX_ENTRY_LEGS ||
             pos + (size_t)idem_len + (size_t)memo_len > payload_len ||
             idem_len >= sizeof(idem) || memo_len >= sizeof(memo)) {
             return -1;
@@ -1022,7 +1022,7 @@ static inline int ledger_disk_replay_wal_record(
             ccy[3] = '\0';
             amt = ledger_disk_get_i64_le(payload + pos); pos += 8U;
             aid_len = ledger_disk_get_u16_le(payload + pos); pos += 2U;
-            if (pos + (size_t)aid_len > payload_len || aid_len >= ISURUS_LEDGER_MAX_ID_LEN) {
+            if (pos + (size_t)aid_len > payload_len || aid_len >= NC_LEDGER_MAX_ID_LEN) {
                 return -1;
             }
             memcpy(acct_ids[i], payload + pos, aid_len);
@@ -1030,14 +1030,14 @@ static inline int ledger_disk_replay_wal_record(
             pos += aid_len;
 
             legs[i].account_id = acct_ids[i];
-            legs[i].side = (isurus_ledger_side_t)side;
-            if (isurus_ledger_money_make(amt, ccy, scale, &legs[i].amount) != ISURUS_LEDGER_OK) {
+            legs[i].side = (nc_ledger_side_t)side;
+            if (nc_ledger_money_make(amt, ccy, scale, &legs[i].amount) != NC_LEDGER_OK) {
                 return -1;
             }
         }
 
-        lrc = isurus_ledger_post_entry(&svc->ledger, idem, memo, ts_ms, legs, (size_t)leg_count, &out_eid);
-        if (lrc != ISURUS_LEDGER_OK && lrc != ISURUS_LEDGER_ERR_DUPLICATE_KEY) {
+        lrc = nc_ledger_post_entry(&svc->ledger, idem, memo, ts_ms, legs, (size_t)leg_count, &out_eid);
+        if (lrc != NC_LEDGER_OK && lrc != NC_LEDGER_ERR_DUPLICATE_KEY) {
             return -1;
         }
         return 0;
@@ -1224,7 +1224,7 @@ static inline ledgerd_err_t ledger_disk_create_account(
     ledgerd_t *svc,
     const char *account_id,
     const char *name,
-    isurus_ledger_account_type_t type,
+    nc_ledger_account_type_t type,
     const char *currency,
     uint8_t scale,
     bool allow_overdraft
@@ -1249,7 +1249,7 @@ static inline ledgerd_err_t ledger_disk_post_entry(
     const char *owner_id,
     uint64_t incoming_fencing_token,
     int64_t timestamp_ms,
-    const isurus_ledger_leg_input_t *legs,
+    const nc_ledger_leg_input_t *legs,
     size_t leg_count,
     uint64_t *out_entry_id,
     uint64_t *out_outbox_event_id,
@@ -1289,4 +1289,4 @@ static inline ledgerd_err_t ledger_disk_transfer(
 }
 #endif
 
-#endif /* ISURUS_LEDGER_DISK_H */
+#endif /* NC_LEDGER_DISK_H */

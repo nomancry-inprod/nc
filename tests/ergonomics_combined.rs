@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
@@ -25,7 +25,7 @@ impl TempCase {
     fn new(label: &str) -> Self {
         let id = COUNTER.fetch_add(1, Ordering::Relaxed);
         let dir = std::env::temp_dir().join(format!(
-            "isurus_ergonomics_combined_{}_{}_{}",
+            "nc_ergonomics_combined_{}_{}_{}",
             label,
             std::process::id(),
             id
@@ -41,12 +41,12 @@ impl TempCase {
         path
     }
 
-    fn run_isurus(&self, args: &[&str], file: &Path) -> std::process::Output {
-        Command::new(isurus_bin())
+    fn run_nc(&self, args: &[&str], file: &Path) -> std::process::Output {
+        Command::new(nc_bin())
             .args(args)
             .arg(file.to_str().expect("utf-8 fixture path"))
             .output()
-            .expect("invoke isurus binary")
+            .expect("invoke nc binary")
     }
 }
 
@@ -80,10 +80,10 @@ pub fn main() uses [IO] {
 }
 "#;
     let file = case.write_file("map_enum.nc", src);
-    let out = case.run_isurus(&["run"], &file);
+    let out = case.run_nc(&["run"], &file);
     assert!(
         out.status.success(),
-        "isurus run failed:\nstdout: {}\nstderr: {}",
+        "nc run failed:\nstdout: {}\nstderr: {}",
         stdout_norm(&out),
         stderr_norm(&out)
     );
@@ -165,10 +165,10 @@ pub fn main() uses [IO] {
 }
 "#;
     let file = case.write_file("roundtrip.nc", src);
-    let out = case.run_isurus(&["run"], &file);
+    let out = case.run_nc(&["run"], &file);
     assert!(
         out.status.success(),
-        "isurus run failed:\nstdout: {}\nstderr: {}",
+        "nc run failed:\nstdout: {}\nstderr: {}",
         stdout_norm(&out),
         stderr_norm(&out)
     );
@@ -210,18 +210,18 @@ pub fn main()
 "#;
     let file = case.write_file("fmt_combined.nc", src);
 
-    let fmt_out = case.run_isurus(&["fmt", "--check"], &file);
+    let fmt_out = case.run_nc(&["fmt", "--check"], &file);
     assert!(
         fmt_out.status.success(),
-        "isurus fmt --check failed:\nstdout: {}\nstderr: {}",
+        "nc fmt --check failed:\nstdout: {}\nstderr: {}",
         stdout_norm(&fmt_out),
         stderr_norm(&fmt_out)
     );
 
-    let run_out = case.run_isurus(&["run"], &file);
+    let run_out = case.run_nc(&["run"], &file);
     assert!(
         run_out.status.success(),
-        "isurus run failed:\nstdout: {}\nstderr: {}",
+        "nc run failed:\nstdout: {}\nstderr: {}",
         stdout_norm(&run_out),
         stderr_norm(&run_out)
     );

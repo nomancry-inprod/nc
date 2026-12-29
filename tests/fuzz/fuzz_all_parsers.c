@@ -182,31 +182,31 @@ static void fuzz_h2_hpack(fuzz_rng_t *rng, size_t iters) {
     uint8_t buf[FUZZ_MAX_BUF];
     char name_buf[256];
     char val_buf[512];
-    isurus_hpack_table tbl;
+    nc_hpack_table tbl;
     size_t i;
 
-    isurus_hpack_table_init(&tbl, 4096U);
+    nc_hpack_table_init(&tbl, 4096U);
     for (i = 0U; i < iters; i++) {
         size_t len = fuzz_mutate(rng, seeds, sizeof(seeds) / sizeof(seeds[0]), buf, sizeof(buf));
-        isurus_hpack_decoded dec;
+        nc_hpack_decoded dec;
         size_t consumed = 0U;
         uint64_t iv = 0U;
         size_t slen = 0U;
         uint32_t inc = 0U, last_sid = 0U;
-        isurus_h2_error err = ISURUS_H2_NO_ERROR;
+        nc_h2_error err = NC_H2_NO_ERROR;
 
         if ((i & 0x3FFU) == 0U) {
-            isurus_hpack_table_clear(&tbl);
+            nc_hpack_table_clear(&tbl);
         }
-        (void)isurus_hpack_decode_one(&tbl, buf, len, name_buf, sizeof(name_buf),
+        (void)nc_hpack_decode_one(&tbl, buf, len, name_buf, sizeof(name_buf),
                                       val_buf, sizeof(val_buf), &dec, &consumed);
-        (void)isurus_hpack_decode_int(buf, len, (unsigned)(1U + (i & 7U)), &iv, &consumed);
-        (void)isurus_hpack_decode_str(buf, len, val_buf, sizeof(val_buf), &slen, &consumed);
-        (void)isurus_h2_parse_window_update(buf, len, &inc);
-        (void)isurus_h2_parse_rst_stream(buf, len, &err);
-        (void)isurus_h2_parse_goaway(buf, len, &last_sid, &err);
+        (void)nc_hpack_decode_int(buf, len, (unsigned)(1U + (i & 7U)), &iv, &consumed);
+        (void)nc_hpack_decode_str(buf, len, val_buf, sizeof(val_buf), &slen, &consumed);
+        (void)nc_h2_parse_window_update(buf, len, &inc);
+        (void)nc_h2_parse_rst_stream(buf, len, &err);
+        (void)nc_h2_parse_goaway(buf, len, &last_sid, &err);
     }
-    isurus_hpack_table_free(&tbl);
+    nc_hpack_table_free(&tbl);
 }
 
 /* ---- 2. QUIC v1 / HTTP/3 / QPACK ---- */
@@ -228,18 +228,18 @@ static void fuzz_quic_h3(fuzz_rng_t *rng, size_t iters) {
         size_t len = fuzz_mutate(rng, seeds, sizeof(seeds) / sizeof(seeds[0]), buf, sizeof(buf));
         uint64_t v = 0U;
         size_t consumed = 0U, count = 0U;
-        isurus_quic_header qhdr;
-        isurus_quic_frame qf;
-        isurus_h3_frame h3f;
-        isurus_h3_setting settings[16];
-        isurus_qpack_field fields[16];
+        nc_quic_header qhdr;
+        nc_quic_frame qf;
+        nc_h3_frame h3f;
+        nc_h3_setting settings[16];
+        nc_qpack_field fields[16];
 
-        (void)isurus_quic_varint_decode(buf, len, &v, &consumed);
-        (void)isurus_quic_header_parse(buf, len, (uint8_t)(i & 0x1FU), &qhdr);
-        (void)isurus_quic_frame_decode(buf, len, &qf, &consumed);
-        (void)isurus_h3_frame_decode(buf, len, &h3f, &consumed);
-        (void)isurus_h3_settings_decode(buf, len, settings, 16U, &count);
-        (void)isurus_qpack_decode_static_section(buf, len, fields, 16U, &count);
+        (void)nc_quic_varint_decode(buf, len, &v, &consumed);
+        (void)nc_quic_header_parse(buf, len, (uint8_t)(i & 0x1FU), &qhdr);
+        (void)nc_quic_frame_decode(buf, len, &qf, &consumed);
+        (void)nc_h3_frame_decode(buf, len, &h3f, &consumed);
+        (void)nc_h3_settings_decode(buf, len, settings, 16U, &count);
+        (void)nc_qpack_decode_static_section(buf, len, fields, 16U, &count);
     }
 }
 
@@ -270,7 +270,7 @@ static void fuzz_cache_resp3(fuzz_rng_t *rng, size_t iters) {
     };
 
     uint8_t buf[FUZZ_MAX_BUF];
-    isurus_resp_limits_t lim = isurus_resp_default_limits();
+    nc_resp_limits_t lim = nc_resp_default_limits();
     size_t i;
     lim.max_depth = 16U;
     lim.max_bulk_len = 4096U;
@@ -279,10 +279,10 @@ static void fuzz_cache_resp3(fuzz_rng_t *rng, size_t iters) {
 
     for (i = 0U; i < iters; i++) {
         size_t len = fuzz_mutate(rng, seeds, sizeof(seeds) / sizeof(seeds[0]), buf, sizeof(buf));
-        isurus_resp_value_t val;
+        nc_resp_value_t val;
         size_t consumed = 0U;
-        (void)isurus_resp_parse(buf, len, &lim, &val, &consumed);
-        isurus_resp_value_free(&val);
+        (void)nc_resp_parse(buf, len, &lim, &val, &consumed);
+        nc_resp_value_free(&val);
     }
 }
 
@@ -313,24 +313,24 @@ static void fuzz_mqtt(fuzz_rng_t *rng, size_t iters) {
     size_t i;
     for (i = 0U; i < iters; i++) {
         size_t len = fuzz_mutate(rng, seeds, sizeof(seeds) / sizeof(seeds[0]), buf, sizeof(buf));
-        uint8_t proto = ((i & 1U) == 0U) ? ISURUS_MQTT_PROTO_311 : ISURUS_MQTT_PROTO_50;
-        isurus_mqtt_fixed_header hdr;
-        isurus_mqtt_connect conn;
-        isurus_mqtt_publish pub;
+        uint8_t proto = ((i & 1U) == 0U) ? NC_MQTT_PROTO_311 : NC_MQTT_PROTO_50;
+        nc_mqtt_fixed_header hdr;
+        nc_mqtt_connect conn;
+        nc_mqtt_publish pub;
         uint16_t pid = 0U;
         const uint8_t *props = NULL;
         uint32_t props_len = 0U;
-        isurus_mqtt_sub_topic topics[8];
+        nc_mqtt_sub_topic topics[8];
         size_t topic_count = 0U;
         size_t consumed = 0U;
 
-        (void)isurus_mqtt_decode_fixed_header(buf, len, &hdr);
-        (void)isurus_mqtt_decode_connect(buf, len, &conn, &consumed);
-        (void)isurus_mqtt_decode_publish(buf, len, proto, &pub, &consumed);
-        (void)isurus_mqtt_decode_subscribe(buf, len, proto, &pid, &props, &props_len,
+        (void)nc_mqtt_decode_fixed_header(buf, len, &hdr);
+        (void)nc_mqtt_decode_connect(buf, len, &conn, &consumed);
+        (void)nc_mqtt_decode_publish(buf, len, proto, &pub, &consumed);
+        (void)nc_mqtt_decode_subscribe(buf, len, proto, &pid, &props, &props_len,
                                            topics, 8U, &topic_count, &consumed);
-        (void)isurus_mqtt_validate_topic_name((const char *)buf, len);
-        (void)isurus_mqtt_validate_topic_filter((const char *)buf, len);
+        (void)nc_mqtt_validate_topic_name((const char *)buf, len);
+        (void)nc_mqtt_validate_topic_filter((const char *)buf, len);
     }
 }
 
@@ -361,28 +361,28 @@ static void fuzz_kafka(fuzz_rng_t *rng, size_t iters) {
     for (i = 0U; i < iters; i++) {
         size_t len = fuzz_mutate(rng, seeds, sizeof(seeds) / sizeof(seeds[0]), buf, sizeof(buf));
         size_t consumed = 0U;
-        isurus_kafka_frame_t frame;
-        isurus_kafka_api_versions_resp_t av_hdr;
-        isurus_kafka_api_version_t apis[8];
-        isurus_kafka_metadata_resp_t md_hdr;
-        isurus_kafka_broker_t brokers[4];
-        isurus_kafka_topic_meta_t topics[4];
-        isurus_kafka_partition_meta_t parts[8];
+        nc_kafka_frame_t frame;
+        nc_kafka_api_versions_resp_t av_hdr;
+        nc_kafka_api_version_t apis[8];
+        nc_kafka_metadata_resp_t md_hdr;
+        nc_kafka_broker_t brokers[4];
+        nc_kafka_topic_meta_t topics[4];
+        nc_kafka_partition_meta_t parts[8];
         size_t total_parts = 0U;
-        isurus_kafka_record_batch_t batch;
-        isurus_kafka_produce_resp_t pr_hdr;
-        isurus_kafka_produce_part_resp_t pr_parts[4];
-        isurus_kafka_fetch_resp_t fr_hdr;
-        isurus_kafka_fetch_part_resp_t fr_parts[4];
+        nc_kafka_record_batch_t batch;
+        nc_kafka_produce_resp_t pr_hdr;
+        nc_kafka_produce_part_resp_t pr_parts[4];
+        nc_kafka_fetch_resp_t fr_hdr;
+        nc_kafka_fetch_part_resp_t fr_parts[4];
 
-        (void)isurus_kafka_decode_frame(buf, len, 4096U, &frame, &consumed);
-        (void)isurus_kafka_decode_api_versions_resp(buf, len, (int16_t)(i % 4U), &av_hdr, apis, 8U);
-        (void)isurus_kafka_decode_metadata_resp(buf, len, (int16_t)(1U + (i % 8U)),
+        (void)nc_kafka_decode_frame(buf, len, 4096U, &frame, &consumed);
+        (void)nc_kafka_decode_api_versions_resp(buf, len, (int16_t)(i % 4U), &av_hdr, apis, 8U);
+        (void)nc_kafka_decode_metadata_resp(buf, len, (int16_t)(1U + (i % 8U)),
                                                 &md_hdr, brokers, 4U, topics, 4U,
                                                 parts, 8U, &total_parts);
-        (void)isurus_kafka_parse_record_batch_v2(buf, len, &batch, &consumed);
-        (void)isurus_kafka_decode_produce_resp(buf, len, (int16_t)(3U + (i % 6U)), &pr_hdr, pr_parts, 4U);
-        (void)isurus_kafka_decode_fetch_resp(buf, len, (int16_t)(4U + (i % 8U)), &fr_hdr, fr_parts, 4U);
+        (void)nc_kafka_parse_record_batch_v2(buf, len, &batch, &consumed);
+        (void)nc_kafka_decode_produce_resp(buf, len, (int16_t)(3U + (i % 6U)), &pr_hdr, pr_parts, 4U);
+        (void)nc_kafka_decode_fetch_resp(buf, len, (int16_t)(4U + (i % 8U)), &fr_hdr, fr_parts, 4U);
     }
 }
 
@@ -412,12 +412,12 @@ static void fuzz_x509_der(fuzz_rng_t *rng, size_t iters) {
     size_t i;
     for (i = 0U; i < iters; i++) {
         size_t len = fuzz_mutate(rng, seeds, sizeof(seeds) / sizeof(seeds[0]), buf, sizeof(buf));
-        isurus_x509_cert cert;
-        isurus_x509_tlv tlv;
+        nc_x509_cert cert;
+        nc_x509_tlv tlv;
         size_t pos = 0U, der_len = 0U;
-        (void)isurus_x509_parse_der(buf, len, &cert);
-        (void)isurus_x509_parse_pem((const char *)buf, len, der_tmp, sizeof(der_tmp), &der_len, &cert);
-        (void)isurus_x509_tlv_next(buf, len, &pos, 0U, &tlv);
+        (void)nc_x509_parse_der(buf, len, &cert);
+        (void)nc_x509_parse_pem((const char *)buf, len, der_tmp, sizeof(der_tmp), &der_len, &cert);
+        (void)nc_x509_tlv_next(buf, len, &pos, 0U, &tlv);
     }
 }
 
@@ -442,36 +442,36 @@ static void fuzz_json_schema_patch(fuzz_rng_t *rng, size_t iters) {
     const char *base_schema_json =
         "{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"integer\"},\"name\":{\"type\":\"string\"}}}";
     const char *base_doc_json = "{\"id\":1,\"name\":\"ok\"}";
-    isurus_jsp_value_t *base_schema = NULL;
+    nc_jsp_value_t *base_schema = NULL;
     uint8_t buf[FUZZ_MAX_BUF];
     size_t i;
 
-    (void)isurus_jsp_parse_n(base_schema_json, strlen(base_schema_json), &base_schema, NULL);
+    (void)nc_jsp_parse_n(base_schema_json, strlen(base_schema_json), &base_schema, NULL);
 
     for (i = 0U; i < iters; i++) {
         size_t len = fuzz_mutate(rng, seeds, sizeof(seeds) / sizeof(seeds[0]), buf, sizeof(buf));
-        isurus_jsp_value_t *val = NULL;
-        isurus_jsp_parse_error_t perr;
-        isurus_jsp_status_t st = isurus_jsp_parse_n((const char *)buf, len, &val, &perr);
-        if (st == ISURUS_JSP_OK && val != NULL) {
+        nc_jsp_value_t *val = NULL;
+        nc_jsp_parse_error_t perr;
+        nc_jsp_status_t st = nc_jsp_parse_n((const char *)buf, len, &val, &perr);
+        if (st == NC_JSP_OK && val != NULL) {
             if (base_schema != NULL && (i & 3U) == 0U) {
-                isurus_jsp_validation_t vr;
-                (void)isurus_jsp_validate(base_schema, val, &vr);
+                nc_jsp_validation_t vr;
+                (void)nc_jsp_validate(base_schema, val, &vr);
             }
-            if (val->type == ISURUS_JSP_ARRAY && (i & 7U) == 0U) {
-                isurus_jsp_value_t *doc = NULL;
-                if (isurus_jsp_parse_n(base_doc_json, strlen(base_doc_json), &doc, NULL) == ISURUS_JSP_OK && doc != NULL) {
-                    isurus_jsp_patch_error_t paerr;
-                    (void)isurus_jsp_patch_apply(&doc, val, &paerr);
-                    isurus_jsp_value_free(doc);
+            if (val->type == NC_JSP_ARRAY && (i & 7U) == 0U) {
+                nc_jsp_value_t *doc = NULL;
+                if (nc_jsp_parse_n(base_doc_json, strlen(base_doc_json), &doc, NULL) == NC_JSP_OK && doc != NULL) {
+                    nc_jsp_patch_error_t paerr;
+                    (void)nc_jsp_patch_apply(&doc, val, &paerr);
+                    nc_jsp_value_free(doc);
                 }
             }
-            isurus_jsp_value_free(val);
+            nc_jsp_value_free(val);
         }
     }
 
     if (base_schema != NULL) {
-        isurus_jsp_value_free(base_schema);
+        nc_jsp_value_free(base_schema);
     }
 }
 
@@ -495,32 +495,32 @@ static void fuzz_jwt_jwks(fuzz_rng_t *rng, size_t iters) {
     };
 
     static const uint8_t secret[32] = "0123456789abcdef0123456789abcdef";
-    isurus_jwks_keyring ring;
-    isurus_jwt_validate_opts opts;
+    nc_jwks_keyring ring;
+    nc_jwt_validate_opts opts;
     uint8_t buf[FUZZ_MAX_BUF];
     uint8_t b64_out[FUZZ_MAX_BUF];
     size_t i;
 
-    isurus_jwks_init(&ring);
-    (void)isurus_jwks_add_hs256(&ring, "k1", secret, sizeof(secret));
+    nc_jwks_init(&ring);
+    (void)nc_jwks_add_hs256(&ring, "k1", secret, sizeof(secret));
     memset(&opts, 0, sizeof(opts));
     opts.now_sec = 1700000000;
     opts.clock_skew_sec = 30;
-    opts.allowed_alg_mask = ISURUS_JWT_ALG_MASK_HS256 | ISURUS_JWT_ALG_MASK_EDDSA;
+    opts.allowed_alg_mask = NC_JWT_ALG_MASK_HS256 | NC_JWT_ALG_MASK_EDDSA;
 
     for (i = 0U; i < iters; i++) {
         size_t len = fuzz_mutate(rng, seeds, sizeof(seeds) / sizeof(seeds[0]), buf, sizeof(buf));
         size_t out_len = 0U;
-        isurus_jwt_header hdr;
-        isurus_jwt_claims cl;
+        nc_jwt_header hdr;
+        nc_jwt_claims cl;
 
-        (void)isurus_jwt_base64url_decode((const char *)buf, len, b64_out, sizeof(b64_out), &out_len);
-        (void)isurus_jwt_parse_header((const char *)buf, len, &hdr);
-        (void)isurus_jwt_parse_claims((const char *)buf, len, &cl);
-        (void)isurus_jwt_validate((const char *)buf, len, &ring, &opts, &hdr, &cl);
+        (void)nc_jwt_base64url_decode((const char *)buf, len, b64_out, sizeof(b64_out), &out_len);
+        (void)nc_jwt_parse_header((const char *)buf, len, &hdr);
+        (void)nc_jwt_parse_claims((const char *)buf, len, &cl);
+        (void)nc_jwt_validate((const char *)buf, len, &ring, &opts, &hdr, &cl);
     }
 
-    isurus_jwks_wipe(&ring);
+    nc_jwks_wipe(&ring);
 }
 
 /* ---- Constant-Time Security Audit Check ---- */
@@ -544,11 +544,11 @@ static int run_ct_audit(void) {
     int checks = 0;
 
     /* Positive checks */
-    if (!isurus_jwt_ct_eq(ref32, ref32, 32U)) return 1;
-    if (!isurus_oauth_ct_eq(ref32, ref32, 32U)) return 2;
-    if (!isurus_wh_ct_memeq(ref32, ref32, 32U)) return 3;
-    if (!isurus_wh_ct_hexeq(hex_lo, hex_hi, 64U)) return 4;
-    if (!isurus_wa_ct_eq(ref32, ref32, 32U)) return 5;
+    if (!nc_jwt_ct_eq(ref32, ref32, 32U)) return 1;
+    if (!nc_oauth_ct_eq(ref32, ref32, 32U)) return 2;
+    if (!nc_wh_ct_memeq(ref32, ref32, 32U)) return 3;
+    if (!nc_wh_ct_hexeq(hex_lo, hex_hi, 64U)) return 4;
+    if (!nc_wa_ct_eq(ref32, ref32, 32U)) return 5;
     checks += 5;
 
     /* Subtle 1-bit head, middle, and tail mutations */
@@ -557,10 +557,10 @@ static int run_ct_audit(void) {
         for (bit = 0U; bit < 8U; bit++) {
             memcpy(mut, ref32, 32U);
             mut[pos] ^= (uint8_t)(1U << (unsigned)bit);
-            if (isurus_jwt_ct_eq(ref32, mut, 32U)) return 10;
-            if (isurus_oauth_ct_eq(ref32, mut, 32U)) return 11;
-            if (isurus_wh_ct_memeq(ref32, mut, 32U)) return 12;
-            if (isurus_wa_ct_eq(ref32, mut, 32U)) return 13;
+            if (nc_jwt_ct_eq(ref32, mut, 32U)) return 10;
+            if (nc_oauth_ct_eq(ref32, mut, 32U)) return 11;
+            if (nc_wh_ct_memeq(ref32, mut, 32U)) return 12;
+            if (nc_wa_ct_eq(ref32, mut, 32U)) return 13;
             checks += 4;
         }
     }
@@ -571,9 +571,9 @@ static int run_ct_audit(void) {
         for (p_idx = 0U; p_idx < 3U; p_idx++) {
             memcpy(hmut, hex_lo, 65U);
             hmut[hpos[p_idx]] = (hmut[hpos[p_idx]] == '0') ? '1' : '0';
-            if (isurus_wh_ct_hexeq(hex_lo, hmut, 64U)) return 20;
+            if (nc_wh_ct_hexeq(hex_lo, hmut, 64U)) return 20;
             hmut[hpos[p_idx]] = 'g';
-            if (isurus_wh_ct_hexeq(hex_lo, hmut, 64U)) return 21;
+            if (nc_wh_ct_hexeq(hex_lo, hmut, 64U)) return 21;
             checks += 2;
         }
     }
@@ -582,41 +582,41 @@ static int run_ct_audit(void) {
     {
         static const uint8_t secret[32] = "ct-audit-hmac-key-0123456789abcd";
         const char *hdr_json = "{\"alg\":\"HS256\",\"kid\":\"k1\",\"typ\":\"JWT\"}";
-        const char *pay_json = "{\"iss\":\"isurus\",\"sub\":\"u1\",\"exp\":4000000000}";
+        const char *pay_json = "{\"iss\":\"nc\",\"sub\":\"u1\",\"exp\":4000000000}";
         char hdr_b64[128], pay_b64[256], sig_b64[128];
         char signing[400], token[600], bad_token[600];
         size_t hl = 0U, pl = 0U, sl = 0U, tlen = 0U;
         uint8_t mac[32];
-        isurus_jwks_keyring ring;
-        isurus_jwt_validate_opts opts;
-        isurus_jwt_header out_h;
-        isurus_jwt_claims out_c;
+        nc_jwks_keyring ring;
+        nc_jwt_validate_opts opts;
+        nc_jwt_header out_h;
+        nc_jwt_claims out_c;
 
-        if (isurus_jwt_base64url_encode((const uint8_t *)hdr_json, strlen(hdr_json),
-                                        hdr_b64, sizeof(hdr_b64), &hl) != ISURUS_JWT_OK) return 30;
-        if (isurus_jwt_base64url_encode((const uint8_t *)pay_json, strlen(pay_json),
-                                        pay_b64, sizeof(pay_b64), &pl) != ISURUS_JWT_OK) return 31;
+        if (nc_jwt_base64url_encode((const uint8_t *)hdr_json, strlen(hdr_json),
+                                        hdr_b64, sizeof(hdr_b64), &hl) != NC_JWT_OK) return 30;
+        if (nc_jwt_base64url_encode((const uint8_t *)pay_json, strlen(pay_json),
+                                        pay_b64, sizeof(pay_b64), &pl) != NC_JWT_OK) return 31;
         memcpy(signing, hdr_b64, hl);
         signing[hl] = '.';
         memcpy(signing + hl + 1U, pay_b64, pl);
         signing[hl + 1U + pl] = '\0';
-        isurus_jwt_hmac_sha256(secret, sizeof(secret),
+        nc_jwt_hmac_sha256(secret, sizeof(secret),
                                (const uint8_t *)signing, hl + 1U + pl, mac);
-        if (isurus_jwt_base64url_encode(mac, 32U, sig_b64, sizeof(sig_b64), &sl) != ISURUS_JWT_OK) return 32;
+        if (nc_jwt_base64url_encode(mac, 32U, sig_b64, sizeof(sig_b64), &sl) != NC_JWT_OK) return 32;
         memcpy(token, signing, hl + 1U + pl);
         token[hl + 1U + pl] = '.';
         memcpy(token + hl + 1U + pl + 1U, sig_b64, sl);
         tlen = hl + 1U + pl + 1U + sl;
         token[tlen] = '\0';
 
-        isurus_jwks_init(&ring);
-        if (isurus_jwks_add_hs256(&ring, "k1", secret, sizeof(secret)) != ISURUS_JWT_OK) return 33;
+        nc_jwks_init(&ring);
+        if (nc_jwks_add_hs256(&ring, "k1", secret, sizeof(secret)) != NC_JWT_OK) return 33;
         memset(&opts, 0, sizeof(opts));
         opts.now_sec = 1700000000;
-        opts.allowed_alg_mask = ISURUS_JWT_ALG_MASK_HS256;
+        opts.allowed_alg_mask = NC_JWT_ALG_MASK_HS256;
 
-        if (isurus_jwt_validate(token, tlen, &ring, &opts, &out_h, &out_c) != ISURUS_JWT_OK) {
-            isurus_jwks_wipe(&ring);
+        if (nc_jwt_validate(token, tlen, &ring, &opts, &out_h, &out_c) != NC_JWT_OK) {
+            nc_jwks_wipe(&ring);
             return 34;
         }
         checks++;
@@ -627,14 +627,14 @@ static int run_ct_audit(void) {
             for (p_idx = 0U; p_idx < 3U; p_idx++) {
                 memcpy(bad_token, token, tlen + 1U);
                 bad_token[mut_offs[p_idx]] = (bad_token[mut_offs[p_idx]] == 'A') ? 'B' : 'A';
-                if (isurus_jwt_validate(bad_token, tlen, &ring, &opts, &out_h, &out_c) == ISURUS_JWT_OK) {
-                    isurus_jwks_wipe(&ring);
+                if (nc_jwt_validate(bad_token, tlen, &ring, &opts, &out_h, &out_c) == NC_JWT_OK) {
+                    nc_jwks_wipe(&ring);
                     return 35;
                 }
                 checks++;
             }
         }
-        isurus_jwks_wipe(&ring);
+        nc_jwks_wipe(&ring);
     }
 
     printf("[ct-audit] PASS (%d constant-time comparison checks across jwt/oauth/webhook/webauthn)\n", checks);

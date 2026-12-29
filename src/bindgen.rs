@@ -1,19 +1,19 @@
-//! Zero-dependency C header to Isurus (`.nc`) FFI binding generator.
+//! Zero-dependency C header to Nomancry (`.nc`) FFI binding generator.
 //!
 //! Usage:
-//!   `isurus bindgen <header.h> --cap <cap_name> [--out <file.nc>] [--mod <name>]`
+//!   `nc bindgen <header.h> --cap <cap_name> [--out <file.nc>] [--mod <name>]`
 //!
 //! Parses common C header declarations (`#define` numeric constants, `typedef`,
 //! simple `struct`, `enum`, and `extern`/plain C function prototypes) and emits
 //! a clean `.nc` FFI wrapper module where every generated `extern fn` declares
-//! `uses [FFI("<cap_name>")]` and maps C types safely to Isurus types
+//! `uses [FFI("<cap_name>")]` and maps C types safely to Nomancry types
 //! (`i64`, `f64`, `bool`, `str`, `ptr`, `unit`).
 
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// CLI configuration for `isurus bindgen`.
+/// CLI configuration for `nc bindgen`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BindgenOptions {
     pub header_path: PathBuf,
@@ -42,7 +42,7 @@ pub struct CType {
 }
 
 impl CType {
-    /// Maps a C type to the target Isurus FFI type string.
+    /// Maps a C type to the target Nomancry FFI type string.
     ///
     /// Mapping rules:
     /// - `char*` (depth 1) -> `str`
@@ -52,42 +52,42 @@ impl CType {
     /// - `float` / `double` / `long double` -> `f64`
     /// - integer types (`char`, `short`, `int`, `long`, `int*_t`, `uint*_t`, `size_t`, `ssize_t`, `ptrdiff_t`, etc.) -> `i64`
     /// - known typedefs resolved through `typedefs`; known structs/enums kept by name or mapped to `i64`/`ptr`.
-    pub fn to_isurus(
+    pub fn to_nc(
         &self,
         typedefs: &BTreeMap<String, CType>,
         known_structs: &HashSet<String>,
         known_enums: &HashSet<String>,
-    ) -> IsurusType {
+    ) -> NomancryType {
         let mut seen = HashSet::new();
-        self.to_isurus_inner(typedefs, known_structs, known_enums, &mut seen)
+        self.to_nc_inner(typedefs, known_structs, known_enums, &mut seen)
     }
 
-    fn to_isurus_inner(
+    fn to_nc_inner(
         &self,
         typedefs: &BTreeMap<String, CType>,
         known_structs: &HashSet<String>,
         known_enums: &HashSet<String>,
         seen: &mut HashSet<String>,
-    ) -> IsurusType {
+    ) -> NomancryType {
         if self.ptr_depth == 1 && self.base == "char" && !self.is_unsigned {
-            return IsurusType::Str;
+            return NomancryType::Str;
         }
         if self.ptr_depth >= 1 {
             // Check if base is a typedef for char (rare), otherwise all pointers map to `ptr`.
             if self.ptr_depth == 1 && !seen.contains(&self.base) {
                 if let Some(target) = typedefs.get(&self.base) {
                     if target.ptr_depth == 0 && target.base == "char" && !target.is_unsigned {
-                        return IsurusType::Str;
+                        return NomancryType::Str;
                     }
                 }
             }
-            return IsurusType::Ptr;
+            return NomancryType::Ptr;
         }
 
         match self.base.as_str() {
-            "void" => return IsurusType::Unit,
-            "bool" | "_Bool" => return IsurusType::Bool,
-            "float" | "double" | "long double" => return IsurusType::F64,
+            "void" => return NomancryType::Unit,
+            "bool" | "_Bool" => return NomancryType::Bool,
+            "float" | "double" | "long double" => return NomancryType::F64,
             "char" | "signed char" | "unsigned char" | "short" | "short int"
             | "signed short" | "signed short int" | "unsigned short" | "unsigned short int"
             | "int" | "signed" | "signed int" | "unsigned" | "unsigned int" | "long"
@@ -97,33 +97,33 @@ impl CType {
             | "int8_t" | "int16_t" | "int32_t" | "int64_t" | "uint8_t" | "uint16_t"
             | "uint32_t" | "uint64_t" | "intptr_t" | "uintptr_t" | "size_t" | "ssize_t"
             | "ptrdiff_t" | "off_t" | "time_t" | "pid_t" | "wchar_t" => {
-                return IsurusType::I64;
+                return NomancryType::I64;
             }
             _ => {}
         }
 
         if known_enums.contains(&self.base) || self.is_enum_tag {
-            return IsurusType::Named(sanitize_ident(&self.base));
+            return NomancryType::Named(sanitize_ident(&self.base));
         }
 
         if let Some(target) = typedefs.get(&self.base) {
             if seen.insert(self.base.clone()) {
-                return target.to_isurus_inner(typedefs, known_structs, known_enums, seen);
+                return target.to_nc_inner(typedefs, known_structs, known_enums, seen);
             }
         }
 
         if known_structs.contains(&self.base) || self.is_struct_tag {
-            return IsurusType::Named(sanitize_ident(&self.base));
+            return NomancryType::Named(sanitize_ident(&self.base));
         }
 
         // Unknown C scalar/typedef alias: default safely to opaque `i64` for value types.
-        IsurusType::I64
+        NomancryType::I64
     }
 }
 
-/// Target Isurus type for generated FFI bindings.
+/// Target Nomancry type for generated FFI bindings.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum IsurusType {
+pub enum NomancryType {
     I64,
     F64,
     Bool,
@@ -133,16 +133,16 @@ pub enum IsurusType {
     Named(String),
 }
 
-impl IsurusType {
+impl NomancryType {
     pub fn as_str(&self) -> String {
         match self {
-            IsurusType::I64 => "i64".to_string(),
-            IsurusType::F64 => "f64".to_string(),
-            IsurusType::Bool => "bool".to_string(),
-            IsurusType::Str => "str".to_string(),
-            IsurusType::Ptr => "ptr".to_string(),
-            IsurusType::Unit => "unit".to_string(),
-            IsurusType::Named(n) => n.clone(),
+            NomancryType::I64 => "i64".to_string(),
+            NomancryType::F64 => "f64".to_string(),
+            NomancryType::Bool => "bool".to_string(),
+            NomancryType::Str => "str".to_string(),
+            NomancryType::Ptr => "ptr".to_string(),
+            NomancryType::Unit => "unit".to_string(),
+            NomancryType::Named(n) => n.clone(),
         }
     }
 }
@@ -217,7 +217,7 @@ pub struct ParsedHeader {
     pub functions: Vec<CFunction>,
 }
 
-/// Parses CLI arguments for `isurus bindgen`.
+/// Parses CLI arguments for `nc bindgen`.
 pub fn parse_cli_args(args: &[String]) -> Result<BindgenOptions, String> {
     let mut header_path: Option<PathBuf> = None;
     let mut cap_name: Option<String> = None;
@@ -233,7 +233,7 @@ pub fn parse_cli_args(args: &[String]) -> Result<BindgenOptions, String> {
             "--cap" => {
                 i += 1;
                 if i >= args.len() {
-                    return Err("isurus bindgen: --cap requires a capability scope name".to_string());
+                    return Err("nc bindgen: --cap requires a capability scope name".to_string());
                 }
                 cap_name = Some(args[i].clone());
             }
@@ -243,7 +243,7 @@ pub fn parse_cli_args(args: &[String]) -> Result<BindgenOptions, String> {
             "--out" | "-o" => {
                 i += 1;
                 if i >= args.len() {
-                    return Err("isurus bindgen: --out requires a file path".to_string());
+                    return Err("nc bindgen: --out requires a file path".to_string());
                 }
                 out_path = Some(PathBuf::from(&args[i]));
             }
@@ -253,7 +253,7 @@ pub fn parse_cli_args(args: &[String]) -> Result<BindgenOptions, String> {
             "--lib" => {
                 i += 1;
                 if i >= args.len() {
-                    return Err("isurus bindgen: --lib requires a library name".to_string());
+                    return Err("nc bindgen: --lib requires a library name".to_string());
                 }
                 lib_name = Some(args[i].clone());
             }
@@ -266,7 +266,7 @@ pub fn parse_cli_args(args: &[String]) -> Result<BindgenOptions, String> {
             "--mod" => {
                 i += 1;
                 if i >= args.len() {
-                    return Err("isurus bindgen: --mod requires a module name".to_string());
+                    return Err("nc bindgen: --mod requires a module name".to_string());
                 }
                 module_name = Some(args[i].clone());
             }
@@ -274,12 +274,12 @@ pub fn parse_cli_args(args: &[String]) -> Result<BindgenOptions, String> {
                 module_name = Some(s["--mod=".len()..].to_string());
             }
             other if other.starts_with('-') => {
-                return Err(format!("isurus bindgen: unknown flag '{}'", other));
+                return Err(format!("nc bindgen: unknown flag '{}'", other));
             }
             other => {
                 if header_path.is_some() {
                     return Err(format!(
-                        "isurus bindgen: unexpected extra positional argument '{}'",
+                        "nc bindgen: unexpected extra positional argument '{}'",
                         other
                     ));
                 }
@@ -290,14 +290,14 @@ pub fn parse_cli_args(args: &[String]) -> Result<BindgenOptions, String> {
     }
 
     let header_path = header_path.ok_or_else(|| {
-        "usage: isurus bindgen <header.h> --cap <cap_name> [--out <file.nc>] [--mod <name>]"
+        "usage: nc bindgen <header.h> --cap <cap_name> [--out <file.nc>] [--mod <name>]"
             .to_string()
     })?;
     let cap_name = cap_name.ok_or_else(|| {
-        "isurus bindgen: missing required flag --cap <cap_name>".to_string()
+        "nc bindgen: missing required flag --cap <cap_name>".to_string()
     })?;
     if cap_name.trim().is_empty() {
-        return Err("isurus bindgen: --cap value cannot be empty".to_string());
+        return Err("nc bindgen: --cap value cannot be empty".to_string());
     }
 
     Ok(BindgenOptions {
@@ -310,7 +310,7 @@ pub fn parse_cli_args(args: &[String]) -> Result<BindgenOptions, String> {
     })
 }
 
-/// Runs `isurus bindgen` from raw CLI arguments (after `"bindgen"`).
+/// Runs `nc bindgen` from raw CLI arguments (after `"bindgen"`).
 pub fn run_cli(args: &[String]) -> Result<i32, String> {
     let opts = parse_cli_args(args)?;
     let generated = generate_from_file(&opts)?;
@@ -319,7 +319,7 @@ pub fn run_cli(args: &[String]) -> Result<i32, String> {
             if !parent.as_os_str().is_empty() {
                 fs::create_dir_all(parent).map_err(|e| {
                     format!(
-                        "isurus bindgen: failed to create output directory '{}': {}",
+                        "nc bindgen: failed to create output directory '{}': {}",
                         parent.display(),
                         e
                     )
@@ -328,23 +328,23 @@ pub fn run_cli(args: &[String]) -> Result<i32, String> {
         }
         fs::write(out_path, generated.as_bytes()).map_err(|e| {
             format!(
-                "isurus bindgen: failed to write '{}': {}",
+                "nc bindgen: failed to write '{}': {}",
                 out_path.display(),
                 e
             )
         })?;
-        eprintln!("isurus bindgen: wrote {}", out_path.display());
+        eprintln!("nc bindgen: wrote {}", out_path.display());
     } else {
         print!("{}", generated);
     }
     Ok(0)
 }
 
-/// Reads a C header file and emits the generated Isurus `.nc` module source.
+/// Reads a C header file and emits the generated Nomancry `.nc` module source.
 pub fn generate_from_file(opts: &BindgenOptions) -> Result<String, String> {
     let src = fs::read_to_string(&opts.header_path).map_err(|e| {
         format!(
-            "isurus bindgen: failed to read '{}': {}",
+            "nc bindgen: failed to read '{}': {}",
             opts.header_path.display(),
             e
         )
@@ -355,7 +355,7 @@ pub fn generate_from_file(opts: &BindgenOptions) -> Result<String, String> {
         .clone()
         .unwrap_or_else(|| default_module_name(&opts.header_path));
     if opts.legacy {
-        Ok(emit_isurus(&parsed, &mod_name, &opts.cap_name))
+        Ok(emit_nc(&parsed, &mod_name, &opts.cap_name))
     } else {
         let lib = opts.lib_name.clone().unwrap_or_else(|| {
             let stem = opts
@@ -374,11 +374,11 @@ pub fn generate_from_file(opts: &BindgenOptions) -> Result<String, String> {
             .file_name()
             .and_then(|s| s.to_str())
             .unwrap_or("header.h");
-        Ok(emit_isurus_v2(&parsed, &mod_name, &opts.cap_name, &lib, hdr_name))
+        Ok(emit_nc_v2(&parsed, &mod_name, &opts.cap_name, &lib, hdr_name))
     }
 }
 
-/// Derives a valid Isurus module name from a header file path.
+/// Derives a valid Nomancry module name from a header file path.
 pub fn default_module_name(header_path: &Path) -> String {
     let stem = header_path
         .file_stem()
@@ -479,8 +479,8 @@ pub fn parse_header(src: &str) -> Result<ParsedHeader, String> {
     Ok(header)
 }
 
-/// Emits a clean, self-contained Isurus (`.nc`) FFI wrapper module.
-pub fn emit_isurus(header: &ParsedHeader, module_name: &str, cap_name: &str) -> String {
+/// Emits a clean, self-contained Nomancry (`.nc`) FFI wrapper module.
+pub fn emit_nc(header: &ParsedHeader, module_name: &str, cap_name: &str) -> String {
     let mut out = String::new();
     let escaped_cap = escape_isr_string(cap_name);
     let mod_ident = sanitize_ident(module_name);
@@ -493,7 +493,7 @@ pub fn emit_isurus(header: &ParsedHeader, module_name: &str, cap_name: &str) -> 
     let known_enums: HashSet<String> = header.enums.iter().map(|e| e.name.clone()).collect();
 
     out.push_str(&format!(
-        "// Generated by `isurus bindgen` — capability scope: FFI(\"{}\")\n",
+        "// Generated by `nc bindgen` — capability scope: FFI(\"{}\")\n",
         escaped_cap
     ));
     out.push_str(&format!("mod {}\n", mod_ident));
@@ -515,10 +515,10 @@ pub fn emit_isurus(header: &ParsedHeader, module_name: &str, cap_name: &str) -> 
         for td in &header.typedefs {
             let mapped = td
                 .target
-                .to_isurus(&typedef_map, &known_structs, &known_enums)
+                .to_nc(&typedef_map, &known_structs, &known_enums)
                 .as_str();
             out.push_str(&format!(
-                "// typedef {} -> {} (Isurus: {})\n",
+                "// typedef {} -> {} (Nomancry: {})\n",
                 td.alias,
                 format_c_type(&td.target),
                 mapped
@@ -556,7 +556,7 @@ pub fn emit_isurus(header: &ParsedHeader, module_name: &str, cap_name: &str) -> 
                     let fname = sanitize_ident(&f.name);
                     let fty = f
                         .ty
-                        .to_isurus(&typedef_map, &known_structs, &known_enums)
+                        .to_nc(&typedef_map, &known_structs, &known_enums)
                         .as_str();
                     out.push_str(&format!("  {}: {},\n", fname, fty));
                 }
@@ -574,13 +574,13 @@ pub fn emit_isurus(header: &ParsedHeader, module_name: &str, cap_name: &str) -> 
                 let pname = sanitize_ident(&p.name);
                 let pty = p
                     .ty
-                    .to_isurus(&typedef_map, &known_structs, &known_enums)
+                    .to_nc(&typedef_map, &known_structs, &known_enums)
                     .as_str();
                 params.push(format!("{}: {}", pname, pty));
             }
             let rty = func
                 .ret_ty
-                .to_isurus(&typedef_map, &known_structs, &known_enums)
+                .to_nc(&typedef_map, &known_structs, &known_enums)
                 .as_str();
             if func.variadic {
                 out.push_str(&format!("// Note: C function `{}` is variadic (...)\n", func.name));
@@ -600,7 +600,7 @@ pub fn emit_isurus(header: &ParsedHeader, module_name: &str, cap_name: &str) -> 
 
 impl CType {
     /// Maps a C type to Wave 16 typed FFI syntax (`Ptr[T]`, `MutPtr[T]`, `c_str`, `c_int`, etc.).
-    pub fn to_isurus_v2(
+    pub fn to_nc_v2(
         &self,
         typedefs: &BTreeMap<String, CType>,
         known_structs: &HashSet<String>,
@@ -633,7 +633,7 @@ impl CType {
             }
             let mut inner = cur.clone();
             inner.ptr_depth -= 1;
-            let inner_ty = inner.to_isurus_v2(typedefs, known_structs, known_enums);
+            let inner_ty = inner.to_nc_v2(typedefs, known_structs, known_enums);
             return if cur.is_const && cur.ptr_depth == 1 {
                 format!("Ptr[{}]", inner_ty)
             } else {
@@ -670,9 +670,9 @@ impl CType {
     }
 }
 
-/// Emits a Wave 16 Isurus (`.nc`) module using `extern "C" { ... }`, `#[link(...)]`,
+/// Emits a Wave 16 Nomancry (`.nc`) module using `extern "C" { ... }`, `#[link(...)]`,
 /// `pub opaque type`, `#[repr(C)]`, and typed pointers (`Ptr[T]`, `MutPtr[T]`, `c_str`).
-pub fn emit_isurus_v2(
+pub fn emit_nc_v2(
     header: &ParsedHeader,
     module_name: &str,
     cap_name: &str,
@@ -693,7 +693,7 @@ pub fn emit_isurus_v2(
     let known_enums: HashSet<String> = header.enums.iter().map(|e| e.name.clone()).collect();
 
     out.push_str(&format!(
-        "// Generated by `isurus bindgen` (v2) — capability scope: FFI(\"{}\")\n",
+        "// Generated by `nc bindgen` (v2) — capability scope: FFI(\"{}\")\n",
         escaped_cap
     ));
     out.push_str(&format!("mod {}\n", mod_ident));
@@ -739,7 +739,7 @@ pub fn emit_isurus_v2(
                 out.push_str(&format!("pub struct {} {{\n", sname));
                 for f in &st.fields {
                     let fname = sanitize_ident(&f.name);
-                    let fty = f.ty.to_isurus_v2(&typedef_map, &known_structs, &known_enums);
+                    let fty = f.ty.to_nc_v2(&typedef_map, &known_structs, &known_enums);
                     out.push_str(&format!("  {}: {},\n", fname, fty));
                 }
                 out.push_str("}\n\n");
@@ -761,7 +761,7 @@ pub fn emit_isurus_v2(
                     format!(
                         "{}: {}",
                         sanitize_ident(&p.name),
-                        p.ty.to_isurus_v2(&typedef_map, &known_structs, &known_enums)
+                        p.ty.to_nc_v2(&typedef_map, &known_structs, &known_enums)
                     )
                 })
                 .collect();
@@ -770,7 +770,7 @@ pub fn emit_isurus_v2(
             }
             let rty = func
                 .ret_ty
-                .to_isurus_v2(&typedef_map, &known_structs, &known_enums);
+                .to_nc_v2(&typedef_map, &known_structs, &known_enums);
             let ret_part = if rty == "c_void" {
                 String::new()
             } else {
@@ -826,13 +826,13 @@ fn sanitize_ident(raw: &str) -> String {
     if out.chars().next().is_some_and(|c| c.is_ascii_digit()) {
         out.insert(0, '_');
     }
-    if is_isurus_keyword(&out) {
+    if is_nc_keyword(&out) {
         out.push('_');
     }
     out
 }
 
-fn is_isurus_keyword(s: &str) -> bool {
+fn is_nc_keyword(s: &str) -> bool {
     matches!(
         s,
         "mod"
@@ -1834,7 +1834,7 @@ ZEXTERN _Bool ZEXPORT zlib_is_ready(void);
         assert!(!def_names.contains(&"SQLITE_VERSION_STR"));
         assert!(!def_names.contains(&"SQLITE_BIT"));
 
-        let isr = emit_isurus(&parsed, "sqlite3_ffi", "sqlite3");
+        let isr = emit_nc(&parsed, "sqlite3_ffi", "sqlite3");
         assert!(isr.contains("mod sqlite3_ffi\n"));
         assert!(isr.contains("pub fn SQLITE_OK() -> i64 { return 0 }"));
         assert!(isr.contains("pub fn SQLITE_OPEN_READONLY() -> i64 { return 0x00000001 }"));
@@ -1870,7 +1870,7 @@ ZEXTERN _Bool ZEXPORT zlib_is_ready(void);
     #[test]
     fn parses_zlib_header_and_resolves_typedefs() {
         let parsed = parse_header(ZLIB_HEADER).expect("should parse zlib header");
-        let isr = emit_isurus(&parsed, "zlib_ffi", "zlib");
+        let isr = emit_nc(&parsed, "zlib_ffi", "zlib");
 
         assert!(isr.contains("mod zlib_ffi\n"));
         assert!(isr.contains("pub fn Z_MEM_ERROR() -> i64 { return -4 }"));
@@ -1919,13 +1919,13 @@ ZEXTERN _Bool ZEXPORT zlib_is_ready(void);
     }
 
     #[test]
-    fn sanitizes_isurus_keywords_and_escapes_cap_scope() {
+    fn sanitizes_nc_keywords_and_escapes_cap_scope() {
         let hdr = r#"
 int match(const char *type, int in, int fn);
 void plain_cb(int, double, void*);
 "#;
         let parsed = parse_header(hdr).unwrap();
-        let isr = emit_isurus(&parsed, "123-mod", "lib\"x");
+        let isr = emit_nc(&parsed, "123-mod", "lib\"x");
         assert!(isr.contains("mod _123_mod\n"));
         assert!(isr.contains(
             "pub extern fn match_(type: str, in_: i64, fn_: i64) -> i64 uses [FFI(\"lib\\\"x\")]"
@@ -1938,7 +1938,7 @@ void plain_cb(int, double, void*);
     #[test]
     fn every_emitted_function_carries_ffi_capability() {
         let parsed = parse_header(SQLITE_HEADER).unwrap();
-        let isr = emit_isurus(&parsed, "sqlite3", "sqlite3");
+        let isr = emit_nc(&parsed, "sqlite3", "sqlite3");
         let extern_lines: Vec<&str> = isr
             .lines()
             .filter(|l| l.starts_with("pub extern fn "))

@@ -30,7 +30,7 @@ fn find_flag(flag: str, fallback: str) -> str
 fn run_demo() -> i64
     uses [IO, Crypto.Rng, Crypto.HardwareKey]
 {
-    print("=== Pure-Isurus Post-Quantum Vault (X-Wing + ML-DSA-65 + Honey + BLAKE2b + HardwareKey) ===")
+    print("=== Pure-Nomancry Post-Quantum Vault (X-Wing + ML-DSA-65 + Honey + BLAKE2b + HardwareKey) ===")
 
     // 1. X-Wing Hybrid KEM (ML-KEM-768 + X25519) & ML-DSA-65 signature keys
     let vault_kem: XWingKeyPair = crypto_xwing_keygen()
@@ -171,7 +171,7 @@ fn serve_daemon(vault_path: str, port: i64) -> i64
 fn print_usage()
     uses [IO]
 {
-    print("pq_vault — Pure-Isurus Zero-Oracle Post-Quantum Vault")
+    print("pq_vault — Pure-Nomancry Zero-Oracle Post-Quantum Vault")
     print("Commands:")
     print("  demo")
     print("  init   --vault <path>")

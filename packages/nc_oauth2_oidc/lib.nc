@@ -1,4 +1,4 @@
-mod isurus_oauth2_oidc
+mod nc_oauth2_oidc
 
 // Experimental zero-capability (`allow = []`) Pure `.nc` OAuth2 + OpenID Connect 1.0 Core Library.
 //
@@ -723,7 +723,7 @@ pub fn sha256_b64url(s: str) -> res[str, str]
 // 6. Constant-Time Comparison (`state`, `nonce`, PKCE challenge)
 // ---------------------------------------------------------------------------
 
-// Fail-closed constant-time string comparison backed by Isurus runtime `ct_eq`.
+// Fail-closed constant-time string comparison backed by Nomancry runtime `ct_eq`.
 pub fn ct_eq_str(expected: str, provided: str) -> bool
     uses []
 {

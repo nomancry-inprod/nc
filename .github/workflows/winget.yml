@@ -38,7 +38,7 @@ jobs:
             winget install --manifest $manifest --scope user --disable-interactivity
             if ($LASTEXITCODE) { throw 'WinGet install failed' }
             $exe = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\nc.exe'
-            if ((& $exe --version) -notlike "isurus $ver*") { throw "Wrong installed version (expected isurus $ver)" }
+            if ((& $exe --version) -notlike "nc $ver*") { throw "Wrong installed version (expected nc $ver)" }
             & $exe check examples/hello.nc
             if ($LASTEXITCODE) { throw 'Check failed' }
           } finally {

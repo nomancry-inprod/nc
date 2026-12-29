@@ -5,9 +5,9 @@ use crate::ast::*;
 use crate::lexer::{self, Comment, Token, TokenKind};
 use crate::parser::{self, expr_to_string, pattern_to_string};
 
-/// Configuration for the Isurus source formatter (`isurus fmt`).
+/// Configuration for the Nomancry source formatter (`nc fmt`).
 ///
-/// Discovered automatically from `.isurusfmt.toml` or `isurusfmt.toml`
+/// Discovered automatically from `.ncfmt.toml` or `ncfmt.toml`
 /// in the target directory or any parent directory.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FmtConfig {
@@ -77,7 +77,7 @@ impl FmtConfig {
         cfg
     }
 
-    /// Walks upward from `start_dir` looking for `.isurusfmt.toml` or `isurusfmt.toml`.
+    /// Walks upward from `start_dir` looking for `.ncfmt.toml` or `ncfmt.toml`.
     /// Returns `FmtConfig::default()` if no config file is found or readable.
     pub fn discover(start_dir: &Path) -> FmtConfig {
         let initial = if start_dir.is_file() {
@@ -87,7 +87,7 @@ impl FmtConfig {
         };
         let mut cur = Some(initial);
         while let Some(dir) = cur {
-            for name in [".isurusfmt.toml", "isurusfmt.toml"] {
+            for name in [".ncfmt.toml", "ncfmt.toml"] {
                 let candidate = dir.join(name);
                 if candidate.is_file() {
                     if let Ok(text) = fs::read_to_string(&candidate) {
@@ -1530,7 +1530,7 @@ mod wave16_fmt_tests {
             .duration_since(UNIX_EPOCH)
             .expect("clock")
             .as_nanos();
-        let dir = std::env::temp_dir().join(format!("isurus_w16_fmt_{label}_{nanos}"));
+        let dir = std::env::temp_dir().join(format!("nc_w16_fmt_{label}_{nanos}"));
         fs::create_dir_all(&dir).expect("mkdir");
         dir
     }
@@ -1557,7 +1557,7 @@ mod wave16_fmt_tests {
         let root = temp_dir("discover");
         let nested = root.join("src").join("sub");
         fs::create_dir_all(&nested).expect("mkdir nested");
-        fs::write(root.join(".isurusfmt.toml"), "indent_width = 2\nsort_imports = true\n").expect("write");
+        fs::write(root.join(".ncfmt.toml"), "indent_width = 2\nsort_imports = true\n").expect("write");
         let found = FmtConfig::discover(&nested);
         assert_eq!(found.indent_width, 2);
         assert!(found.sort_imports);

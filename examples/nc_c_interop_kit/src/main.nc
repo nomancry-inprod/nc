@@ -1,14 +1,14 @@
 mod nc_c_interop_kit
 
-// Isurus C99 Runtime Interop Kit (Wave 10 #100)
+// Nomancry C99 Runtime Interop Kit (Wave 10 #100)
 //
-// Demonstrates an Isurus `.nc` application designed to coexist cleanly with
+// Demonstrates an Nomancry `.nc` application designed to coexist cleanly with
 // the unified 54-header C99 runtime SDK (`runtime/nc_stack.h`, version
-// "isurus-stack-1.1.0"):
-//   - #[derive(Json)] descriptor matching isurus_stack_capabilities_json()
+// "nc-stack-1.1.0"):
+//   - #[derive(Json)] descriptor matching nc_stack_capabilities_json()
 //   - #[no_heap] contract-checked module-count and subsystem validation
 //   - Capability-scoped config loading (`uses [Env]`)
-//   - Built-in unit tests runnable with `isurus test`
+//   - Built-in unit tests runnable with `nc test`
 
 #[derive(Json)]
 pub struct StackSubsystems {
@@ -64,7 +64,7 @@ pub fn ring_writable(cap: i64, len: i64) -> i64
 
 pub fn default_capabilities() -> StackCapabilities {
     return StackCapabilities {
-        version: "isurus-stack-1.1.0",
+        version: "nc-stack-1.1.0",
         modules: expected_module_count(true),
         subsystems: StackSubsystems {
             core: true,
@@ -94,7 +94,7 @@ pub fn env_or(key: str, fallback: str) -> str
 }
 
 // ---------------------------------------------------------------------------
-// Unit tests (`isurus test`)
+// Unit tests (`nc test`)
 // ---------------------------------------------------------------------------
 
 pub fn test_sdk_module_counts() {
@@ -114,13 +114,13 @@ pub fn test_ring_buffer_math() {
 pub fn test_capabilities_json_roundtrip() {
     let caps = default_capabilities()
     let encoded = StackCapabilities_to_json(caps)
-    assert(str_contains(encoded, "\"version\":\"isurus-stack-1.1.0\""))
+    assert(str_contains(encoded, "\"version\":\"nc-stack-1.1.0\""))
     assert(str_contains(encoded, "\"modules\":54"))
     assert(str_contains(encoded, "\"network\":true"))
 
     match StackCapabilities_from_json(encoded) {
         Ok(decoded) => {
-            assert_str_eq(decoded.version, "isurus-stack-1.1.0")
+            assert_str_eq(decoded.version, "nc-stack-1.1.0")
             assert_eq(decoded.modules, 54)
             assert(decoded.subsystems.core)
             assert(decoded.subsystems.network)
@@ -139,7 +139,7 @@ pub fn test_capabilities_json_roundtrip() {
 pub fn main() -> i64
     uses [IO, Env]
 {
-    let ver = env_or("ISURUS_SDK_VERSION", "isurus-stack-1.1.0")
+    let ver = env_or("NC_SDK_VERSION", "nc-stack-1.1.0")
     let caps = default_capabilities()
     let encoded = StackCapabilities_to_json(caps)
 

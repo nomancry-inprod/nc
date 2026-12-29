@@ -1,4 +1,4 @@
-mod test_isurus_concurrency
+mod test_nc_concurrency
 import lib
 
 pub fn test_deadline_budget() -> bool {

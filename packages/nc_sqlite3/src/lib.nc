@@ -1,6 +1,6 @@
-mod isurus_sqlite3
+mod nc_sqlite3
 
-// Pure-Isurus bindings for system libsqlite3 via first-class extern "C".
+// Pure-Nomancry bindings for system libsqlite3 via first-class extern "C".
 
 pub opaque type Sqlite3;
 pub opaque type Sqlite3Stmt;

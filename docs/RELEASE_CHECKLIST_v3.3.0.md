@@ -10,7 +10,7 @@
 - [ ] **Zero-dependency invariant:** `Cargo.toml` `[dependencies]` remains empty.
 - [ ] **Strict ISO C99 runtime cleanliness:**
   ```sh
-  printf '#include "nc_rt.h"\nint main(void) { isurus_print("ok"); return 0; }\n' > /tmp/nc_strict.c
+  printf '#include "nc_rt.h"\nint main(void) { nc_print("ok"); return 0; }\n' > /tmp/nc_strict.c
   cc -std=c99 -Wall -Wextra -Werror -pthread -I runtime /tmp/nc_strict.c -o /tmp/nc_strict && /tmp/nc_strict
   rm -f /tmp/nc_strict.c /tmp/nc_strict
   ```

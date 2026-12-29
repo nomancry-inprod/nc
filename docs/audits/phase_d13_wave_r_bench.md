@@ -14,11 +14,11 @@
 
 ## 1. Emitted C Size Delta (Wave O `628b1b5` → Wave R `e59fa2f`)
 
-| Program | Wave O Lines | Wave R Lines | Line Delta | Wave O Bytes | Wave R Bytes | Byte Delta | `static inline` (O → R) | Enabled `ISURUS_RT_*` Sections |
+| Program | Wave O Lines | Wave R Lines | Line Delta | Wave O Bytes | Wave R Bytes | Byte Delta | `static inline` (O → R) | Enabled `NC_RT_*` Sections |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
-| `minimal_num` | 3,088 | 3,145 | +57 (+1.8%) | 102,643 | 105,070 | +2,427 (+2.4%) | 228 → 238 (+10, +4.4%) | `ISURUS_RT_SLIM` (0 optional) |
-| `str_heavy` | 3,171 | 3,230 | +59 (+1.9%) | 105,739 | 108,277 | +2,538 (+2.4%) | 230 → 240 (+10, +4.3%) | `ISURUS_RT_SLIM` (0 optional) |
-| **`v32_rest_api`** | **7,326** | **6,126** | **-1,200 (-16.4%)** | **255,218** | **210,834** | **-44,384 (-17.4%)** | **377 → 340 (-37, -9.8%)** | 4 optional (`HTTP_WS_T2`, `SIGNALS_V21`, `STDLIB_V26`, `TCP_V22`) + `ISURUS_RT_SLIM` (dropped `CRYPTO`, `DECEPTION`, `REGEX_TIME_V24`) |
+| `minimal_num` | 3,088 | 3,145 | +57 (+1.8%) | 102,643 | 105,070 | +2,427 (+2.4%) | 228 → 238 (+10, +4.4%) | `NC_RT_SLIM` (0 optional) |
+| `str_heavy` | 3,171 | 3,230 | +59 (+1.9%) | 105,739 | 108,277 | +2,538 (+2.4%) | 230 → 240 (+10, +4.3%) | `NC_RT_SLIM` (0 optional) |
+| **`v32_rest_api`** | **7,326** | **6,126** | **-1,200 (-16.4%)** | **255,218** | **210,834** | **-44,384 (-17.4%)** | **377 → 340 (-37, -9.8%)** | 4 optional (`HTTP_WS_T2`, `SIGNALS_V21`, `STDLIB_V26`, `TCP_V22`) + `NC_RT_SLIM` (dropped `CRYPTO`, `DECEPTION`, `REGEX_TIME_V24`) |
 
 ---
 
@@ -77,5 +77,5 @@
 1. **R08 C bloat cut is verified exact on `v32_rest_api`:** `7,326 → 6,126` lines (`-16.4%`) / `255,218 → 210,834` bytes (`-17.4%`), dropping `CRYPTO`, `DECEPTION`, and `REGEX_TIME_V24` sections (`static inline`: `377 → 340`).
 2. **End-to-end compile latency on `v32_rest_api` is flat vs Wave O:** dev `-O1` is `288.05 → 287.90 ms` (`-0.15 ms`, `-0.1%`), release `-O3` is `995.50 → 1,024.77 ms` (`+29.27 ms`, `+2.9%`, within run variance vs `gcc -O3` `1,008.73 → 999.83 ms`, `-0.9%`).
 3. **Why `-17.4%` C size didn't cut wall-clock meaningfully:** `-ftime-report` shows `v32_rest_api -O1` parsing dropped `0.12s → 0.10s` (`-20 ms`), but `phase opt and generate` stayed `0.25s` (71% of `-O1`, 91% of `-O3`) because the 3 dropped optional sections were mostly uncalled `static inline` functions. The remaining bottleneck is still header-only `static inline` runtime helpers re-optimized on every build (precompiling core runtime to a cached `.o`/`.a` remains the lever for material wall-clock gains).
-4. **Slight regression on `minimal_num` / `str_heavy`:** Both emit `+10` more `static inline` functions (`+57/+59` lines, `+2.4%` bytes) in `ISURUS_RT_SLIM` compared to Wave O, adding `+3.79..+4.62 ms` on `minimal_num` and `+18.28..+28.50 ms` on `str_heavy`.
-5. **Note on `isurus_320`:** Read-only verified; no files under `/tmp/nc_320` were modified.
+4. **Slight regression on `minimal_num` / `str_heavy`:** Both emit `+10` more `static inline` functions (`+57/+59` lines, `+2.4%` bytes) in `NC_RT_SLIM` compared to Wave O, adding `+3.79..+4.62 ms` on `minimal_num` and `+18.28..+28.50 ms` on `str_heavy`.
+5. **Note on `nc_320`:** Read-only verified; no files under `/tmp/nc_320` were modified.

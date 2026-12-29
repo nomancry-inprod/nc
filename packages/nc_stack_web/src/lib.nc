@@ -1,14 +1,14 @@
-mod isurus_stack_web
+mod nc_stack_web
 
-// Native Isurus Web Framework Package (`isurus_stack_web`)
+// Native Nomancry Web Framework Package (`nc_stack_web`)
 //
-// Zero-capability pure HTTP framework primitives written in Isurus (`.nc`):
+// Zero-capability pure HTTP framework primitives written in Nomancry (`.nc`):
 //   - Typed `HttpRequest`, `HttpResponse`, and RFC 9457 `ProblemDetails` with `#[derive(Json)]`
 //   - Path-traversal-safe route pattern matching (`/v1/items/:id`) and param extraction
 //   - Status-code response builders (`ok_json`, `bad_request`, `unauthorized`,
 //     `too_many_requests`, `not_found`, `method_not_allowed`)
 //   - Token-bucket rate-limit decision logic with formal `pre`/`post` contracts
-//   - Built-in `test_*` unit tests runnable via `isurus test`
+//   - Built-in `test_*` unit tests runnable via `nc test`
 
 // ---------------------------------------------------------------------------
 // Core HTTP & RFC 9457 Data Types
@@ -551,7 +551,7 @@ pub fn dispatch_items_request(req: HttpRequest, bucket: TokenBucketState, now_ms
 }
 
 // ---------------------------------------------------------------------------
-// Built-in Unit Tests (run via `isurus test`)
+// Built-in Unit Tests (run via `nc test`)
 // ---------------------------------------------------------------------------
 
 pub fn test_route_matching_and_params() {

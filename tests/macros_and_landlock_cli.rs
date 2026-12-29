@@ -2,7 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
@@ -21,7 +21,7 @@ struct TempCase {
 impl TempCase {
     fn new(label: &str) -> Self {
         let dir = std::env::temp_dir().join(format!(
-            "isurus_mac_ll_{}_{}",
+            "nc_mac_ll_{}_{}",
             label,
             std::process::id()
         ));
@@ -37,10 +37,10 @@ impl TempCase {
     }
 
     fn run_args(&self, args: &[&str]) -> std::process::Output {
-        Command::new(isurus_bin())
+        Command::new(nc_bin())
             .args(args)
             .output()
-            .expect("invoke isurus binary")
+            .expect("invoke nc binary")
     }
 }
 
@@ -168,14 +168,14 @@ pub fn main() uses [IO] {
     let c_code = stdout_norm(&emit);
     let main_body = c_code.split("int main(int argc, char** argv)").nth(1).expect("missing main");
     assert!(
-        main_body.contains("isurus_sandbox_apply(ISURUS_SANDBOX_ALLOW_NONE, isurus_sb_ro, (size_t)1u, isurus_sb_rw, (size_t)1u, 0)"),
+        main_body.contains("nc_sandbox_apply(NC_SANDBOX_ALLOW_NONE, nc_sb_ro, (size_t)1u, nc_sb_rw, (size_t)1u, 0)"),
         "missing unified cross-OS sandbox apply call in main:\n{}",
         main_body
     );
     // Verify Linux path inside embedded header still applies Landlock before seccomp.
-    let apply_body = c_code.split("static inline int isurus_sandbox_apply(").nth(1).expect("missing isurus_sandbox_apply");
-    let ll_pos = apply_body.find("isurus_sandbox_apply_landlock(").expect("missing landlock call in isurus_sandbox_apply");
-    let sc_pos = apply_body.find("isurus_sandbox_apply_seccomp(").expect("missing seccomp call in isurus_sandbox_apply");
+    let apply_body = c_code.split("static inline int nc_sandbox_apply(").nth(1).expect("missing nc_sandbox_apply");
+    let ll_pos = apply_body.find("nc_sandbox_apply_landlock(").expect("missing landlock call in nc_sandbox_apply");
+    let sc_pos = apply_body.find("nc_sandbox_apply_seccomp(").expect("missing seccomp call in nc_sandbox_apply");
     assert!(ll_pos < sc_pos, "Landlock must be applied before seccomp on Linux");
 
     // Verify advisory run works cleanly with --sandbox-ro and --sandbox-rw.

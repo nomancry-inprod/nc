@@ -1,5 +1,5 @@
-name: Setup Isurus
-description: Install the Isurus compiler across Linux, macOS, and Windows with SHA-256 verification and optional toolchain caching.
+name: Setup Nomancry
+description: Install the Nomancry compiler across Linux, macOS, and Windows with SHA-256 verification and optional toolchain caching.
 author: benthica
 branding:
   icon: terminal
@@ -11,11 +11,11 @@ inputs:
     required: false
     default: 'latest'
   prefix:
-    description: Installation prefix; binary is installed to <prefix>/bin/isurus(.exe). Defaults to ~/.local (Unix) or %LOCALAPPDATA%\Programs\isurus (Windows).
+    description: Installation prefix; binary is installed to <prefix>/bin/nc(.exe). Defaults to ~/.local (Unix) or %LOCALAPPDATA%\Programs\nc (Windows).
     required: false
     default: ''
   cache:
-    description: Enable GitHub Actions cache for downloaded Isurus compiler binaries (recommended for pinned versions).
+    description: Enable GitHub Actions cache for downloaded Nomancry compiler binaries (recommended for pinned versions).
     required: false
     default: 'true'
   cache-key-suffix:
@@ -43,7 +43,7 @@ outputs:
     description: Full path to the installed nc (or nc.exe) binary.
     value: ${{ steps.install.outputs.binary-path || steps.verify-cache.outputs.binary-path }}
   bin-dir:
-    description: Directory containing the installed isurus binary.
+    description: Directory containing the installed nc binary.
     value: ${{ steps.resolve.outputs.bin-dir }}
   sha256-verified:
     description: Whether SHA256SUMS verification succeeded on install or cache restore ('true' or 'false').
@@ -69,10 +69,10 @@ runs:
       run: |
         set -euo pipefail
 
-        REPO="benthica/isurus"
+        REPO="nomancry-inprod/nomancry"
 
         die() {
-          printf 'setup-isurus: error: %s\n' "$*" >&2
+          printf 'setup-nc: error: %s\n' "$*" >&2
           exit 1
         }
 
@@ -133,12 +133,12 @@ runs:
           Linux)
             os_name="linux"
             archive_ext="tar.gz"
-            bin_name="isurus"
+            bin_name="nc"
             ;;
           Darwin)
             os_name="macos"
             archive_ext="tar.gz"
-            bin_name="isurus"
+            bin_name="nc"
             ;;
           MINGW*|MSYS*|CYGWIN*)
             os_name="windows"
@@ -170,10 +170,10 @@ runs:
           if [ -n "$raw_prefix" ]; then
             bin_dir="$raw_prefix/bin"
           else
-            bin_dir="${LOCALAPPDATA:-${HOME:-.}/AppData/Local}/Programs/isurus"
+            bin_dir="${LOCALAPPDATA:-${HOME:-.}/AppData/Local}/Programs/nc"
           fi
         else
-          asset="isurus-${os_name}-${arch_name}.${archive_ext}"
+          asset="nc-${os_name}-${arch_name}.${archive_ext}"
           if [ -n "$raw_prefix" ]; then
             bin_dir="$raw_prefix/bin"
           else
@@ -186,7 +186,7 @@ runs:
         if [ "$raw_cache" = "true" ] && [ "$version" != "latest" ]; then
           cache_enabled="true"
         fi
-        cache_key="isurus-v2-${os_name}-${arch_name}-${version}"
+        cache_key="nc-v2-${os_name}-${arch_name}-${version}"
         if [ -n "$raw_suffix" ]; then
           cache_key="${cache_key}-${raw_suffix}"
         fi
@@ -203,7 +203,7 @@ runs:
           printf 'cache-key=%s\n' "$cache_key"
         } >> "$GITHUB_OUTPUT"
 
-    - name: Restore Isurus toolchain from cache
+    - name: Restore Nomancry toolchain from cache
       id: cache
       if: steps.resolve.outputs.cache-enabled == 'true'
       uses: actions/cache@v4
@@ -222,7 +222,7 @@ runs:
       run: |
         set -euo pipefail
         if [ ! -f "$INSTALL_PATH" ]; then
-          printf 'setup-isurus: error: cache hit reported but binary missing at %s\n' "$INSTALL_PATH" >&2
+          printf 'setup-nc: error: cache hit reported but binary missing at %s\n' "$INSTALL_PATH" >&2
           exit 1
         fi
         "$INSTALL_PATH" --version
@@ -233,9 +233,9 @@ runs:
           printf 'binary-path=%s\n' "$INSTALL_PATH"
           printf 'sha256-verified=true\n'
         } >> "$GITHUB_OUTPUT"
-        printf 'setup-isurus: restored cached binary at %s\n' "$INSTALL_PATH" >&2
+        printf 'setup-nc: restored cached binary at %s\n' "$INSTALL_PATH" >&2
 
-    - name: Download, verify SHA-256, and install Isurus
+    - name: Download, verify SHA-256, and install Nomancry
       id: install
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
@@ -251,14 +251,14 @@ runs:
       run: |
         set -euo pipefail
 
-        REPO="benthica/isurus"
+        REPO="nomancry-inprod/nomancry"
 
         log() {
-          printf 'setup-isurus: %s\n' "$*" >&2
+          printf 'setup-nc: %s\n' "$*" >&2
         }
 
         die() {
-          printf 'setup-isurus: error: %s\n' "$*" >&2
+          printf 'setup-nc: error: %s\n' "$*" >&2
           exit 1
         }
 
@@ -322,8 +322,8 @@ runs:
               if command -v cygpath >/dev/null 2>&1; then
                 target="$(cygpath -w "$file")"
               fi
-              ISURUS_HASH_TARGET="$target" pwsh -NoProfile -NonInteractive -Command \
-                '(Get-FileHash -Algorithm SHA256 -LiteralPath $env:ISURUS_HASH_TARGET).Hash.ToLowerInvariant()'
+              NC_HASH_TARGET="$target" pwsh -NoProfile -NonInteractive -Command \
+                '(Get-FileHash -Algorithm SHA256 -LiteralPath $env:NC_HASH_TARGET).Hash.ToLowerInvariant()'
               ;;
             *)
               die "no SHA-256 tool available"
@@ -371,9 +371,9 @@ runs:
                   ps_src="$(cygpath -w "$archive_path")"
                   ps_dst="$(cygpath -w "$dest_dir")"
                 fi
-                ISURUS_ZIP_SRC="$ps_src" ISURUS_ZIP_DST="$ps_dst" "$ps_bin" \
+                NC_ZIP_SRC="$ps_src" NC_ZIP_DST="$ps_dst" "$ps_bin" \
                   -NoProfile -NonInteractive -Command \
-                  'Expand-Archive -LiteralPath $env:ISURUS_ZIP_SRC -DestinationPath $env:ISURUS_ZIP_DST -Force'
+                  'Expand-Archive -LiteralPath $env:NC_ZIP_SRC -DestinationPath $env:NC_ZIP_DST -Force'
               fi
               ;;
             *)
@@ -384,7 +384,7 @@ runs:
 
         downloader="$(find_downloader)"
         sha_tool="$(find_sha256_tool)"
-        tmp_dir="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/setup-isurus.XXXXXX")"
+        tmp_dir="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/setup-nc.XXXXXX")"
         cleanup() {
           rm -rf "$tmp_dir"
         }

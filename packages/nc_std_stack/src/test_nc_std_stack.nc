@@ -1,4 +1,4 @@
-mod test_isurus_std_stack
+mod test_nc_std_stack
 import lib
 
 pub fn test_std_stack_helpers() -> bool {

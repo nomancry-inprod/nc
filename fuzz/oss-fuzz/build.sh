@@ -15,7 +15,7 @@
 #
 ################################################################################
 
-$CC $CFLAGS -std=c99 -D_GNU_SOURCE -DISURUS_LIBFUZZER -Iruntime \
+$CC $CFLAGS -std=c99 -D_GNU_SOURCE -DNC_LIBFUZZER -Iruntime \
   -c tests/fuzz/fuzz_crypto_and_protocols.c \
   -o "$WORK/fuzz_crypto_and_protocols.o"
 

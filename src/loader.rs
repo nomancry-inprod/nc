@@ -638,7 +638,7 @@ fn dfs_load(
                 );
                 if let Some(manifest_path) = find_unlocked_manifest_with_deps(base_dir) {
                     let hint = format!(
-                        "run 'isurus lock --manifest {}' first",
+                        "run 'nc lock --manifest {}' first",
                         manifest_path.display()
                     );
                     msg.push_str(&format!("; hint: {}", hint));
@@ -678,7 +678,7 @@ fn dfs_load(
                     format!("circular import detected: {}", cycle.join(" -> ")),
                 )
                 .with_patch(format!(
-                    "Isurus requires a DAG module graph; break cycle: {}",
+                    "Nomancry requires a DAG module graph; break cycle: {}",
                     cycle.join(" -> ")
                 )),
             );
@@ -1228,7 +1228,7 @@ mod tests {
     fn make_temp_dir(label: &str) -> PathBuf {
         let id = TEST_COUNTER.fetch_add(1, Ordering::Relaxed);
         let dir = std::env::temp_dir().join(format!(
-            "isurus_loader_e263_{}_{}_{}",
+            "nc_loader_e263_{}_{}_{}",
             label,
             std::process::id(),
             id
@@ -1367,7 +1367,7 @@ mod tests {
     }
 
     #[test]
-    fn e212_hints_isurus_lock_when_manifest_has_deps_and_lock_missing() {
+    fn e212_hints_nc_lock_when_manifest_has_deps_and_lock_missing() {
         let dir = make_temp_dir("e212_lock_hint");
         let manifest_path = dir.join("nc.toml");
         fs::write(
@@ -1384,7 +1384,7 @@ mod tests {
             .iter()
             .find(|d| d.code == "E212_IMPORT_NOT_FOUND")
             .unwrap_or_else(|| panic!("expected E212_IMPORT_NOT_FOUND, got: {:?}", diags));
-        let expected = format!("run 'isurus lock --manifest {}' first", manifest_path.display());
+        let expected = format!("run 'nc lock --manifest {}' first", manifest_path.display());
         assert!(
             e212.message.contains(&expected),
             "expected message containing {:?}, got: {:?}",

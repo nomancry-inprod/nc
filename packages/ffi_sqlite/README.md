@@ -5,12 +5,12 @@ Capability-gated Nomancry wrapper for SQLite 3 using scoped `FFI("sqlite3")`.
 ## Prerequisites
 
 - **Runtime**: SQLite 3 shared library (`libsqlite3.so.0`, e.g., Debian/Ubuntu package `libsqlite3-0`).
-- **Build / linking**: SQLite 3 development headers and unversioned linker symlink (`sqlite3.h`, `libsqlite3.so`, e.g., `libsqlite3-dev`), plus a C toolchain (`cc`/`gcc`) and a native shim exporting the `isurus_sqlite3_*` symbols declared in `lib.nc`.
+- **Build / linking**: SQLite 3 development headers and unversioned linker symlink (`sqlite3.h`, `libsqlite3.so`, e.g., `libsqlite3-dev`), plus a C toolchain (`cc`/`gcc`) and a native shim exporting the `nc_sqlite3_*` symbols declared in `lib.nc`.
 - Note: This package contains only the Nomancry FFI declarations (`lib.nc`) and manifest (`nc.toml`); no `.c`/`.h` shim files are bundled here.
 
 ## Capabilities & Policy
 
-- **Primary**: `FFI("sqlite3")` (all 11 `extern fn isurus_sqlite3_*` bindings and public wrappers are scoped to `"sqlite3"`).
+- **Primary**: `FFI("sqlite3")` (all 11 `extern fn nc_sqlite3_*` bindings and public wrappers are scoped to `"sqlite3"`).
 - **Secondary**: `FS.Read`, `FS.Write` (`sqlite_open` only, for database file access).
 - **Pure**: `sqlite_is_open` requires no capabilities.
 

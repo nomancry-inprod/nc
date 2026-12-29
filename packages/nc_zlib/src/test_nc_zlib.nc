@@ -1,4 +1,4 @@
-mod test_isurus_zlib
+mod test_nc_zlib
 
 import lib
 

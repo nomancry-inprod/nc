@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
@@ -25,7 +25,7 @@ impl TempCase {
     fn new(label: &str) -> Self {
         let id = COUNTER.fetch_add(1, Ordering::Relaxed);
         let dir = std::env::temp_dir().join(format!(
-            "isurus_hof_generics_{}_{}_{}",
+            "nc_hof_generics_{}_{}_{}",
             label,
             std::process::id(),
             id
@@ -41,12 +41,12 @@ impl TempCase {
         path
     }
 
-    fn run_isurus(&self, args: &[&str], file: &Path) -> std::process::Output {
-        Command::new(isurus_bin())
+    fn run_nc(&self, args: &[&str], file: &Path) -> std::process::Output {
+        Command::new(nc_bin())
             .args(args)
             .arg(file.to_str().expect("utf-8 fixture path"))
             .output()
-            .expect("invoke isurus binary")
+            .expect("invoke nc binary")
     }
 }
 
@@ -98,10 +98,10 @@ pub fn main() uses [IO] {
 }
 "#;
     let file = case.write_file("hof_i64.nc", src);
-    let out = case.run_isurus(&["run"], &file);
+    let out = case.run_nc(&["run"], &file);
     assert!(
         out.status.success(),
-        "isurus run failed:\nstdout:\n{}\nstderr:\n{}",
+        "nc run failed:\nstdout:\n{}\nstderr:\n{}",
         stdout_norm(&out),
         stderr_norm(&out)
     );
@@ -146,10 +146,10 @@ pub fn main() uses [IO] {
 }
 "#;
     let file = case.write_file("chain_empty.nc", src);
-    let out = case.run_isurus(&["run"], &file);
+    let out = case.run_nc(&["run"], &file);
     assert!(
         out.status.success(),
-        "isurus run failed:\nstdout:\n{}\nstderr:\n{}",
+        "nc run failed:\nstdout:\n{}\nstderr:\n{}",
         stdout_norm(&out),
         stderr_norm(&out)
     );
@@ -183,7 +183,7 @@ fn tag(s: str) -> str {
 }
 
 pub fn main() uses [IO] {
-    let words = ["hi", "rust", "go", "isurus", "c"]
+    let words = ["hi", "rust", "go", "nc", "c"]
     let prefix = "p:"
 
     let long_words = words.filter(is_long)
@@ -196,34 +196,34 @@ pub fn main() uses [IO] {
 
     let lens = words.map(|w| w.len())
     print(f"total_len={lens.fold(0, |a, b| a + b)}")
-    print(f"any_isurus={words.any(|w| w.starts_with("isu"))}")
+    print(f"any_nc={words.any(|w| w.starts_with("isu"))}")
     print(f"all_nonempty={words.all(|w| !w.is_empty())}")
 }
 "#;
     let file = case.write_file("hof_str.nc", src);
-    let out = case.run_isurus(&["run"], &file);
+    let out = case.run_nc(&["run"], &file);
     assert!(
         out.status.success(),
-        "isurus run failed:\nstdout:\n{}\nstderr:\n{}",
+        "nc run failed:\nstdout:\n{}\nstderr:\n{}",
         stdout_norm(&out),
         stderr_norm(&out)
     );
     assert_eq!(
         stdout_norm(&out),
-        "joined=p:rust,p:isurus\n\
-         chained=!hi!rust!go!isurus\n\
+        "joined=p:rust,p:nc\n\
+         chained=!hi!rust!go!nc\n\
          total_len=15\n\
-         any_isurus=true\n\
+         any_nc=true\n\
          all_nonempty=true\n"
     );
 
     // Emit C99 and compile/run with ASan+UBSan to prove 100% sound Perceus RC.
     let c_file = case.dir.join("hof_str.c");
     let bin_path = case.dir.join("hof_str_asan");
-    let emit_out = case.run_isurus(&["emit-c"], &file);
+    let emit_out = case.run_nc(&["emit-c"], &file);
     assert!(
         emit_out.status.success(),
-        "isurus emit-c failed:\nstderr:\n{}",
+        "nc emit-c failed:\nstderr:\n{}",
         stderr_norm(&emit_out)
     );
     fs::write(&c_file, &emit_out.stdout).expect("write emitted C");
@@ -268,10 +268,10 @@ pub fn main() uses [IO] {
     );
     assert_eq!(
         stdout_norm(&run_asan),
-        "joined=p:rust,p:isurus\n\
-         chained=!hi!rust!go!isurus\n\
+        "joined=p:rust,p:nc\n\
+         chained=!hi!rust!go!nc\n\
          total_len=15\n\
-         any_isurus=true\n\
+         any_nc=true\n\
          all_nonempty=true\n"
     );
 }
@@ -345,7 +345,7 @@ pub fn main() {
 
     for (name, src, expected_code) in cases {
         let f = case.write_file(&format!("{name}.nc"), src);
-        let out = case.run_isurus(&["check"], &f);
+        let out = case.run_nc(&["check"], &f);
         assert!(
             !out.status.success(),
             "expected check failure for {name}, but it succeeded"

@@ -1,29 +1,29 @@
 /*
  * nc_pq_shim.c — Hardened ISO C99 shim for packages/ffi_postgres/lib.nc.
  *
- * Implements all 15 `extern fn isurus_pq_*` symbols declared in lib.nc:
- *   1. isurus_pq_connectdb
- *   2. isurus_pq_finish
- *   3. isurus_pq_status
- *   4. isurus_pq_error_message
- *   5. isurus_pq_exec_params_0
- *   6. isurus_pq_exec_params_1_text
- *   7. isurus_pq_exec_params_2_text
- *   8. isurus_pq_exec_params_1_int64
- *   9. isurus_pq_result_status
- *  10. isurus_pq_result_error_message
- *  11. isurus_pq_ntuples
- *  12. isurus_pq_nfields
- *  13. isurus_pq_getvalue
- *  14. isurus_pq_clear
- *  15. isurus_pq_lib_version
+ * Implements all 15 `extern fn nc_pq_*` symbols declared in lib.nc:
+ *   1. nc_pq_connectdb
+ *   2. nc_pq_finish
+ *   3. nc_pq_status
+ *   4. nc_pq_error_message
+ *   5. nc_pq_exec_params_0
+ *   6. nc_pq_exec_params_1_text
+ *   7. nc_pq_exec_params_2_text
+ *   8. nc_pq_exec_params_1_int64
+ *   9. nc_pq_result_status
+ *  10. nc_pq_result_error_message
+ *  11. nc_pq_ntuples
+ *  12. nc_pq_nfields
+ *  13. nc_pq_getvalue
+ *  14. nc_pq_clear
+ *  15. nc_pq_lib_version
  *
  * Security & hardening properties:
  *   - Strict ISO C99 (-std=c99 -Wall -Wextra -Wpedantic -Werror).
  *   - No raw PQexec or SQL string concatenation; every query executes via PQexecParams.
  *   - Null-pointer and bounds guards on all handles, strings, and row/column indices.
  *   - Safe pointer <-> int64_t handle conversions via uintptr_t/intptr_t.
- *   - Defaults TLS mode to sslmode=verify-full when ISURUS_PG_SSLMODE_VERIFY_DEFAULT != 0
+ *   - Defaults TLS mode to sslmode=verify-full when NC_PG_SSLMODE_VERIFY_DEFAULT != 0
  *     and the caller has not explicitly specified sslmode in conninfo.
  */
 
@@ -37,17 +37,17 @@
 
 #include <libpq-fe.h>
 
-#ifndef ISURUS_PG_SSLMODE_VERIFY_DEFAULT
-#define ISURUS_PG_SSLMODE_VERIFY_DEFAULT 1
+#ifndef NC_PG_SSLMODE_VERIFY_DEFAULT
+#define NC_PG_SSLMODE_VERIFY_DEFAULT 1
 #endif
 
-/* Compile-time guarantee that opaque libpq pointers fit in Isurus i64 handles. */
+/* Compile-time guarantee that opaque libpq pointers fit in Nomancry i64 handles. */
 #if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
 _Static_assert(sizeof(void *) <= sizeof(int64_t), "pointer must fit in int64_t");
 #elif defined(__GNUC__) || defined(__clang__)
 __extension__ _Static_assert(sizeof(void *) <= sizeof(int64_t), "pointer must fit in int64_t");
 #else
-typedef char isurus_pq_ptr_fits_i64[(sizeof(void *) <= sizeof(int64_t)) ? 1 : -1];
+typedef char nc_pq_ptr_fits_i64[(sizeof(void *) <= sizeof(int64_t)) ? 1 : -1];
 #endif
 
 static int64_t pgconn_to_handle(PGconn *conn) {
@@ -78,7 +78,7 @@ static PGresult *handle_to_pgres(int64_t handle) {
     return (PGresult *)(uintptr_t)(intptr_t)handle;
 }
 
-#if ISURUS_PG_SSLMODE_VERIFY_DEFAULT
+#if NC_PG_SSLMODE_VERIFY_DEFAULT
 
 static int starts_with_ci(const char *s, const char *prefix) {
     size_t i = 0;
@@ -211,16 +211,16 @@ static char *with_default_sslmode(const char *conninfo) {
     }
 }
 
-#endif /* ISURUS_PG_SSLMODE_VERIFY_DEFAULT */
+#endif /* NC_PG_SSLMODE_VERIFY_DEFAULT */
 
-int64_t isurus_pq_connectdb(const char *conninfo) {
+int64_t nc_pq_connectdb(const char *conninfo) {
     PGconn *conn = NULL;
 
     if (conninfo == NULL) {
         return 0;
     }
 
-#if ISURUS_PG_SSLMODE_VERIFY_DEFAULT
+#if NC_PG_SSLMODE_VERIFY_DEFAULT
     {
         int uri_mode = is_pg_uri(conninfo);
         if (conninfo[0] == '\0' || !conninfo_has_sslmode(conninfo, uri_mode)) {
@@ -240,7 +240,7 @@ int64_t isurus_pq_connectdb(const char *conninfo) {
     return pgconn_to_handle(conn);
 }
 
-int64_t isurus_pq_finish(int64_t conn) {
+int64_t nc_pq_finish(int64_t conn) {
     PGconn *c = handle_to_pgconn(conn);
     if (c != NULL) {
         PQfinish(c);
@@ -248,7 +248,7 @@ int64_t isurus_pq_finish(int64_t conn) {
     return 0;
 }
 
-int64_t isurus_pq_status(int64_t conn) {
+int64_t nc_pq_status(int64_t conn) {
     PGconn *c = handle_to_pgconn(conn);
     if (c == NULL) {
         return (int64_t)CONNECTION_BAD;
@@ -256,7 +256,7 @@ int64_t isurus_pq_status(int64_t conn) {
     return (int64_t)PQstatus(c);
 }
 
-const char *isurus_pq_error_message(int64_t conn) {
+const char *nc_pq_error_message(int64_t conn) {
     PGconn *c = handle_to_pgconn(conn);
     const char *msg = NULL;
 
@@ -267,7 +267,7 @@ const char *isurus_pq_error_message(int64_t conn) {
     return (msg != NULL) ? msg : "";
 }
 
-int64_t isurus_pq_exec_params_0(int64_t conn, const char *sql) {
+int64_t nc_pq_exec_params_0(int64_t conn, const char *sql) {
     PGconn *c = handle_to_pgconn(conn);
     PGresult *res = NULL;
 
@@ -278,7 +278,7 @@ int64_t isurus_pq_exec_params_0(int64_t conn, const char *sql) {
     return pgres_to_handle(res);
 }
 
-int64_t isurus_pq_exec_params_1_text(int64_t conn, const char *sql, const char *p1) {
+int64_t nc_pq_exec_params_1_text(int64_t conn, const char *sql, const char *p1) {
     PGconn *c = handle_to_pgconn(conn);
     const char *param_values[1];
     PGresult *res = NULL;
@@ -291,7 +291,7 @@ int64_t isurus_pq_exec_params_1_text(int64_t conn, const char *sql, const char *
     return pgres_to_handle(res);
 }
 
-int64_t isurus_pq_exec_params_2_text(int64_t conn,
+int64_t nc_pq_exec_params_2_text(int64_t conn,
                                      const char *sql,
                                      const char *p1,
                                      const char *p2) {
@@ -308,7 +308,7 @@ int64_t isurus_pq_exec_params_2_text(int64_t conn,
     return pgres_to_handle(res);
 }
 
-int64_t isurus_pq_exec_params_1_int64(int64_t conn, const char *sql, int64_t p1) {
+int64_t nc_pq_exec_params_1_int64(int64_t conn, const char *sql, int64_t p1) {
     PGconn *c = handle_to_pgconn(conn);
     char num_buf[32];
     const char *param_values[1];
@@ -327,7 +327,7 @@ int64_t isurus_pq_exec_params_1_int64(int64_t conn, const char *sql, int64_t p1)
     return pgres_to_handle(res);
 }
 
-int64_t isurus_pq_result_status(int64_t res) {
+int64_t nc_pq_result_status(int64_t res) {
     PGresult *r = handle_to_pgres(res);
     if (r == NULL) {
         return (int64_t)PGRES_FATAL_ERROR;
@@ -335,7 +335,7 @@ int64_t isurus_pq_result_status(int64_t res) {
     return (int64_t)PQresultStatus(r);
 }
 
-const char *isurus_pq_result_error_message(int64_t res) {
+const char *nc_pq_result_error_message(int64_t res) {
     PGresult *r = handle_to_pgres(res);
     const char *msg = NULL;
 
@@ -346,7 +346,7 @@ const char *isurus_pq_result_error_message(int64_t res) {
     return (msg != NULL) ? msg : "";
 }
 
-int64_t isurus_pq_ntuples(int64_t res) {
+int64_t nc_pq_ntuples(int64_t res) {
     PGresult *r = handle_to_pgres(res);
     if (r == NULL) {
         return 0;
@@ -354,7 +354,7 @@ int64_t isurus_pq_ntuples(int64_t res) {
     return (int64_t)PQntuples(r);
 }
 
-int64_t isurus_pq_nfields(int64_t res) {
+int64_t nc_pq_nfields(int64_t res) {
     PGresult *r = handle_to_pgres(res);
     if (r == NULL) {
         return 0;
@@ -362,7 +362,7 @@ int64_t isurus_pq_nfields(int64_t res) {
     return (int64_t)PQnfields(r);
 }
 
-const char *isurus_pq_getvalue(int64_t res, int64_t row, int64_t col) {
+const char *nc_pq_getvalue(int64_t res, int64_t row, int64_t col) {
     PGresult *r = handle_to_pgres(res);
     int nrows = 0;
     int ncols = 0;
@@ -383,7 +383,7 @@ const char *isurus_pq_getvalue(int64_t res, int64_t row, int64_t col) {
     return (val != NULL) ? val : "";
 }
 
-int64_t isurus_pq_clear(int64_t res) {
+int64_t nc_pq_clear(int64_t res) {
     PGresult *r = handle_to_pgres(res);
     if (r != NULL) {
         PQclear(r);
@@ -391,6 +391,6 @@ int64_t isurus_pq_clear(int64_t res) {
     return 0;
 }
 
-int64_t isurus_pq_lib_version(void) {
+int64_t nc_pq_lib_version(void) {
     return (int64_t)PQlibVersion();
 }

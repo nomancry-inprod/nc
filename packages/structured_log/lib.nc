@@ -12,7 +12,7 @@ pub enum LogLevel {
     Fatal,
 }
 
-// Note: enum fields are stored as i64 in structs because the Isurus C backend
+// Note: enum fields are stored as i64 in structs because the Nomancry C backend
 // currently emits struct typedefs before enum typedefs.
 pub struct LoggerConfig {
     service: str,

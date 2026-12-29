@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
@@ -13,7 +13,7 @@ fn temp_dir(name: &str) -> PathBuf {
         .unwrap()
         .as_nanos();
     let dir = std::env::temp_dir().join(format!(
-        "isurus_track8_ffi_neg_{}_{}_{}",
+        "nc_track8_ffi_neg_{}_{}_{}",
         name,
         std::process::id(),
         nanos
@@ -28,7 +28,7 @@ fn run_check(dir_name: &str, source: &str) -> (bool, String) {
     let src = dir.join("case.nc");
     fs::write(&src, source).unwrap();
 
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .args(["check", "--no-manifest", src.to_str().unwrap()])
         .output()
         .unwrap();

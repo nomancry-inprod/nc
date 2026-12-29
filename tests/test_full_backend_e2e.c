@@ -1,5 +1,5 @@
 /*
- * Full-Stack Integrated Production Backend E2E Test (benthica/isurus Wave 5 #50).
+ * Full-Stack Integrated Production Backend E2E Test (nomancry-inprod/nomancry Wave 5 #50).
  *
  * Exercises a complete production backend request lifecycle in a single strict
  * ISO C99 binary across 12 runtime headers:
@@ -95,7 +95,7 @@ typedef struct {
     int sql_execs;
     size_t applied_count;
     uint64_t applied_versions[8];
-    char applied_checksums[8][ISURUS_MIG_SHA256_HEX_LEN];
+    char applied_checksums[8][NC_MIG_SHA256_HEX_LEN];
 } mock_mig_ctx_t;
 
 static int mock_mig_begin_tx(void* ctx) {
@@ -105,7 +105,7 @@ static int mock_mig_begin_tx(void* ctx) {
     return 0;
 }
 
-static int mock_mig_exec_sql(void* ctx, uint64_t version, const char* sql, isurus_mig_dir_t dir) {
+static int mock_mig_exec_sql(void* ctx, uint64_t version, const char* sql, nc_mig_dir_t dir) {
     mock_mig_ctx_t* m = (mock_mig_ctx_t*)ctx;
     (void)version;
     (void)sql;
@@ -117,13 +117,13 @@ static int mock_mig_exec_sql(void* ctx, uint64_t version, const char* sql, isuru
 }
 
 static int mock_mig_record(void* ctx, uint64_t version, const char* filename,
-                           const char* checksum_hex, isurus_mig_dir_t dir) {
+                           const char* checksum_hex, nc_mig_dir_t dir) {
     mock_mig_ctx_t* m = (mock_mig_ctx_t*)ctx;
     (void)filename;
-    if (dir == ISURUS_MIG_DIR_UP && m->applied_count < 8) {
+    if (dir == NC_MIG_DIR_UP && m->applied_count < 8) {
         size_t idx = m->applied_count++;
         m->applied_versions[idx] = version;
-        memcpy(m->applied_checksums[idx], checksum_hex, ISURUS_MIG_SHA256_HEX_LEN);
+        memcpy(m->applied_checksums[idx], checksum_hex, NC_MIG_SHA256_HEX_LEN);
     }
     return 0;
 }
@@ -156,7 +156,7 @@ typedef struct {
     int count;
 } mock_log_sink_t;
 
-static void mock_log_sink(isurus_log_level_t level, const char* json_line,
+static void mock_log_sink(nc_log_level_t level, const char* json_line,
                           size_t len, void* user_data) {
     mock_log_sink_t* s = (mock_log_sink_t*)user_data;
     (void)level;
@@ -178,7 +178,7 @@ typedef struct {
 typedef struct {
     hook_trace_t* trace;
     int id;
-    isurus_db_pool_t* pool;
+    nc_db_pool_t* pool;
 } hook_arg_t;
 
 static void shutdown_hook_cb(void* ctx) {
@@ -187,7 +187,7 @@ static void shutdown_hook_cb(void* ctx) {
         arg->trace->order[arg->trace->count++] = arg->id;
     }
     if (arg->pool) {
-        isurus_db_pool_close(arg->pool);
+        nc_db_pool_close(arg->pool);
     }
 }
 
@@ -197,12 +197,12 @@ int main(void) {
     /* ---------------------------------------------------------------------- */
     /* 1. 12-Factor Configuration + Secret Redaction                          */
     /* ---------------------------------------------------------------------- */
-    isurus_cfg_t cfg;
-    isurus_cfg_init(&cfg);
-    assert(isurus_cfg_set_default(&cfg, "APP_ENV", "staging") == ISURUS_CFG_OK);
-    assert(isurus_cfg_set_default(&cfg, "PORT", "8080") == ISURUS_CFG_OK);
-    assert(isurus_cfg_set_default_secret(&cfg, "JWT_SECRET", "default-unused-secret") == ISURUS_CFG_OK);
-    assert(isurus_cfg_mark_secret(&cfg, "DB_PASSWORD") == ISURUS_CFG_OK);
+    nc_cfg_t cfg;
+    nc_cfg_init(&cfg);
+    assert(nc_cfg_set_default(&cfg, "APP_ENV", "staging") == NC_CFG_OK);
+    assert(nc_cfg_set_default(&cfg, "PORT", "8080") == NC_CFG_OK);
+    assert(nc_cfg_set_default_secret(&cfg, "JWT_SECRET", "default-unused-secret") == NC_CFG_OK);
+    assert(nc_cfg_mark_secret(&cfg, "DB_PASSWORD") == NC_CFG_OK);
 
     const char* env_content =
         "APP_ENV=production\n"
@@ -210,37 +210,37 @@ int main(void) {
         "REQUEST_TIMEOUT=250ms\n"
         "JWT_SECRET=super-secret-hs256-signing-key-32b!\n"
         "DB_PASSWORD=top-secret-db-password-999\n";
-    isurus_cfg_error_t cfg_err;
-    assert(isurus_cfg_load_env_str(&cfg, env_content, strlen(env_content), &cfg_err) == ISURUS_CFG_OK);
+    nc_cfg_error_t cfg_err;
+    assert(nc_cfg_load_env_str(&cfg, env_content, strlen(env_content), &cfg_err) == NC_CFG_OK);
 
-    const isurus_cfg_schema_field_t schema[] = {
-        { "APP_ENV",         ISURUS_CFG_TYPE_STR,         true,  false, false, 0,    0     },
-        { "PORT",            ISURUS_CFG_TYPE_I64,         true,  false, true,  1024, 65535 },
-        { "REQUEST_TIMEOUT", ISURUS_CFG_TYPE_DURATION_MS, true,  false, true,  10,   60000 },
-        { "JWT_SECRET",      ISURUS_CFG_TYPE_STR,         true,  true,  false, 0,    0     },
-        { "DB_PASSWORD",     ISURUS_CFG_TYPE_STR,         true,  true,  false, 0,    0     },
+    const nc_cfg_schema_field_t schema[] = {
+        { "APP_ENV",         NC_CFG_TYPE_STR,         true,  false, false, 0,    0     },
+        { "PORT",            NC_CFG_TYPE_I64,         true,  false, true,  1024, 65535 },
+        { "REQUEST_TIMEOUT", NC_CFG_TYPE_DURATION_MS, true,  false, true,  10,   60000 },
+        { "JWT_SECRET",      NC_CFG_TYPE_STR,         true,  true,  false, 0,    0     },
+        { "DB_PASSWORD",     NC_CFG_TYPE_STR,         true,  true,  false, 0,    0     },
     };
-    isurus_cfg_diags_t diags;
-    isurus_cfg_diags_init(&diags);
-    assert(isurus_cfg_validate(&cfg, schema, sizeof(schema) / sizeof(schema[0]), &diags) == ISURUS_CFG_OK);
+    nc_cfg_diags_t diags;
+    nc_cfg_diags_init(&diags);
+    assert(nc_cfg_validate(&cfg, schema, sizeof(schema) / sizeof(schema[0]), &diags) == NC_CFG_OK);
     assert(diags.count == 0);
-    isurus_cfg_diags_destroy(&diags);
+    nc_cfg_diags_destroy(&diags);
 
     const char* app_env = NULL;
     const char* jwt_secret = NULL;
     int64_t port = 0;
     int64_t req_timeout_ms = 0;
-    assert(isurus_cfg_get_str(&cfg, "APP_ENV", &app_env) == ISURUS_CFG_OK);
+    assert(nc_cfg_get_str(&cfg, "APP_ENV", &app_env) == NC_CFG_OK);
     assert(strcmp(app_env, "production") == 0);
-    assert(isurus_cfg_get_i64(&cfg, "PORT", 1024, 65535, &port) == ISURUS_CFG_OK);
+    assert(nc_cfg_get_i64(&cfg, "PORT", 1024, 65535, &port) == NC_CFG_OK);
     assert(port == 8443);
-    assert(isurus_cfg_get_duration_ms(&cfg, "REQUEST_TIMEOUT", &req_timeout_ms) == ISURUS_CFG_OK);
+    assert(nc_cfg_get_duration_ms(&cfg, "REQUEST_TIMEOUT", &req_timeout_ms) == NC_CFG_OK);
     assert(req_timeout_ms == 250);
-    assert(isurus_cfg_get_str(&cfg, "JWT_SECRET", &jwt_secret) == ISURUS_CFG_OK);
+    assert(nc_cfg_get_str(&cfg, "JWT_SECRET", &jwt_secret) == NC_CFG_OK);
 
     char redacted[1024];
     size_t redacted_len = 0;
-    assert(isurus_cfg_dump_redacted(&cfg, redacted, sizeof(redacted), &redacted_len) == ISURUS_CFG_OK);
+    assert(nc_cfg_dump_redacted(&cfg, redacted, sizeof(redacted), &redacted_len) == NC_CFG_OK);
     assert(strstr(redacted, "APP_ENV=production") != NULL);
     assert(strstr(redacted, "super-secret-hs256-signing-key-32b!") == NULL);
     assert(strstr(redacted, "top-secret-db-password-999") == NULL);
@@ -253,7 +253,7 @@ int main(void) {
     mock_db_backend_t db_be;
     memset(&db_be, 0, sizeof(db_be));
 
-    isurus_db_pool_config_t pool_cfg;
+    nc_db_pool_config_t pool_cfg;
     memset(&pool_cfg, 0, sizeof(pool_cfg));
     pool_cfg.open_fn = mock_db_open;
     pool_cfg.close_fn = mock_db_close;
@@ -263,14 +263,14 @@ int main(void) {
     pool_cfg.max_open = 4;
     pool_cfg.acquire_timeout_ms = 500;
 
-    isurus_db_pool_t pool;
-    assert(isurus_db_pool_init(&pool, &pool_cfg) == 0);
+    nc_db_pool_t pool;
+    assert(nc_db_pool_init(&pool, &pool_cfg) == 0);
 
     void* raw_conn = NULL;
-    assert(isurus_db_pool_acquire(&pool, 500, &raw_conn) == ISURUS_POOL_OK);
+    assert(nc_db_pool_acquire(&pool, 500, &raw_conn) == NC_POOL_OK);
     assert(raw_conn != NULL);
 
-    isurus_mig_t migs[2] = {
+    nc_mig_t migs[2] = {
         {
             "V001__create_users.sql",
             "CREATE TABLE users (id BIGINT PRIMARY KEY, email TEXT NOT NULL);",
@@ -283,43 +283,43 @@ int main(void) {
         }
     };
 
-    isurus_mig_step_t steps[4];
-    isurus_mig_plan_t plan;
+    nc_mig_step_t steps[4];
+    nc_mig_plan_t plan;
     memset(&plan, 0, sizeof(plan));
     plan.steps = steps;
     plan.capacity = 4;
 
     uint64_t bad_ver = 0;
-    assert(isurus_mig_plan_up(migs, 2, NULL, 0, 0, &plan, &bad_ver) == ISURUS_MIG_OK);
+    assert(nc_mig_plan_up(migs, 2, NULL, 0, 0, &plan, &bad_ver) == NC_MIG_OK);
     assert(plan.count == 2);
 
     mock_mig_ctx_t mctx;
     memset(&mctx, 0, sizeof(mctx));
     mctx.conn = (mock_db_conn_t*)raw_conn;
 
-    isurus_mig_callbacks_t mcb = {
+    nc_mig_callbacks_t mcb = {
         mock_mig_begin_tx,
         mock_mig_exec_sql,
         mock_mig_record,
         mock_mig_commit_tx,
         mock_mig_rollback_tx
     };
-    isurus_mig_exec_opts_t mopts = { false, false };
-    isurus_mig_exec_result_t mres;
+    nc_mig_exec_opts_t mopts = { false, false };
+    nc_mig_exec_result_t mres;
     memset(&mres, 0, sizeof(mres));
-    assert(isurus_mig_execute(&plan, &mcb, &mctx, &mopts, &mres) == ISURUS_MIG_OK);
+    assert(nc_mig_execute(&plan, &mcb, &mctx, &mopts, &mres) == NC_MIG_OK);
     assert(mres.applied_count == 2);
     assert(mctx.tx_begins == 1 && mctx.tx_commits == 1 && mctx.tx_rollbacks == 0);
     assert(mctx.conn->queries_run == 2);
 
-    isurus_mig_ledger_entry_t ledger[2] = {
+    nc_mig_ledger_entry_t ledger[2] = {
         { mctx.applied_versions[0], mctx.applied_checksums[0] },
         { mctx.applied_versions[1], mctx.applied_checksums[1] }
     };
-    assert(isurus_mig_verify_ledger(migs, 2, ledger, 2, &bad_ver) == ISURUS_MIG_OK);
+    assert(nc_mig_verify_ledger(migs, 2, ledger, 2, &bad_ver) == NC_MIG_OK);
 
     /* Tamper with V001 SQL and verify SHA-256 drift detection catches it. */
-    isurus_mig_t tampered_migs[2] = {
+    nc_mig_t tampered_migs[2] = {
         {
             "V001__create_users.sql",
             "CREATE TABLE users (id BIGINT PRIMARY KEY, email TEXT);",
@@ -327,22 +327,22 @@ int main(void) {
         },
         migs[1]
     };
-    assert(isurus_mig_verify_ledger(tampered_migs, 2, ledger, 2, &bad_ver) == ISURUS_MIG_ERR_CHECKSUM_MISMATCH);
+    assert(nc_mig_verify_ledger(tampered_migs, 2, ledger, 2, &bad_ver) == NC_MIG_ERR_CHECKSUM_MISMATCH);
     assert(bad_ver == 1);
 
-    isurus_db_pool_release(&pool, raw_conn);
-    isurus_db_pool_stats_t pstats;
-    isurus_db_pool_get_stats(&pool, &pstats);
+    nc_db_pool_release(&pool, raw_conn);
+    nc_db_pool_stats_t pstats;
+    nc_db_pool_get_stats(&pool, &pstats);
     assert(pstats.in_use == 0 && pstats.idle >= 1);
     printf("  [ok] 2. db migrations applied (2), drift detected on V001, pool released (idle=%zu)\n", pstats.idle);
 
     /* ---------------------------------------------------------------------- */
     /* 3. JWT Mint & Validate (HS256 + EdDSA) + JWKS Key-Ring + Forgery       */
     /* ---------------------------------------------------------------------- */
-    isurus_jwks_keyring ring;
-    isurus_jwks_init(&ring);
-    assert(isurus_jwks_add_hs256(&ring, "hs-2026-01",
-                                 (const uint8_t*)jwt_secret, strlen(jwt_secret)) == ISURUS_JWT_OK);
+    nc_jwks_keyring ring;
+    nc_jwks_init(&ring);
+    assert(nc_jwks_add_hs256(&ring, "hs-2026-01",
+                                 (const uint8_t*)jwt_secret, strlen(jwt_secret)) == NC_JWT_OK);
 
     static const uint8_t ed_seed[32] = {
         0x9d, 0x61, 0xb1, 0x9d, 0xef, 0xfd, 0x5a, 0x60,
@@ -352,113 +352,113 @@ int main(void) {
     };
     uint8_t ed_pk[32];
     uint8_t ed_sk_seed[32];
-    isurus_jwt_ed25519_keypair(ed_pk, ed_sk_seed, ed_seed);
-    assert(isurus_jwks_add_ed25519(&ring, "ed-2026-01", ed_pk) == ISURUS_JWT_OK);
+    nc_jwt_ed25519_keypair(ed_pk, ed_sk_seed, ed_seed);
+    assert(nc_jwks_add_ed25519(&ring, "ed-2026-01", ed_pk) == NC_JWT_OK);
 
     const char* payload =
-        "{\"iss\":\"https://auth.isurus.dev\",\"aud\":\"isurus-api\","
+        "{\"iss\":\"https://auth.nc.dev\",\"aud\":\"nc-api\","
         "\"sub\":\"usr_42\",\"jti\":\"jti_001\",\"iat\":1700000000,\"exp\":1700003600}";
 
     char hs_tok[1024];
     size_t hs_len = 0;
-    assert(isurus_jwt_sign_hs256("hs-2026-01", (const uint8_t*)jwt_secret, strlen(jwt_secret),
-                                 payload, hs_tok, sizeof(hs_tok), &hs_len) == ISURUS_JWT_OK);
+    assert(nc_jwt_sign_hs256("hs-2026-01", (const uint8_t*)jwt_secret, strlen(jwt_secret),
+                                 payload, hs_tok, sizeof(hs_tok), &hs_len) == NC_JWT_OK);
 
     char ed_tok[1024];
     size_t ed_len = 0;
-    assert(isurus_jwt_sign_eddsa("ed-2026-01", ed_seed, payload,
-                                 ed_tok, sizeof(ed_tok), &ed_len) == ISURUS_JWT_OK);
+    assert(nc_jwt_sign_eddsa("ed-2026-01", ed_seed, payload,
+                                 ed_tok, sizeof(ed_tok), &ed_len) == NC_JWT_OK);
 
-    isurus_jwt_validate_opts vopts;
+    nc_jwt_validate_opts vopts;
     memset(&vopts, 0, sizeof(vopts));
     vopts.now_sec = 1700000100;
     vopts.clock_skew_sec = 30;
-    vopts.required_iss = "https://auth.isurus.dev";
-    vopts.required_aud = "isurus-api";
-    vopts.allowed_alg_mask = ISURUS_JWT_ALG_MASK_ALL;
+    vopts.required_iss = "https://auth.nc.dev";
+    vopts.required_aud = "nc-api";
+    vopts.allowed_alg_mask = NC_JWT_ALG_MASK_ALL;
     vopts.require_exp = 1;
     vopts.require_iat = 1;
     vopts.require_kid = 1;
 
-    isurus_jwt_header hdr;
-    isurus_jwt_claims claims;
-    assert(isurus_jwt_validate(hs_tok, hs_len, &ring, &vopts, &hdr, &claims) == ISURUS_JWT_OK);
+    nc_jwt_header hdr;
+    nc_jwt_claims claims;
+    assert(nc_jwt_validate(hs_tok, hs_len, &ring, &vopts, &hdr, &claims) == NC_JWT_OK);
     assert(strcmp(claims.sub, "usr_42") == 0);
-    assert(isurus_jwt_validate(ed_tok, ed_len, &ring, &vopts, &hdr, &claims) == ISURUS_JWT_OK);
-    assert(hdr.alg == ISURUS_JWT_ALG_EDDSA);
+    assert(nc_jwt_validate(ed_tok, ed_len, &ring, &vopts, &hdr, &claims) == NC_JWT_OK);
+    assert(hdr.alg == NC_JWT_ALG_EDDSA);
 
     /* Forge signature by flipping the last base64url character. */
     char forged[1024];
     memcpy(forged, hs_tok, hs_len + 1);
     forged[hs_len - 1] = (forged[hs_len - 1] == 'A') ? 'B' : 'A';
-    assert(isurus_jwt_validate(forged, hs_len, &ring, &vopts, &hdr, &claims) == ISURUS_JWT_ERR_SIG);
+    assert(nc_jwt_validate(forged, hs_len, &ring, &vopts, &hdr, &claims) == NC_JWT_ERR_SIG);
 
     /* Reject alg:none attack (both with non-empty signature and empty signature). */
     const char* none_tok = "eyJhbGciOiJub25lIn0.eyJzdWIiOiJhZG1pbiJ9.ZmFrZQ";
-    assert(isurus_jwt_validate(none_tok, strlen(none_tok), &ring, &vopts, &hdr, &claims) == ISURUS_JWT_ERR_ALG_NONE);
+    assert(nc_jwt_validate(none_tok, strlen(none_tok), &ring, &vopts, &hdr, &claims) == NC_JWT_ERR_ALG_NONE);
     const char* empty_sig_tok = "eyJhbGciOiJub25lIn0.eyJzdWIiOiJhZG1pbiJ9.";
-    assert(isurus_jwt_validate(empty_sig_tok, strlen(empty_sig_tok), &ring, &vopts, &hdr, &claims) == ISURUS_JWT_ERR_FORMAT);
+    assert(nc_jwt_validate(empty_sig_tok, strlen(empty_sig_tok), &ring, &vopts, &hdr, &claims) == NC_JWT_ERR_FORMAT);
 
-    isurus_jwks_wipe(&ring);
+    nc_jwks_wipe(&ring);
     printf("  [ok] 3. JWT HS256 + EdDSA verified; forged & alg:none tokens rejected\n");
 
     /* ---------------------------------------------------------------------- */
     /* 4. Token Bucket Rate Limit + Circuit Breaker + Bulkhead                */
     /* ---------------------------------------------------------------------- */
-    isurus_token_bucket* tb = isurus_tb_create(64, 1.0, 2.0);
+    nc_token_bucket* tb = nc_tb_create(64, 1.0, 2.0);
     assert(tb != NULL);
-    isurus_tb_result tb_res;
-    assert(isurus_tb_allow(tb, "usr_42", 1.0, 1000, &tb_res) == ISURUS_RLCB_OK && tb_res.allowed == 1);
-    assert(isurus_tb_allow(tb, "usr_42", 1.0, 1000, &tb_res) == ISURUS_RLCB_OK && tb_res.allowed == 1);
-    assert(isurus_tb_allow(tb, "usr_42", 1.0, 1000, &tb_res) == ISURUS_RLCB_DENIED && tb_res.allowed == 0);
+    nc_tb_result tb_res;
+    assert(nc_tb_allow(tb, "usr_42", 1.0, 1000, &tb_res) == NC_RLCB_OK && tb_res.allowed == 1);
+    assert(nc_tb_allow(tb, "usr_42", 1.0, 1000, &tb_res) == NC_RLCB_OK && tb_res.allowed == 1);
+    assert(nc_tb_allow(tb, "usr_42", 1.0, 1000, &tb_res) == NC_RLCB_DENIED && tb_res.allowed == 0);
     assert(tb_res.retry_after_ms > 0);
-    assert(isurus_tb_allow(tb, "usr_42", 1.0, 2000, &tb_res) == ISURUS_RLCB_OK && tb_res.allowed == 1);
+    assert(nc_tb_allow(tb, "usr_42", 1.0, 2000, &tb_res) == NC_RLCB_OK && tb_res.allowed == 1);
 
-    isurus_cb_config cb_cfg = { 2, 0.0, 2, 5000, 1000, 1, 1 };
-    isurus_circuit_breaker* cb = isurus_cb_create(&cb_cfg);
+    nc_cb_config cb_cfg = { 2, 0.0, 2, 5000, 1000, 1, 1 };
+    nc_circuit_breaker* cb = nc_cb_create(&cb_cfg);
     assert(cb != NULL);
-    assert(isurus_cb_state(cb, 1000) == ISURUS_CB_CLOSED);
-    isurus_cb_record_failure(cb, 1000);
-    isurus_cb_record_failure(cb, 1100);
-    assert(isurus_cb_state(cb, 1100) == ISURUS_CB_OPEN);
-    assert(isurus_cb_allow(cb, 1200) == 0);
-    assert(isurus_cb_allow(cb, 2200) == 1);
-    assert(isurus_cb_state(cb, 2200) == ISURUS_CB_HALF_OPEN);
-    isurus_cb_record_success(cb, 2250);
-    assert(isurus_cb_state(cb, 2250) == ISURUS_CB_CLOSED);
+    assert(nc_cb_state(cb, 1000) == NC_CB_CLOSED);
+    nc_cb_record_failure(cb, 1000);
+    nc_cb_record_failure(cb, 1100);
+    assert(nc_cb_state(cb, 1100) == NC_CB_OPEN);
+    assert(nc_cb_allow(cb, 1200) == 0);
+    assert(nc_cb_allow(cb, 2200) == 1);
+    assert(nc_cb_state(cb, 2200) == NC_CB_HALF_OPEN);
+    nc_cb_record_success(cb, 2250);
+    assert(nc_cb_state(cb, 2250) == NC_CB_CLOSED);
 
-    isurus_bulkhead* bh = isurus_bulkhead_create(2);
+    nc_bulkhead* bh = nc_bulkhead_create(2);
     assert(bh != NULL);
-    assert(isurus_bulkhead_try_acquire(bh) == 1);
-    assert(isurus_bulkhead_try_acquire(bh) == 1);
-    assert(isurus_bulkhead_try_acquire(bh) == 0);
-    assert(isurus_bulkhead_release(bh) == ISURUS_RLCB_OK);
-    assert(isurus_bulkhead_release(bh) == ISURUS_RLCB_OK);
+    assert(nc_bulkhead_try_acquire(bh) == 1);
+    assert(nc_bulkhead_try_acquire(bh) == 1);
+    assert(nc_bulkhead_try_acquire(bh) == 0);
+    assert(nc_bulkhead_release(bh) == NC_RLCB_OK);
+    assert(nc_bulkhead_release(bh) == NC_RLCB_OK);
 
-    isurus_bulkhead_destroy(bh);
-    isurus_cb_destroy(cb);
-    isurus_tb_destroy(tb);
+    nc_bulkhead_destroy(bh);
+    nc_cb_destroy(cb);
+    nc_tb_destroy(tb);
     printf("  [ok] 4. token bucket + circuit breaker + bulkhead enforced\n");
 
     /* ---------------------------------------------------------------------- */
     /* 5. GraphQL Validation + Deep-Nesting DoS Rejection                     */
     /* ---------------------------------------------------------------------- */
-    isurus_gql_policy gql_policy = isurus_gql_default_policy();
+    nc_gql_policy gql_policy = nc_gql_default_policy();
     gql_policy.max_depth = 5;
-    isurus_gql_stats gql_stats;
-    isurus_gql_error gql_err;
+    nc_gql_stats gql_stats;
+    nc_gql_error gql_err;
 
     const char* valid_gql =
         "query GetUserOrders($id: ID!) {"
         "  user(id: $id) { id email orders { id total } }"
         "}";
-    assert(isurus_gql_validate_cstr(valid_gql, &gql_policy, &gql_stats, &gql_err) == ISURUS_GQL_OK);
+    assert(nc_gql_validate_cstr(valid_gql, &gql_policy, &gql_stats, &gql_err) == NC_GQL_OK);
     assert(gql_stats.max_depth == 3);
     assert(gql_stats.has_variables);
 
     const char* dos_gql =
         "query DeepDos { a { b { c { d { e { f { g } } } } } } }";
-    assert(isurus_gql_validate_cstr(dos_gql, &gql_policy, &gql_stats, &gql_err) == ISURUS_GQL_ERR_MAX_DEPTH);
+    assert(nc_gql_validate_cstr(dos_gql, &gql_policy, &gql_stats, &gql_err) == NC_GQL_ERR_MAX_DEPTH);
     printf("  [ok] 5. GraphQL valid query accepted (depth=%zu); deep DoS rejected\n",
            (size_t)3);
 
@@ -466,191 +466,191 @@ int main(void) {
     /* 6. LRU+TTL Cache & RESP3 Codec                                         */
     /* ---------------------------------------------------------------------- */
     uint64_t lru_now_ms = 10000;
-    isurus_lru_t cache;
-    assert(isurus_lru_init(&cache, 16, 4096) == ISURUS_CACHE_OK);
-    isurus_lru_set_clock(&cache, mock_lru_clock, &lru_now_ms);
+    nc_lru_t cache;
+    assert(nc_lru_init(&cache, 16, 4096) == NC_CACHE_OK);
+    nc_lru_set_clock(&cache, mock_lru_clock, &lru_now_ms);
 
     const char* cache_key = "gql:usr_42:orders";
     const char* cache_val = "{\"user\":{\"id\":\"usr_42\",\"orders\":[{\"id\":\"ord_1\",\"total\":4999}]}}";
-    assert(isurus_lru_put(&cache, cache_key, strlen(cache_key),
-                          cache_val, strlen(cache_val), 5000) == ISURUS_CACHE_OK);
+    assert(nc_lru_put(&cache, cache_key, strlen(cache_key),
+                          cache_val, strlen(cache_val), 5000) == NC_CACHE_OK);
 
     uint8_t got[256];
     size_t got_len = 0;
-    assert(isurus_lru_get_copy(&cache, cache_key, strlen(cache_key),
-                               got, sizeof(got), &got_len) == ISURUS_CACHE_OK);
+    assert(nc_lru_get_copy(&cache, cache_key, strlen(cache_key),
+                               got, sizeof(got), &got_len) == NC_CACHE_OK);
     assert(got_len == strlen(cache_val));
     assert(memcmp(got, cache_val, got_len) == 0);
 
     lru_now_ms = 16000; /* past 5s TTL */
-    assert(isurus_lru_get_copy(&cache, cache_key, strlen(cache_key),
-                               got, sizeof(got), &got_len) == ISURUS_CACHE_MISS);
+    assert(nc_lru_get_copy(&cache, cache_key, strlen(cache_key),
+                               got, sizeof(got), &got_len) == NC_CACHE_MISS);
 
     uint8_t resp_buf[512];
     size_t resp_len = 0;
-    assert(isurus_resp_encode_hello3(resp_buf, sizeof(resp_buf), &resp_len,
-                                     NULL, NULL, "isurus-e2e") == ISURUS_CACHE_OK);
-    isurus_resp_limits_t rlim = isurus_resp_default_limits();
-    isurus_resp_value_t rval;
+    assert(nc_resp_encode_hello3(resp_buf, sizeof(resp_buf), &resp_len,
+                                     NULL, NULL, "nc-e2e") == NC_CACHE_OK);
+    nc_resp_limits_t rlim = nc_resp_default_limits();
+    nc_resp_value_t rval;
     size_t consumed = 0;
-    assert(isurus_resp_parse(resp_buf, resp_len, &rlim, &rval, &consumed) == ISURUS_CACHE_OK);
+    assert(nc_resp_parse(resp_buf, resp_len, &rlim, &rval, &consumed) == NC_CACHE_OK);
     assert(consumed == resp_len);
-    isurus_resp_value_free(&rval);
+    nc_resp_value_free(&rval);
 
-    assert(isurus_resp_encode_set(resp_buf, sizeof(resp_buf), &resp_len,
+    assert(nc_resp_encode_set(resp_buf, sizeof(resp_buf), &resp_len,
                                   cache_key, strlen(cache_key),
-                                  cache_val, strlen(cache_val), 5000) == ISURUS_CACHE_OK);
-    assert(isurus_resp_parse(resp_buf, resp_len, &rlim, &rval, &consumed) == ISURUS_CACHE_OK);
+                                  cache_val, strlen(cache_val), 5000) == NC_CACHE_OK);
+    assert(nc_resp_parse(resp_buf, resp_len, &rlim, &rval, &consumed) == NC_CACHE_OK);
     assert(consumed == resp_len);
-    isurus_resp_value_free(&rval);
+    nc_resp_value_free(&rval);
 
-    isurus_lru_destroy(&cache);
+    nc_lru_destroy(&cache);
     printf("  [ok] 6. LRU+TTL hit/expiry verified; RESP3 HELLO 3 & SET round-tripped\n");
 
     /* ---------------------------------------------------------------------- */
     /* 7. Background Job Queue + Real-Time SSE Fan-Out                        */
     /* ---------------------------------------------------------------------- */
-    isurus_jobq_config_t jq_cfg = isurus_jobq_default_config();
-    isurus_jobq_t jq;
-    assert(isurus_jobq_init(&jq, &jq_cfg) == 0);
+    nc_jobq_config_t jq_cfg = nc_jobq_default_config();
+    nc_jobq_t jq;
+    assert(nc_jobq_init(&jq, &jq_cfg) == 0);
 
     const char* job_payload = "{\"event\":\"order.created\",\"order_id\":\"ord_1\"}";
     uint64_t job_id = 0;
-    assert(isurus_jobq_enqueue(&jq, 10, "idem-ord-1",
+    assert(nc_jobq_enqueue(&jq, 10, "idem-ord-1",
                                job_payload, strlen(job_payload),
-                               3, 1000, &job_id) == ISURUS_JOB_OK);
-    assert(isurus_jobq_enqueue(&jq, 10, "idem-ord-1",
+                               3, 1000, &job_id) == NC_JOB_OK);
+    assert(nc_jobq_enqueue(&jq, 10, "idem-ord-1",
                                job_payload, strlen(job_payload),
-                               3, 1000, NULL) == ISURUS_JOB_DUP);
+                               3, 1000, NULL) == NC_JOB_DUP);
 
-    isurus_sse_broker broker;
-    assert(isurus_sse_broker_init(&broker, 16, 8) == ISURUS_SSE_OK);
-    isurus_sse_sub* sub1 = NULL;
-    isurus_sse_sub* sub2 = NULL;
-    assert(isurus_sse_broker_subscribe(&broker, NULL, &sub1) == ISURUS_SSE_OK);
-    assert(isurus_sse_broker_subscribe(&broker, NULL, &sub2) == ISURUS_SSE_OK);
+    nc_sse_broker broker;
+    assert(nc_sse_broker_init(&broker, 16, 8) == NC_SSE_OK);
+    nc_sse_sub* sub1 = NULL;
+    nc_sse_sub* sub2 = NULL;
+    assert(nc_sse_broker_subscribe(&broker, NULL, &sub1) == NC_SSE_OK);
+    assert(nc_sse_broker_subscribe(&broker, NULL, &sub2) == NC_SSE_OK);
 
-    isurus_job_lease_t lease;
-    assert(isurus_jobq_dequeue(&jq, 1000, 5000, &lease) == ISURUS_JOB_OK);
+    nc_job_lease_t lease;
+    assert(nc_jobq_dequeue(&jq, 1000, 5000, &lease) == NC_JOB_OK);
     assert(lease.id == job_id);
 
     char sse_id[32];
-    assert(isurus_sse_broker_publish(&broker, "order.created",
+    assert(nc_sse_broker_publish(&broker, "order.created",
                                      (const char*)lease.payload, lease.payload_len,
-                                     sse_id, sizeof(sse_id)) == ISURUS_SSE_OK);
-    assert(isurus_jobq_ack(&jq, lease.id, lease.lease_id) == ISURUS_JOB_OK);
-    isurus_job_lease_free(&lease);
+                                     sse_id, sizeof(sse_id)) == NC_SSE_OK);
+    assert(nc_jobq_ack(&jq, lease.id, lease.lease_id) == NC_JOB_OK);
+    nc_job_lease_free(&lease);
 
-    isurus_sse_msg m1, m2;
-    assert(isurus_sse_broker_poll(&broker, sub1, &m1) == ISURUS_SSE_OK);
-    assert(isurus_sse_broker_poll(&broker, sub2, &m2) == ISURUS_SSE_OK);
+    nc_sse_msg m1, m2;
+    assert(nc_sse_broker_poll(&broker, sub1, &m1) == NC_SSE_OK);
+    assert(nc_sse_broker_poll(&broker, sub2, &m2) == NC_SSE_OK);
     assert(strcmp(m1.event, "order.created") == 0);
     assert(strcmp(m2.event, "order.created") == 0);
 
     char sse_wire[256];
     size_t sse_wire_len = 0;
-    assert(isurus_sse_encode_event(m1.event, m1.id, 3000, m1.data, m1.data_len,
-                                   sse_wire, sizeof(sse_wire), &sse_wire_len) == ISURUS_SSE_OK);
+    assert(nc_sse_encode_event(m1.event, m1.id, 3000, m1.data, m1.data_len,
+                                   sse_wire, sizeof(sse_wire), &sse_wire_len) == NC_SSE_OK);
     assert(strstr(sse_wire, "event: order.created\n") != NULL);
     assert(strstr(sse_wire, "data: {\"event\":\"order.created\"") != NULL);
 
-    isurus_sse_msg_free(&m1);
-    isurus_sse_msg_free(&m2);
-    isurus_sse_broker_unsubscribe(&broker, sub1);
-    isurus_sse_broker_unsubscribe(&broker, sub2);
-    isurus_sse_broker_close(&broker);
-    isurus_sse_broker_destroy(&broker);
-    isurus_jobq_shutdown(&jq);
-    isurus_jobq_destroy(&jq);
+    nc_sse_msg_free(&m1);
+    nc_sse_msg_free(&m2);
+    nc_sse_broker_unsubscribe(&broker, sub1);
+    nc_sse_broker_unsubscribe(&broker, sub2);
+    nc_sse_broker_close(&broker);
+    nc_sse_broker_destroy(&broker);
+    nc_jobq_shutdown(&jq);
+    nc_jobq_destroy(&jq);
     printf("  [ok] 7. background job executed/acked; SSE fanned out to 2 subscribers\n");
 
     /* ---------------------------------------------------------------------- */
     /* 8. Prometheus Metrics + W3C-Traced Redacted JSON Logs + Shutdown Drain */
     /* ---------------------------------------------------------------------- */
-    isurus_metrics_reg_t reg;
-    assert(isurus_metrics_init(&reg) == ISURUS_METRICS_OK);
+    nc_metrics_reg_t reg;
+    assert(nc_metrics_init(&reg) == NC_METRICS_OK);
 
-    isurus_metric_label_t labels[] = {
+    nc_metric_label_t labels[] = {
         { "method", "POST" },
         { "route",  "/graphql" },
         { "status", "200" }
     };
-    isurus_metric_t* req_cnt = isurus_metrics_counter(
+    nc_metric_t* req_cnt = nc_metrics_counter(
         &reg, "http_requests_total", "Total HTTP requests", labels, 3);
     assert(req_cnt != NULL);
-    assert(isurus_counter_inc(req_cnt) == ISURUS_METRICS_OK);
+    assert(nc_counter_inc(req_cnt) == NC_METRICS_OK);
 
     const double buckets[] = { 0.005, 0.01, 0.05, 0.1, 0.5 };
-    isurus_metric_t* req_hist = isurus_metrics_histogram(
+    nc_metric_t* req_hist = nc_metrics_histogram(
         &reg, "http_request_duration_seconds", "Request latency seconds",
         labels, 2, buckets, 5);
     assert(req_hist != NULL);
-    assert(isurus_histogram_observe(req_hist, 0.023) == ISURUS_METRICS_OK);
+    assert(nc_histogram_observe(req_hist, 0.023) == NC_METRICS_OK);
 
     char prom[2048];
-    size_t prom_len = isurus_metrics_render(&reg, prom, sizeof(prom));
+    size_t prom_len = nc_metrics_render(&reg, prom, sizeof(prom));
     assert(prom_len > 0 && prom_len < sizeof(prom));
     assert(strstr(prom, "http_requests_total{") != NULL);
     assert(strstr(prom, "http_request_duration_seconds_bucket{") != NULL);
     assert(strstr(prom, "http_request_duration_seconds_count{") != NULL);
-    isurus_metrics_destroy(&reg);
+    nc_metrics_destroy(&reg);
 
-    isurus_trace_ctx_t root_trace, child_trace;
-    assert(isurus_trace_new(&root_trace, 0x01) == ISURUS_LOG_OK);
-    assert(isurus_trace_child(&root_trace, &child_trace) == ISURUS_LOG_OK);
-    char traceparent[ISURUS_TRACEPARENT_BUF_LEN];
-    assert(isurus_trace_format(&child_trace, traceparent) == ISURUS_LOG_OK);
+    nc_trace_ctx_t root_trace, child_trace;
+    assert(nc_trace_new(&root_trace, 0x01) == NC_LOG_OK);
+    assert(nc_trace_child(&root_trace, &child_trace) == NC_LOG_OK);
+    char traceparent[NC_TRACEPARENT_BUF_LEN];
+    assert(nc_trace_format(&child_trace, traceparent) == NC_LOG_OK);
 
     mock_log_sink_t lsink;
     memset(&lsink, 0, sizeof(lsink));
-    isurus_logger_t logger;
-    assert(isurus_log_init(&logger, ISURUS_LOG_INFO, mock_log_sink, &lsink) == ISURUS_LOG_OK);
+    nc_logger_t logger;
+    assert(nc_log_init(&logger, NC_LOG_INFO, mock_log_sink, &lsink) == NC_LOG_OK);
 
-    isurus_log_field_t log_fields[] = {
-        isurus_log_str("sub", "usr_42"),
-        isurus_log_str("authorization", "Bearer eyJhbGciOiJIUzI1NiJ9.secret.sig"),
-        isurus_log_str("password", "hunter2-must-be-redacted"),
-        isurus_log_f64("latency_ms", 23.0),
-        isurus_log_bool("cache_hit", 1)
+    nc_log_field_t log_fields[] = {
+        nc_log_str("sub", "usr_42"),
+        nc_log_str("authorization", "Bearer eyJhbGciOiJIUzI1NiJ9.secret.sig"),
+        nc_log_str("password", "hunter2-must-be-redacted"),
+        nc_log_f64("latency_ms", 23.0),
+        nc_log_bool("cache_hit", 1)
     };
-    assert(isurus_log_write(&logger, ISURUS_LOG_INFO, &child_trace,
-                            "graphql request completed", log_fields, 5) == ISURUS_LOG_OK);
+    assert(nc_log_write(&logger, NC_LOG_INFO, &child_trace,
+                            "graphql request completed", log_fields, 5) == NC_LOG_OK);
     assert(lsink.count == 1);
     assert(strstr(lsink.buf, "\"trace_id\":\"") != NULL);
     assert(strstr(lsink.buf, "\"span_id\":\"") != NULL);
     assert(strstr(lsink.buf, "hunter2-must-be-redacted") == NULL);
     assert(strstr(lsink.buf, "eyJhbGciOiJIUzI1NiJ9.secret.sig") == NULL);
     assert(strstr(lsink.buf, "[REDACTED]") != NULL);
-    isurus_log_destroy(&logger);
+    nc_log_destroy(&logger);
 
     /* Graceful shutdown drain + ordered hook execution (10 -> 50 -> 90). */
-    isurus_shutdown_t sd;
-    assert(isurus_shutdown_init(&sd) == 0);
+    nc_shutdown_t sd;
+    assert(nc_shutdown_init(&sd) == 0);
     hook_trace_t htrace;
     memset(&htrace, 0, sizeof(htrace));
     hook_arg_t h_db       = { &htrace, 90, &pool };
     hook_arg_t h_listener = { &htrace, 10, NULL };
     hook_arg_t h_workers  = { &htrace, 50, NULL };
-    assert(isurus_shutdown_register_hook(&sd, shutdown_hook_cb, &h_db,       90, "db_pool") == 0);
-    assert(isurus_shutdown_register_hook(&sd, shutdown_hook_cb, &h_listener, 10, "listener") == 0);
-    assert(isurus_shutdown_register_hook(&sd, shutdown_hook_cb, &h_workers,  50, "workers") == 0);
+    assert(nc_shutdown_register_hook(&sd, shutdown_hook_cb, &h_db,       90, "db_pool") == 0);
+    assert(nc_shutdown_register_hook(&sd, shutdown_hook_cb, &h_listener, 10, "listener") == 0);
+    assert(nc_shutdown_register_hook(&sd, shutdown_hook_cb, &h_workers,  50, "workers") == 0);
 
-    assert(isurus_shutdown_enter(&sd) == true);
-    assert(isurus_shutdown_in_flight(&sd) == 1);
-    isurus_shutdown_begin(&sd);
-    assert(isurus_shutdown_is_accepting(&sd) == false);
-    assert(isurus_shutdown_enter(&sd) == false);
-    isurus_shutdown_leave(&sd);
-    assert(isurus_shutdown_drain(&sd, 1000) == true);
-    assert(isurus_shutdown_run_hooks(&sd) == 3);
+    assert(nc_shutdown_enter(&sd) == true);
+    assert(nc_shutdown_in_flight(&sd) == 1);
+    nc_shutdown_begin(&sd);
+    assert(nc_shutdown_is_accepting(&sd) == false);
+    assert(nc_shutdown_enter(&sd) == false);
+    nc_shutdown_leave(&sd);
+    assert(nc_shutdown_drain(&sd, 1000) == true);
+    assert(nc_shutdown_run_hooks(&sd) == 3);
     assert(htrace.count == 3);
     assert(htrace.order[0] == 10 && htrace.order[1] == 50 && htrace.order[2] == 90);
-    isurus_shutdown_destroy(&sd);
+    nc_shutdown_destroy(&sd);
 
     /* Cleanup DB pool & config store. */
-    isurus_db_pool_destroy(&pool);
+    nc_db_pool_destroy(&pool);
     assert(db_be.opened == db_be.closed);
-    isurus_cfg_destroy(&cfg);
+    nc_cfg_destroy(&cfg);
 
     printf("  [ok] 8. metrics rendered, W3C redacted log emitted, shutdown drained (10->50->90)\n");
     printf("[e2e] PASS: all 12 production backend subsystems integrated with 0 errors\n");

@@ -3,10 +3,10 @@
 
 Runs representative .nc programs through both `--backend c99` and
 `--backend cranelift`, asserts exact stdout/exit-code parity, measures:
-  - C99 compile-only (`isurus build --no-cache`)
+  - C99 compile-only (`nc build --no-cache`)
   - C99 binary run-only
-  - C99 end-to-end (`isurus run --backend c99`)
-  - Cranelift end-to-end (`isurus run --backend cranelift`)
+  - C99 end-to-end (`nc run --backend c99`)
+  - Cranelift end-to-end (`nc run --backend cranelift`)
 and reports median/min/max timings plus speedup ratios and observed fallback cases.
 """
 
@@ -230,13 +230,13 @@ def run_timed(cmd: list[str], env: dict[str, str]) -> tuple[subprocess.Completed
 
 def main() -> int:
     iters = int(sys.argv[1]) if len(sys.argv) > 1 else 5
-    isurus = find_bin(
-        "ISURUS_BIN",
+    nc = find_bin(
+        "NC_BIN",
         [REPO_ROOT / "target/release/nc", REPO_ROOT / "target/debug/nc"],
-        "isurus",
+        "nc",
     )
     cranelift = find_bin(
-        "ISURUS_CRANELIFT",
+        "NC_CRANELIFT",
         [
             REPO_ROOT / "tools/nc-cranelift/target/release/nc-cranelift",
             REPO_ROOT / "tools/nc-cranelift/target/debug/nc-cranelift",
@@ -244,15 +244,15 @@ def main() -> int:
         "nc-cranelift",
     )
     env = os.environ.copy()
-    env["ISURUS_CRANELIFT"] = str(cranelift)
+    env["NC_CRANELIFT"] = str(cranelift)
 
     print(f"Environment: {platform.system()} {platform.release()} ({platform.machine()})")
-    print(f"isurus: {isurus}")
+    print(f"nc: {nc}")
     print(f"nc-cranelift: {cranelift}")
     print(f"Iterations per program: {iters} (after 1 warmup)\n")
 
     failures = 0
-    with tempfile.TemporaryDirectory(prefix="isurus_parity_bench_") as tmpdir:
+    with tempfile.TemporaryDirectory(prefix="nc_parity_bench_") as tmpdir:
         tmp = Path(tmpdir)
         print("## Parity & Latency Results\n")
         print(
@@ -266,8 +266,8 @@ def main() -> int:
             fpath.write_text(src, encoding="utf-8")
 
             # Warmup
-            run_timed([str(isurus), "run", "--backend", "c99", str(fpath)], env)
-            run_timed([str(isurus), "run", "--backend", "cranelift", str(fpath)], env)
+            run_timed([str(nc), "run", "--backend", "c99", str(fpath)], env)
+            run_timed([str(nc), "run", "--backend", "cranelift", str(fpath)], env)
 
             c99_compile_ms: list[float] = []
             c99_run_ms: list[float] = []
@@ -280,7 +280,7 @@ def main() -> int:
                 if bin_path.exists():
                     bin_path.unlink()
                 bproc, bms = run_timed(
-                    [str(isurus), "build", "--no-cache", str(fpath), "-o", str(bin_path)],
+                    [str(nc), "build", "--no-cache", str(fpath), "-o", str(bin_path)],
                     env,
                 )
                 c99_compile_ms.append(bms)
@@ -293,9 +293,9 @@ def main() -> int:
                     if rproc.returncode != exp_exit or rproc.stdout != exp_stdout:
                         parity_ok = False
 
-                cproc, cms = run_timed([str(isurus), "run", "--backend", "c99", str(fpath)], env)
+                cproc, cms = run_timed([str(nc), "run", "--backend", "c99", str(fpath)], env)
                 clproc, clms = run_timed(
-                    [str(isurus), "run", "--backend", "cranelift", str(fpath)], env
+                    [str(nc), "run", "--backend", "cranelift", str(fpath)], env
                 )
                 c99_e2e_ms.append(cms)
                 cl_e2e_ms.append(clms)
@@ -334,8 +334,8 @@ def main() -> int:
         for name, src in FALLBACK_CASES:
             fpath = tmp / f"{name}.nc"
             fpath.write_text(src, encoding="utf-8")
-            aproc, _ = run_timed([str(isurus), "run", "--backend", "auto", str(fpath)], env)
-            clproc, _ = run_timed([str(isurus), "run", "--backend", "cranelift", str(fpath)], env)
+            aproc, _ = run_timed([str(nc), "run", "--backend", "auto", str(fpath)], env)
+            clproc, _ = run_timed([str(nc), "run", "--backend", "cranelift", str(fpath)], env)
             reason = (clproc.stderr or aproc.stderr).strip().replace("\n", " ")
             print(
                 f"| `{name}` | `{aproc.returncode}` | `{clproc.returncode}` | `{reason}` |"

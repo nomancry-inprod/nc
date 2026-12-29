@@ -1,5 +1,5 @@
 {
-  "isurus_v3": {
+  "nc_v3": {
     "n_iters": 50000,
     "checksum": "3663890",
     "warmup": {
@@ -68,7 +68,7 @@
     "max_rss_kb_median": 4644,
     "max_rss_kb_max": 4644
   },
-  "isurus_e01_quote": {
+  "nc_e01_quote": {
     "n_iters": 50000,
     "checksum": "3663890",
     "warmup": {
@@ -137,7 +137,7 @@
     "max_rss_kb_median": 4648,
     "max_rss_kb_max": 4652
   },
-  "isurus_e01_fused": {
+  "nc_e01_fused": {
     "n_iters": 50000,
     "checksum": "3663890",
     "warmup": {
@@ -206,7 +206,7 @@
     "max_rss_kb_median": 4652,
     "max_rss_kb_max": 4652
   },
-  "isurus_e01_strbuf_alloc": {
+  "nc_e01_strbuf_alloc": {
     "n_iters": 50000,
     "checksum": "3663890",
     "warmup": {
@@ -275,7 +275,7 @@
     "max_rss_kb_median": 4652,
     "max_rss_kb_max": 4652
   },
-  "isurus_e01_strbuf_buf": {
+  "nc_e01_strbuf_buf": {
     "n_iters": 50000,
     "checksum": "3663890",
     "warmup": {

@@ -1,15 +1,15 @@
-#ifndef ISURUS_GATEWAY_WS_SSE_EXT_H
-#define ISURUS_GATEWAY_WS_SSE_EXT_H
+#ifndef NC_GATEWAY_WS_SSE_EXT_H
+#define NC_GATEWAY_WS_SSE_EXT_H
 
 /*
- * Isurus API Gateway - WebSocket (RFC 6455) & SSE (/v1/events) Extension
+ * Nomancry API Gateway - WebSocket (RFC 6455) & SSE (/v1/events) Extension
  *
  * Strict ISO C99, header-only, all static inline, zero external deps, NO -lm.
  * Reuses runtime/nc_ws_full.h and runtime/nc_sse.h directly:
  *   - RFC 6455 WebSocket upgrade handshake responder (GET /ws -> 101 Switching Protocols)
  *   - Masked text/binary/ping/pong/close frame echo handler
  *   - Server-Sent Events (GET /v1/events) with Content-Type: text/event-stream
- *     and Last-Event-ID replay via isurus_sse_broker
+ *     and Last-Event-ID replay via nc_sse_broker
  *   - Optional TLS PEM CLI config validation (--tls-cert / --tls-key)
  */
 
@@ -26,20 +26,20 @@
 extern "C" {
 #endif
 
-#define ISURUS_GW_WS_MAX_FRAME      65536u
-#define ISURUS_GW_SSE_HISTORY_CAP   64u
-#define ISURUS_GW_SSE_SUB_QUEUE_CAP 64u
-#define ISURUS_GW_TLS_PATH_CAP      512u
+#define NC_GW_WS_MAX_FRAME      65536u
+#define NC_GW_SSE_HISTORY_CAP   64u
+#define NC_GW_SSE_SUB_QUEUE_CAP 64u
+#define NC_GW_TLS_PATH_CAP      512u
 
 /* ---- Optional TLS CLI configuration validation ---- */
 
 typedef struct {
     int  enabled;
-    char cert_path[ISURUS_GW_TLS_PATH_CAP];
-    char key_path[ISURUS_GW_TLS_PATH_CAP];
-} isurus_gw_tls_config_t;
+    char cert_path[NC_GW_TLS_PATH_CAP];
+    char key_path[NC_GW_TLS_PATH_CAP];
+} nc_gw_tls_config_t;
 
-static inline int isurus_gw_tls_has_ctl(const char *s) {
+static inline int nc_gw_tls_has_ctl(const char *s) {
     size_t i;
     if (!s) return 0;
     for (i = 0u; s[i] != '\0'; i++) {
@@ -49,7 +49,7 @@ static inline int isurus_gw_tls_has_ctl(const char *s) {
     return 0;
 }
 
-static inline int isurus_gw_tls_check_pem_file(const char *path,
+static inline int nc_gw_tls_check_pem_file(const char *path,
                                                const char *label,
                                                char *err_buf,
                                                size_t err_cap) {
@@ -63,7 +63,7 @@ static inline int isurus_gw_tls_check_pem_file(const char *path,
         }
         return -1;
     }
-    if (isurus_gw_tls_has_ctl(path)) {
+    if (nc_gw_tls_has_ctl(path)) {
         if (err_buf && err_cap > 0u) {
             snprintf(err_buf, err_cap, "%s path contains control characters", label);
         }
@@ -95,7 +95,7 @@ static inline int isurus_gw_tls_check_pem_file(const char *path,
  *   0  - valid (either both unset, or both set and readable PEM files)
  *  -1  - invalid configuration (err_buf populated if provided)
  */
-static inline int isurus_gw_tls_config_validate(isurus_gw_tls_config_t *cfg,
+static inline int nc_gw_tls_config_validate(nc_gw_tls_config_t *cfg,
                                                 const char *cert_path,
                                                 const char *key_path,
                                                 char *err_buf,
@@ -120,18 +120,18 @@ static inline int isurus_gw_tls_config_validate(isurus_gw_tls_config_t *cfg,
         }
         return -1;
     }
-    if (strlen(cert_path) >= ISURUS_GW_TLS_PATH_CAP ||
-        strlen(key_path) >= ISURUS_GW_TLS_PATH_CAP) {
+    if (strlen(cert_path) >= NC_GW_TLS_PATH_CAP ||
+        strlen(key_path) >= NC_GW_TLS_PATH_CAP) {
         if (err_buf && err_cap > 0u) {
             snprintf(err_buf, err_cap, "TLS path exceeds maximum length (%u)",
-                     (unsigned)ISURUS_GW_TLS_PATH_CAP);
+                     (unsigned)NC_GW_TLS_PATH_CAP);
         }
         return -1;
     }
-    if (isurus_gw_tls_check_pem_file(cert_path, "--tls-cert", err_buf, err_cap) != 0) {
+    if (nc_gw_tls_check_pem_file(cert_path, "--tls-cert", err_buf, err_cap) != 0) {
         return -1;
     }
-    if (isurus_gw_tls_check_pem_file(key_path, "--tls-key", err_buf, err_cap) != 0) {
+    if (nc_gw_tls_check_pem_file(key_path, "--tls-key", err_buf, err_cap) != 0) {
         return -1;
     }
 
@@ -143,7 +143,7 @@ static inline int isurus_gw_tls_config_validate(isurus_gw_tls_config_t *cfg,
 
 /* ---- HTTP/1.1 request path & header helpers ---- */
 
-static inline int isurus_gw_ext_match_get_path(const char *raw,
+static inline int nc_gw_ext_match_get_path(const char *raw,
                                                size_t raw_len,
                                                const char *target_path) {
     size_t tlen;
@@ -156,7 +156,7 @@ static inline int isurus_gw_ext_match_get_path(const char *raw,
     return (raw[4u + tlen] == ' ' || raw[4u + tlen] == '?');
 }
 
-static inline int isurus_gw_ext_find_header(const char *raw,
+static inline int nc_gw_ext_find_header(const char *raw,
                                             size_t raw_len,
                                             const char *name,
                                             char *out,
@@ -165,7 +165,7 @@ static inline int isurus_gw_ext_find_header(const char *raw,
     size_t vlen = 0u;
     if (!raw || !name || !out || cap == 0u) return 0;
     out[0] = '\0';
-    if (!isurus_wsf_find_header(raw, raw_len, name, &val, &vlen)) return 0;
+    if (!nc_wsf_find_header(raw, raw_len, name, &val, &vlen)) return 0;
     if (vlen >= cap) vlen = cap - 1u;
     memcpy(out, val, vlen);
     out[vlen] = '\0';
@@ -174,21 +174,21 @@ static inline int isurus_gw_ext_find_header(const char *raw,
 
 /* ---- RFC 6455 WebSocket upgrade & frame echo ---- */
 
-static inline int isurus_gw_ws_compute_accept(const char *client_key, char out[29]) {
-    return isurus_wsf_compute_accept(client_key, out);
+static inline int nc_gw_ws_compute_accept(const char *client_key, char out[29]) {
+    return nc_wsf_compute_accept(client_key, out);
 }
 
-static inline int isurus_gw_ws_is_upgrade_request(const char *raw, size_t raw_len) {
+static inline int nc_gw_ws_is_upgrade_request(const char *raw, size_t raw_len) {
     char key[64];
-    if (!isurus_gw_ext_match_get_path(raw, raw_len, "/ws")) return 0;
-    return isurus_wsf_parse_client_handshake(raw, raw_len, key) == ISURUS_WSF_OK;
+    if (!nc_gw_ext_match_get_path(raw, raw_len, "/ws")) return 0;
+    return nc_wsf_parse_client_handshake(raw, raw_len, key) == NC_WSF_OK;
 }
 
 /*
  * Validates an incoming HTTP/1.1 GET /ws Upgrade request and writes a
  * complete RFC 6455 "HTTP/1.1 101 Switching Protocols" response into `out`.
  */
-static inline int isurus_gw_ws_build_upgrade_response(const char *raw_req,
+static inline int nc_gw_ws_build_upgrade_response(const char *raw_req,
                                                       size_t raw_len,
                                                       char *out,
                                                       size_t out_cap,
@@ -196,13 +196,13 @@ static inline int isurus_gw_ws_build_upgrade_response(const char *raw_req,
     char client_key[64];
     int rc;
 
-    if (!raw_req || !out || out_cap == 0u) return ISURUS_WSF_ERR_BAD_ARG;
-    if (!isurus_gw_ext_match_get_path(raw_req, raw_len, "/ws")) {
-        return ISURUS_WSF_ERR_HANDSHAKE;
+    if (!raw_req || !out || out_cap == 0u) return NC_WSF_ERR_BAD_ARG;
+    if (!nc_gw_ext_match_get_path(raw_req, raw_len, "/ws")) {
+        return NC_WSF_ERR_HANDSHAKE;
     }
-    rc = isurus_wsf_parse_client_handshake(raw_req, raw_len, client_key);
-    if (rc != ISURUS_WSF_OK) return rc;
-    return isurus_wsf_build_server_handshake(client_key, out, out_cap, out_len);
+    rc = nc_wsf_parse_client_handshake(raw_req, raw_len, client_key);
+    if (rc != NC_WSF_OK) return rc;
+    return nc_wsf_build_server_handshake(client_key, out, out_cap, out_len);
 }
 
 /*
@@ -212,86 +212,86 @@ static inline int isurus_gw_ws_build_upgrade_response(const char *raw_req,
  *   - PONG:          consumed silently (*out_len = 0)
  *   - CLOSE:         replies with unmasked CLOSE handshake echo
  */
-static inline int isurus_gw_ws_echo_frame(isurus_wsf_conn *conn,
+static inline int nc_gw_ws_echo_frame(nc_wsf_conn *conn,
                                           const uint8_t *in_buf,
                                           size_t in_len,
                                           uint8_t *out_buf,
                                           size_t out_cap,
                                           size_t *out_len,
                                           size_t *consumed,
-                                          isurus_wsf_event_type *ev_type_out) {
-    isurus_wsf_event ev;
+                                          nc_wsf_event_type *ev_type_out) {
+    nc_wsf_event ev;
     int rc;
 
-    if (!conn || !in_buf || !out_len) return ISURUS_WSF_ERR_BAD_ARG;
+    if (!conn || !in_buf || !out_len) return NC_WSF_ERR_BAD_ARG;
     *out_len = 0u;
     if (consumed) *consumed = 0u;
-    if (ev_type_out) *ev_type_out = ISURUS_WSF_EVENT_NONE;
+    if (ev_type_out) *ev_type_out = NC_WSF_EVENT_NONE;
 
-    rc = isurus_wsf_conn_feed(conn, in_buf, in_len, NULL, out_buf, out_cap, &ev);
-    if (rc != ISURUS_WSF_OK) return rc;
+    rc = nc_wsf_conn_feed(conn, in_buf, in_len, NULL, out_buf, out_cap, &ev);
+    if (rc != NC_WSF_OK) return rc;
 
     if (consumed) *consumed = ev.bytes_consumed;
     if (ev_type_out) *ev_type_out = ev.type;
 
-    if (ev.type == ISURUS_WSF_EVENT_MESSAGE) {
+    if (ev.type == NC_WSF_EVENT_MESSAGE) {
         size_t enc_len = 0u;
         if (out_buf && out_cap > 0u) {
-            rc = isurus_wsf_encode_frame(ev.opcode, true, false, NULL,
+            rc = nc_wsf_encode_frame(ev.opcode, true, false, NULL,
                                          ev.data, ev.data_len,
                                          out_buf, out_cap, &enc_len);
-            if (rc == ISURUS_WSF_OK) *out_len = enc_len;
+            if (rc == NC_WSF_OK) *out_len = enc_len;
         }
         free(ev.data);
         return rc;
     }
 
-    if (ev.type == ISURUS_WSF_EVENT_PING || ev.type == ISURUS_WSF_EVENT_CLOSE) {
+    if (ev.type == NC_WSF_EVENT_PING || ev.type == NC_WSF_EVENT_CLOSE) {
         *out_len = ev.reply_len;
     }
-    return ISURUS_WSF_OK;
+    return NC_WSF_OK;
 }
 
 /* ---- Server-Sent Events (/v1/events) with Last-Event-ID replay ---- */
 
 typedef struct {
-    isurus_sse_broker broker;
+    nc_sse_broker broker;
     int               initialized;
-} isurus_gw_sse_hub_t;
+} nc_gw_sse_hub_t;
 
-static inline int isurus_gw_sse_hub_init(isurus_gw_sse_hub_t *hub,
+static inline int nc_gw_sse_hub_init(nc_gw_sse_hub_t *hub,
                                          size_t history_cap,
                                          size_t sub_queue_cap) {
     int rc;
-    if (!hub) return ISURUS_SSE_ERR_BAD_ARG;
+    if (!hub) return NC_SSE_ERR_BAD_ARG;
     memset(hub, 0, sizeof(*hub));
-    if (history_cap == 0u) history_cap = ISURUS_GW_SSE_HISTORY_CAP;
-    if (sub_queue_cap == 0u) sub_queue_cap = ISURUS_GW_SSE_SUB_QUEUE_CAP;
-    rc = isurus_sse_broker_init(&hub->broker, history_cap, sub_queue_cap);
-    if (rc == ISURUS_SSE_OK) hub->initialized = 1;
+    if (history_cap == 0u) history_cap = NC_GW_SSE_HISTORY_CAP;
+    if (sub_queue_cap == 0u) sub_queue_cap = NC_GW_SSE_SUB_QUEUE_CAP;
+    rc = nc_sse_broker_init(&hub->broker, history_cap, sub_queue_cap);
+    if (rc == NC_SSE_OK) hub->initialized = 1;
     return rc;
 }
 
-static inline void isurus_gw_sse_hub_destroy(isurus_gw_sse_hub_t *hub) {
+static inline void nc_gw_sse_hub_destroy(nc_gw_sse_hub_t *hub) {
     if (!hub || !hub->initialized) return;
-    isurus_sse_broker_destroy(&hub->broker);
+    nc_sse_broker_destroy(&hub->broker);
     hub->initialized = 0;
 }
 
-static inline int isurus_gw_sse_hub_publish(isurus_gw_sse_hub_t *hub,
+static inline int nc_gw_sse_hub_publish(nc_gw_sse_hub_t *hub,
                                             const char *id,
                                             const char *event,
                                             const char *data,
                                             size_t data_len,
                                             char *out_id,
                                             size_t out_id_cap) {
-    if (!hub || !hub->initialized) return ISURUS_SSE_ERR_BAD_ARG;
-    return isurus_sse_broker_publish_with_id(&hub->broker, id, event, data, data_len,
+    if (!hub || !hub->initialized) return NC_SSE_ERR_BAD_ARG;
+    return nc_sse_broker_publish_with_id(&hub->broker, id, event, data, data_len,
                                              out_id, out_id_cap);
 }
 
-static inline int isurus_gw_sse_is_events_request(const char *raw, size_t raw_len) {
-    return isurus_gw_ext_match_get_path(raw, raw_len, "/v1/events");
+static inline int nc_gw_sse_is_events_request(const char *raw, size_t raw_len) {
+    return nc_gw_ext_match_get_path(raw, raw_len, "/v1/events");
 }
 
 /*
@@ -300,7 +300,7 @@ static inline int isurus_gw_sse_is_events_request(const char *raw, size_t raw_le
  * after that ID from `hub->broker`. If no events are queued, emits a
  * standard keepalive comment frame (": keepalive\n\n").
  */
-static inline int isurus_gw_sse_format_response(isurus_gw_sse_hub_t *hub,
+static inline int nc_gw_sse_format_response(nc_gw_sse_hub_t *hub,
                                                 const char *last_event_id,
                                                 int64_t retry_ms,
                                                 char *out,
@@ -313,56 +313,56 @@ static inline int isurus_gw_sse_format_response(isurus_gw_sse_hub_t *hub,
         "Connection: close\r\n\r\n";
     size_t hdr_len = sizeof(hdr) - 1u;
     size_t pos;
-    isurus_sse_sub *sub = NULL;
-    isurus_sse_msg msg;
+    nc_sse_sub *sub = NULL;
+    nc_sse_msg msg;
     int replayed = 0;
     int rc;
 
     if (!hub || !hub->initialized || !out || out_cap <= hdr_len + 1u) {
-        return ISURUS_SSE_ERR_BAD_ARG;
+        return NC_SSE_ERR_BAD_ARG;
     }
 
     memcpy(out, hdr, hdr_len);
     pos = hdr_len;
     out[pos] = '\0';
 
-    rc = isurus_sse_broker_subscribe(&hub->broker, last_event_id, &sub);
-    if (rc != ISURUS_SSE_OK) return rc;
+    rc = nc_sse_broker_subscribe(&hub->broker, last_event_id, &sub);
+    if (rc != NC_SSE_OK) return rc;
 
-    while (isurus_sse_broker_poll(&hub->broker, sub, &msg) == ISURUS_SSE_OK) {
+    while (nc_sse_broker_poll(&hub->broker, sub, &msg) == NC_SSE_OK) {
         size_t ev_len = 0u;
-        int erc = isurus_sse_encode_event(msg.event, msg.id,
+        int erc = nc_sse_encode_event(msg.event, msg.id,
                                           (replayed == 0 && retry_ms >= 0) ? retry_ms : -1,
                                           msg.data, msg.data_len,
                                           out + pos, out_cap - pos, &ev_len);
-        isurus_sse_msg_free(&msg);
-        if (erc != ISURUS_SSE_OK) {
-            isurus_sse_broker_unsubscribe(&hub->broker, sub);
+        nc_sse_msg_free(&msg);
+        if (erc != NC_SSE_OK) {
+            nc_sse_broker_unsubscribe(&hub->broker, sub);
             return erc;
         }
         pos += ev_len;
         replayed++;
     }
-    isurus_sse_broker_unsubscribe(&hub->broker, sub);
+    nc_sse_broker_unsubscribe(&hub->broker, sub);
 
     if (replayed == 0) {
         size_t klen = 0u;
         if (retry_ms >= 0) {
             int rn = snprintf(out + pos, out_cap - pos, "retry: %lld\n", (long long)retry_ms);
-            if (rn < 0 || (size_t)rn >= out_cap - pos) return ISURUS_SSE_ERR_BUF_TOO_SMALL;
+            if (rn < 0 || (size_t)rn >= out_cap - pos) return NC_SSE_ERR_BUF_TOO_SMALL;
             pos += (size_t)rn;
         }
-        rc = isurus_sse_encode_keepalive(out + pos, out_cap - pos, &klen);
-        if (rc != ISURUS_SSE_OK) return rc;
+        rc = nc_sse_encode_keepalive(out + pos, out_cap - pos, &klen);
+        if (rc != NC_SSE_OK) return rc;
         pos += klen;
     }
 
     out[pos] = '\0';
     if (out_len) *out_len = pos;
-    return ISURUS_SSE_OK;
+    return NC_SSE_OK;
 }
 
-static inline int isurus_gw_sse_handle_raw_request(isurus_gw_sse_hub_t *hub,
+static inline int nc_gw_sse_handle_raw_request(nc_gw_sse_hub_t *hub,
                                                    const char *raw_req,
                                                    size_t raw_len,
                                                    int64_t retry_ms,
@@ -370,10 +370,10 @@ static inline int isurus_gw_sse_handle_raw_request(isurus_gw_sse_hub_t *hub,
                                                    size_t out_cap,
                                                    size_t *out_len) {
     char last_id[128];
-    if (!hub || !raw_req || !out) return ISURUS_SSE_ERR_BAD_ARG;
+    if (!hub || !raw_req || !out) return NC_SSE_ERR_BAD_ARG;
     last_id[0] = '\0';
-    (void)isurus_gw_ext_find_header(raw_req, raw_len, "Last-Event-ID", last_id, sizeof(last_id));
-    return isurus_gw_sse_format_response(hub, last_id[0] ? last_id : NULL,
+    (void)nc_gw_ext_find_header(raw_req, raw_len, "Last-Event-ID", last_id, sizeof(last_id));
+    return nc_gw_sse_format_response(hub, last_id[0] ? last_id : NULL,
                                          retry_ms, out, out_cap, out_len);
 }
 
@@ -381,4 +381,4 @@ static inline int isurus_gw_sse_handle_raw_request(isurus_gw_sse_hub_t *hub,
 }
 #endif
 
-#endif /* ISURUS_GATEWAY_WS_SSE_EXT_H */
+#endif /* NC_GATEWAY_WS_SSE_EXT_H */

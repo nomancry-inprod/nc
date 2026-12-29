@@ -1,7 +1,7 @@
 mod worker_scheduler
 
 // Pure 0-cap admission-control, backpressure, and deadline-propagation wrapper
-// mirroring runtime/nc_scheduler.h (ISURUS_SCHED_* status codes).
+// mirroring runtime/nc_scheduler.h (NC_SCHED_* status codes).
 
 pub enum SchedStatus {
     Ok,

@@ -12,7 +12,7 @@ use std::ffi::CStr;
 use std::io::Write;
 use std::os::raw::{c_char, c_void};
 
-/// Contract / assertion failure exit code defined by Isurus runtime semantics.
+/// Contract / assertion failure exit code defined by Nomancry runtime semantics.
 pub const CONTRACT_TRAP_EXIT_CODE: i32 = 101;
 
 /// Out-of-bounds index trap exit code matching C99 runtime semantics.
@@ -69,7 +69,7 @@ fn emit_str(text: &str) {
 
 /// Allocate a reference-counted buffer of `size` bytes (zeroed).
 #[no_mangle]
-pub extern "C" fn isurus_rt_rc_alloc(size: usize) -> *mut c_void {
+pub extern "C" fn nc_rt_rc_alloc(size: usize) -> *mut c_void {
     if size == 0 {
         return std::ptr::null_mut();
     }
@@ -81,11 +81,11 @@ pub extern "C" fn isurus_rt_rc_alloc(size: usize) -> *mut c_void {
 
 /// Decrement reference count and free if zero (stub no-op for dev JIT).
 #[no_mangle]
-pub extern "C" fn isurus_rt_rc_dec(_ptr: *mut c_void) {}
+pub extern "C" fn nc_rt_rc_dec(_ptr: *mut c_void) {}
 
 /// Allocate a zeroed struct buffer holding `field_count` 8-byte slots.
 #[no_mangle]
-pub extern "C" fn isurus_rt_struct_alloc(field_count: i64) -> i64 {
+pub extern "C" fn nc_rt_struct_alloc(field_count: i64) -> i64 {
     let count = field_count.max(1) as usize;
     let buf = vec![0i64; count].into_boxed_slice();
     let ptr = Box::into_raw(buf) as *mut i64;
@@ -94,7 +94,7 @@ pub extern "C" fn isurus_rt_struct_alloc(field_count: i64) -> i64 {
 
 /// Allocate a 16-byte tagged union cell: `[tag: i64, payload: i64]`.
 #[no_mangle]
-pub extern "C" fn isurus_rt_enum_alloc(tag: i64, payload: i64) -> i64 {
+pub extern "C" fn nc_rt_enum_alloc(tag: i64, payload: i64) -> i64 {
     let cell = Box::new([tag, payload]);
     Box::into_raw(cell) as i64
 }
@@ -104,7 +104,7 @@ pub extern "C" fn isurus_rt_enum_alloc(tag: i64, payload: i64) -> i64 {
 /// # Safety
 /// `ptr` must be valid for `len` bytes of UTF-8 (or `len <= 0`).
 #[no_mangle]
-pub unsafe extern "C" fn isurus_rt_str_from_utf8(ptr: *const u8, len: i64) -> i64 {
+pub unsafe extern "C" fn nc_rt_str_from_utf8(ptr: *const u8, len: i64) -> i64 {
     let s = if ptr.is_null() || len <= 0 {
         String::new()
     } else {
@@ -114,10 +114,10 @@ pub unsafe extern "C" fn isurus_rt_str_from_utf8(ptr: *const u8, len: i64) -> i6
     Box::into_raw(Box::new(s)) as i64
 }
 
-/// Helper to read a `&str` from a `isurus_rt_str_*` handle (`i64`).
+/// Helper to read a `&str` from a `nc_rt_str_*` handle (`i64`).
 ///
 /// # Safety
-/// `handle` must be 0 or a pointer returned by `isurus_rt_str_*`.
+/// `handle` must be 0 or a pointer returned by `nc_rt_str_*`.
 #[inline]
 unsafe fn read_str_handle<'a>(handle: i64) -> &'a str {
     if handle == 0 {
@@ -129,7 +129,7 @@ unsafe fn read_str_handle<'a>(handle: i64) -> &'a str {
 
 /// Concatenate two string handles, returning a new string handle.
 #[no_mangle]
-pub extern "C" fn isurus_rt_str_concat(a: i64, b: i64) -> i64 {
+pub extern "C" fn nc_rt_str_concat(a: i64, b: i64) -> i64 {
     let out = unsafe {
         let mut s = String::from(read_str_handle(a));
         s.push_str(read_str_handle(b));
@@ -140,34 +140,34 @@ pub extern "C" fn isurus_rt_str_concat(a: i64, b: i64) -> i64 {
 
 /// Return byte length of a string handle.
 #[no_mangle]
-pub extern "C" fn isurus_rt_str_len(s: i64) -> i64 {
+pub extern "C" fn nc_rt_str_len(s: i64) -> i64 {
     unsafe { read_str_handle(s).len() as i64 }
 }
 
 /// Return `1` if two string handles have equal contents, else `0`.
 #[no_mangle]
-pub extern "C" fn isurus_rt_str_eq(a: i64, b: i64) -> i64 {
+pub extern "C" fn nc_rt_str_eq(a: i64, b: i64) -> i64 {
     unsafe { (read_str_handle(a) == read_str_handle(b)) as i64 }
 }
 
 /// Return `1` if `hay` contains `needle`, else `0`.
 #[no_mangle]
-pub extern "C" fn isurus_rt_str_contains(hay: i64, needle: i64) -> i64 {
+pub extern "C" fn nc_rt_str_contains(hay: i64, needle: i64) -> i64 {
     unsafe { read_str_handle(hay).contains(read_str_handle(needle)) as i64 }
 }
 
 #[no_mangle]
-pub extern "C" fn isurus_rt_i64_to_str(val: i64) -> i64 {
+pub extern "C" fn nc_rt_i64_to_str(val: i64) -> i64 {
     Box::into_raw(Box::new(val.to_string())) as i64
 }
 
 #[no_mangle]
-pub extern "C" fn isurus_rt_f64_to_str(val: f64) -> i64 {
+pub extern "C" fn nc_rt_f64_to_str(val: f64) -> i64 {
     Box::into_raw(Box::new(val.to_string())) as i64
 }
 
 #[no_mangle]
-pub extern "C" fn isurus_rt_bool_to_str(val: i64) -> i64 {
+pub extern "C" fn nc_rt_bool_to_str(val: i64) -> i64 {
     let s = if val != 0 { "true" } else { "false" };
     Box::into_raw(Box::new(s.to_string())) as i64
 }
@@ -175,19 +175,19 @@ pub extern "C" fn isurus_rt_bool_to_str(val: i64) -> i64 {
 // ---------- Vec runtime helpers ----------
 
 #[no_mangle]
-pub extern "C" fn isurus_rt_vec_new() -> i64 {
+pub extern "C" fn nc_rt_vec_new() -> i64 {
     let v: Vec<i64> = Vec::new();
     Box::into_raw(Box::new(v)) as i64
 }
 
 #[no_mangle]
-pub extern "C" fn isurus_rt_vec_clone(handle: i64) -> i64 {
+pub extern "C" fn nc_rt_vec_clone(handle: i64) -> i64 {
     let copied = unsafe { (&*(handle as *const Vec<i64>)).clone() };
     Box::into_raw(Box::new(copied)) as i64
 }
 
 #[no_mangle]
-pub extern "C" fn isurus_rt_vec_push(vec_handle: i64, val: i64) {
+pub extern "C" fn nc_rt_vec_push(vec_handle: i64, val: i64) {
     if vec_handle == 0 {
         return;
     }
@@ -199,33 +199,33 @@ pub extern "C" fn isurus_rt_vec_push(vec_handle: i64, val: i64) {
 
 /// Pop from a vec, returning an `opt` tagged union cell (`tag=1` Some, `tag=0` None).
 #[no_mangle]
-pub extern "C" fn isurus_rt_vec_pop(vec_handle: i64) -> i64 {
+pub extern "C" fn nc_rt_vec_pop(vec_handle: i64) -> i64 {
     if vec_handle == 0 {
-        return isurus_rt_enum_alloc(0, 0);
+        return nc_rt_enum_alloc(0, 0);
     }
     unsafe {
         let v = &mut *(vec_handle as *mut Vec<i64>);
         match v.pop() {
-            Some(x) => isurus_rt_enum_alloc(1, x),
-            None => isurus_rt_enum_alloc(0, 0),
+            Some(x) => nc_rt_enum_alloc(1, x),
+            None => nc_rt_enum_alloc(0, 0),
         }
     }
 }
 
 /// Bounds-checked element read; traps with exit code `102` if out of bounds.
 #[no_mangle]
-pub extern "C" fn isurus_rt_vec_get(vec_handle: i64, idx: i64) -> i64 {
+pub extern "C" fn nc_rt_vec_get(vec_handle: i64, idx: i64) -> i64 {
     unsafe {
         let v = &*(vec_handle as *const Vec<i64>);
         if idx < 0 || (idx as usize) >= v.len() {
-            isurus_rt_bounds_trap(idx, v.len() as i64);
+            nc_rt_bounds_trap(idx, v.len() as i64);
         }
         v[idx as usize]
     }
 }
 
 #[no_mangle]
-pub extern "C" fn isurus_rt_vec_get_unchecked(vec_handle: i64, idx: i64) -> i64 {
+pub extern "C" fn nc_rt_vec_get_unchecked(vec_handle: i64, idx: i64) -> i64 {
     unsafe {
         let v = &*(vec_handle as *const Vec<i64>);
         *v.get_unchecked(idx as usize)
@@ -234,18 +234,18 @@ pub extern "C" fn isurus_rt_vec_get_unchecked(vec_handle: i64, idx: i64) -> i64 
 
 /// Bounds-checked element write; traps with exit code `102` if out of bounds.
 #[no_mangle]
-pub extern "C" fn isurus_rt_vec_set(vec_handle: i64, idx: i64, val: i64) {
+pub extern "C" fn nc_rt_vec_set(vec_handle: i64, idx: i64, val: i64) {
     unsafe {
         let v = &mut *(vec_handle as *mut Vec<i64>);
         if idx < 0 || (idx as usize) >= v.len() {
-            isurus_rt_bounds_trap(idx, v.len() as i64);
+            nc_rt_bounds_trap(idx, v.len() as i64);
         }
         v[idx as usize] = val;
     }
 }
 
 #[no_mangle]
-pub extern "C" fn isurus_rt_vec_len(vec_handle: i64) -> i64 {
+pub extern "C" fn nc_rt_vec_len(vec_handle: i64) -> i64 {
     if vec_handle == 0 {
         return 0;
     }
@@ -253,7 +253,7 @@ pub extern "C" fn isurus_rt_vec_len(vec_handle: i64) -> i64 {
 }
 
 #[no_mangle]
-pub extern "C" fn isurus_rt_vec_clear(vec_handle: i64) {
+pub extern "C" fn nc_rt_vec_clear(vec_handle: i64) {
     if vec_handle == 0 {
         return;
     }
@@ -265,19 +265,19 @@ pub extern "C" fn isurus_rt_vec_clear(vec_handle: i64) {
 // ---------- Map runtime helpers ----------
 
 #[no_mangle]
-pub extern "C" fn isurus_rt_map_new() -> i64 {
+pub extern "C" fn nc_rt_map_new() -> i64 {
     let m: BTreeMap<String, i64> = BTreeMap::new();
     Box::into_raw(Box::new(m)) as i64
 }
 
 #[no_mangle]
-pub extern "C" fn isurus_rt_map_clone(handle: i64) -> i64 {
+pub extern "C" fn nc_rt_map_clone(handle: i64) -> i64 {
     let copied = unsafe { (&*(handle as *const BTreeMap<String, i64>)).clone() };
     Box::into_raw(Box::new(copied)) as i64
 }
 
 #[no_mangle]
-pub extern "C" fn isurus_rt_map_set_str(map_handle: i64, key_handle: i64, val: i64) {
+pub extern "C" fn nc_rt_map_set_str(map_handle: i64, key_handle: i64, val: i64) {
     unsafe {
         let m = &mut *(map_handle as *mut BTreeMap<String, i64>);
         m.insert(read_str_handle(key_handle).to_string(), val);
@@ -286,18 +286,18 @@ pub extern "C" fn isurus_rt_map_set_str(map_handle: i64, key_handle: i64, val: i
 
 /// Lookup string key in map, returning an `opt` cell (`tag=1` Some, `tag=0` None).
 #[no_mangle]
-pub extern "C" fn isurus_rt_map_get_str(map_handle: i64, key_handle: i64) -> i64 {
+pub extern "C" fn nc_rt_map_get_str(map_handle: i64, key_handle: i64) -> i64 {
     unsafe {
         let m = &*(map_handle as *const BTreeMap<String, i64>);
         match m.get(read_str_handle(key_handle)) {
-            Some(&v) => isurus_rt_enum_alloc(1, v),
-            None => isurus_rt_enum_alloc(0, 0),
+            Some(&v) => nc_rt_enum_alloc(1, v),
+            None => nc_rt_enum_alloc(0, 0),
         }
     }
 }
 
 #[no_mangle]
-pub extern "C" fn isurus_rt_map_has_str(map_handle: i64, key_handle: i64) -> i64 {
+pub extern "C" fn nc_rt_map_has_str(map_handle: i64, key_handle: i64) -> i64 {
     unsafe {
         let m = &*(map_handle as *const BTreeMap<String, i64>);
         m.contains_key(read_str_handle(key_handle)) as i64
@@ -305,18 +305,18 @@ pub extern "C" fn isurus_rt_map_has_str(map_handle: i64, key_handle: i64) -> i64
 }
 
 #[no_mangle]
-pub extern "C" fn isurus_rt_map_remove_str(map_handle: i64, key_handle: i64) -> i64 {
+pub extern "C" fn nc_rt_map_remove_str(map_handle: i64, key_handle: i64) -> i64 {
     unsafe {
         let m = &mut *(map_handle as *mut BTreeMap<String, i64>);
         match m.remove(read_str_handle(key_handle)) {
-            Some(v) => isurus_rt_enum_alloc(1, v),
-            None => isurus_rt_enum_alloc(0, 0),
+            Some(v) => nc_rt_enum_alloc(1, v),
+            None => nc_rt_enum_alloc(0, 0),
         }
     }
 }
 
 #[no_mangle]
-pub extern "C" fn isurus_rt_map_set_i64(map_handle: i64, key: i64, val: i64) {
+pub extern "C" fn nc_rt_map_set_i64(map_handle: i64, key: i64, val: i64) {
     unsafe {
         let m = &mut *(map_handle as *mut BTreeMap<String, i64>);
         m.insert(key.to_string(), val);
@@ -324,18 +324,18 @@ pub extern "C" fn isurus_rt_map_set_i64(map_handle: i64, key: i64, val: i64) {
 }
 
 #[no_mangle]
-pub extern "C" fn isurus_rt_map_get_i64(map_handle: i64, key: i64) -> i64 {
+pub extern "C" fn nc_rt_map_get_i64(map_handle: i64, key: i64) -> i64 {
     unsafe {
         let m = &*(map_handle as *const BTreeMap<String, i64>);
         match m.get(&key.to_string()) {
-            Some(&v) => isurus_rt_enum_alloc(1, v),
-            None => isurus_rt_enum_alloc(0, 0),
+            Some(&v) => nc_rt_enum_alloc(1, v),
+            None => nc_rt_enum_alloc(0, 0),
         }
     }
 }
 
 #[no_mangle]
-pub extern "C" fn isurus_rt_map_has_i64(map_handle: i64, key: i64) -> i64 {
+pub extern "C" fn nc_rt_map_has_i64(map_handle: i64, key: i64) -> i64 {
     unsafe {
         let m = &*(map_handle as *const BTreeMap<String, i64>);
         m.contains_key(&key.to_string()) as i64
@@ -343,7 +343,7 @@ pub extern "C" fn isurus_rt_map_has_i64(map_handle: i64, key: i64) -> i64 {
 }
 
 #[no_mangle]
-pub extern "C" fn isurus_rt_map_len(map_handle: i64) -> i64 {
+pub extern "C" fn nc_rt_map_len(map_handle: i64) -> i64 {
     if map_handle == 0 {
         return 0;
     }
@@ -357,7 +357,7 @@ pub extern "C" fn isurus_rt_map_len(map_handle: i64) -> i64 {
 /// # Safety
 /// `s` must be null or point to a valid NUL-terminated C string.
 #[no_mangle]
-pub unsafe extern "C" fn isurus_rt_println(s: *const c_char) {
+pub unsafe extern "C" fn nc_rt_println(s: *const c_char) {
     if s.is_null() {
         emit_line("");
         return;
@@ -368,40 +368,40 @@ pub unsafe extern "C" fn isurus_rt_println(s: *const c_char) {
 }
 
 #[no_mangle]
-pub extern "C" fn isurus_rt_println_str(handle: i64) {
+pub extern "C" fn nc_rt_println_str(handle: i64) {
     let text = unsafe { read_str_handle(handle) };
     emit_line(text);
 }
 
 #[no_mangle]
-pub extern "C" fn isurus_rt_print_str(handle: i64) {
+pub extern "C" fn nc_rt_print_str(handle: i64) {
     let text = unsafe { read_str_handle(handle) };
     emit_str(text);
 }
 
 /// Print a signed 64-bit integer followed by a newline.
 #[no_mangle]
-pub extern "C" fn isurus_rt_print_i64(val: i64) {
+pub extern "C" fn nc_rt_print_i64(val: i64) {
     emit_line(&val.to_string());
 }
 
 #[no_mangle]
-pub extern "C" fn isurus_rt_print_u64(val: u64) {
+pub extern "C" fn nc_rt_print_u64(val: u64) {
     emit_line(&val.to_string());
 }
 
 #[no_mangle]
-pub extern "C" fn isurus_rt_print_f64(val: f64) {
+pub extern "C" fn nc_rt_print_f64(val: f64) {
     emit_line(&format!("{val}"));
 }
 
 #[no_mangle]
-pub extern "C" fn isurus_rt_print_bool(val: i64) {
+pub extern "C" fn nc_rt_print_bool(val: i64) {
     emit_line(if val != 0 { "true" } else { "false" });
 }
 
 #[no_mangle]
-pub extern "C" fn isurus_rt_assert(cond: i64) {
+pub extern "C" fn nc_rt_assert(cond: i64) {
     if cond == 0 {
         eprintln!("assertion failed");
         std::process::exit(CONTRACT_TRAP_EXIT_CODE);
@@ -409,7 +409,7 @@ pub extern "C" fn isurus_rt_assert(cond: i64) {
 }
 
 #[no_mangle]
-pub extern "C" fn isurus_rt_assert_eq_i64(a: i64, b: i64) {
+pub extern "C" fn nc_rt_assert_eq_i64(a: i64, b: i64) {
     if a != b {
         eprintln!("assertion failed: {a} != {b}");
         std::process::exit(CONTRACT_TRAP_EXIT_CODE);
@@ -417,7 +417,7 @@ pub extern "C" fn isurus_rt_assert_eq_i64(a: i64, b: i64) {
 }
 
 #[no_mangle]
-pub extern "C" fn isurus_rt_assert_eq_str(a: i64, b: i64) {
+pub extern "C" fn nc_rt_assert_eq_str(a: i64, b: i64) {
     unsafe {
         let sa = read_str_handle(a);
         let sb = read_str_handle(b);
@@ -432,7 +432,7 @@ pub extern "C" fn isurus_rt_assert_eq_str(a: i64, b: i64) {
 
 /// Abort execution on a failed `pre`/`post` contract with exit status `101`.
 #[no_mangle]
-pub extern "C" fn isurus_rt_contract_trap(msg: *const c_char) -> ! {
+pub extern "C" fn nc_rt_contract_trap(msg: *const c_char) -> ! {
     if !msg.is_null() {
         if let Ok(text) = unsafe { CStr::from_ptr(msg).to_str() } {
             eprintln!("contract violation: {text}");
@@ -445,7 +445,7 @@ pub extern "C" fn isurus_rt_contract_trap(msg: *const c_char) -> ! {
 
 /// Abort execution on a checked arithmetic overflow or division/modulo by zero with exit status `106`.
 #[no_mangle]
-pub extern "C" fn isurus_rt_arith_fail(op: *const c_char) -> ! {
+pub extern "C" fn nc_rt_arith_fail(op: *const c_char) -> ! {
     if !op.is_null() {
         if let Ok(text) = unsafe { CStr::from_ptr(op).to_str() } {
             eprintln!("arithmetic trap: {text}");
@@ -458,7 +458,7 @@ pub extern "C" fn isurus_rt_arith_fail(op: *const c_char) -> ! {
 
 /// Compact arithmetic trap helper invoked by Cranelift JIT machine code.
 #[no_mangle]
-pub extern "C" fn isurus_rt_arith_trap(code: i64) -> ! {
+pub extern "C" fn nc_rt_arith_trap(code: i64) -> ! {
     let msg = match code {
         0 => "i64 addition overflow",
         1 => "i64 subtraction overflow",
@@ -475,7 +475,7 @@ pub extern "C" fn isurus_rt_arith_trap(code: i64) -> ! {
 
 /// Bounds check trap helper invoked by vec get/set helpers.
 #[no_mangle]
-pub extern "C" fn isurus_rt_bounds_trap(idx: i64, len: i64) -> ! {
+pub extern "C" fn nc_rt_bounds_trap(idx: i64, len: i64) -> ! {
     eprintln!("index out of bounds: index {idx} >= length {len}");
     std::process::exit(BOUNDS_TRAP_EXIT_CODE);
 }

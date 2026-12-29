@@ -10,10 +10,10 @@ Multi-protocol edge message broker built as a strict ISO C99, zero-dependency tu
   - **AMQP 0-9-1**: Decodes `Basic.Publish` (Method + Content Header + Content Body frames), matches dotted topic exchange patterns (`*`, `#`), and encodes outbound `Basic.Deliver` frame sequences.
 - **Kafka `RecordBatch v2` Segment Log**:
   - Batches ingested messages with `src_proto` headers into CRC32C-verified Kafka `RecordBatch v2` segments.
-  - Exposes `isurus_mq_verify_kafka_segment()` to detect magic or CRC32C corruption.
+  - Exposes `nc_mq_verify_kafka_segment()` to detect magic or CRC32C corruption.
 - **CRDT Counters + HLC**:
-  - Tracks cluster-wide published, delivered, and persisted Kafka record counts via grow-only CRDT G-Counters (`isurus_gcounter_t`).
-  - Orders events causally with Hybrid Logical Clocks (`isurus_hlc_t`).
+  - Tracks cluster-wide published, delivered, and persisted Kafka record counts via grow-only CRDT G-Counters (`nc_gcounter_t`).
+  - Orders events causally with Hybrid Logical Clocks (`nc_hlc_t`).
 - **Sans-I/O Raft Metadata Consensus**:
   - Replicates topic metadata (`TOPIC|<name>|<partitions>|<retention_ms>`) across cluster nodes via `nc_raft_core.h`.
 

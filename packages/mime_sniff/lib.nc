@@ -1,7 +1,7 @@
 mod mime_sniff
 
 // Pure zero-capability safe upload MIME allowlist, nosniff policy, and
-// Content-Disposition filename sanitizer for Isurus.
+// Content-Disposition filename sanitizer for Nomancry.
 //
 // Security properties:
 // - Zero capabilities (`uses []` / `[policy] allow = []`)

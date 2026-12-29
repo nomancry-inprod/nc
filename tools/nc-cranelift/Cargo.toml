@@ -2,7 +2,7 @@
 name = "nc-cranelift"
 version = "0.1.0"
 edition = "2021"
-description = "Standalone optional Cranelift fast dev companion for Isurus (consumes YDIR v1 JSON)"
+description = "Standalone optional Cranelift fast dev companion for Nomancry (consumes YDIR v1 JSON)"
 license = "MIT"
 publish = false
 

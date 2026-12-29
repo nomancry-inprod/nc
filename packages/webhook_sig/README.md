@@ -22,7 +22,7 @@ Zero-capability (`allow = []`) pure webhook signature header parser, timestamp r
 - Payload size cap:
   - `check_payload_size(payload, max_payload_bytes) -> VerifyResult`
 - Constant-time digest comparison:
-  - `digest_ct_eq(expected_hex, provided_hex) -> bool`, backed by Nomancry's built-in `ct_eq` (`isurus_ct_eq_str`); normalizes ASCII hex case and rejects empty/non-hex inputs.
+  - `digest_ct_eq(expected_hex, provided_hex) -> bool`, backed by Nomancry's built-in `ct_eq` (`nc_ct_eq_str`); normalizes ASCII hex case and rejects empty/non-hex inputs.
 - Full verification pipeline:
   - `verify_webhook_signature(header, payload, expected_hex, now, policy) -> VerifyResult`
   - `is_webhook_valid(header, payload, expected_hex, now, policy) -> bool`

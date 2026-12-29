@@ -4,7 +4,7 @@ The central registry for Nomancry packages is the Git repository
 [`github.com/nomancry-inprod/registry`](https://github.com/nomancry-inprod/registry). It is an
 index, not a package store: package sources stay in their own Git repositories
 and every published record pins an exact commit and content checksum. The
-compiler defaults to that URL (`DEFAULT_REGISTRY_URL`); `ISURUS_REGISTRY` or a
+compiler defaults to that URL (`DEFAULT_REGISTRY_URL`); `NC_REGISTRY` or a
 per-dependency `registry = "<url-or-dir>"` overrides it.
 
 ## Index layout
@@ -52,7 +52,7 @@ line containing only `[signature]` (including the blank line that precedes it).
 Records are immutable, so the signature covers the exact published bytes.
 
 Signing keys live in `~/.nc/keys/mldsa65.key` by default (override with
-`ISURUS_SIGNING_KEY` or `--key`). Create one with `nc keygen`.
+`NC_SIGNING_KEY` or `--key`). Create one with `nc keygen`.
 
 ## Publishing
 
@@ -76,7 +76,7 @@ nc registry verify --registry . --require-signature --check-sources
 
 For offline development, fixtures, and CI, a registry can also be a local
 directory with the same `packages/<name>/<version>.toml` tree, either passed as
-`registry = "<dir>"` per dependency or via `ISURUS_REGISTRY`. Resolution, fetch,
+`registry = "<dir>"` per dependency or via `NC_REGISTRY`. Resolution, fetch,
 and offline `nc fetch`/`nc lock --check` verify every tree against both the
 index record checksum and the lockfile checksum before acceptance or use.
 

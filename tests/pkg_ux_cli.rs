@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
@@ -21,7 +21,7 @@ struct TempProject {
 impl TempProject {
     fn new(label: &str) -> Self {
         let dir = std::env::temp_dir().join(format!(
-            "isurus_pkg_ux_cli_{}_{}",
+            "nc_pkg_ux_cli_{}_{}",
             label,
             std::process::id()
         ));
@@ -102,11 +102,11 @@ fn add_dry_run_does_not_modify_manifest() {
     proj.write_manifest(BASE_MANIFEST);
     proj.write_dep("deps/helper.nc", HELPER_READ_ONLY);
 
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .current_dir(proj.path())
         .args(["add", "helper", "--path", "deps/helper.nc", "--dry-run"])
         .output()
-        .expect("run isurus add --dry-run");
+        .expect("run nc add --dry-run");
 
     assert!(
         out.status.success(),
@@ -132,11 +132,11 @@ fn add_path_dep_adds_entry_and_preserves_comments() {
     proj.write_manifest(BASE_MANIFEST);
     proj.write_dep("deps/helper.nc", HELPER_READ_ONLY);
 
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .current_dir(proj.path())
         .args(["add", "helper", "--path", "deps/helper.nc"])
         .output()
-        .expect("run isurus add");
+        .expect("run nc add");
 
     assert!(
         out.status.success(),
@@ -178,11 +178,11 @@ fn update_dry_run_reports_cap_diff_without_creating_or_modifying_lockfile() {
     proj.write_dep("deps/helper.nc", HELPER_READ_ONLY);
 
     // Case A: no nc.lock yet -> reports diff and does not create nc.lock.
-    let dry_new = Command::new(isurus_bin())
+    let dry_new = Command::new(nc_bin())
         .current_dir(proj.path())
         .args(["update", "--dry-run"])
         .output()
-        .expect("run isurus update --dry-run (no lockfile)");
+        .expect("run nc update --dry-run (no lockfile)");
 
     assert!(
         dry_new.status.success(),
@@ -211,21 +211,21 @@ fn update_dry_run_reports_cap_diff_without_creating_or_modifying_lockfile() {
     );
 
     // Create initial lockfile, then escalate helper and re-run --dry-run.
-    let init = Command::new(isurus_bin())
+    let init = Command::new(nc_bin())
         .current_dir(proj.path())
         .arg("update")
         .output()
-        .expect("run initial isurus update");
+        .expect("run initial nc update");
     assert!(init.status.success(), "stderr: {}", stderr_norm(&init));
     let original_lock = proj.read_lockfile();
 
     proj.write_dep("deps/helper.nc", HELPER_ESCALATED);
 
-    let dry_mod = Command::new(isurus_bin())
+    let dry_mod = Command::new(nc_bin())
         .current_dir(proj.path())
         .args(["update", "--dry-run"])
         .output()
-        .expect("run isurus update --dry-run (existing lockfile)");
+        .expect("run nc update --dry-run (existing lockfile)");
 
     assert!(
         dry_mod.status.success(),
@@ -264,11 +264,11 @@ fn update_writes_lockfile() {
     ));
     proj.write_dep("deps/helper.nc", HELPER_READ_ONLY);
 
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .current_dir(proj.path())
         .arg("update")
         .output()
-        .expect("run isurus update");
+        .expect("run nc update");
 
     assert!(
         out.status.success(),
@@ -294,7 +294,7 @@ fn update_writes_lockfile() {
 
     assert!(
         proj.lockfile_path().is_file(),
-        "isurus update must create nc.lock"
+        "nc update must create nc.lock"
     );
     let lock = proj.read_lockfile();
     assert!(lock.contains("[[dependency]]"), "missing [[dependency]] in:\n{}", lock);
@@ -317,11 +317,11 @@ fn update_fail_on_escalation_exits_nonzero_when_dep_adds_capability() {
     ));
     proj.write_dep("deps/helper.nc", HELPER_READ_ONLY);
 
-    let init = Command::new(isurus_bin())
+    let init = Command::new(nc_bin())
         .current_dir(proj.path())
         .arg("update")
         .output()
-        .expect("run initial isurus update");
+        .expect("run initial nc update");
     assert!(init.status.success(), "stderr: {}", stderr_norm(&init));
     let original_lock = proj.read_lockfile();
 
@@ -329,11 +329,11 @@ fn update_fail_on_escalation_exits_nonzero_when_dep_adds_capability() {
     proj.write_dep("deps/helper.nc", HELPER_ESCALATED);
 
     // With --dry-run --fail-on-escalation: exits non-zero and preserves nc.lock.
-    let dry_esc = Command::new(isurus_bin())
+    let dry_esc = Command::new(nc_bin())
         .current_dir(proj.path())
         .args(["update", "--dry-run", "--fail-on-escalation"])
         .output()
-        .expect("run isurus update --dry-run --fail-on-escalation");
+        .expect("run nc update --dry-run --fail-on-escalation");
 
     assert!(
         !dry_esc.status.success(),
@@ -358,12 +358,12 @@ fn update_fail_on_escalation_exits_nonzero_when_dep_adds_capability() {
     );
 
     // Without --dry-run: also exits non-zero on escalation and preserves nc.lock.
-    let esc = Command::new(isurus_bin())
+    let esc = Command::new(nc_bin())
         .current_dir(proj.path())
         .arg("update")
         .arg("--fail-on-escalation")
         .output()
-        .expect("run isurus update --fail-on-escalation");
+        .expect("run nc update --fail-on-escalation");
 
     assert!(
         !esc.status.success(),
@@ -402,11 +402,11 @@ fn remove_existing_dep_removes_entry_cleanly() {
     ));
     proj.write_dep("deps/helper.nc", HELPER_READ_ONLY);
 
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .current_dir(proj.path())
         .args(["remove", "helper"])
         .output()
-        .expect("run isurus remove helper");
+        .expect("run nc remove helper");
 
     assert!(
         out.status.success(),
@@ -443,11 +443,11 @@ fn remove_nonexistent_dep_exits_nonzero() {
     let proj = TempProject::new("remove_nonexistent");
     proj.write_manifest(BASE_MANIFEST);
 
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .current_dir(proj.path())
         .args(["remove", "nonexistent"])
         .output()
-        .expect("run isurus remove nonexistent");
+        .expect("run nc remove nonexistent");
 
     assert!(
         !out.status.success(),

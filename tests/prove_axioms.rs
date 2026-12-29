@@ -1,6 +1,6 @@
 use std::process::Command;
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
@@ -22,12 +22,12 @@ fn parens_balanced(s: &str) -> bool {
 }
 
 fn run_prove_emit_smt2(tag: &str, src: &str) -> String {
-    let tmp = std::env::temp_dir().join(format!("isurus_prove_axioms_{tag}.nc"));
+    let tmp = std::env::temp_dir().join(format!("nc_prove_axioms_{tag}.nc"));
     std::fs::write(&tmp, src).expect("write temp .nc");
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .args(["prove", "--emit-smt2", tmp.to_str().unwrap()])
         .output()
-        .expect("run isurus prove --emit-smt2");
+        .expect("run nc prove --emit-smt2");
     let _ = std::fs::remove_file(&tmp);
     assert!(
         out.status.success(),
@@ -68,27 +68,27 @@ fn main() -> i64 { return 0 }
     let smt = run_prove_emit_smt2("vec_slice", src);
     assert!(parens_balanced(&smt), "unbalanced parens:\n{smt}");
     assert!(
-        smt.contains("(declare-fun isurus_vec_len (Int) Int)"),
+        smt.contains("(declare-fun nc_vec_len (Int) Int)"),
         "{smt}"
     );
     assert!(
-        smt.contains("(assert (forall ((__v Int)) (>= (isurus_vec_len __v) 0)))"),
+        smt.contains("(assert (forall ((__v Int)) (>= (nc_vec_len __v) 0)))"),
         "{smt}"
     );
     assert!(
-        smt.contains("(declare-fun isurus_vec_get (Int Int) Int)"),
+        smt.contains("(declare-fun nc_vec_get (Int Int) Int)"),
         "{smt}"
     );
     assert!(
-        smt.contains("(define-fun isurus_vec_in_bounds ((__v Int) (__i Int)) Bool"),
+        smt.contains("(define-fun nc_vec_in_bounds ((__v Int) (__i Int)) Bool"),
         "{smt}"
     );
     assert!(
-        smt.contains("(declare-fun isurus_slice_len (Int Int Int) Int)"),
+        smt.contains("(declare-fun nc_slice_len (Int Int Int) Int)"),
         "{smt}"
     );
     assert!(
-        smt.contains("(= (isurus_slice_len __v __s __e) (- __e __s))"),
+        smt.contains("(= (nc_slice_len __v __s __e) (- __e __s))"),
         "{smt}"
     );
 }

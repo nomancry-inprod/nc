@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""End-to-end CLI integration test suite for Isurus Wave 16 Cross-Compilation.
+"""End-to-end CLI integration test suite for Nomancry Wave 16 Cross-Compilation.
 
 Stdlib only. Usage:
-    ISURUS_BIN=/path/to/isurus python3 /tmp/wave16_agent_2/cross_compile_cli_test.py
-    python3 /tmp/wave16_agent_2/cross_compile_cli_test.py --bin /path/to/isurus
+    NC_BIN=/path/to/nc python3 /tmp/wave16_agent_2/cross_compile_cli_test.py
+    python3 /tmp/wave16_agent_2/cross_compile_cli_test.py --bin /path/to/nc
 """
 
 from __future__ import annotations
@@ -37,28 +37,28 @@ pub fn main() uses [IO] {
 }
 """
 
-ISURUS_BIN = "isurus"
+NC_BIN = "nc"
 
 
-def resolve_isurus_bin(explicit: str | None) -> str:
+def resolve_nc_bin(explicit: str | None) -> str:
     if explicit:
         return explicit
-    env_bin = os.environ.get("ISURUS_BIN")
+    env_bin = os.environ.get("NC_BIN")
     if env_bin:
         return env_bin
     for candidate in (
-        "/tmp/wave16/isurus/target/release/nc",
-        "/tmp/wave16/isurus/target/debug/nc",
-        shutil.which("isurus") or "",
+        "/tmp/wave16/nc/target/release/nc",
+        "/tmp/wave16/nc/target/debug/nc",
+        shutil.which("nc") or "",
     ):
         if candidate and os.path.isfile(candidate) and os.access(candidate, os.X_OK):
             return candidate
-    return "isurus"
+    return "nc"
 
 
 def run_cmd(args: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [ISURUS_BIN, *args],
+        [NC_BIN, *args],
         cwd=str(cwd) if cwd else None,
         text=True,
         capture_output=True,
@@ -68,7 +68,7 @@ def run_cmd(args: list[str], cwd: Path | None = None) -> subprocess.CompletedPro
 
 class CrossCompileCliTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.tmpdir = Path(tempfile.mkdtemp(prefix="isurus_w16_t2_"))
+        self.tmpdir = Path(tempfile.mkdtemp(prefix="nc_w16_t2_"))
         self.hello_path = self.tmpdir / "hello.nc"
         self.hello_path.write_text(HELLO_ISR, encoding="utf-8")
 
@@ -188,11 +188,11 @@ class CrossCompileCliTests(unittest.TestCase):
 
 
 def main() -> int:
-    global ISURUS_BIN
+    global NC_BIN
     parser = argparse.ArgumentParser(description="Wave 16 cross-compile CLI integration tests")
-    parser.add_argument("--bin", dest="isurus_bin", default=None, help="Path to isurus binary")
+    parser.add_argument("--bin", dest="nc_bin", default=None, help="Path to nc binary")
     args, remaining = parser.parse_known_args()
-    ISURUS_BIN = resolve_isurus_bin(args.isurus_bin)
+    NC_BIN = resolve_nc_bin(args.nc_bin)
     unittest.main(argv=[sys.argv[0], *remaining], verbosity=2)
     return 0
 

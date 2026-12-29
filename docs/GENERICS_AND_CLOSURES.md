@@ -68,7 +68,7 @@ All generated C99 code is verified clean under `-std=c99 -O2 -Wall -Wextra -Werr
 
 - **Chained intermediates**: receiver vectors returned by prior expressions (e.g. `nums.filter(...).map(...).fold(...)`) are materialized via `maybe_materialize_temp` and registered in `temp_drops`, so every intermediate vector is freed at statement end with zero leaks.
 - **Closure environments**: non-borrowed closure arguments (inline capturing lambdas) are released via `{fn_ct}_dec({fn_tmp})` after the iteration loop. Named function trampolines carry `.env = NULL`, where env decrement is a no-op.
-- **`map` on managed types (`vec[str]`, etc.)**: `isurus_vec_T_push` increments the pushed element, so `emit_vec_hof_method` decrements the freshly returned value `mv` immediately after `push`.
-- **`filter` on managed types**: elements are read borrowed via `isurus_vec_T_at`; `push` retains accepted elements for the output vector.
+- **`map` on managed types (`vec[str]`, etc.)**: `nc_vec_T_push` increments the pushed element, so `emit_vec_hof_method` decrements the freshly returned value `mv` immediately after `push`.
+- **`filter` on managed types**: elements are read borrowed via `nc_vec_T_at`; `push` retains accepted elements for the output vector.
 - **`fold` with managed accumulators (`str`, etc.)**: `init` is retained if borrowed or immortal so the loop owns `acc`; after each `next = f(acc, elem)`, the previous `acc` is decremented before `acc = next`. The final `acc` is returned owned.
 - **Borrowed closure parameters**: closure bodies compile with resolved concrete parameter and return types so returning a borrowed parameter (e.g. `return acc` in `fold`) retains it properly.

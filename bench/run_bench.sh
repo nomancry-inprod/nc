@@ -2,11 +2,11 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ISURUS_BIN="${ISURUS_BIN:-$ROOT_DIR/target/release/nc}"
+NC_BIN="${NC_BIN:-$ROOT_DIR/target/release/nc}"
 RUNS="${RUNS:-5}"
 OUT_MD=""
 OUT_JSON=""
-TITLE="Isurus Performance Benchmark Baseline"
+TITLE="Nomancry Performance Benchmark Baseline"
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -26,8 +26,8 @@ while [[ $# -gt 0 ]]; do
             TITLE="$2"
             shift 2
             ;;
-        --isurus)
-            ISURUS_BIN="$2"
+        --nc)
+            NC_BIN="$2"
             shift 2
             ;;
         *)
@@ -37,12 +37,12 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-if [[ ! -x "$ISURUS_BIN" ]]; then
-    echo "error: isurus binary not found or not executable at $ISURUS_BIN" >&2
+if [[ ! -x "$NC_BIN" ]]; then
+    echo "error: nc binary not found or not executable at $NC_BIN" >&2
     exit 1
 fi
 
-python3 - "$ROOT_DIR" "$ISURUS_BIN" "$RUNS" "$OUT_MD" "$OUT_JSON" "$TITLE" << 'PYEOF'
+python3 - "$ROOT_DIR" "$NC_BIN" "$RUNS" "$OUT_MD" "$OUT_JSON" "$TITLE" << 'PYEOF'
 import json
 import os
 import platform
@@ -53,10 +53,10 @@ import sys
 import tempfile
 import time
 
-root_dir, isurus_bin, runs_s, out_md, out_json, title = sys.argv[1:7]
+root_dir, nc_bin, runs_s, out_md, out_json, title = sys.argv[1:7]
 runs = int(runs_s)
 suite_dir = os.path.join(root_dir, "bench", "suite")
-isurus_dir = os.path.join(suite_dir, "isurus")
+nc_dir = os.path.join(suite_dir, "nc")
 rust_dir = os.path.join(suite_dir, "rust")
 c99_dir = os.path.join(suite_dir, "c99")
 
@@ -112,7 +112,7 @@ def copy_suite(work_dir):
     dst = os.path.join(work_dir, "suite")
     shutil.copytree(suite_dir, dst)
     return (
-        os.path.join(dst, "isurus"),
+        os.path.join(dst, "nc"),
         os.path.join(dst, "rust"),
         os.path.join(dst, "c99"),
     )
@@ -136,7 +136,7 @@ def build_c99_modular(src_dir, obj_dir, out_bin, opt_flag, only_mod=None):
 def apply_body_edit(path, lang, marker):
     with open(path, "r", encoding="utf-8") as f:
         text = f.read()
-    if lang == "isurus":
+    if lang == "nc":
         target = "let mut total_hash = 987654321"
         repl = f"let mut total_hash = 987654321\n    let _inc = {marker}"
     elif lang == "rust":
@@ -153,22 +153,22 @@ def apply_body_edit(path, lang, marker):
     return text
 
 
-def measure_compile_isurus(work_dir, release):
+def measure_compile_nc(work_dir, release):
     fresh_ms = []
     inc_ms = []
     flags = ["--release"] if release else []
     for i in range(runs):
         run_dir = os.path.join(work_dir, f"isr_{'rel' if release else 'dev'}_{i}")
-        shutil.copytree(isurus_dir, run_dir, ignore=shutil.ignore_patterns(".isurus-cache", ".nc", "target"))
+        shutil.copytree(nc_dir, run_dir, ignore=shutil.ignore_patterns(".nc-cache", ".nc", "target"))
         main_isr = os.path.join(run_dir, "src", "main.nc")
         out_bin = os.path.join(run_dir, "bench_bin")
-        # Fresh build (no prior .isurus-cache)
-        r_fresh = run_timed([isurus_bin, "build"] + flags + [main_isr, "-o", out_bin], cwd=run_dir)
+        # Fresh build (no prior .nc-cache)
+        r_fresh = run_timed([nc_bin, "build"] + flags + [main_isr, "-o", out_bin], cwd=run_dir)
         fresh_ms.append(r_fresh["wall_ms"])
         # Incremental 1-line body edit in campaign.nc
         camp = os.path.join(run_dir, "src", "campaign.nc")
-        apply_body_edit(camp, "isurus", i + 1)
-        r_inc = run_timed([isurus_bin, "build"] + flags + [main_isr, "-o", out_bin], cwd=run_dir)
+        apply_body_edit(camp, "nc", i + 1)
+        r_inc = run_timed([nc_bin, "build"] + flags + [main_isr, "-o", out_bin], cwd=run_dir)
         inc_ms.append(r_inc["wall_ms"])
         shutil.rmtree(run_dir)
     return statistics.median(fresh_ms), statistics.median(inc_ms)
@@ -180,7 +180,7 @@ def measure_compile_rust(work_dir, release):
     flags = ["--release"] if release else []
     for i in range(runs):
         run_dir = os.path.join(work_dir, f"rs_{'rel' if release else 'dev'}_{i}")
-        shutil.copytree(rust_dir, run_dir, ignore=shutil.ignore_patterns(".isurus-cache", ".nc", "target"))
+        shutil.copytree(rust_dir, run_dir, ignore=shutil.ignore_patterns(".nc-cache", ".nc", "target"))
         target_dir = os.path.join(run_dir, "target")
         manifest = os.path.join(run_dir, "Cargo.toml")
         r_fresh = run_timed(
@@ -218,14 +218,14 @@ def measure_compile_c99(work_dir, release):
     return statistics.median(fresh_ms), statistics.median(inc_ms)
 
 
-with tempfile.TemporaryDirectory(prefix="isurus_bench_") as work_dir:
+with tempfile.TemporaryDirectory(prefix="nc_bench_") as work_dir:
     isr_w, rs_w, c99_w = copy_suite(work_dir)
     bin_dir = os.path.join(work_dir, "bins")
     os.makedirs(bin_dir, exist_ok=True)
 
     # 1. Build release binaries for runtime benchmark
-    isr_bin = os.path.join(bin_dir, "isurus_rel")
-    run_timed([isurus_bin, "build", "--release", os.path.join(isr_w, "src", "main.nc"), "-o", isr_bin], cwd=isr_w)
+    isr_bin = os.path.join(bin_dir, "nc_rel")
+    run_timed([nc_bin, "build", "--release", os.path.join(isr_w, "src", "main.nc"), "-o", isr_bin], cwd=isr_w)
 
     rs_target = os.path.join(work_dir, "rs_rt_target")
     run_timed(
@@ -238,7 +238,7 @@ with tempfile.TemporaryDirectory(prefix="isurus_bench_") as work_dir:
     build_c99_modular(c99_w, os.path.join(work_dir, "c99_rt_obj"), c99_bin, "-O3")
 
     # 2. Verify exact checksum parity before recording timings
-    bins = {"isurus": isr_bin, "rust": rs_bin, "c99": c99_bin}
+    bins = {"nc": isr_bin, "rust": rs_bin, "c99": c99_bin}
     checksums = {}
     meta_steps = None
     meta_frames = None
@@ -249,9 +249,9 @@ with tempfile.TemporaryDirectory(prefix="isurus_bench_") as work_dir:
         meta_steps = int(kv["steps"])
         meta_frames = int(kv["frames"])
 
-    if len(set(checksums.values())) != 1 or not checksums["isurus"]:
+    if len(set(checksums.values())) != 1 or not checksums["nc"]:
         raise RuntimeError(f"Checksum mismatch across languages: {checksums}")
-    verified_checksum = checksums["isurus"]
+    verified_checksum = checksums["nc"]
 
     # 3. Measure runtime (median of RUNS)
     runtime_results = {}
@@ -279,9 +279,9 @@ with tempfile.TemporaryDirectory(prefix="isurus_bench_") as work_dir:
 
     # 4. Measure compilation (median of RUNS)
     compile_results = {}
-    isr_dev_f, isr_dev_i = measure_compile_isurus(work_dir, release=False)
-    isr_rel_f, isr_rel_i = measure_compile_isurus(work_dir, release=True)
-    compile_results["isurus"] = {
+    isr_dev_f, isr_dev_i = measure_compile_nc(work_dir, release=False)
+    isr_rel_f, isr_rel_i = measure_compile_nc(work_dir, release=True)
+    compile_results["nc"] = {
         "fresh_dev_ms": isr_dev_f,
         "inc_dev_ms": isr_dev_i,
         "fresh_rel_ms": isr_rel_f,
@@ -308,7 +308,7 @@ with tempfile.TemporaryDirectory(prefix="isurus_bench_") as work_dir:
 
 cc_ver = subprocess.check_output(["cc", "--version"], text=True).splitlines()[0]
 rustc_ver = subprocess.check_output(["rustc", "--version"], text=True).strip()
-isurus_ver = subprocess.check_output([isurus_bin, "--version"], text=True).strip()
+nc_ver = subprocess.check_output([nc_bin, "--version"], text=True).strip()
 
 payload = {
     "title": title,
@@ -322,7 +322,7 @@ payload = {
         "cpus": os.cpu_count(),
         "cc": cc_ver,
         "rustc": rustc_ver,
-        "isurus": isurus_ver,
+        "nc": nc_ver,
     },
     "runtime": runtime_results,
     "compile": compile_results,
@@ -331,44 +331,44 @@ payload = {
 md = []
 md.append(f"# {title}\n")
 md.append(f"- **Workload**: Deterministic 2D entity/physics simulation (`192` entities, `5` campaigns x `240` steps = `{meta_steps}` steps) + offscreen software framebuffer (`160x120`, `{meta_frames}` frames)")
-md.append(f"- **Verified Checksum (Isurus == Rust == C99)**: `{verified_checksum}`")
+md.append(f"- **Verified Checksum (Nomancry == Rust == C99)**: `{verified_checksum}`")
 md.append(f"- **Runs**: Median of `{runs}` runs per metric (1 warmup run for runtime)")
 md.append(f"- **Host**: `{payload['environment']['os']}` (`{payload['environment']['arch']}`, `{payload['environment']['cpus']}` CPUs)")
-md.append(f"- **Toolchains**: `{isurus_ver}` | `{rustc_ver}` | `{cc_ver}`\n")
+md.append(f"- **Toolchains**: `{nc_ver}` | `{rustc_ver}` | `{cc_ver}`\n")
 
 md.append("## Runtime Performance (Release)\n")
-md.append("| Metric | Isurus | Rust | C99 |")
+md.append("| Metric | Nomancry | Rust | C99 |")
 md.append("| --- | ---: | ---: | ---: |")
 md.append(
-    f"| Uncapped offscreen FPS | {runtime_results['isurus']['fps']:.1f} | {runtime_results['rust']['fps']:.1f} | {runtime_results['c99']['fps']:.1f} |"
+    f"| Uncapped offscreen FPS | {runtime_results['nc']['fps']:.1f} | {runtime_results['rust']['fps']:.1f} | {runtime_results['c99']['fps']:.1f} |"
 )
 md.append(
-    f"| Simulation steps/sec | {runtime_results['isurus']['steps_per_sec']:.1f} | {runtime_results['rust']['steps_per_sec']:.1f} | {runtime_results['c99']['steps_per_sec']:.1f} |"
+    f"| Simulation steps/sec | {runtime_results['nc']['steps_per_sec']:.1f} | {runtime_results['rust']['steps_per_sec']:.1f} | {runtime_results['c99']['steps_per_sec']:.1f} |"
 )
 md.append(
-    f"| Five campaigns (ms) | {runtime_results['isurus']['five_campaigns_ms']:.2f} | {runtime_results['rust']['five_campaigns_ms']:.2f} | {runtime_results['c99']['five_campaigns_ms']:.2f} |"
+    f"| Five campaigns (ms) | {runtime_results['nc']['five_campaigns_ms']:.2f} | {runtime_results['rust']['five_campaigns_ms']:.2f} | {runtime_results['c99']['five_campaigns_ms']:.2f} |"
 )
 md.append(
-    f"| Average CPU (%) | {runtime_results['isurus']['avg_cpu_pct']:.1f}% | {runtime_results['rust']['avg_cpu_pct']:.1f}% | {runtime_results['c99']['avg_cpu_pct']:.1f}% |"
+    f"| Average CPU (%) | {runtime_results['nc']['avg_cpu_pct']:.1f}% | {runtime_results['rust']['avg_cpu_pct']:.1f}% | {runtime_results['c99']['avg_cpu_pct']:.1f}% |"
 )
 md.append(
-    f"| Peak RAM (MiB) | {runtime_results['isurus']['peak_ram_mib']:.2f} | {runtime_results['rust']['peak_ram_mib']:.2f} | {runtime_results['c99']['peak_ram_mib']:.2f} |\n"
+    f"| Peak RAM (MiB) | {runtime_results['nc']['peak_ram_mib']:.2f} | {runtime_results['rust']['peak_ram_mib']:.2f} | {runtime_results['c99']['peak_ram_mib']:.2f} |\n"
 )
 
 md.append("## Compilation Latency (ms, Median of 5 Runs)\n")
-md.append("| Build Scenario | Isurus (ms) | Rust (ms) | C99 (ms) |")
+md.append("| Build Scenario | Nomancry (ms) | Rust (ms) | C99 (ms) |")
 md.append("| --- | ---: | ---: | ---: |")
 md.append(
-    f"| Fresh dev | {compile_results['isurus']['fresh_dev_ms']:.1f} | {compile_results['rust']['fresh_dev_ms']:.1f} | {compile_results['c99']['fresh_dev_ms']:.1f} |"
+    f"| Fresh dev | {compile_results['nc']['fresh_dev_ms']:.1f} | {compile_results['rust']['fresh_dev_ms']:.1f} | {compile_results['c99']['fresh_dev_ms']:.1f} |"
 )
 md.append(
-    f"| Incremental dev (1-line body edit) | {compile_results['isurus']['inc_dev_ms']:.1f} | {compile_results['rust']['inc_dev_ms']:.1f} | {compile_results['c99']['inc_dev_ms']:.1f} |"
+    f"| Incremental dev (1-line body edit) | {compile_results['nc']['inc_dev_ms']:.1f} | {compile_results['rust']['inc_dev_ms']:.1f} | {compile_results['c99']['inc_dev_ms']:.1f} |"
 )
 md.append(
-    f"| Fresh release | {compile_results['isurus']['fresh_rel_ms']:.1f} | {compile_results['rust']['fresh_rel_ms']:.1f} | {compile_results['c99']['fresh_rel_ms']:.1f} |"
+    f"| Fresh release | {compile_results['nc']['fresh_rel_ms']:.1f} | {compile_results['rust']['fresh_rel_ms']:.1f} | {compile_results['c99']['fresh_rel_ms']:.1f} |"
 )
 md.append(
-    f"| Incremental release (1-line body edit) | {compile_results['isurus']['inc_rel_ms']:.1f} | {compile_results['rust']['inc_rel_ms']:.1f} | {compile_results['c99']['inc_rel_ms']:.1f} |"
+    f"| Incremental release (1-line body edit) | {compile_results['nc']['inc_rel_ms']:.1f} | {compile_results['rust']['inc_rel_ms']:.1f} | {compile_results['c99']['inc_rel_ms']:.1f} |"
 )
 
 report = "\n".join(md) + "\n"

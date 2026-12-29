@@ -3,7 +3,7 @@ set -eu
 
 REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 CC="${CC:-cc}"
-ISURUS_BIN="${ISURUS_BIN:-$REPO_ROOT/target/debug/nc}"
+NC_BIN="${NC_BIN:-$REPO_ROOT/target/debug/nc}"
 TMP_DIR="/tmp/nc_verify_all_110_$$"
 mkdir -p "$TMP_DIR"
 trap 'rm -rf "$TMP_DIR" "$REPO_ROOT"/packages/*/.nc "$REPO_ROOT"/examples/*/.nc' EXIT
@@ -14,7 +14,7 @@ for t in test_pg_client_live test_redis_client_live test_http_client_live test_i
   "$TMP_DIR/${t}"
 done
 
-if [ -x "$ISURUS_BIN" ]; then
+if [ -x "$NC_BIN" ]; then
   for f in \
     packages/nc_std_stack/src/lib.nc \
     packages/nc_concurrency/src/lib.nc \
@@ -25,8 +25,8 @@ if [ -x "$ISURUS_BIN" ]; then
     examples/nc_concurrent_api/src/main.nc \
     examples/nc_saas_api/src/main.nc \
     examples/nc_modular_app/src/main.nc; do
-    "$ISURUS_BIN" check "$REPO_ROOT/$f"
-    "$ISURUS_BIN" test "$REPO_ROOT/$f"
+    "$NC_BIN" check "$REPO_ROOT/$f"
+    "$NC_BIN" test "$REPO_ROOT/$f"
   done
 fi
 

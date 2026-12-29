@@ -1,5 +1,5 @@
-//! `isurus publish`: build an immutable registry record and sign it with
-//! ML-DSA-65, plus the signing-key file format shared with `isurus keygen`.
+//! `nc publish`: build an immutable registry record and sign it with
+//! ML-DSA-65, plus the signing-key file format shared with `nc keygen`.
 
 use crate::manifest::{DependencySpec, Manifest};
 use crate::mldsa_host;
@@ -73,7 +73,7 @@ pub fn hex_decode(s: &str) -> Result<Vec<u8>, String> {
 
 /// Default signing key: `~/.nc/keys/mldsa65.key`.
 pub fn default_key_path() -> Result<PathBuf, String> {
-    Ok(mldsa_host::isurus_root()?.join("keys").join("mldsa65.key"))
+    Ok(mldsa_host::nc_root()?.join("keys").join("mldsa65.key"))
 }
 
 pub fn write_key(path: &Path, key: &SigningKey) -> Result<(), String> {
@@ -89,7 +89,7 @@ pub fn write_key(path: &Path, key: &SigningKey) -> Result<(), String> {
         ));
     }
     let text = format!(
-        "# Isurus package signing key (ML-DSA-65). Keep the private key secret.\nalgorithm = \"{}\"\npublic_key = \"{}\"\nprivate_key = \"{}\"\n",
+        "# Nomancry package signing key (ML-DSA-65). Keep the private key secret.\nalgorithm = \"{}\"\npublic_key = \"{}\"\nprivate_key = \"{}\"\n",
         SIGNATURE_ALGORITHM,
         hex_encode(&key.public_key),
         hex_encode(&key.secret_key)
@@ -334,7 +334,7 @@ impl TempDir {
         static COUNTER: AtomicU64 = AtomicU64::new(0);
         let n = COUNTER.fetch_add(1, Ordering::Relaxed);
         let dir = std::env::temp_dir().join(format!(
-            "isurus-{}-{}-{}",
+            "nc-{}-{}-{}",
             prefix,
             std::process::id(),
             n

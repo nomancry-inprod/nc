@@ -1,4 +1,4 @@
-mod isurus_h2_tls
+mod nc_h2_tls
 
 pub enum AlpnProtocol {
     H2,

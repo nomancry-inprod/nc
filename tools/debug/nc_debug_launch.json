@@ -2,8 +2,8 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Isurus: Debug (Native DAP)",
-      "type": "isurus",
+      "name": "Nomancry: Debug (Native DAP)",
+      "type": "nc",
       "request": "launch",
       "program": "${file}",
       "stopOnEntry": true,
@@ -12,22 +12,22 @@
       "backend": "auto"
     },
     {
-      "name": "Isurus: Debug with LLDB + Pretty Printers",
+      "name": "Nomancry: Debug with LLDB + Pretty Printers",
       "type": "lldb",
       "request": "launch",
-      "program": "${workspaceFolder}/${input:isurusBinary}",
+      "program": "${workspaceFolder}/${input:ncBinary}",
       "args": [],
       "cwd": "${workspaceFolder}",
       "initCommands": [
         "command script import ${workspaceFolder}/tools/debug/nc_lldb.py"
       ],
-      "preLaunchTask": "isurus: build debug"
+      "preLaunchTask": "nc: build debug"
     },
     {
-      "name": "Isurus: Debug with GDB + Pretty Printers",
+      "name": "Nomancry: Debug with GDB + Pretty Printers",
       "type": "cppdbg",
       "request": "launch",
-      "program": "${workspaceFolder}/${input:isurusBinary}",
+      "program": "${workspaceFolder}/${input:ncBinary}",
       "args": [],
       "cwd": "${workspaceFolder}",
       "MIMode": "gdb",
@@ -38,19 +38,19 @@
           "ignoreFailures": true
         },
         {
-          "description": "Load Isurus GDB pretty-printers v2",
+          "description": "Load Nomancry GDB pretty-printers v2",
           "text": "source ${workspaceFolder}/tools/debug/nc_gdb.py",
           "ignoreFailures": true
         }
       ],
-      "preLaunchTask": "isurus: build debug"
+      "preLaunchTask": "nc: build debug"
     }
   ],
   "inputs": [
     {
-      "id": "isurusBinary",
+      "id": "ncBinary",
       "type": "promptString",
-      "description": "Path to compiled Isurus native binary (e.g. examples/nc_saas_api/nc_saas_api)",
+      "description": "Path to compiled Nomancry native binary (e.g. examples/nc_saas_api/nc_saas_api)",
       "default": "app"
     }
   ]

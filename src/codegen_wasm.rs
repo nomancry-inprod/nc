@@ -16,7 +16,7 @@ use crate::ast::*;
 pub enum WasmTarget {
     /// WASI Preview 1 (`wasi_snapshot_preview1`: `fd_write`, `clock_time_get`, `proc_exit`).
     WasiPreview1,
-    /// Browser / Playground / Edge JS host (`env`: `isurus_print`, `isurus_print_i64`, `isurus_print_f64`).
+    /// Browser / Playground / Edge JS host (`env`: `nc_print`, `nc_print_i64`, `nc_print_f64`).
     Browser,
 }
 
@@ -472,30 +472,30 @@ impl WasmCompiler {
             WasmTarget::Browser => {
                 self.imp_print = self.add_import(
                     "env",
-                    "isurus_print",
+                    "nc_print",
                     FuncSig {
                         params: vec![ValType::I32, ValType::I32],
                         results: vec![],
                     },
-                    "isurus_print",
+                    "nc_print",
                 );
                 self.imp_print_i64 = self.add_import(
                     "env",
-                    "isurus_print_i64",
+                    "nc_print_i64",
                     FuncSig {
                         params: vec![ValType::I64],
                         results: vec![],
                     },
-                    "isurus_print_i64",
+                    "nc_print_i64",
                 );
                 self.imp_print_f64 = self.add_import(
                     "env",
-                    "isurus_print_f64",
+                    "nc_print_f64",
                     FuncSig {
                         params: vec![ValType::F64],
                         results: vec![],
                     },
-                    "isurus_print_f64",
+                    "nc_print_f64",
                 );
             }
         }
@@ -530,7 +530,7 @@ impl WasmCompiler {
             WasmTarget::Browser => {
                 b_ws.local_get(0);
                 b_ws.local_get(1);
-                b_ws.call(self.imp_print, "isurus_print");
+                b_ws.call(self.imp_print, "nc_print");
             }
         }
         self.funcs.push(CompiledFunc {
@@ -662,7 +662,7 @@ impl WasmCompiler {
             }
             WasmTarget::Browser => {
                 b_i64.local_get(0);
-                b_i64.call(self.imp_print_i64, "isurus_print_i64");
+                b_i64.call(self.imp_print_i64, "nc_print_i64");
             }
         }
         self.funcs.push(CompiledFunc {
@@ -1407,7 +1407,7 @@ impl WasmCompiler {
             ExprKind::Float(s) => match self.target {
                 WasmTarget::Browser => {
                     b.f64_const(s.parse::<f64>().unwrap_or(0.0));
-                    b.call(self.imp_print_f64, "isurus_print_f64");
+                    b.call(self.imp_print_f64, "nc_print_f64");
                 }
                 WasmTarget::WasiPreview1 => {
                     let (ptr, len) = self.intern_string(s);
@@ -1422,7 +1422,7 @@ impl WasmCompiler {
                 if ty == ValType::F64 {
                     match self.target {
                         WasmTarget::Browser => {
-                            b.call(self.imp_print_f64, "isurus_print_f64");
+                            b.call(self.imp_print_f64, "nc_print_f64");
                         }
                         WasmTarget::WasiPreview1 => {
                             b.op(0xAA, "i64.trunc_f64_s");
@@ -1656,7 +1656,7 @@ fn to_kebab(name: &str) -> String {
 }
 
 /// Emits a WASI Preview 2 (`wasi@0.2.0`) Component Model `.wit` world definition
-/// mapping declared Isurus `uses [...]` capabilities to standard WASI 0.2 interfaces
+/// mapping declared Nomancry `uses [...]` capabilities to standard WASI 0.2 interfaces
 /// and exporting all `pub fn` entrypoints.
 #[allow(dead_code)]
 pub fn emit_wasi_p2_wit(module: &Module) -> String {
@@ -1700,7 +1700,7 @@ pub fn emit_wasi_p2_wit(module: &Module) -> String {
     }
 
     let mut out = String::new();
-    out.push_str(&format!("package isurus:{}@0.1.0;\n\n", pkg_name));
+    out.push_str(&format!("package nc:{}@0.1.0;\n\n", pkg_name));
     out.push_str(&format!("world {} {{\n", pkg_name));
     for imp in &imports {
         out.push_str(&format!("  import {};\n", imp));
@@ -1810,11 +1810,11 @@ pub fn sum_point() -> i64 {
         let m = parse(src);
         let bin = compile_to_wasm(&m, WasmTarget::Browser).expect("compile browser");
         assert_eq!(&bin[0..8], &[0x00, 0x61, 0x73, 0x6D, 0x01, 0x00, 0x00, 0x00]);
-        assert!(bin.windows(12).any(|w| w == b"isurus_print"));
+        assert!(bin.windows(12).any(|w| w == b"nc_print"));
         assert!(bin.windows(3).any(|w| w == b"fib"));
 
         let wat = emit_wat(&m, WasmTarget::Browser).expect("emit browser wat");
-        assert!(wat.contains("isurus_print_i64"));
+        assert!(wat.contains("nc_print_i64"));
         assert!(wat.contains("(export \"fib\")"));
         assert!(wat.contains("(export \"sum_point\")"));
         assert!(wat.contains("i64.load"));
@@ -1834,7 +1834,7 @@ pub fn pure_add(a: i64, b: i64) -> i64 {
 "#;
         let m = parse(src);
         let wit = emit_wasi_p2_wit(&m);
-        assert!(wit.contains("package isurus:edge-worker@0.1.0;"), "{}", wit);
+        assert!(wit.contains("package nc:edge-worker@0.1.0;"), "{}", wit);
         assert!(wit.contains("world edge-worker {"), "{}", wit);
         assert!(wit.contains("import wasi:clocks/wall-clock@0.2.0;"), "{}", wit);
         assert!(wit.contains("import wasi:http/outgoing-handler@0.2.0;"), "{}", wit);

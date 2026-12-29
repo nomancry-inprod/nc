@@ -1,8 +1,8 @@
 /**
- * @file Isurus grammar for tree-sitter
+ * @file Nomancry grammar for tree-sitter
  * @license MIT
  *
- * Grounded strictly in Isurus's actual lexer/parser (`src/lexer.rs`, `src/parser.rs`)
+ * Grounded strictly in Nomancry's actual lexer/parser (`src/lexer.rs`, `src/parser.rs`)
  * and language specification (`SPEC.md`).
  */
 
@@ -28,7 +28,7 @@ const commaSep = (rule) => optional(commaSep1(rule));
 const commaSep1 = (rule) => seq(rule, repeat(seq(',', rule)), optional(','));
 
 module.exports = grammar({
-  name: 'isurus',
+  name: 'nc',
 
   extras: ($) => [
     /\s/,

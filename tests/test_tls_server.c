@@ -10,7 +10,7 @@
  *
  * Build & run (with OpenSSL):
  *   cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
- *      -DISURUS_TLS_ENABLE_OPENSSL -I runtime tests/test_tls_server.c -lssl -lcrypto
+ *      -DNC_TLS_ENABLE_OPENSSL -I runtime tests/test_tls_server.c -lssl -lcrypto
  */
 
 #ifndef _POSIX_C_SOURCE
@@ -29,7 +29,7 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
-#ifdef ISURUS_TLS_ENABLE_OPENSSL
+#ifdef NC_TLS_ENABLE_OPENSSL
 #include <openssl/evp.h>
 #include <openssl/pem.h>
 #include <openssl/x509.h>
@@ -119,8 +119,8 @@ done:
 }
 
 typedef struct {
-    isurus_tls_sock_t listen_sock;
-    isurus_tls_server_ctx_t* srv_ctx;
+    nc_tls_sock_t listen_sock;
+    nc_tls_server_ctx_t* srv_ctx;
     int expected_conns;
     int handshakes_ok;
     int handshakes_failed;
@@ -133,29 +133,29 @@ static void* server_thread_fn(void* arg) {
     for (int i = 0; i < sa->expected_conns; i++) {
         struct sockaddr_in peer_addr;
         socklen_t peer_len = sizeof(peer_addr);
-        isurus_tls_sock_t csock = accept(sa->listen_sock, (struct sockaddr*)&peer_addr, &peer_len);
-        isurus_tls_conn_t* conn = NULL;
+        nc_tls_sock_t csock = accept(sa->listen_sock, (struct sockaddr*)&peer_addr, &peer_len);
+        nc_tls_conn_t* conn = NULL;
         int rc;
 
-        if (csock == ISURUS_TLS_INVALID_SOCK) {
+        if (csock == NC_TLS_INVALID_SOCK) {
             sa->handshakes_failed++;
             continue;
         }
 
-        rc = isurus_tls_server_accept(sa->srv_ctx, csock, &conn);
-        if (rc != ISURUS_TLS_OK || !conn) {
+        rc = nc_tls_server_accept(sa->srv_ctx, csock, &conn);
+        if (rc != NC_TLS_OK || !conn) {
             sa->handshakes_failed++;
-            isurus_tls_close_sock(csock);
+            nc_tls_close_sock(csock);
             continue;
         }
 
-        sa->last_proto = isurus_tls_protocol_version(conn);
+        sa->last_proto = nc_tls_protocol_version(conn);
         sa->last_alpn[0] = '\0';
-        (void)isurus_tls_negotiated_alpn(conn, sa->last_alpn, sizeof(sa->last_alpn));
+        (void)nc_tls_negotiated_alpn(conn, sa->last_alpn, sizeof(sa->last_alpn));
 
         {
             char req[256];
-            int64_t n = isurus_tls_read(conn, req, sizeof(req) - 1U);
+            int64_t n = nc_tls_read(conn, req, sizeof(req) - 1U);
             if (n > 0) {
                 char resp[320];
                 int rlen;
@@ -163,14 +163,14 @@ static void* server_thread_fn(void* arg) {
                 rlen = snprintf(resp, sizeof(resp), "%s|%s",
                                 sa->last_alpn[0] ? sa->last_alpn : "none", req);
                 if (rlen > 0) {
-                    (void)isurus_tls_write(conn, resp, (size_t)rlen);
+                    (void)nc_tls_write(conn, resp, (size_t)rlen);
                 }
             }
         }
 
-        (void)isurus_tls_shutdown(conn);
-        isurus_tls_conn_free(conn);
-        isurus_tls_close_sock(csock);
+        (void)nc_tls_shutdown(conn);
+        nc_tls_conn_free(conn);
+        nc_tls_close_sock(csock);
         sa->handshakes_ok++;
     }
     return NULL;
@@ -215,7 +215,7 @@ static int run_single_client_case(
     const char* expected_alpn,
     const char* payload
 ) {
-    isurus_tls_conn_t* conn = NULL;
+    nc_tls_conn_t* conn = NULL;
     char alpn[32];
     char buf[320];
     char expected_reply[320];
@@ -224,30 +224,30 @@ static int run_single_client_case(
     int64_t rn;
     int rc;
 
-    rc = isurus_tls_client_connect_ca(
+    rc = nc_tls_client_connect_ca(
         "127.0.0.1",
         port,
         ca_path,
         alpn_protos,
         alpn_count,
         1,
-        ISURUS_TLS_PROTO_TLS1_3,
+        NC_TLS_PROTO_TLS1_3,
         &conn
     );
-    assert(rc == ISURUS_TLS_OK);
+    assert(rc == NC_TLS_OK);
     assert(conn != NULL);
-    assert(isurus_tls_protocol_version(conn) == ISURUS_TLS_PROTO_TLS1_3);
-    assert(isurus_tls_verify_result(conn) == ISURUS_TLS_OK);
+    assert(nc_tls_protocol_version(conn) == NC_TLS_PROTO_TLS1_3);
+    assert(nc_tls_verify_result(conn) == NC_TLS_OK);
 
     alpn[0] = '\0';
-    alpn_len = isurus_tls_negotiated_alpn(conn, alpn, sizeof(alpn));
+    alpn_len = nc_tls_negotiated_alpn(conn, alpn, sizeof(alpn));
     assert(alpn_len == (int)strlen(expected_alpn));
     assert(strcmp(alpn, expected_alpn) == 0);
 
-    wn = isurus_tls_write(conn, payload, strlen(payload));
+    wn = nc_tls_write(conn, payload, strlen(payload));
     assert(wn == (int64_t)strlen(payload));
 
-    rn = isurus_tls_read(conn, buf, sizeof(buf) - 1U);
+    rn = nc_tls_read(conn, buf, sizeof(buf) - 1U);
     assert(rn > 0);
     buf[rn] = '\0';
 
@@ -255,8 +255,8 @@ static int run_single_client_case(
              expected_alpn[0] ? expected_alpn : "none", payload);
     assert(strcmp(buf, expected_reply) == 0);
 
-    (void)isurus_tls_shutdown(conn);
-    isurus_tls_conn_free(conn);
+    (void)nc_tls_shutdown(conn);
+    nc_tls_conn_free(conn);
     return 0;
 }
 
@@ -265,23 +265,23 @@ static void test_alpn_encode_and_invalid_args(void) {
     size_t wire_len = 0U;
     const char* protos[] = { "h2", "http/1.1" };
     const unsigned char expected[] = { 2, 'h', '2', 8, 'h', 't', 't', 'p', '/', '1', '.', '1' };
-    isurus_tls_server_ctx_t* srv = NULL;
-    isurus_tls_conn_t* conn = NULL;
+    nc_tls_server_ctx_t* srv = NULL;
+    nc_tls_conn_t* conn = NULL;
 
-    assert(isurus_tls_alpn_encode_list(protos, 2U, wire, sizeof(wire), &wire_len) == ISURUS_TLS_OK);
+    assert(nc_tls_alpn_encode_list(protos, 2U, wire, sizeof(wire), &wire_len) == NC_TLS_OK);
     assert(wire_len == sizeof(expected));
     assert(memcmp(wire, expected, sizeof(expected)) == 0);
 
     /* Buffer too small */
-    assert(isurus_tls_alpn_encode_list(protos, 2U, wire, 4U, &wire_len) == ISURUS_TLS_ERR_BAD_ARG);
+    assert(nc_tls_alpn_encode_list(protos, 2U, wire, 4U, &wire_len) == NC_TLS_ERR_BAD_ARG);
     /* NULL outputs */
-    assert(isurus_tls_server_ctx_new(NULL, NULL, ISURUS_TLS_PROTO_TLS1_3, 1, &srv) == ISURUS_TLS_ERR_BAD_ARG);
-    assert(isurus_tls_server_accept(NULL, ISURUS_TLS_INVALID_SOCK, &conn) == ISURUS_TLS_ERR_BAD_ARG);
-    assert(isurus_tls_client_connect_ca(NULL, 443, NULL, NULL, 0U, 1, ISURUS_TLS_PROTO_TLS1_3, &conn) == ISURUS_TLS_ERR_BAD_ARG);
-    assert(isurus_tls_negotiated_alpn(NULL, NULL, 0U) == ISURUS_TLS_ERR_BAD_ARG);
-    assert(isurus_tls_protocol_version(NULL) == 0);
-    isurus_tls_server_ctx_free(NULL);
-    isurus_tls_conn_free(NULL);
+    assert(nc_tls_server_ctx_new(NULL, NULL, NC_TLS_PROTO_TLS1_3, 1, &srv) == NC_TLS_ERR_BAD_ARG);
+    assert(nc_tls_server_accept(NULL, NC_TLS_INVALID_SOCK, &conn) == NC_TLS_ERR_BAD_ARG);
+    assert(nc_tls_client_connect_ca(NULL, 443, NULL, NULL, 0U, 1, NC_TLS_PROTO_TLS1_3, &conn) == NC_TLS_ERR_BAD_ARG);
+    assert(nc_tls_negotiated_alpn(NULL, NULL, 0U) == NC_TLS_ERR_BAD_ARG);
+    assert(nc_tls_protocol_version(NULL) == 0);
+    nc_tls_server_ctx_free(NULL);
+    nc_tls_conn_free(NULL);
 }
 
 int main(void) {
@@ -292,7 +292,7 @@ int main(void) {
     char wrong_ca_path[512];
     int listen_fd = -1;
     int port = 0;
-    isurus_tls_server_ctx_t* srv_ctx = NULL;
+    nc_tls_server_ctx_t* srv_ctx = NULL;
     pthread_t th;
     server_args_t sa;
     int rc;
@@ -300,7 +300,7 @@ int main(void) {
     test_alpn_encode_and_invalid_args();
 
     if (!tmp_root || tmp_root[0] == '\0') tmp_root = "/tmp";
-    snprintf(tmpdir, sizeof(tmpdir), "%s/isurus_tls_test_XXXXXX", tmp_root);
+    snprintf(tmpdir, sizeof(tmpdir), "%s/nc_tls_test_XXXXXX", tmp_root);
     if (!mkdtemp(tmpdir)) {
         perror("mkdtemp");
         return 1;
@@ -315,8 +315,8 @@ int main(void) {
     listen_fd = create_loopback_listener(&port);
     assert(listen_fd >= 0);
 
-    rc = isurus_tls_server_ctx_new(cert_path, key_path, ISURUS_TLS_PROTO_TLS1_3, 1, &srv_ctx);
-    assert(rc == ISURUS_TLS_OK);
+    rc = nc_tls_server_ctx_new(cert_path, key_path, NC_TLS_PROTO_TLS1_3, 1, &srv_ctx);
+    assert(rc == NC_TLS_OK);
     assert(srv_ctx != NULL);
 
     /* Phase 1: server prefers h2 (3 conns: h2, http/1.1, wrong CA failure, no ALPN -> 4 total) */
@@ -341,18 +341,18 @@ int main(void) {
     /* Case 3: Wrong CA bundle -> must fail verification */
     {
         const char* alpn[] = { "h2", "http/1.1" };
-        isurus_tls_conn_t* bad_conn = NULL;
-        rc = isurus_tls_client_connect_ca(
+        nc_tls_conn_t* bad_conn = NULL;
+        rc = nc_tls_client_connect_ca(
             "127.0.0.1",
             port,
             wrong_ca_path,
             alpn,
             2U,
             1,
-            ISURUS_TLS_PROTO_TLS1_3,
+            NC_TLS_PROTO_TLS1_3,
             &bad_conn
         );
-        assert(rc == ISURUS_TLS_ERR_HANDSHAKE);
+        assert(rc == NC_TLS_ERR_HANDSHAKE);
         assert(bad_conn == NULL);
     }
 
@@ -364,10 +364,10 @@ int main(void) {
     assert(pthread_join(th, NULL) == 0);
     assert(sa.handshakes_ok == 3);
     assert(sa.handshakes_failed == 1);
-    assert(sa.last_proto == ISURUS_TLS_PROTO_TLS1_3);
+    assert(sa.last_proto == NC_TLS_PROTO_TLS1_3);
 
     /* Phase 2: server prefers http/1.1 */
-    assert(isurus_tls_server_ctx_set_alpn(srv_ctx, ISURUS_TLS_ALPN_DEFAULT, 0) == ISURUS_TLS_OK);
+    assert(nc_tls_server_ctx_set_alpn(srv_ctx, NC_TLS_ALPN_DEFAULT, 0) == NC_TLS_OK);
     memset(&sa, 0, sizeof(sa));
     sa.listen_sock = listen_fd;
     sa.srv_ctx = srv_ctx;
@@ -381,7 +381,7 @@ int main(void) {
     assert(sa.handshakes_ok == 1);
     assert(sa.handshakes_failed == 0);
 
-    isurus_tls_server_ctx_free(srv_ctx);
+    nc_tls_server_ctx_free(srv_ctx);
     (void)close(listen_fd);
     (void)unlink(cert_path);
     (void)unlink(key_path);
@@ -392,24 +392,24 @@ int main(void) {
     return 0;
 }
 
-#else /* !ISURUS_TLS_ENABLE_OPENSSL */
+#else /* !NC_TLS_ENABLE_OPENSSL */
 
 int main(void) {
-    isurus_tls_server_ctx_t* srv = NULL;
-    isurus_tls_conn_t* conn = NULL;
+    nc_tls_server_ctx_t* srv = NULL;
+    nc_tls_conn_t* conn = NULL;
     char alpn[16];
-    assert(isurus_tls_server_ctx_new("a", "b", ISURUS_TLS_PROTO_TLS1_3, 1, &srv) == ISURUS_TLS_ERR_DISABLED);
+    assert(nc_tls_server_ctx_new("a", "b", NC_TLS_PROTO_TLS1_3, 1, &srv) == NC_TLS_ERR_DISABLED);
     assert(srv == NULL);
-    assert(isurus_tls_server_accept(NULL, ISURUS_TLS_INVALID_SOCK, &conn) == ISURUS_TLS_ERR_DISABLED);
-    assert(isurus_tls_client_connect_ca("127.0.0.1", 443, NULL, NULL, 0U, 1, ISURUS_TLS_PROTO_TLS1_3, &conn) == ISURUS_TLS_ERR_DISABLED);
-    assert(isurus_tls_negotiated_alpn(NULL, alpn, sizeof(alpn)) == ISURUS_TLS_ERR_DISABLED);
-    assert(isurus_tls_read(NULL, NULL, 0U) == ISURUS_TLS_ERR_DISABLED);
-    assert(isurus_tls_write(NULL, NULL, 0U) == ISURUS_TLS_ERR_DISABLED);
-    assert(isurus_tls_shutdown(NULL) == ISURUS_TLS_ERR_DISABLED);
-    isurus_tls_server_ctx_free(NULL);
-    isurus_tls_conn_free(NULL);
+    assert(nc_tls_server_accept(NULL, NC_TLS_INVALID_SOCK, &conn) == NC_TLS_ERR_DISABLED);
+    assert(nc_tls_client_connect_ca("127.0.0.1", 443, NULL, NULL, 0U, 1, NC_TLS_PROTO_TLS1_3, &conn) == NC_TLS_ERR_DISABLED);
+    assert(nc_tls_negotiated_alpn(NULL, alpn, sizeof(alpn)) == NC_TLS_ERR_DISABLED);
+    assert(nc_tls_read(NULL, NULL, 0U) == NC_TLS_ERR_DISABLED);
+    assert(nc_tls_write(NULL, NULL, 0U) == NC_TLS_ERR_DISABLED);
+    assert(nc_tls_shutdown(NULL) == NC_TLS_ERR_DISABLED);
+    nc_tls_server_ctx_free(NULL);
+    nc_tls_conn_free(NULL);
     printf("test_tls_server: PASS (stub fallback, OpenSSL disabled)\n");
     return 0;
 }
 
-#endif /* ISURUS_TLS_ENABLE_OPENSSL */
+#endif /* NC_TLS_ENABLE_OPENSSL */

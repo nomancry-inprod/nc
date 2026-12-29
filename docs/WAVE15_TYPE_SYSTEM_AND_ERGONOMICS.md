@@ -8,8 +8,8 @@ Deep engineering specification and cross-language comparison (Nomancry Wave 15 v
 |---|---|---|
 | Traits & Dispatch | `trait` / `impl` (`E229`/`E230`/`E231`), generic bounds `[T: A + B]` via monomorphization (`src/checker.rs`, `src/mono.rs`) | Default trait methods, `dyn Trait` fat-pointer vtables with Perceus RC slots |
 | Iterator Pipelines | Eager `vec` HOFs (`.map`, `.filter`, `.fold`, `.any`, `.all`, `.find`, `.count`, `.flat_map`) with capturing closures (`src/checker.rs:6356-6365`) | Zero-allocation lazy `.iter()` fusion lowering to a single C99 loop |
-| Structured Async | `async fn` / `spawn` / `await` (`Task[T]`) on C99 work-stealing runtime (`runtime/nc_async_runtime.h`), `isurus_cancel_token_t`, `isurus_async_join_all`, `isurus_async_select_first`, bounded MPMC channel | Surface `CancelToken`, `TaskGroup` nursery, `async_timeout_task`, `async_race_2`, `async_chan` |
-| Error Ergonomics & Backtraces | `res[T, E]`, `opt[T]`, `?` propagation, `.is_ok()`/`.is_err()`/`.is_some()`/`.unwrap_or()`, thread-local `isurus_frames[]` call-stack trace (`runtime/nc_rt.h:334-370`) | Programmable `backtrace_capture()` returning structured frame snapshots & extended combinators |
+| Structured Async | `async fn` / `spawn` / `await` (`Task[T]`) on C99 work-stealing runtime (`runtime/nc_async_runtime.h`), `nc_cancel_token_t`, `nc_async_join_all`, `nc_async_select_first`, bounded MPMC channel | Surface `CancelToken`, `TaskGroup` nursery, `async_timeout_task`, `async_race_2`, `async_chan` |
+| Error Ergonomics & Backtraces | `res[T, E]`, `opt[T]`, `?` propagation, `.is_ok()`/`.is_err()`/`.is_some()`/`.unwrap_or()`, thread-local `nc_frames[]` call-stack trace (`runtime/nc_rt.h:334-370`) | Programmable `backtrace_capture()` returning structured frame snapshots & extended combinators |
 
 ---
 
@@ -38,7 +38,7 @@ fn pick_higher_score[T: Scoreable + Describable](a: T, b: T) -> T {
 
 At compile time:
 - `src/checker.rs` enforces completeness (`E229_MISSING_TRAIT_IMPL`), signature exactness (`E230_TRAIT_SIG_MISMATCH`), and coherence (`E231_DUPLICATE_TRAIT_IMPL`).
-- `src/mono.rs` specializes `pick_higher_score[Order]` into `isurus_fn_pick_higher_score__Order`, directly calling `isurus_trait_Scoreable_Order_base_score(a)` with zero vtable indirection.
+- `src/mono.rs` specializes `pick_higher_score[Order]` into `nc_fn_pick_higher_score__Order`, directly calling `nc_trait_Scoreable_Order_base_score(a)` with zero vtable indirection.
 - **Known caveat at `c31337d`:** When a generic function `format_best[T]` calls another generic function `pick_higher_score[T]` and is instantiated with two different concrete types in the same module, nested monomorphization can resolve the inner call to the wrong specialization. Keep nested generic calls monomorphic or call trait methods directly on the secondary concrete type until `src/mono.rs` threads substitution maps per outer instantiation.
 
 ### 1.2 Wave 15 Design: Default Trait Methods
@@ -60,18 +60,18 @@ typedef struct {
     size_t size;                         /* Concrete payload byte size */
     /* Trait method slots follow in declaration order */
     int64_t (*base_score)(void* data);
-} isurus_vtable_Scoreable;
+} nc_vtable_Scoreable;
 
 typedef struct {
     void* data;                          /* Heap-allocated RC-headered concrete value */
-    const isurus_vtable_Scoreable* vtbl; /* Static .rodata vtable pointer */
-} isurus_dyn_Scoreable;
+    const nc_vtable_Scoreable* vtbl; /* Static .rodata vtable pointer */
+} nc_dyn_Scoreable;
 ```
 
 #### RC Lifecycle Invariants
 
-- **Copy / alias**: Calls `x.vtbl->rc_inc(x.data)`. For trivially copyable `isurus_struct_*` values boxed with an atomic/non-atomic header, `rc_inc` bumps the box refcount.
-- **Drop / scope exit**: Calls `x.vtbl->rc_dec(x.data)`. When the refcount reaches `0`, the generated concrete `rc_dec` thunk first drops every RC-managed field inside the concrete struct (e.g., `isurus_str_dec`, `isurus_vec_*_dec`), then calls `free(box)`.
+- **Copy / alias**: Calls `x.vtbl->rc_inc(x.data)`. For trivially copyable `nc_struct_*` values boxed with an atomic/non-atomic header, `rc_inc` bumps the box refcount.
+- **Drop / scope exit**: Calls `x.vtbl->rc_dec(x.data)`. When the refcount reaches `0`, the generated concrete `rc_dec` thunk first drops every RC-managed field inside the concrete struct (e.g., `nc_str_dec`, `nc_vec_*_dec`), then calls `free(box)`.
 - **Early `?` return**: The same `rc_dec` thunk is emitted on every unwind path so boxed trait objects never leak under error propagation.
 
 #### Static vs Dynamic Dispatch Trade-offs
@@ -110,7 +110,7 @@ for v in scaled {
 }
 ```
 
-In emitted C99, each closure lowers to an explicit environment struct (`isurus_env___isurus_closure_N`) with an `isurus_closure_env_hdr` and a generated drop thunk (`isurus_env_drop___isurus_closure_N`). While safe and ASan-clean, an N-stage eager chain performs **O(N) intermediate heap allocations** and **O(N) cache passes** over memory.
+In emitted C99, each closure lowers to an explicit environment struct (`nc_env___nc_closure_N`) with an `nc_closure_env_hdr` and a generated drop thunk (`nc_env_drop___nc_closure_N`). While safe and ASan-clean, an N-stage eager chain performs **O(N) intermediate heap allocations** and **O(N) cache passes** over memory.
 
 ### 2.2 Wave 15 Design: Single-Pass `.iter()` Loop Fusion
 
@@ -125,14 +125,14 @@ let total: i64 = amounts
     .fold(0, |acc: i64, v: i64| acc + v)
 ```
 
-Instead of emitting intermediate `isurus_vec_i64` allocations or virtual `next()` dispatch, the compiler fuses the pipeline into a **single strict ISO C99 `for` loop**:
+Instead of emitting intermediate `nc_vec_i64` allocations or virtual `next()` dispatch, the compiler fuses the pipeline into a **single strict ISO C99 `for` loop**:
 
 ```c
 int64_t __acc = 0;
 int64_t __taken = 0;
-int64_t __len = isurus_vec_i64_len(amounts);
+int64_t __len = nc_vec_i64_len(amounts);
 for (int64_t __i = 0; __i < __len && __taken < max_items; __i++) {
-    int64_t a = isurus_vec_i64_get(amounts, __i);
+    int64_t a = nc_vec_i64_get(amounts, __i);
     if (!(a >= min_threshold)) continue;       /* fused .filter */
     int64_t __mapped = a * multiplier;         /* fused .map */
     __taken++;                                 /* fused .take */
@@ -164,25 +164,25 @@ for (int64_t __i = 0; __i < __len && __taken < max_items; __i++) {
 ### 3.1 C99 Work-Stealing Runtime (Shipped)
 
 `runtime/nc_async_runtime.h` implements a zero-dependency ISO C99 multi-core work-stealing runtime:
-- **Global runtime bootstrap (`src/codegen_c.rs:3922-3965`)**: Lazily initializes `__isurus_global_rt` (`8` worker threads, queue capacity `64`) via `isurus_async_runtime_init`.
+- **Global runtime bootstrap (`src/codegen_c.rs:3922-3965`)**: Lazily initializes `__nc_global_rt` (`8` worker threads, queue capacity `64`) via `nc_async_runtime_init`.
 - **Surface `async fn` / `spawn` / `await`**:
-  - `spawn f(args...)` allocates a trampoline argument struct, calls `isurus_async_spawn(__isurus_get_global_rt(), tramp, args, NULL, &handle)`, and returns `Task[T]`.
-  - `await t` calls `isurus_async_await(&handle, &raw, -1, NULL)`, releases the task handle (`isurus_task_handle_release`), extracts `*(T*)raw`, and frees the box.
+  - `spawn f(args...)` allocates a trampoline argument struct, calls `nc_async_spawn(__nc_get_global_rt(), tramp, args, NULL, &handle)`, and returns `Task[T]`.
+  - `await t` calls `nc_async_await(&handle, &raw, -1, NULL)`, releases the task handle (`nc_task_handle_release`), extracts `*(T*)raw`, and frees the box.
 - **Core C99 primitives already in `runtime/nc_async_runtime.h`**:
-  - `isurus_cancel_token_t` (line `311`): Hierarchical parent-to-child cancellation with monotonic deadline clamping via `isurus_async_min_deadline(parent_deadline, tok->deadline_ms)` and thread-safe mutex guards (`isurus_async_mutex_t`).
-  - `isurus_async_join_all` (line `1216`): Fan-in barrier awaiting all task handles.
-  - `isurus_async_select_first` (line `1248`): First-completion race combinator.
-  - Bounded MPMC channel (`isurus_async_chan_t`) with backpressure, timeouts, and cancellation.
+  - `nc_cancel_token_t` (line `311`): Hierarchical parent-to-child cancellation with monotonic deadline clamping via `nc_async_min_deadline(parent_deadline, tok->deadline_ms)` and thread-safe mutex guards (`nc_async_mutex_t`).
+  - `nc_async_join_all` (line `1216`): Fan-in barrier awaiting all task handles.
+  - `nc_async_select_first` (line `1248`): First-completion race combinator.
+  - Bounded MPMC channel (`nc_async_chan_t`) with backpressure, timeouts, and cancellation.
 
 ### 3.2 Wave 15 Surface Primitives
 
 | Primitive | Semantics | C99 Runtime Mapping |
 |---|---|---|
-| `CancelToken` | Cooperative cancellation token forming a tree; cancelling a parent propagates to all children and clamps child deadlines. | `isurus_cancel_token_t` (`mu`, `deadline_ms`, parent link) |
-| `TaskGroup` | Structured nursery: spawned tasks **cannot outlive** the enclosing group scope. Returning or trapping cancels remaining siblings and joins all handles before exiting the scope. | Scoped array of `isurus_task_handle_t` + child `isurus_cancel_token_t` + cleanup barrier |
-| `async_timeout_task(task, ms)` | Derives a deadline-clamped child token; returns `Err("timeout")` if the monotonic clock (`isurus_async_now_ms`) passes `deadline_ms` before completion. | `isurus_async_await(&h, &raw, timeout_ms, &tok)` |
-| `async_race_2(t1, t2)` | Races two tasks concurrently; returns the first settled result and cancels the losing sibling's token. | `isurus_async_select_first` + cancel loser |
-| `async_chan(cap)` | Bounded MPMC ring buffer with sender/receiver backpressure and timeout/cancel wakeups via `isurus_async_cond_t`. | `isurus_async_chan_t` |
+| `CancelToken` | Cooperative cancellation token forming a tree; cancelling a parent propagates to all children and clamps child deadlines. | `nc_cancel_token_t` (`mu`, `deadline_ms`, parent link) |
+| `TaskGroup` | Structured nursery: spawned tasks **cannot outlive** the enclosing group scope. Returning or trapping cancels remaining siblings and joins all handles before exiting the scope. | Scoped array of `nc_task_handle_t` + child `nc_cancel_token_t` + cleanup barrier |
+| `async_timeout_task(task, ms)` | Derives a deadline-clamped child token; returns `Err("timeout")` if the monotonic clock (`nc_async_now_ms`) passes `deadline_ms` before completion. | `nc_async_await(&h, &raw, timeout_ms, &tok)` |
+| `async_race_2(t1, t2)` | Races two tasks concurrently; returns the first settled result and cancels the losing sibling's token. | `nc_async_select_first` + cancel loser |
+| `async_chan(cap)` | Bounded MPMC ring buffer with sender/receiver backpressure and timeout/cancel wakeups via `nc_async_cond_t`. | `nc_async_chan_t` |
 
 ### 3.3 Cross-Language Comparison: Structured Concurrency
 
@@ -191,7 +191,7 @@ for (int64_t __i = 0; __i < __len && __taken < max_items; __i++) {
 | Execution model | M:N work-stealing C99 thread pool | M:N work-stealing async executor | M:N goroutines (netpoller) | Single-threaded event loop + Worker threads |
 | Cancellation | Hierarchical `CancelToken` tree | `tokio_util::CancellationToken` (opt-in) | `context.Context` tree | `AbortController` / `AbortSignal` |
 | Nursery / leak prevention | Lexical `TaskGroup` & `scope { spawn ... }` (`E209`) | `JoinSet` / `tokio::select!` (manual) | `errgroup.Group` (library) | `Promise.all` (no auto-cancel of siblings) |
-| Race primitive | `async_race_2` / `isurus_async_select_first` | `tokio::select!` | `select { ... }` | `Promise.race` (no cancellation) |
+| Race primitive | `async_race_2` / `nc_async_select_first` | `tokio::select!` | `select { ... }` | `Promise.race` (no cancellation) |
 | Typed channel safety | `Send`-checked at compile time (`E215`) | `Send`/`Sync` trait bounds | Runtime race detector (`-race`) | `postMessage` structured clone |
 
 ---
@@ -216,8 +216,8 @@ fn compute_net_total(raw_subtotal: i64, sku_count: i64, discount_bps: i64) -> re
 ```
 
 When `?` encounters `Err(e)`:
-1. All live Perceus-managed locals in the current function scope are decremented in reverse declaration order (`isurus_str_dec`, `isurus_vec_*_dec`, `isurus_enum_*_dec`).
-2. `isurus_frame_pop()` unwinds the thread-local call frame.
+1. All live Perceus-managed locals in the current function scope are decremented in reverse declaration order (`nc_str_dec`, `nc_vec_*_dec`, `nc_enum_*_dec`).
+2. `nc_frame_pop()` unwinds the thread-local call frame.
 3. The function returns `Err(e)` by value, **no exceptions, no `setjmp`/`longjmp`, no heap-allocated unwind tables**.
 
 ### 4.2 `res[T, E]` / `opt[T]` Combinators
@@ -227,22 +227,22 @@ When `?` encounters `Err(e)`:
 
 ### 4.3 Call-Stack Frames & `backtrace_capture()`
 
-`runtime/nc_rt.h:334-370` maintains a lock-free, thread-local fixed-capacity frame stack (`ISURUS_MAX_FRAMES = 64`):
+`runtime/nc_rt.h:334-370` maintains a lock-free, thread-local fixed-capacity frame stack (`NC_MAX_FRAMES = 64`):
 
 ```c
 typedef struct {
     const char* fn;
     const char* file;
     int line;
-} isurus_frame_t;
+} nc_frame_t;
 
-static _Thread_local isurus_frame_t isurus_frames[ISURUS_MAX_FRAMES];
-static _Thread_local int isurus_frame_top = 0;
+static _Thread_local nc_frame_t nc_frames[NC_MAX_FRAMES];
+static _Thread_local int nc_frame_top = 0;
 ```
 
-- Every generated function calls `isurus_frame_push(fn_name, file, line)` on entry and `isurus_frame_pop()` before every return path (including `?` early returns).
-- Under `-DISURUS_HARDENED`, `isurus_frame_push`, `isurus_frame_pop`, and `isurus_print_stacktrace` compile to empty no-ops (zero-oracle hardening: no symbol names or file paths leak in hardened binaries).
-- **Wave 15 `backtrace_capture()` specification**: Snapshots `isurus_frames[0..min(isurus_frame_top, ISURUS_MAX_FRAMES)]` in reverse order into a `vec[Frame]` so programs can attach structured traces to telemetry events or error envelopes without trapping.
+- Every generated function calls `nc_frame_push(fn_name, file, line)` on entry and `nc_frame_pop()` before every return path (including `?` early returns).
+- Under `-DNC_HARDENED`, `nc_frame_push`, `nc_frame_pop`, and `nc_print_stacktrace` compile to empty no-ops (zero-oracle hardening: no symbol names or file paths leak in hardened binaries).
+- **Wave 15 `backtrace_capture()` specification**: Snapshots `nc_frames[0..min(nc_frame_top, NC_MAX_FRAMES)]` in reverse order into a `vec[Frame]` so programs can attach structured traces to telemetry events or error envelopes without trapping.
 
 ### 4.4 F-String Formatting Note for Jekyll / GitHub Pages
 
@@ -260,7 +260,7 @@ let summary: str = f"{{order={id}, status=ok}}"
 |---|---|---|---|---|
 | Error model | `res[T, E]` + `?` operator | `Result<T, E>` + `?` operator | Multiple return `(T, error)` | `throw` / `try-catch` (untyped) |
 | RC/resource cleanup on error | Compiler-inserted `rc_dec` before `return Err` | RAII `Drop` before `return Err` | `defer` stack | `finally` / GC |
-| Stack trace capture | Thread-local `isurus_frames[]` (`64` cap, no-op in `ISURUS_HARDENED`) | `std::backtrace::Backtrace` (DWARF/symbols) | `runtime.Callers` | `new Error().stack` |
+| Stack trace capture | Thread-local `nc_frames[]` (`64` cap, no-op in `NC_HARDENED`) | `std::backtrace::Backtrace` (DWARF/symbols) | `runtime.Callers` | `new Error().stack` |
 | Zero-cost when not trapping | Push/pop of 3 scalars to TLS array (elided in hardened builds) | Zero until `Backtrace::capture()` | Low (frame pointers) | Captured on every `new Error()` |
 
 ---

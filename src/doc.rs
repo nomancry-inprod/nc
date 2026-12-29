@@ -1,4 +1,4 @@
-//! Multi-format API documentation generator for Isurus (`isurus doc`).
+//! Multi-format API documentation generator for Nomancry (`nc doc`).
 //!
 //! Supports Markdown, JSON, single-file HTML, and multi-module searchable HTML
 //! documentation sites using only the Rust standard library (`std`) and zero
@@ -9,7 +9,7 @@ use crate::parser::expr_to_string;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// Supported output formats for `isurus doc`.
+/// Supported output formats for `nc doc`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DocFormat {
     Markdown,
@@ -61,7 +61,7 @@ impl ParsedDoc {
     }
 }
 
-/// Kind of documented Isurus API item.
+/// Kind of documented Nomancry API item.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DocItemKind {
     Struct,
@@ -129,7 +129,7 @@ pub struct DocItem {
     pub line: usize,
 }
 
-/// Structured representation of a documented Isurus module.
+/// Structured representation of a documented Nomancry module.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ModuleDoc {
     pub name: String,
@@ -431,7 +431,7 @@ fn build_fn_doc_item(
     }
 }
 
-/// Generate Markdown API documentation for a parsed Isurus module.
+/// Generate Markdown API documentation for a parsed Nomancry module.
 ///
 /// Preserves full backward compatibility (includes private items by default).
 #[allow(dead_code)]
@@ -476,7 +476,7 @@ fn render_module_markdown(mdoc: &ModuleDoc) -> String {
             }
             out.push_str(&format!("\n_Markers:_ {}\n", markers.join(", ")));
             append_parsed_doc_md(&mut out, &s.doc);
-            out.push_str(&format!("\n```isurus\n{}\n```\n", s.signature));
+            out.push_str(&format!("\n```nc\n{}\n```\n", s.signature));
             if !s.fields.is_empty() {
                 out.push_str("\n**Fields:**\n\n");
                 for f in &s.fields {
@@ -497,7 +497,7 @@ fn render_module_markdown(mdoc: &ModuleDoc) -> String {
             }
             out.push_str(&format!("\n_Markers:_ {}\n", markers.join(", ")));
             append_parsed_doc_md(&mut out, &e.doc);
-            out.push_str(&format!("\n```isurus\n{}\n```\n", e.signature));
+            out.push_str(&format!("\n```nc\n{}\n```\n", e.signature));
             if !e.variants.is_empty() {
                 out.push_str("\n**Variants:**\n\n");
                 for v in &e.variants {
@@ -591,7 +591,7 @@ fn render_module_markdown(mdoc: &ModuleDoc) -> String {
             }
             out.push_str(&format!("\n_Markers:_ {}\n", markers.join(", ")));
             append_parsed_doc_md(&mut out, &f.doc);
-            out.push_str(&format!("\n```isurus\n{}\n```\n", f.signature));
+            out.push_str(&format!("\n```nc\n{}\n```\n", f.signature));
             if !f.pre.is_empty() || !f.post.is_empty() {
                 out.push_str("\n**Contracts:**\n\n");
                 for pre in &f.pre {
@@ -640,7 +640,7 @@ fn append_parsed_doc_md(out: &mut String, doc: &ParsedDoc) {
         }
     }
     for ex in &doc.examples {
-        out.push_str("\n**Example:**\n\n```isurus\n");
+        out.push_str("\n**Example:**\n\n```nc\n");
         out.push_str(ex);
         if !ex.ends_with('\n') {
             out.push('\n');
@@ -649,7 +649,7 @@ fn append_parsed_doc_md(out: &mut String, doc: &ParsedDoc) {
     }
 }
 
-/// Generate structured JSON API documentation for a parsed Isurus module.
+/// Generate structured JSON API documentation for a parsed Nomancry module.
 #[allow(dead_code)]
 pub fn generate_json(module: &Module, src: &str) -> String {
     generate_json_with_options(module, src, true)
@@ -1058,14 +1058,14 @@ fn build_search_js(search_index_json: &str, single_file: bool) -> String {
   }}
   function initTheme(){{
     var saved = null;
-    try {{ saved = localStorage.getItem('isurus-doc-theme'); }} catch (e) {{}}
+    try {{ saved = localStorage.getItem('nc-doc-theme'); }} catch (e) {{}}
     if (saved === 'light' || saved === 'dark') document.documentElement.setAttribute('data-theme', saved);
     var btn = document.getElementById('theme-toggle');
     if (btn) btn.addEventListener('click', function(){{
       var cur = document.documentElement.getAttribute('data-theme') || 'dark';
       var next = cur === 'dark' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', next);
-      try {{ localStorage.setItem('isurus-doc-theme', next); }} catch (e) {{}}
+      try {{ localStorage.setItem('nc-doc-theme', next); }} catch (e) {{}}
     }});
   }}
   function initSearch(){{
@@ -1080,7 +1080,7 @@ fn build_search_js(search_index_json: &str, single_file: bool) -> String {
       if (e.key === '/' && document.activeElement !== input) {{ e.preventDefault(); input.focus(); }}
     }});
   }}
-  window.ISURUS_SEARCH_INDEX = INDEX;
+  window.NC_SEARCH_INDEX = INDEX;
   if (document.readyState === 'loading') {{
     document.addEventListener('DOMContentLoaded', function(){{ initTheme(); initSearch(); }});
   }} else {{
@@ -1116,7 +1116,7 @@ fn render_index_html(modules: &[&ModuleDoc], title: &str) -> String {
     out.push_str("</div>\n</aside>\n<main class=\"content\">\n");
     out.push_str(&topbar_html(title));
     out.push_str(&format!(
-        "<h1>{}</h1>\n<p class=\"subtitle\">Isurus API Documentation &middot; zero external dependencies</p>\n<div class=\"stats\">\n",
+        "<h1>{}</h1>\n<p class=\"subtitle\">Nomancry API Documentation &middot; zero external dependencies</p>\n<div class=\"stats\">\n",
         escape_html(title)
     ));
     for (label, count) in [
@@ -2016,9 +2016,9 @@ pub fn safe_div(a: i64, b: i64) -> i64
         assert!(!single.contains("https://cdn"));
         assert!(!single.contains("http://cdn"));
 
-        let dir = std::env::temp_dir().join(format!("isurus_w16_doc_test_{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("nc_w16_doc_test_{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
-        let files = generate_html_site_with_options(&[(&m, src)], &dir, "Isurus Docs", false)
+        let files = generate_html_site_with_options(&[(&m, src)], &dir, "Nomancry Docs", false)
             .expect("site ok");
         assert!(files.len() >= 4);
         let idx = fs::read_to_string(dir.join("index.html")).expect("read index");

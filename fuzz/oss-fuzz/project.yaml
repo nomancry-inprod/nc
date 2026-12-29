@@ -1,7 +1,7 @@
-homepage: "https://github.com/benthica/isurus"
+homepage: "https://github.com/nomancry-inprod/nomancry"
 language: c
 primary_contact: "security@benthica.dev"
-main_repo: "https://github.com/benthica/isurus.git"
+main_repo: "https://github.com/nomancry-inprod/nomancry.git"
 base_os_version: ubuntu-24-04
 fuzzing_engines:
   - libfuzzer

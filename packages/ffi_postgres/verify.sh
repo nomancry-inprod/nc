@@ -3,26 +3,26 @@ set -eu
 
 DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 MANIFEST="$DIR/nc.toml"
-ISURUS="${1:-/tmp/v31_base/isurus/target/release/nc}"
+NC="${1:-/tmp/v31_base/nc/target/release/nc}"
 
-if [ ! -x "$ISURUS" ]; then
-    echo "ERROR: isurus binary not found or not executable: $ISURUS" >&2
+if [ ! -x "$NC" ]; then
+    echo "ERROR: nc binary not found or not executable: $NC" >&2
     exit 1
 fi
 
-echo "==> isurus check"
-"$ISURUS" check --manifest "$MANIFEST"
+echo "==> nc check"
+"$NC" check --manifest "$MANIFEST"
 
-echo "==> isurus audit"
-AUDIT_OUT="$("$ISURUS" audit --manifest "$MANIFEST")"
+echo "==> nc audit"
+AUDIT_OUT="$("$NC" audit --manifest "$MANIFEST")"
 echo "$AUDIT_OUT"
 echo "$AUDIT_OUT" | grep -q 'ffi_scopes: \[pq\]' || {
     echo "ERROR: expected ffi_scopes: [pq] in audit output" >&2
     exit 1
 }
 
-echo "==> isurus audit --ai"
-AUDIT_JSON="$("$ISURUS" audit --ai --manifest "$MANIFEST")"
+echo "==> nc audit --ai"
+AUDIT_JSON="$("$NC" audit --ai --manifest "$MANIFEST")"
 echo "$AUDIT_JSON"
 echo "$AUDIT_JSON" | grep -q '"ffi_scopes":\["pq"\]' || {
     echo "ERROR: expected JSON ffi_scopes:[\"pq\"] in audit --ai output" >&2
@@ -42,8 +42,8 @@ grep -q 'native_link_libs = \["pq"\]' "$MANIFEST" || {
     echo "ERROR: missing native_link_libs = [\"pq\"]" >&2
     exit 1
 }
-grep -q 'ISURUS_PG_SSLMODE_VERIFY_DEFAULT=1' "$MANIFEST" || {
-    echo "ERROR: missing ISURUS_PG_SSLMODE_VERIFY_DEFAULT=1 define" >&2
+grep -q 'NC_PG_SSLMODE_VERIFY_DEFAULT=1' "$MANIFEST" || {
+    echo "ERROR: missing NC_PG_SSLMODE_VERIFY_DEFAULT=1 define" >&2
     exit 1
 }
 

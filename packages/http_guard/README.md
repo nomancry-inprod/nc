@@ -21,7 +21,7 @@ All functions in `http_guard` are **pure** and require zero capabilities (`IO`, 
 | Function | Description |
 | --- | --- |
 | `extract_bearer_token(auth_header: str) -> opt[str]` | Strictly checks exact `Bearer ` prefix (case-sensitive) and rejects empty tokens or tokens containing ASCII whitespace (` `, `\t`, `\r`, `\n`). |
-| `token_matches(expected: str, provided: str) -> bool` | Compares tokens via Nomancry's built-in `ct_eq` (`isurus_ct_eq_str` in `runtime/nc_rt.h`). Rejects empty `expected` secrets. |
+| `token_matches(expected: str, provided: str) -> bool` | Compares tokens via Nomancry's built-in `ct_eq` (`nc_ct_eq_str` in `runtime/nc_rt.h`). Rejects empty `expected` secrets. |
 | `rate_window_new(max_requests: i64, window_ms: i64) -> RateWindow` | Creates a fixed-window rate limiter state (clamping negative inputs to `0`, which fails closed). |
 | `rate_window_allow(w: RateWindow, now_ms: i64) -> RateDecision` | Evaluates a request at `now_ms`, returning the updated `RateWindow` and `allowed` flag. Overflow-safe across `i64` boundaries and fail-closed on backward clock jumps. |
 | `is_valid_content_type_json(header_val: str) -> bool` | Returns `true` when the trimmed media type before any `;` parameter matches `application/json` (ASCII case-insensitive). |
@@ -64,7 +64,7 @@ let require_json_and_auth = fn(
 
 ## Security Notes
 
-- **Constant-time backing (`token_matches`)**: Backed by the Nomancry runtime intrinsic `ct_eq(a, b)` -> `isurus_ct_eq_str` (`runtime/nc_rt.h`), which XORs the two lengths and folds byte differences over `max(len(expected), len(provided))` into a `volatile size_t diff` accumulator without early exit on byte mismatch. Note that loop count still scales with `max(strlen(expected), strlen(provided))`, so avoid passing attacker-controlled mega-strings without an upstream size cap, and keep secret lengths fixed or high-entropy.
+- **Constant-time backing (`token_matches`)**: Backed by the Nomancry runtime intrinsic `ct_eq(a, b)` -> `nc_ct_eq_str` (`runtime/nc_rt.h`), which XORs the two lengths and folds byte differences over `max(len(expected), len(provided))` into a `volatile size_t diff` accumulator without early exit on byte mismatch. Note that loop count still scales with `max(strlen(expected), strlen(provided))`, so avoid passing attacker-controlled mega-strings without an upstream size cap, and keep secret lengths fixed or high-entropy.
 - **Secret storage**: Never hardcode tokens or API keys in source files. Load secrets from a dedicated secret manager or restricted environment/config at process startup.
 - **TLS at the edge**: Terminate TLS at your reverse proxy, load balancer, or ingress edge (HTTPS only, HSTS enabled) so Bearer tokens are never transmitted in plaintext.
 - **Rate limiting scope**: `RateWindow` is a pure single-bucket fixed-window state helper. For multi-tenant or distributed APIs, key one `RateWindow` per client/IP/token and consider sliding-window or token-bucket enforcement at the edge gateway as well.

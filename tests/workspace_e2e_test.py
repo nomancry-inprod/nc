@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""End-to-end test for Isurus multi-package workspaces (check, test, build --workspace)."""
+"""End-to-end test for Nomancry multi-package workspaces (check, test, build --workspace)."""
 import os
 import subprocess
 import tempfile
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-ISURUS = Path(os.environ.get("ISURUS_BIN") or str(REPO_ROOT / "target" / "release" / "isurus"))
+NC = Path(os.environ.get("NC_BIN") or str(REPO_ROOT / "target" / "release" / "nc"))
 
 
 def run(cmd, cwd):
@@ -20,8 +20,8 @@ def run(cmd, cwd):
 
 
 def main():
-    assert ISURUS.exists(), f"missing release binary: {ISURUS}"
-    with tempfile.TemporaryDirectory(prefix="isurus_ws_e2e_") as tmp:
+    assert NC.exists(), f"missing release binary: {NC}"
+    with tempfile.TemporaryDirectory(prefix="nc_ws_e2e_") as tmp:
         root = Path(tmp)
         (root / "nc.toml").write_text(
             '[package]\nname = "ws_root"\nversion = "0.1.0"\n\n'
@@ -44,16 +44,16 @@ def main():
             )
 
         # 1. check --workspace
-        chk = run([str(ISURUS), "check", "--workspace"], cwd=root)
+        chk = run([str(NC), "check", "--workspace"], cwd=root)
         assert "workspace check: 2 passed, 0 failed (2 total)" in chk.stdout, chk.stdout
 
         # 2. test --workspace
-        tst = run([str(ISURUS), "test", "--workspace"], cwd=root)
+        tst = run([str(NC), "test", "--workspace"], cwd=root)
         assert "workspace test: 2 passed, 0 failed (2 total)" in tst.stdout, tst.stdout
 
         # 3. build --workspace -o <out_dir>
         out_dir = root / "ws_out"
-        bld = run([str(ISURUS), "build", "--workspace", "-o", str(out_dir)], cwd=root)
+        bld = run([str(NC), "build", "--workspace", "-o", str(out_dir)], cwd=root)
         assert "workspace build: 2 passed, 0 failed (2 total)" in bld.stdout, bld.stdout
 
         # 4. Run both built binaries and verify exact output

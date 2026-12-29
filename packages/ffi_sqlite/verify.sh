@@ -3,26 +3,26 @@ set -eu
 
 DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 MANIFEST="$DIR/nc.toml"
-ISURUS="${1:-/tmp/v31_base/isurus/target/release/nc}"
+NC="${1:-/tmp/v31_base/nc/target/release/nc}"
 
-if [ ! -x "$ISURUS" ]; then
-    echo "ERROR: isurus binary not found or not executable: $ISURUS" >&2
+if [ ! -x "$NC" ]; then
+    echo "ERROR: nc binary not found or not executable: $NC" >&2
     exit 1
 fi
 
-echo "==> isurus check"
-"$ISURUS" check --manifest "$MANIFEST"
+echo "==> nc check"
+"$NC" check --manifest "$MANIFEST"
 
-echo "==> isurus audit"
-AUDIT_OUT="$("$ISURUS" audit --manifest "$MANIFEST")"
+echo "==> nc audit"
+AUDIT_OUT="$("$NC" audit --manifest "$MANIFEST")"
 echo "$AUDIT_OUT"
 echo "$AUDIT_OUT" | grep -q 'ffi_scopes: \[sqlite3\]' || {
     echo "ERROR: expected ffi_scopes: [sqlite3] in audit output" >&2
     exit 1
 }
 
-echo "==> isurus audit --ai"
-AUDIT_JSON="$("$ISURUS" audit --ai --manifest "$MANIFEST")"
+echo "==> nc audit --ai"
+AUDIT_JSON="$("$NC" audit --ai --manifest "$MANIFEST")"
 echo "$AUDIT_JSON"
 echo "$AUDIT_JSON" | grep -q '"ffi_scopes":\["sqlite3"\]' || {
     echo "ERROR: expected JSON ffi_scopes:[\"sqlite3\"] in audit --ai output" >&2

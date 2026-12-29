@@ -5,7 +5,7 @@ const N: i64 = 10
 const NEG: i64 = -N
 const F: f64 = 1.5 * 4.0
 const G: f32 = -0.25
-const T: bool = MAX > N && NAME == "isurus"
+const T: bool = MAX > N && NAME == "nc"
 const H: u64 = 18446744073709551615
 const W: u32 = 1 << 31 | 5
 const S: i64 = -1 >> 3

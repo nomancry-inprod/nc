@@ -1,4 +1,4 @@
-mod isurus_server_reactor
+mod nc_server_reactor
 
 #[no_heap]
 pub fn is_valid_port(port: i64) -> bool
@@ -105,7 +105,7 @@ pub fn serve_reactor(port: i64, poll_timeout_ms: i64) -> res[i64, str]
         tcp_close(listen_fd)
         return Err("reactor_new failed")
     }
-    // ISURUS_IO_READ = 1 (EPOLLIN on Linux / EVFILT_READ on kqueue)
+    // NC_IO_READ = 1 (EPOLLIN on Linux / EVFILT_READ on kqueue)
     let rc_add = reactor_add(rx, listen_fd, 1)
     if rc_add < 0 {
         reactor_close(rx)
@@ -113,7 +113,7 @@ pub fn serve_reactor(port: i64, poll_timeout_ms: i64) -> res[i64, str]
         return Err("reactor_add listen_fd failed")
     }
 
-    print(str_format_i64("isurus_server_reactor: listening on http://127.0.0.1:", port, ""))
+    print(str_format_i64("nc_server_reactor: listening on http://127.0.0.1:", port, ""))
     signal_trap_int()
 
     let resp_health = http_format_response(200, "application/json", "{\"status\":\"ok\"}")
@@ -197,7 +197,7 @@ pub fn main() -> i64
 
     match serve_reactor(18180, 500) {
         Ok(n) => {
-            print(str_format_i64("isurus_server_reactor: served ", n, " requests"))
+            print(str_format_i64("nc_server_reactor: served ", n, " requests"))
             return 0
         }
         Err(e) => {

@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Verification runner for Isurus Wave 8 products and stack SDK:
+# Verification runner for Nomancry Wave 8 products and stack SDK:
 #   1. Strict C99 build via Makefile.products
 #   2. Binary --self-test execution for all 7 products
 #   3. ASan + UBSan test_*.c suites for all 7 products
@@ -19,7 +19,7 @@ ASAN_DIR="${ASAN_DIR:-$BIN_DIR/asan}"
 ASAN_CFLAGS="${ASAN_CFLAGS:--std=c99 -O1 -g -Wall -Wextra -Werror -pthread -fsanitize=address,undefined -fno-omit-frame-pointer -I runtime}"
 PRODUCTS="gateway kv ledgerd telemetryd searchd authd mq"
 
-TMP_RESULTS="$(mktemp "${TMPDIR:-/tmp}/isurus_verify_XXXXXX")"
+TMP_RESULTS="$(mktemp "${TMPDIR:-/tmp}/nc_verify_XXXXXX")"
 trap 'rm -f "$TMP_RESULTS"' EXIT INT TERM
 
 FAILURES=0
@@ -37,23 +37,23 @@ record_result() {
 
 mkdir -p "$BIN_DIR" "$ASAN_DIR"
 
-echo "=== Isurus Wave 8 Product Verification ==="
+echo "=== Nomancry Wave 8 Product Verification ==="
 echo "CC:       $CC"
 echo "BIN_DIR:  $BIN_DIR"
 echo "ASAN_DIR: $ASAN_DIR"
 echo ""
 
 for p in $PRODUCTS; do
-    bin="$BIN_DIR/isurus-$p"
+    bin="$BIN_DIR/nc-$p"
     build_st="SKIP"
     selftest_st="SKIP"
     asan_st="SKIP"
 
-    echo "--- [product: isurus-$p] ---"
+    echo "--- [product: nc-$p] ---"
 
     if [ ! -d "products/nc-$p" ]; then
         echo "  [WARN] products/nc-$p not found"
-        record_result "isurus-$p" "FAIL" "SKIP" "SKIP"
+        record_result "nc-$p" "FAIL" "SKIP" "SKIP"
         continue
     fi
 
@@ -77,11 +77,11 @@ for p in $PRODUCTS; do
     # 3. ASan/UBSan test_*.c suites
     found_tests=0
     asan_ok=1
-    for t in products/"isurus-$p"/test_*.c; do
+    for t in products/"nc-$p"/test_*.c; do
         [ -f "$t" ] || continue
         found_tests=1
         base="$(basename "$t" .c)"
-        out="$ASAN_DIR/isurus-$p-$base"
+        out="$ASAN_DIR/nc-$p-$base"
         echo "  [asan] compiling $t"
         # shellcheck disable=SC2086
         if $CC $ASAN_CFLAGS -I "products/nc-$p" -o "$out" "$t"; then
@@ -102,13 +102,13 @@ for p in $PRODUCTS; do
         asan_st="FAIL"
     fi
 
-    record_result "isurus-$p" "$build_st" "$selftest_st" "$asan_st"
+    record_result "nc-$p" "$build_st" "$selftest_st" "$asan_st"
 done
 
 # 4. Stack SDK test
 echo "--- [sdk: tests/test_nc_stack_sdk.c] ---"
 SDK_SRC="tests/test_nc_stack_sdk.c"
-SDK_BIN="$ASAN_DIR/test_isurus_stack_sdk"
+SDK_BIN="$ASAN_DIR/test_nc_stack_sdk"
 if [ -f "$SDK_SRC" ]; then
     # shellcheck disable=SC2086
     if $CC $ASAN_CFLAGS -o "$SDK_BIN" "$SDK_SRC"; then

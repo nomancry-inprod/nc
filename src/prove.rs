@@ -44,7 +44,7 @@ fn smt_range_axiom(name: &str, ty: &Type) -> Option<String> {
     }
 }
 
-/// Formats an Isurus float literal as a valid SMT-LIB2 Real numeral/decimal.
+/// Formats an Nomancry float literal as a valid SMT-LIB2 Real numeral/decimal.
 fn format_smt_real(raw: &str) -> Result<String, String> {
     let s = raw.trim().replace('_', "");
     if s.is_empty() {
@@ -284,49 +284,49 @@ impl<'a> SmtCtx<'a> {
     }
 
     fn ensure_vec_len_declared(&mut self) -> &'static str {
-        const SYM: &str = "isurus_vec_len";
+        const SYM: &str = "nc_vec_len";
         if self.declared_fns.insert(SYM.to_string()) {
             self.has_uf = true;
             self.has_int = true;
             self.decls
-                .push("(declare-fun isurus_vec_len (Int) Int)".to_string());
+                .push("(declare-fun nc_vec_len (Int) Int)".to_string());
             self.decls
                 .push("; vec length non-negativity axiom".to_string());
             self.decls
-                .push("(assert (forall ((__v Int)) (>= (isurus_vec_len __v) 0)))".to_string());
+                .push("(assert (forall ((__v Int)) (>= (nc_vec_len __v) 0)))".to_string());
         }
         SYM
     }
 
     fn ensure_str_len_declared(&mut self) -> &'static str {
-        const SYM: &str = "isurus_str_len";
+        const SYM: &str = "nc_str_len";
         if self.declared_fns.insert(SYM.to_string()) {
             self.has_uf = true;
             self.has_int = true;
             self.decls
-                .push("(declare-fun isurus_str_len (Int) Int)".to_string());
+                .push("(declare-fun nc_str_len (Int) Int)".to_string());
             self.decls
                 .push("; str length non-negativity axiom".to_string());
             self.decls
-                .push("(assert (forall ((__s Int)) (>= (isurus_str_len __s) 0)))".to_string());
+                .push("(assert (forall ((__s Int)) (>= (nc_str_len __s) 0)))".to_string());
         }
         SYM
     }
 
     fn ensure_vec_get_declared(&mut self) -> &'static str {
-        const SYM: &str = "isurus_vec_get";
+        const SYM: &str = "nc_vec_get";
         if self.declared_fns.insert(SYM.to_string()) {
             self.has_uf = true;
             self.has_int = true;
             self.ensure_vec_len_declared();
             self.decls
-                .push("(declare-fun isurus_vec_get (Int Int) Int)".to_string());
+                .push("(declare-fun nc_vec_get (Int Int) Int)".to_string());
         }
         SYM
     }
 
     fn ensure_vec_bounds_declared(&mut self) -> &'static str {
-        const SYM: &str = "isurus_vec_in_bounds";
+        const SYM: &str = "nc_vec_in_bounds";
         if self.declared_fns.insert(SYM.to_string()) {
             self.has_uf = true;
             self.has_int = true;
@@ -334,26 +334,26 @@ impl<'a> SmtCtx<'a> {
             self.decls
                 .push("; vec bounds predicate axiom".to_string());
             self.decls.push(
-                "(define-fun isurus_vec_in_bounds ((__v Int) (__i Int)) Bool (and (>= __i 0) (< __i (isurus_vec_len __v))))".to_string(),
+                "(define-fun nc_vec_in_bounds ((__v Int) (__i Int)) Bool (and (>= __i 0) (< __i (nc_vec_len __v))))".to_string(),
             );
         }
         SYM
     }
 
     fn ensure_slice_len_declared(&mut self) -> &'static str {
-        const SYM: &str = "isurus_slice_len";
+        const SYM: &str = "nc_slice_len";
         if self.declared_fns.insert(SYM.to_string()) {
             self.has_uf = true;
             self.has_int = true;
             self.ensure_vec_len_declared();
             self.decls
-                .push("(declare-fun isurus_slice_len (Int Int Int) Int)".to_string());
+                .push("(declare-fun nc_slice_len (Int Int Int) Int)".to_string());
             self.decls.push(
                 "; slice length & bounds axiom: 0 <= start <= end <= len(v) => slice_len(v, start, end) = end - start"
                     .to_string(),
             );
             self.decls.push(
-                "(assert (forall ((__v Int) (__s Int) (__e Int)) (=> (and (>= __s 0) (<= __s __e) (<= __e (isurus_vec_len __v))) (and (= (isurus_slice_len __v __s __e) (- __e __s)) (>= (isurus_slice_len __v __s __e) 0)))))".to_string(),
+                "(assert (forall ((__v Int) (__s Int) (__e Int)) (=> (and (>= __s 0) (<= __s __e) (<= __e (nc_vec_len __v))) (and (= (nc_slice_len __v __s __e) (- __e __s)) (>= (nc_slice_len __v __s __e) 0)))))".to_string(),
             );
         }
         SYM
@@ -1064,7 +1064,7 @@ fn emit_fn_smt2_ctx(
     let mut post_comments = Vec::new();
     for post in &f.post {
         let mut penv = env.clone();
-        penv.insert(post.result_name.clone(), "__isurus_result".to_string());
+        penv.insert(post.result_name.clone(), "__nc_result".to_string());
         if ret_sort == ctx.float_sort() {
             ctx.real_vars.insert(post.result_name.clone());
         } else {
@@ -1079,7 +1079,7 @@ fn emit_fn_smt2_ctx(
 
     let mut out = String::new();
     out.push_str(&format!(
-        "; Isurus SMT-LIB2 proof obligation for fn {}\n",
+        "; Nomancry SMT-LIB2 proof obligation for fn {}\n",
         f.name
     ));
     out.push_str(&format!("(set-logic {})\n", logic));
@@ -1090,8 +1090,8 @@ fn emit_fn_smt2_ctx(
     for line in &pre_lines {
         out.push_str(line);
     }
-    out.push_str(&format!("(declare-const __isurus_result {})\n", ret_sort));
-    out.push_str(&format!("(assert (= __isurus_result {}))\n", ret_expr));
+    out.push_str(&format!("(declare-const __nc_result {})\n", ret_sort));
+    out.push_str(&format!("(assert (= __nc_result {}))\n", ret_expr));
     for line in &post_comments {
         out.push_str(line);
     }
@@ -1340,7 +1340,7 @@ pub fn emit_loop_inductive_smt2(
     let mut base_case_smt2 = String::new();
     write_smt_header(
         &mut base_case_smt2,
-        &format!("Isurus inductive loop base case for fn {}", f.name),
+        &format!("Nomancry inductive loop base case for fn {}", f.name),
         base_logic,
         &base_ctx.decls,
         &pre_lines,
@@ -1410,7 +1410,7 @@ pub fn emit_loop_inductive_smt2(
     let mut inductive_step_smt2 = String::new();
     write_smt_header(
         &mut inductive_step_smt2,
-        &format!("Isurus inductive loop step for fn {}", f.name),
+        &format!("Nomancry inductive loop step for fn {}", f.name),
         step_logic,
         &step_ctx.decls,
         &pre_lines,
@@ -1471,7 +1471,7 @@ pub fn emit_loop_inductive_smt2(
     let mut post_comments = Vec::new();
     for post in &f.post {
         let mut penv = exit_env.clone();
-        penv.insert(post.result_name.clone(), "__isurus_result".to_string());
+        penv.insert(post.result_name.clone(), "__nc_result".to_string());
         if ret_sort == exit_ctx.float_sort() {
             exit_ctx.real_vars.insert(post.result_name.clone());
         } else {
@@ -1490,7 +1490,7 @@ pub fn emit_loop_inductive_smt2(
     let mut exit_condition_smt2 = String::new();
     write_smt_header(
         &mut exit_condition_smt2,
-        &format!("Isurus inductive loop exit condition for fn {}", f.name),
+        &format!("Nomancry inductive loop exit condition for fn {}", f.name),
         exit_logic,
         &exit_ctx.decls,
         &pre_lines,
@@ -1498,8 +1498,8 @@ pub fn emit_loop_inductive_smt2(
     exit_condition_smt2.push_str("; exit hypothesis: invariant /\\ (not guard)\n");
     exit_condition_smt2.push_str(&format!("(assert {})\n", inv_exit));
     exit_condition_smt2.push_str(&format!("(assert (not {}))\n", guard_exit));
-    exit_condition_smt2.push_str(&format!("(declare-const __isurus_result {})\n", ret_sort));
-    exit_condition_smt2.push_str(&format!("(assert (= __isurus_result {}))\n", ret_expr));
+    exit_condition_smt2.push_str(&format!("(declare-const __nc_result {})\n", ret_sort));
+    exit_condition_smt2.push_str(&format!("(assert (= __nc_result {}))\n", ret_expr));
     for line in &post_comments {
         exit_condition_smt2.push_str(line);
     }
@@ -2478,7 +2478,7 @@ pub fn half_pos(x: f64) -> f64
         assert!(parens_balanced(smt), "unbalanced parens:\n{}", smt);
         assert!(smt.contains("(set-logic QF_NRA)"), "{}", smt);
         assert!(smt.contains("(declare-const v_x Real)"), "{}", smt);
-        assert!(smt.contains("(declare-const __isurus_result Real)"), "{}", smt);
+        assert!(smt.contains("(declare-const __nc_result Real)"), "{}", smt);
         assert!(smt.contains("(/ v_x 2.0)"), "{}", smt);
         assert!(!smt.contains("(div "), "{}", smt);
         assert!(smt.contains("(declare-const __let_b_1 Real)"), "{}", smt);
@@ -2639,7 +2639,7 @@ pub fn fp_ops(a: f64, b: f64) -> f64
             smt
         );
         assert!(
-            smt.contains("(declare-const __isurus_result (_ FloatingPoint 11 53))"),
+            smt.contains("(declare-const __nc_result (_ FloatingPoint 11 53))"),
             "{}",
             smt
         );
@@ -2695,7 +2695,7 @@ pub fn safe_ratio(x: f64, y: f64) -> f64
         assert!(smt.contains("(fp.isNaN v_y)"), "{}", smt);
         assert!(smt.contains("(fp.isInfinite v_y)"), "{}", smt);
         assert!(
-            smt.contains("(not (or (fp.isNaN __isurus_result) (fp.isInfinite __isurus_result)))"),
+            smt.contains("(not (or (fp.isNaN __nc_result) (fp.isInfinite __nc_result)))"),
             "{}",
             smt
         );
@@ -2860,13 +2860,13 @@ pub fn sum_to(n: i64) -> i64
         );
         assert!(
             obl.exit_condition_smt2
-                .contains("(assert (= __isurus_result ex_acc))"),
+                .contains("(assert (= __nc_result ex_acc))"),
             "{}",
             obl.exit_condition_smt2
         );
         assert!(
             obl.exit_condition_smt2
-                .contains("(assert (not (>= __isurus_result 0)))"),
+                .contains("(assert (not (>= __nc_result 0)))"),
             "{}",
             obl.exit_condition_smt2
         );
@@ -2966,12 +2966,12 @@ pub fn sum_to_f64(n: i64, step: f64) -> f64
         assert!(
             fp_obl
                 .exit_condition_smt2
-                .contains("(declare-const __isurus_result (_ FloatingPoint 11 53))"),
+                .contains("(declare-const __nc_result (_ FloatingPoint 11 53))"),
             "{}",
             fp_obl.exit_condition_smt2
         );
         assert!(
-            fp_obl.exit_condition_smt2.contains("(fp.geq __isurus_result"),
+            fp_obl.exit_condition_smt2.contains("(fp.geq __nc_result"),
             "{}",
             fp_obl.exit_condition_smt2
         );
@@ -3148,7 +3148,7 @@ pub fn count_up(n: i64) -> i64
             obl.exit_condition_smt2
         );
         assert!(
-            obl.exit_condition_smt2.contains("(assert (= __isurus_result ex_acc))"),
+            obl.exit_condition_smt2.contains("(assert (= __nc_result ex_acc))"),
             "{}",
             obl.exit_condition_smt2
         );

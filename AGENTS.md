@@ -18,9 +18,9 @@
    - All runtime policy guards (`allow_hosts`, `allow_paths`, `allow_cmds`, `allow_env`) must enforce allowlists without shell injection.
    - `vec[T]`, `map[K, V]`, `str` and composites of them may cross threads: once a thread exists, reference counts are atomic and a write copies any buffer whose count is above one. A new kind of handle must keep both properties. `iter`, `dyn`, raw pointers, `linear` values inside a `vec` or `map`, task handles that yield a `vec` or `map`, and closures that may capture any of these must remain statically rejected across `spawn` (`E215_NON_SEND_SPAWN_ARG`).
    - Checked `i64` arithmetic traps with exit code `106`; use `wrapping_add` / `wrapping_sub` / `wrapping_mul` / `wrapping_neg` only when wrapping is explicit.
-   - Preserve taint and isolation checks: `secret[T]` (`E216`-`E217`, `E220`, constant-time `ct_eq`, auto `isurus_zeroize`, `isurus_secret_barrier`), `untrusted[T]` (`E223`), raw-Env guard (`E222`), `linear struct` (`E219`), `canary[T]` (`E224`), and lure isolation (`E225`, `E226`).
+   - Preserve taint and isolation checks: `secret[T]` (`E216`-`E217`, `E220`, constant-time `ct_eq`, auto `nc_zeroize`, `nc_secret_barrier`), `untrusted[T]` (`E223`), raw-Env guard (`E222`), `linear struct` (`E219`), `canary[T]` (`E224`), and lure isolation (`E225`, `E226`).
    - `extern fn` declarations must require `uses [FFI]` (`E204_MISSING_CAPABILITY`).
-   - Under `nc build --hardened` (`-DISURUS_HARDENED=1`), strip contract internals, disable `.nc` runtime stack traces (zero-oracle), and enable MTD layout randomization.
+   - Under `nc build --hardened` (`-DNC_HARDENED=1`), strip contract internals, disable `.nc` runtime stack traces (zero-oracle), and enable MTD layout randomization.
 
 ## Repository Map
 
@@ -29,11 +29,11 @@
 | `src/lexer.rs`, `src/parser.rs`, `src/ast.rs` | Lexer, recursive-descent parser, AST definitions (`u8`/`u32`/`u64`, `f32`/`f64`, `tensor[T, ...]`, `bytes[N]`, `secret[T]`, `untrusted[T]`, `canary[T]`, `linear struct`, closures, `extern fn`) |
 | `src/loader.rs`, `src/manifest.rs`, `src/lockfile.rs`, `src/pkg.rs`, `src/registry.rs`, `src/semver.rs`, `src/cache.rs`, `src/sha256.rs` | DAG module loader, `nc.toml`, `nc.lock`, SHA-256 package checksums, Git deps, and incremental build cache |
 | `src/checker.rs`, `src/policy.rs`, `src/diag.rs`, `src/prove.rs`, `src/macro_expand.rs` | Type, capability, `Send`, taint, linear move, lure isolation, FFI, and interval/contract proof checks; declarative macro expansion; `--ai` JSON diagnostics (`E201`-`E267`); `nc prove` (`--emit-smt2` / Z3) |
-| `src/mono.rs`, `src/codegen_c.rs`, `src/cc.rs` | Generic monomorphization, ISO C99 codegen (`#line` source maps, `isurus_zeroize`, `isurus_secret_barrier`, `--debug`, `--hardened`), and cross-OS C compiler driver |
+| `src/mono.rs`, `src/codegen_c.rs`, `src/cc.rs` | Generic monomorphization, ISO C99 codegen (`#line` source maps, `nc_zeroize`, `nc_secret_barrier`, `--debug`, `--hardened`), and cross-OS C compiler driver |
 | `src/pqc.rs` | Embedded post-quantum cryptography bindings (`ML-KEM-768`, `X-Wing` hybrid KEM, `ML-DSA-65`) |
 | `src/fmt.rs`, `src/audit.rs`, `src/tester.rs`, `src/fuzz.rs` | Canonical formatter, human/diff/SARIF auditor, `test_*` runner, contract fuzzer |
 | `src/lsp.rs`, `src/dap.rs`, `src/mcp.rs` | LSP server (`nc lsp`), DAP server (`nc dap`), and **16-tool** JSON-RPC MCP server (`nc mcp`) |
-| `runtime/nc_rt.h`, `runtime/nc_mlkem.h`, `runtime/nc_mldsa.h`, `runtime/nc_xwing.h` | Self-contained cross-platform C99 runtime (checked ints, CSPRNG, `ct_eq`, `isurus_zeroize`, `isurus_secret_barrier`, Perceus RC incl. dynamic `str`, WebSocket frames, streaming stdout, native `HardwareKey`, HTTP/TLS, binary-safe `tcp_read_exact_hex`/`tcp_write_hex`, PQC, policy guards) |
+| `runtime/nc_rt.h`, `runtime/nc_mlkem.h`, `runtime/nc_mldsa.h`, `runtime/nc_xwing.h` | Self-contained cross-platform C99 runtime (checked ints, CSPRNG, `ct_eq`, `nc_zeroize`, `nc_secret_barrier`, Perceus RC incl. dynamic `str`, WebSocket frames, streaming stdout, native `HardwareKey`, HTTP/TLS, binary-safe `tcp_read_exact_hex`/`tcp_write_hex`, PQC, policy guards) |
 | `packages/` | **116** standard and ecosystem `.nc` library packages |
 | `tests/` | Integration (`tests/integration.rs`), standalone runtime (`tests/installed.rs`), and PQC conformance suites (`tests/mlkem.rs`, `tests/mldsa.rs`) |
 | `examples/`, `docs/`, `ROADMAP.md`, `SPEC.md` | Canonical `.nc` examples, EN/TH/ZH website (`docs/`), roadmap tracking, and language spec |
@@ -56,7 +56,7 @@ cargo test --release
 ./target/release/nc audit examples/v07_proc_http.nc
 
 # 3. Verify strict C99 runtime cleanliness (Unix)
-printf '#include "nc_rt.h"\nint main(void) { isurus_print("ok"); return 0; }\n' > /tmp/nc_strict.c
+printf '#include "nc_rt.h"\nint main(void) { nc_print("ok"); return 0; }\n' > /tmp/nc_strict.c
 cc -std=c99 -Wall -Wextra -Werror -pthread -I runtime /tmp/nc_strict.c -o /tmp/nc_strict && /tmp/nc_strict
 rm -f /tmp/nc_strict.c /tmp/nc_strict
 ```
@@ -65,7 +65,7 @@ rm -f /tmp/nc_strict.c /tmp/nc_strict
 
 - **CLI**: `nc check --ai`, `nc test --ai`, `nc fuzz --ai`, `nc prove --emit-smt2`, `nc audit --sarif`, `nc audit --diff --autonomy-gate`, `nc attest`, `nc cap-diff`, `nc sbom`, `nc fmt --check`, `nc build --debug`, `nc build --hardened`, `nc build --os-sandbox-strict`, `nc doctor --json`, `nc dev`, `nc dap`
 - **MCP Server (`nc mcp`)**: exposes **16 tools** over stdio JSON-RPC:
-  `isurus_check`, `isurus_audit`, `isurus_audit_diff`, `isurus_fuzz`, `isurus_test`, `isurus_attest`, `isurus_fmt`, `isurus_emit_c`, `isurus_run`, `isurus_context_pack`, `isurus_prove`, `isurus_replay`, `isurus_trace_diff`, `isurus_bindgen_preview`, `isurus_audit_capabilities`, `isurus_wgsl_preview`
+  `nc_check`, `nc_audit`, `nc_audit_diff`, `nc_fuzz`, `nc_test`, `nc_attest`, `nc_fmt`, `nc_emit_c`, `nc_run`, `nc_context_pack`, `nc_prove`, `nc_replay`, `nc_trace_diff`, `nc_bindgen_preview`, `nc_audit_capabilities`, `nc_wgsl_preview`
 
 ## Versioning
 
@@ -79,7 +79,7 @@ rm -f /tmp/nc_strict.c /tmp/nc_strict
 
 - Use strictly **`nc`** / **Nomancry**, GitHub org **`nomancry-inprod`**, and the **`.nc`** file extension only.
 - Do not introduce legacy brand names or deprecated extensions (such as `.isr`) in docs or user-facing copy.
-- Preserve existing internal C runtime symbols (e.g., `isurus_print`, `isurus_zeroize`, `isurus_secret_barrier`, `ISURUS_HARDENED`) and MCP tool names (e.g., `isurus_check`, etc.) **only where they genuinely exist in source code** for compatibility.
+- Preserve existing internal C runtime symbols (e.g., `nc_print`, `nc_zeroize`, `nc_secret_barrier`, `NC_HARDENED`) and MCP tool names (e.g., `nc_check`, etc.) **only where they genuinely exist in source code** for compatibility.
 
 ## Git & Pull Request Workflow
 

@@ -83,7 +83,7 @@ static void gate_release(test_gate* g) {
     pthread_mutex_unlock(&g->mu);
 }
 
-static void task_block_on_gate(void* arg, const isurus_cancel_token* tok) {
+static void task_block_on_gate(void* arg, const nc_cancel_token* tok) {
     test_gate* g = (test_gate*)arg;
     (void)tok;
     pthread_mutex_lock(&g->mu);
@@ -108,9 +108,9 @@ typedef struct {
     int64_t      val;
 } counter_item;
 
-static void task_increment(void* arg, const isurus_cancel_token* tok) {
+static void task_increment(void* arg, const nc_cancel_token* tok) {
     counter_item* item = (counter_item*)arg;
-    if (tok && isurus_cancel_is_cancelled(tok)) {
+    if (tok && nc_cancel_is_cancelled(tok)) {
         return;
     }
     pthread_mutex_lock(&item->ctx->mu);
@@ -128,18 +128,18 @@ typedef struct {
     int     expired_after_wait;
 } deadline_ctx;
 
-static void task_check_deadline(void* arg, const isurus_cancel_token* tok) {
+static void task_check_deadline(void* arg, const nc_cancel_token* tok) {
     deadline_ctx* d = (deadline_ctx*)arg;
     d->ran = 1;
     if (tok) {
         d->seen_deadline_ms = tok->deadline_ms;
-        d->initially_cancelled = isurus_cancel_is_cancelled(tok);
+        d->initially_cancelled = nc_cancel_is_cancelled(tok);
         sleep_ms_exact(60);
-        d->expired_after_wait = isurus_cancel_is_cancelled(tok);
+        d->expired_after_wait = nc_cancel_is_cancelled(tok);
     }
 }
 
-static void task_noop(void* arg, const isurus_cancel_token* tok) {
+static void task_noop(void* arg, const nc_cancel_token* tok) {
     int* flag = (int*)arg;
     (void)tok;
     if (flag) {
@@ -150,36 +150,36 @@ static void task_noop(void* arg, const isurus_cancel_token* tok) {
 /* ---- Tests ---- */
 
 static void test_null_and_invalid_args(void) {
-    isurus_sched_stats st;
+    nc_sched_stats st;
     int dummy = 0;
 
-    check_true("create(0, 4) returns NULL", isurus_sched_create(0, 4) == NULL);
-    check_true("create(2, 0) returns NULL", isurus_sched_create(2, 0) == NULL);
+    check_true("create(0, 4) returns NULL", nc_sched_create(0, 4) == NULL);
+    check_true("create(2, 0) returns NULL", nc_sched_create(2, 0) == NULL);
     check_eq_i64("submit(NULL) returns ERR",
-                 isurus_sched_submit(NULL, task_noop, &dummy), ISURUS_SCHED_ERR);
+                 nc_sched_submit(NULL, task_noop, &dummy), NC_SCHED_ERR);
     check_eq_i64("drain(NULL) returns ERR",
-                 isurus_sched_drain(NULL, 10), ISURUS_SCHED_ERR);
+                 nc_sched_drain(NULL, 10), NC_SCHED_ERR);
     check_eq_i64("shutdown(NULL) returns ERR",
-                 isurus_sched_shutdown(NULL), ISURUS_SCHED_ERR);
+                 nc_sched_shutdown(NULL), NC_SCHED_ERR);
     check_eq_i64("get_stats(NULL, &st) returns ERR",
-                 isurus_sched_get_stats(NULL, &st), ISURUS_SCHED_ERR);
-    isurus_sched_destroy(NULL);
+                 nc_sched_get_stats(NULL, &st), NC_SCHED_ERR);
+    nc_sched_destroy(NULL);
     check_true("destroy(NULL) is safe", 1);
 
-    isurus_scheduler* s = isurus_sched_create(1, 2);
+    nc_scheduler* s = nc_sched_create(1, 2);
     check_true("create(1, 2) succeeds", s != NULL);
     if (s) {
         check_eq_i64("submit(s, NULL, ...) returns ERR",
-                     isurus_sched_submit(s, NULL, NULL), ISURUS_SCHED_ERR);
+                     nc_sched_submit(s, NULL, NULL), NC_SCHED_ERR);
         check_eq_i64("get_stats(s, NULL) returns ERR",
-                     isurus_sched_get_stats(s, NULL), ISURUS_SCHED_ERR);
-        isurus_sched_destroy(s);
+                     nc_sched_get_stats(s, NULL), NC_SCHED_ERR);
+        nc_sched_destroy(s);
     }
 }
 
 static void test_concurrency_and_drain(void) {
     enum { N = 200 };
-    isurus_scheduler* s = isurus_sched_create(4, N);
+    nc_scheduler* s = nc_sched_create(4, N);
     check_true("create(4, 200) succeeds", s != NULL);
     if (!s) return;
 
@@ -193,18 +193,18 @@ static void test_concurrency_and_drain(void) {
     for (int i = 0; i < N; i++) {
         items[i].ctx = &cctx;
         items[i].val = (int64_t)(i + 1);
-        if (isurus_sched_submit(s, task_increment, &items[i]) == ISURUS_SCHED_OK) {
+        if (nc_sched_submit(s, task_increment, &items[i]) == NC_SCHED_OK) {
             ok_count++;
         }
     }
     check_eq_i64("all 200 concurrent tasks accepted", ok_count, N);
 
-    check_eq_i64("drain completes OK", isurus_sched_drain(s, 5000), ISURUS_SCHED_OK);
+    check_eq_i64("drain completes OK", nc_sched_drain(s, 5000), NC_SCHED_OK);
     check_eq_i64("all 200 tasks executed", cctx.count, N);
     check_eq_i64("sum 1..200 matches exact formula", cctx.sum, (int64_t)(N * (N + 1) / 2));
 
-    isurus_sched_stats st;
-    check_eq_i64("get_stats succeeds", isurus_sched_get_stats(s, &st), ISURUS_SCHED_OK);
+    nc_sched_stats st;
+    check_eq_i64("get_stats succeeds", nc_sched_get_stats(s, &st), NC_SCHED_OK);
     check_eq_i64("stats.submitted == 200", (int64_t)st.submitted, N);
     check_eq_i64("stats.executed == 200", (int64_t)st.executed, N);
     check_eq_i64("stats.queue_depth == 0", (int64_t)st.queue_depth, 0);
@@ -212,11 +212,11 @@ static void test_concurrency_and_drain(void) {
     check_eq_i64("stats.rejected_full == 0", (int64_t)st.rejected_full, 0);
 
     pthread_mutex_destroy(&cctx.mu);
-    isurus_sched_destroy(s);
+    nc_sched_destroy(s);
 }
 
 static void test_backpressure_load_shedding(void) {
-    isurus_scheduler* s = isurus_sched_create(1, 3);
+    nc_scheduler* s = nc_sched_create(1, 3);
     check_true("create(1, 3) for backpressure test", s != NULL);
     if (!s) return;
 
@@ -224,88 +224,88 @@ static void test_backpressure_load_shedding(void) {
     gate_init(&gate);
 
     /* Occupy the single worker so subsequent tasks stay in the queue. */
-    check_eq_i64("submit blocker task", isurus_sched_submit(s, task_block_on_gate, &gate),
-                 ISURUS_SCHED_OK);
+    check_eq_i64("submit blocker task", nc_sched_submit(s, task_block_on_gate, &gate),
+                 NC_SCHED_OK);
     gate_wait_entered(&gate);
 
     /* Fill queue to max_queue = 3. */
     int ran[3] = {0, 0, 0};
-    check_eq_i64("queue fill 1/3", isurus_sched_submit(s, task_noop, &ran[0]), ISURUS_SCHED_OK);
-    check_eq_i64("queue fill 2/3", isurus_sched_submit(s, task_noop, &ran[1]), ISURUS_SCHED_OK);
-    check_eq_i64("queue fill 3/3", isurus_sched_submit(s, task_noop, &ran[2]), ISURUS_SCHED_OK);
+    check_eq_i64("queue fill 1/3", nc_sched_submit(s, task_noop, &ran[0]), NC_SCHED_OK);
+    check_eq_i64("queue fill 2/3", nc_sched_submit(s, task_noop, &ran[1]), NC_SCHED_OK);
+    check_eq_i64("queue fill 3/3", nc_sched_submit(s, task_noop, &ran[2]), NC_SCHED_OK);
 
-    /* Overflow must shed load with ISURUS_SCHED_FULL. */
+    /* Overflow must shed load with NC_SCHED_FULL. */
     int rejected = 0;
     for (int i = 0; i < 5; i++) {
-        if (isurus_sched_submit(s, task_noop, NULL) == ISURUS_SCHED_FULL) {
+        if (nc_sched_submit(s, task_noop, NULL) == NC_SCHED_FULL) {
             rejected++;
         }
     }
-    check_eq_i64("5 overflow submissions return ISURUS_SCHED_FULL", rejected, 5);
+    check_eq_i64("5 overflow submissions return NC_SCHED_FULL", rejected, 5);
 
-    /* Short drain while blocked must time out with ISURUS_SCHED_EXPIRED. */
+    /* Short drain while blocked must time out with NC_SCHED_EXPIRED. */
     check_eq_i64("drain times out while worker blocked",
-                 isurus_sched_drain(s, 20), ISURUS_SCHED_EXPIRED);
+                 nc_sched_drain(s, 20), NC_SCHED_EXPIRED);
 
     /* Release worker and drain remaining tasks. */
     gate_release(&gate);
-    check_eq_i64("drain succeeds after release", isurus_sched_drain(s, 5000), ISURUS_SCHED_OK);
+    check_eq_i64("drain succeeds after release", nc_sched_drain(s, 5000), NC_SCHED_OK);
     check_true("all 3 queued tasks ran after backpressure release",
                ran[0] && ran[1] && ran[2]);
 
-    isurus_sched_stats st;
-    (void)isurus_sched_get_stats(s, &st);
+    nc_sched_stats st;
+    (void)nc_sched_get_stats(s, &st);
     check_eq_i64("stats.rejected_full == 5", (int64_t)st.rejected_full, 5);
     check_eq_i64("stats.executed == 4 (1 blocker + 3 queued)", (int64_t)st.executed, 4);
 
-    isurus_sched_destroy(s);
+    nc_sched_destroy(s);
     gate_destroy(&gate);
 }
 
 static void test_deadline_and_cancel_propagation(void) {
-    isurus_scheduler* s = isurus_sched_create(1, 4);
+    nc_scheduler* s = nc_sched_create(1, 4);
     check_true("create(1, 4) for deadline test", s != NULL);
     if (!s) return;
 
     /* 1. Already-expired deadline rejected at submit time. */
     int ran_past = 0;
-    int64_t past = isurus_mono_ms() - 10;
+    int64_t past = nc_mono_ms() - 10;
     check_eq_i64("past deadline rejected with EXPIRED",
-                 isurus_sched_submit_deadline(s, task_noop, &ran_past, past, NULL),
-                 ISURUS_SCHED_EXPIRED);
+                 nc_sched_submit_deadline(s, task_noop, &ran_past, past, NULL),
+                 NC_SCHED_EXPIRED);
     check_eq_i64("past deadline task did not run", ran_past, 0);
 
     /* 2. Already-cancelled parent token rejected at submit time. */
-    isurus_cancel_token parent;
-    isurus_cancel_init(&parent);
-    isurus_cancel_trigger(&parent);
+    nc_cancel_token parent;
+    nc_cancel_init(&parent);
+    nc_cancel_trigger(&parent);
     int ran_cancelled = 0;
     check_eq_i64("cancelled parent token rejected with EXPIRED",
-                 isurus_sched_submit_deadline(s, task_noop, &ran_cancelled, 0, &parent),
-                 ISURUS_SCHED_EXPIRED);
+                 nc_sched_submit_deadline(s, task_noop, &ran_cancelled, 0, &parent),
+                 NC_SCHED_EXPIRED);
     check_eq_i64("cancelled parent task did not run", ran_cancelled, 0);
 
     /* 3. Deadline expires while sitting in queue before dispatch. */
     test_gate gate;
     gate_init(&gate);
     check_eq_i64("submit blocker for queue-expiry test",
-                 isurus_sched_submit(s, task_block_on_gate, &gate), ISURUS_SCHED_OK);
+                 nc_sched_submit(s, task_block_on_gate, &gate), NC_SCHED_OK);
     gate_wait_entered(&gate);
 
     int ran_queued_expired = 0;
     check_eq_i64("submit task with 25ms timeout",
-                 isurus_sched_submit_timeout_ms(s, task_noop, &ran_queued_expired, 25, NULL),
-                 ISURUS_SCHED_OK);
+                 nc_sched_submit_timeout_ms(s, task_noop, &ran_queued_expired, 25, NULL),
+                 NC_SCHED_OK);
     sleep_ms_exact(50);
     gate_release(&gate);
-    check_eq_i64("drain after queue expiry", isurus_sched_drain(s, 5000), ISURUS_SCHED_OK);
+    check_eq_i64("drain after queue expiry", nc_sched_drain(s, 5000), NC_SCHED_OK);
     check_eq_i64("queued task expired before dispatch", ran_queued_expired, 0);
 
     /* 4. Minimum deadline propagation to worker's cancel_tok. */
-    isurus_cancel_token p_tok;
-    isurus_cancel_init(&p_tok);
-    p_tok.deadline_ms = isurus_mono_ms() + 40;
-    int64_t later_task_deadline = isurus_mono_ms() + 5000;
+    nc_cancel_token p_tok;
+    nc_cancel_init(&p_tok);
+    p_tok.deadline_ms = nc_mono_ms() + 40;
+    int64_t later_task_deadline = nc_mono_ms() + 5000;
 
     deadline_ctx dctx;
     dctx.seen_deadline_ms = 0;
@@ -314,83 +314,83 @@ static void test_deadline_and_cancel_propagation(void) {
     dctx.expired_after_wait = 0;
 
     check_eq_i64("submit deadline propagation task",
-                 isurus_sched_submit_deadline(s, task_check_deadline, &dctx,
+                 nc_sched_submit_deadline(s, task_check_deadline, &dctx,
                                               later_task_deadline, &p_tok),
-                 ISURUS_SCHED_OK);
-    check_eq_i64("drain propagation task", isurus_sched_drain(s, 5000), ISURUS_SCHED_OK);
+                 NC_SCHED_OK);
+    check_eq_i64("drain propagation task", nc_sched_drain(s, 5000), NC_SCHED_OK);
     check_eq_i64("propagation task ran", dctx.ran, 1);
     check_eq_i64("propagated deadline is min(task, parent)",
                  dctx.seen_deadline_ms, p_tok.deadline_ms);
     check_eq_i64("token not initially cancelled", dctx.initially_cancelled, 0);
     check_eq_i64("token expires after waiting past deadline", dctx.expired_after_wait, 1);
 
-    isurus_sched_stats st;
-    (void)isurus_sched_get_stats(s, &st);
+    nc_sched_stats st;
+    (void)nc_sched_get_stats(s, &st);
     check_eq_i64("stats.expired == 3 (past + parent + queued)", (int64_t)st.expired, 3);
 
-    isurus_sched_destroy(s);
+    nc_sched_destroy(s);
     gate_destroy(&gate);
 }
 
 static void test_graceful_shutdown_and_shutdown_now(void) {
     /* Graceful shutdown drains queued tasks and rejects new submits. */
-    isurus_scheduler* s1 = isurus_sched_create(1, 4);
+    nc_scheduler* s1 = nc_sched_create(1, 4);
     check_true("create(1, 4) for graceful shutdown", s1 != NULL);
     if (s1) {
         test_gate g;
         gate_init(&g);
         check_eq_i64("submit blocker for graceful shutdown",
-                     isurus_sched_submit(s1, task_block_on_gate, &g), ISURUS_SCHED_OK);
+                     nc_sched_submit(s1, task_block_on_gate, &g), NC_SCHED_OK);
         gate_wait_entered(&g);
 
         int ran1 = 0, ran2 = 0;
         check_eq_i64("queue task 1 before shutdown",
-                     isurus_sched_submit(s1, task_noop, &ran1), ISURUS_SCHED_OK);
+                     nc_sched_submit(s1, task_noop, &ran1), NC_SCHED_OK);
         check_eq_i64("queue task 2 before shutdown",
-                     isurus_sched_submit(s1, task_noop, &ran2), ISURUS_SCHED_OK);
+                     nc_sched_submit(s1, task_noop, &ran2), NC_SCHED_OK);
 
         gate_release(&g);
-        check_eq_i64("graceful shutdown returns OK", isurus_sched_shutdown(s1), ISURUS_SCHED_OK);
+        check_eq_i64("graceful shutdown returns OK", nc_sched_shutdown(s1), NC_SCHED_OK);
         check_eq_i64("idempotent second shutdown returns OK",
-                     isurus_sched_shutdown(s1), ISURUS_SCHED_OK);
+                     nc_sched_shutdown(s1), NC_SCHED_OK);
         check_true("graceful shutdown executed queued tasks", ran1 && ran2);
-        check_eq_i64("submit after shutdown returns ISURUS_SCHED_SHUTDOWN",
-                     isurus_sched_submit(s1, task_noop, NULL), ISURUS_SCHED_SHUTDOWN);
+        check_eq_i64("submit after shutdown returns NC_SCHED_SHUTDOWN",
+                     nc_sched_submit(s1, task_noop, NULL), NC_SCHED_SHUTDOWN);
 
-        isurus_sched_stats st;
-        (void)isurus_sched_get_stats(s1, &st);
+        nc_sched_stats st;
+        (void)nc_sched_get_stats(s1, &st);
         check_eq_i64("stats.rejected_shutdown == 1", (int64_t)st.rejected_shutdown, 1);
 
-        isurus_sched_destroy(s1);
+        nc_sched_destroy(s1);
         gate_destroy(&g);
     }
 
     /* Immediate shutdown_now drops unstarted queued tasks. */
-    isurus_scheduler* s2 = isurus_sched_create(1, 4);
+    nc_scheduler* s2 = nc_sched_create(1, 4);
     check_true("create(1, 4) for shutdown_now", s2 != NULL);
     if (s2) {
         test_gate g;
         gate_init(&g);
         check_eq_i64("submit blocker for shutdown_now",
-                     isurus_sched_submit(s2, task_block_on_gate, &g), ISURUS_SCHED_OK);
+                     nc_sched_submit(s2, task_block_on_gate, &g), NC_SCHED_OK);
         gate_wait_entered(&g);
 
         int ran_a = 0, ran_b = 0;
         check_eq_i64("queue task A before shutdown_now",
-                     isurus_sched_submit(s2, task_noop, &ran_a), ISURUS_SCHED_OK);
+                     nc_sched_submit(s2, task_noop, &ran_a), NC_SCHED_OK);
         check_eq_i64("queue task B before shutdown_now",
-                     isurus_sched_submit(s2, task_noop, &ran_b), ISURUS_SCHED_OK);
+                     nc_sched_submit(s2, task_noop, &ran_b), NC_SCHED_OK);
 
         gate_release(&g);
-        check_eq_i64("shutdown_now returns OK", isurus_sched_shutdown_now(s2), ISURUS_SCHED_OK);
-        isurus_sched_stats st;
-        (void)isurus_sched_get_stats(s2, &st);
+        check_eq_i64("shutdown_now returns OK", nc_sched_shutdown_now(s2), NC_SCHED_OK);
+        nc_sched_stats st;
+        (void)nc_sched_get_stats(s2, &st);
         check_true("shutdown_now accounted for all 3 submitted tasks",
                    (st.executed + st.expired) == st.submitted);
-        check_eq_i64("submit after shutdown_now returns ISURUS_SCHED_SHUTDOWN",
-                     isurus_sched_submit(s2, task_noop, NULL), ISURUS_SCHED_SHUTDOWN);
+        check_eq_i64("submit after shutdown_now returns NC_SCHED_SHUTDOWN",
+                     nc_sched_submit(s2, task_noop, NULL), NC_SCHED_SHUTDOWN);
 
-        isurus_sched_destroy(s2);
+        nc_sched_destroy(s2);
         gate_destroy(&g);
     }
 }

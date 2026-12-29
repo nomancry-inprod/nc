@@ -1,30 +1,30 @@
 {
-  "name": "isurus-plugin",
+  "name": "nc-plugin",
   "version": "2.7.0",
-  "description": "Official Isurus AI-native (90/10) systems language plugin bundling the 16-tool isurus mcp server and agent skill.",
-  "repository": "https://github.com/benthica/isurus",
+  "description": "Official Nomancry AI-native (90/10) systems language plugin bundling the 16-tool nc mcp server and agent skill.",
+  "repository": "https://github.com/nomancry-inprod/nomancry",
   "license": "MIT",
   "skills": [
     ".agents/skills/nc/SKILL.md"
   ],
   "mcpServers": {
-    "isurus": {
-      "command": "isurus",
+    "nc": {
+      "command": "nc",
       "args": ["mcp"],
       "transport": "stdio",
       "tools": [
-        "isurus_check",
-        "isurus_audit",
-        "isurus_audit_diff",
-        "isurus_fuzz",
-        "isurus_test",
-        "isurus_fmt",
-        "isurus_emit_c",
-        "isurus_run",
-        "isurus_prove",
-        "isurus_context_pack",
-        "isurus_replay",
-        "isurus_trace_diff"
+        "nc_check",
+        "nc_audit",
+        "nc_audit_diff",
+        "nc_fuzz",
+        "nc_test",
+        "nc_fmt",
+        "nc_emit_c",
+        "nc_run",
+        "nc_prove",
+        "nc_context_pack",
+        "nc_replay",
+        "nc_trace_diff"
       ]
     }
   }

@@ -5,7 +5,7 @@ import lib
 pub fn test_crlf_and_control_rejection_headers_and_subjects() -> bool uses [] {
     let h_cr = validate_header_value("Subject", "Hello\rBcc: evil@example.com")
     let h_lf = validate_header_value("Subject", "Hello\nBcc: evil@example.com")
-    let h_tab = validate_header_value("X-Mailer", "Isurus\t1.0")
+    let h_tab = validate_header_value("X-Mailer", "Nomancry\t1.0")
     let n_crlf = validate_header_name("Sub\r\nject")
     let n_tab = validate_header_name("X\tMailer")
     let s_crlf = validate_subject("Order\r\nConfirmed")

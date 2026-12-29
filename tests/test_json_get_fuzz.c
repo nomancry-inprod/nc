@@ -21,7 +21,7 @@ static int pass_count = 0;
 static int fail_count = 0;
 static int edge_findings = 0;
 
-static void check_eq(const char* name, isurus_str got, const char* expected) {
+static void check_eq(const char* name, nc_str got, const char* expected) {
     total_tests++;
     if (expected == NULL) {
         if (got == NULL) {
@@ -42,7 +42,7 @@ static void check_eq(const char* name, isurus_str got, const char* expected) {
     }
 }
 
-static void record_finding(const char* name, const char* detail, isurus_str got) {
+static void record_finding(const char* name, const char* detail, nc_str got) {
     total_tests++;
     edge_findings++;
     printf("[FINDING] %s: %s (got=%s%s%s)\n",
@@ -51,41 +51,41 @@ static void record_finding(const char* name, const char* detail, isurus_str got)
 }
 
 static void test_null_pointers(void) {
-    check_eq("null_both", isurus_raw_json_get(NULL, NULL), NULL);
-    check_eq("null_json", isurus_raw_json_get(NULL, "a"), NULL);
-    check_eq("null_key", isurus_raw_json_get("{\"a\":1}", NULL), NULL);
-    check_eq("quote_null", isurus_raw_json_quote(NULL), "\"\"");
-    check_eq("quote_empty", isurus_raw_json_quote(""), "\"\"");
+    check_eq("null_both", nc_raw_json_get(NULL, NULL), NULL);
+    check_eq("null_json", nc_raw_json_get(NULL, "a"), NULL);
+    check_eq("null_key", nc_raw_json_get("{\"a\":1}", NULL), NULL);
+    check_eq("quote_null", nc_raw_json_quote(NULL), "\"\"");
+    check_eq("quote_empty", nc_raw_json_quote(""), "\"\"");
 }
 
 static void test_scalars(void) {
     const char* doc =
         "{\"i\":42,\"neg\":-17,\"zero\":0,\"f\":3.14159,\"sci\":1.5e-10,"
         "\"t\":true,\"fa\":false,\"n\":null,\"s\":\"hello\"}";
-    check_eq("scalar_int", isurus_raw_json_get(doc, "i"), "42");
-    check_eq("scalar_neg", isurus_raw_json_get(doc, "neg"), "-17");
-    check_eq("scalar_zero", isurus_raw_json_get(doc, "zero"), "0");
-    check_eq("scalar_float", isurus_raw_json_get(doc, "f"), "3.14159");
-    check_eq("scalar_sci", isurus_raw_json_get(doc, "sci"), "1.5e-10");
-    check_eq("scalar_true", isurus_raw_json_get(doc, "t"), "true");
-    check_eq("scalar_false", isurus_raw_json_get(doc, "fa"), "false");
-    check_eq("scalar_null", isurus_raw_json_get(doc, "n"), "null");
-    check_eq("scalar_str", isurus_raw_json_get(doc, "s"), "hello");
-    check_eq("scalar_missing", isurus_raw_json_get(doc, "missing"), NULL);
+    check_eq("scalar_int", nc_raw_json_get(doc, "i"), "42");
+    check_eq("scalar_neg", nc_raw_json_get(doc, "neg"), "-17");
+    check_eq("scalar_zero", nc_raw_json_get(doc, "zero"), "0");
+    check_eq("scalar_float", nc_raw_json_get(doc, "f"), "3.14159");
+    check_eq("scalar_sci", nc_raw_json_get(doc, "sci"), "1.5e-10");
+    check_eq("scalar_true", nc_raw_json_get(doc, "t"), "true");
+    check_eq("scalar_false", nc_raw_json_get(doc, "fa"), "false");
+    check_eq("scalar_null", nc_raw_json_get(doc, "n"), "null");
+    check_eq("scalar_str", nc_raw_json_get(doc, "s"), "hello");
+    check_eq("scalar_missing", nc_raw_json_get(doc, "missing"), NULL);
 }
 
 static void test_whitespace_and_empty_key(void) {
     check_eq("ws_colon",
-             isurus_raw_json_get("{ \"k\" \t\r\n : \t\r\n \"v\" }", "k"),
+             nc_raw_json_get("{ \"k\" \t\r\n : \t\r\n \"v\" }", "k"),
              "v");
     check_eq("empty_key_str",
-             isurus_raw_json_get("{\"\":\"empty_val\",\"a\":1}", ""),
+             nc_raw_json_get("{\"\":\"empty_val\",\"a\":1}", ""),
              "empty_val");
     check_eq("empty_key_int",
-             isurus_raw_json_get("{\"\":99}", ""),
+             nc_raw_json_get("{\"\":99}", ""),
              "99");
     check_eq("empty_key_missing",
-             isurus_raw_json_get("{\"a\":1}", ""),
+             nc_raw_json_get("{\"a\":1}", ""),
              NULL);
 }
 
@@ -94,47 +94,47 @@ static void test_nested_objects_and_arrays(void) {
         "{\"obj\":{\"x\":1,\"y\":{\"z\":[1,2,3]}},"
         "\"arr\":[{\"k\":\"v\"},[4,5],true,null]}";
     check_eq("nested_obj",
-             isurus_raw_json_get(doc, "obj"),
+             nc_raw_json_get(doc, "obj"),
              "{\"x\":1,\"y\":{\"z\":[1,2,3]}}");
     check_eq("nested_arr",
-             isurus_raw_json_get(doc, "arr"),
+             nc_raw_json_get(doc, "arr"),
              "[{\"k\":\"v\"},[4,5],true,null]");
     check_eq("empty_obj",
-             isurus_raw_json_get("{\"o\":{}}", "o"),
+             nc_raw_json_get("{\"o\":{}}", "o"),
              "{}");
     check_eq("empty_arr",
-             isurus_raw_json_get("{\"a\":[]}", "a"),
+             nc_raw_json_get("{\"a\":[]}", "a"),
              "[]");
 }
 
 static void test_escaped_quotes_and_delimiters(void) {
     check_eq("escaped_quote_in_val",
-             isurus_raw_json_get("{\"a\":\"hello \\\"world\\\"\",\"b\":2}", "a"),
+             nc_raw_json_get("{\"a\":\"hello \\\"world\\\"\",\"b\":2}", "a"),
              "hello \\\"world\\\"");
     check_eq("escaped_quote_next_key",
-             isurus_raw_json_get("{\"a\":\"hello \\\"world\\\"\",\"b\":2}", "b"),
+             nc_raw_json_get("{\"a\":\"hello \\\"world\\\"\",\"b\":2}", "b"),
              "2");
     check_eq("escaped_backslash_end",
-             isurus_raw_json_get("{\"a\":\"path\\\\\",\"b\":3}", "a"),
+             nc_raw_json_get("{\"a\":\"path\\\\\",\"b\":3}", "a"),
              "path\\\\");
     check_eq("escaped_backslash_next",
-             isurus_raw_json_get("{\"a\":\"path\\\\\",\"b\":3}", "b"),
+             nc_raw_json_get("{\"a\":\"path\\\\\",\"b\":3}", "b"),
              "3");
     check_eq("commas_braces_in_val",
-             isurus_raw_json_get("{\"a\":\"1,2,{3},[4],\\\"5\\\":6\",\"b\":\"ok\"}", "a"),
+             nc_raw_json_get("{\"a\":\"1,2,{3},[4],\\\"5\\\":6\",\"b\":\"ok\"}", "a"),
              "1,2,{3},[4],\\\"5\\\":6");
     check_eq("commas_braces_next",
-             isurus_raw_json_get("{\"a\":\"1,2,{3},[4],\\\"5\\\":6\",\"b\":\"ok\"}", "b"),
+             nc_raw_json_get("{\"a\":\"1,2,{3},[4],\\\"5\\\":6\",\"b\":\"ok\"}", "b"),
              "ok");
     check_eq("braces_in_nested_str",
-             isurus_raw_json_get("{\"a\":{\"s\":\"}}}{]]]\"},\"b\":7}", "a"),
+             nc_raw_json_get("{\"a\":{\"s\":\"}}}{]]]\"},\"b\":7}", "a"),
              "{\"s\":\"}}}{]]]\"}");
     check_eq("braces_in_nested_str_next",
-             isurus_raw_json_get("{\"a\":{\"s\":\"}}}{]]]\"},\"b\":7}", "b"),
+             nc_raw_json_get("{\"a\":{\"s\":\"}}}{]]]\"},\"b\":7}", "b"),
              "7");
 
     /* Escaped quote inside key */
-    isurus_str escaped_key_res = isurus_raw_json_get("{\"a\\\"b\":123}", "a\"b");
+    nc_str escaped_key_res = nc_raw_json_get("{\"a\\\"b\":123}", "a\"b");
     if (escaped_key_res != NULL && strcmp(escaped_key_res, "123") == 0) {
         total_tests++;
         pass_count++;
@@ -148,11 +148,11 @@ static void test_escaped_quotes_and_delimiters(void) {
 static void test_false_positive_and_duplicate_keys(void) {
     /* Duplicate keys: strstr returns first occurrence */
     check_eq("dup_key_first",
-             isurus_raw_json_get("{\"a\":\"first\",\"a\":\"second\"}", "a"),
+             nc_raw_json_get("{\"a\":\"first\",\"a\":\"second\"}", "a"),
              "first");
 
     /* Substring matching inside a quoted value */
-    isurus_str fp = isurus_raw_json_get("{\"msg\":\"\\\"secret\\\": 999\"}", "secret");
+    nc_str fp = nc_raw_json_get("{\"msg\":\"\\\"secret\\\": 999\"}", "secret");
     if (fp == NULL) {
         total_tests++;
         pass_count++;
@@ -163,7 +163,7 @@ static void test_false_positive_and_duplicate_keys(void) {
     }
 
     /* Key inside nested object shadowing top-level key */
-    isurus_str shadow = isurus_raw_json_get("{\"nested\":{\"id\":\"inner\"},\"id\":\"outer\"}", "id");
+    nc_str shadow = nc_raw_json_get("{\"nested\":{\"id\":\"inner\"},\"id\":\"outer\"}", "id");
     if (shadow != NULL && strcmp(shadow, "outer") == 0) {
         total_tests++;
         pass_count++;
@@ -174,7 +174,7 @@ static void test_false_positive_and_duplicate_keys(void) {
     }
 
     /* Match of key suffix after closing quote of another value: {"x": "a", "b": 1} looking for ", " */
-    isurus_str cross = isurus_raw_json_get("{\"note\":\"see \\\"k\\\":\\\"fake\\\"\",\"k\":\"real\"}", "k");
+    nc_str cross = nc_raw_json_get("{\"note\":\"see \\\"k\\\":\\\"fake\\\"\",\"k\":\"real\"}", "k");
     if (cross != NULL && strcmp(cross, "real") == 0) {
         total_tests++;
         pass_count++;
@@ -187,7 +187,7 @@ static void test_false_positive_and_duplicate_keys(void) {
 
 static void test_truncated_and_malformed(void) {
     /* Unclosed string value */
-    isurus_str unclosed_str = isurus_raw_json_get("{\"a\":\"hello", "a");
+    nc_str unclosed_str = nc_raw_json_get("{\"a\":\"hello", "a");
     if (unclosed_str == NULL) {
         total_tests++;
         pass_count++;
@@ -198,7 +198,7 @@ static void test_truncated_and_malformed(void) {
     }
 
     /* Trailing backslash inside unclosed string */
-    isurus_str trail_bs = isurus_raw_json_get("{\"a\":\"abc\\", "a");
+    nc_str trail_bs = nc_raw_json_get("{\"a\":\"abc\\", "a");
     if (trail_bs == NULL) {
         total_tests++;
         pass_count++;
@@ -209,7 +209,7 @@ static void test_truncated_and_malformed(void) {
     }
 
     /* Unclosed object */
-    isurus_str unclosed_obj = isurus_raw_json_get("{\"a\":{\"b\":1", "a");
+    nc_str unclosed_obj = nc_raw_json_get("{\"a\":{\"b\":1", "a");
     if (unclosed_obj == NULL) {
         total_tests++;
         pass_count++;
@@ -220,7 +220,7 @@ static void test_truncated_and_malformed(void) {
     }
 
     /* Unclosed array */
-    isurus_str unclosed_arr = isurus_raw_json_get("{\"a\":[1,2,3", "a");
+    nc_str unclosed_arr = nc_raw_json_get("{\"a\":[1,2,3", "a");
     if (unclosed_arr == NULL) {
         total_tests++;
         pass_count++;
@@ -231,7 +231,7 @@ static void test_truncated_and_malformed(void) {
     }
 
     /* Mismatched delimiter: {] */
-    isurus_str mismatch = isurus_raw_json_get("{\"a\":{]}}", "a");
+    nc_str mismatch = nc_raw_json_get("{\"a\":{]}}", "a");
     if (mismatch == NULL) {
         total_tests++;
         pass_count++;
@@ -242,13 +242,13 @@ static void test_truncated_and_malformed(void) {
     }
 
     /* Key with colon but no value */
-    check_eq("colon_eof", isurus_raw_json_get("{\"a\":", "a"), NULL);
-    check_eq("colon_comma", isurus_raw_json_get("{\"a\":,}", "a"), NULL);
-    check_eq("colon_rbrace", isurus_raw_json_get("{\"a\":}", "a"), NULL);
-    check_eq("key_no_colon", isurus_raw_json_get("{\"a\"}", "a"), NULL);
-    check_eq("empty_json", isurus_raw_json_get("", "a"), NULL);
-    check_eq("just_lbrace", isurus_raw_json_get("{", "a"), NULL);
-    check_eq("just_quote", isurus_raw_json_get("\"", "a"), NULL);
+    check_eq("colon_eof", nc_raw_json_get("{\"a\":", "a"), NULL);
+    check_eq("colon_comma", nc_raw_json_get("{\"a\":,}", "a"), NULL);
+    check_eq("colon_rbrace", nc_raw_json_get("{\"a\":}", "a"), NULL);
+    check_eq("key_no_colon", nc_raw_json_get("{\"a\"}", "a"), NULL);
+    check_eq("empty_json", nc_raw_json_get("", "a"), NULL);
+    check_eq("just_lbrace", nc_raw_json_get("{", "a"), NULL);
+    check_eq("just_quote", nc_raw_json_get("\"", "a"), NULL);
 }
 
 static void test_deep_nesting_100(void) {
@@ -278,7 +278,7 @@ static void test_deep_nesting_100(void) {
     obj[p++] = '}';
     obj[p] = '\0';
     expect_obj[ep] = '\0';
-    check_eq("deep_100_objects", isurus_raw_json_get(obj, "deep"), expect_obj);
+    check_eq("deep_100_objects", nc_raw_json_get(obj, "deep"), expect_obj);
 
     /* 100-level nested arrays */
     char* arr = (char*)malloc(512);
@@ -299,7 +299,7 @@ static void test_deep_nesting_100(void) {
     arr[p++] = '}';
     arr[p] = '\0';
     expect_arr[ep] = '\0';
-    check_eq("deep_100_arrays", isurus_raw_json_get(arr, "deep"), expect_arr);
+    check_eq("deep_100_arrays", nc_raw_json_get(arr, "deep"), expect_arr);
 
     free(obj);
     free(expect_obj);
@@ -308,12 +308,12 @@ static void test_deep_nesting_100(void) {
 }
 
 static void test_json_quote(void) {
-    check_eq("quote_plain", isurus_raw_json_quote("hello world"), "\"hello world\"");
+    check_eq("quote_plain", nc_raw_json_quote("hello world"), "\"hello world\"");
     check_eq("quote_escapes",
-             isurus_raw_json_quote("a\"b\\c\bd\fe\nf\rg\th"),
+             nc_raw_json_quote("a\"b\\c\bd\fe\nf\rg\th"),
              "\"a\\\"b\\\\c\\bd\\fe\\nf\\rg\\th\"");
     check_eq("quote_ctrl_0x01_0x1f",
-             isurus_raw_json_quote("\x01\x07\x1b\x1f"),
+             nc_raw_json_quote("\x01\x07\x1b\x1f"),
              "\"\\u0001\\u0007\\u001b\\u001f\"");
 
     /* High bytes (UTF-8 / raw bytes 0x80..0xFF) should pass through unchanged */
@@ -325,15 +325,15 @@ static void test_json_quote(void) {
     hi[4] = '\0';
     /* Bytes that are not UTF-8 become U+FFFD: JSON text must be UTF-8. */
     const char* exp_hi = "\"\xEF\xBF\xBD\xC3\xA9\xEF\xBF\xBD\"";
-    check_eq("quote_high_bytes", isurus_raw_json_quote(hi), exp_hi);
+    check_eq("quote_high_bytes", nc_raw_json_quote(hi), exp_hi);
 
     /* Round-trip: quote -> wrap in JSON object -> get back inner escaped content */
     const char* raw = "line1\nline2\t\"q\"\\end";
-    char* q = isurus_raw_json_quote(raw);
+    char* q = nc_raw_json_quote(raw);
     char wrap[256];
     snprintf(wrap, sizeof(wrap), "{\"v\":%s}", q);
     check_eq("quote_get_roundtrip",
-             isurus_raw_json_get(wrap, "v"),
+             nc_raw_json_get(wrap, "v"),
              "line1\\nline2\\t\\\"q\\\"\\\\end");
 }
 
@@ -402,12 +402,12 @@ static void test_fuzz_2000(void) {
         }
 
         const char* key = keys[xorshift64() % num_keys];
-        isurus_str got = isurus_raw_json_get(buf, key);
+        nc_str got = nc_raw_json_get(buf, key);
         if (got != NULL) {
             /* Touch full string to verify ASan validity and NUL termination */
             non_null_get += (strlen(got) >= 0) ? 1 : 0;
         }
-        char* q = isurus_raw_json_quote(buf);
+        char* q = nc_raw_json_quote(buf);
         if (q != NULL) {
             non_null_quote += (strlen(q) >= 2) ? 1 : 0;
         }

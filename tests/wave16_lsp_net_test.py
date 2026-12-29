@@ -55,7 +55,7 @@ def main():
         uri = "file:///tmp/wave16_lsp_test.nc"
         send_msg(proc, {
             "jsonrpc": "2.0", "method": "textDocument/didOpen",
-            "params": {"textDocument": {"uri": uri, "languageId": "isurus", "version": 1, "text": doc_text}},
+            "params": {"textDocument": {"uri": uri, "languageId": "nc", "version": 1, "text": doc_text}},
         })
         send_msg(proc, {
             "jsonrpc": "2.0", "id": 2, "method": "textDocument/completion",

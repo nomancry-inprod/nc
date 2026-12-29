@@ -1,7 +1,7 @@
 mod http_basic_auth
 
 // Zero-capability RFC 7617 HTTP Basic Authentication parser, validator,
-// and constant-time credential matcher for Isurus.
+// and constant-time credential matcher for Nomancry.
 //
 // Implements:
 // - `Authorization: Basic <base64>` scheme parsing (ASCII case-insensitive scheme, single space)
@@ -678,7 +678,7 @@ pub fn parse_basic_auth_header(header: str, max_header_len: i64) -> BasicAuthCre
     }
 }
 
-// Constant-time credential comparison backed by Isurus's built-in `ct_eq`
+// Constant-time credential comparison backed by Nomancry's built-in `ct_eq`
 // intrinsic. Always compares BOTH username and password without short-circuiting.
 // Rejects empty expected usernames and CRLF/control characters in expected values.
 pub fn credentials_match_ct(

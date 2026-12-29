@@ -1,4 +1,4 @@
-# `isurus_zlib`
+# `nc_zlib`
 
 Pure-Nomancry FFI bindings to system `libz` (`zlib.h`) using scoped `FFI("z")` capabilities.
 
@@ -17,5 +17,5 @@ Requires scoped `[policy] allow = ["FFI(\"z\")"]` and `allow_ffi = ["z"]` (syste
 ## Tests
 
 ```sh
-ISURUS_CC_LINK_FLAGS="-lz" nc test packages/nc_zlib/src/test_nc_zlib.nc
+NC_CC_LINK_FLAGS="-lz" nc test packages/nc_zlib/src/test_nc_zlib.nc
 ```

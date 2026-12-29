@@ -291,7 +291,7 @@ fn handle_tool_call(name: &str, args: &JsonVal) -> String {
         return res;
     }
 
-    if name == "isurus_audit_diff" {
+    if name == "nc_audit_diff" {
         let old_code = args.get("old_code").and_then(|v| v.as_str());
         let new_code = args.get("new_code").and_then(|v| v.as_str());
         let (Some(oc), Some(nc)) = (old_code, new_code) else {
@@ -317,7 +317,7 @@ fn handle_tool_call(name: &str, args: &JsonVal) -> String {
         return tool_result(&audit::render_diff_json(&diff), false);
     }
 
-    if name == "isurus_replay" {
+    if name == "nc_replay" {
         let trace_path = args.get("trace_path").and_then(|v| v.as_str());
         let file_path = args.get("file_path").and_then(|v| v.as_str());
         let (Some(tp), Some(fp)) = (trace_path, file_path) else {
@@ -325,7 +325,7 @@ fn handle_tool_call(name: &str, args: &JsonVal) -> String {
         };
         let exe = match env::current_exe() {
             Ok(p) => p,
-            Err(e) => return tool_result(&format!("failed to locate isurus binary: {}", e), true),
+            Err(e) => return tool_result(&format!("failed to locate nc binary: {}", e), true),
         };
         match Command::new(&exe).args(["replay", tp, fp]).output() {
             Ok(out) => {
@@ -342,11 +342,11 @@ fn handle_tool_call(name: &str, args: &JsonVal) -> String {
                 );
                 return tool_result(&payload, !ok);
             }
-            Err(e) => return tool_result(&format!("failed to run isurus replay: {}", e), true),
+            Err(e) => return tool_result(&format!("failed to run nc replay: {}", e), true),
         }
     }
 
-    if name == "isurus_trace_diff" {
+    if name == "nc_trace_diff" {
         let old_trace = args.get("old_trace").and_then(|v| v.as_str());
         let new_trace = args.get("new_trace").and_then(|v| v.as_str());
         let (Some(ot), Some(nt)) = (old_trace, new_trace) else {
@@ -399,15 +399,15 @@ fn handle_tool_call(name: &str, args: &JsonVal) -> String {
     );
 
     match name {
-        "isurus_check" => match check_src_with_policy(&file, &src, &pol) {
+        "nc_check" => match check_src_with_policy(&file, &src, &pol) {
             Ok(_) => tool_result(&format_json_report(&[]), false),
             Err(diags) => tool_result(&format_json_report(&diags), true),
         },
-        "isurus_audit" => match check_src_with_policy(&file, &src, &pol) {
+        "nc_audit" => match check_src_with_policy(&file, &src, &pol) {
             Ok((m, _)) => tool_result(&audit::render_audit(&m), false),
             Err(diags) => tool_result(&format_json_report(&diags), true),
         },
-        "isurus_fmt" => {
+        "nc_fmt" => {
             let tokens = match lexer::tokenize(&file, &src) {
                 Ok(t) => t,
                 Err(diags) => return tool_result(&format_json_report(&diags), true),
@@ -421,7 +421,7 @@ fn handle_tool_call(name: &str, args: &JsonVal) -> String {
                 Err(reason) => tool_result(&format!("not formatted: {}", reason), true),
             }
         }
-        "isurus_fuzz" => {
+        "nc_fuzz" => {
             let iters = args.get("iters").and_then(|v| v.as_u64()).unwrap_or(500) as usize;
             let seed = match args.get("seed") {
                 Some(JsonVal::Num(n)) => fuzz::effective_seed(*n as u64),
@@ -439,7 +439,7 @@ fn handle_tool_call(name: &str, args: &JsonVal) -> String {
                 Err(diags) => tool_result(&format_json_report(&diags), true),
             }
         }
-        "isurus_test" => {
+        "nc_test" => {
             let seeds = args
                 .get("seeds")
                 .and_then(|v| v.as_u64())
@@ -460,24 +460,24 @@ fn handle_tool_call(name: &str, args: &JsonVal) -> String {
                 Err(diags) => tool_result(&format_json_report(&diags), true),
             }
         }
-        "isurus_attest" => match check_src_with_policy(&file, &src, &pol) {
+        "nc_attest" => match check_src_with_policy(&file, &src, &pol) {
             Ok((m, _ti)) => {
                 let att = crate::attest::build_attestation(&m, src.as_bytes());
                 tool_result(&att.to_json(), false)
             }
             Err(diags) => tool_result(&format_json_report(&diags), true),
         },
-        "isurus_emit_c" => match check_src_with_policy(&file, &src, &pol) {
+        "nc_emit_c" => match check_src_with_policy(&file, &src, &pol) {
             Ok((m, ti)) => tool_result(&codegen_c::emit_c(&m, &ti), false),
             Err(diags) => tool_result(&format_json_report(&diags), true),
         },
-        "isurus_run" => match check_src_with_policy(&file, &src, &pol) {
+        "nc_run" => match check_src_with_policy(&file, &src, &pol) {
             Ok((m, ti)) => {
                 let c_code = codegen_c::emit_c(&m, &ti);
                 let pid = std::process::id();
-                let tmp_c = env::temp_dir().join(format!("isurus_mcp_{}.c", pid));
+                let tmp_c = env::temp_dir().join(format!("nc_mcp_{}.c", pid));
                 let tmp_bin =
-                    crate::cc::exe_path(&env::temp_dir().join(format!("isurus_mcp_{}", pid)));
+                    crate::cc::exe_path(&env::temp_dir().join(format!("nc_mcp_{}", pid)));
                 if let Err(e) = fs::write(&tmp_c, &c_code) {
                     return tool_result(&format!("failed to write temp C: {}", e), true);
                 }
@@ -507,7 +507,7 @@ fn handle_tool_call(name: &str, args: &JsonVal) -> String {
             }
             Err(diags) => tool_result(&format_json_report(&diags), true),
         },
-        "isurus_context_pack" => {
+        "nc_context_pack" => {
             let (file, src) = match resolve_source(args) {
                 Ok(v) => v,
                 Err(e) => return tool_result(&e, true),
@@ -523,7 +523,7 @@ fn handle_tool_call(name: &str, args: &JsonVal) -> String {
             };
             tool_result(&audit::render_context_pack(&m, target), false)
         }
-        "isurus_prove" => {
+        "nc_prove" => {
             let (file, src) = match resolve_source(args) {
                 Ok(v) => v,
                 Err(e) => return tool_result(&e, true),
@@ -558,19 +558,19 @@ fn handle_tool_call(name: &str, args: &JsonVal) -> String {
 fn tools_list_json() -> String {
     let base = concat!(
         r#"{"tools":["#,
-        r#"{"name":"isurus_check","description":"Type-check, capability-check, and policy-check (--allow/--deny) Isurus code, returning structured AI JSON diagnostics.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"},"allow":{"type":"string","description":"Comma-separated capability allowlist"},"deny":{"type":"string","description":"Comma-separated denied capabilities"}}}},"#,
-        r#"{"name":"isurus_audit","description":"Generate the 10% human audit summary (capabilities, structs, enums, signatures, pre/post contracts).","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"}}}},"#,
-        r#"{"name":"isurus_audit_diff","description":"Semantically diff two Isurus modules for capability escalations, removed contracts, and signature changes.","inputSchema":{"type":"object","properties":{"old_code":{"type":"string"},"new_code":{"type":"string"}},"required":["old_code","new_code"]}},"#,
-        r#"{"name":"isurus_fuzz","description":"Auto-fuzz all pure contracted functions using pre/post contracts and return counterexamples with shrunk inputs and an isr1_ replay seed.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"},"iters":{"type":"integer"},"seed":{"type":["integer","string"],"description":"u64 seed, 0x hex, or isr1_ replay token"}}}},"#,
-        r#"{"name":"isurus_test","description":"Run built-in test_* unit tests and prop_* seeded property tests in a Isurus module and return pass/fail JSON report.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"},"allow":{"type":"string"},"deny":{"type":"string"},"seeds":{"type":"integer","description":"Inputs per prop_* function (default 64)"},"seed":{"type":["integer","string"],"description":"u64 seed, 0x hex, or isr1_ replay token"}}}},"#,
-        r#"{"name":"isurus_attest","description":"Build a deterministic unsigned isurus.attest/v1 JSON attestation (source SHA-256, capabilities, contracts, properties, secret boundaries).","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"},"allow":{"type":"string"},"deny":{"type":"string"}}}},"#,
-        r#"{"name":"isurus_fmt","description":"Format Isurus source code into canonical form.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"}}}},"#,
-        r#"{"name":"isurus_emit_c","description":"Transpile Isurus source code to ISO C99.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"}}}},"#,
-        r#"{"name":"isurus_run","description":"Compile Isurus source code to a native binary and execute it.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"},"allow":{"type":"string"},"deny":{"type":"string"}}}},"#,
-        r#"{"name":"isurus_context_pack","description":"Pack minimal exact signatures, types, capabilities, and contracts for a target function to reduce AI token usage.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"},"fn_name":{"type":"string"}}}},"#,
-        r#"{"name":"isurus_prove","description":"Formally prove pure pre/post contracts via SMT-LIB2 / Z3 or emit SMT-LIB2 proof obligations.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"},"fn_name":{"type":"string"},"emit_smt2":{"type":"boolean"}}}},"#,
-        r#"{"name":"isurus_replay","description":"Deterministically replay a recorded .ytrace capability trace against a Isurus program offline.","inputSchema":{"type":"object","properties":{"trace_path":{"type":"string","description":"Path to the .ytrace recording file"},"file_path":{"type":"string","description":"Path to the .nc source file"}},"required":["trace_path","file_path"]}},"#,
-        r#"{"name":"isurus_trace_diff","description":"Compare two .ytrace capability-boundary recordings line-by-line and return structured event diffs.","inputSchema":{"type":"object","properties":{"old_trace":{"type":"string","description":"Path to the baseline .ytrace file"},"new_trace":{"type":"string","description":"Path to the new .ytrace file"}},"required":["old_trace","new_trace"]}},"#
+        r#"{"name":"nc_check","description":"Type-check, capability-check, and policy-check (--allow/--deny) Nomancry code, returning structured AI JSON diagnostics.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"},"allow":{"type":"string","description":"Comma-separated capability allowlist"},"deny":{"type":"string","description":"Comma-separated denied capabilities"}}}},"#,
+        r#"{"name":"nc_audit","description":"Generate the 10% human audit summary (capabilities, structs, enums, signatures, pre/post contracts).","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"}}}},"#,
+        r#"{"name":"nc_audit_diff","description":"Semantically diff two Nomancry modules for capability escalations, removed contracts, and signature changes.","inputSchema":{"type":"object","properties":{"old_code":{"type":"string"},"new_code":{"type":"string"}},"required":["old_code","new_code"]}},"#,
+        r#"{"name":"nc_fuzz","description":"Auto-fuzz all pure contracted functions using pre/post contracts and return counterexamples with shrunk inputs and an isr1_ replay seed.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"},"iters":{"type":"integer"},"seed":{"type":["integer","string"],"description":"u64 seed, 0x hex, or isr1_ replay token"}}}},"#,
+        r#"{"name":"nc_test","description":"Run built-in test_* unit tests and prop_* seeded property tests in a Nomancry module and return pass/fail JSON report.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"},"allow":{"type":"string"},"deny":{"type":"string"},"seeds":{"type":"integer","description":"Inputs per prop_* function (default 64)"},"seed":{"type":["integer","string"],"description":"u64 seed, 0x hex, or isr1_ replay token"}}}},"#,
+        r#"{"name":"nc_attest","description":"Build a deterministic unsigned nc.attest/v1 JSON attestation (source SHA-256, capabilities, contracts, properties, secret boundaries).","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"},"allow":{"type":"string"},"deny":{"type":"string"}}}},"#,
+        r#"{"name":"nc_fmt","description":"Format Nomancry source code into canonical form.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"}}}},"#,
+        r#"{"name":"nc_emit_c","description":"Transpile Nomancry source code to ISO C99.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"}}}},"#,
+        r#"{"name":"nc_run","description":"Compile Nomancry source code to a native binary and execute it.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"},"allow":{"type":"string"},"deny":{"type":"string"}}}},"#,
+        r#"{"name":"nc_context_pack","description":"Pack minimal exact signatures, types, capabilities, and contracts for a target function to reduce AI token usage.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"},"fn_name":{"type":"string"}}}},"#,
+        r#"{"name":"nc_prove","description":"Formally prove pure pre/post contracts via SMT-LIB2 / Z3 or emit SMT-LIB2 proof obligations.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"},"fn_name":{"type":"string"},"emit_smt2":{"type":"boolean"}}}},"#,
+        r#"{"name":"nc_replay","description":"Deterministically replay a recorded .ytrace capability trace against a Nomancry program offline.","inputSchema":{"type":"object","properties":{"trace_path":{"type":"string","description":"Path to the .ytrace recording file"},"file_path":{"type":"string","description":"Path to the .nc source file"}},"required":["trace_path","file_path"]}},"#,
+        r#"{"name":"nc_trace_diff","description":"Compare two .ytrace capability-boundary recordings line-by-line and return structured event diffs.","inputSchema":{"type":"object","properties":{"old_trace":{"type":"string","description":"Path to the baseline .ytrace file"},"new_trace":{"type":"string","description":"Path to the new .ytrace file"}},"required":["old_trace","new_trace"]}},"#
     );
     format!("{}{}]}}", base, mcp_v31_tools::v31_tools_list_fragment())
 }
@@ -613,7 +613,7 @@ pub fn run_mcp_server() {
 
         let response = match method {
             "initialize" => format!(
-                "{{\"jsonrpc\":\"2.0\",\"id\":{},\"result\":{{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{{\"tools\":{{}}}},\"serverInfo\":{{\"name\":\"isurus-mcp\",\"version\":\"{}\"}}}}}}\n",
+                "{{\"jsonrpc\":\"2.0\",\"id\":{},\"result\":{{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{{\"tools\":{{}}}},\"serverInfo\":{{\"name\":\"nc-mcp\",\"version\":\"{}\"}}}}}}\n",
                 id_raw,
                 env!("CARGO_PKG_VERSION")
             ),
@@ -662,9 +662,9 @@ mod mcp_v31_tools {
     /// JSON tool definitions to splice into `src/mcp.rs::tools_list_json()`.
     pub fn v31_tools_list_fragment() -> &'static str {
         concat!(
-            r#"{"name":"isurus_bindgen_preview","description":"Preview FFI bindings (C99 header, Rust extern/wrapper, or Python ctypes) for public Isurus functions, structs, and enums without writing files.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"},"target":{"type":"string","description":"Target binding language: 'c', 'rust', or 'python' (default: 'c')"}}}},"#,
-            r#"{"name":"isurus_audit_capabilities","description":"Audit declared vs inferred uses [...] capabilities, #[no_heap] eligibility, and allow/deny policy violations for an Isurus module.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"},"allow":{"type":"string","description":"Comma-separated capability allowlist"},"deny":{"type":"string","description":"Comma-separated denied capabilities"}}}},"#,
-            r#"{"name":"isurus_wgsl_preview","description":"Preview WGSL compute shader codegen for eligible pure Isurus functions, mapping scalar and tensor types and flagging unsupported constructs.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"},"fn_name":{"type":"string","description":"Optional target function name"},"workgroup_size":{"type":"integer","description":"Compute workgroup X size (default: 64)"}}}}"#
+            r#"{"name":"nc_bindgen_preview","description":"Preview FFI bindings (C99 header, Rust extern/wrapper, or Python ctypes) for public Nomancry functions, structs, and enums without writing files.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"},"target":{"type":"string","description":"Target binding language: 'c', 'rust', or 'python' (default: 'c')"}}}},"#,
+            r#"{"name":"nc_audit_capabilities","description":"Audit declared vs inferred uses [...] capabilities, #[no_heap] eligibility, and allow/deny policy violations for an Nomancry module.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"},"allow":{"type":"string","description":"Comma-separated capability allowlist"},"deny":{"type":"string","description":"Comma-separated denied capabilities"}}}},"#,
+            r#"{"name":"nc_wgsl_preview","description":"Preview WGSL compute shader codegen for eligible pure Nomancry functions, mapping scalar and tensor types and flagging unsupported constructs.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"},"fn_name":{"type":"string","description":"Optional target function name"},"workgroup_size":{"type":"integer","description":"Compute workgroup X size (default: 64)"}}}}"#
         )
     }
 
@@ -672,15 +672,15 @@ mod mcp_v31_tools {
     /// Returns `Some(tool_result_json)` if `name` is a v3.1 tool, or `None` to fall through.
     pub fn handle_v31_tool_call(name: &str, args: &JsonVal) -> Option<String> {
         match name {
-            "isurus_bindgen_preview" => Some(handle_bindgen_preview(args)),
-            "isurus_audit_capabilities" => Some(handle_audit_capabilities(args)),
-            "isurus_wgsl_preview" => Some(handle_wgsl_preview(args)),
+            "nc_bindgen_preview" => Some(handle_bindgen_preview(args)),
+            "nc_audit_capabilities" => Some(handle_audit_capabilities(args)),
+            "nc_wgsl_preview" => Some(handle_wgsl_preview(args)),
             _ => None,
         }
     }
 
     // ---------------------------------------------------------------------------
-    // Lightweight Isurus surface parser (zero-dep, standalone-compatible)
+    // Lightweight Nomancry surface parser (zero-dep, standalone-compatible)
     // ---------------------------------------------------------------------------
 
     #[derive(Debug, Clone)]
@@ -995,7 +995,7 @@ mod mcp_v31_tools {
     }
 
     // ---------------------------------------------------------------------------
-    // Tool 1: isurus_bindgen_preview
+    // Tool 1: nc_bindgen_preview
     // ---------------------------------------------------------------------------
 
     fn map_ty_c(ty: &str) -> String {
@@ -1100,7 +1100,7 @@ mod mcp_v31_tools {
                     } else {
                         format!("uses [{}]", f.declared_uses.join(", "))
                     };
-                    out.push_str(&format!("/* isurus: {} */\n", caps));
+                    out.push_str(&format!("/* nc: {} */\n", caps));
                     let ps: Vec<String> = if f.params.is_empty() {
                         vec!["void".to_string()]
                     } else {
@@ -1118,7 +1118,7 @@ mod mcp_v31_tools {
                 }
             }
             "rust" => {
-                out.push_str("// Generated Isurus v3.1 Rust FFI preview\n");
+                out.push_str("// Generated Nomancry v3.1 Rust FFI preview\n");
                 for s in &module.structs {
                     if !s.is_pub {
                         continue;
@@ -1141,7 +1141,7 @@ mod mcp_v31_tools {
                     } else {
                         format!("uses [{}]", f.declared_uses.join(", "))
                     };
-                    out.push_str(&format!("    /// isurus: {}\n", caps));
+                    out.push_str(&format!("    /// nc: {}\n", caps));
                     let ps: Vec<String> = f
                         .params
                         .iter()
@@ -1162,7 +1162,7 @@ mod mcp_v31_tools {
                 out.push_str("}\n");
             }
             "python" => {
-                out.push_str("# Generated Isurus v3.1 Python ctypes preview\nimport ctypes\n\ndef bind(lib: ctypes.CDLL) -> None:\n");
+                out.push_str("# Generated Nomancry v3.1 Python ctypes preview\nimport ctypes\n\ndef bind(lib: ctypes.CDLL) -> None:\n");
                 let mut any_fn = false;
                 for f in &module.functions {
                     if !f.is_pub {
@@ -1177,7 +1177,7 @@ mod mcp_v31_tools {
                     };
                     let args: Vec<String> = f.params.iter().map(|p| map_ty_ctypes(&p.ty)).collect();
                     out.push_str(&format!(
-                        "    # isurus: {}\n    lib.isr_{}.argtypes = [{}]\n    lib.isr_{}.restype = {}\n",
+                        "    # nc: {}\n    lib.isr_{}.argtypes = [{}]\n    lib.isr_{}.restype = {}\n",
                         caps,
                         f.name,
                         args.join(", "),
@@ -1235,7 +1235,7 @@ mod mcp_v31_tools {
     }
 
     // ---------------------------------------------------------------------------
-    // Tool 2: isurus_audit_capabilities
+    // Tool 2: nc_audit_capabilities
     // ---------------------------------------------------------------------------
 
     const CAP_PREFIXES: &[(&str, &str)] = &[
@@ -1373,7 +1373,7 @@ mod mcp_v31_tools {
     }
 
     // ---------------------------------------------------------------------------
-    // Tool 3: isurus_wgsl_preview
+    // Tool 3: nc_wgsl_preview
     // ---------------------------------------------------------------------------
 
     fn map_ty_wgsl(ty: &str) -> Result<String, String> {
@@ -1526,9 +1526,9 @@ mod mcp_v31_tools {
         #[test]
         fn tools_list_fragment_contains_all_three_v31_tools() {
             let frag = v31_tools_list_fragment();
-            assert!(frag.contains(r#""name":"isurus_bindgen_preview""#));
-            assert!(frag.contains(r#""name":"isurus_audit_capabilities""#));
-            assert!(frag.contains(r#""name":"isurus_wgsl_preview""#));
+            assert!(frag.contains(r#""name":"nc_bindgen_preview""#));
+            assert!(frag.contains(r#""name":"nc_audit_capabilities""#));
+            assert!(frag.contains(r#""name":"nc_wgsl_preview""#));
             assert!(frag.contains(r#""inputSchema""#));
         }
 
@@ -1547,7 +1547,7 @@ mod mcp_v31_tools {
     }
     "#;
             let c_res = handle_v31_tool_call(
-                "isurus_bindgen_preview",
+                "nc_bindgen_preview",
                 &obj(&[("code", s(code)), ("target", s("c"))]),
             )
             .unwrap();
@@ -1560,7 +1560,7 @@ mod mcp_v31_tools {
             assert!(c_res.contains("carries payload"), "{}", c_res);
 
             let rs_res = handle_v31_tool_call(
-                "isurus_bindgen_preview",
+                "nc_bindgen_preview",
                 &obj(&[("code", s(code)), ("target", s("rust"))]),
             )
             .unwrap();
@@ -1571,7 +1571,7 @@ mod mcp_v31_tools {
             );
 
             let py_res = handle_v31_tool_call(
-                "isurus_bindgen_preview",
+                "nc_bindgen_preview",
                 &obj(&[("code", s(code)), ("target", s("python"))]),
             )
             .unwrap();
@@ -1582,7 +1582,7 @@ mod mcp_v31_tools {
             );
 
             let bad_res = handle_v31_tool_call(
-                "isurus_bindgen_preview",
+                "nc_bindgen_preview",
                 &obj(&[("code", s(code)), ("target", s("cobol"))]),
             )
             .unwrap();
@@ -1602,7 +1602,7 @@ mod mcp_v31_tools {
     }
     "#;
             let res = handle_v31_tool_call(
-                "isurus_audit_capabilities",
+                "nc_audit_capabilities",
                 &obj(&[("code", s(code)), ("deny", s("net"))]),
             )
             .unwrap();
@@ -1624,7 +1624,7 @@ mod mcp_v31_tools {
     }
     "#;
             let res = handle_v31_tool_call(
-                "isurus_wgsl_preview",
+                "nc_wgsl_preview",
                 &obj(&[("code", s(code)), ("workgroup_size", JsonVal::Num(32.0))]),
             )
             .unwrap();
@@ -1636,8 +1636,8 @@ mod mcp_v31_tools {
 
         #[test]
         fn unknown_tool_returns_none_and_missing_source_errors() {
-            assert!(handle_v31_tool_call("isurus_unknown", &obj(&[])).is_none());
-            let res = handle_v31_tool_call("isurus_wgsl_preview", &obj(&[])).unwrap();
+            assert!(handle_v31_tool_call("nc_unknown", &obj(&[])).is_none());
+            let res = handle_v31_tool_call("nc_wgsl_preview", &obj(&[])).unwrap();
             assert!(res.contains(r#""isError":true"#), "{}", res);
             assert!(res.contains("missing required argument"), "{}", res);
         }

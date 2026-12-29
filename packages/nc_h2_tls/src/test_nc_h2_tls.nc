@@ -1,4 +1,4 @@
-mod test_isurus_h2_tls
+mod test_nc_h2_tls
 import lib
 
 pub fn test_alpn_and_h2_window() -> bool {

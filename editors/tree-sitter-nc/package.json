@@ -1,7 +1,7 @@
 {
   "name": "tree-sitter-nc",
   "version": "3.5.0",
-  "description": "Tree-sitter grammar starter for the Isurus programming language (.nc)",
+  "description": "Tree-sitter grammar starter for the Nomancry programming language (.nc)",
   "license": "MIT",
   "main": "bindings/node",
   "files": [
@@ -18,7 +18,7 @@
   "keywords": [
     "tree-sitter",
     "parser",
-    "isurus",
+    "nc",
     "isr"
   ],
   "peerDependencies": {

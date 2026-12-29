@@ -141,7 +141,7 @@ pub fn run_tests_with_options_and_links(
                 name,
                 passed: false,
                 error: Some(format!(
-                    "property counterexample ({} seeds, iteration {}, line {}, shrunk in {} steps): violated post '{}' on ({}); replay: isurus test --seed {}",
+                    "property counterexample ({} seeds, iteration {}, line {}, shrunk in {} steps): violated post '{}' on ({}); replay: nc test --seed {}",
                     prop_seeds, iter, line, steps, expr, args, prop_report.replay_token
                 )),
             });
@@ -180,31 +180,31 @@ fn run_unit_tests(
 static jmp_buf __ur_test_jmp;
 static char __ur_test_err[512];
 
-static void isurus_test_assert_fail(const char* msg) {
+static void nc_test_assert_fail(const char* msg) {
     snprintf(__ur_test_err, sizeof(__ur_test_err), "%s", msg ? msg : "assertion failed");
     longjmp(__ur_test_jmp, 1);
 }
-static inline void isurus_test_contract_fail(const char* kind, const char* fn_name, const char* expr, int line) {
+static inline void nc_test_contract_fail(const char* kind, const char* fn_name, const char* expr, int line) {
     snprintf(__ur_test_err, sizeof(__ur_test_err), "contract [%s] in %s (line %d): %s", kind, fn_name, line, expr);
     longjmp(__ur_test_jmp, 1);
 }
-#define isurus_contract_fail isurus_test_contract_fail
+#define nc_contract_fail nc_test_contract_fail
 "#;
 
     let has_mocks = codegen_c::module_has_mock(&stripped);
     let mut base_c = codegen_c::emit_with_hook(&stripped, type_info, test_hook);
 
-    let mut runner = String::from("\nint main(void) {\n    isurus_assert_fail_hook = isurus_test_assert_fail;\n");
+    let mut runner = String::from("\nint main(void) {\n    nc_assert_fail_hook = nc_test_assert_fail;\n");
     for t in &tests {
-        let reset_call = if has_mocks { "    isurus_reset_mocks();\n" } else { "" };
+        let reset_call = if has_mocks { "    nc_reset_mocks();\n" } else { "" };
         if matches!(t.ret_ty, Type::Bool) {
             runner.push_str(&format!(
-                "{}    __ur_test_err[0] = '\\0';\n    if (setjmp(__ur_test_jmp) == 0) {{\n        if (isurus_fn_{}()) {{\n            printf(\"ISURUS_TEST_PASS|{}\\n\");\n        }} else {{\n            printf(\"ISURUS_TEST_FAIL|{}|returned false\\n\");\n        }}\n    }} else {{\n        printf(\"ISURUS_TEST_FAIL|{}|%s\\n\", __ur_test_err);\n    }}\n    fflush(stdout);\n",
+                "{}    __ur_test_err[0] = '\\0';\n    if (setjmp(__ur_test_jmp) == 0) {{\n        if (nc_fn_{}()) {{\n            printf(\"NC_TEST_PASS|{}\\n\");\n        }} else {{\n            printf(\"NC_TEST_FAIL|{}|returned false\\n\");\n        }}\n    }} else {{\n        printf(\"NC_TEST_FAIL|{}|%s\\n\", __ur_test_err);\n    }}\n    fflush(stdout);\n",
                 reset_call, t.name, t.name, t.name, t.name
             ));
         } else {
             runner.push_str(&format!(
-                "{}    __ur_test_err[0] = '\\0';\n    if (setjmp(__ur_test_jmp) == 0) {{\n        isurus_fn_{}();\n        printf(\"ISURUS_TEST_PASS|{}\\n\");\n    }} else {{\n        printf(\"ISURUS_TEST_FAIL|{}|%s\\n\", __ur_test_err);\n    }}\n    fflush(stdout);\n",
+                "{}    __ur_test_err[0] = '\\0';\n    if (setjmp(__ur_test_jmp) == 0) {{\n        nc_fn_{}();\n        printf(\"NC_TEST_PASS|{}\\n\");\n    }} else {{\n        printf(\"NC_TEST_FAIL|{}|%s\\n\", __ur_test_err);\n    }}\n    fflush(stdout);\n",
                 reset_call, t.name, t.name, t.name
             ));
         }
@@ -217,8 +217,8 @@ static inline void isurus_test_contract_fail(const char* kind, const char* fn_na
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or(0);
-    let tmp_c = env::temp_dir().join(format!("isurus_test_{}_{}.c", pid, ts));
-    let tmp_bin = crate::cc::exe_path(&env::temp_dir().join(format!("isurus_test_{}_{}", pid, ts)));
+    let tmp_c = env::temp_dir().join(format!("nc_test_{}_{}.c", pid, ts));
+    let tmp_bin = crate::cc::exe_path(&env::temp_dir().join(format!("nc_test_{}_{}", pid, ts)));
 
     fs::write(&tmp_c, &base_c).map_err(|e| format!("failed to write test harness: {}", e))?;
 
@@ -247,14 +247,14 @@ static inline void isurus_test_contract_fail(const char* kind, const char* fn_na
     let mut failed = 0;
 
     for line in stdout.lines() {
-        if let Some(name) = line.strip_prefix("ISURUS_TEST_PASS|") {
+        if let Some(name) = line.strip_prefix("NC_TEST_PASS|") {
             passed += 1;
             cases.push(TestCaseResult {
                 name: name.to_string(),
                 passed: true,
                 error: None,
             });
-        } else if let Some(rest) = line.strip_prefix("ISURUS_TEST_FAIL|") {
+        } else if let Some(rest) = line.strip_prefix("NC_TEST_FAIL|") {
             failed += 1;
             let mut parts = rest.splitn(2, '|');
             let name = parts.next().unwrap_or("unknown").to_string();

@@ -4,7 +4,7 @@ use std::process::Command;
 #[path = "../src/cc.rs"]
 mod cc;
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
@@ -13,7 +13,7 @@ fn stdout_norm(out: &std::process::Output) -> String {
 }
 
 fn temp_dir(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("isurus_str_rc_{name}_{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nc_str_rc_{name}_{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("create temp dir");
     dir
@@ -106,7 +106,7 @@ pub fn main() uses [IO] {
     )
     .expect("write nested.nc");
 
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .args(["run", src.to_str().unwrap()])
         .output()
         .expect("run nested.nc");
@@ -187,7 +187,7 @@ fn run_daemon(path: str) -> i64 uses [FS.Read, Env] {{
             Ok(body) => {{ acc = acc + str_len(body) }}
             Err(_) => {{}}
         }}
-        match env_get(str_concat("ISURUS_NO_SUCH_VAR_", i64_to_str(i))) {{
+        match env_get(str_concat("NC_NO_SUCH_VAR_", i64_to_str(i))) {{
             Some(v) => {{ acc = acc + str_len(v) }}
             None => {{}}
         }}
@@ -208,7 +208,7 @@ pub fn main() uses [IO, FS.Read, Env] {{
     )
     .expect("write daemon.nc");
 
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .args(["run", src.to_str().unwrap()])
         .output()
         .expect("run daemon.nc");
@@ -265,7 +265,7 @@ pub fn main() uses [IO] {
     )
     .expect("write immortal.nc");
 
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .args(["run", src.to_str().unwrap()])
         .output()
         .expect("run immortal.nc");
@@ -306,7 +306,7 @@ pub fn main() uses [IO] {
     )
     .expect("write while_cond_temp.nc");
 
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .args(["run", src.to_str().unwrap()])
         .output()
         .expect("run while_cond_temp.nc");
@@ -324,7 +324,7 @@ pub fn main() uses [IO] {
 // `declassify`. Whichever drops last has to clear them.
 #[test]
 fn secret_string_is_cleared_when_a_plain_reference_drops_last() {
-    let dir = std::env::temp_dir().join(format!("isurus_secret_wipe_{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nc_secret_wipe_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let runtime = concat!(env!("CARGO_MANIFEST_DIR"), "/runtime/nc_rt.h").replace('\\', "/");
     let c_path = dir.join("wipe.c");
@@ -345,20 +345,20 @@ static void check_free(void* p) {
 }
 
 int main(void) {
-    isurus_str a = isurus_str_concat("top", "secret-value");
-    isurus_str_inc(a);
-    isurus_str_dec_wipe(a);
-    isurus_str_dec(a);
+    nc_str a = nc_str_concat("top", "secret-value");
+    nc_str_inc(a);
+    nc_str_dec_wipe(a);
+    nc_str_dec(a);
     if (leaked) return 1;
 
-    a = isurus_str_concat("top", "secret-value");
-    isurus_str_inc(a);
-    isurus_str_dec_wipe(a);
-    a = isurus_str_concat_take(a, "-more");
+    a = nc_str_concat("top", "secret-value");
+    nc_str_inc(a);
+    nc_str_dec_wipe(a);
+    a = nc_str_concat_take(a, "-more");
     if (leaked) return 2;
     if (strcmp(a, "topsecret-value-more") != 0) return 3;
-    isurus_str_dec(a);
-    return isurus_str_rc_live() == 0 ? 0 : 4;
+    nc_str_dec(a);
+    return nc_str_rc_live() == 0 ? 0 : 4;
 }
 "#;
     std::fs::write(&c_path, program.replace("nc_rt.h", &runtime)).unwrap();

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Isurus Production Service 24h Soak Test Harness (zero external dependencies).
+Nomancry Production Service 24h Soak Test Harness (zero external dependencies).
 
 Drives concurrent mixed CRUD traffic (healthz, readyz, POST/GET/PATCH/LIST/DELETE /tasks)
 against the compiled `--os-sandbox-strict` binary, verifies derived Ord sorting and
@@ -345,7 +345,7 @@ def main(
     expected_mode: str | None = None,
     sample_cluster: Callable[[float], None] | None = None,
 ) -> int:
-    ap = argparse.ArgumentParser(description="Isurus Production Service 24h Soak Test Harness")
+    ap = argparse.ArgumentParser(description="Nomancry Production Service 24h Soak Test Harness")
     ap.add_argument("--binary", help="Path to compiled prod_service binary to spawn")
     ap.add_argument("--host", default="127.0.0.1", help="Target host (default: 127.0.0.1)")
     ap.add_argument("--port", type=int, default=0, help="Target port (0 = auto free port when spawning)")

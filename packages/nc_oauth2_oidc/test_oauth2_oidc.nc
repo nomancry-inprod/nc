@@ -80,7 +80,7 @@ fn main()
 
     let auth_params = AuthRequestParams {
         authorization_endpoint: "https://idp.example.com/oauth2/authorize",
-        client_id: "isurus-web-app",
+        client_id: "nc-web-app",
         redirect_uri: "https://app.example.com/oauth/callback",
         scopes: scopes,
         state: "st-9f8e7d6c",
@@ -93,7 +93,7 @@ fn main()
         Ok(u) => {
             assert(str_starts_with(u, "https://idp.example.com/oauth2/authorize?"))
             assert(str_contains(u, "response_type=code"))
-            assert(str_contains(u, "client_id=isurus-web-app"))
+            assert(str_contains(u, "client_id=nc-web-app"))
             assert(str_contains(u, "redirect_uri=https%3A%2F%2Fapp.example.com%2Foauth%2Fcallback"))
             assert(str_contains(u, "scope=openid%20profile%20email"))
             assert(str_contains(u, "state=st-9f8e7d6c"))
@@ -127,7 +127,7 @@ fn main()
 
     // 7. Authorization Code + PKCE token exchange body builder
     match build_auth_code_token_body(
-        "isurus-web-app",
+        "nc-web-app",
         "sec+ret/1",
         "auth_code_xyz",
         "https://app.example.com/oauth/callback",
@@ -181,11 +181,11 @@ fn main()
     passed = passed + 1
 
     // 10. Token Revocation body builder (RFC 7009)
-    match build_revocation_body("rt_abc123", "refresh_token", "isurus-web-app", "topsecret") {
+    match build_revocation_body("rt_abc123", "refresh_token", "nc-web-app", "topsecret") {
         Ok(body) => {
             assert(str_contains(body, "token=rt_abc123"))
             assert(str_contains(body, "token_type_hint=refresh_token"))
-            assert(str_contains(body, "client_id=isurus-web-app"))
+            assert(str_contains(body, "client_id=nc-web-app"))
             assert(str_contains(body, "client_secret=topsecret"))
         }
         Err(_e) => assert(false),
@@ -227,7 +227,7 @@ fn main()
 
     // 13. Build a valid RS256 ID Token & verify strict parser + claims validator
     let hdr_json = "{\"alg\":\"RS256\",\"typ\":\"JWT\",\"kid\":\"key-2026-a\"}"
-    let pay_json = "{\"iss\":\"https://idp.example.com\",\"sub\":\"user-42\",\"aud\":\"isurus-web-app\",\"exp\":2000,\"nbf\":1000,\"iat\":1000,\"nonce\":\"nc-1a2b3c4d\"}"
+    let pay_json = "{\"iss\":\"https://idp.example.com\",\"sub\":\"user-42\",\"aud\":\"nc-web-app\",\"exp\":2000,\"nbf\":1000,\"iat\":1000,\"nonce\":\"nc-1a2b3c4d\"}"
     let mut h_b64 = ""
     let mut p_b64 = ""
     match b64url_encode_str(hdr_json) { Ok(s) => { h_b64 = s } Err(_e) => assert(false) }
@@ -240,7 +240,7 @@ fn main()
 
     let policy = IdTokenPolicy {
         expected_iss: "https://idp.example.com",
-        expected_aud: "isurus-web-app",
+        expected_aud: "nc-web-app",
         expected_nonce: "nc-1a2b3c4d",
         allowed_algs: allowed_algs,
         expected_key_alg: "RS256",

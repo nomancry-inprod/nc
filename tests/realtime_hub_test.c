@@ -1,5 +1,5 @@
 /*
- * Isurus Wave 16 Track 4 — Live Stress Test for nc_realtime_hub.h
+ * Nomancry Wave 16 Track 4 — Live Stress Test for nc_realtime_hub.h
  *
  * Tests:
  *   1. Live epoll/kqueue/poll event loop on 127.0.0.1:0 in background thread
@@ -114,8 +114,8 @@ static int send_all(int fd, const void *buf, size_t len) {
 }
 
 static int recv_until_hdr_end(test_client_t *tc, int timeout_ms) {
-    uint64_t deadline = isurus_hub_now_ms() + (uint64_t)timeout_ms;
-    while (isurus_hub_now_ms() < deadline) {
+    uint64_t deadline = nc_hub_now_ms() + (uint64_t)timeout_ms;
+    while (nc_hub_now_ms() < deadline) {
         size_t i;
         for (i = 0; i + 3 < tc->len; i++) {
             if (tc->buf[i] == '\r' && tc->buf[i + 1] == '\n' &&
@@ -127,7 +127,7 @@ static int recv_until_hdr_end(test_client_t *tc, int timeout_ms) {
         pfd.fd = tc->fd;
         pfd.events = POLLIN;
         pfd.revents = 0;
-        int rem = (int)(deadline - isurus_hub_now_ms());
+        int rem = (int)(deadline - nc_hub_now_ms());
         if (rem <= 0) break;
         int r = poll(&pfd, 1, rem > 50 ? 50 : rem);
         if (r > 0 && (pfd.revents & POLLIN)) {
@@ -162,7 +162,7 @@ static int ws_handshake(test_client_t *tc, uint16_t port, const char *path, int 
     if (hdr_end < 0) return -1;
 
     char expected_accept[64];
-    assert(isurus_hub_ws_accept(client_key, expected_accept, sizeof(expected_accept)) == 0);
+    assert(nc_hub_ws_accept(client_key, expected_accept, sizeof(expected_accept)) == 0);
     char hdr[1024];
     size_t hcopy = (size_t)hdr_end < sizeof(hdr) - 1 ? (size_t)hdr_end : sizeof(hdr) - 1;
     memcpy(hdr, tc->buf, hcopy);
@@ -273,10 +273,10 @@ static int ws_try_pop_frame(test_client_t *tc, uint8_t *out_opcode, uint8_t **ou
 
 static int ws_recv_frame(test_client_t *tc, uint8_t *out_opcode, uint8_t **out_payload,
                          size_t *out_len, int timeout_ms) {
-    uint64_t deadline = isurus_hub_now_ms() + (uint64_t)timeout_ms;
+    uint64_t deadline = nc_hub_now_ms() + (uint64_t)timeout_ms;
     for (;;) {
         if (ws_try_pop_frame(tc, out_opcode, out_payload, out_len)) return 1;
-        uint64_t now = isurus_hub_now_ms();
+        uint64_t now = nc_hub_now_ms();
         if (now >= deadline) return 0;
         struct pollfd pfd;
         pfd.fd = tc->fd;
@@ -295,7 +295,7 @@ static int ws_recv_frame(test_client_t *tc, uint8_t *out_opcode, uint8_t **out_p
 
 static int sse_recv_until_substr(test_client_t *tc, const char *needle, int timeout_ms) {
     size_t nlen = strlen(needle);
-    uint64_t deadline = isurus_hub_now_ms() + (uint64_t)timeout_ms;
+    uint64_t deadline = nc_hub_now_ms() + (uint64_t)timeout_ms;
     for (;;) {
         if (tc->len >= nlen) {
             size_t i;
@@ -303,7 +303,7 @@ static int sse_recv_until_substr(test_client_t *tc, const char *needle, int time
                 if (memcmp(tc->buf + i, needle, nlen) == 0) return 1;
             }
         }
-        uint64_t now = isurus_hub_now_ms();
+        uint64_t now = nc_hub_now_ms();
         if (now >= deadline) return 0;
         struct pollfd pfd;
         pfd.fd = tc->fd;
@@ -321,12 +321,12 @@ static int sse_recv_until_substr(test_client_t *tc, const char *needle, int time
 }
 
 static void *hub_thread_main(void *arg) {
-    isurus_hub_t *hub = (isurus_hub_t *)arg;
-    (void)isurus_hub_run(hub);
+    nc_hub_t *hub = (nc_hub_t *)arg;
+    (void)nc_hub_run(hub);
     return NULL;
 }
 
-static void on_sub_cb(struct isurus_hub *hub, uint64_t client_id, const char *room,
+static void on_sub_cb(struct nc_hub *hub, uint64_t client_id, const char *room,
                       int is_ws, const char *last_event_id, void *user_data) {
     (void)hub; (void)client_id; (void)room;
     int *captured_last_id = (int *)user_data;
@@ -335,11 +335,11 @@ static void on_sub_cb(struct isurus_hub *hub, uint64_t client_id, const char *ro
     }
 }
 
-static void wait_for_upgrades(isurus_hub_t *hub, uint64_t want_ws, uint64_t want_sse, int timeout_ms) {
-    uint64_t deadline = isurus_hub_now_ms() + (uint64_t)timeout_ms;
-    while (isurus_hub_now_ms() < deadline) {
-        isurus_hub_stats_t st;
-        isurus_hub_get_stats(hub, &st);
+static void wait_for_upgrades(nc_hub_t *hub, uint64_t want_ws, uint64_t want_sse, int timeout_ms) {
+    uint64_t deadline = nc_hub_now_ms() + (uint64_t)timeout_ms;
+    while (nc_hub_now_ms() < deadline) {
+        nc_hub_stats_t st;
+        nc_hub_get_stats(hub, &st);
         if (st.active_ws >= want_ws && st.active_sse >= want_sse) return;
         struct timespec req = { 0, 5 * 1000 * 1000 };
         nanosleep(&req, NULL);
@@ -347,11 +347,11 @@ static void wait_for_upgrades(isurus_hub_t *hub, uint64_t want_ws, uint64_t want
 }
 
 int main(void) {
-    printf("=== Isurus Wave 16 Track 4: Live Realtime Hub Stress Test ===\n");
+    printf("=== Nomancry Wave 16 Track 4: Live Realtime Hub Stress Test ===\n");
 
     int captured_last_id = 0;
-    isurus_hub_config_t cfg;
-    isurus_hub_config_default(&cfg);
+    nc_hub_config_t cfg;
+    nc_hub_config_default(&cfg);
     cfg.bind_addr = "127.0.0.1";
     cfg.port = 0;
     cfg.max_clients = 1024;
@@ -365,9 +365,9 @@ int main(void) {
     cfg.on_sub = on_sub_cb;
     cfg.user_data = &captured_last_id;
 
-    isurus_hub_t hub;
-    assert(isurus_hub_init(&hub, &cfg) == 0);
-    uint16_t port = isurus_hub_port(&hub);
+    nc_hub_t hub;
+    assert(nc_hub_init(&hub, &cfg) == 0);
+    uint16_t port = nc_hub_port(&hub);
     assert(port > 0);
     printf("[1] Hub listening on 127.0.0.1:%u (max_write_buf=%zu)\n",
            (unsigned)port, cfg.max_write_buf);
@@ -388,16 +388,16 @@ int main(void) {
     }
     wait_for_upgrades(&hub, NUM_WS_CLIENTS, NUM_SSE_CLIENTS, 5000);
     {
-        uint64_t deadline = isurus_hub_now_ms() + 2000;
+        uint64_t deadline = nc_hub_now_ms() + 2000;
         while (__sync_fetch_and_add(&captured_last_id, 0) < NUM_SSE_CLIENTS &&
-               isurus_hub_now_ms() < deadline) {
+               nc_hub_now_ms() < deadline) {
             struct timespec req = { 0, 1 * 1000 * 1000 };
             nanosleep(&req, NULL);
         }
     }
 
-    isurus_hub_stats_t st;
-    isurus_hub_get_stats(&hub, &st);
+    nc_hub_stats_t st;
+    nc_hub_get_stats(&hub, &st);
     assert(st.active_ws == NUM_WS_CLIENTS);
     assert(st.active_sse == NUM_SSE_CLIENTS);
     assert(captured_last_id == NUM_SSE_CLIENTS);
@@ -413,8 +413,8 @@ int main(void) {
         "alert-gamma-003"
     };
     for (m = 0; m < NUM_BROADCASTS; m++) {
-        int d_ws = isurus_hub_broadcast(&hub, "/ws/alerts", msgs[m], strlen(msgs[m]));
-        int d_sse = isurus_hub_broadcast_event(&hub, "/sse/alerts", "alert",
+        int d_ws = nc_hub_broadcast(&hub, "/ws/alerts", msgs[m], strlen(msgs[m]));
+        int d_sse = nc_hub_broadcast_event(&hub, "/sse/alerts", "alert",
                                                "id-1", msgs[m], strlen(msgs[m]));
         assert(d_ws == NUM_WS_CLIENTS);
         assert(d_sse == NUM_SSE_CLIENTS);
@@ -428,12 +428,12 @@ int main(void) {
             uint8_t *payload = NULL;
             size_t plen = 0;
             assert(ws_recv_frame(&ws_clients[i], &op, &payload, &plen, 5000) == 1);
-            if (op == ISURUS_HUB_WS_OP_PING) {
-                (void)ws_send_masked(ws_clients[i].fd, ISURUS_HUB_WS_OP_PONG, payload, plen);
+            if (op == NC_HUB_WS_OP_PING) {
+                (void)ws_send_masked(ws_clients[i].fd, NC_HUB_WS_OP_PONG, payload, plen);
                 free(payload);
                 continue;
             }
-            assert(op == ISURUS_HUB_WS_OP_TEXT);
+            assert(op == NC_HUB_WS_OP_TEXT);
             assert(payload != NULL);
             assert(plen == strlen(msgs[got]));
             assert(memcmp(payload, msgs[got], plen) == 0);
@@ -457,8 +457,8 @@ int main(void) {
            (ws_verified + sse_verified) * NUM_BROADCASTS);
 
     {
-        const char *echo_msg = "hello-isurus-masked-echo";
-        assert(ws_send_masked(ws_clients[0].fd, ISURUS_HUB_WS_OP_TEXT,
+        const char *echo_msg = "hello-nc-masked-echo";
+        assert(ws_send_masked(ws_clients[0].fd, NC_HUB_WS_OP_TEXT,
                               (const uint8_t *)echo_msg, strlen(echo_msg)) == 0);
         int got_echo = 0;
         while (!got_echo) {
@@ -466,15 +466,15 @@ int main(void) {
             uint8_t *payload = NULL;
             size_t plen = 0;
             assert(ws_recv_frame(&ws_clients[0], &op, &payload, &plen, 5000) == 1);
-            if (op == ISURUS_HUB_WS_OP_PING) { free(payload); continue; }
-            assert(op == ISURUS_HUB_WS_OP_TEXT);
+            if (op == NC_HUB_WS_OP_PING) { free(payload); continue; }
+            assert(op == NC_HUB_WS_OP_TEXT);
             assert(plen == strlen(echo_msg) && memcmp(payload, echo_msg, plen) == 0);
             free(payload);
             got_echo = 1;
         }
 
         const char *ping_payload = "ping-42";
-        assert(ws_send_masked(ws_clients[0].fd, ISURUS_HUB_WS_OP_PING,
+        assert(ws_send_masked(ws_clients[0].fd, NC_HUB_WS_OP_PING,
                               (const uint8_t *)ping_payload, strlen(ping_payload)) == 0);
         int got_pong = 0;
         while (!got_pong) {
@@ -482,8 +482,8 @@ int main(void) {
             uint8_t *payload = NULL;
             size_t plen = 0;
             assert(ws_recv_frame(&ws_clients[0], &op, &payload, &plen, 5000) == 1);
-            if (op == ISURUS_HUB_WS_OP_PING) { free(payload); continue; }
-            assert(op == ISURUS_HUB_WS_OP_PONG);
+            if (op == NC_HUB_WS_OP_PING) { free(payload); continue; }
+            assert(op == NC_HUB_WS_OP_PONG);
             assert(plen == strlen(ping_payload) && memcmp(payload, ping_payload, plen) == 0);
             free(payload);
             got_pong = 1;
@@ -497,9 +497,9 @@ int main(void) {
     free(sse_clients);
 
     {
-        uint64_t deadline = isurus_hub_now_ms() + 2000;
-        while (isurus_hub_now_ms() < deadline) {
-            isurus_hub_get_stats(&hub, &st);
+        uint64_t deadline = nc_hub_now_ms() + 2000;
+        while (nc_hub_now_ms() < deadline) {
+            nc_hub_get_stats(&hub, &st);
             if (st.active_clients == 0) break;
             struct timespec req = { 0, 5 * 1000 * 1000 };
             nanosleep(&req, NULL);
@@ -512,7 +512,7 @@ int main(void) {
     wait_for_upgrades(&hub, 2, 0, 2000);
 
     uint64_t evict_before;
-    isurus_hub_get_stats(&hub, &st);
+    nc_hub_get_stats(&hub, &st);
     evict_before = st.evicted_slow_consumers;
 
     size_t blob_len = 16384;
@@ -523,7 +523,7 @@ int main(void) {
     int healthy_got = 0;
     int burst;
     for (burst = 0; burst < 1024; burst++) {
-        (void)isurus_hub_broadcast(&hub, "/ws/bp", blob, blob_len);
+        (void)nc_hub_broadcast(&hub, "/ws/bp", blob, blob_len);
         for (;;) {
             struct pollfd pfd;
             pfd.fd = healthy_c.fd;
@@ -538,7 +538,7 @@ int main(void) {
                 uint8_t *pl = NULL;
                 size_t pl_len = 0;
                 while (ws_try_pop_frame(&healthy_c, &op, &pl, &pl_len)) {
-                    if (op == ISURUS_HUB_WS_OP_TEXT && pl_len == blob_len) {
+                    if (op == NC_HUB_WS_OP_TEXT && pl_len == blob_len) {
                         healthy_got++;
                     }
                     free(pl);
@@ -547,22 +547,22 @@ int main(void) {
                 break;
             }
         }
-        isurus_hub_get_stats(&hub, &st);
+        nc_hub_get_stats(&hub, &st);
         if (st.evicted_slow_consumers > evict_before) break;
     }
     free(blob);
 
-    isurus_hub_get_stats(&hub, &st);
+    nc_hub_get_stats(&hub, &st);
     assert(st.evicted_slow_consumers > evict_before);
     const char *final_msg = "still-alive-after-eviction";
-    assert(isurus_hub_broadcast(&hub, "/ws/bp", final_msg, strlen(final_msg)) >= 1);
+    assert(nc_hub_broadcast(&hub, "/ws/bp", final_msg, strlen(final_msg)) >= 1);
     int got_final = 0;
     while (!got_final) {
         uint8_t op = 0;
         uint8_t *pl = NULL;
         size_t pl_len = 0;
         assert(ws_recv_frame(&healthy_c, &op, &pl, &pl_len, 5000) == 1);
-        if (op == ISURUS_HUB_WS_OP_TEXT && pl_len == strlen(final_msg) &&
+        if (op == NC_HUB_WS_OP_TEXT && pl_len == strlen(final_msg) &&
             memcmp(pl, final_msg, pl_len) == 0) {
             got_final = 1;
         }
@@ -573,17 +573,17 @@ int main(void) {
 
     tc_free(&slow_c);
 
-    isurus_hub_stop(&hub);
+    nc_hub_stop(&hub);
     int got_close_1001 = 0;
     {
-        uint64_t deadline = isurus_hub_now_ms() + 3000;
-        while (isurus_hub_now_ms() < deadline && !got_close_1001) {
+        uint64_t deadline = nc_hub_now_ms() + 3000;
+        while (nc_hub_now_ms() < deadline && !got_close_1001) {
             uint8_t op = 0;
             uint8_t *pl = NULL;
             size_t pl_len = 0;
             int r = ws_recv_frame(&healthy_c, &op, &pl, &pl_len, 500);
             if (r <= 0) break;
-            if (op == ISURUS_HUB_WS_OP_CLOSE && pl_len >= 2) {
+            if (op == NC_HUB_WS_OP_CLOSE && pl_len >= 2) {
                 uint16_t code = (uint16_t)(((uint16_t)pl[0] << 8) | (uint16_t)pl[1]);
                 if (code == 1001u) got_close_1001 = 1;
             }
@@ -594,8 +594,8 @@ int main(void) {
     tc_free(&healthy_c);
 
     assert(pthread_join(th, NULL) == 0);
-    isurus_hub_get_stats(&hub, &st);
-    isurus_hub_destroy(&hub);
+    nc_hub_get_stats(&hub, &st);
+    nc_hub_destroy(&hub);
 
     printf("[6] Graceful shutdown verified: WS Close 1001 received, heartbeats_sent=%llu, bytes_sent=%llu\n",
            (unsigned long long)st.heartbeats_sent,

@@ -2,7 +2,7 @@
 //!
 //! The real-server test uses `DATABASE_URL`
 //! (`postgresql://user:password@host:port/db`) when set. Otherwise it starts a
-//! private server from `initdb` (`ISURUS_PG_BIN`, `/usr/lib/postgresql/*/bin`
+//! private server from `initdb` (`NC_PG_BIN`, `/usr/lib/postgresql/*/bin`
 //! or `PATH`). Without either it prints `SKIP` and passes.
 
 use std::fs;
@@ -14,7 +14,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 use std::time::Duration;
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
@@ -25,7 +25,7 @@ struct TempDir(PathBuf);
 impl TempDir {
     fn new(label: &str) -> Self {
         let dir = std::env::temp_dir().join(format!(
-            "isurus_pgt_{label}_{}_{}",
+            "nc_pgt_{label}_{}_{}",
             std::process::id(),
             COUNTER.fetch_add(1, Ordering::Relaxed)
         ));
@@ -54,7 +54,7 @@ fn try_build(dir: &Path, name: &str, src: &str, cc_flags: &str, link: &str, mani
     let path = dir.join(format!("{name}.nc"));
     fs::write(&path, src).unwrap();
     let bin = dir.join(format!("{name}{}", std::env::consts::EXE_SUFFIX));
-    let mut cmd = Command::new(isurus_bin());
+    let mut cmd = Command::new(nc_bin());
     cmd.arg("build").arg("--no-cache").arg(&path).arg("-o").arg(&bin);
     if let Some(m) = manifest {
         let mpath = dir.join("nc.toml");
@@ -62,15 +62,15 @@ fn try_build(dir: &Path, name: &str, src: &str, cc_flags: &str, link: &str, mani
         cmd.arg("--manifest").arg(&mpath);
     }
     if !cc_flags.is_empty() {
-        cmd.env("ISURUS_CC_FLAGS", cc_flags);
+        cmd.env("NC_CC_FLAGS", cc_flags);
     }
     if !link.is_empty() {
-        cmd.env("ISURUS_CC_LINK_FLAGS", link);
+        cmd.env("NC_CC_LINK_FLAGS", link);
     }
     if cc_flags.contains("-fsanitize") {
         cmd.env("CC", "gcc");
     }
-    let out = cmd.output().expect("run isurus build");
+    let out = cmd.output().expect("run nc build");
     if out.status.success() {
         Ok(bin)
     } else {
@@ -113,7 +113,7 @@ fn check(src: &str) -> String {
     let dir = TempDir::new("check");
     let path = dir.0.join("c.nc");
     fs::write(&path, src).unwrap();
-    text(&Command::new(isurus_bin()).arg("check").arg(&path).output().unwrap())
+    text(&Command::new(nc_bin()).arg("check").arg(&path).output().unwrap())
 }
 
 #[test]
@@ -758,7 +758,7 @@ fn as_postgres(program: &Path) -> Command {
 
 fn postgres_bin_dir() -> Option<PathBuf> {
     let exe = format!("initdb{}", std::env::consts::EXE_SUFFIX);
-    if let Ok(dir) = std::env::var("ISURUS_PG_BIN") {
+    if let Ok(dir) = std::env::var("NC_PG_BIN") {
         return Some(PathBuf::from(dir)).filter(|d| d.join(&exe).is_file());
     }
     let mut found: Vec<PathBuf> = fs::read_dir("/usr/lib/postgresql")
@@ -791,7 +791,7 @@ fn server_from_url(url: &str) -> Option<Server> {
     })
 }
 
-const PASSWORD: &str = "isurus-Test_pw 1";
+const PASSWORD: &str = "nc-Test_pw 1";
 
 fn start_server() -> Option<Server> {
     if let Ok(url) = std::env::var("DATABASE_URL") {
@@ -815,7 +815,7 @@ fn start_server() -> Option<Server> {
     let init = as_postgres(&bin.join("initdb"))
         .arg("-D")
         .arg(&data)
-        .args(["-U", "isurus", "--auth-host=scram-sha-256", "--auth-local=trust", "-E", "UTF8"])
+        .args(["-U", "nc", "--auth-host=scram-sha-256", "--auth-local=trust", "-E", "UTF8"])
         .arg(format!("--pwfile={}", dir.0.join("pwfile").display()))
         .output()
         .ok()?;
@@ -843,7 +843,7 @@ fn start_server() -> Option<Server> {
     Some(Server {
         host: "127.0.0.1".into(),
         port,
-        user: "isurus".into(),
+        user: "nc".into(),
         password: PASSWORD.into(),
         db: "postgres".into(),
         private: Some((bin, dir)),
@@ -858,7 +858,7 @@ impl Server {
             .env("PG_USER", &self.user)
             .env("PG_PW", &self.password)
             .env("PG_DB", &self.db)
-            .env("PG_TABLE", format!("isurus_pgtest_{}", std::process::id()));
+            .env("PG_TABLE", format!("nc_pgtest_{}", std::process::id()));
         for (k, v) in extra {
             cmd.env(k, v);
         }
@@ -1136,27 +1136,27 @@ fn main() uses [Net, IO, Env] {
     match pg_pool(env("PG_HOST"), json_parse_i64(env("PG_PORT")).unwrap_or(0), env("PG_USER"), env("PG_DB"), secret(env("PG_PW")), "max=1") {
         Err(e) => print(e),
         Ok(db) => {
-            show("drop", pg_exec(db, "drop table if exists isurus_pgtest_prepared", []))
-            show("create", pg_exec(db, "create table isurus_pgtest_prepared (a int8)", []))
-            show("insert", pg_exec(db, "insert into isurus_pgtest_prepared values (1)", []))
-            show("one", pg_exec(db, "select * from isurus_pgtest_prepared", []))
-            show("alter", pg_exec(db, "alter table isurus_pgtest_prepared add column b text default 'x'", []))
-            show("two", pg_exec(db, "select * from isurus_pgtest_prepared", []))
+            show("drop", pg_exec(db, "drop table if exists nc_pgtest_prepared", []))
+            show("create", pg_exec(db, "create table nc_pgtest_prepared (a int8)", []))
+            show("insert", pg_exec(db, "insert into nc_pgtest_prepared values (1)", []))
+            show("one", pg_exec(db, "select * from nc_pgtest_prepared", []))
+            show("alter", pg_exec(db, "alter table nc_pgtest_prepared add column b text default 'x'", []))
+            show("two", pg_exec(db, "select * from nc_pgtest_prepared", []))
             show("dealloc", pg_exec(db, "deallocate all", []))
-            show("two", pg_exec(db, "select * from isurus_pgtest_prepared", []))
+            show("two", pg_exec(db, "select * from nc_pgtest_prepared", []))
             for i in 0..150 {
                 match pg_exec(db, f"select {i}::int8", []) { Ok(r) => { if r.rows[0].values[0].unwrap_or("") != f"{i}" { print("WRONG") } }
                     Err(e) => print(e) }
             }
-            show("two", pg_exec(db, "select * from isurus_pgtest_prepared", []))
+            show("two", pg_exec(db, "select * from nc_pgtest_prepared", []))
             match pg_acquire(db) {
                 Ok(c) => {
-                    show("one", pg_exec(c, "select * from isurus_pgtest_prepared", []))
-                    show("alter", pg_exec(c, "alter table isurus_pgtest_prepared drop column b", []))
+                    show("one", pg_exec(c, "select * from nc_pgtest_prepared", []))
+                    show("alter", pg_exec(c, "alter table nc_pgtest_prepared drop column b", []))
                     pg_begin(c)
-                    show("in tx", pg_exec(c, "select * from isurus_pgtest_prepared", []))
+                    show("in tx", pg_exec(c, "select * from nc_pgtest_prepared", []))
                     pg_rollback(c)
-                    show("after", pg_exec(c, "select * from isurus_pgtest_prepared", []))
+                    show("after", pg_exec(c, "select * from nc_pgtest_prepared", []))
                     show("bad", pg_exec(c, "select $1::int8 / 0", [pg_int(1)]))
                     show("bad", pg_exec(c, "select $1::int8 / 0", [pg_int(1)]))
                     show("syntax", pg_exec(c, "selec", []))
@@ -1170,7 +1170,7 @@ fn main() uses [Net, IO, Env] {
                 }
                 Err(e) => print(e),
             }
-            show("drop", pg_exec(db, "drop table isurus_pgtest_prepared", []))
+            show("drop", pg_exec(db, "drop table nc_pgtest_prepared", []))
             pg_pool_close(db)
         }
     }
@@ -1263,7 +1263,7 @@ fn psql(server: &Server, sql: &str) {
     let out = as_postgres(&bin.join("psql"))
         .arg("-h")
         .arg(&dir.0)
-        .args(["-p", &server.port.to_string(), "-U", "isurus", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-c", sql])
+        .args(["-p", &server.port.to_string(), "-U", "nc", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-c", sql])
         .output()
         .unwrap();
     assert!(out.status.success(), "psql: {}", text(&out));
@@ -1319,7 +1319,7 @@ fn md5_needs_opt_in(server: &Server, dir: &Path) {
 
 fn tls_verifies_the_server(server: &Server, dir: &Path) {
     let link = "-lssl -lcrypto";
-    let flags = "-DISURUS_TLS_ENABLE_OPENSSL";
+    let flags = "-DNC_TLS_ENABLE_OPENSSL";
     let src = format!("{ONE_QUERY}{PRELUDE}");
     let plain = try_build(dir, "tls_off", &src, "", "", None).unwrap_or_else(|e| panic!("{e}"));
     let out = server.run(&plain, &[("PG_OPTS", "tls=verify-full")]);
@@ -1337,7 +1337,7 @@ fn tls_verifies_the_server(server: &Server, dir: &Path) {
     let (_, srv) = server.private.as_ref().unwrap();
     let data = srv.0.join("data");
     let made = Command::new("openssl")
-        .args(["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=isurus-test", "-addext", "subjectAltName=IP:127.0.0.1", "-keyout"])
+        .args(["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=nc-test", "-addext", "subjectAltName=IP:127.0.0.1", "-keyout"])
         .arg(data.join("server.key"))
         .arg("-out")
         .arg(data.join("server.crt"))
@@ -1356,7 +1356,7 @@ fn tls_verifies_the_server(server: &Server, dir: &Path) {
     thread::sleep(Duration::from_millis(500));
     let trust = [("SSL_CERT_FILE", ca.to_str().unwrap()), ("PG_OPTS", "tls=verify-full")];
     let out = server.run(&bin, &trust);
-    assert_eq!(out, "isurus\n", "TLS with a trusted certificate");
+    assert_eq!(out, "nc\n", "TLS with a trusted certificate");
     let reuse = try_build(dir, "tls_reuse", &format!("{TLS_REUSE}{PRELUDE}"), &format!("{flags} {}", sanitizer("address,undefined")), link, None)
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(server.run(&reuse, &trust), "true\n2000\n", "TLS pool reuse");

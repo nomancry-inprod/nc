@@ -31,10 +31,10 @@ Track `#78` provides a single-include umbrella header so C99 services and embedd
 
 | Flag | Purpose |
 | --- | --- |
-| `-DISURUS_HEAP_PROF_THREADSAFE` | Enable mutex-protected heap profiling in `nc_heap_prof.h` |
-| `-DISURUS_TLS_ENABLE_OPENSSL -lssl -lcrypto` | Enable OpenSSL backend for `nc_tls_server.h` |
-| `-DISURUS_USE_AUDITED_CRYPTO runtime/vendor/monocypher.c` | Route audited crypto primitives through vendored Monocypher |
-| `-DISURUS_HARDENED=1` | Strip contract internals, disable `.nc` stack traces (zero-oracle), enable MTD layout randomization |
+| `-DNC_HEAP_PROF_THREADSAFE` | Enable mutex-protected heap profiling in `nc_heap_prof.h` |
+| `-DNC_TLS_ENABLE_OPENSSL -lssl -lcrypto` | Enable OpenSSL backend for `nc_tls_server.h` |
+| `-DNC_USE_AUDITED_CRYPTO runtime/vendor/monocypher.c` | Route audited crypto primitives through vendored Monocypher |
+| `-DNC_HARDENED=1` | Strip contract internals, disable `.nc` stack traces (zero-oracle), enable MTD layout randomization |
 
 ---
 

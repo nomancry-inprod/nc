@@ -1,5 +1,5 @@
 //! `httpd_serve` over real sockets. The server program is
-//! `tests/http_serve_app.nc`; it inherits `CC` and `ISURUS_CC_FLAGS`, so the
+//! `tests/http_serve_app.nc`; it inherits `CC` and `NC_CC_FLAGS`, so the
 //! same tests run under the sanitizers.
 
 use std::io::{BufRead, BufReader, Read, Write};
@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 fn app_exe() -> &'static PathBuf {
     static EXE: OnceLock<PathBuf> = OnceLock::new();
     EXE.get_or_init(|| {
-        let dir = std::env::temp_dir().join(format!("isurus_http_serve_{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("nc_http_serve_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let exe = dir.join(format!("app{}", std::env::consts::EXE_SUFFIX));
         let out = Command::new(env!("CARGO_BIN_EXE_nc"))
@@ -579,7 +579,7 @@ fn the_drain_deadline_bounds_shutdown() {
 }
 
 fn check(name: &str, source: &str) -> String {
-    let dir = std::env::temp_dir().join(format!("isurus_http_check_{}_{name}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nc_http_check_{}_{name}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("p.nc");
     std::fs::write(&file, source).unwrap();
@@ -649,7 +649,7 @@ fn the_checker_guards_httpd_serve() {
 /// `httpd_serve` makes it return at once.
 #[test]
 fn servers_can_run_on_spawned_threads_and_be_stopped_from_outside() {
-    let dir = std::env::temp_dir().join(format!("isurus_http_two_{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nc_http_two_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("p.nc");
     std::fs::write(
@@ -711,7 +711,7 @@ fn main() uses [IO, Clock, Net.Listen] {
 /// Every worker writes to its own copy of a captured vec and map.
 #[test]
 fn shared_captures_are_copied_on_write() {
-    let dir = std::env::temp_dir().join(format!("isurus_http_shared_{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nc_http_shared_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("p.nc");
     std::fs::write(

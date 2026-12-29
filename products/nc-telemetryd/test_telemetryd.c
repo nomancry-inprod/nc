@@ -1,4 +1,4 @@
-/* Comprehensive unit & integration test suite for isurus-telemetryd (strict ISO C99).
+/* Comprehensive unit & integration test suite for nc-telemetryd (strict ISO C99).
  *
  * Build & run:
  *   cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread \
@@ -42,7 +42,7 @@ static int g_tests_failed = 0;
 static int test_gorilla_ingest_and_compression(void) {
     telemetryd_t td;
     telemetryd_stats_t st;
-    isurus_tsdb_sample_t samples[512];
+    nc_tsdb_sample_t samples[512];
     size_t count = 0;
     int i;
 
@@ -132,7 +132,7 @@ static int test_hll_bloom_and_quantiles(void) {
 
 static int test_rollup_aggregations(void) {
     telemetryd_t td;
-    isurus_tsdb_bucket_t buckets[8];
+    nc_tsdb_bucket_t buckets[8];
     size_t bcount = 0;
     char json_buf[2048];
     int i;
@@ -153,39 +153,39 @@ static int test_rollup_aggregations(void) {
 
     ASSERT_TRUE(telemetryd_query_rollup(&td, "bytes_tx", "corp", "edge",
                                         1000LL, 1019LL, 10LL,
-                                        ISURUS_TSDB_AGG_MIN, buckets, 8u, &bcount) == TELEMETRYD_OK, "MIN");
+                                        NC_TSDB_AGG_MIN, buckets, 8u, &bcount) == TELEMETRYD_OK, "MIN");
     ASSERT_TRUE(bcount == 2u, "2 buckets");
     ASSERT_NEAR(buckets[0].value, 10.0, 1e-9, "MIN b0");
     ASSERT_NEAR(buckets[1].value, 60.0, 1e-9, "MIN b1");
 
     ASSERT_TRUE(telemetryd_query_rollup(&td, "bytes_tx", "corp", "edge",
                                         1000LL, 1019LL, 10LL,
-                                        ISURUS_TSDB_AGG_MAX, buckets, 8u, &bcount) == TELEMETRYD_OK, "MAX");
+                                        NC_TSDB_AGG_MAX, buckets, 8u, &bcount) == TELEMETRYD_OK, "MAX");
     ASSERT_NEAR(buckets[0].value, 50.0, 1e-9, "MAX b0");
     ASSERT_NEAR(buckets[1].value, 100.0, 1e-9, "MAX b1");
 
     ASSERT_TRUE(telemetryd_query_rollup(&td, "bytes_tx", "corp", "edge",
                                         1000LL, 1019LL, 10LL,
-                                        ISURUS_TSDB_AGG_AVG, buckets, 8u, &bcount) == TELEMETRYD_OK, "AVG");
+                                        NC_TSDB_AGG_AVG, buckets, 8u, &bcount) == TELEMETRYD_OK, "AVG");
     ASSERT_NEAR(buckets[0].value, 30.0, 1e-9, "AVG b0");
     ASSERT_NEAR(buckets[1].value, 80.0, 1e-9, "AVG b1");
 
     ASSERT_TRUE(telemetryd_query_rollup(&td, "bytes_tx", "corp", "edge",
                                         1000LL, 1019LL, 10LL,
-                                        ISURUS_TSDB_AGG_SUM, buckets, 8u, &bcount) == TELEMETRYD_OK, "SUM");
+                                        NC_TSDB_AGG_SUM, buckets, 8u, &bcount) == TELEMETRYD_OK, "SUM");
     ASSERT_NEAR(buckets[0].value, 150.0, 1e-9, "SUM b0");
     ASSERT_NEAR(buckets[1].value, 400.0, 1e-9, "SUM b1");
 
     ASSERT_TRUE(telemetryd_query_rollup(&td, "bytes_tx", "corp", "edge",
                                         1000LL, 1019LL, 10LL,
-                                        ISURUS_TSDB_AGG_RATE, buckets, 8u, &bcount) == TELEMETRYD_OK, "RATE");
+                                        NC_TSDB_AGG_RATE, buckets, 8u, &bcount) == TELEMETRYD_OK, "RATE");
     /* (50 - 10) / (1008 - 1000) = 40 / 8 = 5.0 */
     ASSERT_NEAR(buckets[0].value, 5.0, 1e-9, "RATE b0");
     ASSERT_NEAR(buckets[1].value, 5.0, 1e-9, "RATE b1");
 
     /* JSON rollup rendering */
     ASSERT_TRUE(telemetryd_render_rollup_json("bytes_tx", "corp", "edge",
-                                              ISURUS_TSDB_AGG_RATE, buckets, bcount,
+                                              NC_TSDB_AGG_RATE, buckets, bcount,
                                               json_buf, sizeof(json_buf)) > 0, "render rollup json");
     ASSERT_TRUE(strstr(json_buf, "\"agg\":\"RATE\"") != NULL, "agg field present");
     ASSERT_TRUE(strstr(json_buf, "\"bytes_tx\"") != NULL, "metric field present");
@@ -193,14 +193,14 @@ static int test_rollup_aggregations(void) {
     /* Not-found series */
     ASSERT_TRUE(telemetryd_query_rollup(&td, "missing", "corp", "edge",
                                         1000LL, 1019LL, 10LL,
-                                        ISURUS_TSDB_AGG_SUM, buckets, 8u, &bcount) == TELEMETRYD_ERR_NOT_FOUND,
+                                        NC_TSDB_AGG_SUM, buckets, 8u, &bcount) == TELEMETRYD_ERR_NOT_FOUND,
                 "not found returns error");
 
     /* agg parser */
     {
-        isurus_tsdb_agg_t agg;
-        ASSERT_TRUE(telemetryd_parse_agg("rate", &agg) == TELEMETRYD_OK && agg == ISURUS_TSDB_AGG_RATE, "parse rate");
-        ASSERT_TRUE(telemetryd_parse_agg("MAX", &agg) == TELEMETRYD_OK && agg == ISURUS_TSDB_AGG_MAX, "parse MAX");
+        nc_tsdb_agg_t agg;
+        ASSERT_TRUE(telemetryd_parse_agg("rate", &agg) == TELEMETRYD_OK && agg == NC_TSDB_AGG_RATE, "parse rate");
+        ASSERT_TRUE(telemetryd_parse_agg("MAX", &agg) == TELEMETRYD_OK && agg == NC_TSDB_AGG_MAX, "parse MAX");
         ASSERT_TRUE(telemetryd_parse_agg("NOPE", &agg) == TELEMETRYD_ERR_ARG, "reject invalid agg");
     }
 
@@ -239,11 +239,11 @@ static int test_gzip_snapshot_and_prom_metrics(void) {
 
     decoded = (uint8_t*)malloc(raw_len + 1u);
     ASSERT_TRUE(decoded != NULL, "alloc decoded");
-    ASSERT_TRUE(isurus_cmp_gzip_decompress(gz, gz_len, decoded, raw_len + 1u, &dec_len) == ISURUS_CMP_OK,
+    ASSERT_TRUE(nc_cmp_gzip_decompress(gz, gz_len, decoded, raw_len + 1u, &dec_len) == NC_CMP_OK,
                 "gzip decompress");
     ASSERT_TRUE(dec_len == raw_len, "decoded length matches raw length");
     decoded[dec_len] = '\0';
-    ASSERT_TRUE(strstr((const char*)decoded, "isurus-telemetryd-snapshot-v1") != NULL, "snapshot format");
+    ASSERT_TRUE(strstr((const char*)decoded, "nc-telemetryd-snapshot-v1") != NULL, "snapshot format");
     ASSERT_TRUE(strstr((const char*)decoded, "billing") != NULL, "snapshot contains service");
 
     free(decoded);
@@ -409,7 +409,7 @@ static int test_tsdb_disk_persistence_and_retention(void) {
     telemetryd_t td_old, td_new, td_loaded;
     const char* dir = "/tmp/nc_telemetryd_test_blocks";
     char old_path[512], new_path[512];
-    isurus_tsdb_sample_t samples[32];
+    nc_tsdb_sample_t samples[32];
     size_t count = 0, loaded = 0, pruned = 0;
     int i;
 

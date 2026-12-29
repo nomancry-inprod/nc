@@ -1,5 +1,5 @@
 //! Workspace manifest support (`[workspace]`) and private registry mirror URL
-//! resolution helpers for Isurus.
+//! resolution helpers for Nomancry.
 //!
 //! Zero external crate dependencies: uses a small line-oriented TOML parser
 //! matching `src/manifest.rs` conventions.
@@ -342,7 +342,7 @@ fn canonical_registry_key(url: &str) -> String {
 /// Resolves a private registry mirror URL for `upstream_url`.
 ///
 /// Precedence:
-/// 1. `env_mirror` (e.g., `ISURUS_REGISTRY_MIRROR`), if non-empty.
+/// 1. `env_mirror` (e.g., `NC_REGISTRY_MIRROR`), if non-empty.
 /// 2. Exact match in `mirrors` (normalizing trailing `/` and `.git`).
 /// 3. Longest prefix match in `mirrors`, rewriting only the matched prefix.
 /// 4. Original `upstream_url`.
@@ -413,10 +413,10 @@ entry = "src/main.nc"
 [workspace]
 members = ["packages/*", "tools/cli"] # inline comment
 exclude = ["packages/experimental"]
-registry = "https://registry.internal.example/isurus.git"
+registry = "https://registry.internal.example/nc.git"
 
 [workspace.registry_mirrors]
-"https://github.com/benthica/registry.git" = "https://mirror.corp.local/isurus/registry.git"
+"https://github.com/benthica/registry.git" = "https://mirror.corp.local/nc/registry.git"
 "https://github.com/benthica" = "https://mirror.corp.local/gh"
 "#;
         let cfg = parse_workspace_section("nc.toml", src)
@@ -426,13 +426,13 @@ registry = "https://registry.internal.example/isurus.git"
         assert_eq!(cfg.exclude, vec!["packages/experimental"]);
         assert_eq!(
             cfg.default_registry.as_deref(),
-            Some("https://registry.internal.example/isurus.git")
+            Some("https://registry.internal.example/nc.git")
         );
         assert_eq!(
             cfg.registry_mirrors
                 .get("https://github.com/benthica/registry.git")
                 .map(String::as_str),
-            Some("https://mirror.corp.local/isurus/registry.git")
+            Some("https://mirror.corp.local/nc/registry.git")
         );
     }
 
@@ -444,7 +444,7 @@ registry = "https://registry.internal.example/isurus.git"
 
     #[test]
     fn resolves_members_with_globs_and_excludes() {
-        let tmp = std::env::temp_dir().join(format!("isurus_ws_test_{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("nc_ws_test_{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         for rel in ["packages/alpha", "packages/beta", "packages/skip_me", "tools/cli"] {
             let dir = tmp.join(rel);
@@ -476,7 +476,7 @@ registry = "https://registry.internal.example/isurus.git"
 
     #[test]
     fn missing_literal_member_manifest_errors() {
-        let tmp = std::env::temp_dir().join(format!("isurus_ws_err_{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("nc_ws_err_{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         fs::create_dir_all(&tmp).unwrap();
 
@@ -496,7 +496,7 @@ registry = "https://registry.internal.example/isurus.git"
         let mut mirrors = BTreeMap::new();
         mirrors.insert(
             "https://github.com/benthica/registry.git".to_string(),
-            "https://mirror.corp.local/isurus/registry.git".to_string(),
+            "https://mirror.corp.local/nc/registry.git".to_string(),
         );
         mirrors.insert(
             "https://github.com/benthica".to_string(),
@@ -506,7 +506,7 @@ registry = "https://registry.internal.example/isurus.git"
         // Exact match normalizes `.git` and trailing `/`.
         assert_eq!(
             resolve_registry_mirror_url("https://github.com/benthica/registry/", &mirrors, None),
-            "https://mirror.corp.local/isurus/registry.git"
+            "https://mirror.corp.local/nc/registry.git"
         );
         // Longest prefix match rewrites prefix cleanly.
         assert_eq!(
@@ -525,7 +525,7 @@ registry = "https://registry.internal.example/isurus.git"
         // Full effective helper respects explicit > env_registry > default, then mirrors.
         assert_eq!(
             effective_registry_url_with_mirrors(None, None, None, &mirrors),
-            "https://mirror.corp.local/isurus/registry.git"
+            "https://mirror.corp.local/nc/registry.git"
         );
         assert_eq!(
             effective_registry_url_with_mirrors(

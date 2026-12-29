@@ -5,8 +5,8 @@ REPO_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$REPO_ROOT"
 
 BIN_DIR="${BIN_DIR:-$REPO_ROOT/bin}"
-GW_BIN="$BIN_DIR/isurus-gateway"
-KV_BIN="$BIN_DIR/isurus-kv"
+GW_BIN="$BIN_DIR/nc-gateway"
+KV_BIN="$BIN_DIR/nc-kv"
 LOADGEN_BIN="$REPO_ROOT/bench/tcp_loadgen"
 
 GW_PORT="${GW_PORT:-18901}"
@@ -100,7 +100,7 @@ parse_kv() {
     echo "$line" | tr ' ' '\n' | awk -F= -v k="$key" '$1==k {print $2; exit}'
 }
 
-echo "==> Building isurus-gateway, isurus-kv, and bench/tcp_loadgen (-O2, strict C99, zero -lm)"
+echo "==> Building nc-gateway, nc-kv, and bench/tcp_loadgen (-O2, strict C99, zero -lm)"
 make -f Makefile.products BIN_DIR="$BIN_DIR" "$GW_BIN" "$KV_BIN" >/dev/null
 "$CC" $CFLAGS "$REPO_ROOT/bench/tcp_loadgen.c" -o "$LOADGEN_BIN"
 
@@ -108,10 +108,10 @@ GW_SIZE=$(wc -c < "$GW_BIN" | tr -d ' ')
 KV_SIZE=$(wc -c < "$KV_BIN" | tr -d ' ')
 LG_SIZE=$(wc -c < "$LOADGEN_BIN" | tr -d ' ')
 
-echo "==> Binary sizes (bytes, unstripped -O2): isurus-gateway=$GW_SIZE isurus-kv=$KV_SIZE tcp_loadgen=$LG_SIZE"
+echo "==> Binary sizes (bytes, unstripped -O2): nc-gateway=$GW_SIZE nc-kv=$KV_SIZE tcp_loadgen=$LG_SIZE"
 echo ""
 
-# --- Benchmark isurus-gateway ---
+# --- Benchmark nc-gateway ---
 "$GW_BIN" --port "$GW_PORT" >/tmp/nc_gw_bench.log 2>&1 &
 GW_PID=$!
 GW_COLD_MS=$(wait_port_ready "$GW_PORT")
@@ -123,7 +123,7 @@ GW_RSS_PEAK=$(read_peak_rss_kb "$GW_PID")
 stop_daemon "$GW_PID"
 GW_PID=""
 
-# --- Benchmark isurus-kv ---
+# --- Benchmark nc-kv ---
 "$KV_BIN" --port "$KV_PORT" >/tmp/nc_kv_bench.log 2>&1 &
 KV_PID=$!
 KV_COLD_MS=$(wait_port_ready "$KV_PORT")
@@ -164,12 +164,12 @@ emit_row() {
         "$svc" "$wl" "$t" "$ok" "$err" "$cold" "$rss_i" "$rss_p" "$el" "$rps" "$p50" "$p95" "$p99" "$mx"
 }
 
-emit_row "isurus-gateway" "HTTP/1.1 GET /healthz" "$GW_COLD_MS" "$GW_RSS_IDLE" "$GW_RSS_PEAK" "$GW_1T"
-emit_row "isurus-gateway" "HTTP/1.1 GET /healthz" "$GW_COLD_MS" "$GW_RSS_IDLE" "$GW_RSS_PEAK" "$GW_4T"
-emit_row "isurus-kv" "RESP3 PING" "$KV_COLD_MS" "$KV_RSS_IDLE" "$KV_RSS_PEAK" "$KV_PING"
-emit_row "isurus-kv" "RESP3 SET" "$KV_COLD_MS" "$KV_RSS_IDLE" "$KV_RSS_PEAK" "$KV_SET"
-emit_row "isurus-kv" "RESP3 GET" "$KV_COLD_MS" "$KV_RSS_IDLE" "$KV_RSS_PEAK" "$KV_GET"
-emit_row "isurus-kv" "RESP3 MIX (PING/SET/GET)" "$KV_COLD_MS" "$KV_RSS_IDLE" "$KV_RSS_PEAK" "$KV_MIX"
+emit_row "nc-gateway" "HTTP/1.1 GET /healthz" "$GW_COLD_MS" "$GW_RSS_IDLE" "$GW_RSS_PEAK" "$GW_1T"
+emit_row "nc-gateway" "HTTP/1.1 GET /healthz" "$GW_COLD_MS" "$GW_RSS_IDLE" "$GW_RSS_PEAK" "$GW_4T"
+emit_row "nc-kv" "RESP3 PING" "$KV_COLD_MS" "$KV_RSS_IDLE" "$KV_RSS_PEAK" "$KV_PING"
+emit_row "nc-kv" "RESP3 SET" "$KV_COLD_MS" "$KV_RSS_IDLE" "$KV_RSS_PEAK" "$KV_SET"
+emit_row "nc-kv" "RESP3 GET" "$KV_COLD_MS" "$KV_RSS_IDLE" "$KV_RSS_PEAK" "$KV_GET"
+emit_row "nc-kv" "RESP3 MIX (PING/SET/GET)" "$KV_COLD_MS" "$KV_RSS_IDLE" "$KV_RSS_PEAK" "$KV_MIX"
 
 echo ""
 echo "### Raw tcp_loadgen Output"

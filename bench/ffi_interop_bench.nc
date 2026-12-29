@@ -57,7 +57,7 @@ pub fn main() -> i64
     let t2: i64 = bench_now_ns()
 
     // 3. 1M c_str length/marshal round-trips (cross-TU)
-    let sample: str = "isurus_wave16_extern_c_ffi_interop_benchmark_payload"
+    let sample: str = "nc_wave16_extern_c_ffi_interop_benchmark_payload"
     let mut len_acc: i64 = 0
     let mut k: i64 = 0
     while k < 1000000 {

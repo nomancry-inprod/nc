@@ -1,7 +1,7 @@
 mod nc_wave16_ffi_showcase
 
 // Live Wave 16 C FFI Showcase: calls real system libz, libsqlite3, and libsodium
-// directly from pure Isurus using #[link(...)], extern "C" { ... }, and typed pointers.
+// directly from pure Nomancry using #[link(...)], extern "C" { ... }, and typed pointers.
 
 #[link(lib = "z", header = "zlib.h")]
 extern "C" {

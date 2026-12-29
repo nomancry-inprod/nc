@@ -595,18 +595,18 @@ pub fn is_host_target_triple(target: &str) -> bool {
 }
 
 /// Detect the best C99 compiler for an optional cross-compile target.
-/// For non-host targets, automatically prefers `ISURUS_ZIG_BIN`, managed Zig
+/// For non-host targets, automatically prefers `NC_ZIG_BIN`, managed Zig
 /// (`~/.nc/toolchains/zig/0.13.0/zig[.exe]`), or system `zig` before host CC.
 pub fn detect_compiler_for_target(target: Option<&str>) -> (String, CompilerKind) {
     if let Some(t) = target {
         if !is_host_target_triple(t) {
-            if let Ok(zig_env) = env::var("ISURUS_ZIG_BIN") {
+            if let Ok(zig_env) = env::var("NC_ZIG_BIN") {
                 let z = zig_env.trim();
                 if !z.is_empty() && Path::new(z).is_file() {
                     return (z.to_string(), classify_compiler(z));
                 }
             }
-            let tc_root = env::var("ISURUS_TOOLCHAIN_DIR")
+            let tc_root = env::var("NC_TOOLCHAIN_DIR")
                 .ok()
                 .filter(|v| !v.trim().is_empty())
                 .map(PathBuf::from)
@@ -630,13 +630,13 @@ pub fn detect_compiler_for_target(target: Option<&str>) -> (String, CompilerKind
     detect_compiler()
 }
 
-/// Appends `ISURUS_CC_LINK_FLAGS` (space-separated) to a compiler command.
+/// Appends `NC_CC_LINK_FLAGS` (space-separated) to a compiler command.
 ///
-/// Unlike `ISURUS_CC_FLAGS`, these are emitted after the source/object file so
+/// Unlike `NC_CC_FLAGS`, these are emitted after the source/object file so
 /// they can reference its symbols: `-L/dir -lshim`, `-Wl,-rpath,/dir`, or a
 /// Windows `.lib` path.
 fn append_link_flags(cmd: &mut Command) {
-    if let Ok(extra) = std::env::var("ISURUS_CC_LINK_FLAGS") {
+    if let Ok(extra) = std::env::var("NC_CC_LINK_FLAGS") {
         for flag in extra.split_whitespace() {
             cmd.arg(flag);
         }
@@ -666,7 +666,7 @@ pub(crate) fn rt_cache_dir() -> PathBuf {
     {
         if let Ok(local) = env::var("LOCALAPPDATA") {
             if !local.trim().is_empty() {
-                return PathBuf::from(local).join("isurus").join("rt_cache");
+                return PathBuf::from(local).join("nc").join("rt_cache");
             }
         }
     }
@@ -674,19 +674,19 @@ pub(crate) fn rt_cache_dir() -> PathBuf {
     {
         if let Ok(xdg) = env::var("XDG_CACHE_HOME") {
             if !xdg.trim().is_empty() {
-                return PathBuf::from(xdg).join("isurus").join("rt_cache");
+                return PathBuf::from(xdg).join("nc").join("rt_cache");
             }
         }
         if let Ok(home) = env::var("HOME") {
             if !home.trim().is_empty() {
-                return PathBuf::from(home).join(".cache").join("isurus").join("rt_cache");
+                return PathBuf::from(home).join(".cache").join("nc").join("rt_cache");
             }
         }
     }
-    env::temp_dir().join("isurus_rt_cache")
+    env::temp_dir().join("nc_rt_cache")
 }
 
-/// Compile and cache `isurus_rt.o` (or `.obj` on MSVC) for the active compiler,
+/// Compile and cache `nc_rt.o` (or `.obj` on MSVC) for the active compiler,
 /// optimization level, and target. Returns `None` for TCC, WASM, or Hardened builds
 /// where single-TU compilation is preferred.
 pub fn ensure_precompiled_rt(
@@ -715,7 +715,7 @@ pub fn ensure_precompiled_rt(
         OptLevel::Hardened => "Hardened",
         OptLevel::Debug => "Debug",
     };
-    let extra_flags = env::var("ISURUS_CC_FLAGS").unwrap_or_default();
+    let extra_flags = env::var("NC_CC_FLAGS").unwrap_or_default();
     let mut h1: u64 = 0xcbf29ce484222325;
     let mut h2: u64 = 0xaf63bd4c8601b7df;
     for chunk in [
@@ -737,7 +737,7 @@ pub fn ensure_precompiled_rt(
 
     let ext = if kind == CompilerKind::Msvc { "obj" } else { "o" };
     let cache_dir = rt_cache_dir();
-    let obj_path = cache_dir.join(format!("isurus_rt_{}.{}", &key[..16], ext));
+    let obj_path = cache_dir.join(format!("nc_rt_{}.{}", &key[..16], ext));
     if let Ok(meta) = fs::metadata(&obj_path) {
         if meta.len() > 0 {
             return Some(obj_path);
@@ -749,10 +749,10 @@ pub fn ensure_precompiled_rt(
     }
 
     let pid = std::process::id();
-    let tmp_c = cache_dir.join(format!("isurus_rt_build_{}_{}.c", &key[..16], pid));
-    let tmp_obj = cache_dir.join(format!("isurus_rt_build_{}_{}.{}", &key[..16], pid, ext));
+    let tmp_c = cache_dir.join(format!("nc_rt_build_{}_{}.c", &key[..16], pid));
+    let tmp_obj = cache_dir.join(format!("nc_rt_build_{}_{}.{}", &key[..16], pid, ext));
     let rt_src = format!(
-        "#define ISURUS_RT_BUILD_OBJ 1\n{}\nint isurus_rt_obj_anchor(void) {{ return 0; }}\n",
+        "#define NC_RT_BUILD_OBJ 1\n{}\nint nc_rt_obj_anchor(void) {{ return 0; }}\n",
         rt_header
     );
     if fs::write(&tmp_c, rt_src).is_err() {
@@ -778,7 +778,7 @@ pub fn ensure_precompiled_rt(
                 OptLevel::O2 => { cmd.arg("-O2"); }
                 OptLevel::Release => { cmd.arg("-O3").arg("-DNDEBUG"); }
                 OptLevel::Debug => { cmd.arg("-O0").arg("-g"); }
-                OptLevel::Hardened => { cmd.arg("-O2").arg("-DISURUS_HARDENED=1"); }
+                OptLevel::Hardened => { cmd.arg("-O2").arg("-DNC_HARDENED=1"); }
             }
             if target_info.os != TargetOs::Windows {
                 cmd.arg("-pthread");
@@ -795,7 +795,7 @@ pub fn ensure_precompiled_rt(
                 OptLevel::O2 => { cmd.arg("/O2"); }
                 OptLevel::Release => { cmd.arg("/O2").arg("/DNDEBUG"); }
                 OptLevel::Debug => { cmd.arg("/Od").arg("/Zi"); }
-                OptLevel::Hardened => { cmd.arg("/O2").arg("/DISURUS_HARDENED=1"); }
+                OptLevel::Hardened => { cmd.arg("/O2").arg("/DNC_HARDENED=1"); }
             }
             cmd.arg(format!("/Fo:{}", tmp_obj.display())).arg(&tmp_c);
         }
@@ -917,13 +917,13 @@ pub fn compile_c_target_with_rt_and_links(
                 }
                 OptLevel::Hardened => {
                     let compiler_info = probe_compiler_info(&compiler);
-                    cmd.arg("-O2").arg("-DISURUS_HARDENED=1");
+                    cmd.arg("-O2").arg("-DNC_HARDENED=1");
                     let hflags = hardening_flags(compiler_info, target_info, opt);
                     for f in hflags.compile {
                         cmd.arg(f);
                     }
                     post_link_flags.extend(hflags.link);
-                    if env_flag_enabled("ISURUS_ENABLE_CFI") {
+                    if env_flag_enabled("NC_ENABLE_CFI") {
                         let cfi = clang_cfi_flags(compiler_info, target_info)?;
                         for f in cfi.compile {
                             cmd.arg(f);
@@ -942,7 +942,7 @@ pub fn compile_c_target_with_rt_and_links(
                 cmd.arg(format!("-fuse-ld={}", fast_ld));
             }
 
-            if let Ok(extra) = std::env::var("ISURUS_CC_FLAGS") {
+            if let Ok(extra) = std::env::var("NC_CC_FLAGS") {
                 for flag in extra.split_whitespace() {
                     cmd.arg(flag);
                 }
@@ -1006,7 +1006,7 @@ pub fn compile_c_target_with_rt_and_links(
                     cmd.arg("-O2").arg("-DNDEBUG");
                 }
                 OptLevel::Hardened => {
-                    cmd.arg("-O2").arg("-DISURUS_HARDENED=1");
+                    cmd.arg("-O2").arg("-DNC_HARDENED=1");
                 }
                 OptLevel::Debug => {
                     cmd.arg("-O0").arg("-g");
@@ -1015,7 +1015,7 @@ pub fn compile_c_target_with_rt_and_links(
             if !target_is_windows && !target_is_wasm {
                 cmd.arg("-pthread");
             }
-            if let Ok(extra) = std::env::var("ISURUS_CC_FLAGS") {
+            if let Ok(extra) = std::env::var("NC_CC_FLAGS") {
                 for flag in extra.split_whitespace() {
                     cmd.arg(flag);
                 }
@@ -1052,7 +1052,7 @@ pub fn compile_c_target_with_rt_and_links(
                     cmd.arg("/O2").arg("/DNDEBUG");
                 }
                 OptLevel::Hardened => {
-                    cmd.arg("/O2").arg("/DISURUS_HARDENED=1").arg("/GS");
+                    cmd.arg("/O2").arg("/DNC_HARDENED=1").arg("/GS");
                 }
                 OptLevel::Debug => {
                     cmd.arg("/Od").arg("/Zi");
@@ -1145,8 +1145,8 @@ fn probe_linker_flag(compiler: &str, linker: &str) -> bool {
     let tmp_dir = env::temp_dir();
     let pid = std::process::id();
     let seq = PROBE_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let probe_c = tmp_dir.join(format!("isurus_ld_probe_{}_{}_{}.c", linker, pid, seq));
-    let probe_out = tmp_dir.join(format!("isurus_ld_probe_{}_{}_{}", linker, pid, seq));
+    let probe_c = tmp_dir.join(format!("nc_ld_probe_{}_{}_{}.c", linker, pid, seq));
+    let probe_out = tmp_dir.join(format!("nc_ld_probe_{}_{}_{}", linker, pid, seq));
     if fs::write(&probe_c, "int main(void){return 0;}\n").is_err() {
         return false;
     }
@@ -1171,7 +1171,7 @@ pub fn detect_fast_linker(compiler: &str, target_info: TargetInfo) -> Option<&'s
     if target_info.os != TargetOs::Linux {
         return None;
     }
-    if let Ok(override_ld) = env::var("ISURUS_LINKER") {
+    if let Ok(override_ld) = env::var("NC_LINKER") {
         let trimmed = override_ld.trim();
         if trimmed.eq_ignore_ascii_case("default") || trimmed.eq_ignore_ascii_case("none") {
             return None;
@@ -1217,7 +1217,7 @@ pub fn should_use_thin_lto(compiler: &str, target_info: TargetInfo, opt: OptLeve
     if opt != OptLevel::Release || target_info.os == TargetOs::Wasm {
         return false;
     }
-    let requested = match env::var("ISURUS_LTO") {
+    let requested = match env::var("NC_LTO") {
         Ok(v) => {
             let v = v.trim().to_ascii_lowercase();
             v == "thin" || v == "1" || v == "true"
@@ -1296,12 +1296,12 @@ pub fn compile_c_to_obj(
                 }
                 OptLevel::Hardened => {
                     let compiler_info = probe_compiler_info(&compiler);
-                    cmd.arg("-O2").arg("-DISURUS_HARDENED=1");
+                    cmd.arg("-O2").arg("-DNC_HARDENED=1");
                     let hflags = hardening_flags(compiler_info, target_info, opt);
                     for f in hflags.compile {
                         cmd.arg(f);
                     }
-                    if env_flag_enabled("ISURUS_ENABLE_CFI") {
+                    if env_flag_enabled("NC_ENABLE_CFI") {
                         let cfi = clang_cfi_flags(compiler_info, target_info)?;
                         for f in cfi.compile {
                             cmd.arg(f);
@@ -1315,7 +1315,7 @@ pub fn compile_c_to_obj(
             if !target_is_windows && !target_is_wasm {
                 cmd.arg("-pthread");
             }
-            if let Ok(extra) = env::var("ISURUS_CC_FLAGS") {
+            if let Ok(extra) = env::var("NC_CC_FLAGS") {
                 for flag in extra.split_whitespace() {
                     cmd.arg(flag);
                 }
@@ -1332,7 +1332,7 @@ pub fn compile_c_to_obj(
                 OptLevel::O1 => { cmd.arg("-O1"); }
                 OptLevel::O2 => { cmd.arg("-O2"); }
                 OptLevel::Release => { cmd.arg("-O2").arg("-DNDEBUG"); }
-                OptLevel::Hardened => { cmd.arg("-O2").arg("-DISURUS_HARDENED=1"); }
+                OptLevel::Hardened => { cmd.arg("-O2").arg("-DNC_HARDENED=1"); }
                 OptLevel::Debug => { cmd.arg("-O0").arg("-g"); }
             }
             cmd.arg("-I").arg(include_dir);
@@ -1415,7 +1415,7 @@ pub fn link_objs(
                     let compiler_info = probe_compiler_info(&compiler);
                     let hflags = hardening_flags(compiler_info, target_info, opt);
                     post_link_flags.extend(hflags.link);
-                    if env_flag_enabled("ISURUS_ENABLE_CFI") {
+                    if env_flag_enabled("NC_ENABLE_CFI") {
                         let cfi = clang_cfi_flags(compiler_info, target_info)?;
                         post_link_flags.extend(cfi.link);
                     }
@@ -1841,7 +1841,7 @@ mod tests {
 
     #[test]
     fn test_host_hardened_compile_smoke() {
-        let dir = env::temp_dir().join(format!("isurus_hardened_smoke_{}", std::process::id()));
+        let dir = env::temp_dir().join(format!("nc_hardened_smoke_{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let src = dir.join("smoke.c");
         let bin = dir.join("smoke_bin");

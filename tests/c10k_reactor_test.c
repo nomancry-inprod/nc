@@ -26,7 +26,7 @@ typedef struct {
     uint8_t *cancelled_flags;
 } tw_test_ctx_t;
 
-static void tw_test_cb(isurus_tw_id_t id, void *ud, void *ctx) {
+static void tw_test_cb(nc_tw_id_t id, void *ud, void *ctx) {
     (void)id;
     tw_test_ctx_t *tc = (tw_test_ctx_t *)ctx;
     int idx = (int)(intptr_t)ud;
@@ -35,21 +35,21 @@ static void tw_test_cb(isurus_tw_id_t id, void *ud, void *ctx) {
 }
 
 static void test_timer_wheel(void) {
-    isurus_tw_t tw;
+    nc_tw_t tw;
     uint64_t t0 = 100000ULL;
-    CHECK(isurus_tw_init(&tw, t0, 128) == 0);
+    CHECK(nc_tw_init(&tw, t0, 128) == 0);
     const int N = 10000;
-    isurus_tw_id_t *ids = (isurus_tw_id_t *)calloc((size_t)N, sizeof(isurus_tw_id_t));
+    nc_tw_id_t *ids = (nc_tw_id_t *)calloc((size_t)N, sizeof(nc_tw_id_t));
     uint8_t *cancelled = (uint8_t *)calloc((size_t)N, 1);
     CHECK(ids != NULL && cancelled != NULL);
 
     for (int i = 0; i < N; i++) {
         uint64_t dl = t0 + (uint64_t)((i % 500) * 10 + 10);
-        ids[i] = isurus_tw_add(&tw, dl, (void *)(intptr_t)i);
-        CHECK(ids[i] != ISURUS_TW_INVALID_ID);
+        ids[i] = nc_tw_add(&tw, dl, (void *)(intptr_t)i);
+        CHECK(ids[i] != NC_TW_INVALID_ID);
     }
     for (int i = 0; i < N; i += 2) {
-        CHECK(isurus_tw_cancel(&tw, ids[i]) == 1);
+        CHECK(nc_tw_cancel(&tw, ids[i]) == 1);
         cancelled[i] = 1;
     }
     tw_test_ctx_t tc;
@@ -59,7 +59,7 @@ static void test_timer_wheel(void) {
     uint64_t t = t0;
     for (int step = 0; step <= 600; step++) {
         t += 10;
-        isurus_tw_tick(&tw, t, tw_test_cb, &tc);
+        nc_tw_tick(&tw, t, tw_test_cb, &tc);
     }
     CHECK(tc.fired_count == 5000);
     CHECK(tc.cancelled_fired == 0);
@@ -68,10 +68,10 @@ static void test_timer_wheel(void) {
            tw.pool_cap);
     free(ids);
     free(cancelled);
-    isurus_tw_destroy(&tw);
+    nc_tw_destroy(&tw);
 }
 
-static void test_http_handler(const isurus_c10k_req_t *req, isurus_c10k_resp_t *resp, void *ctx) {
+static void test_http_handler(const nc_c10k_req_t *req, nc_c10k_resp_t *resp, void *ctx) {
     (void)ctx;
     if (req->path_len == 5 && memcmp(req->path, "/ping", 5) == 0) {
         resp->status = 200;
@@ -102,8 +102,8 @@ static int connect_loopback(uint16_t port) {
 }
 
 static void test_http_reuseport_and_pipelining(void) {
-    isurus_c10k_server_t srv;
-    CHECK(isurus_c10k_server_start(&srv, "127.0.0.1", 0, 4, 5000, test_http_handler, NULL) == 0);
+    nc_c10k_server_t srv;
+    CHECK(nc_c10k_server_start(&srv, "127.0.0.1", 0, 4, 5000, test_http_handler, NULL) == 0);
     CHECK(srv.port > 0);
 
     int fd = connect_loopback(srv.port);
@@ -125,16 +125,16 @@ static void test_http_reuseport_and_pipelining(void) {
     close(fd);
     CHECK(strstr(buf, "pong") != NULL);
     CHECK(strstr(buf, "{\"ok\":true}") != NULL);
-    CHECK(isurus_c10k_atomic_load64(&srv.metrics.total_requests) >= 3);
+    CHECK(nc_c10k_atomic_load64(&srv.metrics.total_requests) >= 3);
     printf("[PASS] http_reuseport_pipelined: backend=%s reuseport=%d workers=4 port=%u reqs=%lld\n",
-           isurus_c10k_backend_name(), srv.used_reuseport, (unsigned)srv.port,
-           (long long)isurus_c10k_atomic_load64(&srv.metrics.total_requests));
-    isurus_c10k_server_stop_and_destroy(&srv);
+           nc_c10k_backend_name(), srv.used_reuseport, (unsigned)srv.port,
+           (long long)nc_c10k_atomic_load64(&srv.metrics.total_requests));
+    nc_c10k_server_stop_and_destroy(&srv);
 }
 
 static void test_idle_timeout_eviction(void) {
-    isurus_c10k_server_t srv;
-    CHECK(isurus_c10k_server_start(&srv, "127.0.0.1", 0, 2, 120, test_http_handler, NULL) == 0);
+    nc_c10k_server_t srv;
+    CHECK(nc_c10k_server_start(&srv, "127.0.0.1", 0, 2, 120, test_http_handler, NULL) == 0);
     int fds[32];
     for (int i = 0; i < 32; i++) {
         fds[i] = connect_loopback(srv.port);
@@ -142,17 +142,17 @@ static void test_idle_timeout_eviction(void) {
     }
     struct timespec ts = {0, 350000000L};
     nanosleep(&ts, NULL);
-    int64_t evicted = isurus_c10k_atomic_load64(&srv.metrics.idle_timeouts);
+    int64_t evicted = nc_c10k_atomic_load64(&srv.metrics.idle_timeouts);
     CHECK(evicted == 32);
     for (int i = 0; i < 32; i++) close(fds[i]);
     printf("[PASS] idle_timeout_eviction: 32 silent conns evicted (idle_timeouts=%lld)\n",
            (long long)evicted);
-    isurus_c10k_server_stop_and_destroy(&srv);
+    nc_c10k_server_stop_and_destroy(&srv);
 }
 
 static void test_high_concurrency_2048(void) {
-    isurus_c10k_server_t srv;
-    CHECK(isurus_c10k_server_start(&srv, "127.0.0.1", 0, 4, 30000, test_http_handler, NULL) == 0);
+    nc_c10k_server_t srv;
+    CHECK(nc_c10k_server_start(&srv, "127.0.0.1", 0, 4, 30000, test_http_handler, NULL) == 0);
     const int IDLE_N = 2048;
     int *fds = (int *)malloc((size_t)IDLE_N * sizeof(int));
     CHECK(fds != NULL);
@@ -162,7 +162,7 @@ static void test_high_concurrency_2048(void) {
     }
     /* Wait briefly for all accepts to register */
     for (int w = 0; w < 50; w++) {
-        if (isurus_c10k_atomic_load64(&srv.metrics.active_conns) >= IDLE_N) break;
+        if (nc_c10k_atomic_load64(&srv.metrics.active_conns) >= IDLE_N) break;
         struct timespec ts = {0, 10000000L};
         nanosleep(&ts, NULL);
     }
@@ -184,18 +184,18 @@ static void test_high_concurrency_2048(void) {
         CHECK(strstr(rbuf, "pong") != NULL);
     }
     close(afd);
-    int64_t peak = isurus_c10k_atomic_load64(&srv.metrics.peak_conns);
+    int64_t peak = nc_c10k_atomic_load64(&srv.metrics.peak_conns);
     CHECK(peak >= IDLE_N);
     for (int i = 0; i < IDLE_N; i++) close(fds[i]);
     free(fds);
     printf("[PASS] high_concurrency_2048: peak_conns=%lld conn_struct_bytes=%zu active_reqs_served=100\n",
-           (long long)peak, sizeof(isurus_c10k_conn_t));
-    isurus_c10k_server_stop_and_destroy(&srv);
+           (long long)peak, sizeof(nc_c10k_conn_t));
+    nc_c10k_server_stop_and_destroy(&srv);
 }
 
 int main(void) {
     signal(SIGPIPE, SIG_IGN);
-    printf("=== Isurus Wave 16 Track 1: C10K+ Reactor Test (%s) ===\n", isurus_c10k_backend_name());
+    printf("=== Nomancry Wave 16 Track 1: C10K+ Reactor Test (%s) ===\n", nc_c10k_backend_name());
     test_timer_wheel();
     test_http_reuseport_and_pipelining();
     test_idle_timeout_eviction();

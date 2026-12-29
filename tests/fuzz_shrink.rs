@@ -1,7 +1,7 @@
 use std::fs;
 use std::process::Command;
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
@@ -10,7 +10,7 @@ fn stdout_norm(out: &std::process::Output) -> String {
 }
 
 fn write_tmp_isr(name: &str, src: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("isurus_fuzz_shrink_{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nc_fuzz_shrink_{}", std::process::id()));
     let _ = fs::create_dir_all(&dir);
     let path = dir.join(name);
     fs::write(&path, src).expect("write temp .nc");
@@ -35,10 +35,10 @@ fn main() -> i64 {
 "#;
     let path = write_tmp_isr("shrink_i64.nc", src);
 
-    let human = Command::new(isurus_bin())
+    let human = Command::new(nc_bin())
         .args(["fuzz", path.to_str().unwrap()])
         .output()
-        .expect("isurus fuzz human");
+        .expect("nc fuzz human");
     assert!(!human.status.success(), "expected fuzz failure");
     let human_out = stdout_norm(&human);
     assert!(
@@ -52,10 +52,10 @@ fn main() -> i64 {
         human_out
     );
 
-    let ai = Command::new(isurus_bin())
+    let ai = Command::new(nc_bin())
         .args(["fuzz", "--ai", path.to_str().unwrap()])
         .output()
-        .expect("isurus fuzz --ai");
+        .expect("nc fuzz --ai");
     assert!(!ai.status.success(), "expected fuzz --ai failure");
     let ai_out = stdout_norm(&ai);
     let trimmed = ai_out.trim();
@@ -99,10 +99,10 @@ fn main() -> i64 {
 "#;
     let path = write_tmp_isr("shrink_str_f64.nc", src);
 
-    let ai = Command::new(isurus_bin())
+    let ai = Command::new(nc_bin())
         .args(["fuzz", "--ai", path.to_str().unwrap()])
         .output()
-        .expect("isurus fuzz --ai str+f64");
+        .expect("nc fuzz --ai str+f64");
     assert!(!ai.status.success(), "expected fuzz failure");
     let ai_out = stdout_norm(&ai);
     assert!(

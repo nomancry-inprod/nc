@@ -15,14 +15,14 @@ fn run_leaky(name: &str, src: &str) -> Output {
 }
 
 fn run_with(name: &str, src: &str, env: &[(&str, &str)]) -> Output {
-    let d = std::env::temp_dir().join(format!("isurus_th_{}_{}", name, std::process::id()));
+    let d = std::env::temp_dir().join(format!("nc_th_{}_{}", name, std::process::id()));
     let _ = fs::remove_dir_all(&d);
     fs::create_dir_all(&d).unwrap();
     fs::write(d.join("main.nc"), src).unwrap();
     let exe = d.join(if cfg!(windows) { "app.exe" } else { "app" });
     let o = Command::new(env!("CARGO_BIN_EXE_nc"))
         .current_dir(&d)
-        .env("ISURUS_NO_CACHE", "1") // the build cache does not look at C flags
+        .env("NC_NO_CACHE", "1") // the build cache does not look at C flags
         .args(["build", "main.nc", "-o"])
         .arg(&exe)
         .output()
@@ -77,7 +77,7 @@ fn a_second_await_stops_with_104() {
         let o = run(name, &program(body));
         let err = text(&o.stderr);
         assert_eq!(o.status.code(), Some(104), "{name}: {err}");
-        assert!(err.contains("ISURUS CONCURRENCY FAILURE: task was already awaited"), "{name}: {err}");
+        assert!(err.contains("NC CONCURRENCY FAILURE: task was already awaited"), "{name}: {err}");
         // The two concurrent awaiters may stop the program before either value is printed.
         assert_eq!(text(&o.stdout), out, "{name}: {err}");
     }

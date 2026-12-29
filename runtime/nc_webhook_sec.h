@@ -1,12 +1,12 @@
-#ifndef ISURUS_WEBHOOK_SEC_H
-#define ISURUS_WEBHOOK_SEC_H
+#ifndef NC_WEBHOOK_SEC_H
+#define NC_WEBHOOK_SEC_H
 
 /*
  * nc_webhook_sec.h — Self-contained, strict ISO C99 production webhook
  * signer/verifier, bounded replay-deduplication guard, and SSRF destination
  * IP/URL blocker (zero external dependencies).
  *
- * All symbols are namespaced `isurus_wh_*` / `ISURUS_WH_*` so there is zero
+ * All symbols are namespaced `nc_wh_*` / `NC_WH_*` so there is zero
  * collision when co-included with `runtime/nc_rt.h`.
  *
  * Features:
@@ -35,38 +35,38 @@
 extern "C" {
 #endif
 
-#define ISURUS_WH_SHA256_LEN            32
-#define ISURUS_WH_SHA256_HEX_LEN        65 /* 64 lowercase hex chars + NUL */
-#define ISURUS_WH_HMAC_BLOCK_LEN        64
-#define ISURUS_WH_DEFAULT_TOLERANCE_SEC 300
-#define ISURUS_WH_MAX_EVENT_ID_LEN      128
+#define NC_WH_SHA256_LEN            32
+#define NC_WH_SHA256_HEX_LEN        65 /* 64 lowercase hex chars + NUL */
+#define NC_WH_HMAC_BLOCK_LEN        64
+#define NC_WH_DEFAULT_TOLERANCE_SEC 300
+#define NC_WH_MAX_EVENT_ID_LEN      128
 
 typedef enum {
-    ISURUS_WH_OK                    = 0,
-    ISURUS_WH_ERR_INVALID_ARG       = -1,
-    ISURUS_WH_ERR_BUFFER_TOO_SMALL  = -2,
-    ISURUS_WH_ERR_BAD_FORMAT        = -3,
-    ISURUS_WH_ERR_BAD_SIGNATURE     = -4,
-    ISURUS_WH_ERR_TIMESTAMP_EXPIRED = -5,
-    ISURUS_WH_ERR_TIMESTAMP_FUTURE  = -6,
-    ISURUS_WH_ERR_REPLAY            = -7,
-    ISURUS_WH_ERR_SSRF_SCHEME       = -8,
-    ISURUS_WH_ERR_SSRF_HOST         = -9,
-    ISURUS_WH_ERR_SSRF_BLOCKED_IP   = -10
-} isurus_wh_err_t;
+    NC_WH_OK                    = 0,
+    NC_WH_ERR_INVALID_ARG       = -1,
+    NC_WH_ERR_BUFFER_TOO_SMALL  = -2,
+    NC_WH_ERR_BAD_FORMAT        = -3,
+    NC_WH_ERR_BAD_SIGNATURE     = -4,
+    NC_WH_ERR_TIMESTAMP_EXPIRED = -5,
+    NC_WH_ERR_TIMESTAMP_FUTURE  = -6,
+    NC_WH_ERR_REPLAY            = -7,
+    NC_WH_ERR_SSRF_SCHEME       = -8,
+    NC_WH_ERR_SSRF_HOST         = -9,
+    NC_WH_ERR_SSRF_BLOCKED_IP   = -10
+} nc_wh_err_t;
 
 /* ------------------------------------------------------------------------- */
 /* Utility & Constant-Time Helpers                                           */
 /* ------------------------------------------------------------------------- */
 
-static inline void isurus_wh_zeroize(void *ptr, size_t len) {
+static inline void nc_wh_zeroize(void *ptr, size_t len) {
     volatile uint8_t *p = (volatile uint8_t *)ptr;
     while (len-- > 0) {
         *p++ = 0;
     }
 }
 
-static inline bool isurus_wh_ct_memeq(const uint8_t *a, const uint8_t *b, size_t len) {
+static inline bool nc_wh_ct_memeq(const uint8_t *a, const uint8_t *b, size_t len) {
     uint8_t diff = 0;
     size_t i;
     if (!a || !b) {
@@ -78,19 +78,19 @@ static inline bool isurus_wh_ct_memeq(const uint8_t *a, const uint8_t *b, size_t
     return diff == 0;
 }
 
-static inline uint8_t isurus_wh_ascii_lower_u8(uint8_t c) {
+static inline uint8_t nc_wh_ascii_lower_u8(uint8_t c) {
     uint8_t is_upper = (uint8_t)((c >= (uint8_t)'A') & (c <= (uint8_t)'Z'));
     return (uint8_t)(c | (uint8_t)(is_upper << 5));
 }
 
-static inline bool isurus_wh_is_hex_char(char c) {
+static inline bool nc_wh_is_hex_char(char c) {
     return (c >= '0' && c <= '9') ||
            (c >= 'a' && c <= 'f') ||
            (c >= 'A' && c <= 'F');
 }
 
 /* Constant-time case-insensitive ASCII hex compare of exact length `len`. */
-static inline bool isurus_wh_ct_hexeq(const char *a, const char *b, size_t len) {
+static inline bool nc_wh_ct_hexeq(const char *a, const char *b, size_t len) {
     uint8_t diff = 0;
     uint8_t valid = 1;
     size_t i;
@@ -98,8 +98,8 @@ static inline bool isurus_wh_ct_hexeq(const char *a, const char *b, size_t len) 
         return false;
     }
     for (i = 0; i < len; i++) {
-        uint8_t ca = isurus_wh_ascii_lower_u8((uint8_t)a[i]);
-        uint8_t cb = isurus_wh_ascii_lower_u8((uint8_t)b[i]);
+        uint8_t ca = nc_wh_ascii_lower_u8((uint8_t)a[i]);
+        uint8_t cb = nc_wh_ascii_lower_u8((uint8_t)b[i]);
         uint8_t va = (uint8_t)(((ca >= '0') & (ca <= '9')) | ((ca >= 'a') & (ca <= 'f')));
         uint8_t vb = (uint8_t)(((cb >= '0') & (cb <= '9')) | ((cb >= 'a') & (cb <= 'f')));
         valid &= (uint8_t)(va & vb);
@@ -108,7 +108,7 @@ static inline bool isurus_wh_ct_hexeq(const char *a, const char *b, size_t len) 
     return (valid != 0) && (diff == 0);
 }
 
-static inline int isurus_wh_to_hex(
+static inline int nc_wh_to_hex(
     const uint8_t *in,
     size_t in_len,
     char *out,
@@ -117,17 +117,17 @@ static inline int isurus_wh_to_hex(
     static const char k_hex[] = "0123456789abcdef";
     size_t i;
     if ((!in && in_len > 0) || !out) {
-        return ISURUS_WH_ERR_INVALID_ARG;
+        return NC_WH_ERR_INVALID_ARG;
     }
     if (out_size < in_len * 2U + 1U) {
-        return ISURUS_WH_ERR_BUFFER_TOO_SMALL;
+        return NC_WH_ERR_BUFFER_TOO_SMALL;
     }
     for (i = 0; i < in_len; i++) {
         out[i * 2U]      = k_hex[(in[i] >> 4) & 0x0fU];
         out[i * 2U + 1U] = k_hex[in[i] & 0x0fU];
     }
     out[in_len * 2U] = '\0';
-    return ISURUS_WH_OK;
+    return NC_WH_OK;
 }
 
 /* ------------------------------------------------------------------------- */
@@ -139,14 +139,14 @@ typedef struct {
     uint64_t bitlen;
     uint8_t  data[64];
     size_t   datalen;
-} isurus_wh_sha256_ctx_t;
+} nc_wh_sha256_ctx_t;
 
-static inline uint32_t isurus_wh_rotr32(uint32_t x, uint32_t n) {
+static inline uint32_t nc_wh_rotr32(uint32_t x, uint32_t n) {
     return (x >> n) | (x << (32U - n));
 }
 
-static inline void isurus_wh_sha256_transform(
-    isurus_wh_sha256_ctx_t *ctx,
+static inline void nc_wh_sha256_transform(
+    nc_wh_sha256_ctx_t *ctx,
     const uint8_t block[64]
 ) {
     static const uint32_t k[64] = {
@@ -179,11 +179,11 @@ static inline void isurus_wh_sha256_transform(
                ((uint32_t)block[j + 3U]);
     }
     for (i = 16; i < 64; i++) {
-        uint32_t s0 = isurus_wh_rotr32(w[i - 15], 7) ^
-                      isurus_wh_rotr32(w[i - 15], 18) ^
+        uint32_t s0 = nc_wh_rotr32(w[i - 15], 7) ^
+                      nc_wh_rotr32(w[i - 15], 18) ^
                       (w[i - 15] >> 3);
-        uint32_t s1 = isurus_wh_rotr32(w[i - 2], 17) ^
-                      isurus_wh_rotr32(w[i - 2], 19) ^
+        uint32_t s1 = nc_wh_rotr32(w[i - 2], 17) ^
+                      nc_wh_rotr32(w[i - 2], 19) ^
                       (w[i - 2] >> 10);
         w[i] = w[i - 16] + s0 + w[i - 7] + s1;
     }
@@ -198,14 +198,14 @@ static inline void isurus_wh_sha256_transform(
     h = ctx->state[7];
 
     for (i = 0; i < 64; i++) {
-        uint32_t S1 = isurus_wh_rotr32(e, 6) ^
-                      isurus_wh_rotr32(e, 11) ^
-                      isurus_wh_rotr32(e, 25);
+        uint32_t S1 = nc_wh_rotr32(e, 6) ^
+                      nc_wh_rotr32(e, 11) ^
+                      nc_wh_rotr32(e, 25);
         uint32_t ch = (e & f) ^ ((~e) & g);
         uint32_t temp1 = h + S1 + ch + k[i] + w[i];
-        uint32_t S0 = isurus_wh_rotr32(a, 2) ^
-                      isurus_wh_rotr32(a, 13) ^
-                      isurus_wh_rotr32(a, 22);
+        uint32_t S0 = nc_wh_rotr32(a, 2) ^
+                      nc_wh_rotr32(a, 13) ^
+                      nc_wh_rotr32(a, 22);
         uint32_t maj = (a & b) ^ (a & c) ^ (b & c);
         uint32_t temp2 = S0 + maj;
 
@@ -229,7 +229,7 @@ static inline void isurus_wh_sha256_transform(
     ctx->state[7] += h;
 }
 
-static inline void isurus_wh_sha256_init(isurus_wh_sha256_ctx_t *ctx) {
+static inline void nc_wh_sha256_init(nc_wh_sha256_ctx_t *ctx) {
     ctx->datalen = 0;
     ctx->bitlen = 0;
     ctx->state[0] = 0x6a09e667U;
@@ -242,8 +242,8 @@ static inline void isurus_wh_sha256_init(isurus_wh_sha256_ctx_t *ctx) {
     ctx->state[7] = 0x5be0cd19U;
 }
 
-static inline void isurus_wh_sha256_update(
-    isurus_wh_sha256_ctx_t *ctx,
+static inline void nc_wh_sha256_update(
+    nc_wh_sha256_ctx_t *ctx,
     const uint8_t *data,
     size_t len
 ) {
@@ -251,16 +251,16 @@ static inline void isurus_wh_sha256_update(
     for (i = 0; i < len; i++) {
         ctx->data[ctx->datalen++] = data[i];
         if (ctx->datalen == 64U) {
-            isurus_wh_sha256_transform(ctx, ctx->data);
+            nc_wh_sha256_transform(ctx, ctx->data);
             ctx->bitlen += 512U;
             ctx->datalen = 0;
         }
     }
 }
 
-static inline void isurus_wh_sha256_final(
-    isurus_wh_sha256_ctx_t *ctx,
-    uint8_t out[ISURUS_WH_SHA256_LEN]
+static inline void nc_wh_sha256_final(
+    nc_wh_sha256_ctx_t *ctx,
+    uint8_t out[NC_WH_SHA256_LEN]
 ) {
     size_t i = ctx->datalen;
 
@@ -274,7 +274,7 @@ static inline void isurus_wh_sha256_final(
         while (i < 64U) {
             ctx->data[i++] = 0x00U;
         }
-        isurus_wh_sha256_transform(ctx, ctx->data);
+        nc_wh_sha256_transform(ctx, ctx->data);
         memset(ctx->data, 0, 56U);
     }
 
@@ -287,7 +287,7 @@ static inline void isurus_wh_sha256_final(
     ctx->data[58] = (uint8_t)(ctx->bitlen >> 40);
     ctx->data[57] = (uint8_t)(ctx->bitlen >> 48);
     ctx->data[56] = (uint8_t)(ctx->bitlen >> 56);
-    isurus_wh_sha256_transform(ctx, ctx->data);
+    nc_wh_sha256_transform(ctx, ctx->data);
 
     for (i = 0; i < 4U; i++) {
         uint32_t shift = (uint32_t)(24U - i * 8U);
@@ -301,135 +301,135 @@ static inline void isurus_wh_sha256_final(
         out[i + 28U] = (uint8_t)((ctx->state[7] >> shift) & 0xffU);
     }
 
-    isurus_wh_zeroize(ctx, sizeof(*ctx));
+    nc_wh_zeroize(ctx, sizeof(*ctx));
 }
 
-static inline void isurus_wh_sha256(
+static inline void nc_wh_sha256(
     const uint8_t *data,
     size_t len,
-    uint8_t out[ISURUS_WH_SHA256_LEN]
+    uint8_t out[NC_WH_SHA256_LEN]
 ) {
-    isurus_wh_sha256_ctx_t ctx;
-    isurus_wh_sha256_init(&ctx);
+    nc_wh_sha256_ctx_t ctx;
+    nc_wh_sha256_init(&ctx);
     if (data && len > 0) {
-        isurus_wh_sha256_update(&ctx, data, len);
+        nc_wh_sha256_update(&ctx, data, len);
     }
-    isurus_wh_sha256_final(&ctx, out);
+    nc_wh_sha256_final(&ctx, out);
 }
 
-static inline void isurus_wh_hmac_sha256(
+static inline void nc_wh_hmac_sha256(
     const uint8_t *key,
     size_t key_len,
     const uint8_t *msg,
     size_t msg_len,
-    uint8_t out[ISURUS_WH_SHA256_LEN]
+    uint8_t out[NC_WH_SHA256_LEN]
 ) {
-    uint8_t k_block[ISURUS_WH_HMAC_BLOCK_LEN];
-    uint8_t ipad[ISURUS_WH_HMAC_BLOCK_LEN];
-    uint8_t opad[ISURUS_WH_HMAC_BLOCK_LEN];
-    uint8_t inner[ISURUS_WH_SHA256_LEN];
-    isurus_wh_sha256_ctx_t ctx;
+    uint8_t k_block[NC_WH_HMAC_BLOCK_LEN];
+    uint8_t ipad[NC_WH_HMAC_BLOCK_LEN];
+    uint8_t opad[NC_WH_HMAC_BLOCK_LEN];
+    uint8_t inner[NC_WH_SHA256_LEN];
+    nc_wh_sha256_ctx_t ctx;
     size_t i;
 
     memset(k_block, 0, sizeof(k_block));
     if (key && key_len > 0) {
-        if (key_len > ISURUS_WH_HMAC_BLOCK_LEN) {
-            isurus_wh_sha256(key, key_len, k_block);
+        if (key_len > NC_WH_HMAC_BLOCK_LEN) {
+            nc_wh_sha256(key, key_len, k_block);
         } else {
             memcpy(k_block, key, key_len);
         }
     }
 
-    for (i = 0; i < ISURUS_WH_HMAC_BLOCK_LEN; i++) {
+    for (i = 0; i < NC_WH_HMAC_BLOCK_LEN; i++) {
         ipad[i] = (uint8_t)(k_block[i] ^ 0x36U);
         opad[i] = (uint8_t)(k_block[i] ^ 0x5cU);
     }
 
-    isurus_wh_sha256_init(&ctx);
-    isurus_wh_sha256_update(&ctx, ipad, sizeof(ipad));
+    nc_wh_sha256_init(&ctx);
+    nc_wh_sha256_update(&ctx, ipad, sizeof(ipad));
     if (msg && msg_len > 0) {
-        isurus_wh_sha256_update(&ctx, msg, msg_len);
+        nc_wh_sha256_update(&ctx, msg, msg_len);
     }
-    isurus_wh_sha256_final(&ctx, inner);
+    nc_wh_sha256_final(&ctx, inner);
 
-    isurus_wh_sha256_init(&ctx);
-    isurus_wh_sha256_update(&ctx, opad, sizeof(opad));
-    isurus_wh_sha256_update(&ctx, inner, sizeof(inner));
-    isurus_wh_sha256_final(&ctx, out);
+    nc_wh_sha256_init(&ctx);
+    nc_wh_sha256_update(&ctx, opad, sizeof(opad));
+    nc_wh_sha256_update(&ctx, inner, sizeof(inner));
+    nc_wh_sha256_final(&ctx, out);
 
-    isurus_wh_zeroize(k_block, sizeof(k_block));
-    isurus_wh_zeroize(ipad, sizeof(ipad));
-    isurus_wh_zeroize(opad, sizeof(opad));
-    isurus_wh_zeroize(inner, sizeof(inner));
+    nc_wh_zeroize(k_block, sizeof(k_block));
+    nc_wh_zeroize(ipad, sizeof(ipad));
+    nc_wh_zeroize(opad, sizeof(opad));
+    nc_wh_zeroize(inner, sizeof(inner));
 }
 
 /* ------------------------------------------------------------------------- */
 /* Stripe-style Webhook Signer & Verifier (`t=<unix_ts>,v1=<hmac_hex>`)      */
 /* ------------------------------------------------------------------------- */
 
-static inline int isurus_wh_stripe_hmac_hex(
+static inline int nc_wh_stripe_hmac_hex(
     const uint8_t *secret,
     size_t secret_len,
     const char *ts_str,
     size_t ts_len,
     const uint8_t *payload,
     size_t payload_len,
-    char out_hex[ISURUS_WH_SHA256_HEX_LEN]
+    char out_hex[NC_WH_SHA256_HEX_LEN]
 ) {
-    uint8_t k_block[ISURUS_WH_HMAC_BLOCK_LEN];
-    uint8_t ipad[ISURUS_WH_HMAC_BLOCK_LEN];
-    uint8_t opad[ISURUS_WH_HMAC_BLOCK_LEN];
-    uint8_t inner[ISURUS_WH_SHA256_LEN];
-    uint8_t mac[ISURUS_WH_SHA256_LEN];
+    uint8_t k_block[NC_WH_HMAC_BLOCK_LEN];
+    uint8_t ipad[NC_WH_HMAC_BLOCK_LEN];
+    uint8_t opad[NC_WH_HMAC_BLOCK_LEN];
+    uint8_t inner[NC_WH_SHA256_LEN];
+    uint8_t mac[NC_WH_SHA256_LEN];
     uint8_t dot = (uint8_t)'.';
-    isurus_wh_sha256_ctx_t ctx;
+    nc_wh_sha256_ctx_t ctx;
     size_t i;
     int rc;
 
     memset(k_block, 0, sizeof(k_block));
     if (secret && secret_len > 0) {
-        if (secret_len > ISURUS_WH_HMAC_BLOCK_LEN) {
-            isurus_wh_sha256(secret, secret_len, k_block);
+        if (secret_len > NC_WH_HMAC_BLOCK_LEN) {
+            nc_wh_sha256(secret, secret_len, k_block);
         } else {
             memcpy(k_block, secret, secret_len);
         }
     }
 
-    for (i = 0; i < ISURUS_WH_HMAC_BLOCK_LEN; i++) {
+    for (i = 0; i < NC_WH_HMAC_BLOCK_LEN; i++) {
         ipad[i] = (uint8_t)(k_block[i] ^ 0x36U);
         opad[i] = (uint8_t)(k_block[i] ^ 0x5cU);
     }
 
-    isurus_wh_sha256_init(&ctx);
-    isurus_wh_sha256_update(&ctx, ipad, sizeof(ipad));
-    isurus_wh_sha256_update(&ctx, (const uint8_t *)ts_str, ts_len);
-    isurus_wh_sha256_update(&ctx, &dot, 1U);
+    nc_wh_sha256_init(&ctx);
+    nc_wh_sha256_update(&ctx, ipad, sizeof(ipad));
+    nc_wh_sha256_update(&ctx, (const uint8_t *)ts_str, ts_len);
+    nc_wh_sha256_update(&ctx, &dot, 1U);
     if (payload && payload_len > 0) {
-        isurus_wh_sha256_update(&ctx, payload, payload_len);
+        nc_wh_sha256_update(&ctx, payload, payload_len);
     }
-    isurus_wh_sha256_final(&ctx, inner);
+    nc_wh_sha256_final(&ctx, inner);
 
-    isurus_wh_sha256_init(&ctx);
-    isurus_wh_sha256_update(&ctx, opad, sizeof(opad));
-    isurus_wh_sha256_update(&ctx, inner, sizeof(inner));
-    isurus_wh_sha256_final(&ctx, mac);
+    nc_wh_sha256_init(&ctx);
+    nc_wh_sha256_update(&ctx, opad, sizeof(opad));
+    nc_wh_sha256_update(&ctx, inner, sizeof(inner));
+    nc_wh_sha256_final(&ctx, mac);
 
-    rc = isurus_wh_to_hex(mac, sizeof(mac), out_hex, ISURUS_WH_SHA256_HEX_LEN);
+    rc = nc_wh_to_hex(mac, sizeof(mac), out_hex, NC_WH_SHA256_HEX_LEN);
 
-    isurus_wh_zeroize(k_block, sizeof(k_block));
-    isurus_wh_zeroize(ipad, sizeof(ipad));
-    isurus_wh_zeroize(opad, sizeof(opad));
-    isurus_wh_zeroize(inner, sizeof(inner));
-    isurus_wh_zeroize(mac, sizeof(mac));
+    nc_wh_zeroize(k_block, sizeof(k_block));
+    nc_wh_zeroize(ipad, sizeof(ipad));
+    nc_wh_zeroize(opad, sizeof(opad));
+    nc_wh_zeroize(inner, sizeof(inner));
+    nc_wh_zeroize(mac, sizeof(mac));
     return rc;
 }
 
-static inline int isurus_wh_format_u64(uint64_t val, char *buf, size_t buf_size) {
+static inline int nc_wh_format_u64(uint64_t val, char *buf, size_t buf_size) {
     char tmp[24];
     size_t n = 0;
     size_t i;
     if (!buf || buf_size < 2U) {
-        return ISURUS_WH_ERR_BUFFER_TOO_SMALL;
+        return NC_WH_ERR_BUFFER_TOO_SMALL;
     }
     if (val == 0U) {
         buf[0] = '0';
@@ -441,7 +441,7 @@ static inline int isurus_wh_format_u64(uint64_t val, char *buf, size_t buf_size)
         val /= 10U;
     }
     if (n + 1U > buf_size) {
-        return ISURUS_WH_ERR_BUFFER_TOO_SMALL;
+        return NC_WH_ERR_BUFFER_TOO_SMALL;
     }
     for (i = 0; i < n; i++) {
         buf[i] = tmp[n - 1U - i];
@@ -450,28 +450,28 @@ static inline int isurus_wh_format_u64(uint64_t val, char *buf, size_t buf_size)
     return (int)n;
 }
 
-static inline int isurus_wh_parse_ts(const char *s, size_t len, int64_t *out) {
+static inline int nc_wh_parse_ts(const char *s, size_t len, int64_t *out) {
     uint64_t acc = 0;
     size_t i;
     if (!s || len == 0 || !out) {
-        return ISURUS_WH_ERR_BAD_FORMAT;
+        return NC_WH_ERR_BAD_FORMAT;
     }
     for (i = 0; i < len; i++) {
         unsigned d;
         if (s[i] < '0' || s[i] > '9') {
-            return ISURUS_WH_ERR_BAD_FORMAT;
+            return NC_WH_ERR_BAD_FORMAT;
         }
         d = (unsigned)(s[i] - '0');
         if (acc > ((uint64_t)INT64_MAX - (uint64_t)d) / 10U) {
-            return ISURUS_WH_ERR_BAD_FORMAT;
+            return NC_WH_ERR_BAD_FORMAT;
         }
         acc = acc * 10U + (uint64_t)d;
     }
     *out = (int64_t)acc;
-    return ISURUS_WH_OK;
+    return NC_WH_OK;
 }
 
-static inline void isurus_wh_trim_slice(const char **p, size_t *len) {
+static inline void nc_wh_trim_slice(const char **p, size_t *len) {
     const char *s = *p;
     size_t n = *len;
     while (n > 0 && (s[0] == ' ' || s[0] == '\t')) {
@@ -485,7 +485,7 @@ static inline void isurus_wh_trim_slice(const char **p, size_t *len) {
     *len = n;
 }
 
-static inline int isurus_wh_stripe_sign_multi(
+static inline int nc_wh_stripe_sign_multi(
     const uint8_t *const *secrets,
     const size_t *secret_lens,
     size_t secret_count,
@@ -501,19 +501,19 @@ static inline int isurus_wh_stripe_sign_multi(
     size_t i;
 
     if (!secrets || !secret_lens || secret_count == 0 || !out_header || timestamp < 0) {
-        return ISURUS_WH_ERR_INVALID_ARG;
+        return NC_WH_ERR_INVALID_ARG;
     }
     if (!payload && payload_len > 0) {
-        return ISURUS_WH_ERR_INVALID_ARG;
+        return NC_WH_ERR_INVALID_ARG;
     }
 
-    ts_len = isurus_wh_format_u64((uint64_t)timestamp, ts_buf, sizeof(ts_buf));
+    ts_len = nc_wh_format_u64((uint64_t)timestamp, ts_buf, sizeof(ts_buf));
     if (ts_len < 0) {
         return ts_len;
     }
 
     if (pos + 2U + (size_t)ts_len + 1U > out_size) {
-        return ISURUS_WH_ERR_BUFFER_TOO_SMALL;
+        return NC_WH_ERR_BUFFER_TOO_SMALL;
     }
     out_header[pos++] = 't';
     out_header[pos++] = '=';
@@ -521,37 +521,37 @@ static inline int isurus_wh_stripe_sign_multi(
     pos += (size_t)ts_len;
 
     for (i = 0; i < secret_count; i++) {
-        char mac_hex[ISURUS_WH_SHA256_HEX_LEN];
+        char mac_hex[NC_WH_SHA256_HEX_LEN];
         int rc;
         if (!secrets[i] && secret_lens[i] > 0) {
-            return ISURUS_WH_ERR_INVALID_ARG;
+            return NC_WH_ERR_INVALID_ARG;
         }
-        rc = isurus_wh_stripe_hmac_hex(
+        rc = nc_wh_stripe_hmac_hex(
             secrets[i], secret_lens[i],
             ts_buf, (size_t)ts_len,
             payload, payload_len,
             mac_hex
         );
-        if (rc != ISURUS_WH_OK) {
-            isurus_wh_zeroize(mac_hex, sizeof(mac_hex));
+        if (rc != NC_WH_OK) {
+            nc_wh_zeroize(mac_hex, sizeof(mac_hex));
             return rc;
         }
         if (pos + 4U + 64U + 1U > out_size) {
-            isurus_wh_zeroize(mac_hex, sizeof(mac_hex));
-            return ISURUS_WH_ERR_BUFFER_TOO_SMALL;
+            nc_wh_zeroize(mac_hex, sizeof(mac_hex));
+            return NC_WH_ERR_BUFFER_TOO_SMALL;
         }
         memcpy(out_header + pos, ",v1=", 4U);
         pos += 4U;
         memcpy(out_header + pos, mac_hex, 64U);
         pos += 64U;
-        isurus_wh_zeroize(mac_hex, sizeof(mac_hex));
+        nc_wh_zeroize(mac_hex, sizeof(mac_hex));
     }
 
     out_header[pos] = '\0';
-    return ISURUS_WH_OK;
+    return NC_WH_OK;
 }
 
-static inline int isurus_wh_stripe_sign(
+static inline int nc_wh_stripe_sign(
     const uint8_t *secret,
     size_t secret_len,
     int64_t timestamp,
@@ -560,16 +560,16 @@ static inline int isurus_wh_stripe_sign(
     char *out_header,
     size_t out_size
 ) {
-    return isurus_wh_stripe_sign_multi(
+    return nc_wh_stripe_sign_multi(
         &secret, &secret_len, 1U, timestamp, payload, payload_len, out_header, out_size
     );
 }
 
 /*
  * Verify a Stripe-style header (`t=<unix_ts>,v1=<hex>[,v1=<hex>...]`).
- * If `tolerance_sec <= 0`, `ISURUS_WH_DEFAULT_TOLERANCE_SEC` (300s) is used.
+ * If `tolerance_sec <= 0`, `NC_WH_DEFAULT_TOLERANCE_SEC` (300s) is used.
  */
-static inline int isurus_wh_stripe_verify(
+static inline int nc_wh_stripe_verify(
     const char *header,
     const uint8_t *secret,
     size_t secret_len,
@@ -579,7 +579,7 @@ static inline int isurus_wh_stripe_verify(
     int64_t tolerance_sec,
     int64_t *out_ts
 ) {
-    int64_t tol = (tolerance_sec > 0) ? tolerance_sec : ISURUS_WH_DEFAULT_TOLERANCE_SEC;
+    int64_t tol = (tolerance_sec > 0) ? tolerance_sec : NC_WH_DEFAULT_TOLERANCE_SEC;
     const char *p;
     const char *ts_ptr = NULL;
     size_t ts_len = 0;
@@ -587,11 +587,11 @@ static inline int isurus_wh_stripe_verify(
     bool has_ts = false;
     bool has_v1 = false;
     unsigned matched = 0;
-    char expected_hex[ISURUS_WH_SHA256_HEX_LEN];
+    char expected_hex[NC_WH_SHA256_HEX_LEN];
     int rc;
 
     if (!header || (!secret && secret_len > 0) || (!payload && payload_len > 0)) {
-        return ISURUS_WH_ERR_INVALID_ARG;
+        return NC_WH_ERR_INVALID_ARG;
     }
 
     /* First pass: locate `t=` timestamp. */
@@ -601,18 +601,18 @@ static inline int isurus_wh_stripe_verify(
         const char *tok = p;
         size_t tok_len = comma ? (size_t)(comma - p) : strlen(p);
         const char *eq;
-        isurus_wh_trim_slice(&tok, &tok_len);
+        nc_wh_trim_slice(&tok, &tok_len);
         eq = (const char *)memchr(tok, '=', tok_len);
         if (eq) {
             const char *k = tok;
             size_t k_len = (size_t)(eq - tok);
             const char *v = eq + 1;
             size_t v_len = tok_len - k_len - 1U;
-            isurus_wh_trim_slice(&k, &k_len);
-            isurus_wh_trim_slice(&v, &v_len);
+            nc_wh_trim_slice(&k, &k_len);
+            nc_wh_trim_slice(&v, &v_len);
             if (k_len == 1U && k[0] == 't') {
                 if (has_ts) {
-                    return ISURUS_WH_ERR_BAD_FORMAT;
+                    return NC_WH_ERR_BAD_FORMAT;
                 }
                 ts_ptr = v;
                 ts_len = v_len;
@@ -626,25 +626,25 @@ static inline int isurus_wh_stripe_verify(
     }
 
     if (!has_ts) {
-        return ISURUS_WH_ERR_BAD_FORMAT;
+        return NC_WH_ERR_BAD_FORMAT;
     }
-    rc = isurus_wh_parse_ts(ts_ptr, ts_len, &ts);
-    if (rc != ISURUS_WH_OK) {
+    rc = nc_wh_parse_ts(ts_ptr, ts_len, &ts);
+    if (rc != NC_WH_OK) {
         return rc;
     }
 
     if (ts > now_ts && (ts - now_ts) > tol) {
-        return ISURUS_WH_ERR_TIMESTAMP_FUTURE;
+        return NC_WH_ERR_TIMESTAMP_FUTURE;
     }
     if (now_ts > ts && (now_ts - ts) > tol) {
-        return ISURUS_WH_ERR_TIMESTAMP_EXPIRED;
+        return NC_WH_ERR_TIMESTAMP_EXPIRED;
     }
 
-    rc = isurus_wh_stripe_hmac_hex(
+    rc = nc_wh_stripe_hmac_hex(
         secret, secret_len, ts_ptr, ts_len, payload, payload_len, expected_hex
     );
-    if (rc != ISURUS_WH_OK) {
-        isurus_wh_zeroize(expected_hex, sizeof(expected_hex));
+    if (rc != NC_WH_OK) {
+        nc_wh_zeroize(expected_hex, sizeof(expected_hex));
         return rc;
     }
 
@@ -655,19 +655,19 @@ static inline int isurus_wh_stripe_verify(
         const char *tok = p;
         size_t tok_len = comma ? (size_t)(comma - p) : strlen(p);
         const char *eq;
-        isurus_wh_trim_slice(&tok, &tok_len);
+        nc_wh_trim_slice(&tok, &tok_len);
         eq = (const char *)memchr(tok, '=', tok_len);
         if (eq) {
             const char *k = tok;
             size_t k_len = (size_t)(eq - tok);
             const char *v = eq + 1;
             size_t v_len = tok_len - k_len - 1U;
-            isurus_wh_trim_slice(&k, &k_len);
-            isurus_wh_trim_slice(&v, &v_len);
+            nc_wh_trim_slice(&k, &k_len);
+            nc_wh_trim_slice(&v, &v_len);
             if (k_len == 2U && k[0] == 'v' && k[1] == '1') {
                 has_v1 = true;
                 if (v_len == 64U) {
-                    matched |= (unsigned)isurus_wh_ct_hexeq(v, expected_hex, 64U);
+                    matched |= (unsigned)nc_wh_ct_hexeq(v, expected_hex, 64U);
                 }
             }
         }
@@ -677,25 +677,25 @@ static inline int isurus_wh_stripe_verify(
         p = comma + 1;
     }
 
-    isurus_wh_zeroize(expected_hex, sizeof(expected_hex));
+    nc_wh_zeroize(expected_hex, sizeof(expected_hex));
 
     if (!has_v1) {
-        return ISURUS_WH_ERR_BAD_FORMAT;
+        return NC_WH_ERR_BAD_FORMAT;
     }
     if (matched == 0U) {
-        return ISURUS_WH_ERR_BAD_SIGNATURE;
+        return NC_WH_ERR_BAD_SIGNATURE;
     }
     if (out_ts) {
         *out_ts = ts;
     }
-    return ISURUS_WH_OK;
+    return NC_WH_OK;
 }
 
 /* ------------------------------------------------------------------------- */
 /* GitHub-style Webhook Signer & Verifier (`sha256=<hmac_hex>`)              */
 /* ------------------------------------------------------------------------- */
 
-static inline int isurus_wh_github_sign(
+static inline int nc_wh_github_sign(
     const uint8_t *secret,
     size_t secret_len,
     const uint8_t *payload,
@@ -703,56 +703,56 @@ static inline int isurus_wh_github_sign(
     char *out_header,
     size_t out_size
 ) {
-    uint8_t mac[ISURUS_WH_SHA256_LEN];
+    uint8_t mac[NC_WH_SHA256_LEN];
     int rc;
 
     if ((!secret && secret_len > 0) || (!payload && payload_len > 0) || !out_header) {
-        return ISURUS_WH_ERR_INVALID_ARG;
+        return NC_WH_ERR_INVALID_ARG;
     }
     if (out_size < 7U + 64U + 1U) {
-        return ISURUS_WH_ERR_BUFFER_TOO_SMALL;
+        return NC_WH_ERR_BUFFER_TOO_SMALL;
     }
 
-    isurus_wh_hmac_sha256(secret, secret_len, payload, payload_len, mac);
+    nc_wh_hmac_sha256(secret, secret_len, payload, payload_len, mac);
     memcpy(out_header, "sha256=", 7U);
-    rc = isurus_wh_to_hex(mac, sizeof(mac), out_header + 7U, out_size - 7U);
-    isurus_wh_zeroize(mac, sizeof(mac));
+    rc = nc_wh_to_hex(mac, sizeof(mac), out_header + 7U, out_size - 7U);
+    nc_wh_zeroize(mac, sizeof(mac));
     return rc;
 }
 
-static inline int isurus_wh_github_verify(
+static inline int nc_wh_github_verify(
     const char *header,
     const uint8_t *secret,
     size_t secret_len,
     const uint8_t *payload,
     size_t payload_len
 ) {
-    uint8_t mac[ISURUS_WH_SHA256_LEN];
-    char expected_hex[ISURUS_WH_SHA256_HEX_LEN];
+    uint8_t mac[NC_WH_SHA256_LEN];
+    char expected_hex[NC_WH_SHA256_HEX_LEN];
     size_t hdr_len;
     bool eq;
     int rc;
 
     if (!header || (!secret && secret_len > 0) || (!payload && payload_len > 0)) {
-        return ISURUS_WH_ERR_INVALID_ARG;
+        return NC_WH_ERR_INVALID_ARG;
     }
 
     hdr_len = strlen(header);
     if (hdr_len != 7U + 64U || strncmp(header, "sha256=", 7U) != 0) {
-        return ISURUS_WH_ERR_BAD_FORMAT;
+        return NC_WH_ERR_BAD_FORMAT;
     }
 
-    isurus_wh_hmac_sha256(secret, secret_len, payload, payload_len, mac);
-    rc = isurus_wh_to_hex(mac, sizeof(mac), expected_hex, sizeof(expected_hex));
-    isurus_wh_zeroize(mac, sizeof(mac));
-    if (rc != ISURUS_WH_OK) {
-        isurus_wh_zeroize(expected_hex, sizeof(expected_hex));
+    nc_wh_hmac_sha256(secret, secret_len, payload, payload_len, mac);
+    rc = nc_wh_to_hex(mac, sizeof(mac), expected_hex, sizeof(expected_hex));
+    nc_wh_zeroize(mac, sizeof(mac));
+    if (rc != NC_WH_OK) {
+        nc_wh_zeroize(expected_hex, sizeof(expected_hex));
         return rc;
     }
 
-    eq = isurus_wh_ct_hexeq(header + 7U, expected_hex, 64U);
-    isurus_wh_zeroize(expected_hex, sizeof(expected_hex));
-    return eq ? ISURUS_WH_OK : ISURUS_WH_ERR_BAD_SIGNATURE;
+    eq = nc_wh_ct_hexeq(header + 7U, expected_hex, 64U);
+    nc_wh_zeroize(expected_hex, sizeof(expected_hex));
+    return eq ? NC_WH_OK : NC_WH_ERR_BAD_SIGNATURE;
 }
 
 /* ------------------------------------------------------------------------- */
@@ -760,38 +760,38 @@ static inline int isurus_wh_github_verify(
 /* ------------------------------------------------------------------------- */
 
 typedef struct {
-    char    event_id[ISURUS_WH_MAX_EVENT_ID_LEN];
+    char    event_id[NC_WH_MAX_EVENT_ID_LEN];
     int64_t expires_at;
     bool    in_use;
-} isurus_wh_replay_entry_t;
+} nc_wh_replay_entry_t;
 
 typedef struct {
-    isurus_wh_replay_entry_t *entries;
+    nc_wh_replay_entry_t *entries;
     size_t  capacity;
     size_t  write_idx;
     int64_t default_ttl_sec;
-} isurus_wh_replay_ring_t;
+} nc_wh_replay_ring_t;
 
-static inline int isurus_wh_replay_init(
-    isurus_wh_replay_ring_t *ring,
-    isurus_wh_replay_entry_t *backing,
+static inline int nc_wh_replay_init(
+    nc_wh_replay_ring_t *ring,
+    nc_wh_replay_entry_t *backing,
     size_t capacity,
     int64_t default_ttl_sec
 ) {
     if (!ring || !backing || capacity == 0) {
-        return ISURUS_WH_ERR_INVALID_ARG;
+        return NC_WH_ERR_INVALID_ARG;
     }
     ring->entries = backing;
     ring->capacity = capacity;
     ring->write_idx = 0;
     ring->default_ttl_sec = (default_ttl_sec > 0)
         ? default_ttl_sec
-        : ISURUS_WH_DEFAULT_TOLERANCE_SEC;
+        : NC_WH_DEFAULT_TOLERANCE_SEC;
     memset(backing, 0, capacity * sizeof(*backing));
-    return ISURUS_WH_OK;
+    return NC_WH_OK;
 }
 
-static inline void isurus_wh_replay_reset(isurus_wh_replay_ring_t *ring) {
+static inline void nc_wh_replay_reset(nc_wh_replay_ring_t *ring) {
     if (!ring || !ring->entries || ring->capacity == 0) {
         return;
     }
@@ -799,8 +799,8 @@ static inline void isurus_wh_replay_reset(isurus_wh_replay_ring_t *ring) {
     ring->write_idx = 0;
 }
 
-static inline size_t isurus_wh_replay_active_count(
-    const isurus_wh_replay_ring_t *ring,
+static inline size_t nc_wh_replay_active_count(
+    const nc_wh_replay_ring_t *ring,
     int64_t now_ts
 ) {
     size_t count = 0;
@@ -819,11 +819,11 @@ static inline size_t isurus_wh_replay_active_count(
 /*
  * Check whether `event_id` is currently active in the replay ring.
  * Expired entries (`expires_at <= now_ts`) are evicted lazily on scan.
- * If unseen/expired, records it in the next ring slot and returns ISURUS_WH_OK.
+ * If unseen/expired, records it in the next ring slot and returns NC_WH_OK.
  * If `ttl_sec <= 0`, `ring->default_ttl_sec` is used.
  */
-static inline int isurus_wh_replay_check_and_add(
-    isurus_wh_replay_ring_t *ring,
+static inline int nc_wh_replay_check_and_add(
+    nc_wh_replay_ring_t *ring,
     const char *event_id,
     int64_t now_ts,
     int64_t ttl_sec
@@ -831,20 +831,20 @@ static inline int isurus_wh_replay_check_and_add(
     size_t id_len;
     size_t i;
     int64_t eff_ttl;
-    isurus_wh_replay_entry_t *slot;
+    nc_wh_replay_entry_t *slot;
 
     if (!ring || !ring->entries || ring->capacity == 0 || !event_id) {
-        return ISURUS_WH_ERR_INVALID_ARG;
+        return NC_WH_ERR_INVALID_ARG;
     }
     id_len = strlen(event_id);
-    if (id_len == 0 || id_len >= ISURUS_WH_MAX_EVENT_ID_LEN) {
-        return ISURUS_WH_ERR_INVALID_ARG;
+    if (id_len == 0 || id_len >= NC_WH_MAX_EVENT_ID_LEN) {
+        return NC_WH_ERR_INVALID_ARG;
     }
 
     eff_ttl = (ttl_sec > 0) ? ttl_sec : ring->default_ttl_sec;
 
     for (i = 0; i < ring->capacity; i++) {
-        isurus_wh_replay_entry_t *e = &ring->entries[i];
+        nc_wh_replay_entry_t *e = &ring->entries[i];
         if (!e->in_use) {
             continue;
         }
@@ -855,7 +855,7 @@ static inline int isurus_wh_replay_check_and_add(
             continue;
         }
         if (strcmp(e->event_id, event_id) == 0) {
-            return ISURUS_WH_ERR_REPLAY;
+            return NC_WH_ERR_REPLAY;
         }
     }
 
@@ -864,7 +864,7 @@ static inline int isurus_wh_replay_check_and_add(
     slot->expires_at = now_ts + eff_ttl;
     slot->in_use = true;
     ring->write_idx = (ring->write_idx + 1U) % ring->capacity;
-    return ISURUS_WH_OK;
+    return NC_WH_OK;
 }
 
 /* ------------------------------------------------------------------------- */
@@ -875,10 +875,10 @@ typedef struct {
     bool allow_http;      /* false: require https:// */
     bool allow_loopback;  /* false: block 127.0.0.0/8, ::1, localhost */
     bool allow_private;   /* false: block RFC1918, CGNAT, ULA */
-} isurus_wh_ssrf_config_t;
+} nc_wh_ssrf_config_t;
 
-static inline isurus_wh_ssrf_config_t isurus_wh_ssrf_default_config(void) {
-    isurus_wh_ssrf_config_t cfg;
+static inline nc_wh_ssrf_config_t nc_wh_ssrf_default_config(void) {
+    nc_wh_ssrf_config_t cfg;
     cfg.allow_http = false;
     cfg.allow_loopback = false;
     cfg.allow_private = false;
@@ -886,7 +886,7 @@ static inline isurus_wh_ssrf_config_t isurus_wh_ssrf_default_config(void) {
 }
 
 /* Strict dotted-quad IPv4 parser (rejects leading zeros, hex, shorthand). */
-static inline bool isurus_wh_parse_ipv4(const char *s, size_t len, uint8_t out[4]) {
+static inline bool nc_wh_parse_ipv4(const char *s, size_t len, uint8_t out[4]) {
     size_t pos = 0;
     int octet;
     if (!s || len < 7U || len > 15U || !out) {
@@ -923,7 +923,7 @@ static inline bool isurus_wh_parse_ipv4(const char *s, size_t len, uint8_t out[4
     return pos == len;
 }
 
-static inline int isurus_wh_hex_val(char c) {
+static inline int nc_wh_hex_val(char c) {
     if (c >= '0' && c <= '9') {
         return c - '0';
     }
@@ -937,7 +937,7 @@ static inline int isurus_wh_hex_val(char c) {
 }
 
 /* Strict RFC 4291 IPv6 literal parser supporting `::` and trailing IPv4. */
-static inline bool isurus_wh_parse_ipv6(const char *s, size_t len, uint8_t out[16]) {
+static inline bool nc_wh_parse_ipv6(const char *s, size_t len, uint8_t out[16]) {
     uint16_t head[8];
     uint16_t tail[8];
     size_t head_n = 0;
@@ -977,7 +977,7 @@ static inline bool isurus_wh_parse_ipv6(const char *s, size_t len, uint8_t out[1
         }
         if (has_dot) {
             uint8_t v4[4];
-            if (!isurus_wh_parse_ipv4(seg_start, len - pos, v4)) {
+            if (!nc_wh_parse_ipv4(seg_start, len - pos, v4)) {
                 return false;
             }
             if ((!seen_dcolon && head_n != 6U) ||
@@ -996,7 +996,7 @@ static inline bool isurus_wh_parse_ipv6(const char *s, size_t len, uint8_t out[1
         }
 
         while (pos < len && s[pos] != ':') {
-            int hv = isurus_wh_hex_val(s[pos]);
+            int hv = nc_wh_hex_val(s[pos]);
             if (hv < 0 || digits >= 4U) {
                 return false;
             }
@@ -1067,7 +1067,7 @@ static inline bool isurus_wh_parse_ipv6(const char *s, size_t len, uint8_t out[1
     return true;
 }
 
-static inline bool isurus_wh_looks_like_obfuscated_ipv4(const char *s, size_t len) {
+static inline bool nc_wh_looks_like_obfuscated_ipv4(const char *s, size_t len) {
     size_t i;
     bool all_digits_or_dot = true;
     bool all_hex_or_dot = true;
@@ -1085,7 +1085,7 @@ static inline bool isurus_wh_looks_like_obfuscated_ipv4(const char *s, size_t le
         if (!is_dig && !is_dot) {
             all_digits_or_dot = false;
         }
-        if (!isurus_wh_is_hex_char(c) && !is_dot && !is_hex_pref) {
+        if (!nc_wh_is_hex_char(c) && !is_dot && !is_hex_pref) {
             all_hex_or_dot = false;
         }
     }
@@ -1103,12 +1103,12 @@ static inline bool isurus_wh_looks_like_obfuscated_ipv4(const char *s, size_t le
     return false;
 }
 
-static inline bool isurus_wh_is_blocked_ipv4(
+static inline bool nc_wh_is_blocked_ipv4(
     const uint8_t ip[4],
-    const isurus_wh_ssrf_config_t *cfg
+    const nc_wh_ssrf_config_t *cfg
 ) {
-    isurus_wh_ssrf_config_t dflt = isurus_wh_ssrf_default_config();
-    const isurus_wh_ssrf_config_t *c = cfg ? cfg : &dflt;
+    nc_wh_ssrf_config_t dflt = nc_wh_ssrf_default_config();
+    const nc_wh_ssrf_config_t *c = cfg ? cfg : &dflt;
 
     /* 0.0.0.0/8 — unspecified */
     if (ip[0] == 0U) {
@@ -1145,12 +1145,12 @@ static inline bool isurus_wh_is_blocked_ipv4(
     return false;
 }
 
-static inline bool isurus_wh_is_blocked_ipv6(
+static inline bool nc_wh_is_blocked_ipv6(
     const uint8_t ip[16],
-    const isurus_wh_ssrf_config_t *cfg
+    const nc_wh_ssrf_config_t *cfg
 ) {
-    isurus_wh_ssrf_config_t dflt = isurus_wh_ssrf_default_config();
-    const isurus_wh_ssrf_config_t *c = cfg ? cfg : &dflt;
+    nc_wh_ssrf_config_t dflt = nc_wh_ssrf_default_config();
+    const nc_wh_ssrf_config_t *c = cfg ? cfg : &dflt;
     bool lead12_zero = true;
     bool lead10_zero = true;
     size_t i;
@@ -1176,17 +1176,17 @@ static inline bool isurus_wh_is_blocked_ipv6(
     }
     /* ::ffff:0:0/96 (IPv4-mapped IPv6) */
     if (lead10_zero && ip[10] == 0xffU && ip[11] == 0xffU) {
-        return isurus_wh_is_blocked_ipv4(ip + 12U, c);
+        return nc_wh_is_blocked_ipv4(ip + 12U, c);
     }
     /* ::/96 (deprecated IPv4-compatible IPv6) */
     if (lead12_zero) {
-        return isurus_wh_is_blocked_ipv4(ip + 12U, c);
+        return nc_wh_is_blocked_ipv4(ip + 12U, c);
     }
     /* 64:ff9b::/96 (NAT64 well-known prefix) */
     if (ip[0] == 0x00U && ip[1] == 0x64U && ip[2] == 0xffU && ip[3] == 0x9bU &&
         ip[4] == 0U && ip[5] == 0U && ip[6] == 0U && ip[7] == 0U &&
         ip[8] == 0U && ip[9] == 0U && ip[10] == 0U && ip[11] == 0U) {
-        return isurus_wh_is_blocked_ipv4(ip + 12U, c);
+        return nc_wh_is_blocked_ipv4(ip + 12U, c);
     }
     /* fe80::/10 (link-local — always blocked) */
     if (ip[0] == 0xfeU && (ip[1] & 0xc0U) == 0x80U) {
@@ -1203,85 +1203,85 @@ static inline bool isurus_wh_is_blocked_ipv6(
     return false;
 }
 
-static inline int isurus_wh_validate_ip(
+static inline int nc_wh_validate_ip(
     const char *ip_str,
-    const isurus_wh_ssrf_config_t *cfg
+    const nc_wh_ssrf_config_t *cfg
 ) {
     size_t len;
     uint8_t v4[4];
     uint8_t v6[16];
     if (!ip_str) {
-        return ISURUS_WH_ERR_INVALID_ARG;
+        return NC_WH_ERR_INVALID_ARG;
     }
     len = strlen(ip_str);
     if (len == 0) {
-        return ISURUS_WH_ERR_INVALID_ARG;
+        return NC_WH_ERR_INVALID_ARG;
     }
     if (ip_str[0] == '[' && ip_str[len - 1U] == ']') {
         ip_str++;
         len -= 2U;
     }
-    if (isurus_wh_parse_ipv4(ip_str, len, v4)) {
-        return isurus_wh_is_blocked_ipv4(v4, cfg)
-            ? ISURUS_WH_ERR_SSRF_BLOCKED_IP
-            : ISURUS_WH_OK;
+    if (nc_wh_parse_ipv4(ip_str, len, v4)) {
+        return nc_wh_is_blocked_ipv4(v4, cfg)
+            ? NC_WH_ERR_SSRF_BLOCKED_IP
+            : NC_WH_OK;
     }
-    if (isurus_wh_parse_ipv6(ip_str, len, v6)) {
-        return isurus_wh_is_blocked_ipv6(v6, cfg)
-            ? ISURUS_WH_ERR_SSRF_BLOCKED_IP
-            : ISURUS_WH_OK;
+    if (nc_wh_parse_ipv6(ip_str, len, v6)) {
+        return nc_wh_is_blocked_ipv6(v6, cfg)
+            ? NC_WH_ERR_SSRF_BLOCKED_IP
+            : NC_WH_OK;
     }
-    return ISURUS_WH_ERR_SSRF_HOST;
+    return NC_WH_ERR_SSRF_HOST;
 }
 
-static inline bool isurus_wh_ieq_n(const char *a, const char *b, size_t n) {
+static inline bool nc_wh_ieq_n(const char *a, const char *b, size_t n) {
     size_t i;
     for (i = 0; i < n; i++) {
-        if (isurus_wh_ascii_lower_u8((uint8_t)a[i]) !=
-            isurus_wh_ascii_lower_u8((uint8_t)b[i])) {
+        if (nc_wh_ascii_lower_u8((uint8_t)a[i]) !=
+            nc_wh_ascii_lower_u8((uint8_t)b[i])) {
             return false;
         }
     }
     return true;
 }
 
-static inline bool isurus_wh_is_localhost_name(const char *host, size_t len) {
+static inline bool nc_wh_is_localhost_name(const char *host, size_t len) {
     while (len > 0 && host[len - 1U] == '.') {
         len--;
     }
-    if (len == 9U && isurus_wh_ieq_n(host, "localhost", 9U)) {
+    if (len == 9U && nc_wh_ieq_n(host, "localhost", 9U)) {
         return true;
     }
-    if (len > 10U && isurus_wh_ieq_n(host + len - 10U, ".localhost", 10U)) {
+    if (len > 10U && nc_wh_ieq_n(host + len - 10U, ".localhost", 10U)) {
         return true;
     }
     return false;
 }
 
-static inline int isurus_wh_validate_port(const char *p, size_t len) {
+static inline int nc_wh_validate_port(const char *p, size_t len) {
     uint32_t port = 0;
     size_t i;
     if (len == 0 || len > 5U) {
-        return ISURUS_WH_ERR_SSRF_HOST;
+        return NC_WH_ERR_SSRF_HOST;
     }
     for (i = 0; i < len; i++) {
         if (p[i] < '0' || p[i] > '9') {
-            return ISURUS_WH_ERR_SSRF_HOST;
+            return NC_WH_ERR_SSRF_HOST;
         }
         port = port * 10U + (uint32_t)(p[i] - '0');
     }
     if (port == 0U || port > 65535U) {
-        return ISURUS_WH_ERR_SSRF_HOST;
+        return NC_WH_ERR_SSRF_HOST;
     }
-    return ISURUS_WH_OK;
+    return NC_WH_OK;
 }
 
-static inline int isurus_wh_validate_url(
+static inline int nc_wh_validate_url(
     const char *url,
-    const isurus_wh_ssrf_config_t *cfg
+    const nc_wh_ssrf_config_t *cfg
 ) {
-    isurus_wh_ssrf_config_t dflt = isurus_wh_ssrf_default_config();
-    const isurus_wh_ssrf_config_t *c = cfg ? cfg : &dflt;
+    nc_wh_ssrf_config_t dflt = nc_wh_ssrf_default_config();
+    const nc_wh_ssrf_config_t *c = cfg ? cfg : &dflt;
     size_t url_len;
     size_t i;
     const char *auth;
@@ -1294,28 +1294,28 @@ static inline int isurus_wh_validate_url(
     uint8_t v6[16];
 
     if (!url) {
-        return ISURUS_WH_ERR_INVALID_ARG;
+        return NC_WH_ERR_INVALID_ARG;
     }
     url_len = strlen(url);
     if (url_len == 0) {
-        return ISURUS_WH_ERR_INVALID_ARG;
+        return NC_WH_ERR_INVALID_ARG;
     }
     for (i = 0; i < url_len; i++) {
         unsigned char ch = (unsigned char)url[i];
         if (ch <= 0x20U || ch == 0x7fU) {
-            return ISURUS_WH_ERR_BAD_FORMAT;
+            return NC_WH_ERR_BAD_FORMAT;
         }
     }
 
-    if (url_len >= 8U && isurus_wh_ieq_n(url, "https://", 8U)) {
+    if (url_len >= 8U && nc_wh_ieq_n(url, "https://", 8U)) {
         auth = url + 8U;
-    } else if (url_len >= 7U && isurus_wh_ieq_n(url, "http://", 7U)) {
+    } else if (url_len >= 7U && nc_wh_ieq_n(url, "http://", 7U)) {
         if (!c->allow_http) {
-            return ISURUS_WH_ERR_SSRF_SCHEME;
+            return NC_WH_ERR_SSRF_SCHEME;
         }
         auth = url + 7U;
     } else {
-        return ISURUS_WH_ERR_SSRF_SCHEME;
+        return NC_WH_ERR_SSRF_SCHEME;
     }
 
     auth_end = auth;
@@ -1324,27 +1324,27 @@ static inline int isurus_wh_validate_url(
     }
     auth_len = (size_t)(auth_end - auth);
     if (auth_len == 0) {
-        return ISURUS_WH_ERR_SSRF_HOST;
+        return NC_WH_ERR_SSRF_HOST;
     }
     /* Reject userinfo (`user:pass@host`) to prevent parser-differential SSRF. */
     if (memchr(auth, '@', auth_len) != NULL) {
-        return ISURUS_WH_ERR_SSRF_HOST;
+        return NC_WH_ERR_SSRF_HOST;
     }
 
     if (auth[0] == '[') {
         const char *rb = (const char *)memchr(auth, ']', auth_len);
         if (!rb) {
-            return ISURUS_WH_ERR_SSRF_HOST;
+            return NC_WH_ERR_SSRF_HOST;
         }
         host = auth + 1U;
         host_len = (size_t)(rb - host);
         is_bracketed_v6 = true;
         if (rb + 1U < auth_end) {
             if (rb[1] != ':') {
-                return ISURUS_WH_ERR_SSRF_HOST;
+                return NC_WH_ERR_SSRF_HOST;
             }
-            if (isurus_wh_validate_port(rb + 2U, (size_t)(auth_end - (rb + 2U))) != ISURUS_WH_OK) {
-                return ISURUS_WH_ERR_SSRF_HOST;
+            if (nc_wh_validate_port(rb + 2U, (size_t)(auth_end - (rb + 2U))) != NC_WH_OK) {
+                return NC_WH_ERR_SSRF_HOST;
             }
         }
     } else {
@@ -1352,8 +1352,8 @@ static inline int isurus_wh_validate_url(
         if (colon) {
             host = auth;
             host_len = (size_t)(colon - auth);
-            if (isurus_wh_validate_port(colon + 1U, (size_t)(auth_end - (colon + 1U))) != ISURUS_WH_OK) {
-                return ISURUS_WH_ERR_SSRF_HOST;
+            if (nc_wh_validate_port(colon + 1U, (size_t)(auth_end - (colon + 1U))) != NC_WH_OK) {
+                return NC_WH_ERR_SSRF_HOST;
             }
         } else {
             host = auth;
@@ -1362,37 +1362,37 @@ static inline int isurus_wh_validate_url(
     }
 
     if (host_len == 0) {
-        return ISURUS_WH_ERR_SSRF_HOST;
+        return NC_WH_ERR_SSRF_HOST;
     }
 
     if (is_bracketed_v6) {
-        if (!isurus_wh_parse_ipv6(host, host_len, v6)) {
-            return ISURUS_WH_ERR_SSRF_HOST;
+        if (!nc_wh_parse_ipv6(host, host_len, v6)) {
+            return NC_WH_ERR_SSRF_HOST;
         }
-        return isurus_wh_is_blocked_ipv6(v6, c)
-            ? ISURUS_WH_ERR_SSRF_BLOCKED_IP
-            : ISURUS_WH_OK;
+        return nc_wh_is_blocked_ipv6(v6, c)
+            ? NC_WH_ERR_SSRF_BLOCKED_IP
+            : NC_WH_OK;
     }
 
-    if (isurus_wh_is_localhost_name(host, host_len)) {
-        return c->allow_loopback ? ISURUS_WH_OK : ISURUS_WH_ERR_SSRF_BLOCKED_IP;
+    if (nc_wh_is_localhost_name(host, host_len)) {
+        return c->allow_loopback ? NC_WH_OK : NC_WH_ERR_SSRF_BLOCKED_IP;
     }
 
-    if (isurus_wh_parse_ipv4(host, host_len, v4)) {
-        return isurus_wh_is_blocked_ipv4(v4, c)
-            ? ISURUS_WH_ERR_SSRF_BLOCKED_IP
-            : ISURUS_WH_OK;
+    if (nc_wh_parse_ipv4(host, host_len, v4)) {
+        return nc_wh_is_blocked_ipv4(v4, c)
+            ? NC_WH_ERR_SSRF_BLOCKED_IP
+            : NC_WH_OK;
     }
 
-    if (isurus_wh_looks_like_obfuscated_ipv4(host, host_len)) {
-        return ISURUS_WH_ERR_SSRF_BLOCKED_IP;
+    if (nc_wh_looks_like_obfuscated_ipv4(host, host_len)) {
+        return NC_WH_ERR_SSRF_BLOCKED_IP;
     }
 
-    return ISURUS_WH_OK;
+    return NC_WH_OK;
 }
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* ISURUS_WEBHOOK_SEC_H */
+#endif /* NC_WEBHOOK_SEC_H */

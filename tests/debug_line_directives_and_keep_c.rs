@@ -4,7 +4,7 @@ use std::process::Command;
 #[test]
 fn non_debug_emits_zero_line_directives_and_debug_emits_them_with_keep_c() {
     let dir = std::env::temp_dir().join(format!(
-        "isurus_keep_c_line_test_{}",
+        "nc_keep_c_line_test_{}",
         std::process::id()
     ));
     let _ = fs::remove_dir_all(&dir);
@@ -30,7 +30,7 @@ fn non_debug_emits_zero_line_directives_and_debug_emits_them_with_keep_c() {
             "--keep-c",
         ])
         .output()
-        .expect("run isurus build --keep-c");
+        .expect("run nc build --keep-c");
     assert!(
         st1.status.success(),
         "non-debug build failed: {}",
@@ -56,7 +56,7 @@ fn non_debug_emits_zero_line_directives_and_debug_emits_them_with_keep_c() {
             "--keep-c",
         ])
         .output()
-        .expect("run isurus build --debug --keep-c");
+        .expect("run nc build --debug --keep-c");
     assert!(
         st2.status.success(),
         "debug build failed: {}",

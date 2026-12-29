@@ -6,7 +6,7 @@ mod nc_live_api_server
 //   - Typed route dispatch with path-traversal and CRLF guards
 //   - `#[derive(Json)]` typed serialization / deserialization
 //   - Explicit least-privilege capability annotations (`uses [IO, Net]`)
-//   - Built-in `test_*` unit tests runnable via `isurus test`
+//   - Built-in `test_*` unit tests runnable via `nc test`
 
 // ---------------------------------------------------------------------------
 // Typed domain models (`#[derive(Json)]`)
@@ -230,7 +230,7 @@ pub fn dispatch_request(raw_req: str) -> str
             let active = prices.filter(|p| p > 0)
             let h = HealthPayload {
                 status: "ok",
-                service: "isurus-live-api-server",
+                service: "nc-live-api-server",
                 version: "0.1.0",
                 active_items: active.len(),
             }
@@ -238,7 +238,7 @@ pub fn dispatch_request(raw_req: str) -> str
         }
         Route.CatalogSummary => {
             // 10% discount (1000 bps) + 7% VAT (700 bps)
-            let summary = compute_catalog_summary("isurus-live-api-server", prices, 1000, 700)
+            let summary = compute_catalog_summary("nc-live-api-server", prices, 1000, 700)
             return http_json(200, CatalogSummary_to_json(summary))
         }
         Route.ItemById(id) => {
@@ -269,7 +269,7 @@ pub fn dispatch_request(raw_req: str) -> str
 }
 
 // ---------------------------------------------------------------------------
-// Built-in unit tests (`isurus test`)
+// Built-in unit tests (`nc test`)
 // ---------------------------------------------------------------------------
 
 pub fn test_lambda_catalog_pipeline() {

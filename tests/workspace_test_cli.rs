@@ -11,7 +11,7 @@ fn unique_temp_dir(prefix: &str) -> PathBuf {
 
 #[test]
 fn workspace_test_passes_valid_members_and_skips_excluded() {
-    let root = unique_temp_dir("isurus_workspace_test_pass");
+    let root = unique_temp_dir("nc_workspace_test_pass");
     let root_manifest = root.join("nc.toml");
     fs::write(
         &root_manifest,
@@ -136,7 +136,7 @@ pub fn test_always_fails() -> bool {
         .args(["test", "--workspace", "--manifest"])
         .arg(&root_manifest)
         .output()
-        .expect("run isurus test --workspace");
+        .expect("run nc test --workspace");
 
     let stdout = String::from_utf8_lossy(&output.stdout);
     let stderr = String::from_utf8_lossy(&output.stderr);
@@ -169,7 +169,7 @@ pub fn test_always_fails() -> bool {
 
 #[test]
 fn workspace_test_fails_when_member_test_fails() {
-    let root = unique_temp_dir("isurus_workspace_test_fail");
+    let root = unique_temp_dir("nc_workspace_test_fail");
     let root_manifest = root.join("nc.toml");
     fs::write(
         &root_manifest,
@@ -250,7 +250,7 @@ pub fn test_boom() -> bool {
         .args(["test", "--workspace", "--manifest"])
         .arg(&root_manifest)
         .output()
-        .expect("run isurus test --workspace");
+        .expect("run nc test --workspace");
 
     let stdout = String::from_utf8_lossy(&output.stdout);
     let stderr = String::from_utf8_lossy(&output.stderr);

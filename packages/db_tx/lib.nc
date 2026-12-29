@@ -11,7 +11,7 @@ pub enum TxStatus {
 
 // Transaction state machine record.
 // `status` stores the enum tag from `tx_status_to_i64(TxStatus.*)`
-// to avoid Isurus C codegen struct-before-enum ordering issues.
+// to avoid Nomancry C codegen struct-before-enum ordering issues.
 pub struct TxState {
     status: i64,
     savepoints: vec[str],

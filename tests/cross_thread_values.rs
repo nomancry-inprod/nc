@@ -7,13 +7,13 @@ use std::process::{Command, Output};
 const VALUES: &str = include_str!("fixtures/cross_thread_values.nc");
 
 fn dir(name: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("isurus_ct_{}_{}", name, std::process::id()));
+    let d = std::env::temp_dir().join(format!("nc_ct_{}_{}", name, std::process::id()));
     let _ = fs::remove_dir_all(&d);
     fs::create_dir_all(&d).unwrap();
     d
 }
 
-fn isurus(d: &Path, args: &[&str]) -> Output {
+fn nc(d: &Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_nc")).current_dir(d).args(args).output().unwrap()
 }
 
@@ -29,10 +29,10 @@ fn run_many(name: &str, src: &str, runs: usize, flags: Option<&str>, expected: &
     let mut build = Command::new(env!("CARGO_BIN_EXE_nc"));
     build.current_dir(&d).args(["build", "main.nc", "-o"]).arg(&exe);
     // The build cache does not look at C flags.
-    build.env("ISURUS_NO_CACHE", "1");
+    build.env("NC_NO_CACHE", "1");
     if let Some(flags) = flags {
-        let inherited = std::env::var("ISURUS_CC_FLAGS").unwrap_or_default();
-        build.env("ISURUS_CC_FLAGS", format!("{inherited} {flags}"));
+        let inherited = std::env::var("NC_CC_FLAGS").unwrap_or_default();
+        build.env("NC_CC_FLAGS", format!("{inherited} {flags}"));
     }
     let o = build.output().unwrap();
     assert!(o.status.success(), "{}", text(&o.stderr));
@@ -47,7 +47,7 @@ fn run_many(name: &str, src: &str, runs: usize, flags: Option<&str>, expected: &
 fn check(name: &str, src: &str) -> (bool, String) {
     let d = dir(name);
     fs::write(d.join("main.nc"), src).unwrap();
-    let o = isurus(&d, &["check", "main.nc"]);
+    let o = nc(&d, &["check", "main.nc"]);
     let _ = fs::remove_dir_all(&d);
     (o.status.success(), text(&o.stdout) + &text(&o.stderr))
 }
@@ -68,7 +68,7 @@ fn threads_keep_value_semantics() {
 #[cfg(unix)]
 #[test]
 fn counts_work_without_atomic_builtins() {
-    run_many("locked", VALUES, 3, Some("-DISURUS_RC_NO_ATOMICS"), "wrong 0, live 0\n");
+    run_many("locked", VALUES, 3, Some("-DNC_RC_NO_ATOMICS"), "wrong 0, live 0\n");
 }
 
 #[test]

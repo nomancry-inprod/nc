@@ -66,7 +66,7 @@ pub fn test_redis_live_set_get_del() -> bool
         return false
     }
     let mut ok = true
-    match cmd_set("isurus:e2e:key", "hello") {
+    match cmd_set("nc:e2e:key", "hello") {
         Ok(wire) => {
             match redis_roundtrip(fd, wire) {
                 Ok(v) => {
@@ -79,7 +79,7 @@ pub fn test_redis_live_set_get_del() -> bool
         }
         Err(_) => ok = false,
     }
-    match cmd_get("isurus:e2e:key") {
+    match cmd_get("nc:e2e:key") {
         Ok(wire) => {
             match redis_roundtrip(fd, wire) {
                 Ok(v) => {
@@ -92,7 +92,7 @@ pub fn test_redis_live_set_get_del() -> bool
         }
         Err(_) => ok = false,
     }
-    match cmd_del("isurus:e2e:key") {
+    match cmd_del("nc:e2e:key") {
         Ok(wire) => {
             match redis_roundtrip(fd, wire) {
                 Ok(v) => {

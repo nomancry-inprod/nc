@@ -2,7 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
 
-fn isurus_bin() -> &'static str {
+fn nc_bin() -> &'static str {
     env!("CARGO_BIN_EXE_nc")
 }
 
@@ -18,7 +18,7 @@ impl TempIsr {
     fn new(name: &str, src: &str) -> Self {
         let mut p = std::env::temp_dir();
         p.push(format!(
-            "isurus_async_chan_{}_{}.nc",
+            "nc_async_chan_{}_{}.nc",
             name,
             std::process::id()
         ));
@@ -35,13 +35,13 @@ impl Drop for TempIsr {
 
 fn run_isr(name: &str, src: &str) -> String {
     let tmp = TempIsr::new(name, src);
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .args(["run", tmp.path.to_str().unwrap()])
         .output()
-        .expect("run isurus");
+        .expect("run nc");
     assert!(
         out.status.success(),
-        "isurus run {} failed:\nstdout:\n{}\nstderr:\n{}",
+        "nc run {} failed:\nstdout:\n{}\nstderr:\n{}",
         name,
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
@@ -216,7 +216,7 @@ fn main() -> unit {
 }
 "#;
     let tmp = TempIsr::new("chan_e215", src);
-    let out = Command::new(isurus_bin())
+    let out = Command::new(nc_bin())
         .args(["check", "--ai", tmp.path.to_str().unwrap()])
         .output()
         .expect("check --ai");

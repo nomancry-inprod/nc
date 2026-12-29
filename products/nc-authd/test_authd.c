@@ -1,5 +1,5 @@
 /*
- * test_authd.c — Unit & integration tests for isurus-authd
+ * test_authd.c — Unit & integration tests for nc-authd
  *
  * Strict ISO C99, zero external deps, NO -lm.
  */
@@ -51,7 +51,7 @@ static void test_passkey_login_and_anticloning(void) {
     int64_t now = 1766739600;
     uint8_t wa_seed[32], wa_seed_copy[32], wa_pk[32];
     uint8_t cred_id[16] = { 10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25 };
-    isurus_wa_cose_key ck;
+    nc_wa_cose_key ck;
     uint8_t chal[16] = { 0x11,0x22,0x33,0x44,0x55,0x66,0x77,0x88,0x99,0xAA,0xBB,0xCC,0xDD,0xEE,0xFF,0x00 };
     uint8_t ad[37], sig[64], bad_sig[64];
     char cd[256];
@@ -64,11 +64,11 @@ static void test_passkey_login_and_anticloning(void) {
     CHECK(authd_demo_seed(s) == AUTHD_OK, "demo seed");
 
     memset(wa_seed, 0x33, sizeof(wa_seed));
-    isurus_wa_ed25519_keypair(wa_pk, wa_seed_copy, wa_seed);
+    nc_wa_ed25519_keypair(wa_pk, wa_seed_copy, wa_seed);
     memset(&ck, 0, sizeof(ck));
-    ck.kty = ISURUS_WA_KTY_OKP;
-    ck.alg = ISURUS_WA_ALG_EDDSA;
-    ck.crv = ISURUS_WA_CRV_ED25519;
+    ck.kty = NC_WA_KTY_OKP;
+    ck.alg = NC_WA_ALG_EDDSA;
+    ck.crv = NC_WA_CRV_ED25519;
     memcpy(ck.x, wa_pk, 32u);
     ck.has_x = 1;
 
@@ -77,12 +77,12 @@ static void test_passkey_login_and_anticloning(void) {
 
     /* Valid assertion with signCount=11 */
     CHECK(authd_build_test_assertion(s->rp_id, s->origin, chal, sizeof(chal),
-                                     ISURUS_WA_FLAG_UP | ISURUS_WA_FLAG_UV, 11u,
+                                     NC_WA_FLAG_UP | NC_WA_FLAG_UV, 11u,
                                      wa_seed, ad, cd, &cd_len, sig) == AUTHD_OK,
           "build assertion 11");
     rc = authd_login_passkey(s, cred_id, sizeof(cred_id), chal, sizeof(chal),
                              ad, sizeof(ad), cd, cd_len, sig, sizeof(sig),
-                             1, now, "isurus-api", jwt, sizeof(jwt), &jwt_len);
+                             1, now, "nc-api", jwt, sizeof(jwt), &jwt_len);
     CHECK(rc == AUTHD_OK, "passkey login signCount=11 succeeds");
     CHECK(authd_find_passkey(s, cred_id, sizeof(cred_id))->sign_count == 11u,
           "sign_count updated to 11");
@@ -90,56 +90,56 @@ static void test_passkey_login_and_anticloning(void) {
     /* Anti-cloning: same signCount=11 must fail */
     rc = authd_login_passkey(s, cred_id, sizeof(cred_id), chal, sizeof(chal),
                              ad, sizeof(ad), cd, cd_len, sig, sizeof(sig),
-                             1, now, "isurus-api", jwt, sizeof(jwt), &jwt_len);
-    CHECK(rc == AUTHD_ERR_WEBAUTHN_BASE + ISURUS_WA_ERR_SIGN_COUNT_ROLLBACK,
+                             1, now, "nc-api", jwt, sizeof(jwt), &jwt_len);
+    CHECK(rc == AUTHD_ERR_WEBAUTHN_BASE + NC_WA_ERR_SIGN_COUNT_ROLLBACK,
           "cloning rollback signCount=11 rejected");
 
     /* Anti-cloning: lower signCount=9 must fail */
     CHECK(authd_build_test_assertion(s->rp_id, s->origin, chal, sizeof(chal),
-                                     ISURUS_WA_FLAG_UP | ISURUS_WA_FLAG_UV, 9u,
+                                     NC_WA_FLAG_UP | NC_WA_FLAG_UV, 9u,
                                      wa_seed, ad, cd, &cd_len, sig) == AUTHD_OK,
           "build assertion 9");
     rc = authd_login_passkey(s, cred_id, sizeof(cred_id), chal, sizeof(chal),
                              ad, sizeof(ad), cd, cd_len, sig, sizeof(sig),
-                             1, now, "isurus-api", jwt, sizeof(jwt), &jwt_len);
-    CHECK(rc == AUTHD_ERR_WEBAUTHN_BASE + ISURUS_WA_ERR_SIGN_COUNT_ROLLBACK,
+                             1, now, "nc-api", jwt, sizeof(jwt), &jwt_len);
+    CHECK(rc == AUTHD_ERR_WEBAUTHN_BASE + NC_WA_ERR_SIGN_COUNT_ROLLBACK,
           "cloning rollback signCount=9 rejected");
 
     /* Corrupted signature with signCount=12 must fail and NOT advance sign_count */
     CHECK(authd_build_test_assertion(s->rp_id, s->origin, chal, sizeof(chal),
-                                     ISURUS_WA_FLAG_UP | ISURUS_WA_FLAG_UV, 12u,
+                                     NC_WA_FLAG_UP | NC_WA_FLAG_UV, 12u,
                                      wa_seed, ad, cd, &cd_len, sig) == AUTHD_OK,
           "build assertion 12");
     memcpy(bad_sig, sig, sizeof(bad_sig));
     bad_sig[0] ^= 0xFFu;
     rc = authd_login_passkey(s, cred_id, sizeof(cred_id), chal, sizeof(chal),
                              ad, sizeof(ad), cd, cd_len, bad_sig, sizeof(bad_sig),
-                             1, now, "isurus-api", jwt, sizeof(jwt), &jwt_len);
-    CHECK(rc == AUTHD_ERR_WEBAUTHN_BASE + ISURUS_WA_ERR_SIG_INVALID,
+                             1, now, "nc-api", jwt, sizeof(jwt), &jwt_len);
+    CHECK(rc == AUTHD_ERR_WEBAUTHN_BASE + NC_WA_ERR_SIG_INVALID,
           "bad Ed25519 signature rejected");
     CHECK(authd_find_passkey(s, cred_id, sizeof(cred_id))->sign_count == 11u,
           "sign_count unchanged after failed assertion");
 
     /* Missing UV when require_uv=1 must fail */
     CHECK(authd_build_test_assertion(s->rp_id, s->origin, chal, sizeof(chal),
-                                     ISURUS_WA_FLAG_UP, 12u,
+                                     NC_WA_FLAG_UP, 12u,
                                      wa_seed, ad, cd, &cd_len, sig) == AUTHD_OK,
           "build assertion without UV");
     rc = authd_login_passkey(s, cred_id, sizeof(cred_id), chal, sizeof(chal),
                              ad, sizeof(ad), cd, cd_len, sig, sizeof(sig),
-                             1, now, "isurus-api", jwt, sizeof(jwt), &jwt_len);
-    CHECK(rc == AUTHD_ERR_WEBAUTHN_BASE + ISURUS_WA_ERR_USER_NOT_VERIFIED,
+                             1, now, "nc-api", jwt, sizeof(jwt), &jwt_len);
+    CHECK(rc == AUTHD_ERR_WEBAUTHN_BASE + NC_WA_ERR_USER_NOT_VERIFIED,
           "missing UV rejected when required");
 
     /* Wrong origin must fail */
     CHECK(authd_build_test_assertion(s->rp_id, "https://evil.example", chal, sizeof(chal),
-                                     ISURUS_WA_FLAG_UP | ISURUS_WA_FLAG_UV, 12u,
+                                     NC_WA_FLAG_UP | NC_WA_FLAG_UV, 12u,
                                      wa_seed, ad, cd, &cd_len, sig) == AUTHD_OK,
           "build assertion bad origin");
     rc = authd_login_passkey(s, cred_id, sizeof(cred_id), chal, sizeof(chal),
                              ad, sizeof(ad), cd, cd_len, sig, sizeof(sig),
-                             1, now, "isurus-api", jwt, sizeof(jwt), &jwt_len);
-    CHECK(rc == AUTHD_ERR_WEBAUTHN_BASE + ISURUS_WA_ERR_ORIGIN_MISMATCH,
+                             1, now, "nc-api", jwt, sizeof(jwt), &jwt_len);
+    CHECK(rc == AUTHD_ERR_WEBAUTHN_BASE + NC_WA_ERR_ORIGIN_MISMATCH,
           "wrong origin rejected");
 
     authd_wipe(s);
@@ -151,7 +151,7 @@ static void test_oauth2_pkce_totp_csrf(void) {
     uint64_t now = 1766739600u;
     const char *verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
     const char *wrong_verifier = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
-    char challenge[ISURUS_OAUTH_PKCE_CHALLENGE_LEN + 1u];
+    char challenge[NC_OAUTH_PKCE_CHALLENGE_LEN + 1u];
     char csrf[AUTHD_MAX_CSRF_LEN], csrf_bad[AUTHD_MAX_CSRF_LEN];
     uint8_t nonce[16] = { 1,3,5,7,9,11,13,15,2,4,6,8,10,12,14,16 };
     char totp[16];
@@ -160,8 +160,8 @@ static void test_oauth2_pkce_totp_csrf(void) {
     int rc;
 
     CHECK(authd_demo_seed(s) == AUTHD_OK, "demo seed");
-    CHECK(isurus_oauth_pkce_s256_challenge(verifier, strlen(verifier),
-                                           challenge, sizeof(challenge)) == ISURUS_OAUTH_OK,
+    CHECK(nc_oauth_pkce_s256_challenge(verifier, strlen(verifier),
+                                           challenge, sizeof(challenge)) == NC_OAUTH_OK,
           "compute PKCE S256 challenge");
     CHECK(authd_issue_csrf_state(s, "sess-42", now + 120u,
                                  nonce, sizeof(nonce), csrf, sizeof(csrf), NULL) == AUTHD_OK,
@@ -177,57 +177,57 @@ static void test_oauth2_pkce_totp_csrf(void) {
     authd_str_copy(csrf_bad, sizeof(csrf_bad), csrf);
     csrf_bad[strlen(csrf_bad) - 1u] ^= 0x01;
     rc = authd_oauth_authorize(s, "acme", "alice", "cli-app",
-                               "https://app.isurus.local/callback", "sess-42",
+                               "https://app.nc.local/callback", "sess-42",
                                challenge, csrf_bad, "code-bad-csrf", now, 60u);
     CHECK(rc == AUTHD_ERR_CSRF_INVALID, "tampered csrf rejected");
 
     /* Valid authorize */
     rc = authd_oauth_authorize(s, "acme", "alice", "cli-app",
-                               "https://app.isurus.local/callback", "sess-42",
+                               "https://app.nc.local/callback", "sess-42",
                                challenge, csrf, "code-good-1", now, 60u);
     CHECK(rc == AUTHD_OK, "authorize valid PKCE + CSRF");
 
-    CHECK(isurus_oauth_totp(ISURUS_OAUTH_HASH_SHA1, s->users[0].totp_secret,
+    CHECK(nc_oauth_totp(NC_OAUTH_HASH_SHA1, s->users[0].totp_secret,
                             s->users[0].totp_secret_len, now, 30u, 6u,
-                            totp, sizeof(totp)) == ISURUS_OAUTH_OK,
+                            totp, sizeof(totp)) == NC_OAUTH_OK,
           "compute TOTP");
 
     /* Wrong PKCE verifier rejected */
     rc = authd_oauth_token_exchange(s, "code-good-1", "cli-app",
-                                    "https://app.isurus.local/callback", wrong_verifier,
-                                    "sess-42", csrf, totp, now, "isurus-api",
+                                    "https://app.nc.local/callback", wrong_verifier,
+                                    "sess-42", csrf, totp, now, "nc-api",
                                     jwt, sizeof(jwt), &jwt_len);
     CHECK(rc == AUTHD_ERR_PKCE_MISMATCH, "wrong PKCE verifier rejected");
 
     /* Wrong TOTP rejected */
     rc = authd_oauth_token_exchange(s, "code-good-1", "cli-app",
-                                    "https://app.isurus.local/callback", verifier,
-                                    "sess-42", csrf, "000000", now, "isurus-api",
+                                    "https://app.nc.local/callback", verifier,
+                                    "sess-42", csrf, "000000", now, "nc-api",
                                     jwt, sizeof(jwt), &jwt_len);
     CHECK(rc == AUTHD_ERR_TOTP_INVALID, "wrong TOTP rejected");
 
     /* Valid exchange succeeds */
     rc = authd_oauth_token_exchange(s, "code-good-1", "cli-app",
-                                    "https://app.isurus.local/callback", verifier,
-                                    "sess-42", csrf, totp, now, "isurus-api",
+                                    "https://app.nc.local/callback", verifier,
+                                    "sess-42", csrf, totp, now, "nc-api",
                                     jwt, sizeof(jwt), &jwt_len);
     CHECK(rc == AUTHD_OK, "valid PKCE + CSRF + TOTP exchange succeeds");
 
     /* Single-use auth code replay rejected */
     rc = authd_oauth_token_exchange(s, "code-good-1", "cli-app",
-                                    "https://app.isurus.local/callback", verifier,
-                                    "sess-42", csrf, totp, now, "isurus-api",
+                                    "https://app.nc.local/callback", verifier,
+                                    "sess-42", csrf, totp, now, "nc-api",
                                     jwt, sizeof(jwt), &jwt_len);
     CHECK(rc == AUTHD_ERR_CODE_USED, "replayed auth code rejected");
 
     /* TOTP replay in same 30s window rejected on a fresh auth code */
     rc = authd_oauth_authorize(s, "acme", "alice", "cli-app",
-                               "https://app.isurus.local/callback", "sess-42",
+                               "https://app.nc.local/callback", "sess-42",
                                challenge, csrf, "code-good-2", now, 60u);
     CHECK(rc == AUTHD_OK, "authorize second code");
     rc = authd_oauth_token_exchange(s, "code-good-2", "cli-app",
-                                    "https://app.isurus.local/callback", verifier,
-                                    "sess-42", csrf, totp, now, "isurus-api",
+                                    "https://app.nc.local/callback", verifier,
+                                    "sess-42", csrf, totp, now, "nc-api",
                                     jwt, sizeof(jwt), &jwt_len);
     CHECK(rc == AUTHD_ERR_TOTP_REPLAY, "TOTP replay rejected");
 
@@ -240,41 +240,41 @@ static void test_jwt_jwks_rotation_and_revocation(void) {
     int64_t now = 1766739600;
     char jwt1[AUTHD_MAX_JWT_LEN], jwt2[AUTHD_MAX_JWT_LEN], jwks[AUTHD_MAX_JWKS_LEN];
     size_t len1 = 0u, len2 = 0u, jlen = 0u;
-    isurus_jwt_header hdr;
-    isurus_jwt_claims cl;
+    nc_jwt_header hdr;
+    nc_jwt_claims cl;
     static const uint8_t new_seed[32] = { 0x55 };
 
     CHECK(authd_demo_seed(s) == AUTHD_OK, "demo seed");
-    CHECK(authd_issue_jwt(s, &s->users[0], "isurus-api", "webauthn",
+    CHECK(authd_issue_jwt(s, &s->users[0], "nc-api", "webauthn",
                           now, 600, jwt1, sizeof(jwt1), &len1) == AUTHD_OK,
           "issue jwt1");
-    CHECK(authd_verify_jwt(s, jwt1, len1, "isurus-api", now, &hdr, &cl) == AUTHD_OK,
+    CHECK(authd_verify_jwt(s, jwt1, len1, "nc-api", now, &hdr, &cl) == AUTHD_OK,
           "verify jwt1");
-    CHECK(strcmp(hdr.kid, "isurus-ed25519-k1") == 0, "jwt1 kid matches");
+    CHECK(strcmp(hdr.kid, "nc-ed25519-k1") == 0, "jwt1 kid matches");
 
     /* Wrong audience rejected */
     CHECK(authd_verify_jwt(s, jwt1, len1, "wrong-aud", now, &hdr, &cl) ==
-          AUTHD_ERR_JWT_BASE + ISURUS_JWT_ERR_AUD, "wrong audience rejected");
+          AUTHD_ERR_JWT_BASE + NC_JWT_ERR_AUD, "wrong audience rejected");
 
     /* Expired token rejected */
-    CHECK(authd_verify_jwt(s, jwt1, len1, "isurus-api", now + 700, &hdr, &cl) ==
-          AUTHD_ERR_JWT_BASE + ISURUS_JWT_ERR_EXPIRED, "expired token rejected");
+    CHECK(authd_verify_jwt(s, jwt1, len1, "nc-api", now + 700, &hdr, &cl) ==
+          AUTHD_ERR_JWT_BASE + NC_JWT_ERR_EXPIRED, "expired token rejected");
 
     /* Rotate key & revoke old key */
-    CHECK(authd_rotate_jwt_key(s, "isurus-ed25519-k2", new_seed) == AUTHD_OK, "rotate key");
-    CHECK(authd_issue_jwt(s, &s->users[0], "isurus-api", "webauthn",
+    CHECK(authd_rotate_jwt_key(s, "nc-ed25519-k2", new_seed) == AUTHD_OK, "rotate key");
+    CHECK(authd_issue_jwt(s, &s->users[0], "nc-api", "webauthn",
                           now, 600, jwt2, sizeof(jwt2), &len2) == AUTHD_OK,
           "issue jwt2");
-    CHECK(authd_revoke_jwt_key(s, "isurus-ed25519-k1") == AUTHD_OK, "revoke k1");
-    CHECK(authd_verify_jwt(s, jwt1, len1, "isurus-api", now, &hdr, &cl) ==
-          AUTHD_ERR_JWT_BASE + ISURUS_JWT_ERR_KEY_REVOKED, "revoked k1 jwt rejected");
-    CHECK(authd_verify_jwt(s, jwt2, len2, "isurus-api", now, &hdr, &cl) == AUTHD_OK,
+    CHECK(authd_revoke_jwt_key(s, "nc-ed25519-k1") == AUTHD_OK, "revoke k1");
+    CHECK(authd_verify_jwt(s, jwt1, len1, "nc-api", now, &hdr, &cl) ==
+          AUTHD_ERR_JWT_BASE + NC_JWT_ERR_KEY_REVOKED, "revoked k1 jwt rejected");
+    CHECK(authd_verify_jwt(s, jwt2, len2, "nc-api", now, &hdr, &cl) == AUTHD_OK,
           "active k2 jwt accepted");
 
     /* JWKS JSON contains k2 and NOT revoked k1 */
     CHECK(authd_jwks_json(s, jwks, sizeof(jwks), &jlen) == AUTHD_OK, "jwks json");
-    CHECK(strstr(jwks, "isurus-ed25519-k2") != NULL, "jwks includes active k2");
-    CHECK(strstr(jwks, "isurus-ed25519-k1") == NULL, "jwks omits revoked k1");
+    CHECK(strstr(jwks, "nc-ed25519-k2") != NULL, "jwks includes active k2");
+    CHECK(strstr(jwks, "nc-ed25519-k1") == NULL, "jwks omits revoked k1");
 
     authd_wipe(s);
     free(s);
@@ -288,8 +288,8 @@ static void test_x509_mtls_and_rbac_abac(void) {
     const uint8_t ip_ok[4] = { 10, 0, 1, 42 };
     const uint8_t ip_bad[4] = { 10, 0, 1, 99 };
     char b64[2048], pem[2304];
-    isurus_x509_cert cert;
-    isurus_authz_decision_t dec;
+    nc_x509_cert cert;
+    nc_authz_decision_t dec;
 
     CHECK(authd_demo_seed(s) == AUTHD_OK, "demo seed");
 
@@ -300,13 +300,13 @@ static void test_x509_mtls_and_rbac_abac(void) {
     CHECK(authd_verify_mtls_der(s, der, der_len, now, "gw.acme.local", ip_ok, 4u, &cert) == AUTHD_OK,
           "DER mTLS valid host + IP");
     CHECK(authd_verify_mtls_der(s, der, der_len, now, "evil.acme.local", NULL, 0u, &cert) ==
-          AUTHD_ERR_X509_BASE + ISURUS_X509_ERR_HOST_MISMATCH, "DER SAN DNS mismatch rejected");
+          AUTHD_ERR_X509_BASE + NC_X509_ERR_HOST_MISMATCH, "DER SAN DNS mismatch rejected");
     CHECK(authd_verify_mtls_der(s, der, der_len, now, NULL, ip_bad, 4u, &cert) ==
-          AUTHD_ERR_X509_BASE + ISURUS_X509_ERR_HOST_MISMATCH, "DER SAN IP mismatch rejected");
+          AUTHD_ERR_X509_BASE + NC_X509_ERR_HOST_MISMATCH, "DER SAN IP mismatch rejected");
     CHECK(authd_verify_mtls_der(s, der, der_len, 1956528000, "gw.acme.local", NULL, 0u, &cert) ==
-          AUTHD_ERR_X509_BASE + ISURUS_X509_ERR_EXPIRED, "expired cert rejected");
+          AUTHD_ERR_X509_BASE + NC_X509_ERR_EXPIRED, "expired cert rejected");
     CHECK(authd_verify_mtls_der(s, der, der_len, 1609459200, "gw.acme.local", NULL, 0u, &cert) ==
-          AUTHD_ERR_X509_BASE + ISURUS_X509_ERR_NOT_YET_VALID, "not-yet-valid cert rejected");
+          AUTHD_ERR_X509_BASE + NC_X509_ERR_NOT_YET_VALID, "not-yet-valid cert rejected");
 
     /* PEM roundtrip */
     base64_encode_std(der, der_len, b64, sizeof(b64));
@@ -319,7 +319,7 @@ static void test_x509_mtls_and_rbac_abac(void) {
     /* Multi-Tenant RBAC/ABAC */
     dec = authd_authorize(s, "acme", "alice", "editor", "eng",
                           "acme", "doc.spec", "alice", "staging", "read", "false");
-    CHECK(dec.allowed && dec.reason_code == ISURUS_AUTHZ_ALLOW_RBAC,
+    CHECK(dec.allowed && dec.reason_code == NC_AUTHZ_ALLOW_RBAC,
           "editor inherits viewer read permission");
 
     dec = authd_authorize(s, "acme", "alice", "editor", "eng",
@@ -328,7 +328,7 @@ static void test_x509_mtls_and_rbac_abac(void) {
 
     dec = authd_authorize(s, "acme", "alice", "admin", "eng",
                           "tenant-b", "doc.spec", "bob", "prod", "read", "true");
-    CHECK(!dec.allowed && dec.reason_code == ISURUS_AUTHZ_DENY_TENANT_MISMATCH,
+    CHECK(!dec.allowed && dec.reason_code == NC_AUTHZ_DENY_TENANT_MISMATCH,
           "cross-tenant access denied");
 
     dec = authd_authorize(s, "acme", "alice", "viewer", "eng",
@@ -337,7 +337,7 @@ static void test_x509_mtls_and_rbac_abac(void) {
 
     dec = authd_authorize(s, "acme", "alice", "viewer", "eng",
                           "acme", "svc.auth", "alice", "prod", "deploy", "true");
-    CHECK(dec.allowed && dec.reason_code == ISURUS_AUTHZ_ALLOW_ABAC,
+    CHECK(dec.allowed && dec.reason_code == NC_AUTHZ_ALLOW_ABAC,
           "ABAC allows prod deploy with eng + mTLS");
 
     authd_wipe(s);
@@ -352,7 +352,7 @@ static void test_disk_persistence_and_crash_recovery(void) {
     int64_t now = 1766739600;
     uint8_t wa_seed[32], wa_seed_copy[32], wa_pk[32];
     uint8_t cred_id[12] = { 0xA1,0xA2,0xA3,0xA4,0xB1,0xB2,0xB3,0xB4,0xC1,0xC2,0xC3,0xC4 };
-    isurus_wa_cose_key ck;
+    nc_wa_cose_key ck;
     uint8_t chal[16] = { 9,8,7,6,5,4,3,2,1,0,1,2,3,4,5,6 };
     uint8_t ad[37], sig[64];
     char cd[256];
@@ -360,8 +360,8 @@ static void test_disk_persistence_and_crash_recovery(void) {
     char jwt[AUTHD_MAX_JWT_LEN];
     char rtok1[AUTHD_REFRESH_TOKEN_LEN + 1u], fam_id[AUTHD_FAMILY_ID_LEN];
     char rtok2[AUTHD_REFRESH_TOKEN_LEN + 1u];
-    isurus_jwt_header hdr;
-    isurus_jwt_claims cl;
+    nc_jwt_header hdr;
+    nc_jwt_claims cl;
     FILE *fp;
 
     snprintf(snap_path, sizeof(snap_path), "%s/authd.snapshot", dir);
@@ -380,23 +380,23 @@ static void test_disk_persistence_and_crash_recovery(void) {
     CHECK(authd_user_add_role(s1, "acme", "bob", "admin") == AUTHD_OK, "add role bob");
 
     memset(wa_seed, 0x77, sizeof(wa_seed));
-    isurus_wa_ed25519_keypair(wa_pk, wa_seed_copy, wa_seed);
+    nc_wa_ed25519_keypair(wa_pk, wa_seed_copy, wa_seed);
     memset(&ck, 0, sizeof(ck));
-    ck.kty = ISURUS_WA_KTY_OKP; ck.alg = ISURUS_WA_ALG_EDDSA; ck.crv = ISURUS_WA_CRV_ED25519;
+    ck.kty = NC_WA_KTY_OKP; ck.alg = NC_WA_ALG_EDDSA; ck.crv = NC_WA_CRV_ED25519;
     memcpy(ck.x, wa_pk, 32u); ck.has_x = 1;
     CHECK(authd_register_passkey(s1, "acme", "bob", cred_id, sizeof(cred_id), &ck, 20u) >= 0,
           "register bob passkey");
     CHECK(authd_build_test_assertion(s1->rp_id, s1->origin, chal, sizeof(chal),
-                                     ISURUS_WA_FLAG_UP | ISURUS_WA_FLAG_UV, 21u,
+                                     NC_WA_FLAG_UP | NC_WA_FLAG_UV, 21u,
                                      wa_seed, ad, cd, &cd_len, sig) == AUTHD_OK,
           "build bob assertion 21");
     CHECK(authd_login_passkey(s1, cred_id, sizeof(cred_id), chal, sizeof(chal),
                               ad, sizeof(ad), cd, cd_len, sig, sizeof(sig),
-                              1, now, "isurus-api", jwt, sizeof(jwt), &jwt_len) == AUTHD_OK,
+                              1, now, "nc-api", jwt, sizeof(jwt), &jwt_len) == AUTHD_OK,
           "bob passkey login signCount=21");
 
     /* Issue refresh token & revoke a JWT JTI */
-    CHECK(authd_issue_refresh_token(s1, "acme", "bob", "cli-app", "isurus-api",
+    CHECK(authd_issue_refresh_token(s1, "acme", "bob", "cli-app", "nc-api",
                                     now, 86400, rtok1, fam_id) == AUTHD_OK,
           "issue refresh token persisted");
     CHECK(authd_revoke_jwt_jti(s1, "jti-persisted-revoked", now, now + 3600) == AUTHD_OK,
@@ -405,12 +405,12 @@ static void test_disk_persistence_and_crash_recovery(void) {
     /* Snapshot compaction, then add one more WAL write + simulate torn tail write */
     CHECK(authd_save_snapshot(s1) == AUTHD_OK, "write atomic snapshot");
     CHECK(authd_build_test_assertion(s1->rp_id, s1->origin, chal, sizeof(chal),
-                                     ISURUS_WA_FLAG_UP | ISURUS_WA_FLAG_UV, 22u,
+                                     NC_WA_FLAG_UP | NC_WA_FLAG_UV, 22u,
                                      wa_seed, ad, cd, &cd_len, sig) == AUTHD_OK,
           "build bob assertion 22");
     CHECK(authd_login_passkey(s1, cred_id, sizeof(cred_id), chal, sizeof(chal),
                               ad, sizeof(ad), cd, cd_len, sig, sizeof(sig),
-                              1, now, "isurus-api", jwt, sizeof(jwt), &jwt_len) == AUTHD_OK,
+                              1, now, "nc-api", jwt, sizeof(jwt), &jwt_len) == AUTHD_OK,
           "bob passkey login signCount=22 (WAL after snapshot)");
 
     /* Append garbage bytes to WAL to simulate a crash mid-write */
@@ -437,8 +437,8 @@ static void test_disk_persistence_and_crash_recovery(void) {
     /* Replay signCount=22 after restart must be rejected */
     CHECK(authd_login_passkey(s2, cred_id, sizeof(cred_id), chal, sizeof(chal),
                               ad, sizeof(ad), cd, cd_len, sig, sizeof(sig),
-                              1, now, "isurus-api", jwt, sizeof(jwt), &jwt_len) ==
-          AUTHD_ERR_WEBAUTHN_BASE + ISURUS_WA_ERR_SIGN_COUNT_ROLLBACK,
+                              1, now, "nc-api", jwt, sizeof(jwt), &jwt_len) ==
+          AUTHD_ERR_WEBAUTHN_BASE + NC_WA_ERR_SIGN_COUNT_ROLLBACK,
           "anti-cloning rollback works across restart");
 
     /* Revoked JTI survived restart */
@@ -449,7 +449,7 @@ static void test_disk_persistence_and_crash_recovery(void) {
     CHECK(authd_rotate_refresh_token(s2, rtok1, "cli-app", now + 10, 86400,
                                      rtok2, jwt, &jwt_len, NULL) == AUTHD_OK,
           "refresh token rotated after restart");
-    CHECK(authd_verify_jwt(s2, jwt, jwt_len, "isurus-api", now + 10, &hdr, &cl) == AUTHD_OK,
+    CHECK(authd_verify_jwt(s2, jwt, jwt_len, "nc-api", now + 10, &hdr, &cl) == AUTHD_OK,
           "rotated JWT verifies cleanly");
 
     authd_wipe(s2);
@@ -469,8 +469,8 @@ static void test_rfc9700_rotation_reuse_and_http_routes(void) {
     size_t jwt_len = 0u, rlen = 0u;
     int status = 0;
     const char *reason = "";
-    isurus_jwt_header hdr;
-    isurus_jwt_claims cl;
+    nc_jwt_header hdr;
+    nc_jwt_claims cl;
 
     CHECK(authd_demo_seed(s) == AUTHD_OK, "demo seed");
 
@@ -485,7 +485,7 @@ static void test_rfc9700_rotation_reuse_and_http_routes(void) {
     CHECK(strstr(resp, "\"EdDSA\"") != NULL, "oidc includes EdDSA alg");
 
     /* 2. Issue root refresh token & rotate rtok1 -> rtok2 via HTTP route */
-    CHECK(authd_issue_refresh_token(s, "acme", "alice", "spa-app", "isurus-api",
+    CHECK(authd_issue_refresh_token(s, "acme", "alice", "spa-app", "nc-api",
                                     now, 86400, rtok1, fam_id) == AUTHD_OK,
           "issue root refresh token");
     snprintf(body, sizeof(body), "refresh_token=%s&client_id=spa-app", rtok1);
@@ -521,7 +521,7 @@ static void test_rfc9700_rotation_reuse_and_http_routes(void) {
           "child refresh token revoked after parent reuse attack");
 
     /* 4. JTI Introspection & Revocation via HTTP routes */
-    CHECK(authd_issue_jwt(s, &s->users[0], "isurus-api", "webauthn",
+    CHECK(authd_issue_jwt(s, &s->users[0], "nc-api", "webauthn",
                           now, 600, jwt, sizeof(jwt), &jwt_len) == AUTHD_OK,
           "issue jwt for introspect/revoke");
     snprintf(body, sizeof(body), "token=%s", jwt);
@@ -543,7 +543,7 @@ static void test_rfc9700_rotation_reuse_and_http_routes(void) {
     CHECK(status == 200 && strstr(resp, "\"active\":false") != NULL,
           "introspect reports active=false after revoke");
 
-    CHECK(authd_verify_jwt(s, jwt, jwt_len, "isurus-api", now + 2, &hdr, &cl) ==
+    CHECK(authd_verify_jwt(s, jwt, jwt_len, "nc-api", now + 2, &hdr, &cl) ==
           AUTHD_STORE_ERR_TOKEN_REVOKED,
           "authd_verify_jwt rejects revoked JTI");
 

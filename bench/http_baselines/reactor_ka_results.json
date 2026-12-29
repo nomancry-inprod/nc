@@ -15,7 +15,7 @@
     "python": "3.11.2"
   },
   "servers": {
-    "isurus_server_reactor_ka": {
+    "nc_server_reactor_ka": {
       "port": 18280,
       "binary_bytes": 31440,
       "keep_alive_check": {
@@ -90,7 +90,7 @@
         "sample_errors": []
       }
     },
-    "isurus_server_reactor_close": {
+    "nc_server_reactor_close": {
       "port": 18281,
       "binary_bytes": 27192,
       "keep_alive_check": {

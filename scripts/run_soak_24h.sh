@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Configurable Production Soak Harness for Isurus (default 24h = 86400s; override via DURATION_SECS)
+# Configurable Production Soak Harness for Nomancry (default 24h = 86400s; override via DURATION_SECS)
 # Drives live bench/soak/soak_server.c over HTTP/1.1 and tracks live PID VmRSS, open FDs, errors, and p50/p95/p99 latency.
 set -eu
 
@@ -19,7 +19,7 @@ trap 'rm -rf "$TMPDIR_SOAK"' EXIT
 "$CC_BIN" -std=c99 -D_GNU_SOURCE -O2 -Wall -Wextra -Werror -Iruntime \
   bench/soak/soak_server.c -pthread -o "$TMPDIR_SOAK/soak_server"
 
-echo "=== Isurus Production Daemon Soak Harness ==="
+echo "=== Nomancry Production Daemon Soak Harness ==="
 echo "Duration: ${DURATION_SECS}s | Sample interval: ${SAMPLE_INTERVAL}s | Max RSS drift: ${MAX_RSS_DRIFT_PCT}% | Port: ${SOAK_PORT}"
 
 python3 - "$TMPDIR_SOAK/soak_server" "$DURATION_SECS" "$MAX_RSS_DRIFT_PCT" "$SAMPLE_INTERVAL" "$SOAK_PORT" << 'PYEOF'
