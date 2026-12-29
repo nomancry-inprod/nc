@@ -32,9 +32,9 @@
 | `src/mono.rs`, `src/codegen_c.rs`, `src/cc.rs` | Generic monomorphization, ISO C99 codegen (`#line` source maps, `nc_zeroize`, `nc_secret_barrier`, `--debug`, `--hardened`), and cross-OS C compiler driver |
 | `src/pqc.rs` | Embedded post-quantum cryptography bindings (`ML-KEM-768`, `X-Wing` hybrid KEM, `ML-DSA-65`) |
 | `src/fmt.rs`, `src/audit.rs`, `src/tester.rs`, `src/fuzz.rs` | Canonical formatter, human/diff/SARIF auditor, `test_*` runner, contract fuzzer |
-| `src/lsp.rs`, `src/dap.rs`, `src/mcp.rs` | LSP server (`nc lsp`), DAP server (`nc dap`), and **16-tool** JSON-RPC MCP server (`nc mcp`) |
+| `src/lsp.rs`, `src/dap.rs`, `src/mcp.rs` | LSP server (`nc lsp`), DAP server (`nc dap`), and **17-tool** JSON-RPC MCP server (`nc mcp`) |
 | `runtime/nc_rt.h`, `runtime/nc_mlkem.h`, `runtime/nc_mldsa.h`, `runtime/nc_xwing.h` | Self-contained cross-platform C99 runtime (checked ints, CSPRNG, `ct_eq`, `nc_zeroize`, `nc_secret_barrier`, Perceus RC incl. dynamic `str`, WebSocket frames, streaming stdout, native `HardwareKey`, HTTP/TLS, binary-safe `tcp_read_exact_hex`/`tcp_write_hex`, PQC, policy guards) |
-| `packages/` | **116** standard and ecosystem `.nc` library packages |
+| `packages/` | **118** standard and ecosystem `.nc` library packages |
 | `tests/` | Integration (`tests/integration.rs`), standalone runtime (`tests/installed.rs`), and PQC conformance suites (`tests/mlkem.rs`, `tests/mldsa.rs`) |
 | `examples/`, `docs/`, `ROADMAP.md`, `SPEC.md` | Canonical `.nc` examples, EN/TH/ZH website (`docs/`), roadmap tracking, and language spec |
 | `bench/` | AI self-repair benchmark (`bench/self_repair_bench.py`, `bench/RESULTS.md`) |
@@ -64,8 +64,8 @@ rm -f /tmp/nc_strict.c /tmp/nc_strict
 ## Using `nc` as an AI Agent
 
 - **CLI**: `nc check --ai`, `nc test --ai`, `nc fuzz --ai`, `nc prove --emit-smt2`, `nc audit --sarif`, `nc audit --diff --autonomy-gate`, `nc attest`, `nc cap-diff`, `nc sbom`, `nc fmt --check`, `nc build --debug`, `nc build --hardened`, `nc build --os-sandbox-strict`, `nc doctor --json`, `nc dev`, `nc dap`
-- **MCP Server (`nc mcp`)**: exposes **16 tools** over stdio JSON-RPC:
-  `nc_check`, `nc_audit`, `nc_audit_diff`, `nc_fuzz`, `nc_test`, `nc_attest`, `nc_fmt`, `nc_emit_c`, `nc_run`, `nc_context_pack`, `nc_prove`, `nc_replay`, `nc_trace_diff`, `nc_bindgen_preview`, `nc_audit_capabilities`, `nc_wgsl_preview`
+- **MCP Server (`nc mcp`)**: exposes **17 tools** over stdio JSON-RPC:
+  `nc_check`, `nc_audit`, `nc_audit_diff`, `nc_fuzz`, `nc_test`, `nc_attest`, `nc_fmt`, `nc_emit_c`, `nc_run`, `nc_context_pack`, `nc_prove`, `nc_replay`, `nc_trace_diff`, `nc_bindgen_preview`, `nc_audit_capabilities`, `nc_wgsl_preview`, `nc_bench_summary`
 
 ## Versioning
 
