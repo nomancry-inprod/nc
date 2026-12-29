@@ -1,4 +1,4 @@
-mod nc_math_ops
+mod nc_reflex
 
 // =====================================================================
 // Pure, zero-dependency applied math primitives for NC infrastructure.

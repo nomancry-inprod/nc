@@ -1,5 +1,5 @@
 [package]
-name = "nc_math_ops"
+name = "nc_reflex"
 version = "0.1.0"
 entry = "lib.nc"
 

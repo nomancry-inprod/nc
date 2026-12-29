@@ -1,6 +1,6 @@
-# nc_math_ops
+# nc_reflex
 
-Zero-dependency, pure (`allow = []`), deterministic applied-math primitives for adaptive Nomancry (`nc`) infrastructure services.
+Zero-dependency, pure (`allow = []`), deterministic adaptive reflex primitives for adaptive Nomancry (`nc`) infrastructure services.
 
 ## Primitives
 
@@ -15,5 +15,5 @@ Zero-dependency, pure (`allow = []`), deterministic applied-math primitives for 
 ## Run Tests
 
 ```bash
-nc test packages/nc_math_ops/test_nc_math_ops.nc
+nc test packages/nc_reflex/test_nc_reflex.nc
 ```
