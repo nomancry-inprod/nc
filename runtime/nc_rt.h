@@ -1144,9 +1144,12 @@ static NC_STR_LEN_NOINLINE int64_t nc_str_len_slow(nc_str s, nc_str_rc_shard* sh
         }
         nc_str_rc_unlock(sh);
     }
-    if (res < 0) res = (int64_t)strlen(s);
+    bool from_rc = (res >= 0);
+    if (!from_rc) res = (int64_t)strlen(s);
 #if defined(NC_STR_LEN_TLS)
-    {
+    /* Only cache RC-managed strings; foreign C pointers (e.g. SQLite column buffers)
+     * may be overwritten in place without bumping any shard generation. */
+    if (from_rc) {
         size_t slot = (size_t)(nc_str_len_tls.next++ & 3U);
         nc_str_len_tls.ptr[slot] = key;
         nc_str_len_tls.len[slot] = res;
@@ -1784,10 +1787,7 @@ static inline nc_str nc_str_trim(nc_str s) {
 static inline bool nc_str_eq(nc_str a, nc_str b) {
     if (a == b) return true;
     if (!a || !b) return false;
-    size_t la = nc_str_len_fast(a);
-    size_t lb = nc_str_len_fast(b);
-    if (la != lb) return false;
-    return memcmp(a, b, la) == 0;
+    return strcmp(a, b) == 0;
 }
 
 static inline bool nc_str_starts_with(nc_str s, nc_str prefix) {
