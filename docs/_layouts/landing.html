@@ -6,7 +6,8 @@
   <title>{% if page.title %}{{ page.title }} — {{ site.title }}{% else %}{{ site.title }} v4.0.0{% endif %}</title>
   <meta name="description" content="{{ page.description | default: site.description }}">
   <link rel="icon" type="image/svg+xml" href="{{ '/assets/favicon.svg' | relative_url }}?v=4.0.0">
-  <link rel="stylesheet" href="{{ '/assets/portal2005.css' | relative_url }}?v=4.0.1">
+  <link rel="stylesheet" href="{{ '/assets/portal2005.css' | relative_url }}?v=4.0.2">
+  <script src="{{ '/assets/portal2005.js' | relative_url }}?v=4.0.2" defer></script>
 </head>
 <body>
   <div class="page-shell">
@@ -271,17 +272,20 @@
       };
 
       const installCode = document.getElementById('install-code');
-      document.querySelectorAll('[data-install]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('[data-install]').forEach(b => {
-            b.classList.remove('active');
-            b.setAttribute('aria-selected', 'false');
-          });
-          btn.classList.add('active');
-          btn.setAttribute('aria-selected', 'true');
-          installCode.textContent = INSTALL_CMDS[btn.dataset.install];
+      function selectInstall(k) {
+        if (!INSTALL_CMDS[k]) return;
+        document.querySelectorAll('[data-install]').forEach(b => {
+          const active = b.dataset.install === k;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', active ? 'true' : 'false');
         });
+        installCode.textContent = INSTALL_CMDS[k];
+      }
+      document.querySelectorAll('[data-install]').forEach(btn => {
+        btn.addEventListener('click', () => selectInstall(btn.dataset.install));
       });
+      // Auto-select OS install command for visitor convenience
+      if (/Win/i.test(navigator.userAgent)) selectInstall('win');
 
       const copyBtn = document.getElementById('copy-install');
       copyBtn.addEventListener('click', () => {
@@ -314,9 +318,12 @@
       });
       showCode('cap');
 
-      let lang = (document.documentElement.lang === 'th') ? 'th' : 'en';
+      let savedLang = null;
+      try { savedLang = localStorage.getItem('nc_lang'); } catch (_) {}
+      let lang = savedLang || ((document.documentElement.lang === 'th') ? 'th' : 'en');
       function applyLang(l) {
         lang = l;
+        try { localStorage.setItem('nc_lang', l); } catch (_) {}
         const d = I18N[l];
         document.querySelectorAll('[data-i18n]').forEach(el => {
           if (d[el.dataset.i18n]) el.innerHTML = d[el.dataset.i18n];

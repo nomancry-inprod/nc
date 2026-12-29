@@ -3,8 +3,8 @@ body {
   margin: 0;
   padding: 18px 12px 32px;
   font-family: Verdana, Tahoma, "IBM Plex Sans Thai", Arial, sans-serif;
-  font-size: 12.5px;
-  line-height: 1.55;
+  font-size: 13.5px;
+  line-height: 1.62;
   color: #1f2937;
   background-color: #d6e0ea;
   background-image: repeating-linear-gradient(
@@ -17,6 +17,7 @@ body {
 }
 a { color: #164b8a; text-decoration: none; }
 a:hover { text-decoration: underline; color: #b45309; }
+a:focus-visible, button:focus-visible { outline: 2px solid #d97706; outline-offset: 2px; }
 code, pre { font-family: "Courier New", Consolas, monospace; }
 
 /* Centered 2005 portal shell */
@@ -351,11 +352,16 @@ table.data-table td.wrap { white-space: normal; }
 .feat-item {
   border: 1px solid #d0dbe6;
   background: #f9fbfd;
-  padding: 9px 11px;
+  padding: 10px 12px;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
 }
-.feat-item h3 { margin: 0 0 4px; font-size: 12.5px; color: #103257; }
-.feat-item p { margin: 0; font-size: 11.5px; color: #374151; }
-.feat-item a.more-link { display: inline-block; margin-top: 6px; font-size: 11px; font-weight: bold; }
+.feat-item:hover {
+  background: #fffdf0;
+  border-color: #d4a157;
+}
+.feat-item h3 { margin: 0 0 4px; font-size: 13px; color: #103257; }
+.feat-item p { margin: 0; font-size: 12px; color: #374151; }
+.feat-item a.more-link { display: inline-block; margin-top: 6px; font-size: 11.5px; font-weight: bold; }
 
 /* Sidebar */
 .side-list {
@@ -529,7 +535,48 @@ table.data-table td.wrap { white-space: normal; }
 }
 .svg-caption {
   margin-top: 6px;
-  font-size: 11px;
+  font-size: 11.5px;
   color: #475569;
   text-align: center;
+}
+
+/* UX: Copy button wrapper for doc code blocks */
+.pre-wrap {
+  position: relative;
+  margin: 8px 0 12px;
+}
+.pre-wrap pre { margin: 0; padding-right: 64px; }
+.pre-copy-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  font-family: Verdana, sans-serif;
+  font-size: 10.5px;
+  font-weight: bold;
+  padding: 2px 8px;
+  background: linear-gradient(180deg, #ffffff 0%, #dbe6f2 100%);
+  color: #103257;
+  border: 1px solid #7f9bb8;
+  border-radius: 2px;
+  cursor: pointer;
+}
+.pre-copy-btn:hover { background: linear-gradient(180deg, #fffdf0 0%, #ffe699 100%); }
+.pre-copy-btn.copied {
+  background: linear-gradient(180deg, #4ca853 0%, #2d8033 100%);
+  color: #ffffff;
+  border-color: #1b501f;
+}
+.back-top { font-size: 11px; font-weight: bold; color: #164b8a; }
+
+/* UX: Compact mobile nav horizontal scroll */
+@media (max-width: 640px) {
+  body { padding: 8px 6px 24px; }
+  .nav-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    white-space: nowrap;
+  }
+  .site-header { padding: 12px 14px; }
+  .brand-title { font-size: 22px; }
 }
