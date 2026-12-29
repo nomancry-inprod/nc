@@ -139,7 +139,7 @@ static void test_connect_connack(void) {
         c.clean_start = 1U;
         c.keep_alive = 60U;
         c.client_id = "nc-311";
-        c.client_id_len = 7U;
+        c.client_id_len = 6U;
         c.has_will = 1U;
         c.will_qos = 1U;
         c.will_retain = 1U;
@@ -161,7 +161,7 @@ static void test_connect_connack(void) {
             d.protocol_level == NC_MQTT_PROTO_311 &&
             d.clean_start == 1U &&
             d.keep_alive == 60U &&
-            d.client_id_len == 7U && memcmp(d.client_id, "nc-311", 7U) == 0 &&
+            d.client_id_len == 6U && memcmp(d.client_id, "nc-311", 6U) == 0 &&
             d.has_will == 1U && d.will_qos == 1U && d.will_retain == 1U &&
             d.will_topic_len == 17U && memcmp(d.will_topic, "clients/nc/status", 17U) == 0 &&
             d.will_payload_len == 7U && memcmp(d.will_payload, will_pay, 7U) == 0 &&
@@ -182,7 +182,7 @@ static void test_connect_connack(void) {
         c.clean_start = 1U;
         c.keep_alive = 120U;
         c.client_id = "nc-50";
-        c.client_id_len = 9U;
+        c.client_id_len = 5U;
         c.properties = props;
         c.properties_len = (uint32_t)sizeof(props);
         c.has_will = 1U;

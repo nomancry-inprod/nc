@@ -77,7 +77,7 @@ static void test_lz4_roundtrip(void) {
     {
         size_t rep_clen = 0, rle_clen = 0;
         for (i = 0; i < sizeof(rep); i++) {
-            rep[i] = (uint8_t)("nc-streaming-lz4-test-block-"[i & 31U]);
+            rep[i] = (uint8_t)("nc-streaming-lz4-test-block-"[i % 28U]);
         }
         assert(nc_cmp_lz4_compress(rep, sizeof(rep), comp, sizeof(comp), &rep_clen) == NC_CMP_OK);
         assert(rep_clen < sizeof(rep) / 10U);
