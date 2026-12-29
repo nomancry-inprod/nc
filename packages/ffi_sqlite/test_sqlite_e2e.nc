@@ -2,7 +2,7 @@ mod test_sqlite_e2e
 
 // Live .nc -> SQLite 3 FFI E2E test (Phase A Item 3, Part 1).
 //
-// Exercises the exact 11 `extern fn nc_sqlite3_*` FFI bindings declared in
+// Exercises all 16 `extern fn nc_sqlite3_*` FFI bindings declared in
 // packages/ffi_sqlite/lib.nc:
 //   1. Check sqlite3_version_number() > 0
 //   2. Open in-memory DB (":memory:") and verify handle != 0
@@ -11,8 +11,9 @@ mod test_sqlite_e2e
 //      and verify bind == SQLITE_OK (0), step == SQLITE_DONE (101),
 //      changes == 1, last_insert_rowid == expected id, finalize == SQLITE_OK (0)
 //   5. Query back with parameterized SELECT statements and verify SQLITE_ROW (100)
-//      row counts (all 3 rows, filtered score >= 20 -> 2 rows, score >= 999 -> 0 rows)
-//   6. Verify errcode == SQLITE_OK (0)
+//      row counts, column_count == 3, and actual returned column values via
+//      column_int64 and column_text (plus statement reuse via nc_sqlite3_reset)
+//   6. Verify errcode == SQLITE_OK (0) and errmsg returns a non-empty message on error
 //   7. Close cleanly with nc_sqlite3_close(conn) and verify SQLITE_OK (0)
 //
 // Returns 0 on success, or a unique non-zero exit code on any failure.
@@ -36,6 +37,11 @@ extern fn nc_sqlite3_step(stmt: i64) -> i64 uses [FFI("sqlite3")]
 extern fn nc_sqlite3_changes(conn: i64) -> i64 uses [FFI("sqlite3")]
 extern fn nc_sqlite3_last_insert_rowid(conn: i64) -> i64 uses [FFI("sqlite3")]
 extern fn nc_sqlite3_errcode(conn: i64) -> i64 uses [FFI("sqlite3")]
+extern fn nc_sqlite3_errmsg(conn: i64) -> str uses [FFI("sqlite3")]
+extern fn nc_sqlite3_column_count(stmt: i64) -> i64 uses [FFI("sqlite3")]
+extern fn nc_sqlite3_column_int64(stmt: i64, index: i64) -> i64 uses [FFI("sqlite3")]
+extern fn nc_sqlite3_column_text(stmt: i64, index: i64) -> str uses [FFI("sqlite3")]
+extern fn nc_sqlite3_reset(stmt: i64) -> i64 uses [FFI("sqlite3")]
 extern fn nc_sqlite3_version_number() -> i64 uses [FFI("sqlite3")]
 
 fn exec_ddl(conn: i64, sql: str) -> i64
@@ -99,57 +105,138 @@ fn insert_row(conn: i64, id: i64, name: str, score: i64) -> i64
     return 0
 }
 
-fn count_rows_at_least_score(conn: i64, min_score: i64) -> i64
+fn check_expected_row(stmt: i64, expected_id: i64, expected_name: str, expected_score: i64) -> i64
     uses [FFI("sqlite3")]
-    pre conn != 0
+    pre stmt != 0
 {
-    let stmt: i64 = nc_sqlite3_prepare(conn, "SELECT id FROM items WHERE score >= ? ORDER BY id")
-    if stmt == 0 {
-        return -1
+    let cols: i64 = nc_sqlite3_column_count(stmt)
+    if cols != 3 {
+        return 30
     }
-    let br: i64 = nc_sqlite3_bind_int64(stmt, 1, min_score)
-    if br != 0 {
-        let _fin_b: i64 = nc_sqlite3_finalize(stmt)
-        return -2
+    let got_id: i64 = nc_sqlite3_column_int64(stmt, 0)
+    if got_id != expected_id {
+        return 31
     }
-    let mut rows: i64 = 0
-    let mut step_rc: i64 = nc_sqlite3_step(stmt)
-    while step_rc == 100 {
-        rows = rows + 1
-        step_rc = nc_sqlite3_step(stmt)
+    let got_name: str = nc_sqlite3_column_text(stmt, 1)
+    if !str_eq(got_name, expected_name) {
+        return 32
     }
-    let fin_rc: i64 = nc_sqlite3_finalize(stmt)
-    if step_rc != 101 {
-        return -3
+    let got_score: i64 = nc_sqlite3_column_int64(stmt, 2)
+    if got_score != expected_score {
+        return 33
     }
-    if fin_rc != 0 {
-        return -4
-    }
-    return rows
+    return 0
 }
 
-fn count_all_rows(conn: i64) -> i64
+fn verify_filtered_query_and_reset(conn: i64) -> i64
     uses [FFI("sqlite3")]
     pre conn != 0
 {
-    let stmt: i64 = nc_sqlite3_prepare(conn, "SELECT id FROM items ORDER BY id")
+    let stmt: i64 = nc_sqlite3_prepare(conn, "SELECT id, name, score FROM items WHERE score >= ? ORDER BY id")
     if stmt == 0 {
-        return -1
+        return 40
+    }
+
+    // First pass: score >= 20 -> rows (2, "beta", 20), (3, "gamma", 30).
+    let br1: i64 = nc_sqlite3_bind_int64(stmt, 1, 20)
+    if br1 != 0 {
+        let _fin_b1: i64 = nc_sqlite3_finalize(stmt)
+        return 41
     }
     let mut rows: i64 = 0
     let mut step_rc: i64 = nc_sqlite3_step(stmt)
     while step_rc == 100 {
+        let mut row_rc: i64 = 0
+        if rows == 0 {
+            row_rc = check_expected_row(stmt, 2, "beta", 20)
+        } else {
+            if rows == 1 {
+                row_rc = check_expected_row(stmt, 3, "gamma", 30)
+            } else {
+                row_rc = 42
+            }
+        }
+        if row_rc != 0 {
+            let _fin_r1: i64 = nc_sqlite3_finalize(stmt)
+            return row_rc
+        }
+        rows = rows + 1
+        step_rc = nc_sqlite3_step(stmt)
+    }
+    if step_rc != 101 {
+        let _fin_s1: i64 = nc_sqlite3_finalize(stmt)
+        return 43
+    }
+    if rows != 2 {
+        let _fin_c1: i64 = nc_sqlite3_finalize(stmt)
+        return 44
+    }
+
+    // Reset and re-bind: score >= 999 -> 0 rows.
+    let reset_rc: i64 = nc_sqlite3_reset(stmt)
+    if reset_rc != 0 {
+        let _fin_rst: i64 = nc_sqlite3_finalize(stmt)
+        return 45
+    }
+    let br2: i64 = nc_sqlite3_bind_int64(stmt, 1, 999)
+    if br2 != 0 {
+        let _fin_b2: i64 = nc_sqlite3_finalize(stmt)
+        return 46
+    }
+    let step2_rc: i64 = nc_sqlite3_step(stmt)
+    let fin_rc: i64 = nc_sqlite3_finalize(stmt)
+    if step2_rc != 101 {
+        return 47
+    }
+    if fin_rc != 0 {
+        return 48
+    }
+    return 0
+}
+
+fn verify_all_rows(conn: i64) -> i64
+    uses [FFI("sqlite3")]
+    pre conn != 0
+{
+    let stmt: i64 = nc_sqlite3_prepare(conn, "SELECT id, name, score FROM items ORDER BY id")
+    if stmt == 0 {
+        return 50
+    }
+    let mut rows: i64 = 0
+    let mut step_rc: i64 = nc_sqlite3_step(stmt)
+    while step_rc == 100 {
+        let mut row_rc: i64 = 0
+        if rows == 0 {
+            row_rc = check_expected_row(stmt, 1, "alpha", 10)
+        } else {
+            if rows == 1 {
+                row_rc = check_expected_row(stmt, 2, "beta", 20)
+            } else {
+                if rows == 2 {
+                    row_rc = check_expected_row(stmt, 3, "gamma", 30)
+                } else {
+                    row_rc = 51
+                }
+            }
+        }
+        if row_rc != 0 {
+            let _fin_r: i64 = nc_sqlite3_finalize(stmt)
+            return row_rc
+        }
         rows = rows + 1
         step_rc = nc_sqlite3_step(stmt)
     }
     let fin_rc: i64 = nc_sqlite3_finalize(stmt)
     if step_rc != 101 {
-        return -2
+        return 52
     }
     if fin_rc != 0 {
-        return -3
+        return 53
     }
-    return rows
+    if rows != 3 {
+        return 54
+    }
+    return 0
 }
 
 fn run_e2e() -> i64
@@ -189,29 +276,38 @@ fn run_e2e() -> i64
         return ins3
     }
 
-    let total: i64 = count_all_rows(conn)
-    if total != 3 {
+    let all_rc: i64 = verify_all_rows(conn)
+    if all_rc != 0 {
         let _c_t: i64 = nc_sqlite3_close(conn)
-        return 20
+        return all_rc
     }
 
-    let filtered: i64 = count_rows_at_least_score(conn, 20)
-    if filtered != 2 {
+    let filt_rc: i64 = verify_filtered_query_and_reset(conn)
+    if filt_rc != 0 {
         let _c_f: i64 = nc_sqlite3_close(conn)
-        return 21
-    }
-
-    let none_match: i64 = count_rows_at_least_score(conn, 999)
-    if none_match != 0 {
-        let _c_n: i64 = nc_sqlite3_close(conn)
-        return 22
+        return filt_rc
     }
 
     let err: i64 = nc_sqlite3_errcode(conn)
-    let close_rc: i64 = nc_sqlite3_close(conn)
     if err != 0 {
+        let _c_e: i64 = nc_sqlite3_close(conn)
         return 23
     }
+
+    // Verify nc_sqlite3_errmsg reports a non-empty message on an invalid statement.
+    let bad_stmt: i64 = nc_sqlite3_prepare(conn, "SELECT FROM")
+    if bad_stmt != 0 {
+        let _fin_bad: i64 = nc_sqlite3_finalize(bad_stmt)
+        let _c_bad: i64 = nc_sqlite3_close(conn)
+        return 25
+    }
+    let bad_msg: str = nc_sqlite3_errmsg(conn)
+    if str_eq(bad_msg, "") {
+        let _c_msg: i64 = nc_sqlite3_close(conn)
+        return 26
+    }
+
+    let close_rc: i64 = nc_sqlite3_close(conn)
     if close_rc != 0 {
         return 24
     }

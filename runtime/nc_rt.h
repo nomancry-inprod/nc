@@ -1371,6 +1371,12 @@ static inline size_t nc_jx_escape_into(const char* s, char* out) {
 }
 
 /* String & JSON stdlib helpers */
+static inline size_t nc_str_len_fast(nc_str s) {
+    if (!s) return 0U;
+    if (nc_str_is_static(s)) return strlen(s);
+    return (size_t)nc_str_len(s);
+}
+
 static inline char* nc_str_own_cap(char* ptr, size_t len, size_t cap);
 static inline nc_str nc_str_concat(nc_str a, nc_str b) {
     const char* sa = a ? a : "";
@@ -1496,48 +1502,50 @@ static inline size_t nc_str_next_cap(size_t current, size_t needed) {
 static inline nc_str nc_str_concat_take(nc_str a, nc_str b) {
     const char* sb = b ? b : "";
     size_t lb = strlen(sb);
-    nc_str_rc_shard* sh = nc_str_rc_shard_of((uintptr_t)a);
-    if (a && a != b && nc_str_rc_live_fast(sh) > 0) {
-        size_t la = 0U;
-        size_t cap = 0U;
-        bool unique = false;
-        nc_str_rc_lock(sh);
-        if (sh->cap > 0U) {
-            size_t mask = sh->cap - 1U;
-            uintptr_t key = (uintptr_t)a;
-            size_t idx = nc_str_rc_hash(key) & mask;
-            while (sh->tab[idx].state != 0U) {
-                if (sh->tab[idx].state == 1U && sh->tab[idx].ptr == key) {
-                    /* realloc could free the old bytes without clearing them */
-                    if (sh->tab[idx].rc == 1U && !sh->tab[idx].secret) {
-                        unique = true;
-                        la = sh->tab[idx].cap > 0U ? sh->tab[idx].len : strlen(a);
-                        cap = sh->tab[idx].cap;
-                        if (cap > 0U && la + lb + 1U <= cap) {
-                            memcpy((char*)a + la, sb, lb + 1U);
-                            sh->tab[idx].len = la + lb;
+    if (a && a != b) {
+        nc_str_rc_shard* sh = nc_str_rc_shard_of((uintptr_t)a);
+        if (nc_str_rc_live_fast(sh) > 0) {
+            size_t la = 0U;
+            size_t cap = 0U;
+            bool unique = false;
+            nc_str_rc_lock(sh);
+            if (sh->cap > 0U) {
+                size_t mask = sh->cap - 1U;
+                uintptr_t key = (uintptr_t)a;
+                size_t idx = nc_str_rc_hash(key) & mask;
+                while (sh->tab[idx].state != 0U) {
+                    if (sh->tab[idx].state == 1U && sh->tab[idx].ptr == key) {
+                        /* realloc could free the old bytes without clearing them */
+                        if (sh->tab[idx].rc == 1U && !sh->tab[idx].secret) {
+                            unique = true;
+                            la = sh->tab[idx].cap > 0U ? sh->tab[idx].len : strlen(a);
+                            cap = sh->tab[idx].cap;
+                            if (cap > 0U && la + lb + 1U <= cap) {
+                                memcpy((char*)a + la, sb, lb + 1U);
+                                sh->tab[idx].len = la + lb;
+                                nc_str_rc_bump_len_gen(sh);
+                                nc_str_rc_unlock(sh);
+                                return a;
+                            }
+                            /* Remove old table entry before realloc so moved pointers re-hash cleanly. */
+                            nc_str_rc_erase_at(sh, idx, mask);
                             nc_str_rc_bump_len_gen(sh);
-                            nc_str_rc_unlock(sh);
-                            return a;
+                            nc_str_rc_live_add(sh, -1);
                         }
-                        /* Remove old table entry before realloc so moved pointers re-hash cleanly. */
-                        nc_str_rc_erase_at(sh, idx, mask);
-                        nc_str_rc_bump_len_gen(sh);
-                        nc_str_rc_live_add(sh, -1);
+                        break;
                     }
-                    break;
+                    idx = (idx + 1U) & mask;
                 }
-                idx = (idx + 1U) & mask;
             }
-        }
-        nc_str_rc_unlock(sh);
-        if (unique) {
-            size_t needed = la + lb + 1U;
-            size_t new_cap = nc_str_next_cap(cap, needed);
-            char* grown = (char*)realloc((char*)a, new_cap);
-            if (!grown) nc_oom();
-            memcpy(grown + la, sb, lb + 1U);
-            return nc_str_own_cap(grown, la + lb, new_cap);
+            nc_str_rc_unlock(sh);
+            if (unique) {
+                size_t needed = la + lb + 1U;
+                size_t new_cap = nc_str_next_cap(cap, needed);
+                char* grown = (char*)realloc((char*)a, new_cap);
+                if (!grown) nc_oom();
+                memcpy(grown + la, sb, lb + 1U);
+                return nc_str_own_cap(grown, la + lb, new_cap);
+            }
         }
     }
     const char* sa = a ? a : "";
@@ -1559,8 +1567,8 @@ static inline bool nc_str_contains(nc_str hay, nc_str needle) {
     if (!hay || !needle) return false;
     if (needle[0] == '\0') return true;
     if (needle[1] == '\0') return strchr(hay, (int)(unsigned char)needle[0]) != NULL;
-    size_t nlen = (size_t)nc_str_len(needle);
-    size_t hlen = (size_t)nc_str_len(hay);
+    size_t nlen = nc_str_len_fast(needle);
+    size_t hlen = nc_str_len_fast(hay);
     if (hlen < nlen) return false;
     return nc_str_find_needle(hay, hay + hlen, needle, nlen) != NULL;
 }
@@ -1617,6 +1625,10 @@ static inline int64_t nc_args_len(void) {
     return (int64_t)nc_g_argc;
 }
 
+#if defined(__SSE2__)
+#include <emmintrin.h>
+#endif
+
 static inline const char* nc_str_find_needle(const char* p, const char* end,
                                                  const char* needle, size_t nlen) {
     if (nlen == 0U) return p;
@@ -1628,14 +1640,50 @@ static inline const char* nc_str_find_needle(const char* p, const char* end,
         return (const char*)memchr(p, (int)first, hlen);
     }
     unsigned char last = (unsigned char)needle[nlen - 1U];
+    size_t mid_idx = nlen / 2U;
+    unsigned char mid = (unsigned char)needle[mid_idx];
     const char* limit = p + (hlen - nlen + 1U);
     const char* cur = p;
+#if defined(__SSE2__)
+    if ((size_t)(limit - cur) >= 16U) {
+        const __m128i v_first = _mm_set1_epi8((char)first);
+        const __m128i v_last = _mm_set1_epi8((char)last);
+        const size_t last_off = nlen - 1U;
+        while ((size_t)(limit - cur) >= 16U) {
+            __m128i b_first = _mm_loadu_si128((const __m128i*)(const void*)cur);
+            __m128i b_last = _mm_loadu_si128((const __m128i*)(const void*)(cur + last_off));
+            __m128i eq = _mm_and_si128(_mm_cmpeq_epi8(b_first, v_first),
+                                       _mm_cmpeq_epi8(b_last, v_last));
+            unsigned int mask = (unsigned int)_mm_movemask_epi8(eq);
+            while (mask != 0U) {
+#if defined(__GNUC__) || defined(__clang__)
+                int bit = __builtin_ctz(mask);
+#else
+                int bit = 0;
+                while (((mask >> bit) & 1U) == 0U) bit++;
+#endif
+                const char* hit = cur + bit;
+                if (nlen == 2U) return hit;
+                if ((unsigned char)hit[mid_idx] == mid) {
+                    if (nlen == 3U || memcmp(hit + 1, needle + 1, nlen - 2U) == 0) {
+                        return hit;
+                    }
+                }
+                mask &= mask - 1U;
+            }
+            cur += 16;
+        }
+    }
+#endif
     while (cur < limit) {
         const char* hit = (const char*)memchr(cur, (int)first, (size_t)(limit - cur));
         if (!hit) return NULL;
         if ((unsigned char)hit[nlen - 1U] == last) {
-            if (nlen == 2U || memcmp(hit + 1, needle + 1, nlen - 2U) == 0) {
-                return hit;
+            if (nlen == 2U) return hit;
+            if ((unsigned char)hit[mid_idx] == mid) {
+                if (nlen == 3U || memcmp(hit + 1, needle + 1, nlen - 2U) == 0) {
+                    return hit;
+                }
             }
         }
         cur = hit + 1;

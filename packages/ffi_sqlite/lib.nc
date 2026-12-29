@@ -24,6 +24,11 @@ extern fn nc_sqlite3_step(stmt: i64) -> i64 uses [FFI("sqlite3")]
 extern fn nc_sqlite3_changes(conn: i64) -> i64 uses [FFI("sqlite3")]
 extern fn nc_sqlite3_last_insert_rowid(conn: i64) -> i64 uses [FFI("sqlite3")]
 extern fn nc_sqlite3_errcode(conn: i64) -> i64 uses [FFI("sqlite3")]
+extern fn nc_sqlite3_errmsg(conn: i64) -> str uses [FFI("sqlite3")]
+extern fn nc_sqlite3_column_count(stmt: i64) -> i64 uses [FFI("sqlite3")]
+extern fn nc_sqlite3_column_int64(stmt: i64, index: i64) -> i64 uses [FFI("sqlite3")]
+extern fn nc_sqlite3_column_text(stmt: i64, index: i64) -> str uses [FFI("sqlite3")]
+extern fn nc_sqlite3_reset(stmt: i64) -> i64 uses [FFI("sqlite3")]
 extern fn nc_sqlite3_version_number() -> i64 uses [FFI("sqlite3")]
 
 pub fn sqlite_open(path: str) -> SqliteConn
@@ -103,6 +108,47 @@ pub fn sqlite_errcode(conn: i64) -> i64
     uses [FFI("sqlite3")]
 {
     return nc_sqlite3_errcode(conn)
+}
+
+// Returned string is owned by SQLite and must never be freed by the caller;
+// it is invalidated by the next SQLite API call on the same connection or close().
+pub fn sqlite_errmsg(conn: i64) -> str
+    uses [FFI("sqlite3")]
+{
+    return nc_sqlite3_errmsg(conn)
+}
+
+pub fn sqlite_column_count(stmt: i64) -> i64
+    uses [FFI("sqlite3")]
+    pre stmt != 0
+{
+    return nc_sqlite3_column_count(stmt)
+}
+
+// Column indices are 0-based (unlike bind indices, which are 1-based).
+pub fn sqlite_column_int64(stmt: i64, index: i64) -> i64
+    uses [FFI("sqlite3")]
+    pre stmt != 0
+    pre index >= 0
+{
+    return nc_sqlite3_column_int64(stmt, index)
+}
+
+// Column indices are 0-based. Returned string is owned by SQLite and must never
+// be freed; it is invalidated by the next step(), reset(), or finalize().
+pub fn sqlite_column_text(stmt: i64, index: i64) -> str
+    uses [FFI("sqlite3")]
+    pre stmt != 0
+    pre index >= 0
+{
+    return nc_sqlite3_column_text(stmt, index)
+}
+
+pub fn sqlite_reset(stmt: i64) -> i64
+    uses [FFI("sqlite3")]
+    pre stmt != 0
+{
+    return nc_sqlite3_reset(stmt)
 }
 
 pub fn sqlite_version_number() -> i64

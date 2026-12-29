@@ -187,3 +187,86 @@ jobs:
           $ncBin = Join-Path (Get-Location) "target\debug\nc.exe"
           & $ncBin targets --json | Out-Null
           & $ncBin build examples/nc_wasm_edge/edge_handler.nc --target wasm32-browser -o (Join-Path $env:RUNNER_TEMP "edge_handler.wasm")
+      - name: Install SQLite & PostgreSQL (MSYS2 mingw64) and run DB shim E2E
+        shell: pwsh
+        env:
+          PGPASSWORD: nc_ci_password
+        run: |
+          $ErrorActionPreference = "Stop"
+          $msysRoot = "C:\msys64"
+          $mingwBin = "$msysRoot\mingw64\bin"
+          $mingwInc = ($msysRoot -replace '\\', '/') + "/mingw64/include"
+          $mingwLib = ($msysRoot -replace '\\', '/') + "/mingw64/lib"
+
+          # Install prebuilt MinGW-w64 toolchain, SQLite 3, and PostgreSQL (libpq + server tools).
+          & "$msysRoot\usr\bin\pacman.exe" -S --noconfirm --needed `
+            mingw-w64-x86_64-gcc `
+            mingw-w64-x86_64-sqlite3 `
+            mingw-w64-x86_64-postgresql
+          if ($LASTEXITCODE -ne 0) { throw "MSYS2 pacman install failed" }
+
+          $work = Join-Path $env:RUNNER_TEMP "nc_db_shims"
+          New-Item -ItemType Directory -Path $work -Force | Out-Null
+          $workPosix = $work -replace '\\', '/'
+
+          $env:PATH = "$work;$mingwBin;$env:PATH"
+          $env:CC = "$mingwBin\gcc.exe"
+          $ncBin = Join-Path (Get-Location) "target\debug\nc.exe"
+
+          # 1. SQLite C shim (.dll + import lib) & E2E
+          $sqliteShimDll = "$workPosix/libnc_sqlite3_shim.dll"
+          $sqliteShimImp = "$workPosix/libnc_sqlite3_shim.dll.a"
+          & "$mingwBin\gcc.exe" -std=c99 -O2 -shared -Wall -Wextra -Wpedantic -Werror `
+            -DSQLITE_OMIT_LOAD_EXTENSION=1 -DSQLITE_DQS=0 `
+            "-I$mingwInc" `
+            packages/ffi_sqlite/nc_sqlite3_shim.c `
+            "-L$mingwLib" -lsqlite3 `
+            "-Wl,--out-implib,$sqliteShimImp" `
+            -o $sqliteShimDll
+          if ($LASTEXITCODE -ne 0) { throw "SQLite shim compilation failed" }
+
+          $sqliteExe = Join-Path $work "test_sqlite_e2e.exe"
+          $env:NC_CC_LINK_FLAGS = "-L$workPosix -lnc_sqlite3_shim -L$mingwLib -lsqlite3"
+          & $ncBin build --manifest packages/ffi_sqlite/nc.toml `
+            packages/ffi_sqlite/test_sqlite_e2e.nc -o $sqliteExe
+          if ($LASTEXITCODE -ne 0) { throw "test_sqlite_e2e build failed" }
+          & $sqliteExe
+          if ($LASTEXITCODE -ne 0) { throw "test_sqlite_e2e exited with $LASTEXITCODE" }
+
+          # 2. PostgreSQL C shim (.dll + import lib) + ephemeral Postgres E2E
+          $pqShimDll = "$workPosix/libnc_pq_shim.dll"
+          $pqShimImp = "$workPosix/libnc_pq_shim.dll.a"
+          & "$mingwBin\gcc.exe" -std=c99 -O2 -shared -Wall -Wextra -Wpedantic -Werror `
+            -DNC_PG_SSLMODE_VERIFY_DEFAULT=1 `
+            "-I$mingwInc" `
+            packages/ffi_postgres/nc_pq_shim.c `
+            "-L$mingwLib" -lpq `
+            "-Wl,--out-implib,$pqShimImp" `
+            -o $pqShimDll
+          if ($LASTEXITCODE -ne 0) { throw "PostgreSQL shim compilation failed" }
+
+          $pgData = Join-Path $work "pgdata"
+          $pgLog = Join-Path $work "pg.log"
+          & "$mingwBin\initdb.exe" -D $pgData -U nc --auth=trust --no-sync
+          if ($LASTEXITCODE -ne 0) { throw "initdb failed" }
+          & "$mingwBin\pg_ctl.exe" -D $pgData -o "-h 127.0.0.1 -p 5432" -l $pgLog start
+          if ($LASTEXITCODE -ne 0) { throw "pg_ctl start failed" }
+          try {
+            & "$mingwBin\createdb.exe" -h 127.0.0.1 -p 5432 -U nc nc_ci
+            if ($LASTEXITCODE -ne 0) { throw "createdb failed" }
+            & "$mingwBin\psql.exe" -h 127.0.0.1 -p 5432 -U nc -d nc_ci -v ON_ERROR_STOP=1 `
+              -c "CREATE TABLE IF NOT EXISTS items (id SERIAL PRIMARY KEY, name TEXT); INSERT INTO items (name) VALUES ('ok');"
+            if ($LASTEXITCODE -ne 0) { throw "psql seed failed" }
+
+            $env:DATABASE_URL = "postgresql://nc:nc_ci_password@127.0.0.1:5432/nc_ci?sslmode=disable"
+            $pqExe = Join-Path $work "test_postgres_e2e.exe"
+            $env:NC_CC_LINK_FLAGS = "-L$workPosix -lnc_pq_shim -L$mingwLib -lpq"
+            & $ncBin build --manifest packages/ffi_postgres/nc.toml `
+              --allow 'IO,Env,FFI("pq")' `
+              packages/ffi_postgres/test_postgres_e2e.nc -o $pqExe
+            if ($LASTEXITCODE -ne 0) { throw "test_postgres_e2e build failed" }
+            & $pqExe
+            if ($LASTEXITCODE -ne 0) { throw "test_postgres_e2e exited with $LASTEXITCODE" }
+          } finally {
+            & "$mingwBin\pg_ctl.exe" -D $pgData stop -m fast | Out-Null
+          }
