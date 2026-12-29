@@ -183,7 +183,7 @@ fn tag(s: str) -> str {
 }
 
 pub fn main() uses [IO] {
-    let words = ["hi", "rust", "go", "nc", "c"]
+    let words = ["hi", "rust", "go", "nclang", "c"]
     let prefix = "p:"
 
     let long_words = words.filter(is_long)
@@ -196,7 +196,7 @@ pub fn main() uses [IO] {
 
     let lens = words.map(|w| w.len())
     print(f"total_len={lens.fold(0, |a, b| a + b)}")
-    print(f"any_nc={words.any(|w| w.starts_with("isu"))}")
+    print(f"any_nc={words.any(|w| w.starts_with("nc"))}")
     print(f"all_nonempty={words.all(|w| !w.is_empty())}")
 }
 "#;
@@ -210,8 +210,8 @@ pub fn main() uses [IO] {
     );
     assert_eq!(
         stdout_norm(&out),
-        "joined=p:rust,p:nc\n\
-         chained=!hi!rust!go!nc\n\
+        "joined=p:rust,p:nclang\n\
+         chained=!hi!rust!go!nclang\n\
          total_len=15\n\
          any_nc=true\n\
          all_nonempty=true\n"
@@ -268,8 +268,8 @@ pub fn main() uses [IO] {
     );
     assert_eq!(
         stdout_norm(&run_asan),
-        "joined=p:rust,p:nc\n\
-         chained=!hi!rust!go!nc\n\
+        "joined=p:rust,p:nclang\n\
+         chained=!hi!rust!go!nclang\n\
          total_len=15\n\
          any_nc=true\n\
          all_nonempty=true\n"

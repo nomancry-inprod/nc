@@ -930,8 +930,8 @@ mod tests {
                 "ret_ty": "i64",
                 "uses": [],
                 "body": [
-                    {"op": "let", "name": "a", "mutable": false, "ty": "str", "value": {"kind": "str", "value": "isu"}},
-                    {"op": "let", "name": "b", "mutable": false, "ty": "str", "value": {"kind": "str", "value": "rus"}},
+                    {"op": "let", "name": "a", "mutable": false, "ty": "str", "value": {"kind": "str", "value": "n"}},
+                    {"op": "let", "name": "b", "mutable": false, "ty": "str", "value": {"kind": "str", "value": "c"}},
                     {"op": "let", "name": "c", "mutable": false, "ty": "str", "value": {"kind": "binary", "op": "+", "left": {"kind": "ident", "name": "a"}, "right": {"kind": "ident", "name": "b"}}},
                     {"op": "expr", "value": {"kind": "call", "callee": "println", "args": [{"kind": "ident", "name": "c"}]}},
                     {"op": "let", "name": "eq", "mutable": false, "ty": "bool", "value": {"kind": "binary", "op": "==", "left": {"kind": "ident", "name": "c"}, "right": {"kind": "str", "value": "nc"}}},
@@ -943,7 +943,7 @@ mod tests {
         let module: YdirModule = serde_json::from_str(json).expect("parse jit str");
         validate_module(&module).expect("validate jit str");
         let (val, out) = jit::jit_run_module_captured(&module, "main").expect("jit run str");
-        assert_eq!(val, 6);
+        assert_eq!(val, 2);
         assert_eq!(out, "nc\n");
     }
 }
