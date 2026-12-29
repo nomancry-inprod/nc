@@ -5,12 +5,52 @@ For the full historical changelog across earlier releases, see [`docs/changelog.
 
 ## [Unreleased]
 
+Commits on `main` after tag `v3.6.0` (`c594f18..HEAD`; `Cargo.toml` version is `3.6.0`):
+
+### Added
+- **Full backend stack** (PR #29, `bf67042`, 2026-12-29): `derive(OpenApi, Validate)`, Web Framework, live HTTP client, `nc db` CLI, and `nc_connectors`.
+- **Binary-safe TCP hex primitives** (PR #27, `b70e4ea`, 2026-12-29): added `tcp_read_exact_hex` and `tcp_write_hex` runtime primitives.
+- **Pure applied-math package** (PR #31, `19eec56`, 2026-12-29): added `nc_math_ops` (subsequently renamed to `nc_reflex` in PR #32).
+- **Backend Notes API** (PRs #24, #25, `399c38b`, `2f5a3d9`, 2026-12-28): verified Notes API contract and database recovery, added idempotent note creation, and completed OpenAPI.
+
+### Changed
+- **Package rename** (PR #32, `0693c7e`, 2026-12-29): renamed `nc_math_ops` to `nc_reflex`.
+
+### Fixed
+- **CI** (PR #26, `3db3ece`, 2026-12-28): use runner PostgreSQL for Notes API recovery.
+
+### Documentation
+- Synced `AGENTS.md` and `README.md` to `v3.6.0` (PR #28, `7703ad9`, 2026-12-29).
+- Unslopped prose, removed `benthica` references, and added required docs (PR #30, `739e58b`, 2026-12-29).
+
+## [3.6.0] - 2026-12-28
+
+Tag `v3.6.0` @ `c594f18` (PR #23; version bump in `509738a`, PR #22).
+
+### Changed
+- **Nomancry / `nc` rebrand & repository migration** (PRs #4-#23, 2026-12-28):
+  - Renamed Cargo package, binary, and release assets from `isurus` to `nc`, updated `release.yml` for `nc` binary and `nc-*` archive names, and pointed repo URLs (`Cargo.toml`, `install.sh`, `oci-release.yml`, `install.yml`, Homebrew README, gateway service) to `nomancry-inprod/nomancry`.
+  - Migrated all 379 `.isr` source files and references to `.nc`, enforcing `.nc` only in CLI, loader, and CI test discovery (`verify_unreferenced_tests.sh`).
+  - Renamed `isurus.toml`/`isurus.lock` to `nc.toml`/`nc.lock`, `runtime/isurus_*.h` to `runtime/nc_*.h`, `packages/isurus_*` to `packages/nc_*`, `isurus-cranelift` to `nc-cranelift`, `products/isurus-*` to `products/nc-*`, setup actions, and final 37 legacy Isurus paths; refreshed `nc.lock` hashes, renamed unquoted dep keys to `nc_*`, and regenerated `STABILITY.md`.
+  - Updated 251 markdown docs and core guides (`README.md`, `AGENTS.md`, `SPEC.md`, `ENGINE.md`, `ROADMAP.md`) to Nomancry / `nc` / `nomancry-inprod`.
+
+### Added
+- **Kubernetes 24h staging soak** (PRs #1-#3, 2026-12-28): added Kubernetes staging soak runner, `--rss-metric` flag for cgroup v2, and staging soak manifests (namespace, Postgres StatefulSet/Service/secret example, prod-service ConfigMap/Deployment/Service, RBAC, README).
+- **Backend kit & production daemon** (PRs #267-#269, 2026-12-27 to 2026-12-28): added `nc_backend_kit` production starter (later migrated to `nc_*`), live HTTP/1.1 TCP daemon, `FFI(pq)` Postgres adapter, Caddy/Docker deploy stack, JWT/OIDC auth, per-IP rate limiter, and Veil ephemeral secret bridge.
+- **Incremental C99 module cache & perf baseline** (PR #270, 2026-12-28): added benchmark baseline, incremental C99 module cache, and codegen hints.
+- **Stdlib stability promotions (`112/115` stable)** (2026-12-27): promoted `nc_protobuf` (`103/115`), `nc_async_std` and `worker_scheduler` (`105/115`), `daemon_lifecycle`/`ops_telemetry`/`stream_guard` (`108/115`), `ffi_postgres` and `nc_zlib` (`110/115`), `ffi_tls` (`111/115`), and `nc_ffi` (`112/115`).
+- **CLI & terminal UX** (PRs #261-#264, 2026-12-27): added `init`/`new --template backend`, upgraded `run_soak_24h.sh` to live daemon soak, ASCII banner/logo with `black-ocean`/`mono` themes, grouped help, colorized diff, bench bars, cache dashboard, and TTY spinner.
+
+### Security & Fixes
+- Added CT secret-flow lint (`W260`-`W262`) and PQC/C99/fuzz hardening (PRs #265, #266, 2026-12-27).
+- Renamed `E105_MACRO_DEPTH` to `E106_MACRO_DEPTH`, forwarded `--link-lib` in tests, fixed `void*` libc ABI, enforced `SOAK_MAX_WORKERS` drain, fixed OSS-Fuzz blockers, `FD_SETSIZE`/QPC guards, protobuf exit code, `build.rs` copy in Dockerfile, `deploy` strict OS sandbox/error-handling, `recursive_types.rs` unique `temp_dir`, and `verify_unreferenced_tests.sh` `.nc` discovery.
+
 ## [3.5.0] - 2026-12-27
 
 ### Added
 - **Stdlib Stability Milestone (`102/115` stable packages)**: Promoted Waves 1-3 across HTTP/AppSec guards, DB utilities, OTLP/Redis/NATS/S3 infrastructure clients, gRPC, OAuth2/OIDC, OpenAPI, SQL query/migration, and pure-Nomancry service stacks (PRs #226, #231, #232, #233, #234, #237).
 - **LSP, DAP, VS Code & Tree-sitter IDE Upgrades**: Added UTF-16 safety, `signatureHelp`, `references`, `rename`, `workspace/symbol`, `semanticTokens/full`, `uses [...]` capability completion, v3.4 snake_case hints, monotonic DAP breakpoints with variable-ref cleanup, VS Code v3.5.0 grammar/formatter gating, and expanded Tree-sitter attribute parsing (PRs #235, #236).
-- **Cross-Platform Parity**: Hardened Win32 Job Object + `SetProcessMitigationPolicy` + cross-OS fail-closed `isurus_sandbox_check_fs_path()`, and added WASI Preview 2 (`wasi@0.2.0`) Component Model `.wit` emitter (`emit_wasi_p2_wit`) (PR #238).
+- **Cross-Platform Parity**: Hardened Win32 Job Object + `SetProcessMitigationPolicy` + cross-OS fail-closed `nc_sandbox_check_fs_path()`, and added WASI Preview 2 (`wasi@0.2.0`) Component Model `.wit` emitter (`emit_wasi_p2_wit`) (PR #238).
 - **Static Builds, Distroless Containers & Signed OCI**: Added `--static` musl linking (`-static-pie`/`-static`), `--debug`-gated `#line` directives + `--keep-c`, `deploy/Dockerfile` on `gcr.io/distroless/static-debian12:nonroot`, and `.github/workflows/oci-release.yml` with SBOM, keyless Cosign, and SLSA Build Provenance (PRs #229, #230, #241).
 - **Testing, Continuous Fuzzing & Security Audit Readiness**: Added C99 ASan/UBSan/TSan harnesses (`scripts/run_sanitizers.sh`), live loopback TCP wire-protocol integration tests (NATS Core, S3 SigV4, OTLP/HTTP, Redis RESP3), configurable 24h production soak harness (`scripts/run_soak_24h.sh`), OSS-Fuzz packaging (`fuzz/oss-fuzz/`), `docs/SECURITY_AUDIT_SCOPE.md`, and `docs/INTERNAL_SECURITY_AUDIT_REPORT.md` (PRs #228, #239, #240).
 
@@ -50,7 +90,7 @@ For the full historical changelog across earlier releases, see [`docs/changelog.
 - JSON text with an escaped U+0000 (`"a\u0000b"`) is no longer cut short at that point. A derived `_from_json` returns an error for such a value, `json_get_str` returns `None`, and such a key matches nothing.
 - `json_is_valid` and derived `_from_json` now reject invalid UTF-8, as RFC 8259 requires.
 - `json_escape`, `json_quote` and derived `_to_json` now write U+FFFD for each byte that is not valid UTF-8. Before, they passed it through and the result was not valid JSON.
-- The build cache now takes `CC` and the `ISURUS_*` build variables into account. Before, a build with `ISURUS_CC_FLAGS` set, for example for TLS or a sanitizer, could return an older binary built without those flags.
+- The build cache now takes `CC` and the `NC_*` build variables into account. Before, a build with `NC_CC_FLAGS` set, for example for TLS or a sanitizer, could return an older binary built without those flags.
 - `let t = spawn x` for a variable, field or element now takes its own reference to the value.
 - The result of a `spawn f(x)` statement is now released.
 - `pre` clauses on trait methods are now checked. Before, they were accepted and ignored.
@@ -73,7 +113,7 @@ For the full historical changelog across earlier releases, see [`docs/changelog.
 - `if` as an expression: `let x = if a { 1 } else { 2 }`.
 - `v.sort_by(before)`, `v.insert(i, x)`, `v.remove(i)` and the slice `v[a..b]` (`tests/everyday_syntax.rs`).
 - `nc build --release --stack-trace` (also `run`) keeps the call stack in a release build.
-- On a terminal, diagnostics show the source line with an ASCII marker under the problem, and `nc test` ends with a pass/fail bar. Piped output and `--ai` are unchanged. `ISURUS_DISPLAY=rich|plain` overrides the choice and `NO_COLOR` turns colour off.
+- On a terminal, diagnostics show the source line with an ASCII marker under the problem, and `nc test` ends with a pass/fail bar. Piped output and `--ai` are unchanged. `NC_DISPLAY=rich|plain` overrides the choice and `NO_COLOR` turns colour off.
 
 ### Changed
 - `map[K, V]` finds keys through a hash index instead of a scan. Iteration order is unchanged. `str` keys use SipHash-1-3 with a random seed per process.
@@ -93,19 +133,19 @@ For the full historical changelog across earlier releases, see [`docs/changelog.
 ## [3.3.0] - 2026-12-26
 
 ### Wave 16-17 Production Parity Highlights (PRs #192-#200)
-- **First-Class `extern "C"` C FFI Interop (PR #197)**: `extern "C"` blocks, `pub extern "C" fn`, nominal `opaque type`, `#[repr(C)]`, `#[link(...)]`, variadics, typed pointers (`Ptr[T]`, `MutPtr[T]`, `c_str`), `uses [FFI("<lib>")]` capability enforcement, `nc bindgen` v2, and pure-Nomancry packages (`isurus_ffi`, `isurus_zlib`, `isurus_sqlite3`, `isurus_libsodium`) benchmarking `0.92x–0.97x` native C99.
+- **First-Class `extern "C"` C FFI Interop (PR #197)**: `extern "C"` blocks, `pub extern "C" fn`, nominal `opaque type`, `#[repr(C)]`, `#[link(...)]`, variadics, typed pointers (`Ptr[T]`, `MutPtr[T]`, `c_str`), `uses [FFI("<lib>")]` capability enforcement, `nc bindgen` v2, and pure-Nomancry packages (`nc_ffi`, `nc_zlib`, `nc_sqlite3`, `nc_libsodium`) benchmarking `0.92x–0.97x` native C99.
 - **Async I/O C10K+ Reactor, Live HTTP/2 & TLS 1.3 (PR #194, #195, #196)**: Non-blocking `epoll`/`kqueue`/`WSAPoll` reactor (`56 B`/conn, O(1) hashed timer wheel, `219,555.8 req/s` under 10K idle sockets), Live HTTP/2 server, Live OpenSSL 3 TLS 1.3 termination (`81,603.3 req/s`, ALPN/SNI/mTLS/hot cert reload), Realtime WS/SSE hub, zero-drop graceful shutdown, and zero-leak live soak + fault-injection verification (`tests/soak_fault_injection_test.py`).
 - **Developer Experience, DAP & Pure-Rust WASM/WASI (PR #193)**: `nc fmt`, `nc doc` (offline HTML/MD/JSON), `nc bench` (Welch's t-test & baseline regression), Pure-Rust DAP 1.65 debugger (`nc dap` + VS Code F5 + GDB/LLDB Pretty Printers v2), Pure-Rust WebAssembly 1.0 backend (`--target wasm32-wasi|wasm32-browser`), and offline in-browser WASM Playground.
-- **Ecosystem, Multi-Package Workspaces & Cross-Compilation (PR #192, #198)**: `nc targets` (9 aliases) + Managed Zig `0.13.0` auto-bootstrapper, `nc build --workspace` (completing `check`/`test`/`build --workspace`), 6 ML-DSA-65 signed core packages (`isurus_sql_migrate`, `isurus_sql_query`, `isurus_oauth2_oidc`, `isurus_otel_otlp`, `isurus_protobuf`, `isurus_grpc`), and 5-workload cross-language parity (`str_len` `0.69x` Rust / `0.12x` C99, `str_concat` `0.95x` Rust, `collatz` `1.02x` C99).
-- **Crypto Audit Hardening (PR #198)**: Upgraded default password KDF `ISURUS_ARGON2_DEFAULT_ALG` to RFC 9106 / OWASP `ISURUS_ARGON2_ID` (54/54 KAT assertions under strict C99 & ASan+UBSan) and added `docs/CRYPTO_AUDIT_PACKAGE.md`.
+- **Ecosystem, Multi-Package Workspaces & Cross-Compilation (PR #192, #198)**: `nc targets` (9 aliases) + Managed Zig `0.13.0` auto-bootstrapper, `nc build --workspace` (completing `check`/`test`/`build --workspace`), 6 ML-DSA-65 signed core packages (`nc_sql_migrate`, `nc_sql_query`, `nc_oauth2_oidc`, `nc_otel_otlp`, `nc_protobuf`, `nc_grpc`), and 5-workload cross-language parity (`str_len` `0.69x` Rust / `0.12x` C99, `str_concat` `0.95x` Rust, `collatz` `1.02x` C99).
+- **Crypto Audit Hardening (PR #198)**: Upgraded default password KDF `NC_ARGON2_DEFAULT_ALG` to RFC 9106 / OWASP `NC_ARGON2_ID` (54/54 KAT assertions under strict C99 & ASan+UBSan) and added `docs/CRYPTO_AUDIT_PACKAGE.md`.
 - **Cross-OS CI Maintenance (PR #199, #200)**: Migrated retired `macos-14` runners to `macos-15` and fixed `dsymutil` object retention for macOS ARM64 DWARF verification.
 
 ### Added
 - Channel timeout and cancellation-aware operations (`chan_send_timeout`, `chan_recv_timeout`, `chan_send_cancel`, `chan_recv_cancel`) with type-checked `i64` timeout/cancel handles across Linux, macOS, and Windows (`tests/async_channels.rs`).
 - Loop invariants now support multiple clauses per loop (`invariant A invariant B` or comma-separated), and `nc prove` emits inductive SMT-LIB2 obligations (`base_case`, `inductive_step`, `exit_condition`) for `for` range loops (`a..b` / `a..=b`) in addition to `while` loops (`tests/prove_for_range.rs`).
 - Web backend packages: `packages/sse` (RFC-compatible SSE formatter/parser with limits and header-injection rejection, 10/10 tests), `packages/multipart` (zero-capability multipart/form-data parser with boundary validation, limits, and traversal rejection, 7/7 tests), and `packages/session_manage` (HMAC-signed session tokens, expiry/skew checks, rotation, CSPRNG session IDs, and hardened `__Host-` cookie helpers, 7/7 tests).
-- Seeded `prop_*` property tests in `nc test` (`--seeds N`, default 64) and deterministic `isr1_` replay tokens (`--seed` accepts decimal, `0x` hex, or a replay token) shared with `nc fuzz`; failures shrink to a minimal counterexample, `nc fuzz --ai` reports its replay seed, and the `nc test`/`isurus_fuzz` MCP tools accept `seed` (and `isurus_test` accepts `seeds`).
-- `nc attest <file.nc>` emits a deterministic `nc.attest/v1` document recording the source SHA-256, compiler version, capabilities, `ffi_scopes`, and counts of functions, contracts, properties, invariants, secret boundaries and `declassify` sites; `--key <file>` (or `ISURUS_SIGNING_KEY`) appends an ML-DSA-65 signature, `--out <file>` writes the document, and `--ai` prints JSON. `nc attest --verify <file.attest> [<file.nc>] [--allow-unsigned]` verifies the schema, signature, and optional source digest, and MCP exposes `isurus_attest`.
+- Seeded `prop_*` property tests in `nc test` (`--seeds N`, default 64) and deterministic `isr1_` replay tokens (`--seed` accepts decimal, `0x` hex, or a replay token) shared with `nc fuzz`; failures shrink to a minimal counterexample, `nc fuzz --ai` reports its replay seed, and the `nc test`/`nc_fuzz` MCP tools accept `seed` (and `nc_test` accepts `seeds`).
+- `nc attest <file.nc>` emits a deterministic `nc.attest/v1` document recording the source SHA-256, compiler version, capabilities, `ffi_scopes`, and counts of functions, contracts, properties, invariants, secret boundaries and `declassify` sites; `--key <file>` (or `NC_SIGNING_KEY`) appends an ML-DSA-65 signature, `--out <file>` writes the document, and `--ai` prints JSON. `nc attest --verify <file.attest> [<file.nc>] [--allow-unsigned]` verifies the schema, signature, and optional source digest, and MCP exposes `nc_attest`.
 - `for .. in` loops (`01b759b`, `tests/for_in_ergonomics.rs`): exclusive (`a..b`) and inclusive (`a..=b`) `i64` ranges (with overflow-safe `i64::MAX..=i64::MAX`), `for (k, v) in map` / `for k in map` iteration, and `for b in bytes[N]` byte iteration, all supporting `break` and `continue`.
 - `f"..."` string interpolation (`0378d4a`, `tests/fstring_interpolation.rs`): supports `{expr}` interpolation for `str`, `i64`, `u8`, `u32`, `u64`, `f32`, `f64`, and `bool`, literal `{{`/`}}` brace escapes, and nested quotes/`f"..."` strings; rejects `secret[T]` with `E216_SECRET_LEAK`, unsupported types (including `untrusted[T]`) with `E202_TYPE_MISMATCH`, and non-literal `f"..."` in `#[no_heap]` with `E262_NO_HEAP_VIOLATION`.
 - Expanded `#[derive(Json)]` (`5965cd1`, `tests/derive_json.rs`): supports `enum` declarations (unit variants as JSON strings and single-payload variants as single-key objects), unsigned integers (`u8`, `u32`, `u64`) with strict range/token checks, `f32`, `opt[T]`, `vec[T]`, and `map[str, V]` fields.
@@ -115,16 +155,16 @@ For the full historical changelog across earlier releases, see [`docs/changelog.
 
 ### Fixed
 - `nc fmt` removed parentheses that change the meaning of an expression, such as `a && (b || c)` and `x - (y - z)`. Contract messages and `nc doc` had the same problem.
-- `nc fmt` silently deleted comments, closure bodies, traits and impls. It now leaves such a file unchanged and exits with 1. The MCP tool `isurus_fmt` returns an error, and the language server returns no edits.
+- `nc fmt` silently deleted comments, closure bodies, traits and impls. It now leaves such a file unchanged and exits with 1. The MCP tool `nc_fmt` returns an error, and the language server returns no edits.
 - `nc test` printed `failed=0` when a test stopped the whole process. It now reports that test as failed and counts the tests that did not run.
 - Linux CI discovers unreferenced `tests/` C, `.nc`, Python, and MJS tests, runs them with strict C99 plus ASan/UBSan where applicable, and fails when a test file has no execution rule.
 
 Post-`v3.2.0` changes on `main` (`c738dd4..f13342a`, PRs #146-#166):
 
 ### Waves G-S (PRs #154-#166)
-- **Wave S (PR #166, `f13342a`)**: fixed generic struct `#[derive(Json)]` ordering bug (`tests/derive_json.rs` 10/10, 0 ignored), added `isurus_jwt_verify_hs256` (`tests/test_jwt_hs256.c` 26/26 ASan+UBSan), verified Ed25519 JWT on vendored `monocypher` (`tests/test_jwt_ed25519.c` 17/17 ASan+UBSan), added `ISURUS_HTTP_MAX_HEADERS` + `isurus_http_has_cl_te_conflict` (`tests/test_http_cl_te.c`), added thread-safe `isurus_cancel_token` (`tests/test_cancel_token.c`), added `tests/test_reactor_mod.c` (31/31), wired Wave R C99 tests into CI, recorded `docs/audits/phase_d13_wave_r_bench.md`, and updated `SPEC.md` and `ROADMAP.md`.
-- **Wave R (PR #165, `e59fa2f`)**: added `MSG_NOSIGNAL` in reactor send helpers, RFC 2104 `isurus_hmac_sha256` (5/5 RFC 4231), strict unpadded RFC 4648 `isurus_base64url_{encode,decode}`, `isurus_reactor_mod`, `isurus_mono_ms`/`isurus_deadline_expired`, `tests/derive_json.rs` (9/9 + 1 ignored generic bug), `tests/test_derive_json_fuzz.c` (173/173, 1,000 PRNG inputs), `ISURUS_DEFINE_OPT_RC`/`ISURUS_DEFINE_RES_RC` emit, `v32_rest_api.c` dead-section cut (-1,200 lines / -17.4% bytes), and single-pass `nc update --fail-on-escalation`.
-- **Wave Q (PR #164, `87aa647`)**: shipped `#[derive(Json)]` MVP E2E (`src/checker.rs` + `src/codegen_c.rs`, 0 warnings), fixed `nc update --fail-on-escalation` lockfile safety (`tests/pkg_ux_cli.rs` 7/7), added opt-in `ISURUS_DEFINE_OPT_RC`/`ISURUS_DEFINE_RES_RC` macros, added fast CI lint guards (~0.026s), added `packaging/homebrew/` starter, and saved JWT/HTTP2/concurrency/`v32`-bloat audit plans.
+- **Wave S (PR #166, `f13342a`)**: fixed generic struct `#[derive(Json)]` ordering bug (`tests/derive_json.rs` 10/10, 0 ignored), added `nc_jwt_verify_hs256` (`tests/test_jwt_hs256.c` 26/26 ASan+UBSan), verified Ed25519 JWT on vendored `monocypher` (`tests/test_jwt_ed25519.c` 17/17 ASan+UBSan), added `NC_HTTP_MAX_HEADERS` + `nc_http_has_cl_te_conflict` (`tests/test_http_cl_te.c`), added thread-safe `nc_cancel_token` (`tests/test_cancel_token.c`), added `tests/test_reactor_mod.c` (31/31), wired Wave R C99 tests into CI, recorded `docs/audits/phase_d13_wave_r_bench.md`, and updated `SPEC.md` and `ROADMAP.md`.
+- **Wave R (PR #165, `e59fa2f`)**: added `MSG_NOSIGNAL` in reactor send helpers, RFC 2104 `nc_hmac_sha256` (5/5 RFC 4231), strict unpadded RFC 4648 `nc_base64url_{encode,decode}`, `nc_reactor_mod`, `nc_mono_ms`/`nc_deadline_expired`, `tests/derive_json.rs` (9/9 + 1 ignored generic bug), `tests/test_derive_json_fuzz.c` (173/173, 1,000 PRNG inputs), `NC_DEFINE_OPT_RC`/`NC_DEFINE_RES_RC` emit, `v32_rest_api.c` dead-section cut (-1,200 lines / -17.4% bytes), and single-pass `nc update --fail-on-escalation`.
+- **Wave Q (PR #164, `87aa647`)**: shipped `#[derive(Json)]` MVP E2E (`src/checker.rs` + `src/codegen_c.rs`, 0 warnings), fixed `nc update --fail-on-escalation` lockfile safety (`tests/pkg_ux_cli.rs` 7/7), added opt-in `NC_DEFINE_OPT_RC`/`NC_DEFINE_RES_RC` macros, added fast CI lint guards (~0.026s), added `packaging/homebrew/` starter, and saved JWT/HTTP2/concurrency/`v32`-bloat audit plans.
 - **Wave P (PR #163, `cdd0c84`)**: added `ItemAttrs` + `StructDecl::derives` in `src/ast.rs`/`src/parser.rs`, added `tests/pkg_ux_cli.rs` (7/7), fixed `src/prove.rs` unbound-var fallback, added Windows zip support to `install.sh` and `setup-nc`, recorded `docs/audits/phase_d13_wave_o_bench.md` (`str_heavy` -41.3%), upgraded `editors/vscode/` grammar/config, and synced `AGENTS.md`, `STABILITY.md`, `CHANGELOG.md`, and `ROADMAP.md`.
 - **Wave O (PR #162, `628b1b5`)**: wired `add`/`update`/`remove` CLI (0 warnings), lockfile tests (8/8), OS-aware FFI `verify.sh`, CI reactor step, `prove` `eval_block_return` if-merge, `README.md` `v3.2.0` sync, tree-sitter / `setup-nc` starters, and rt-cache & JSON-derive specs.
 - **Wave N (PR #161, `ef4b624`)**: HTTP fuzz 101/101 + CI, relock `kv_wal` (40/40 SBOM), manifest/lockfile pkg-UX foundation, dev `-O1`, `prove` if-merge, `STABILITY.md`, `install.sh`, and cross-OS CI audit.
@@ -133,11 +173,11 @@ Post-`v3.2.0` changes on `main` (`c738dd4..f13342a`, PRs #146-#166):
 - **Wave K (PR #158, `9c3b5a6`)**: renamed `ValidationResult`, CI Wave J, 7 AppSec 0-cap packages, and `appsec_pipeline_kit`.
 - **Wave J (PR #157, `a59a1ea`)**: `E263` loader tests, CI Wave I, 7 AppSec 0-cap packages, and `defense_in_depth_kit`.
 - **Wave I (PR #156, `ae37681`)**: added `E263_SYMBOL_CONFLICT` diagnostic in `src/loader.rs` (preserving diamond deduplication), updated `.github/workflows/ci.yml` for Wave H packages and `examples/http_conditional_kit`, added 7 pure 0-cap packages (`oauth_scope`, `audit_event`, `ip_cidr`, `url_ssrf_guard`, `json_patch_guard`, `graphql_guard`, `sbom_manifest`), and `examples/zero_trust_edge_kit`.
-- **Wave H (PR #155, `e52ba01`)**: fixed `ISURUS_NOOP_RC` use-after-free for `vec[Struct]` and `map[K,V]` with `str`/RC fields in `src/codegen_c.rs`, updated CI for Wave G and `examples/api_web_edge_kit`, renamed colliding `ParseResult` structs (`EtagParseResult`, `CacheControlParseResult`, `RangeParseResult`), added 7 pure 0-cap packages (`http_date`, `csrf_policy`, `circuit_breaker`, `structured_log`, `http_forwarded`, `mime_sniff`, `tenant_isolation`), and `examples/http_conditional_kit`.
-- **Wave G (PR #154, `78806b1`)**: fixed all 7 semantic edge cases in `isurus_raw_json_get` (`test_json_get_fuzz` 2055/2055 pass, 0 findings), fixed C99 codegen ordering for structs containing `vec[T]` fields (renamed `CodegenC` -> `CGen`), updated CI for Wave F, `security_gateway_kit`, and `test_json_get_fuzz` (ASan+UBSan), added 6 pure 0-cap packages (`http_etag`, `content_negotiation`, `http_cache_control`, `jwt_policy`, `http_range`, `health_probe`), and `examples/api_web_edge_kit`.
+- **Wave H (PR #155, `e52ba01`)**: fixed `NC_NOOP_RC` use-after-free for `vec[Struct]` and `map[K,V]` with `str`/RC fields in `src/codegen_c.rs`, updated CI for Wave G and `examples/api_web_edge_kit`, renamed colliding `ParseResult` structs (`EtagParseResult`, `CacheControlParseResult`, `RangeParseResult`), added 7 pure 0-cap packages (`http_date`, `csrf_policy`, `circuit_breaker`, `structured_log`, `http_forwarded`, `mime_sniff`, `tenant_isolation`), and `examples/http_conditional_kit`.
+- **Wave G (PR #154, `78806b1`)**: fixed all 7 semantic edge cases in `nc_raw_json_get` (`test_json_get_fuzz` 2055/2055 pass, 0 findings), fixed C99 codegen ordering for structs containing `vec[T]` fields (renamed `CodegenC` -> `CGen`), updated CI for Wave F, `security_gateway_kit`, and `test_json_get_fuzz` (ASan+UBSan), added 6 pure 0-cap packages (`http_etag`, `content_negotiation`, `http_cache_control`, `jwt_policy`, `http_range`, `health_probe`), and `examples/api_web_edge_kit`.
 
 ### Phases A-F & Post-Tag Ecosystem/CI (PRs #146-#153)
-- **Phase F (PR #153, `97a172d`)**: wired fused JSON helpers (`json_raw_field_{raw,str,i64,bool}`, `json_raw_object_{1,2,3}`) and `strbuf` JSON helpers (`strbuf_{reset,reserve,push_i64,push_json_str,finish_own}`) into checker, `codegen_c`, `no_heap`, and `json_codec`; wired pure `i64` two-branch `isurus_i64_select` into `Stmt::If` codegen; added `bench/http_baselines/isurus_server_reactor_v2.nc` (8,785 req/s keep-alive, 140 KiB RSS) and `REACTOR_V2_REPORT.md`; added `tests/test_json_get_fuzz.c` (ASan+UBSan, 2,048/2,048 pass); added 4 pure 0-cap packages (`url_query`, `cookie_policy`, `pagination`, `retry_budget`) and `examples/security_gateway_kit`.
+- **Phase F (PR #153, `97a172d`)**: wired fused JSON helpers (`json_raw_field_{raw,str,i64,bool}`, `json_raw_object_{1,2,3}`) and `strbuf` JSON helpers (`strbuf_{reset,reserve,push_i64,push_json_str,finish_own}`) into checker, `codegen_c`, `no_heap`, and `json_codec`; wired pure `i64` two-branch `nc_i64_select` into `Stmt::If` codegen; added `bench/http_baselines/nc_server_reactor_v2.nc` (8,785 req/s keep-alive, 140 KiB RSS) and `REACTOR_V2_REPORT.md`; added `tests/test_json_get_fuzz.c` (ASan+UBSan, 2,048/2,048 pass); added 4 pure 0-cap packages (`url_query`, `cookie_policy`, `pagination`, `retry_budget`) and `examples/security_gateway_kit`.
 - **Phase E (PR #152, `1345cfb`)**: JSON `strbuf` 1.00x C99 parity, nested `json_get` fix, keep-alive 9,178 rps, reactor status API, `i64_select`, and 4 security packages.
 - **Phase D (PR #151, `ee96a77`)**: JSON 3.81x/7.3x-RSS fast path, `arena_reset` TLS fix, reactor 6,051 rps, HTTP keep-alive, and 4 Phase B packages.
 - **Phase A (PR #150, `fba37a8`)**: `str_len` 2.79x, codegen toposort, 9 pure DB/Redis packages, hardened SQLite/PG shims, and HTTP bench.
@@ -179,16 +219,16 @@ Release notes: [`docs/RELEASE_NOTES_v2.8.0.md`](docs/RELEASE_NOTES_v2.8.0.md)
 - **Stdlib encoders & route params**: `csv_encode_field`, `csv_encode_row`, `toml_encode_kv`, and `http_route_param` (`src/checker.rs`, `src/codegen_c.rs`, `runtime/nc_rt.h`).
 
 ### Security & Hardening (Wave 2, PR #111, `68204bb`)
-- Added `isurus_path_has_parent_segment`, `isurus_http_path_has_traversal` (including percent-encoded traversal checks), strict UTF-8 decoding for route parameters, `ISURUS_HWKEY_STRICT_HW`, and overflow-checked `isurus_str_format_i64` in `runtime/nc_rt.h`.
+- Added `nc_path_has_parent_segment`, `nc_http_path_has_traversal` (including percent-encoded traversal checks), strict UTF-8 decoding for route parameters, `NC_HWKEY_STRICT_HW`, and overflow-checked `nc_str_format_i64` in `runtime/nc_rt.h`.
 
 ### Added & Fixed (PR #109, `493105b`)
-- **Hardened C99 builds (`--hardened`)**: target/compiler-aware PIE, Full RELRO, NX stack, stack canary, `_FORTIFY_SOURCE=3` (`=2` fallback), CET/BTI, `-fzero-call-used-regs=used-gpr`, and opt-in Clang CFI (`ISURUS_ENABLE_CFI=1`), preserving `check_native_min_cc` (`E255_NATIVE_CC_UNSUPPORTED`).
+- **Hardened C99 builds (`--hardened`)**: target/compiler-aware PIE, Full RELRO, NX stack, stack canary, `_FORTIFY_SOURCE=3` (`=2` fallback), CET/BTI, `-fzero-call-used-regs=used-gpr`, and opt-in Clang CFI (`NC_ENABLE_CFI=1`), preserving `check_native_min_cc` (`E255_NATIVE_CC_UNSUPPORTED`).
 - **Hybrid PQC signatures**: `Ed25519 + ML-DSA-65` (`runtime/nc_hybrid_sig.h`, `runtime/nc_hybrid_sig_core.h`, `tests/hybrid_sig.rs`).
 - **Unix `hwkey` probes**: `macos_keychain`, `tpm2_tss2`, and `secret_tool` probes with thread-local error buffers and fail-closed `E245_HWKEY_BACKEND_UNAVAILABLE`.
-- **Deception runtime**: SHA-256 PoW (`isurus_deception_pow_*`) and bounded tarpit helper; GCC 15 `-Werror=unterminated-string-initialization` fix for `nc-pow-v1` tag.
+- **Deception runtime**: SHA-256 PoW (`nc_deception_pow_*`) and bounded tarpit helper; GCC 15 `-Werror=unterminated-string-initialization` fix for `nc-pow-v1` tag.
 - **FFI, TCC & YDIR v1**: scoped `FFI("<id>")` capability, `src/native_spec.rs` (`E254_INVALID_NATIVE_SPEC`), `CompilerKind::Tcc` (`src/cc.rs`), `src/codegen_ydir.rs`, and standalone `tools/nc-cranelift/` with direct YDIR v1 evaluator (`--run`).
 - **Language & compiler**: `\xNN` ASCII hex escapes (`E101_LEX_ERROR`), `continue`/`break` (`E252`/`E253`), arbitrary-depth RC-safe `Stmt::FieldAssign`, integer literal `match` patterns, `--debug` `#line` directives, and SIMD/string-replace optimizations.
-- **Perceus RC & memory safety**: struct RC helpers (`isurus_struct_<Name>_inc/_dec`), Group-2 `nc_rt.h` leak fixes, `isurus_str_own` wrappers at Nomancry-facing boundaries, immortal static string RC elision, struct field collection handle write-back, and releasing owned temp `str` args in `print()`.
+- **Perceus RC & memory safety**: struct RC helpers (`nc_struct_<Name>_inc/_dec`), Group-2 `nc_rt.h` leak fixes, `nc_str_own` wrappers at Nomancry-facing boundaries, immortal static string RC elision, struct field collection handle write-back, and releasing owned temp `str` args in `print()`.
 - **CLI/UX**: reject unknown flags in `emit-c` and top-level, clearer struct comma diagnostic, `vec.at` hint, and octal-escaping control bytes in `c_escape`.
 
 ## [v2.7.0]

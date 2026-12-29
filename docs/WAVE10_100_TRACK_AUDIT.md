@@ -1,4 +1,4 @@
-# Wave 10, 100-Track Architecture & Verification Audit (`nomancry-inprod/nc`)
+# Wave 10, 100-Track Architecture & Verification Audit (`nomancry-inprod/nomancry`)
 
 Audit baseline: branch `prod-wave-preview`, commit `15f7e25` (Waves 1-9 complete; Wave 10 #99 verification runner added).
 

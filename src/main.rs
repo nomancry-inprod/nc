@@ -154,22 +154,22 @@ fn load_and_check_ctx(
 fn build_policy_header(pol: &policy::CapabilityPolicy) -> String {
     let mut pol_hdr = String::new();
     if !pol.allow_hosts.is_empty() {
-        pol_hdr.push_str(&format!("#define ISURUS_POLICY_ALLOW_HOSTS \"{}\"\n", pol.allow_hosts.join(",")));
+        pol_hdr.push_str(&format!("#define NC_POLICY_ALLOW_HOSTS \"{}\"\n", pol.allow_hosts.join(",")));
     }
     if !pol.allow_paths.is_empty() {
-        pol_hdr.push_str(&format!("#define ISURUS_POLICY_ALLOW_PATHS \"{}\"\n", pol.allow_paths.join(",")));
+        pol_hdr.push_str(&format!("#define NC_POLICY_ALLOW_PATHS \"{}\"\n", pol.allow_paths.join(",")));
     }
     if !pol.allow_cmds.is_empty() {
-        pol_hdr.push_str(&format!("#define ISURUS_POLICY_ALLOW_CMDS \"{}\"\n", pol.allow_cmds.join(",")));
+        pol_hdr.push_str(&format!("#define NC_POLICY_ALLOW_CMDS \"{}\"\n", pol.allow_cmds.join(",")));
     }
     if !pol.allow_env.is_empty() {
-        pol_hdr.push_str(&format!("#define ISURUS_POLICY_ALLOW_ENV \"{}\"\n", pol.allow_env.join(",")));
+        pol_hdr.push_str(&format!("#define NC_POLICY_ALLOW_ENV \"{}\"\n", pol.allow_env.join(",")));
     }
     if !pol.ai_allow_models.is_empty() {
-        pol_hdr.push_str(&format!("#define ISURUS_POLICY_AI_ALLOW_MODELS \"{}\"\n", pol.ai_allow_models.join(",")));
+        pol_hdr.push_str(&format!("#define NC_POLICY_AI_ALLOW_MODELS \"{}\"\n", pol.ai_allow_models.join(",")));
     }
     if pol.ai_local_only {
-        pol_hdr.push_str("#define ISURUS_POLICY_AI_LOCAL_ONLY 1\n");
+        pol_hdr.push_str("#define NC_POLICY_AI_LOCAL_ONLY 1\n");
     }
     pol_hdr
 }
@@ -230,7 +230,7 @@ fn compile_to_bin_with_links(
     // generating C, or invoking the host C compiler.
     let cache_enabled = use_cache
         && !keep_c
-        && !matches!(std::env::var("ISURUS_NO_CACHE"), Ok(v) if !v.is_empty() && v != "0");
+        && !matches!(std::env::var("NC_NO_CACHE"), Ok(v) if !v.is_empty() && v != "0");
     let mut flags: Vec<String> = Vec::new();
     if release {
         flags.push("--release".to_string());
@@ -294,7 +294,7 @@ fn compile_to_bin_with_links(
                 .map(|d| d.to_path_buf())
                 .unwrap_or_else(|| PathBuf::from("."))
         });
-    let cache_path = out_path.with_extension("isurus_hash");
+    let cache_path = out_path.with_extension("nc_hash");
     let final_out = cc::target_exe_path(out_path, target);
     if let Some(fp) = &fingerprint {
         if cache::try_hit(&project_root, fp, &final_out) {
@@ -306,7 +306,7 @@ fn compile_to_bin_with_links(
                     true,
                 );
             } else {
-                eprintln!("isurus: cached build -> {}", out_path.display());
+                eprintln!("nc: cached build -> {}", out_path.display());
             }
             return 0;
         }
@@ -329,7 +329,7 @@ fn compile_to_bin_with_links(
     let opt = if debug { cc::OptLevel::Debug } else if hardened { cc::OptLevel::Hardened } else if release { cc::OptLevel::Release } else { cc::OptLevel::O1 };
     let force_unity = keep_c
         || stack_trace
-        || matches!(std::env::var("ISURUS_UNITY_BUILD"), Ok(v) if !v.is_empty() && v != "0");
+        || matches!(std::env::var("NC_UNITY_BUILD"), Ok(v) if !v.is_empty() && v != "0");
 
     // Collect #[link(...)] attributes from module and extern functions early so both modular and unity paths share them.
     let mut link_opts = cli_links.clone();
@@ -368,7 +368,7 @@ fn compile_to_bin_with_links(
         cc::ensure_precompiled_rt(include_str!("../runtime/nc_rt.h"), opt, target)
     };
 
-    // Modular per-module C99 emission + incremental object cache (.isurus-cache/obj/<profile>/<mod>-<hash>.o)
+    // Modular per-module C99 emission + incremental object cache (.nc-cache/obj/<profile>/<mod>-<hash>.o)
     let (_, cc_kind) = cc::detect_compiler_for_target(target);
     if !force_unity && cc_kind != cc::CompilerKind::Msvc {
         if let Some(modular) = codegen_c::emit_c_modular(
@@ -388,8 +388,8 @@ fn compile_to_bin_with_links(
                 eprintln!("failed to create modular cache dir: {}", e);
                 return 1;
             }
-            if let Err(e) = cache::write_file_if_changed(&gen_dir.join("isurus_shared.h"), &modular.shared_header) {
-                eprintln!("failed to write isurus_shared.h: {}", e);
+            if let Err(e) = cache::write_file_if_changed(&gen_dir.join("nc_shared.h"), &modular.shared_header) {
+                eprintln!("failed to write nc_shared.h: {}", e);
                 return 1;
             }
             let mut sig_map: std::collections::HashMap<&str, &str> = std::collections::HashMap::new();
@@ -414,9 +414,9 @@ fn compile_to_bin_with_links(
             inc_dirs.sort();
             let cc_flags = format!(
                 "flags={}\nlto={}\ncfi={}\ninc={}",
-                env::var("ISURUS_CC_FLAGS").unwrap_or_default(),
-                env::var("ISURUS_LTO").unwrap_or_default(),
-                env::var("ISURUS_ENABLE_CFI").unwrap_or_default(),
+                env::var("NC_CC_FLAGS").unwrap_or_default(),
+                env::var("NC_LTO").unwrap_or_default(),
+                env::var("NC_ENABLE_CFI").unwrap_or_default(),
                 inc_dirs.join("\n")
             );
 
@@ -511,13 +511,13 @@ fn compile_to_bin_with_links(
     }
 
     let mut c_code = codegen_c::emit_c_with_release_options(&module, &type_info, hardened, debug, release, os_sandbox);
-    if stack_trace && !c_code.contains("#define ISURUS_STACK_TRACE 1") {
-        c_code = format!("#define ISURUS_STACK_TRACE 1\n{c_code}");
+    if stack_trace && !c_code.contains("#define NC_STACK_TRACE 1") {
+        c_code = format!("#define NC_STACK_TRACE 1\n{c_code}");
     }
     if !pol_hdr.is_empty() {
         c_code = format!("{}{}", pol_hdr, c_code);
     }
-    let tmp_c = env::temp_dir().join(format!("isurus_build_{}.c", std::process::id()));
+    let tmp_c = env::temp_dir().join(format!("nc_build_{}.c", std::process::id()));
     if let Err(e) = fs::write(&tmp_c, &c_code) {
         eprintln!("failed to write temp C file: {}", e);
         return 1;
@@ -555,19 +555,19 @@ fn compile_to_bin_with_links(
             .split("#pragma clang diagnostic push")
             .nth(1)
             .unwrap_or(&c_code);
-        let needs_os = user_code.contains("isurus_scope")
-            || user_code.contains("isurus_tcp_")
-            || user_code.contains("isurus_reactor_")
-            || user_code.contains("isurus_raw_fs_")
-            || user_code.contains("isurus_raw_proc_")
-            || user_code.contains("isurus_signal_")
-            || user_code.contains("isurus_chan_")
-            || user_code.contains("isurus_cancel_")
-            || user_code.contains("isurus_timer_")
-            || user_code.contains("isurus_tarpit_");
-        let mut hdr = String::from("#define ISURUS_RT_USE_OBJ 1\n");
+        let needs_os = user_code.contains("nc_scope")
+            || user_code.contains("nc_tcp_")
+            || user_code.contains("nc_reactor_")
+            || user_code.contains("nc_raw_fs_")
+            || user_code.contains("nc_raw_proc_")
+            || user_code.contains("nc_signal_")
+            || user_code.contains("nc_chan_")
+            || user_code.contains("nc_cancel_")
+            || user_code.contains("nc_timer_")
+            || user_code.contains("nc_tarpit_");
+        let mut hdr = String::from("#define NC_RT_USE_OBJ 1\n");
         if needs_os {
-            hdr.push_str("#define ISURUS_NEEDS_OS_HEADERS 1\n");
+            hdr.push_str("#define NC_NEEDS_OS_HEADERS 1\n");
         }
         let _ = fs::write(&tmp_c, format!("{}{}", hdr, c_code));
     }
@@ -631,7 +631,7 @@ fn resolve_backend(parsed: &ParsedArgs) -> Result<Backend, String> {
     if let Some(b) = parsed.backend_opt {
         return Ok(b);
     }
-    if let Ok(val) = env::var("ISURUS_BACKEND") {
+    if let Ok(val) = env::var("NC_BACKEND") {
         if !val.trim().is_empty() {
             return parse_backend(&val);
         }
@@ -639,8 +639,8 @@ fn resolve_backend(parsed: &ParsedArgs) -> Result<Backend, String> {
     Ok(Backend::C99)
 }
 
-fn find_isurus_cranelift() -> Option<PathBuf> {
-    if let Ok(val) = env::var("ISURUS_CRANELIFT") {
+fn find_nc_cranelift() -> Option<PathBuf> {
+    if let Ok(val) = env::var("NC_CRANELIFT") {
         if !val.trim().is_empty() {
             let p = PathBuf::from(val.trim());
             if p.is_file() {
@@ -659,7 +659,7 @@ fn find_isurus_cranelift() -> Option<PathBuf> {
             if sibling.is_file() {
                 return Some(sibling);
             }
-            // Dev checkout auto-discovery: <repo>/target/{release,debug}/isurus -> <repo>/tools/nc-cranelift/target/{release,debug}/nc-cranelift
+            // Dev checkout auto-discovery: <repo>/target/{release,debug}/nc -> <repo>/tools/nc-cranelift/target/{release,debug}/nc-cranelift
             if let Some(repo_root) = dir.parent().and_then(|p| p.parent()) {
                 for profile in ["release", "debug"] {
                     let dev_bin = repo_root
@@ -1147,7 +1147,7 @@ fn resolve_target_and_policy(
             0,
             "no input file specified and no nc.toml found in current or parent directories",
         )
-        .with_patch("pass a <file.nc> argument or create a nc.toml with 'isurus init'")])
+        .with_patch("pass a <file.nc> argument or create a nc.toml with 'nc init'")])
     }
 }
 
@@ -1175,7 +1175,7 @@ fn resolve_manifest_path(parsed: &ParsedArgs) -> Option<PathBuf> {
 }
 
 /// Verifies `nc.lock` (when present, or unconditionally when `require_lock`
-/// is true via `--locked`) before `isurus build` / `isurus check` and returns
+/// is true via `--locked`) before `nc build` / `nc check` and returns
 /// the verified package import bindings for the module loader.
 fn verify_lock_preflight(
     manifest_path: &Path,
@@ -1203,7 +1203,7 @@ fn verify_lock_preflight_mode(
                 0,
                 "nc.lock is missing, but --locked requires a verified lockfile",
             )
-            .with_patch("run `isurus lock` to generate nc.lock")]);
+            .with_patch("run `nc lock` to generate nc.lock")]);
         }
         return Ok(loader::LoadContext::default());
     }
@@ -1314,7 +1314,7 @@ fn refresh_watched_files(
 
 fn cleanup_dev_binary(bin_path: &Path) {
     let _ = fs::remove_file(bin_path);
-    let _ = fs::remove_file(bin_path.with_extension("isurus_hash"));
+    let _ = fs::remove_file(bin_path.with_extension("nc_hash"));
 }
 
 fn build_dev_generation(
@@ -1777,7 +1777,7 @@ fn cmd_init(args: &[String]) -> i32 {
         .file_name()
         .and_then(|s| s.to_str())
         .filter(|s| !s.is_empty() && *s != ".")
-        .unwrap_or("isurus_app");
+        .unwrap_or("nc_app");
     let mod_name = name.replace('-', "_");
 
     let src_dir = dir.join("src");
@@ -1801,8 +1801,8 @@ fn cmd_init(args: &[String]) -> i32 {
     if !entry_path.exists() {
         let starter = if template == "backend" {
             format!(
-                "mod {}\n\npub fn serve(port: i64) -> res[str, str]\n    uses [Net.Listen]\n{{\n    return http_serve_once(port, \"{{\\\"status\\\":\\\"ok\\\",\\\"service\\\":\\\"{}\\\"}}\")\n}}\n\npub fn main()\n    uses [IO, Net.Listen]\n{{\n    match serve(8080) {{\n        Ok(path) => print(path),\n        Err(e) => print(e),\n    }}\n}}\n",
-                mod_name, name
+                "mod {}\nimport http_server\n\nfn handle_request(req: Request) -> Response {{\n    let mut table: vec[str] = vec[str]()\n    table.push(\"GET /healthz\")\n\n    let hit = route(req, table)\n    if hit.index == 0 {{\n        return json_response(200, \"{{\\\"status\\\":\\\"ok\\\",\\\"service\\\":\\\"{}\\\"}}\")\n    }}\n    return route_error(hit)\n}}\n\npub fn serve(host: str, port: i64) -> res[i64, str]\n    uses [IO, Net.Listen]\n{{\n    match httpd_listen(host, port) {{\n        Ok(server) => {{\n            let bound = httpd_port(server)\n            print(f\"{} listening on {{host}}:{{bound}}\")\n            return httpd_serve(server, server_config(), handle_request)\n        }}\n        Err(e) => return Err(e),\n    }}\n}}\n\npub fn main()\n    uses [IO, Net.Listen]\n{{\n    match serve(\"0.0.0.0\", 8080) {{\n        Ok(n) => print(f\"served {{n}} requests\"),\n        Err(e) => print(e),\n    }}\n}}\n",
+                mod_name, name, name
             )
         } else {
             format!(
@@ -1816,7 +1816,7 @@ fn cmd_init(args: &[String]) -> i32 {
         }
     }
     println!(
-        "initialized Isurus project ({}) at {}",
+        "initialized NC project ({}) at {}",
         template,
         manifest_path.display()
     );
@@ -1835,7 +1835,7 @@ fn cmd_keygen(args: &[String]) -> i32 {
             }
             "--force" => force = true,
             other => {
-                eprintln!("unknown argument '{}' for isurus keygen", other);
+                eprintln!("unknown argument '{}' for nc keygen", other);
                 return 2;
             }
         }
@@ -1915,7 +1915,7 @@ fn cmd_publish(args: &[String]) -> i32 {
             "--dry-run" => dry_run = true,
             "--allow-dirty" => allow_dirty = true,
             other => {
-                eprintln!("unknown argument '{}' for isurus publish", other);
+                eprintln!("unknown argument '{}' for nc publish", other);
                 return 2;
             }
         }
@@ -1998,7 +1998,7 @@ fn cmd_publish(args: &[String]) -> i32 {
 
     let key_path = key_opt
         .map(PathBuf::from)
-        .or_else(|| env::var_os("ISURUS_SIGNING_KEY").map(PathBuf::from))
+        .or_else(|| env::var_os("NC_SIGNING_KEY").map(PathBuf::from))
         .or_else(|| publish::default_key_path().ok());
     let Some(key_path) = key_path else {
         eprintln!("could not determine a signing key path; pass --key <file>");
@@ -2008,7 +2008,7 @@ fn cmd_publish(args: &[String]) -> i32 {
         Ok(k) => k,
         Err(e) => {
             eprintln!("{}", e);
-            eprintln!("run `isurus keygen` to create a signing key");
+            eprintln!("run `nc keygen` to create a signing key");
             return 1;
         }
     };
@@ -2089,7 +2089,7 @@ fn cmd_yank(args: &[String]) -> i32 {
             }
             "--dry-run" => dry_run = true,
             other if other.starts_with('-') => {
-                eprintln!("unknown argument '{}' for isurus yank", other);
+                eprintln!("unknown argument '{}' for nc yank", other);
                 return 2;
             }
             other => positional.push(other.to_string()),
@@ -2097,7 +2097,7 @@ fn cmd_yank(args: &[String]) -> i32 {
         i += 1;
     }
     if positional.len() != 2 {
-        eprintln!("usage: isurus yank <name> <version> [--registry <url-or-dir>] [--key <file>] [--reason <text>] [--dry-run]");
+        eprintln!("usage: nc yank <name> <version> [--registry <url-or-dir>] [--key <file>] [--reason <text>] [--dry-run]");
         return 2;
     }
     let name = positional[0].clone();
@@ -2113,7 +2113,7 @@ fn cmd_yank(args: &[String]) -> i32 {
 
     let key_path = key_opt
         .map(PathBuf::from)
-        .or_else(|| env::var_os("ISURUS_SIGNING_KEY").map(PathBuf::from))
+        .or_else(|| env::var_os("NC_SIGNING_KEY").map(PathBuf::from))
         .or_else(|| publish::default_key_path().ok());
     let Some(key_path) = key_path else {
         eprintln!("could not determine a signing key path; pass --key <file>");
@@ -2123,7 +2123,7 @@ fn cmd_yank(args: &[String]) -> i32 {
         Ok(k) => k,
         Err(e) => {
             eprintln!("{}", e);
-            eprintln!("run `isurus keygen` to create a signing key");
+            eprintln!("run `nc keygen` to create a signing key");
             return 1;
         }
     };
@@ -2203,7 +2203,7 @@ fn cmd_registry(args: &[String]) -> i32 {
                 "--body" if i + 1 < args.len() => { body_path = Some(args[i + 1].clone()); i += 1; }
                 "--key" if i + 1 < args.len() => { key_path = Some(args[i + 1].clone()); i += 1; }
                 "--out" if i + 1 < args.len() => { out_path = Some(args[i + 1].clone()); i += 1; }
-                other => { eprintln!("unknown argument '{}' for isurus registry sign-body", other); return 2; }
+                other => { eprintln!("unknown argument '{}' for nc registry sign-body", other); return 2; }
             }
             i += 1;
         }
@@ -2245,7 +2245,7 @@ fn cmd_registry(args: &[String]) -> i32 {
         return 0;
     }
     if args.first().map(|s| s.as_str()) != Some("verify") {
-        eprintln!("usage: isurus registry verify [--registry <url-or-dir>] [--require-signature] [--check-sources]");
+        eprintln!("usage: nc registry verify [--registry <url-or-dir>] [--require-signature] [--check-sources]");
         return 2;
     }
     let mut registry_opt: Option<String> = None;
@@ -2261,7 +2261,7 @@ fn cmd_registry(args: &[String]) -> i32 {
             "--require-signature" => require_signature = true,
             "--check-sources" => check_sources = true,
             other => {
-                eprintln!("unknown argument '{}' for isurus registry verify", other);
+                eprintln!("unknown argument '{}' for nc registry verify", other);
                 return 2;
             }
         }
@@ -2321,7 +2321,7 @@ fn ensure_cross_target_ready(triple: &str, auto_toolchain: bool) -> Result<(cros
     let mut plan = cross::select_cross_backend(&resolved);
     if !plan.backend.is_available() && auto_toolchain {
         let msg = cross::install_managed_zig(false)?;
-        eprintln!("isurus: {}", msg);
+        eprintln!("nc: {}", msg);
         plan = cross::select_cross_backend(&resolved);
     }
     if let cross::ToolchainBackend::Missing(hint) = &plan.backend {
@@ -2340,12 +2340,12 @@ fn cmd_targets(args: &[String]) -> i32 {
             "--json" => json = true,
             "list" => {}
             "--help" | "-h" => {
-                println!("Usage: isurus targets [--json]");
-                println!("       isurus target list [--json]");
+                println!("Usage: nc targets [--json]");
+                println!("       nc target list [--json]");
                 return 0;
             }
             other => {
-                eprintln!("unknown argument '{}' for isurus targets", other);
+                eprintln!("unknown argument '{}' for nc targets", other);
                 return 2;
             }
         }
@@ -2399,7 +2399,7 @@ fn cmd_toolchain(args: &[String]) -> i32 {
             }
         },
         "--help" | "-h" => {
-            println!("Usage: isurus toolchain <status|list|install [zig]|clean> [--dry-run] [--json]");
+            println!("Usage: nc toolchain <status|list|install [zig]|clean> [--dry-run] [--json]");
             0
         }
         other => {
@@ -2424,7 +2424,7 @@ fn cmd_doctor(args: &[String]) -> i32 {
                 i += 1;
             }
             other => {
-                eprintln!("unknown argument '{}' for isurus doctor", other);
+                eprintln!("unknown argument '{}' for nc doctor", other);
                 print_usage();
                 return 2;
             }
@@ -2433,15 +2433,15 @@ fn cmd_doctor(args: &[String]) -> i32 {
     }
 
     let version = env!("CARGO_PKG_VERSION");
-    let git_sha = env!("ISURUS_GIT_SHA");
-    let build_date = env!("ISURUS_BUILD_DATE");
+    let git_sha = env!("NC_GIT_SHA");
+    let build_date = env!("NC_BUILD_DATE");
     let binary = env::current_exe()
         .map(|p| p.display().to_string())
         .unwrap_or_else(|_| "unknown".to_string());
 
     let mut checks: Vec<DoctorCheck> = Vec::new();
     checks.push(DoctorCheck {
-        name: "isurus",
+        name: "nc",
         status: "ok",
         detail: format!("v{} ({} {}) at {}", version, git_sha, build_date, binary),
     });
@@ -2449,8 +2449,8 @@ fn cmd_doctor(args: &[String]) -> i32 {
     // C99 toolchain probe routed strictly through src/cc.rs.
     let (compiler, kind) = cc::detect_compiler();
     let pid = std::process::id();
-    let tmp_c = env::temp_dir().join(format!("isurus_doctor_{}.c", pid));
-    let tmp_out = env::temp_dir().join(format!("isurus_doctor_{}", pid));
+    let tmp_c = env::temp_dir().join(format!("nc_doctor_{}.c", pid));
+    let tmp_out = env::temp_dir().join(format!("nc_doctor_{}", pid));
     let tmp_exe = cc::exe_path(&tmp_out);
     let cc_ok = match fs::write(&tmp_c, "int main(void){return 0;}\n") {
         Ok(()) => {
@@ -2564,7 +2564,7 @@ fn cmd_doctor(args: &[String]) -> i32 {
                         name: "lockfile",
                         status: "warn",
                         detail: format!(
-                            "{} missing ({} dependency(ies) declared; run `isurus lock`)",
+                            "{} missing ({} dependency(ies) declared; run `nc lock`)",
                             lock_path.display(),
                             m.dependencies.len()
                         ),
@@ -2636,9 +2636,9 @@ fn cmd_doctor(args: &[String]) -> i32 {
     let cross_detail = if tc.installed {
         format!("managed zig {} ({})", tc.zig_version, tc.zig_path.display())
     } else if tc.env_override.is_some() {
-        format!("ISURUS_ZIG_BIN ({})", tc.env_override.as_ref().unwrap().display())
+        format!("NC_ZIG_BIN ({})", tc.env_override.as_ref().unwrap().display())
     } else {
-        "native-only (run `isurus toolchain install zig` for single-command cross-compilation)".to_string()
+        "native-only (run `nc toolchain install zig` for single-command cross-compilation)".to_string()
     };
     checks.push(DoctorCheck {
         name: "cross_toolchain",
@@ -2727,7 +2727,7 @@ fn cmd_attest(args: &[String]) -> i32 {
             "--allow-unsigned" => allow_unsigned = true,
             "--ai" => ai_mode = true,
             other if is_unknown_flag(other) => {
-                eprintln!("unknown flag '{}' for isurus attest", other);
+                eprintln!("unknown flag '{}' for nc attest", other);
                 return 2;
             }
             other => positional.push(other.to_string()),
@@ -2737,7 +2737,7 @@ fn cmd_attest(args: &[String]) -> i32 {
 
     if let Some(att_path) = verify_opt {
         if positional.len() > 1 {
-            eprintln!("usage: isurus attest --verify <file.attest> [<file.nc>] [--allow-unsigned] [--ai]");
+            eprintln!("usage: nc attest --verify <file.attest> [<file.nc>] [--allow-unsigned] [--ai]");
             return 1;
         }
         let text = match fs::read_to_string(&att_path) {
@@ -2794,8 +2794,8 @@ fn cmd_attest(args: &[String]) -> i32 {
     }
 
     if positional.len() != 1 {
-        eprintln!("usage: isurus attest <file.nc> [--key <file>] [--out <file>] [--ai]");
-        eprintln!("       isurus attest --verify <file.attest> [<file.nc>] [--allow-unsigned] [--ai]");
+        eprintln!("usage: nc attest <file.nc> [--key <file>] [--out <file>] [--ai]");
+        eprintln!("       nc attest --verify <file.attest> [<file.nc>] [--allow-unsigned] [--ai]");
         return 1;
     }
     let src_path = &positional[0];
@@ -2820,7 +2820,7 @@ fn cmd_attest(args: &[String]) -> i32 {
         }
     };
     let mut att = attest::build_attestation(&module, &bytes);
-    let key_path = key_opt.or_else(|| env::var("ISURUS_SIGNING_KEY").ok());
+    let key_path = key_opt.or_else(|| env::var("NC_SIGNING_KEY").ok());
     let rendered = match key_path {
         Some(kp) => {
             let key = match publish::load_key(Path::new(&kp)) {
@@ -2895,8 +2895,8 @@ fn cmd_cap_diff(args: &[String]) -> i32 {
             "--json" => json_mode = true,
             "--fail-on-escalation" => fail_on_escalation = true,
             other => {
-                eprintln!("unknown argument '{}' for isurus cap-diff", other);
-                eprintln!("usage: isurus cap-diff (--old <caps> --new <caps> | --old-record <toml> --new-record <toml>) [--json] [--fail-on-escalation]");
+                eprintln!("unknown argument '{}' for nc cap-diff", other);
+                eprintln!("usage: nc cap-diff (--old <caps> --new <caps> | --old-record <toml> --new-record <toml>) [--json] [--fail-on-escalation]");
                 return 1;
             }
         }
@@ -2923,7 +2923,7 @@ fn cmd_cap_diff(args: &[String]) -> i32 {
         }
         (None, None, Some(old_csv), Some(new_csv)) => cap_diff::diff_caps_csv(&old_csv, &new_csv),
         _ => {
-            eprintln!("usage: isurus cap-diff (--old <caps> --new <caps> | --old-record <toml> --new-record <toml>) [--json] [--fail-on-escalation]");
+            eprintln!("usage: nc cap-diff (--old <caps> --new <caps> | --old-record <toml> --new-record <toml>) [--json] [--fail-on-escalation]");
             return 1;
         }
     };
@@ -3043,12 +3043,12 @@ fn cmd_add(args: &[String]) -> i32 {
             }
             "--dry-run" => dry_run = true,
             other if is_unknown_flag(other) => {
-                eprintln!("unknown flag '{}' for isurus add", other);
+                eprintln!("unknown flag '{}' for nc add", other);
                 return 2;
             }
             other if name.is_none() => name = Some(other.to_string()),
             other => {
-                eprintln!("unexpected argument '{}' for isurus add", other);
+                eprintln!("unexpected argument '{}' for nc add", other);
                 return 2;
             }
         }
@@ -3056,7 +3056,7 @@ fn cmd_add(args: &[String]) -> i32 {
     }
 
     let Some(raw_name) = name else {
-        eprintln!("usage: isurus add <name>[@<ver>] (--path <path> | --git <url> [--tag <t> | --branch <b> | --rev <r>] | --version <ver> [--registry <url-or-dir>]) [--manifest <nc.toml>] [--dry-run]");
+        eprintln!("usage: nc add <name>[@<ver>] (--path <path> | --git <url> [--tag <t> | --branch <b> | --rev <r>] | --version <ver> [--registry <url-or-dir>]) [--manifest <nc.toml>] [--dry-run]");
         return 2;
     };
 
@@ -3215,12 +3215,12 @@ fn cmd_remove(args: &[String]) -> i32 {
             }
             "--dry-run" => dry_run = true,
             other if is_unknown_flag(other) => {
-                eprintln!("unknown flag '{}' for isurus remove", other);
+                eprintln!("unknown flag '{}' for nc remove", other);
                 return 2;
             }
             other if name.is_none() => name = Some(other.to_string()),
             other => {
-                eprintln!("unexpected argument '{}' for isurus remove", other);
+                eprintln!("unexpected argument '{}' for nc remove", other);
                 return 2;
             }
         }
@@ -3228,7 +3228,7 @@ fn cmd_remove(args: &[String]) -> i32 {
     }
 
     let Some(dep_name) = name else {
-        eprintln!("usage: isurus remove <name> [--manifest <nc.toml>] [--dry-run]");
+        eprintln!("usage: nc remove <name> [--manifest <nc.toml>] [--dry-run]");
         return 2;
     };
 
@@ -3353,7 +3353,7 @@ fn cmd_update(args: &[String]) -> i32 {
             "--dry-run" => dry_run = true,
             "--fail-on-escalation" => fail_on_escalation = true,
             other if is_unknown_flag(other) => {
-                eprintln!("unknown flag '{}' for isurus update", other);
+                eprintln!("unknown flag '{}' for nc update", other);
                 return 2;
             }
             other => {
@@ -3370,7 +3370,7 @@ fn cmd_update(args: &[String]) -> i32 {
                 "nc.toml",
                 0,
                 0,
-                "isurus update requires a manifest, but --no-manifest was passed",
+                "nc update requires a manifest, but --no-manifest was passed",
             )],
             ai_mode,
         );
@@ -3493,7 +3493,7 @@ fn render_cyclonedx_for_project(
     locked: &[lockfile::LockedDep],
 ) -> Result<String, String> {
     let m = manifest::Manifest::load(manifest_path).map_err(|d| d.message)?;
-    let root_ref = format!("isurus-root:{}@{}", m.name, m.version);
+    let root_ref = format!("nc-root:{}@{}", m.name, m.version);
     let mut deps_sorted: Vec<&lockfile::LockedDep> = locked.iter().collect();
     deps_sorted.sort_by(|a, b| a.name.cmp(&b.name).then_with(|| a.version.cmp(&b.version)));
 
@@ -3512,14 +3512,14 @@ fn render_cyclonedx_for_project(
     ));
     out.push_str("    },\n");
     out.push_str(&format!(
-        "    \"tools\": {{\"components\": [{{\"name\": \"isurus\", \"type\": \"application\", \"version\": \"{}\"}}]}}\n",
+        "    \"tools\": {{\"components\": [{{\"name\": \"nc\", \"type\": \"application\", \"version\": \"{}\"}}]}}\n",
         diag::json_escape(env!("CARGO_PKG_VERSION")),
     ));
     out.push_str("  },\n");
     out.push_str("  \"components\": [");
     for (i, dep) in deps_sorted.iter().enumerate() {
         let ver = dep.version.as_deref().unwrap_or("0.0.0");
-        let bom_ref = format!("isurus:{}@{}", dep.name, ver);
+        let bom_ref = format!("nc:{}@{}", dep.name, ver);
         if i > 0 {
             out.push(',');
         }
@@ -3549,7 +3549,7 @@ fn render_cyclonedx_for_project(
             .iter()
             .map(|d| {
                 let ver = d.version.as_deref().unwrap_or("0.0.0");
-                format!("\"{}\"", diag::json_escape(&format!("isurus:{}@{}", d.name, ver)))
+                format!("\"{}\"", diag::json_escape(&format!("nc:{}@{}", d.name, ver)))
             })
             .collect();
         out.push_str(&format!(", \"dependsOn\": [{}]", dep_refs.join(", ")));
@@ -3557,7 +3557,7 @@ fn render_cyclonedx_for_project(
     out.push('}');
     for dep in &deps_sorted {
         let ver = dep.version.as_deref().unwrap_or("0.0.0");
-        let bom_ref = format!("isurus:{}@{}", dep.name, ver);
+        let bom_ref = format!("nc:{}@{}", dep.name, ver);
         out.push_str(&format!(",\n    {{\"ref\": \"{}\"}}", diag::json_escape(&bom_ref)));
     }
     out.push_str("\n  ]\n}\n");
@@ -3587,11 +3587,11 @@ fn cmd_sbom(args: &[String]) -> i32 {
                 i += 1;
             }
             other if is_unknown_flag(other) => {
-                eprintln!("unknown flag '{}' for isurus sbom", other);
+                eprintln!("unknown flag '{}' for nc sbom", other);
                 return 2;
             }
             other => {
-                eprintln!("unexpected argument '{}' for isurus sbom", other);
+                eprintln!("unexpected argument '{}' for nc sbom", other);
                 return 2;
             }
         }
@@ -3699,8 +3699,8 @@ fn main() {
         "--version" | "-V" => {
             term::print_version(
                 env!("CARGO_PKG_VERSION"),
-                env!("ISURUS_GIT_SHA"),
-                env!("ISURUS_BUILD_DATE"),
+                env!("NC_GIT_SHA"),
+                env!("NC_BUILD_DATE"),
             );
         }
         "sbom" => {
@@ -3871,7 +3871,7 @@ fn main() {
                         "nc.toml",
                         0,
                         0,
-                        "isurus lock requires a manifest, but --no-manifest was passed",
+                        "nc lock requires a manifest, but --no-manifest was passed",
                     )],
                     parsed.ai_mode,
                 );
@@ -3935,7 +3935,7 @@ fn main() {
                         "nc.toml",
                         0,
                         0,
-                        "isurus fetch requires a manifest, but --no-manifest was passed",
+                        "nc fetch requires a manifest, but --no-manifest was passed",
                     )],
                     parsed.ai_mode,
                 );
@@ -4038,7 +4038,7 @@ fn main() {
                         i += 1;
                     }
                     _ if arg.starts_with('-') => {
-                        eprintln!("unknown flag for isurus fmt: {}", arg);
+                        eprintln!("unknown flag for nc fmt: {}", arg);
                         exit(1);
                     }
                     other => {
@@ -4256,7 +4256,7 @@ fn main() {
                     include_private = true;
                     i += 1;
                 } else if arg.starts_with('-') {
-                    eprintln!("unknown flag for isurus doc: {}", arg);
+                    eprintln!("unknown flag for nc doc: {}", arg);
                     exit(1);
                 } else {
                     target = Some(arg.to_string());
@@ -4308,7 +4308,7 @@ fn main() {
                     target_path
                         .file_name()
                         .and_then(|n| n.to_str())
-                        .unwrap_or("Isurus Docs")
+                        .unwrap_or("Nomancry Docs")
                         .to_string()
                 });
 
@@ -4636,7 +4636,7 @@ fn main() {
                         i += 1;
                     }
                     _ if arg.starts_with('-') => {
-                        eprintln!("unknown flag for isurus bench: {}", arg);
+                        eprintln!("unknown flag for nc bench: {}", arg);
                         exit(1);
                     }
                     other => {
@@ -4918,7 +4918,7 @@ fn main() {
                         .unwrap_or_else(|| PathBuf::from("."))
                 });
             let cache_enabled = !parsed.no_cache
-                && !matches!(std::env::var("ISURUS_NO_CACHE"), Ok(v) if !v.is_empty() && v != "0");
+                && !matches!(std::env::var("NC_NO_CACHE"), Ok(v) if !v.is_empty() && v != "0");
             let check_cache_key = if cache_enabled {
                 if let Ok(tree) = pkg::collect_module_tree(Path::new(&path)) {
                     let pol_hdr = build_policy_header(&pol);
@@ -6060,7 +6060,7 @@ fn main() {
                     eprintln!("failed to write WGSL shader '{}': {}", out.display(), e);
                     exit(1);
                 }
-                eprintln!("isurus: emitted WGSL compute shader -> {}", out.display());
+                eprintln!("nc: emitted WGSL compute shader -> {}", out.display());
                 exit(0);
             }
             let resolved_target_opt: Option<String> = match parsed.target_opt.as_deref() {
@@ -6151,7 +6151,7 @@ fn main() {
                                 Some(reason)
                             } else {
                                 match codegen_ydir::emit_ydir_json(&module, &type_info) {
-                                    Ok(ydir_json) => match find_isurus_cranelift() {
+                                    Ok(ydir_json) => match find_nc_cranelift() {
                                         Some(helper) => {
                                             use std::io::Write;
                                             use std::process::Stdio;
@@ -6217,10 +6217,10 @@ fn main() {
                 if let Some(reason) = fallback_reason {
                     match backend {
                         Backend::Auto => {
-                            eprintln!("isurus: falling back to C99 ({})", reason);
+                            eprintln!("nc: falling back to C99 ({})", reason);
                         }
                         Backend::Cranelift => {
-                            eprintln!("isurus: error: cranelift backend unavailable: {}", reason);
+                            eprintln!("nc: error: cranelift backend unavailable: {}", reason);
                             exit(1);
                         }
                         Backend::C99 => unreachable!(),
@@ -6236,7 +6236,7 @@ fn main() {
                     exit(1);
                 }
             }
-            let out = cc::exe_path(&env::temp_dir().join(format!("isurus_run_{}", std::process::id())));
+            let out = cc::exe_path(&env::temp_dir().join(format!("nc_run_{}", std::process::id())));
             let cli_links = cli_link_options(&parsed);
             let code = compile_to_bin_with_links(&path, &out, &pol, parsed.release, parsed.hardened, parsed.debug, parsed.stack_trace, None, false, None, Some(&load_ctx), &cli_links, &parsed.os_sandbox, parsed.keep_c);
             if code != 0 {
@@ -6247,7 +6247,7 @@ fn main() {
             cmd.args(&parsed.pass_args);
             if let Some(ref tr) = record_trace {
                 let _ = fs::write(tr, "");
-                cmd.env("ISURUS_TRACE_RECORD", tr);
+                cmd.env("NC_TRACE_RECORD", tr);
             }
             let run_status = cmd.status();
             let _ = fs::remove_file(&out);
@@ -6283,7 +6283,7 @@ fn main() {
                     }
                 }
             }
-            let out = cc::exe_path(&env::temp_dir().join(format!("isurus_replay_{}", std::process::id())));
+            let out = cc::exe_path(&env::temp_dir().join(format!("nc_replay_{}", std::process::id())));
             let code = compile_to_bin(&path, &out, &pol, parsed.release, parsed.hardened, parsed.debug, parsed.stack_trace, None, false, None, Some(&load_ctx));
             if code != 0 {
                 let _ = fs::remove_file(&out);
@@ -6291,7 +6291,7 @@ fn main() {
             }
             let run_status = Command::new(&out)
                 .args(&parsed.pass_args)
-                .env("ISURUS_TRACE_REPLAY", &trace_path)
+                .env("NC_TRACE_REPLAY", &trace_path)
                 .status();
             let _ = fs::remove_file(&out);
             match run_status {
@@ -6312,14 +6312,14 @@ fn main() {
                         "--manifest" => {
                             i += 1;
                             if i >= args.len() {
-                                eprintln!("isurus cache stats: --manifest requires a path");
+                                eprintln!("nc cache stats: --manifest requires a path");
                                 exit(1);
                             }
                             manifest_opt = Some(args[i].clone());
                         }
                         "--json" => json_mode = true,
                         other => {
-                            eprintln!("isurus cache stats: unknown argument '{}'", other);
+                            eprintln!("nc cache stats: unknown argument '{}'", other);
                             exit(1);
                         }
                     }
@@ -6371,7 +6371,7 @@ fn main() {
                     "--manifest" => {
                         i += 1;
                         if i >= args.len() {
-                            eprintln!("isurus cache gc: --manifest requires a path");
+                            eprintln!("nc cache gc: --manifest requires a path");
                             exit(1);
                         }
                         manifest_opt = Some(args[i].clone());
@@ -6379,13 +6379,13 @@ fn main() {
                     "--max-mb" => {
                         i += 1;
                         if i >= args.len() {
-                            eprintln!("isurus cache gc: --max-mb requires a number");
+                            eprintln!("nc cache gc: --max-mb requires a number");
                             exit(1);
                         }
                         match args[i].parse::<u64>() {
                             Ok(n) => max_mb = Some(n),
                             Err(_) => {
-                                eprintln!("isurus cache gc: invalid --max-mb value '{}'", args[i]);
+                                eprintln!("nc cache gc: invalid --max-mb value '{}'", args[i]);
                                 exit(1);
                             }
                         }
@@ -6393,14 +6393,14 @@ fn main() {
                     "--max-age-days" => {
                         i += 1;
                         if i >= args.len() {
-                            eprintln!("isurus cache gc: --max-age-days requires a number");
+                            eprintln!("nc cache gc: --max-age-days requires a number");
                             exit(1);
                         }
                         match args[i].parse::<u64>() {
                             Ok(d) => max_age_days = Some(d),
                             Err(_) => {
                                 eprintln!(
-                                    "isurus cache gc: invalid --max-age-days value '{}'",
+                                    "nc cache gc: invalid --max-age-days value '{}'",
                                     args[i]
                                 );
                                 exit(1);
@@ -6409,7 +6409,7 @@ fn main() {
                     }
                     "--dry-run" => dry_run = true,
                     other => {
-                        eprintln!("isurus cache gc: unknown argument '{}'", other);
+                        eprintln!("nc cache gc: unknown argument '{}'", other);
                         exit(1);
                     }
                 }
@@ -6428,7 +6428,7 @@ fn main() {
                 Ok(r) => {
                     let prefix = if r.dry_run { " (dry-run)" } else { "" };
                     println!(
-                        "isurus cache gc{}: kept={} evicted_age={} evicted_size={} freed_bytes={} reaped_stale={} cleaned_atime={} skipped_protected={} skipped_leased={} remaining_bytes={}",
+                        "nc cache gc{}: kept={} evicted_age={} evicted_size={} freed_bytes={} reaped_stale={} cleaned_atime={} skipped_protected={} skipped_leased={} remaining_bytes={}",
                         prefix,
                         r.kept,
                         r.evicted_age,
@@ -6442,7 +6442,7 @@ fn main() {
                     );
                 }
                 Err(e) => {
-                    eprintln!("isurus cache gc: {}", e);
+                    eprintln!("nc cache gc: {}", e);
                     exit(1);
                 }
             }
@@ -6525,7 +6525,7 @@ fn repl_check_source(src: &str) -> Result<(ast::Module, checker::TypeInfo), Vec<
     let tokens = lexer::tokenize("<repl>", src)?;
     let mut module = parser::parse_module("<repl>", &tokens)?;
     if !module.imports.is_empty() {
-        let tmp_isr = env::temp_dir().join(format!("isurus_repl_imp_{}.nc", std::process::id()));
+        let tmp_isr = env::temp_dir().join(format!("nc_repl_imp_{}.nc", std::process::id()));
         if let Err(e) = fs::write(&tmp_isr, src) {
             return Err(vec![diag::Diagnostic::new(
                 "E001_IO_ERROR",
@@ -6555,7 +6555,7 @@ fn repl_eval_module(
 ) -> Result<String, String> {
     if backend != Backend::C99 && codegen_ydir::needs_c99_fallback(module).is_none() {
         if let Ok(ydir_json) = codegen_ydir::emit_ydir_json(module, type_info) {
-            if let Some(helper) = find_isurus_cranelift() {
+            if let Some(helper) = find_nc_cranelift() {
                 use std::io::Write;
                 use std::process::Stdio;
                 if let Ok(mut child) = Command::new(&helper)
@@ -6587,8 +6587,8 @@ fn repl_eval_module(
 
     let c_code = codegen_c::emit_c_with_options(module, type_info, false, false);
     let pid = std::process::id();
-    let tmp_c = env::temp_dir().join(format!("isurus_repl_{}.c", pid));
-    let tmp_bin = cc::exe_path(&env::temp_dir().join(format!("isurus_repl_{}", pid)));
+    let tmp_c = env::temp_dir().join(format!("nc_repl_{}.c", pid));
+    let tmp_bin = cc::exe_path(&env::temp_dir().join(format!("nc_repl_{}", pid)));
     let opt = cc::OptLevel::O1;
     let rt_obj = cc::ensure_precompiled_rt(include_str!("../runtime/nc_rt.h"), opt, None);
     let final_c = if rt_obj.is_some() {
@@ -6596,19 +6596,19 @@ fn repl_eval_module(
             .split("#pragma clang diagnostic push")
             .nth(1)
             .unwrap_or(&c_code);
-        let needs_os = user_code.contains("isurus_scope")
-            || user_code.contains("isurus_tcp_")
-            || user_code.contains("isurus_reactor_")
-            || user_code.contains("isurus_raw_fs_")
-            || user_code.contains("isurus_raw_proc_")
-            || user_code.contains("isurus_signal_")
-            || user_code.contains("isurus_chan_")
-            || user_code.contains("isurus_cancel_")
-            || user_code.contains("isurus_timer_")
-            || user_code.contains("isurus_tarpit_");
-        let mut hdr = String::from("#define ISURUS_RT_USE_OBJ 1\n");
+        let needs_os = user_code.contains("nc_scope")
+            || user_code.contains("nc_tcp_")
+            || user_code.contains("nc_reactor_")
+            || user_code.contains("nc_raw_fs_")
+            || user_code.contains("nc_raw_proc_")
+            || user_code.contains("nc_signal_")
+            || user_code.contains("nc_chan_")
+            || user_code.contains("nc_cancel_")
+            || user_code.contains("nc_timer_")
+            || user_code.contains("nc_tarpit_");
+        let mut hdr = String::from("#define NC_RT_USE_OBJ 1\n");
         if needs_os {
-            hdr.push_str("#define ISURUS_NEEDS_OS_HEADERS 1\n");
+            hdr.push_str("#define NC_NEEDS_OS_HEADERS 1\n");
         }
         format!("{}{}", hdr, c_code)
     } else {
@@ -6943,7 +6943,7 @@ mod tests {
 
     #[test]
     fn write_sha256sums_atomic_creates_file_without_tmp() {
-        let dir = env::temp_dir().join(format!("isurus_sums_test_{}", std::process::id()));
+        let dir = env::temp_dir().join(format!("nc_sums_test_{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         let content = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  target/app\n";

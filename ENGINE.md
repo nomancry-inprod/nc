@@ -4,7 +4,7 @@ This document defines the cross-repository engineering rule for the **`nomancry-
 
 ## Core Rule: Always Develop & Propagate Together
 
-Whenever a language feature, capability, builtin, manifest field, CLI flag, or breaking change lands in `nomancry-inprod/nc`:
+Whenever a language feature, capability, builtin, manifest field, CLI flag, or breaking change lands in `nomancry-inprod/nomancry`:
 
 1. **Check every downstream repository immediately**. Do not leave downstream repos broken against `nc` `main`.
 2. **Split work across parallel agents (one agent/branch per repo)** so updates, checks, and incremental improvements move forward together.
@@ -14,7 +14,7 @@ Whenever a language feature, capability, builtin, manifest field, CLI flag, or b
 
 | Repository | Role | Lockstep Check on `nc` Change |
 | :--- | :--- | :--- |
-| `nomancry-inprod/nc` | Core Pure Rust compiler, ISO C99 runtime, CLI, LSP, MCP, `packages/` (`3.0.0` baseline) | `cargo test`, `z3` proof gate, ASan/UBSan/LSan (`-Wall -Wextra -Werror` incl. `nc_simd.h`), `naga-cli` WGSL smoke, `bench/bench_v31_perf.py`, 4-OS CI |
+| `nomancry-inprod/nomancry` | Core Pure Rust compiler, ISO C99 runtime, CLI, LSP, MCP, `packages/` (`3.0.0` baseline) | `cargo test`, `z3` proof gate, ASan/UBSan/LSan (`-Wall -Wextra -Werror` incl. `nc_simd.h`), `naga-cli` WGSL smoke, `bench/bench_v31_perf.py`, 4-OS CI |
 | `nomancry-inprod/nc-shoal` | Signed time/duration/cron package & v3.1 Track 3 deterministic GPU kernels | `nc check --manifest nc.toml`, `nc test`, `nc prove`, CPU↔WGSL parity & BLAKE2b-256 checkpoint determinism |
 | `nomancry-inprod/nc-sonar` | Post-Quantum + Honey acoustic dialect & Rosetta CLI (Track 1 SIMD/borrow + Track 2 registry) | `nc check --manifest nc.toml`, `nc check src/translate.nc`, `nc test`, `nc prove` |
 | `nomancry-inprod/nc-seabox` | Autonomous ML ecosystem daemon, Live Aquarium & Sonar Mesh (`#[no_heap]` + MCP v3.1) | `nc check --manifest nc.toml`, `--leak-check`, sync `shoal`/`sonar` deps |

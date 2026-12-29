@@ -4,7 +4,7 @@
 manifest. After publishing a release, point both at it:
 
 ```bash
-gh release download v<version> --repo nomancry-inprod/nc --pattern SHA256SUMS
+gh release download v<version> --repo nomancry-inprod/nomancry --pattern SHA256SUMS
 python3 tools/update_packaging.py <version> SHA256SUMS
 ```
 

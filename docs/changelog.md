@@ -6,7 +6,7 @@ title: Changelog
 
 # Changelog
 
-All releases are tagged on [GitHub Releases](https://github.com/nomancry-inprod/nc/releases).
+All releases are tagged on [GitHub Releases](https://github.com/nomancry-inprod/nomancry/releases).
 
 ## Unreleased
 
@@ -63,7 +63,7 @@ All releases are tagged on [GitHub Releases](https://github.com/nomancry-inprod/
 - SHA-256 dependency checksums, Git dependencies, and incremental build cache
 
 ## v2.5.0
-Completes the full `E228`-`E246` canonical error code registry (19/19 diagnostics) under `nomancry-inprod/nc`.
+Completes the full `E228`-`E246` canonical error code registry (19/19 diagnostics) under `nomancry-inprod/nomancry`.
 - First-class closures (`fn(params...) -> Ret [uses [...]] { body }`) with static capture safety (`E237_CLOSURE_CAPTURE_MOVE`, `E238_CLOSURE_NON_SEND_CAPTURE`, `E239_CLOSURE_CAP_ESCAPE`) and ISO C99 hoisting for non-capturing closures
 - Static contract prover built on interval analysis (`E234_PRECONDITION_VIOLATED`, `E235_POSTCONDITION_VIOLATED`, `E236_CONTRADICTORY_PRE`)
 - Cross-compile `--target <triple>` support in `nc build` with target-OS link flags and cache key isolation
@@ -94,48 +94,48 @@ First official release under the **Nomancry** name (renamed cleanly from Ur with
 ## v1.1.0
 - Command-line arguments, file operations, scoped policies and SARIF reports
 
-## [v1.0.0](https://github.com/nomancry-inprod/nc/releases/tag/v1.0.0)
+## [v1.0.0](https://github.com/nomancry-inprod/nomancry/releases/tag/v1.0.0)
 - Frozen `SPEC.md` 1.0 specification and compatibility guarantee for the `1.x` series
 - Self-hosted Nomancry CLI demo (`examples/nc_healthcheck.nc`) with built-in unit tests and JSON HTTP health checking
 - Expanded 10-task AI self-repair benchmark (`10/10` caught and repaired in 1 round, `213.7 ms` vs `rustc` `818.4 ms`)
 - Automated cross-platform release binary workflow (`.github/workflows/release.yml` for Linux x86_64 and macOS arm64)
 
-## [v0.9.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.9.0)
+## [v0.9.0](https://github.com/nomancry-inprod/nomancry/releases/tag/v0.9.0)
 - Scoped runtime capability policies (`allow_hosts`, `allow_paths` in `nc.toml`)
 - Deterministic lockfiles (`nc lock` -> `nc.lock`) with `[dep_caps]` supply-chain budgets (`E214_DEPENDENCY_CAP_EXCEEDED`)
 - Zero-dependency built-in Language Server (`nc lsp`) with live diagnostics and hover
 
-## [v0.8.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.8.0)
+## [v0.8.0](https://github.com/nomancry-inprod/nomancry/releases/tag/v0.8.0)
 - Pure string and JSON stdlib (`str_len`, `str_concat`, `str_contains`, `str_trim`, `str_eq`, `i64_to_str`, `json_get`)
 - Built-in unit test runner (`nc test [--ai]`, `assert`/`assert_eq`/`assert_str_eq`) and 8th MCP tool (`nc_test`)
 - Capability-gated HTTP server (`Net.Listen` / `http_serve_once`)
 
-## [v0.7.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.7.0)
+## [v0.7.0](https://github.com/nomancry-inprod/nomancry/releases/tag/v0.7.0)
 - Capability-gated `Net.Http` (`http_get`, `http_post` on a pure POSIX TCP HTTP/1.0 client) and `Proc` (`proc_run`, `proc_status`) stdlib
 - Zero-dependency `nc.toml` project manifest (`[package]`, `[policy]`, `[fuzz]`), `--manifest <path>`, auto-discovery, and `nc init [dir]` (`E213_INVALID_MANIFEST`)
 - Reproducible AI self-repair benchmark (`bench/self_repair_bench.py`) verified in GitHub Actions CI
 
-## [v0.6.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.6.0)
+## [v0.6.0](https://github.com/nomancry-inprod/nomancry/releases/tag/v0.6.0)
 - Multi-file DAG module loader (`import <mod>`, `pub`-only exports, `E211_CIRCULAR_IMPORT`, `E212_IMPORT_NOT_FOUND`)
 - Built-in `map[K, V]` with Perceus RC in-place reuse (`rc == 1`) and copy-on-write (`rc > 1`)
 
-## [v0.5.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.5.0)
+## [v0.5.0](https://github.com/nomancry-inprod/nomancry/releases/tag/v0.5.0)
 - Compiler-enforced capability policies (`--allow`, `--deny`, `E210_POLICY_DENIED_CAPABILITY`)
 - Semantic security diff (`nc audit --diff [--ai]`)
 - Contract-driven auto-fuzzer (`nc fuzz`) and 7-tool `nc mcp` server
 
-## [v0.4.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.4.0)
+## [v0.4.0](https://github.com/nomancry-inprod/nomancry/releases/tag/v0.4.0)
 - Zero-dependency JSON-RPC 2.0 MCP stdio server (`nc mcp`)
 - Capability-gated stdlib (`fs_read`, `fs_write`, `env_get`, `clock_now_ms`)
 - Structured concurrency `scope { spawn ... }` on POSIX threads (`E209_SPAWN_OUTSIDE_SCOPE`)
 
-## [v0.3.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.3.0)
+## [v0.3.0](https://github.com/nomancry-inprod/nomancry/releases/tag/v0.3.0)
 - `opt[T]`, `res[T, E]`, and postfix `?` operator (`E208_INVALID_TRY_OP`)
 - Perceus RC `vec[T]` with unique in-place reuse and copy-on-write
 - Canonical formatter `nc fmt [--check | --stdout]`
 
-## [v0.2.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.2.0)
+## [v0.2.0](https://github.com/nomancry-inprod/nomancry/releases/tag/v0.2.0)
 - `struct` with field access, tagged `enum`, and exhaustive `match` (`E207_NON_EXHAUSTIVE_MATCH`)
 
-## [v0.1.0](https://github.com/nomancry-inprod/nc/releases/tag/v0.1.0)
+## [v0.1.0](https://github.com/nomancry-inprod/nomancry/releases/tag/v0.1.0)
 - Initial prototype Pure Rust compiler: lexer, parser, bidirectional type and capability checker, `pre`/`post` contracts, `nc audit`, `--ai` JSON diagnostics, and ISO C99 backend

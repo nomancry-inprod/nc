@@ -1,6 +1,6 @@
 # Nomancry Cryptography Audit Package (P1 #3)
 
-**Scope:** Maps every cryptographic primitive shipped in `nomancry-inprod/nc` to its
+**Scope:** Maps every cryptographic primitive shipped in `nomancry-inprod/nomancry` to its
 exact source location, upstream provenance, audit status, constant-time / zeroize
 guarantees, verification status, and remaining audit scope.
 

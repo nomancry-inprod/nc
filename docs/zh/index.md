@@ -62,7 +62,7 @@ pub fn main() uses [IO] {
 
 | 仓库 | 定位 | 核心特性 |
 | :--- | :--- | :--- |
-| **[`nomancry-inprod/nc`](https://github.com/nomancry-inprod/nc)** | 核心系统语言与编译器（`v3.5.0`） | 零依赖 Pure Rust → ISO C99、权限隔离、PQC、12 工具 MCP |
+| **[`nomancry-inprod/nomancry`](https://github.com/nomancry-inprod/nomancry)** | 核心系统语言与编译器（`v3.5.0`） | 零依赖 Pure Rust → ISO C99、权限隔离、PQC、12 工具 MCP |
 | **[`nomancry-inprod/seabox`](https://github.com/nomancry-inprod/seabox)** | 自治 ML 生态系统（`v0.8.0`） | Scout/Healer/Guardian、Dream Mode、多 Pod 海洋、SVG 水族箱与 WebSocket 守护进程 |
 | **[`nomancry-inprod/sonar`](https://github.com/nomancry-inprod/sonar)** | 私有演进声学密语协议（`v0.2.0`） | X-Wing + ML-DSA-65 信封、Honey Encryption 蜜罐诱饵、前向保密棘轮、10% 罗塞塔翻译器 |
 | **[`nomancry-inprod/showcase`](https://github.com/nomancry-inprod/showcase)** | 实验性参考应用 | 零信任 AI Agent 沙盒与 Honey Encryption 欺骗保险库 |
@@ -87,7 +87,7 @@ irm https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.ps1 
 也可以用 Cargo 从源码构建 3.5.0（Nomancry 尚未发布到 crates.io）：
 
 ```sh
-cargo install --locked --git https://github.com/nomancry-inprod/nc --tag v3.5.0 nc
+cargo install --locked --git https://github.com/nomancry-inprod/nomancry --tag v3.5.0 nc
 ```
 
 [Homebrew tap](https://github.com/nomancry-inprod/homebrew-tap) 和 [Scoop bucket](https://github.com/nomancry-inprod/scoop-bucket) 均已同步至 3.5.0。

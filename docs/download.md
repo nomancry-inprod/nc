@@ -6,7 +6,7 @@ title: Download
 
 # Download Nomancry
 
-[Get the latest release on GitHub](https://github.com/nomancry-inprod/nc/releases/latest) or [try the browser playground](./playground). Choose the archive for your system from **Assets**.
+[Get the latest release on GitHub](https://github.com/nomancry-inprod/nomancry/releases/latest) or [try the browser playground](./playground). Choose the archive for your system from **Assets**.
 
 | System | Archive |
 | --- | --- |
@@ -49,7 +49,7 @@ irm https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.ps1 
 Nomancry is not published on crates.io. With Rust and Git installed, build the 3.5.0 tag from GitHub:
 
 ```sh
-cargo install --locked --git https://github.com/nomancry-inprod/nc --tag v3.5.0 nc
+cargo install --locked --git https://github.com/nomancry-inprod/nomancry --tag v3.5.0 nc
 ```
 
 ## GitHub Actions
@@ -85,7 +85,7 @@ Nomancry is not in the WinGet catalog yet, so `winget install` does not find it.
 
 ## Visual Studio Code
 
-Download the [Nomancry extension](https://github.com/nomancry-inprod/nc/releases/download/v3.5.0/nc-lang-3.5.0.vsix) and compare its digest with the [VSIX checksum](https://github.com/nomancry-inprod/nc/releases/download/v3.5.0/nc-lang-3.5.0.vsix.sha256). From the download directory, run the following command or select **Extensions → Install from VSIX** in VS Code.
+Download the [Nomancry extension](https://github.com/nomancry-inprod/nomancry/releases/download/v3.5.0/nc-lang-3.5.0.vsix) and compare its digest with the [VSIX checksum](https://github.com/nomancry-inprod/nomancry/releases/download/v3.5.0/nc-lang-3.5.0.vsix.sha256). From the download directory, run the following command or select **Extensions → Install from VSIX** in VS Code.
 
 ```sh
 code --install-extension nc-lang-3.5.0.vsix

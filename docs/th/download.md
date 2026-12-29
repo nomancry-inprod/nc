@@ -7,7 +7,7 @@ description: ดาวน์โหลด Nomancry สำหรับ Windows, ma
 
 # ดาวน์โหลด Nomancry
 
-[ดาวน์โหลดเวอร์ชันล่าสุดจาก GitHub Releases](https://github.com/nomancry-inprod/nc/releases/latest) หรือ [ทดลองใช้งานบนเบราว์เซอร์ผ่าน Playground](./playground) โดยเลือกไฟล์ให้ตรงกับระบบปฏิบัติการของคุณในหัวข้อ **Assets**
+[ดาวน์โหลดเวอร์ชันล่าสุดจาก GitHub Releases](https://github.com/nomancry-inprod/nomancry/releases/latest) หรือ [ทดลองใช้งานบนเบราว์เซอร์ผ่าน Playground](./playground) โดยเลือกไฟล์ให้ตรงกับระบบปฏิบัติการของคุณในหัวข้อ **Assets**
 
 | ระบบปฏิบัติการ | ไฟล์ดาวน์โหลด |
 | --- | --- |
@@ -50,7 +50,7 @@ irm https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.ps1 
 Nomancry ยังไม่ได้เผยแพร่บน crates.io เมื่อติดตั้ง Rust และ Git แล้ว ให้คอมไพล์แท็ก 3.5.0 จาก GitHub:
 
 ```sh
-cargo install --locked --git https://github.com/nomancry-inprod/nc --tag v3.5.0 nc
+cargo install --locked --git https://github.com/nomancry-inprod/nomancry --tag v3.5.0 nc
 ```
 
 ## GitHub Actions
@@ -86,7 +86,7 @@ Nomancry ยังไม่อยู่ในแค็ตตาล็อกข�
 
 ## Visual Studio Code
 
-ดาวน์โหลด [ส่วนขยาย Nomancry](https://github.com/nomancry-inprod/nc/releases/download/v3.5.0/nc-lang-3.5.0.vsix) และตรวจสอบกับ [ค่า SHA-256 ของ VSIX](https://github.com/nomancry-inprod/nc/releases/download/v3.5.0/nc-lang-3.5.0.vsix.sha256) จากนั้นเปิดโฟลเดอร์ดาวน์โหลดแล้วรันคำสั่งนี้ หรือเลือก **Extensions → Install from VSIX** ใน VS Code
+ดาวน์โหลด [ส่วนขยาย Nomancry](https://github.com/nomancry-inprod/nomancry/releases/download/v3.5.0/nc-lang-3.5.0.vsix) และตรวจสอบกับ [ค่า SHA-256 ของ VSIX](https://github.com/nomancry-inprod/nomancry/releases/download/v3.5.0/nc-lang-3.5.0.vsix.sha256) จากนั้นเปิดโฟลเดอร์ดาวน์โหลดแล้วรันคำสั่งนี้ หรือเลือก **Extensions → Install from VSIX** ใน VS Code
 
 ```sh
 code --install-extension nc-lang-3.5.0.vsix

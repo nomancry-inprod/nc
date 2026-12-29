@@ -1,6 +1,6 @@
 # Nomancry Language Support for VS Code (`vscode-nc`)
 
-Zero-dependency VS Code extension for the [Nomancry](https://github.com/nomancry-inprod/nc) systems language.
+Zero-dependency VS Code extension for the [Nomancry](https://github.com/nomancry-inprod/nomancry) systems language.
 
 ## Features
 

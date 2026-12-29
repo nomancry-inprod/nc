@@ -1,6 +1,6 @@
 [Unit]
 Description=Nomancry Product API Gateway
-Documentation=https://github.com/nomancry-inprod/nc
+Documentation=https://github.com/nomancry-inprod/nomancry
 After=network-online.target
 Wants=network-online.target
 

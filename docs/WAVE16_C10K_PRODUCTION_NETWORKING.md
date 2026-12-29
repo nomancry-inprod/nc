@@ -1,6 +1,6 @@
 # Wave 16: C10K Production Networking Architecture & Operations Guide
 
-This guide documents the architecture, memory budgets, protocol engines, graceful shutdown choreography, and Linux kernel tuning required to operate **`nomancry-inprod/nc`** services at **C10K-C100K** concurrency. Every Nomancry runtime struct, macro, and invariant referenced below corresponds directly to the strict ISO C99 header-only modules in `runtime/` (`-std=c99 -O2 -Wall -Wextra -Werror -pthread`, zero `-lm`).
+This guide documents the architecture, memory budgets, protocol engines, graceful shutdown choreography, and Linux kernel tuning required to operate **`nomancry-inprod/nomancry`** services at **C10K-C100K** concurrency. Every Nomancry runtime struct, macro, and invariant referenced below corresponds directly to the strict ISO C99 header-only modules in `runtime/` (`-std=c99 -O2 -Wall -Wextra -Werror -pthread`, zero `-lm`).
 
 See [`examples/nc_c10k_prod_server/`](../examples/nc_c10k_prod_server/) for a runnable Nomancry v3.2.0 + Wave 15 example combining `dyn Trait` middleware dispatch, zero-alloc `vec.iter()` telemetry pipelines, `Result`/`Option` combinators + `backtrace_capture()`, structured `async` fan-out, and a `/healthz` + `/readyz` graceful shutdown state machine.
 

@@ -1,6 +1,6 @@
 # Production Parity Report, Wave 9 (#90)
 
-Live TCP loopback benchmark results, measured binary footprints, and an honest engineering parity scorecard for `nomancry-inprod/nc` Wave 8 product daemons (`nc-gateway`, `nc-kv`) built on strict ISO C99 with zero external dependencies.
+Live TCP loopback benchmark results, measured binary footprints, and an honest engineering parity scorecard for `nomancry-inprod/nomancry` Wave 8 product daemons (`nc-gateway`, `nc-kv`) built on strict ISO C99 with zero external dependencies.
 
 > **Measurement Discipline:** Every number in Sections 1 and 2 below was measured directly by running `./bench/run_product_benchmarks.sh` on commit `30f432c` (branch `prod-wave-preview`). No figures are extrapolated or fabricated.
 
@@ -72,7 +72,7 @@ Measured with `wc -c` / `stat -c '%s'` on unstripped `-O2` ELF x86_64 binaries p
 
 ## 4. Honest Engineering Parity Scorecard
 
-This scorecard compares the **current** `nomancry-inprod/nc` Wave 8/9 C99 product daemons against mature production ecosystems (**Go**, **Rust**, **Python**, **PHP**) without hand-waving gaps.
+This scorecard compares the **current** `nomancry-inprod/nomancry` Wave 8/9 C99 product daemons against mature production ecosystems (**Go**, **Rust**, **Python**, **PHP**) without hand-waving gaps.
 
 | Dimension | Nomancry (C99 Wave 8/9) | Go | Rust | Python | PHP | Honest Verdict |
 | --- | --- | --- | --- | --- | --- | --- |

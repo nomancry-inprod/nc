@@ -5,7 +5,7 @@ description: Author, verify, audit, fuzz, and build Nomancry (.nc) programs usin
 
 # Nomancry AI Agent Skill
 
-**Nomancry** (`github.com/nomancry-inprod/nc`) is an AI-native (90/10) systems programming language compiling to strict ISO C99 across Linux, macOS, and Windows.
+**Nomancry** (`github.com/nomancry-inprod/nomancry`) is an AI-native (90/10) systems programming language compiling to strict ISO C99 across Linux, macOS, and Windows.
 
 ## Fast Agent Loop
 

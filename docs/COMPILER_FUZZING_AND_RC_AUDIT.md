@@ -1,7 +1,7 @@
 # Compiler Fuzzing & Perceus RC Memory-Safety Audit (Wave 13 Track 5)
 
 **Scope:** Zero-dependency deterministic fuzzing, grammar-aware C99 codegen verification, and Perceus RC memory-safety auditing with AddressSanitizer (`-fsanitize=address`), UndefinedBehaviorSanitizer (`-fsanitize=undefined`), and LeakSanitizer (`detect_leaks=1`).  
-**Repository:** `nomancry-inprod/nc` (v3.2.0)  
+**Repository:** `nomancry-inprod/nomancry` (v3.2.0)  
 **Test Suite:** `tests/compiler_fuzz_and_rc_audit.rs`  
 **Runner:** `scripts/run_compiler_fuzz_audit.sh`
 

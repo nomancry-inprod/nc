@@ -1,7 +1,7 @@
 # Nomancry Internal Security & Readiness Audit Report (v3.5.0)
 
 ## Executive Summary
-This document records all security invariants, sanitizer runs, fuzzing coverage, and hardening controls verified directly in the `nomancry-inprod/nc` repository prior to external 3rd-party cryptographic & runtime sign-off.
+This document records all security invariants, sanitizer runs, fuzzing coverage, and hardening controls verified directly in the `nomancry-inprod/nomancry` repository prior to external 3rd-party cryptographic & runtime sign-off.
 
 ## Verified Security Controls
 1. **Zero External Rust Crate Supply-Chain Surface**:

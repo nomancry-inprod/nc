@@ -1,7 +1,7 @@
 # Production Runtime & Live OpenSSL TLS 1.3 Soak Report
 
 - **Date:** 2026-12-26
-- **Base commit:** `e2eff81` (`nomancry-inprod/nc` `main`)
+- **Base commit:** `e2eff81` (`nomancry-inprod/nomancry` `main`)
 - **Platform:** Linux x86_64, OpenSSL `3.0.22-1~deb12u2` (`libssl-dev`)
 - **Compiler:** strict ISO C99 (`-std=c99 -O2 -Wall -Wextra -Werror -pthread`)
 

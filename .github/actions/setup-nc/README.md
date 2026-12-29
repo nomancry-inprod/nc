@@ -1,10 +1,10 @@
 # setup-nc
 
-Composite GitHub Action to install the [Nomancry](https://github.com/nomancry-inprod/nc) compiler from official GitHub Releases with strict HTTPS and `SHA256SUMS` verification.
+Composite GitHub Action to install the [Nomancry](https://github.com/nomancry-inprod/nomancry) compiler from official GitHub Releases with strict HTTPS and `SHA256SUMS` verification.
 
 ## Features
 
-- Aligned with `install.sh` asset naming and checksum conventions from `nomancry-inprod/nc`:
+- Aligned with `install.sh` asset naming and checksum conventions from `nomancry-inprod/nomancry`:
   - `nc-linux-x86_64.tar.gz` (`x86_64-unknown-linux-gnu`)
   - `nc-linux-arm64.tar.gz` (`aarch64-unknown-linux-gnu`)
   - `nc-macos-arm64.tar.gz` (`aarch64-apple-darwin`)

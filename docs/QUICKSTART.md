@@ -14,7 +14,7 @@ Choose one installer (both `install.sh` and `install.ps1` verify SHA-256 checksu
   ```sh
   curl -fsSL https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.sh | sh
   ```
-  *(Or directly from the repo release: `curl -fsSL https://github.com/nomancry-inprod/nc/releases/latest/download/install.sh | bash`)*
+  *(Or directly from the repo release: `curl -fsSL https://github.com/nomancry-inprod/nomancry/releases/latest/download/install.sh | bash`)*
 
 - **Windows PowerShell (`install.ps1`):**
   ```powershell

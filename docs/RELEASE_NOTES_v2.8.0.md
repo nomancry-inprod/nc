@@ -40,7 +40,7 @@
 
 ## Downstream Sync Notes
 
-After tagging and publishing `v2.8.0` on `nomancry-inprod/nc`:
+After tagging and publishing `v2.8.0` on `nomancry-inprod/nomancry`:
 
 1. **`homebrew-tap`**, Update the `nc` formula URL and SHA-256 checksums for `v2.8.0` release archives (macOS/Linux).
 2. **`setup-nc`**, Update default/pinned installer version checks and SHA-256 manifests for `v2.8.0` (`install.sh`, `install.ps1`, GitHub Action metadata).

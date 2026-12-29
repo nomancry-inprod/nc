@@ -9,7 +9,7 @@ title: Quick start
 [Download Nomancry](./download.md) and put the executable on your PATH. To compile the compiler from source, install Rust and a C compiler and run the following commands. They build the 3.5.0 release.
 
 ```bash
-git clone --branch v3.5.0 https://github.com/nomancry-inprod/nc.git
+git clone --branch v3.5.0 https://github.com/nomancry-inprod/nomancry.git
 cd nc
 cargo test --locked --release
 cargo install --locked --path .

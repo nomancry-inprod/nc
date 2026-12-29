@@ -10,7 +10,7 @@ description: คู่มือติดตั้ง สร้างโปรเ
 [ดาวน์โหลด Nomancry](./download) แล้วเพิ่มไฟล์ปฏิบัติการลงใน `PATH` หรือหากต้องการคอมไพล์จากซอร์สโค้ด ให้ติดตั้ง Rust และ C compiler แล้วรันคำสั่งต่อไปนี้ ซึ่งจะคอมไพล์รีลีส 3.5.0:
 
 ```bash
-git clone --branch v3.5.0 https://github.com/nomancry-inprod/nc.git
+git clone --branch v3.5.0 https://github.com/nomancry-inprod/nomancry.git
 cd nc
 cargo test --locked --release
 cargo install --locked --path .
@@ -81,4 +81,4 @@ nc fuzz --ai
 }
 ```
 
-เครื่องมือที่เปิดผ่าน `nc mcp`: `nc_check`, `nc_audit`, `nc_audit_diff`, `nc_fuzz`, `nc_test`, `nc_fmt`, `nc_emit_c` และ `nc_run` (ดูแนวทางสำหรับ AI Agent เพิ่มเติมได้ใน [`AGENTS.md`](https://github.com/nomancry-inprod/nc/blob/main/AGENTS.md))
+เครื่องมือที่เปิดผ่าน `nc mcp`: `nc_check`, `nc_audit`, `nc_audit_diff`, `nc_fuzz`, `nc_test`, `nc_fmt`, `nc_emit_c` และ `nc_run` (ดูแนวทางสำหรับ AI Agent เพิ่มเติมได้ใน [`AGENTS.md`](https://github.com/nomancry-inprod/nomancry/blob/main/AGENTS.md))

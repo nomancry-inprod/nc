@@ -88,4 +88,4 @@ jobs:
 1. Copy `tools/setup-nc-v2/action.yml` and `tools/setup-nc-v2/README.md` into `nomancry-inprod/setup-nc` on a branch (`feat/v2`).
 2. Add a workflow matrix test in `nomancry-inprod/setup-nc` running on `ubuntu-latest`, `ubuntu-24.04-arm`, `macos-15-intel`, and `windows-latest` (cold install + warm cache hit + invalid checksum negative test).
 3. Tag `v2.0.0` and move the `v2` major tag to the verified commit SHA.
-4. Update `.github/workflows/install.yml` and docs in `nomancry-inprod/nc` to reference `nomancry-inprod/setup-nc@v2` (pinned to full commit SHA in production workflows).
+4. Update `.github/workflows/install.yml` and docs in `nomancry-inprod/nomancry` to reference `nomancry-inprod/setup-nc@v2` (pinned to full commit SHA in production workflows).

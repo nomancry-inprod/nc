@@ -1,7 +1,7 @@
 # Request for Proposal (RFP): Independent External Security Audit of Nomancry (`v3.5.0`)
 
 **Target Project:** Nomancry Systems Language Compiler & ISO C99 Runtime  
-**Repository:** `https://github.com/nomancry-inprod/nc`  
+**Repository:** `https://github.com/nomancry-inprod/nomancry`  
 **License:** MIT  
 **Baseline Release / Tag:** `v3.5.0` (commit `ff022ba53672e3270d9cd51e6518f3ea2d366fcb`, dated 2026-12-27)  
 **Intended Recipients:** Trail of Bits, Quarkslab, NCC Group, Cure53, OSTIF  

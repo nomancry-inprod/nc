@@ -3,7 +3,7 @@
 - **Release Tag:** `v3.5.0`
 - **Date:** 2026-12-27
 - **Commit:** `ff022ba` (plus packaging/Dockerfile sync PR #243)
-- **GitHub Release:** https://github.com/nomancry-inprod/nc/releases/tag/v3.5.0
+- **GitHub Release:** https://github.com/nomancry-inprod/nomancry/releases/tag/v3.5.0
 - **Signed OCI Image:** `ghcr.io/nomancry-inprod/nc` (keyless Cosign OIDC + SLSA Build Provenance)
 
 ## Highlights

@@ -1,6 +1,6 @@
-# NC Roadmap (v3.0.0 → v3.1)
+# NC Roadmap (Current: v3.6.0)
 
-Baseline: `nc 3.0.0` (`nomancry-inprod/nc`, `main` @ `fb228c4`, matching `Cargo.toml` and `README.md`). This document tracks the
+Baseline: `nc 3.6.0` (`nomancry-inprod/nomancry`, tag `v3.6.0` @ `c594f18`, `HEAD` @ `0693c7e`, matching `Cargo.toml` and `README.md`). Historical `v3.0.0` → `v3.1` planning sections below are preserved as written. This document tracks the
 remaining work to make NC safe for crypto, ledger, and network-facing code. 
 where the compiler, not the reviewer, catches the classic footguns (overflow UB,
 key leaks, nonce reuse, timing leaks, poisoned dependencies, and AI-agent
@@ -39,7 +39,7 @@ fixed-size byte arrays, and arithmetic that C compilers cannot optimize away.
 
 - [x] **1. Checked arithmetic by default** (shipped in v1.4.0 work)
   - `i64` `+`, `-`, `*`, `/`, `%`, and unary `-` lower to runtime helpers
-    (`isurus_i64_*` in `runtime/nc_rt.h`) instead of raw C operators; traps with
+    (`nc_i64_*` in `runtime/nc_rt.h`) instead of raw C operators; traps with
     exit code `106` on overflow, division/modulo by zero, `INT64_MIN / -1`,
     `INT64_MIN % -1`, and `-INT64_MIN`.
   - Uses `__builtin_*_overflow` where available with a portable fallback.
@@ -120,8 +120,8 @@ fixed-size byte arrays, and arithmetic that C compilers cannot optimize away.
   - Shipped (`5ae6393`): Unix `hwkey` provider probes (`macos_keychain`,
     `tpm2_tss2`, `secret_tool`) with fail-closed `E245_HWKEY_BACKEND_UNAVAILABLE`
     diagnostics when no backend is enabled.
-  - Remaining: native external library bindings (`ISURUS_HWKEY_ENABLE_KEYCHAIN`,
-    `ISURUS_HWKEY_ENABLE_TPM2`, `ISURUS_HWKEY_ENABLE_SECRET_TOOL`) and Windows
+  - Remaining: native external library bindings (`NC_HWKEY_ENABLE_KEYCHAIN`,
+    `NC_HWKEY_ENABLE_TPM2`, `NC_HWKEY_ENABLE_SECRET_TOOL`) and Windows
     asymmetric provider support.
 - [x] **14. `untrusted[T]` taint tracking for AI/MCP inputs**
   - Network/CLI/file/tool inputs start as `untrusted[str]`/`untrusted[bytes]`;
@@ -139,7 +139,7 @@ fixed-size byte arrays, and arithmetic that C compilers cannot optimize away.
     `-D_FORTIFY_SOURCE=3` (`=2` fallback), CET `endbr64`
     (`-fcf-protection=full` on x86_64; `-mbranch-protection=standard` on
     aarch64 Linux), `-fzero-call-used-regs=used-gpr`, and opt-in Clang CFI
-    (`ISURUS_ENABLE_CFI=1`), preserving `check_native_min_cc` (`E255`).
+    (`NC_ENABLE_CFI=1`), preserving `check_native_min_cc` (`E255`).
   - Remaining: default-on CFI and full cross-target MTD parity.
 
 ## v1.8: Use-once resources, input bounds, and AI deception
@@ -149,10 +149,10 @@ fixed-size byte arrays, and arithmetic that C compilers cannot optimize away.
     dropped silently. Prevents nonce/`k` reuse and double-spend.
   - Proposed code: `E219_USE_AFTER_MOVE`.
 - [~] **10. Resource bounds and contract hardening** (bounded C99 parsers + interval prover fallback shipped)
-  - Bounded parsing and explicit size limits (`ISURUS_MAX_PARSE_BYTES`,
-    `ISURUS_MAX_JSON_DEPTH`, `ISURUS_MAX_CSV_COLS`, `ISURUS_MAX_TOML_LINES`);
+  - Bounded parsing and explicit size limits (`NC_MAX_PARSE_BYTES`,
+    `NC_MAX_JSON_DEPTH`, `NC_MAX_CSV_COLS`, `NC_MAX_TOML_LINES`);
     `res[T, E]` / `opt[T]` for external input paths; audited `exit(101)`
-    contract traps (confined to `pre`/`post` checks via `isurus_contract_fail`).
+    contract traps (confined to `pre`/`post` checks via `nc_contract_fail`).
   - Static range/refinement checks of simple `pre`/`post` in `nc check`
     (`E234`-`E236`) and built-in path-sensitive interval/counterexample fallback
     in `nc prove` when Z3 is unavailable; fuzz evidence.
@@ -166,8 +166,8 @@ fixed-size byte arrays, and arithmetic that C compilers cannot optimize away.
   - `Deception.Tarpit`: calibrated client puzzles for automated floods and
     non-blocking byte-drip tarpits.
   - Shipped (`d698a47`): adaptive FIPS 180-4 SHA-256 PoW
-    (`isurus_deception_pow_difficulty`, `isurus_deception_pow_issue`,
-    `isurus_deception_pow_verify_sha256`, 1.16M H/s) and bounded non-blocking
+    (`nc_deception_pow_difficulty`, `nc_deception_pow_issue`,
+    `nc_deception_pow_verify_sha256`, 1.16M H/s) and bounded non-blocking
     tarpit helper.
   - Remaining: async reactor-integrated tarpit scheduling and HTTP middleware
     hooks.
@@ -185,7 +185,7 @@ memory management, abstraction mechanisms, stdlib breadth, debugging, FFI, and
 dependency tooling. (Low-level numeric/byte types and bitwise operators are
 already tracked under v1.4 item 2.)
 
-- [~] **20. Full memory management coverage** (`check_type_cycles` + immortal static string RC elision + borrowed wrapper unwrap retain / `isurus_str_dec` hardening `#101` shipped; dynamic `str` Perceus RC remaining)
+- [~] **20. Full memory management coverage** (`check_type_cycles` + immortal static string RC elision + borrowed wrapper unwrap retain / `nc_str_dec` hardening `#101` shipped; dynamic `str` Perceus RC remaining)
   - Extend Perceus RC and leak-free reclamation beyond `vec[T]` / `map[K, V]` to
     all heap-allocated values (including dynamically constructed `str` from
     concatenation, formatting, and file/network reads; `runtime/nc_rt.h` still
@@ -193,12 +193,12 @@ already tracked under v1.4 item 2.)
   - Shipped: static reference cycle detection (`check_type_cycles` in
     `src/checker.rs`) alongside DAG cycle checks in module loading
     (`src/loader.rs`) and package resolution (`src/resolver.rs`, `src/lockfile.rs`).
-  - Shipped (`75e094b`): `ISURUS_DEFINE_MAP_set` overwrite UAF fix (retain new value
-    before decrementing old), `isurus_str_own` wrapping across 15 runtime helpers
+  - Shipped (`75e094b`): `NC_DEFINE_MAP_set` overwrite UAF fix (retain new value
+    before decrementing old), `nc_str_own` wrapping across 15 runtime helpers
     (24 return sites), `is_borrowed_alias` tracking for `.get`/`.at` and `?`, and
     temporary `_dec` cleanup for `map.set`/`vec.push` arguments.
   - Shipped (`02f0ad3`): Perceus immortal static string RC elision (803M ops/s)
-    and empty-table atomic fast path (`isurus_str_rc_live_fast` in
+    and empty-table atomic fast path (`nc_str_rc_live_fast` in
     `runtime/nc_rt.h`).
 - [x] **21. First-class functions, closures, and interfaces (traits)** (shipped: `ExprKind::Closure` + `trait`/`impl` with `E229`-`E231`)
   - Shipped: closures (`ExprKind::Closure`) with capability, linear-capture, and
@@ -286,7 +286,7 @@ already tracked under v1.4 item 2.)
       (`--release`/`--hardened`/`--debug`), target triple, and output path;
       cache hits copy the cached binary atomically and skip C compilation
       (`nc: cached build -> <out>` on stderr); temp-then-rename writes; disable
-      with `--no-cache` or `ISURUS_NO_CACHE=1`.
+      with `--no-cache` or `NC_NO_CACHE=1`.
     - Remaining: per-module incremental C compilation, content-addressed cache
       eviction/GC, and a single-command multi-target cross-compilation matrix
       (`--target` already supports one triple per invocation).
@@ -337,14 +337,14 @@ escalations rather than constant manual approvals.
     autonomy gate: changes produced by AI that add zero new capabilities,
     preserve existing contracts, and pass tests/fuzzing can auto-approve and
     ship without manual line-by-line review.
-- [x] **32. Compiler-assisted context packing (`nc mcp` + minimal exact context)** (shipped: `nc context` + 9th MCP tool `isurus_context_pack`)
+- [x] **32. Compiler-assisted context packing (`nc mcp` + minimal exact context)** (shipped: `nc context` + 9th MCP tool `nc_context_pack`)
   - Add a context-packing endpoint in `nc mcp` and CLI that emits the minimal
     exact slice of signatures, types, contracts, and diagnostic patches needed
     for an AI agent to implement or repair a target function in one pass.
 
 ## v3.1: Performance, Ecosystem FFI, and Deterministic GPU Kernels
 
-Baseline: `nc 3.0.0` (`nomancry-inprod/nc`, `main` @ `fb228c4`, `Cargo.toml` / `README.md`). All v3.1 work preserves
+Baseline: `nc 3.0.0` (`nomancry-inprod/nomancry`, `main` @ `fb228c4`, `Cargo.toml` / `README.md`). All v3.1 work preserves
 zero external Rust crate dependencies, strict ISO C99 runtime compatibility,
 backward-compatible `1.x`-`3.x` syntax/schemas, and `--ai` JSON diagnostics.
 
@@ -378,13 +378,13 @@ in strict ISO C99, and produce full DWARF/source-map debug fidelity.
   and heap-allocating stdlib calls (`E262_HEAP_ALLOC_IN_NO_HEAP`).
 - [ ] Emit zero `malloc`/`calloc`/`realloc` calls in generated C99 for
   `#[no_heap]` translation units; support link-time guard
-  (`-DISURUS_NO_HEAP=1`).
+  (`-DNC_NO_HEAP=1`).
 
 #### 1.3 Portable SIMD Intrinsics (ISO C99 Backend)
-- [~] Shipped (`fb228c4`): `runtime/nc_simd.h` with UBSan-clean `isurus_vec4i`
-  wrapping arithmetic (routes `add`/`sub`/`mul`/`fma`/`hsum` through `isurus_vec4u`
+- [~] Shipped (`fb228c4`): `runtime/nc_simd.h` with UBSan-clean `nc_vec4i`
+  wrapping arithmetic (routes `add`/`sub`/`mul`/`fma`/`hsum` through `nc_vec4u`
   via `memcpy`), verified in CI under ASan/UBSan/LSan across default,
-  `-DISURUS_SIMD_SCALAR -pedantic-errors`, and `-march=native` modes
+  `-DNC_SIMD_SCALAR -pedantic-errors`, and `-march=native` modes
   (`bench/test_simd_adv.c`).
 - [ ] Lower fixed-width vector ops (`simd_f32x4`, `simd_dot_f32`,
   `simd_axpy_f32`, `simd_eq_bytes`) to architecture-guarded C99 kernels:
@@ -440,8 +440,8 @@ v3.1 parity.
   capabilities fail closed at `nc check` (`E214_DEPENDENCY_CAP_EXCEEDED`).
 
 #### 2.3 MCP & LSP v3.1 Tooling Upgrades
-- [ ] Extend `nc mcp` (16 tools → 17 tools): add `isurus_bench_summary`
-  while keeping `isurus_check` p50 latency sub-2ms on
+- [ ] Extend `nc mcp` (16 tools → 17 tools): add `nc_bench_summary`
+  while keeping `nc_check` p50 latency sub-2ms on
   small/medium files.
 - [ ] Extend `nc lsp`: inlay hints for inferred borrows / `uses [...]`
   capabilities, quick-fix code actions for `E204`/`E221`/`E261`/`E262`, and
@@ -453,7 +453,7 @@ v3.1 parity.
 | `nc bindgen` header coverage | Manual `extern fn` | **100%** of curated `sqlite`/`zstd`/`blas` prototypes | Golden snapshot tests |
 | Registry signature enforcement | Opt-in flag | **Default-on** ML-DSA-65 + yank rejection | `nc registry verify` + `E265`/`E266` |
 | `nc check` CLI latency (small/med/large) | `1.54 / 2.63 / 23.55 ms` | **≤ 2.0 / 3.5 / 25.0 ms** (no regression) | `bench/bench_v31_perf.py` |
-| `nc mcp` `isurus_check` p50 | `0.35 / 1.52 / 7.99 ms` | **≤ 0.5 / 2.0 / 9.0 ms** | `bench/self_repair_bench.py` |
+| `nc mcp` `nc_check` p50 | `0.35 / 1.52 / 7.99 ms` | **≤ 0.5 / 2.0 / 9.0 ms** | `bench/self_repair_bench.py` |
 | AI self-repair 1-round rate | `10/10 (100%)` | **10/10 (100%)** (no regression) | `bench/self_repair_bench.py` |
 
 ---
@@ -518,16 +518,16 @@ isolation, powering `nomancry-inprod/nc-shoal`.
 
 | Agent | Track | Primary Artifact(s) | Scope / Target Repo |
 | :--- | :--- | :--- | :--- |
-| `agent_01` | Track 1 | `perceus_opt.rs` | Perceus borrow inference & RC elision (`nomancry-inprod/nc`) |
-| `agent_02` | Track 1 | `no_heap.rs` | `#[no_heap]` / `@no_heap` static allocation-free check (`nomancry-inprod/nc`) |
-| `agent_03` | Track 1 | `nc_simd.h`, `simd.rs`, `test_simd.c` | Portable C99 SIMD intrinsics; UBSan `vec4u` fix shipped in `fb228c4` (`nomancry-inprod/nc`) |
-| `agent_04` | Track 1 | `line_map.rs` | `#line` DWARF source maps & debugger parity (`nomancry-inprod/nc`) |
-| `agent_05` | Track 2 | `bindgen.rs` | `nc bindgen` safe C99 header → `.nc` extern bindings (`nomancry-inprod/nc`) |
+| `agent_01` | Track 1 | `perceus_opt.rs` | Perceus borrow inference & RC elision (`nomancry-inprod/nomancry`) |
+| `agent_02` | Track 1 | `no_heap.rs` | `#[no_heap]` / `@no_heap` static allocation-free check (`nomancry-inprod/nomancry`) |
+| `agent_03` | Track 1 | `nc_simd.h`, `simd.rs`, `test_simd.c` | Portable C99 SIMD intrinsics; UBSan `vec4u` fix shipped in `fb228c4` (`nomancry-inprod/nomancry`) |
+| `agent_04` | Track 1 | `line_map.rs` | `#line` DWARF source maps & debugger parity (`nomancry-inprod/nomancry`) |
+| `agent_05` | Track 2 | `bindgen.rs` | `nc bindgen` safe C99 header → `.nc` extern bindings (`nomancry-inprod/nomancry`) |
 | `agent_06` | Track 2 | `verify_registry.py`, `validate.yml`, `PROVENANCE.md` | Zero-supply-chain registry hardening & ML-DSA-65 enforcement (`nomancry-inprod/registry`) |
-| `agent_07` | Track 2 | `mcp_v31_tools.rs`, `lsp_v31_hints.rs` | MCP v3.1 tools & LSP inlay hints / quick-fixes (`nomancry-inprod/nc`) |
-| `agent_08` | Track 3 | `codegen_wgsl.rs` | `nc build --target wgsl` backend (`nomancry-inprod/nc`) |
+| `agent_07` | Track 2 | `mcp_v31_tools.rs`, `lsp_v31_hints.rs` | MCP v3.1 tools & LSP inlay hints / quick-fixes (`nomancry-inprod/nomancry`) |
+| `agent_08` | Track 3 | `codegen_wgsl.rs` | `nc build --target wgsl` backend (`nomancry-inprod/nomancry`) |
 | `agent_09` | Track 3 | `gpu_kernels.nc`, `verify_wgsl_parity.py`, `wgsl/` | Shoal deterministic GPU kernels & CPU↔WGSL parity (`nomancry-inprod/nc-shoal`) |
-| `agent_10` | Cross-Track | `v31_roadmap_section.md`, `bench_v31_perf.py`, `INTEGRATION.md` | `ROADMAP.md`/`ENGINE.md` integration & v3.1 perf bench (`fb228c4`, `nomancry-inprod/nc`) |
+| `agent_10` | Cross-Track | `v31_roadmap_section.md`, `bench_v31_perf.py`, `INTEGRATION.md` | `ROADMAP.md`/`ENGINE.md` integration & v3.1 perf bench (`fb228c4`, `nomancry-inprod/nomancry`) |
 
 ---
 
@@ -541,9 +541,21 @@ isolation, powering `nomancry-inprod/nc-shoal`.
     automatic `--backend <auto|cranelift|c99>` routing.
 - [x] Tooling latency baseline (verified on `feat/mega-swarm-all`):
   - `nc check` (debug): `1.54 ms` small / `2.63 ms` medium / `23.55 ms` large.
-  - `nc mcp` `isurus_check` (p50): `0.35 ms` small / `1.52 ms` medium / `7.99 ms` large.
+  - `nc mcp` `nc_check` (p50): `0.35 ms` small / `1.52 ms` medium / `7.99 ms` large.
 
 ---
+
+## Shipped in `v3.6.0` (2026-12-28, tag `v3.6.0` @ `c594f18`, PRs #1-#23 & #261-#270)
+
+- `[x]` **Nomancry / `nc` rebrand & `.nc` migration (PRs #4-#23)**: renamed Cargo package/binary/assets from `isurus` to `nc`, migrated all 379 `.isr` files to `.nc`, renamed `isurus.toml`/`isurus.lock` to `nc.toml`/`nc.lock`, renamed `runtime/isurus_*.h` to `runtime/nc_*.h` and `packages/isurus_*` to `packages/nc_*`, updated `release.yml` and 251 markdown docs to `nomancry-inprod/nomancry`.
+- `[x]` **Kubernetes 24h staging soak (PRs #1-#3)**: staging soak runner, cgroup v2 `--rss-metric`, and Kubernetes manifests.
+- `[x]` **Backend starter, daemon & cache (PRs #267-#270)**: backend kit starter with live HTTP/1.1 TCP daemon, `FFI(pq)` Postgres adapter, Caddy/Docker deploy stack, JWT/OIDC auth, per-IP rate limiter, Veil ephemeral secret bridge, and incremental C99 module cache.
+- `[x]` **Stdlib stability (`112/115` stable), terminal UX & CT lint (PRs #261-#266)**: promoted core FFI/async/daemon/TLS/zlib/protobuf packages, added TrueColor terminal themes/diffs/bars/spinner, and added CT secret-flow lint (`W260`-`W262`).
+
+## Shipped in `v3.5.0` (2026-12-27, `ff022ba`)
+
+- `[x]` **Stdlib stability (`102/115` stable)**, LSP/DAP/VS Code/Tree-sitter upgrades, cross-OS sandbox parity + WASI Preview 2 `.wit` emitter.
+- `[x]` **Static musl builds & signed OCI**: `--static`, distroless container, SBOM/Cosign/SLSA workflow, ASan/UBSan/TSan harnesses, 24h soak harness, and OSS-Fuzz packaging.
 
 ## Shipped in `v3.4.0` (2026-12-27, PRs #215-#222)
 
@@ -568,7 +580,7 @@ All Wave 16-17 production parity tracks have shipped in **`v3.3.0`**:
 - `[x]` **Async I/O C10K+ Reactor, Live HTTP/2 & Live TLS 1.3 (PR #194-#196, #198)**: `epoll`/`kqueue`/`WSAPoll` (`219.5k req/s` @ 10K idle), Live H2/TLS 1.3 (`81.6k req/s`), WS/SSE hub, zero-drop graceful shutdown, zero-leak soak + fault injection.
 - `[x]` **DX, Native DAP Debugger & Pure-Rust WASM/WASI (PR #193)**: `fmt`, `doc`, `bench`, `dap`, GDB/LLDB Pretty Printers v2, `wasm32-wasi`/`wasm32-browser` + offline Playground.
 - `[x]` **Ecosystem, Multi-Package Workspaces & Cross-Compilation (PR #192, #198)**: `nc build --workspace`, 9 cross-compile target aliases + Managed Zig 0.13.0, 6 ML-DSA-65 signed core packages.
-- `[x]` **Crypto Audit Hardening & Cross-Language Parity (PR #198)**: RFC 9106 `ISURUS_ARGON2_ID` default + `docs/CRYPTO_AUDIT_PACKAGE.md`, 5-workload `bench/CROSS_LANG.md` (`collatz` 1.02x C99; the original `str_len` figure was withdrawn as not comparing equal work).
+- `[x]` **Crypto Audit Hardening & Cross-Language Parity (PR #198)**: RFC 9106 `NC_ARGON2_ID` default + `docs/CRYPTO_AUDIT_PACKAGE.md`, 5-workload `bench/CROSS_LANG.md` (`collatz` 1.02x C99; the original `str_len` figure was withdrawn as not comparing equal work).
 
 ## Main-Product Readiness Roadmap (Post-`v3.2.0` Archive)
 
@@ -576,7 +588,7 @@ Already shipped on `main` through `PR #148` (`6036b92`, latest published tag
 `v3.2.0` @ `c738dd4`): `while ... invariant` inductive SMT proofs (`base_case`,
 `inductive_step`, `exit_condition`), `capabilities` + `[provenance]` in signed
 publish records, `nc cap-diff` (including `--old-record`/`--new-record`),
-fast thread-safe `isurus_str_len` (`5.50× → 1.76×` vs Rust, `2.08×` faster than
+fast thread-safe `nc_str_len` (`5.50× → 1.76×` vs Rust, `2.08×` faster than
 C99 `strlen`), core backend packages (`http_router`, `http_guard`,
 `http_client`, `json_codec`, `json_snapshot`, `obs_log`, `db_migrate`,
 `env_config`, `openapi`, `ffi_sqlite`, `ffi_postgres`),
@@ -660,18 +672,18 @@ Synced against `main` after Waves A-S (`f13342a`). All 20 roadmap bullets above 
 | # | Item | Status | Evidence (Paths / PRs) | Honest Remaining Blocker(s) |
 | ---: | :--- | :---: | :--- | :--- |
 | 1 | HTTP/JSON load benchmark | `[~]` | `bench/http_load_bench.py`, `bench/HTTP_BENCH.md`, `bench/merge_http_bench.py`, `.github/workflows/http_bench.yml`, `bench/http_baselines/` (`#150`-`#152`); archived Windows/MSVC matrix `bench/http_baselines/windows_msvc_results.json` (nc keep-alive+close, rust-std, go-nethttp) recorded in `HTTP_BENCH.md` §3 | C99 baseline (POSIX sockets) and RSS sampling unavailable on Windows; keep-alive baselines for rust/go (both force `Connection: close`); `http_bench.yml` calls a matrix interface that `http_load_bench.py` does not implement yet |
-| 2 | Close remaining CPU gaps | `[~]` | `bench/COLLATZ_BRANCH_REPORT.md`, `bench/I64_SELECT_REPORT.md` (`isurus_i64_select` XOR-mask `cmov`, `#152`), `str_len` (`#150`) | Checked-overflow trap overhead (`3*n+1`, `steps+1`, ~13.6 ms gap vs Rust) and remaining `str_len` gap |
+| 2 | Close remaining CPU gaps | `[~]` | `bench/COLLATZ_BRANCH_REPORT.md`, `bench/I64_SELECT_REPORT.md` (`nc_i64_select` XOR-mask `cmov`, `#152`), `str_len` (`#150`) | Checked-overflow trap overhead (`3*n+1`, `steps+1`, ~13.6 ms gap vs Rust) and remaining `str_len` gap |
 | 3 | Live `.nc` → SQLite / Postgres E2E CI | `[x]` | `.github/workflows/ci.yml:227-281` (`db-integration` w/ `postgres:16-alpine` + SQLite), `packages/ffi_{sqlite,postgres}/verify.sh` OS-aware (`#148`, `#150`, `#162`) | Linux-only in `db-integration`; macOS/Windows parity tracked in #19 |
 | 4 | DB pool, async DB driver & Redis client | `[~]` | Pure 0-cap packages: `packages/db_{pool,async,retry,tx,health}`, `packages/sql_builder`, `packages/redis_{client,resp3,cache}` (`#150`); live Redis TCP E2E `packages/redis_client/test_redis_live_e2e.nc` (PING/SET/GET/DEL, verified locally against a RESP stub) wired to a `redis:7-alpine` service in the `db-integration` CI job | Live networked async DB driver E2E against Postgres in CI |
-| 5 | Typed JSON serde | `[x]` | `docs/audits/phase_b05_{json_derive_spec,opt_res_rc_audit,opt_res_rc_plan}.md`, `#[derive(Json)]` E2E (`src/ast.rs`, `src/parser.rs`, `src/checker.rs`, `src/codegen_c.rs`, `#163`-`#165`, `5965cd1`), `tests/derive_json.rs` (scalars incl. `u8`/`u32`/`u64`/`f32`, nested structs, `enum` unit & payload variants, `opt[T]`, `vec[T]`, `vec[vec[T]]`, `vec[opt[T]]`, `opt[Named]`, `map[str, V]`, null handling and error paths), `tests/test_derive_json_fuzz.c` (173/173 checks, 1,000 PRNG fuzz inputs), `ISURUS_DEFINE_OPT_RC`/`ISURUS_DEFINE_RES_RC` emit (`runtime/nc_rt.h`, `src/codegen_c.rs`), `examples/v33_ergonomics_serde.nc`, `packages/json_codec` (`#151`, `#152`) | Done |
+| 5 | Typed JSON serde | `[x]` | `docs/audits/phase_b05_{json_derive_spec,opt_res_rc_audit,opt_res_rc_plan}.md`, `#[derive(Json)]` E2E (`src/ast.rs`, `src/parser.rs`, `src/checker.rs`, `src/codegen_c.rs`, `#163`-`#165`, `5965cd1`), `tests/derive_json.rs` (scalars incl. `u8`/`u32`/`u64`/`f32`, nested structs, `enum` unit & payload variants, `opt[T]`, `vec[T]`, `vec[vec[T]]`, `vec[opt[T]]`, `opt[Named]`, `map[str, V]`, null handling and error paths), `tests/test_derive_json_fuzz.c` (173/173 checks, 1,000 PRNG fuzz inputs), `NC_DEFINE_OPT_RC`/`NC_DEFINE_RES_RC` emit (`runtime/nc_rt.h`, `src/codegen_c.rs`), `examples/v33_ergonomics_serde.nc`, `packages/json_codec` (`#151`, `#152`) | Done |
 | 6 | Direct cross-package imports | `[x]` | `src/loader.rs` `E263_SYMBOL_CONFLICT` + `SPEC.md:302` (`#156`, `#157`); `examples/appsec_pipeline_kit/` wired to `sbom_manifest` & `password_policy` (`#159`, `#160`); `examples/api_service_kit/` now imports `http_router`, `http_guard`, `obs_log`, `openapi` and `env_config` directly via `nc.toml` + `nc.lock` | None |
-| 7 | JWT verification | `[x]` | `docs/audits/phase_b07_jwt_crypto_plan.md` (`#164`), `isurus_hmac_sha256` (`runtime/nc_rt.h:3078`, `tests/test_hmac_sha256.c` 5/5 RFC 4231 vectors, `#165`), strict `isurus_base64url_{encode,decode}` (`#165`), `isurus_jwt_verify_hs256` (`tests/test_jwt_hs256.c` 26/26, `#166`), Ed25519 JWT verifier test on vendored `monocypher` (`tests/test_jwt_ed25519.c` 17/17, `#166`), `packages/{jwt_policy,auth_claims,http_guard}`, `.nc` builtins `hmac_sha256` / `hmac_sha256_b64url` / `base64url_encode` (`tests/integration.rs::v32_hmac_sha256_and_base64url_builtins`, RFC 4231 case 2), `base64url_decode` / `hmac_sha256_verify_b64url` / `ed25519_verify_b64url` (`tests/integration.rs::v32_base64url_decode_and_jwt_signature_verify`, RFC 8032 vector 1), shared `runtime/nc_ed25519.h`, `http_guard::{verify_jwt_hs256,verify_jwt_ed25519,verify_bearer_jwt_*}` (8/8 package tests) | Done |
-| 8 | HTTP/1.1 keep-alive/chunked, HTTP/2 & TLS | `[~]` | Keep-alive (`#151`, `#152`), 9 HTTP/JSON bug fixes + `%25` (`#160`), `tests/test_http_parse_fuzz.c` in CI (`.github/workflows/ci.yml:205-206`, `#161`), `docs/audits/phase_b08_http2_tls_plan.md` (`#164`), `MSG_NOSIGNAL` send guards (`runtime/nc_rt.h:4601,8107,8195`, `#165`), `isurus_reactor_mod` (`#165`, `tests/test_reactor_mod.c` 31/31 `#166`), `ISURUS_HTTP_MAX_HEADERS` + `isurus_http_has_cl_te_conflict` (`tests/test_http_cl_te.c`, `#166`), `packages/ffi_tls` | HTTP/2, chunked load testing, and load-tested native TLS (`ffi_tls`) |
+| 7 | JWT verification | `[x]` | `docs/audits/phase_b07_jwt_crypto_plan.md` (`#164`), `nc_hmac_sha256` (`runtime/nc_rt.h:3078`, `tests/test_hmac_sha256.c` 5/5 RFC 4231 vectors, `#165`), strict `nc_base64url_{encode,decode}` (`#165`), `nc_jwt_verify_hs256` (`tests/test_jwt_hs256.c` 26/26, `#166`), Ed25519 JWT verifier test on vendored `monocypher` (`tests/test_jwt_ed25519.c` 17/17, `#166`), `packages/{jwt_policy,auth_claims,http_guard}`, `.nc` builtins `hmac_sha256` / `hmac_sha256_b64url` / `base64url_encode` (`tests/integration.rs::v32_hmac_sha256_and_base64url_builtins`, RFC 4231 case 2), `base64url_decode` / `hmac_sha256_verify_b64url` / `ed25519_verify_b64url` (`tests/integration.rs::v32_base64url_decode_and_jwt_signature_verify`, RFC 8032 vector 1), shared `runtime/nc_ed25519.h`, `http_guard::{verify_jwt_hs256,verify_jwt_ed25519,verify_bearer_jwt_*}` (8/8 package tests) | Done |
+| 8 | HTTP/1.1 keep-alive/chunked, HTTP/2 & TLS | `[~]` | Keep-alive (`#151`, `#152`), 9 HTTP/JSON bug fixes + `%25` (`#160`), `tests/test_http_parse_fuzz.c` in CI (`.github/workflows/ci.yml:205-206`, `#161`), `docs/audits/phase_b08_http2_tls_plan.md` (`#164`), `MSG_NOSIGNAL` send guards (`runtime/nc_rt.h:4601,8107,8195`, `#165`), `nc_reactor_mod` (`#165`, `tests/test_reactor_mod.c` 31/31 `#166`), `NC_HTTP_MAX_HEADERS` + `nc_http_has_cl_te_conflict` (`tests/test_http_cl_te.c`, `#166`), `packages/ffi_tls` | HTTP/2, chunked load testing, and load-tested native TLS (`ffi_tls`) |
 | 9 | Re-sign `nomancry-inprod/registry` `0.3.0.toml` | `[ ]` | Not in this repo (external `nomancry-inprod/registry`) | Maintainer `ML-DSA-65` private key signing in external registry repo |
 | 10 | External onboarding tooling | `[~]` | `install.sh` w/ Windows zip (`#161`, `#163`), `.github/actions/setup-nc/action.yml` w/ Windows zip (`#162`, `#163`), `editors/vscode/{language-configuration.json,syntaxes/nc.tmLanguage.json}` (`#163`), `editors/tree-sitter-nc/` (`#162`), `packaging/homebrew/{nc.rb,README.md}` (`#164`), `.github/workflows/winget.yml` | Publishing external `nomancry-inprod/setup-nc` & `nomancry-inprod/homebrew-tap` repos and editor registry listings |
-| 11 | Production async/concurrency runtime | `[~]` | `epoll`/`kqueue`/`WSAPoll` reactor + `isurus_reactor_mod` (`runtime/nc_rt.h`, `#165`), reactor status/v2 (`#152`, `#153`), explicit CI reactor step (`.github/workflows/ci.yml:51-58`, `#162`), `docs/audits/phase_d11_runtime_concurrency_spec.md` (`#164`), `isurus_mono_ms`/`isurus_deadline_expired` (`#165`), thread-safe `isurus_cancel_token` (`tests/test_cancel_token.c`, `#166`) | Work-stealing scheduler, `.nc`-exposed timers, cancellation, backpressure, graceful shutdown |
+| 11 | Production async/concurrency runtime | `[~]` | `epoll`/`kqueue`/`WSAPoll` reactor + `nc_reactor_mod` (`runtime/nc_rt.h`, `#165`), reactor status/v2 (`#152`, `#153`), explicit CI reactor step (`.github/workflows/ci.yml:51-58`, `#162`), `docs/audits/phase_d11_runtime_concurrency_spec.md` (`#164`), `nc_mono_ms`/`nc_deadline_expired` (`#165`), thread-safe `nc_cancel_token` (`tests/test_cancel_token.c`, `#166`) | Work-stealing scheduler, `.nc`-exposed timers, cancellation, backpressure, graceful shutdown |
 | 12 | Debugger, stack trace & crash diagnostics | `[~]` | `src/line_map.rs` (Linux DWARF), `asan-ubsan-lsan` CI fuzzers (`test_json_get_fuzz.c`, `test_strbuf_fuzz.c`, `test_http_parse_fuzz.c`; `#153`, `#159`, `#161`) | macOS dSYM / Windows PDB line-map E2E tests, GDB/LLDB pretty-printers, heap profiler, parser/checker fuzzing |
-| 13 | Compile speed & incremental build | `[~]` | `docs/audits/phase_d13_{compile_latency,rt_obj_cache_spec,wave_o_bench,v32_bloat_audit}.md` (`#159`, `#162`-`#164`), gated stdlib wrappers `-56.0%` C size on `str_heavy` (`#160`), dev `-O1` (`#161`), `str_heavy` dev build `238.50 → 139.92 ms` (`-41.3%`, `#163`), `v32_rest_api.c` dead-section decoupling (`-1,200 L` / `-44,384 B` / `-17.4%`, `#165`), `docs/audits/phase_d13_wave_r_bench.md` (`#166`) | Precompiled `isurus_rt` object cache implementation, per-module incremental C compile, differential testing |
+| 13 | Compile speed & incremental build | `[~]` | `docs/audits/phase_d13_{compile_latency,rt_obj_cache_spec,wave_o_bench,v32_bloat_audit}.md` (`#159`, `#162`-`#164`), gated stdlib wrappers `-56.0%` C size on `str_heavy` (`#160`), dev `-O1` (`#161`), `str_heavy` dev build `238.50 → 139.92 ms` (`-41.3%`, `#163`), `v32_rest_api.c` dead-section decoupling (`-1,200 L` / `-44,384 B` / `-17.4%`, `#165`), `docs/audits/phase_d13_wave_r_bench.md` (`#166`) | Precompiled `nc_rt` object cache implementation, per-module incremental C compile, differential testing |
 | 14 | Formal verification expansion | `[~]` | `docs/audits/phase_d14_invariant_audit.md` (`#159`), `src/prove.rs` axioms (`#160`), `if`-merge (`#161`), `eval_block_return` `if`-merge (`#162`), `src/prove.rs` unbound-var fix (`#163`) | `for` loops, nested loops, multiple `invariant` clauses, full callee triggers, `vec`/slice axioms, audit soundness fixes |
 | 15 | Web & streaming protocols | `[~]` | `packages/{cookie_policy,otel_trace,content_negotiation,mime_sniff,http_range,http_cache_control,http_etag,http_forwarded,cors_policy,csp_headers,csrf_policy}` | Full WebSocket client/server, SSE, multipart uploads, sessions, gRPC/Protobuf, live OTel exporter |
 | 16 | Enterprise supply-chain & build security | `[~]` | `tools/gen_sbom.py` CycloneDX + tree-hash verified in CI (`.github/workflows/ci.yml:211-217`, `#159`, `#160`), `packages/sbom_manifest`, relocked `pq_vault`/`micro_mind` (`#161`) | SPDX output, reproducible cross-OS binary builds, key rotation/revocation UX, DoS/OOM limits |
@@ -680,7 +692,7 @@ Synced against `main` after Waves A-S (`f13342a`). All 20 roadmap bullets above 
 | 19 | Full cross-platform parity | `[~]` | `docs/audits/phase_d19_cross_platform_ci.md` (`#161`), CI reactor step on all 3 OSes (`.github/workflows/ci.yml:51-58`, `#162`), OS-aware `ffi_sqlite`/`ffi_postgres` `verify.sh` (`#162`), fast Wave N-P artifact lint step (`.github/workflows/ci.yml:32`, `#164`) | macOS/Windows `db-integration` (shim compile + E2E), dSYM/PDB line-map E2E, non-Linux `z3`/sanitizer jobs |
 | 20 | Docs site, playground & dogfooding app | `[~]` | `docs/`, `playground/`, `docs/playground.html`, kit examples (`api_service_kit`, `appsec_pipeline_kit`, `defense_in_depth_kit`, `zero_trust_edge_kit`, etc.) | Live hosted production dogfooding application with real traffic |
 
-Additional post-snapshot features: seeded `prop_*` property tests with `isr1_` replay tokens (`nc test --seeds/--seed`, `nc fuzz --seed`, MCP `isurus_test`/`isurus_fuzz`), and deterministic `nc.attest/v1` attestations (`nc attest`, `--key`, `--verify`, `--allow-unsigned`, `--ai`, MCP `isurus_attest`, `src/attest.rs`, `tests/attest_cli.rs`). Also: channel timeout/cancel-aware operations (`chan_send_timeout`, `chan_recv_timeout`, `chan_send_cancel`, `chan_recv_cancel`, `tests/async_channels.rs`), multiple loop `invariant` clauses plus inductive proofs for range `for` loops (`src/prove.rs`, `tests/prove_for_range.rs`), and web packages `packages/{sse,multipart,session_manage}`.
+Additional post-snapshot features: seeded `prop_*` property tests with `isr1_` replay tokens (`nc test --seeds/--seed`, `nc fuzz --seed`, MCP `nc_test`/`nc_fuzz`), and deterministic `nc.attest/v1` attestations (`nc attest`, `--key`, `--verify`, `--allow-unsigned`, `--ai`, MCP `nc_attest`, `src/attest.rs`, `tests/attest_cli.rs`). Also: channel timeout/cancel-aware operations (`chan_send_timeout`, `chan_recv_timeout`, `chan_send_cancel`, `chan_recv_cancel`, `tests/async_channels.rs`), multiple loop `invariant` clauses plus inductive proofs for range `for` loops (`src/prove.rs`, `tests/prove_for_range.rs`), and web packages `packages/{sse,multipart,session_manage}`.
 
 ---
 

@@ -78,7 +78,7 @@
 After `v3.3.0` is published:
 
 ```sh
-gh release download v3.3.0 --repo nomancry-inprod/nc --pattern SHA256SUMS
+gh release download v3.3.0 --repo nomancry-inprod/nomancry --pattern SHA256SUMS
 python3 tools/update_packaging.py 3.3.0 SHA256SUMS
 ```
 

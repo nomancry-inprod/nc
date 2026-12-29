@@ -1,6 +1,6 @@
 # Nomancry Cryptography Audit Package
 
-**Target Repository:** `nomancry-inprod/nc`
+**Target Repository:** `nomancry-inprod/nomancry`
 **Scope:** C99 runtime cryptography, Post-Quantum Cryptography (PQC) built-ins, TLS 1.3 termination boundary, and ML-DSA-65 package registry signing.
 
 ## 1. Primitive & Provenance Inventory

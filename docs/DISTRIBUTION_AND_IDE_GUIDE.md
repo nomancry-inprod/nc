@@ -7,7 +7,7 @@ This guide covers installing Nomancry with one command, verifying release checks
 ### Linux (`x86_64` / `aarch64`) & macOS (`x86_64` / `arm64`)
 
 ```sh
-curl -fsSL https://github.com/nomancry-inprod/nc/releases/latest/download/install.sh | bash
+curl -fsSL https://github.com/nomancry-inprod/nomancry/releases/latest/download/install.sh | bash
 ```
 
 Options supported by `scripts/install.sh`:
@@ -27,7 +27,7 @@ bash scripts/install.sh --help
 ### Windows PowerShell (`x86_64` / `arm64`)
 
 ```powershell
-irm https://github.com/nomancry-inprod/nc/releases/latest/download/install.ps1 | iex
+irm https://github.com/nomancry-inprod/nomancry/releases/latest/download/install.ps1 | iex
 ```
 
 Options supported by `scripts/install.ps1`:

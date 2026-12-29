@@ -26,4 +26,4 @@ pub fn main() uses [IO] {
 }
 ```
 
-[Language guide](https://nomancry-inprod.github.io/nc/language) · [Playground](https://nomancry-inprod.github.io/nc/playground) · [Report issues](https://github.com/nomancry-inprod/nc/issues)
+[Language guide](https://nomancry-inprod.github.io/nc/language) · [Playground](https://nomancry-inprod.github.io/nc/playground) · [Report issues](https://github.com/nomancry-inprod/nomancry/issues)
