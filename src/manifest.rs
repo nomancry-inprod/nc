@@ -37,6 +37,8 @@ pub struct Manifest {
     #[allow(dead_code)]
     pub version: String,
     pub entry: String,
+    /// Optional pinned compiler version (e.g. `nc_version = "3.6.0"`).
+    pub nc_version: Option<String>,
     pub allow: Option<Vec<String>>,
     pub deny: Vec<String>,
     pub allow_ffi: Vec<String>,
@@ -75,6 +77,7 @@ impl Manifest {
         let mut name = String::from("nc_app");
         let mut version = String::from("0.1.0");
         let mut entry: Option<String> = None;
+        let mut nc_version: Option<String> = None;
         let mut allow: Option<Vec<String>> = None;
         let mut deny: Vec<String> = Vec::new();
         let mut allow_ffi: Vec<String> = Vec::new();
@@ -139,6 +142,9 @@ impl Manifest {
                 }
                 ("package", "entry") => {
                     entry = Some(parse_toml_string(path_str, line_no, val)?);
+                }
+                ("package", "nc_version") => {
+                    nc_version = Some(parse_toml_string(path_str, line_no, val)?);
                 }
                 ("policy", "allow") => {
                     allow = Some(parse_toml_string_array(path_str, line_no, val)?);
@@ -248,6 +254,7 @@ impl Manifest {
             name,
             version,
             entry,
+            nc_version,
             allow,
             deny,
             allow_ffi,
@@ -263,6 +270,31 @@ impl Manifest {
             dependencies,
             dep_caps,
         })
+    }
+
+    /// Returns `true` if no `nc_version` is pinned or the active compiler matches it.
+    pub fn toolchain_matches(&self) -> bool {
+        match self.nc_version.as_deref() {
+            None => true,
+            Some(pinned) => {
+                let p = pinned.trim().trim_start_matches('v');
+                let cur = env!("CARGO_PKG_VERSION").trim().trim_start_matches('v');
+                p.is_empty() || p == cur
+            }
+        }
+    }
+
+    /// Returns the GitHub release URL for downloading the pinned `nc_version`, if set.
+    #[allow(dead_code)]
+    pub fn pinned_release_url(&self) -> Option<String> {
+        let v = self.nc_version.as_deref()?.trim().trim_start_matches('v');
+        if v.is_empty() {
+            return None;
+        }
+        Some(format!(
+            "https://github.com/nomancry-inprod/nomancry/releases/tag/v{}",
+            v
+        ))
     }
 
     pub fn entry_path(&self, manifest_path: &Path) -> PathBuf {

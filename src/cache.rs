@@ -1301,6 +1301,43 @@ pub fn gc(
     Ok(report)
 }
 
+/// Computes a deterministic SHA-256 fingerprint for a single function's incremental check cache.
+#[allow(dead_code)]
+pub fn fn_check_fingerprint(fn_name: &str, body_src: &str, deps_sig_hash: &str) -> String {
+    let mut h = crate::sha256::Sha256::new();
+    h.update(env!("CARGO_PKG_VERSION").as_bytes());
+    h.update(b"\0fn_check_v1\0");
+    h.update(fn_name.as_bytes());
+    h.update(b"\0");
+    h.update(body_src.as_bytes());
+    h.update(b"\0");
+    h.update(deps_sig_hash.as_bytes());
+    h.finalize_hex()
+}
+
+/// Checks whether a function fingerprint already passed type/capability checking.
+#[allow(dead_code)]
+pub fn is_fn_check_cached(project_dir: &Path, fp: &str) -> bool {
+    project_dir
+        .join(".nc-cache")
+        .join("fn-check")
+        .join(format!("{}.ok", fp))
+        .is_file()
+}
+
+/// Marks a function fingerprint as having passed type/capability checking.
+#[allow(dead_code)]
+pub fn store_fn_check_pass(project_dir: &Path, fp: &str) -> std::io::Result<()> {
+    let path = project_dir
+        .join(".nc-cache")
+        .join("fn-check")
+        .join(format!("{}.ok", fp));
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    fs::write(path, b"ok")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1656,6 +1693,19 @@ mod tests {
         assert!(real.evicted_age >= 1, "gc should evict .o file");
         assert!(!obj.exists(), "gc must delete evicted .o file");
 
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn fn_check_cache_roundtrip_and_invalidation() {
+        let dir = temp_project("fn_check_cache");
+        let fp1 = fn_check_fingerprint("add", "fn add(a: i64, b: i64) -> i64 { return a + b }", "deps_v1");
+        let fp2 = fn_check_fingerprint("add", "fn add(a: i64, b: i64) -> i64 { return a - b }", "deps_v1");
+        assert_ne!(fp1, fp2);
+        assert!(!is_fn_check_cached(&dir, &fp1));
+        store_fn_check_pass(&dir, &fp1).unwrap();
+        assert!(is_fn_check_cached(&dir, &fp1));
+        assert!(!is_fn_check_cached(&dir, &fp2));
         let _ = fs::remove_dir_all(&dir);
     }
 }

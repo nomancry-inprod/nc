@@ -1655,11 +1655,25 @@ impl<'a> Parser<'a> {
             {
                 self.advance(); // consume 'provide'
                 self.expect(TokenKind::LBrace, "'{'");
-                let (provider_name, _) = self.expect_ident("provider name (e.g. MemFs)")?;
+                let mut providers = Vec::new();
+                while !matches!(self.peek().kind, TokenKind::RBrace | TokenKind::Eof) {
+                    let (pname, _) = self.expect_ident("provider name (e.g. MemFs, FakeClock, MemEnv)")?;
+                    providers.push(pname);
+                    if self.peek().kind == TokenKind::Comma {
+                        self.advance();
+                    } else {
+                        break;
+                    }
+                }
                 self.expect(TokenKind::RBrace, "'}'");
                 let body = self.parse_block().unwrap_or_default();
+                let capability = if providers.is_empty() {
+                    None
+                } else {
+                    Some(providers.join(","))
+                };
                 Some(Stmt::Mock {
-                    capability: Some(provider_name),
+                    capability,
                     handlers: Vec::new(),
                     body,
                     span: sp,

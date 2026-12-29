@@ -30,6 +30,7 @@ mod macro_expand;
 mod manifest;
 mod mcp;
 mod mldsa_host;
+mod model_check;
 mod mono;
 mod native_spec;
 mod no_heap;

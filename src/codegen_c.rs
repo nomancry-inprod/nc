@@ -8294,25 +8294,35 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 ..
             } => {
                 if handlers.is_empty() {
-                    let helper = match capability.as_deref() {
-                        Some("MemFs") => Some(("nc_memfs_enable();", "nc_memfs_disable();")),
-                        Some("FakeClock") => Some(("nc_fakeclock_enable();", "nc_fakeclock_disable();")),
-                        Some("MemEnv") => Some(("nc_memenv_enable();", "nc_memenv_disable();")),
-                        _ => None,
-                    };
-                    if let Some((enable_call, disable_call)) = helper {
-                        self.out.push_str(&format!("{}{{\n", pad));
-                        let inner_pad = "    ".repeat(indent + 1);
-                        self.rc_scopes.push(Vec::new());
-                        self.zeroize_scopes.push(Vec::new());
-                        self.out.push_str(&format!("{}{}\n", inner_pad, enable_call));
-                        for s in body {
-                            self.emit_stmt(s, f, indent + 1);
+                    if let Some(prov_list) = capability.as_deref() {
+                        let pairs: Vec<(&str, &str)> = prov_list
+                            .split(',')
+                            .map(|s| s.trim())
+                            .filter_map(|p| match p {
+                                "MemFs" => Some(("nc_memfs_enable();", "nc_memfs_disable();")),
+                                "FakeClock" => Some(("nc_fakeclock_enable();", "nc_fakeclock_disable();")),
+                                "MemEnv" => Some(("nc_memenv_enable();", "nc_memenv_disable();")),
+                                _ => None,
+                            })
+                            .collect();
+                        if !pairs.is_empty() {
+                            self.out.push_str(&format!("{}{{\n", pad));
+                            let inner_pad = "    ".repeat(indent + 1);
+                            self.rc_scopes.push(Vec::new());
+                            self.zeroize_scopes.push(Vec::new());
+                            for (en, _) in &pairs {
+                                self.out.push_str(&format!("{}{}\n", inner_pad, en));
+                            }
+                            for s in body {
+                                self.emit_stmt(s, f, indent + 1);
+                            }
+                            for (_, dis) in pairs.iter().rev() {
+                                self.out.push_str(&format!("{}{}\n", inner_pad, dis));
+                            }
+                            self.emit_dec_top_scope(indent + 1);
+                            self.out.push_str(&format!("{}}}\n", pad));
+                            return;
                         }
-                        self.out.push_str(&format!("{}{}\n", inner_pad, disable_call));
-                        self.emit_dec_top_scope(indent + 1);
-                        self.out.push_str(&format!("{}}}\n", pad));
-                        return;
                     }
                 }
                 self.out.push_str(&format!("{}{{\n", pad));
