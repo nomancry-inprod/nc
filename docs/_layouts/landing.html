@@ -83,6 +83,69 @@
           </div>
         </div>
 
+        <!-- Install Comparison Table -->
+        <div class="box">
+          <div class="box-head">
+            <span data-i18n="cmp_head">Install Comparison (nc vs Other Languages)</span>
+            <span style="font-size:11px;font-weight:normal;color:#475569;">1 Command &bull; Zero Extra Setup</span>
+          </div>
+          <div class="box-body">
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Language</th>
+                    <th>Typical Install Command</th>
+                    <th>Steps</th>
+                    <th>Extra Runtime / Tooling</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="nc-col">Nomancry (nc)</td>
+                    <td><code>curl ... | sh</code> / <code>irm ... | iex</code></td>
+                    <td class="nc-col">1 step</td>
+                    <td class="nc-col">Built-in MCP, LSP, fmt, test, fuzz, audit, prove</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Rust</strong></td>
+                    <td><code>curl --proto '=https' -sSf sh.rustup.rs | sh</code></td>
+                    <td>1–2 steps</td>
+                    <td class="wrap"><code>rustup</code> + toolchain + separate crates/LSP</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Go</strong></td>
+                    <td>Download tarball / installer + set <code>PATH</code></td>
+                    <td>2 steps</td>
+                    <td class="wrap">Built-in fmt/test; separate <code>gopls</code> &amp; linters</td>
+                  </tr>
+                  <tr>
+                    <td><strong>C / C++</strong></td>
+                    <td><code>apt install gcc</code> / MSVC Build Tools / Xcode</td>
+                    <td>2–3 steps</td>
+                    <td class="wrap">Separate build system (CMake), linter, pkg mgr</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Node.js</strong></td>
+                    <td><code>nvm install --lts</code> or installer + <code>npm</code></td>
+                    <td>2 steps</td>
+                    <td class="wrap">Requires JS runtime; separate TS, linter, test runner</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Python 3</strong></td>
+                    <td>Installer + <code>venv</code> + <code>pip</code></td>
+                    <td>2–3 steps</td>
+                    <td class="wrap">Requires interpreter; separate formatter, mypy, pytest</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="info-box">
+              <strong>Note:</strong> <code>nc</code> still invokes a system C compiler (<code>cc</code>/<code>clang</code>/<code>gcc</code>/<code>zig cc</code>) when emitting native binaries via C99; WASM and static checks (<code>nc check</code>, <code>nc audit</code>, <code>nc mcp</code>) run without one.
+            </div>
+          </div>
+        </div>
+
         <!-- Code Showcase -->
         <div class="box">
           <div class="box-head">
@@ -257,6 +320,7 @@
           welcome_head: 'Welcome to Nomancry (nc)',
           hero_title: 'Every function declares what it can touch.',
           hero_text: 'Nomancry is a zero-dependency systems programming language targeting <strong>ISO C99</strong>, <strong>WebAssembly</strong>, and <strong>WGSL</strong>. Built for code written by AI agents and audited by humans in seconds — with static capabilities (<code>uses [...]</code>), <code>defer</code>, <code>provide { MemFs }</code>, <code>secret[T]</code>, linear types, and formal <code>pre</code>/<code>post</code> contracts.',
+          cmp_head: 'Install Comparison (nc vs Other Languages)',
           dir_head: 'Explore Nomancry v4.0.0'
         },
         th: {
@@ -264,6 +328,7 @@
           welcome_head: 'ยินดีต้อนรับสู่ Nomancry (nc)',
           hero_title: 'ทุกฟังก์ชันต้องประกาศสิทธิ์ว่าแตะอะไรได้บ้าง',
           hero_text: 'Nomancry คือภาษา Systems ไร้ dependency ที่คอมไพล์เป็น <strong>ISO C99</strong>, <strong>WebAssembly</strong> และ <strong>WGSL</strong> ออกแบบให้ AI เขียนและคนตรวจได้ในไม่กี่วินาที พร้อม <code>uses [...]</code>, <code>defer</code>, <code>provide { MemFs }</code>, <code>secret[T]</code>, linear types และสัญญา <code>pre</code>/<code>post</code>',
+          cmp_head: 'เปรียบเทียบการติดตั้ง (nc กับภาษาอื่น)',
           dir_head: 'สำรวจหน้าต่าง ๆ ของ Nomancry v4.0.0'
         }
       };
