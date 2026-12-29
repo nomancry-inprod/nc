@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/brand/banner.jpg" alt="NC" width="100%">
+  <img src="assets/brand/logo-y2k.png" width="280" alt="nomancry logo">
 </p>
 
 <p align="center">
