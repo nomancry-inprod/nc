@@ -1664,6 +1664,95 @@ static inline nc_str nc_str_concat_take(nc_str a, nc_str b) {
     return nc_str_own_cap(out, la + lb, new_cap);
 }
 
+/* Zero-hash-lookup, length/capacity-headered string builder (strict ISO C99).
+ * Separate from magic-checked `nc_strbuf` so existing `nc_strbuf` and `nc_str`
+ * ABIs remain 100% intact. `nc_strbuf_t_reserve` and `nc_strbuf_t_free` carry
+ * the `_t_` infix because `nc_strbuf_reserve`/`nc_strbuf_free` already exist
+ * for `nc_strbuf*` in C99 (no function overloading). */
+typedef struct {
+    char* data;
+    size_t len;
+    size_t cap;
+} nc_strbuf_t;
+
+static inline void nc_strbuf_init(nc_strbuf_t* sb) {
+    if (!sb) return;
+    sb->data = NULL;
+    sb->len = 0U;
+    sb->cap = 0U;
+}
+
+static inline int nc_strbuf_t_reserve(nc_strbuf_t* sb, size_t extra) {
+    if (!sb) return -1;
+    if (extra > SIZE_MAX - sb->len) return -1;
+    size_t need = sb->len + extra;
+    if (need == SIZE_MAX) return -1;
+    size_t req = need + 1U;
+    if (req <= sb->cap) return 0;
+    size_t new_cap = (sb->cap == 0U) ? 64U : sb->cap;
+    while (new_cap < req) {
+        if (new_cap > SIZE_MAX / 2U) {
+            new_cap = req;
+            break;
+        }
+        new_cap *= 2U;
+    }
+    if (new_cap < req) return -1;
+    char* next = (char*)realloc(sb->data, new_cap);
+    if (!next) return -1;
+    sb->data = next;
+    sb->cap = new_cap;
+    if (sb->len == 0U) sb->data[0] = '\0';
+    return 0;
+}
+
+static inline int nc_strbuf_append_len(nc_strbuf_t* sb, const char* src, size_t n) {
+    if (!sb) return -1;
+    if (n == 0U) return 0;
+    if (!src) return -1;
+    if (nc_strbuf_t_reserve(sb, n) != 0) return -1;
+    memcpy(sb->data + sb->len, src, n);
+    sb->len += n;
+    sb->data[sb->len] = '\0';
+    return 0;
+}
+
+static inline int nc_strbuf_append(nc_strbuf_t* sb, const char* src) {
+    if (!sb) return -1;
+    if (!src) return 0;
+    return nc_strbuf_append_len(sb, src, strlen(src));
+}
+
+/* Transfers ownership of sb->data directly into the nc_str RC table (zero-copy)
+ * via nc_str_own_cap, resetting sb to empty. Returns "" if sb is NULL or empty
+ * (freeing any reserved empty buffer). */
+static inline nc_str nc_strbuf_finish(nc_strbuf_t* sb) {
+    if (!sb) return "";
+    if (!sb->data || sb->len == 0U) {
+        free(sb->data);
+        sb->data = NULL;
+        sb->len = 0U;
+        sb->cap = 0U;
+        return "";
+    }
+    char* owned = sb->data;
+    size_t len = sb->len;
+    size_t cap = sb->cap;
+    owned[len] = '\0';
+    sb->data = NULL;
+    sb->len = 0U;
+    sb->cap = 0U;
+    return nc_str_own_cap(owned, len, cap);
+}
+
+static inline void nc_strbuf_t_free(nc_strbuf_t* sb) {
+    if (!sb) return;
+    free(sb->data);
+    sb->data = NULL;
+    sb->len = 0U;
+    sb->cap = 0U;
+}
+
 static inline const char* nc_str_find_needle(const char* p, const char* end,
                                                  const char* needle, size_t nlen);
 
