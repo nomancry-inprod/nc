@@ -11,11 +11,11 @@
 </p>
 
 <p align="center">
-  <a href="https://nomancry-inprod.github.io/nc/playground">Try it in your browser</a> ·
-  <a href="#get-started">Get started</a> ·
-  <a href="https://nomancry-inprod.github.io/nc/">Docs</a> ·
-  <a href="https://nomancry-inprod.github.io/nc/th/">ภาษาไทย</a> ·
-  <a href="https://nomancry-inprod.github.io/nc/zh/">中文</a>
+  <a href="https://nomancry-inprod.github.io/nomancry/playground">Try it in your browser</a> Â·
+  <a href="#get-started">Get started</a> Â·
+  <a href="https://nomancry-inprod.github.io/nomancry/">Docs</a> Â·
+  <a href="https://nomancry-inprod.github.io/nomancry/th/">à¸ à¸²à¸©à¸²à¹„à¸—à¸¢</a> Â·
+  <a href="https://nomancry-inprod.github.io/nomancry/zh/">ä¸­æ–‡</a>
 </p>
 
 > [!WARNING]
@@ -296,10 +296,10 @@ On the deterministic 2D physics + offscreen framebuffer suite ([`bench/run_bench
 
 ## Learn more
 
-- [Getting started](https://nomancry-inprod.github.io/nc/getting-started) and [tutorial](https://nomancry-inprod.github.io/nc/tutorial)
+- [Getting started](https://nomancry-inprod.github.io/nomancry/getting-started) and [tutorial](https://nomancry-inprod.github.io/nomancry/tutorial)
 - [Language specification](SPEC.md)
 - Current release: `v4.0.0` ([release notes: v4.0.0](docs/RELEASE_NOTES_v4.0.0.md)), [Changelog](CHANGELOG.md), and [roadmap](ROADMAP.md)
-- Deployment and integration guides: [C FFI Interop](docs/WAVE16_C_FFI_INTEROP.md) · [C10K / HTTP/2 / TLS 1.3](docs/WAVE16_C10K_PRODUCTION_NETWORKING.md) · [DX, DAP & WASM/WASI](docs/WAVE16_DX_TOOLING_DAP_WASM.md) · [Cross-Compilation](docs/CROSS_COMPILATION.md) · [Crypto Audit Package](docs/CRYPTO_AUDIT_PACKAGE.md)
+- Deployment and integration guides: [C FFI Interop](docs/WAVE16_C_FFI_INTEROP.md) Â· [C10K / HTTP/2 / TLS 1.3](docs/WAVE16_C10K_PRODUCTION_NETWORKING.md) Â· [DX, DAP & WASM/WASI](docs/WAVE16_DX_TOOLING_DAP_WASM.md) Â· [Cross-Compilation](docs/CROSS_COMPILATION.md) Â· [Crypto Audit Package](docs/CRYPTO_AUDIT_PACKAGE.md)
 - [Guide for agents working on the compiler](AGENTS.md)
 - [Other nomancry-inprod projects](https://github.com/nomancry-inprod), including apps written in NC
 

@@ -9,16 +9,16 @@
 - [AI Agent Skills (`ncp-skills`)](https://github.com/nomancry-inprod/ncp-skills): Installable `SKILL.md` guides for AI coding agents.
 
 ## Core Documentation
-- [Language Spec (`SPEC.md`)](https://github.com/nomancry-inprod/nomancry/blob/main/SPEC.md): Syntax, capabilities, diagnostic codes (`E1xxâ€“E270`).
-- [Roadmap (`ROADMAP.md`)](https://github.com/nomancry-inprod/nomancry/blob/main/ROADMAP.md): 4-Wave plan (`v3.7` â†’ `v4.0`).
+- [Language Spec (`SPEC.md`)](https://github.com/nomancry-inprod/nomancry/blob/main/SPEC.md): Syntax, capabilities, diagnostic codes (`E1xxÃ¢â‚¬â€œE270`).
+- [Roadmap (`ROADMAP.md`)](https://github.com/nomancry-inprod/nomancry/blob/main/ROADMAP.md): 4-Wave plan (`v3.7` Ã¢â€ â€™ `v4.0`).
 - [Stability Policy (`STABILITY.md`)](https://github.com/nomancry-inprod/nomancry/blob/main/STABILITY.md): Package tiers (`112 stable, 6 experimental`).
-- [Download & Install](https://nomancry-inprod.github.io/nc/download.html): Linux, macOS, Windows, Homebrew, Scoop, Cargo.
+- [Download & Install](https://nomancry-inprod.github.io/nomancry/download.html): Linux, macOS, Windows, Homebrew, Scoop, Cargo.
 
 ## Reference Infrastructure Stack (`ncp-*`)
 Pure-`.nc` daemons (zero `FFI`, zero `Proc`):
-- `ncp-db` (`:7432`) â€” Multi-model verifiable DB + PostgreSQL v3 wire protocol
-- `ncp-broker` (`:7433`) â€” Durable message broker, WAL, pub/sub & DAG engine
-- `ncp-vault` (`:7434`) â€” Secrets vault with linear `SecretLease`
-- `ncp-gateway` (`:7435`) â€” API gateway & WAF with linear `ConnLease`
-- `ncp-metrics` (`:7436`) â€” Metrics, logs & alert collector
-- `ncp-storage` (`:7437`) â€” Content-addressed encrypted object store
+- `ncp-db` (`:7432`) Ã¢â‚¬â€ Multi-model verifiable DB + PostgreSQL v3 wire protocol
+- `ncp-broker` (`:7433`) Ã¢â‚¬â€ Durable message broker, WAL, pub/sub & DAG engine
+- `ncp-vault` (`:7434`) Ã¢â‚¬â€ Secrets vault with linear `SecretLease`
+- `ncp-gateway` (`:7435`) Ã¢â‚¬â€ API gateway & WAF with linear `ConnLease`
+- `ncp-metrics` (`:7436`) Ã¢â‚¬â€ Metrics, logs & alert collector
+- `ncp-storage` (`:7437`) Ã¢â‚¬â€ Content-addressed encrypted object store
