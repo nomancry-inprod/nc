@@ -10,7 +10,6 @@
 
 ## Core Documentation
 - [Language Spec (`SPEC.md`)](https://github.com/nomancry-inprod/nomancry/blob/main/SPEC.md): Syntax, capabilities, diagnostic codes (`E1xx–E270`).
-- [Roadmap (`ROADMAP.md`)](https://github.com/nomancry-inprod/nomancry/blob/main/ROADMAP.md): 4-Wave plan (`v3.7` → `v4.0`).
 - [Stability Policy (`STABILITY.md`)](https://github.com/nomancry-inprod/nomancry/blob/main/STABILITY.md): Package tiers (`112 stable, 6 experimental`).
 - [Download & Install](https://nomancry-inprod.github.io/nomancry/download.html): Linux, macOS, Windows, Homebrew, Scoop, Cargo.
 

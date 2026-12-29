@@ -297,8 +297,8 @@ On the deterministic 2D physics + offscreen framebuffer suite ([`bench/run_bench
 
 - [Getting started](https://nomancry-inprod.github.io/nomancry/getting-started) and [tutorial](https://nomancry-inprod.github.io/nomancry/tutorial)
 - [Language specification](SPEC.md)
-- Current release: `v4.0.0` ([release notes: v4.0.0](docs/RELEASE_NOTES_v4.0.0.md)), [Changelog](CHANGELOG.md), and [roadmap](ROADMAP.md)
-- Deployment and integration guides: [C FFI Interop](docs/WAVE16_C_FFI_INTEROP.md) · [C10K / HTTP/2 / TLS 1.3](docs/WAVE16_C10K_PRODUCTION_NETWORKING.md) · [DX, DAP & WASM/WASI](docs/WAVE16_DX_TOOLING_DAP_WASM.md) · [Cross-Compilation](docs/CROSS_COMPILATION.md) · [Crypto Audit Package](docs/CRYPTO_AUDIT_PACKAGE.md)
+- Current release: `v4.0.0` ([release notes: v4.0.0](docs/RELEASE_NOTES_v4.0.0.md)) and [Changelog](CHANGELOG.md)
+- Deployment and integration guides: [Cross-Compilation](docs/CROSS_COMPILATION.md) · [Crypto Audit Package](docs/CRYPTO_AUDIT_PACKAGE.md)
 - [Guide for agents working on the compiler](AGENTS.md)
 - [AI agent skills (`ncp-skills`)](https://github.com/nomancry-inprod/ncp-skills): `SKILL.md` guides and [`llms.txt`](https://github.com/nomancry-inprod/ncp-skills/blob/main/llms.txt) for AI coding agents writing, auditing, and shipping NC code
 - [Other nomancry-inprod projects](https://github.com/nomancry-inprod), including apps written in NC

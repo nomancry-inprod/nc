@@ -44,6 +44,9 @@ soak_*.json
 *.key
 *.pem
 
+# Local-only internal development docs (kept out of public repo)
+/.internal-docs/
+
 # Editors & Node / Tree-sitter
 /editors/vscode/node_modules/
 /editors/vscode/*.vsix
