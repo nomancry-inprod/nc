@@ -3,77 +3,170 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% if page.title %}{{ page.title }} — {{ site.title }}{% else %}{{ site.title }}{% endif %}</title>
+  <title>{% if page.title %}{{ page.title }} — {{ site.title }}{% else %}{{ site.title }} v4.0.0{% endif %}</title>
   <meta name="description" content="{{ page.description | default: site.description }}">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}">
   <link rel="icon" type="image/svg+xml" href="{{ '/assets/favicon.svg' | relative_url }}?v=4.0.0">
+  <link rel="stylesheet" href="{{ '/assets/portal2005.css' | relative_url }}?v=4.0.0">
 </head>
 <body>
   {% assign is_th = false %}
   {% if page.lang == 'th' %}{% assign is_th = true %}{% endif %}
-  <div class="shell">
-    <aside class="rail" aria-label="{% if is_th %}เมนูนำทาง{% else %}Site navigation{% endif %}">
-      <div class="brand">
-        <a class="brand-name" href="{% if is_th %}{{ '/th/' | relative_url }}{% else %}{{ '/' | relative_url }}{% endif %}">Nomancry</a>
-        <span class="brand-ver">v4.0.0</span>
-      </div>
-      <div class="lang-switch" role="navigation" aria-label="Language">
-        {% if page.lang == 'th' %}
-          <a href="{{ page.alt_url | default: '/' | relative_url }}">EN</a>
-          <span class="lang-active" aria-current="true">ไทย</span>
-          <a href="{{ '/zh/' | relative_url }}">中文</a>
-        {% elsif page.lang == 'zh' %}
-          <a href="{{ '/' | relative_url }}">EN</a>
-          <a href="{{ '/th/' | relative_url }}">ไทย</a>
-          <span class="lang-active" aria-current="true">中文</span>
-        {% else %}
-          <span class="lang-active" aria-current="true">EN</span>
-          <a href="{{ page.alt_url | default: '/th/' | relative_url }}">ไทย</a>
-          <a href="{{ '/zh/' | relative_url }}">中文</a>
+  <div class="page-shell">
+    <!-- HEADER -->
+    <header class="site-header">
+      <a class="brand-row" href="{% if is_th %}{{ '/th/' | relative_url }}{% else %}{{ '/' | relative_url }}{% endif %}">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="22" height="26" viewBox="0 0 24 28" fill="none">
+            <path d="M12 1C12 1 3 12.2 3 18.2C3 23.1 7 27 12 27C17 27 21 23.1 21 18.2C21 12.2 12 1 12 1Z" fill="#FFFFFF"/>
+            <path d="M3 19.5L17.5 11.2L18.4 12.6L4.2 21.8L3 19.5Z" fill="#0b192c"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Nomancry <span>v4.0.0</span></div>
+          <div class="brand-tagline">{% if is_th %}ภาษา Systems • คอมไพเลอร์ Rust ไร้ dependency → ISO C99 • สิทธิ์และสัญญา{% else %}Systems Programming Language &bull; Pure Rust &rarr; ISO C99 &bull; Capabilities &amp; Contracts{% endif %}</div>
+        </div>
+      </a>
+      <div class="header-meta">
+        <div>License: <strong>MIT</strong> &bull;
+          {% if page.lang == 'th' %}
+            <a href="{{ page.alt_url | default: '/' | relative_url }}" style="color:#ffe082;">EN</a> | <strong>ไทย</strong> | <a href="{{ '/zh/' | relative_url }}" style="color:#ffe082;">中文</a>
+          {% elsif page.lang == 'zh' %}
+            <a href="{{ '/' | relative_url }}" style="color:#ffe082;">EN</a> | <a href="{{ '/th/' | relative_url }}" style="color:#ffe082;">ไทย</a> | <strong>中文</strong>
+          {% else %}
+            <strong>EN</strong> | <a href="{{ page.alt_url | default: '/th/' | relative_url }}" style="color:#ffe082;">ไทย</a> | <a href="{{ '/zh/' | relative_url }}" style="color:#ffe082;">中文</a>
+          {% endif %}
+        </div>
+        {% if page.alt_url %}
+          <a class="lang-btn" href="{{ page.alt_url | relative_url }}">{% if is_th %}Switch to English{% else %}เปลี่ยนเป็นภาษาไทย{% endif %}</a>
         {% endif %}
       </div>
-      <p class="brand-note">{% if is_th %}ภาษา Systems สำหรับเวิร์กโฟลว์ 90/10{% else %}Systems language for the 90/10 workflow.{% endif %}</p>
-      <nav class="nav">
-        {% if is_th %}
-          <a href="{{ '/th/' | relative_url }}"{% if page.url == '/th/' or page.url == '/th/index.html' %} aria-current="page"{% endif %}>ภาพรวม</a>
-          <a href="{{ '/th/download' | relative_url }}"{% if page.url contains '/th/download' %} aria-current="page"{% endif %}>ดาวน์โหลด</a>
-          <a href="{{ '/th/playground' | relative_url }}"{% if page.url contains '/th/playground' %} aria-current="page"{% endif %}>สนามทดลอง (Playground)</a>
-          <a href="{{ '/th/getting-started' | relative_url }}"{% if page.url contains '/th/getting-started' %} aria-current="page"{% endif %}>เริ่มต้นใช้งาน</a>
-          <a href="{{ '/th/tutorial' | relative_url }}"{% if page.url contains '/th/tutorial' %} aria-current="page"{% endif %}>บทเรียน (Tutorial)</a>
-          <a href="{{ '/th/language' | relative_url }}"{% if page.url contains '/th/language' %} aria-current="page"{% endif %}>ภาษาและ Stdlib</a>
-          <a href="{{ '/th/benchmark' | relative_url }}"{% if page.url contains '/th/benchmark' %} aria-current="page"{% endif %}>ผลทดสอบ Self-Repair</a>
-          <a href="{{ '/th/changelog' | relative_url }}"{% if page.url contains '/th/changelog' %} aria-current="page"{% endif %}>บันทึกการเปลี่ยนแปลง</a>
-        {% else %}
-          <a href="{{ '/' | relative_url }}"{% if page.url == '/' or page.url == '/index.html' %} aria-current="page"{% endif %}>Overview</a>
-          <a href="{{ '/download' | relative_url }}"{% if page.url contains 'download' %} aria-current="page"{% endif %}>Download</a>
-          <a href="{{ '/playground' | relative_url }}"{% if page.url contains 'playground' %} aria-current="page"{% endif %}>Playground</a>
-          <a href="{{ '/getting-started' | relative_url }}"{% if page.url contains 'getting-started' %} aria-current="page"{% endif %}>Quick start</a>
-          <a href="{{ '/tutorial' | relative_url }}"{% if page.url contains 'tutorial' %} aria-current="page"{% endif %}>Tutorial</a>
-          <a href="{{ '/language' | relative_url }}"{% if page.url contains 'language' %} aria-current="page"{% endif %}>Language and stdlib</a>
-          <a href="{{ '/benchmark' | relative_url }}"{% if page.url contains 'benchmark' %} aria-current="page"{% endif %}>Self-repair benchmark</a>
-          <a href="{{ '/changelog' | relative_url }}"{% if page.url contains 'changelog' %} aria-current="page"{% endif %}>Changelog</a>
-        {% endif %}
-      </nav>
-      <div class="rail-links">
-        <a href="https://github.com/nomancry-inprod/nomancry">{% if is_th %}ซอร์สโค้ดบน GitHub{% else %}Source on GitHub{% endif %}</a>
-        <a href="https://github.com/nomancry-inprod/nomancry/releases">{% if is_th %}ดาวน์โหลด Releases{% else %}Releases{% endif %}</a>
-        <a href="https://github.com/nomancry-inprod/nomancry/blob/main/AGENTS.md">AGENTS.md</a>
-      </div>
-    </aside>
+    </header>
 
-    <main class="content">
-      {{ content }}
-      <footer class="foot">
-        {% if is_th %}
-          <p>Nomancry v4.0.0 — คอมไพเลอร์ Pure Rust แบบไร้ dependency ที่คอมไพล์เป็น ISO C99 รองรับ Linux, macOS และ Windows (MIT License)</p>
-        {% else %}
-          <p>Nomancry v4.0.0. Zero-dependency Pure Rust compiler targeting C99 on Linux, macOS and Windows. MIT License.</p>
-        {% endif %}
-      </footer>
-    </main>
+    <!-- NAV TABS (2005 PORTAL) -->
+    <nav class="nav-bar" aria-label="Main navigation">
+      <a href="{{ '/' | relative_url }}">Home</a>
+      <a href="{{ '/features' | relative_url }}">Features</a>
+      <a href="{{ '/visual' | relative_url }}">Visual Guide</a>
+      <a href="{{ '/benchmarks' | relative_url }}">Benchmarks</a>
+      <a href="{{ '/security' | relative_url }}">Security</a>
+      <a href="{{ '/ecosystem' | relative_url }}">Ecosystem</a>
+      <a href="{% if is_th %}{{ '/th/playground' | relative_url }}{% else %}{{ '/playground' | relative_url }}{% endif %}">Playground</a>
+      <a class="active" href="{% if is_th %}{{ '/th/getting-started' | relative_url }}{% else %}{{ '/getting-started' | relative_url }}{% endif %}">Docs</a>
+      <a href="https://github.com/nomancry-inprod/nomancry">GitHub &raquo;</a>
+    </nav>
+
+    <!-- NEWS TICKER -->
+    <div class="news-strip">
+      <span class="badge-new">NEW</span>
+      <strong>Nomancry v4.0.0 Released!</strong>
+      <span>Added <code>defer</code>, <code>provide { MemFs, FakeClock, MemEnv }</code>, <code>nc_strbuf_t</code> (2.08x faster), AVX2 search, native processes, <code>nc verify</code>, and 17 MCP tools.</span>
+      <a href="https://github.com/nomancry-inprod/nomancry/releases/tag/v4.0.0">[Release Notes]</a>
+    </div>
+
+    <div class="breadcrumb">
+      <a href="{% if is_th %}{{ '/th/' | relative_url }}{% else %}{{ '/' | relative_url }}{% endif %}">Home</a> &raquo;
+      <a href="{% if is_th %}{{ '/th/getting-started' | relative_url }}{% else %}{{ '/getting-started' | relative_url }}{% endif %}">Docs</a> &raquo;
+      <strong>{{ page.title | default: 'Documentation' }}</strong>
+    </div>
+
+    <!-- 2-COLUMN PORTAL BODY -->
+    <div class="portal-grid">
+      <main>
+        <div class="box">
+          <div class="box-head">
+            <span>{{ page.title | default: 'Documentation' }}</span>
+            <span style="font-size:11px;font-weight:normal;color:#475569;">Nomancry v4.0.0 Docs</span>
+          </div>
+          <div class="box-body doc-content">
+            {{ content }}
+          </div>
+        </div>
+      </main>
+
+      <!-- CLASSIC RIGHT SIDEBAR -->
+      <aside>
+        <div class="box">
+          <div class="box-head green">{% if is_th %}เมนูเอกสาร{% else %}Documentation{% endif %}</div>
+          <div class="box-body">
+            <ul class="side-list">
+              {% if is_th %}
+                <li><a href="{{ '/th/' | relative_url }}">&raquo; ภาพรวม</a></li>
+                <li><a href="{{ '/th/download' | relative_url }}">&raquo; ดาวน์โหลด</a></li>
+                <li><a href="{{ '/th/playground' | relative_url }}">&raquo; สนามทดลอง (Playground)</a></li>
+                <li><a href="{{ '/th/getting-started' | relative_url }}">&raquo; เริ่มต้นใช้งาน</a></li>
+                <li><a href="{{ '/th/tutorial' | relative_url }}">&raquo; บทเรียน (Tutorial)</a></li>
+                <li><a href="{{ '/th/language' | relative_url }}">&raquo; ภาษาและ Stdlib</a></li>
+                <li><a href="{{ '/th/benchmark' | relative_url }}">&raquo; ผลทดสอบ Self-Repair</a></li>
+                <li><a href="{{ '/th/changelog' | relative_url }}">&raquo; บันทึกการเปลี่ยนแปลง</a></li>
+              {% else %}
+                <li><a href="{{ '/download' | relative_url }}">&raquo; Download</a></li>
+                <li><a href="{{ '/playground' | relative_url }}">&raquo; Playground</a></li>
+                <li><a href="{{ '/getting-started' | relative_url }}">&raquo; Quick start</a></li>
+                <li><a href="{{ '/tutorial' | relative_url }}">&raquo; Tutorial</a></li>
+                <li><a href="{{ '/language' | relative_url }}">&raquo; Language &amp; stdlib</a></li>
+                <li><a href="{{ '/benchmark' | relative_url }}">&raquo; Self-repair benchmark</a></li>
+                <li><a href="{{ '/changelog' | relative_url }}">&raquo; Changelog</a></li>
+              {% endif %}
+            </ul>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-head">Portal Pages</div>
+          <div class="box-body">
+            <ul class="side-list">
+              <li><a href="{{ '/' | relative_url }}">&raquo; Home</a><span class="port">/</span></li>
+              <li><a href="{{ '/features' | relative_url }}">&raquo; Features</a><span class="port">/features</span></li>
+              <li><a href="{{ '/visual' | relative_url }}">&raquo; Visual Guide</a><span class="port">/visual</span></li>
+              <li><a href="{{ '/benchmarks' | relative_url }}">&raquo; Benchmarks</a><span class="port">/benchmarks</span></li>
+              <li><a href="{{ '/security' | relative_url }}">&raquo; Security Probes</a><span class="port">/security</span></li>
+              <li><a href="{{ '/ecosystem' | relative_url }}">&raquo; Ecosystem</a><span class="port">/ecosystem</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-head">Project Stats</div>
+          <div class="box-body">
+            <ul class="side-list">
+              <li><span>Version</span><strong>4.0.0</strong></li>
+              <li><span>MCP Tools</span><strong>17</strong></li>
+              <li><span>Packages</span><strong>118</strong></li>
+              <li><span>Rust Crates</span><strong>0 deps</strong></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-head">Powered By</div>
+          <div class="box-body" style="padding:8px;">
+            <div class="badges-88">
+              <span class="b88 b-blue">ISO C99</span>
+              <span class="b88 b-slate">PURE RUST</span>
+              <span class="b88 b-amber">ML-DSA-65</span>
+              <span class="b88 b-green">MIT LICENSE</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="site-footer">
+      <div>
+        <strong>Nomancry (nc) v4.0.0</strong> &bull; Copyright &copy; 2026 <code>nomancry-inprod</code> &bull; Released under the MIT License
+      </div>
+      <div style="margin-top:4px;">
+        <a href="{{ '/' | relative_url }}">Home</a> |
+        <a href="{{ '/features' | relative_url }}">Features</a> |
+        <a href="{{ '/visual' | relative_url }}">Visual Guide</a> |
+        <a href="{{ '/benchmarks' | relative_url }}">Benchmarks</a> |
+        <a href="{{ '/security' | relative_url }}">Security</a> |
+        <a href="{{ '/ecosystem' | relative_url }}">Ecosystem</a> |
+        <a href="{{ '/playground' | relative_url }}">Playground</a> |
+        <a href="{{ '/getting-started' | relative_url }}">Docs</a>
+      </div>
+    </footer>
   </div>
 </body>
 </html>

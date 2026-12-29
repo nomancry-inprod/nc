@@ -6,11 +6,11 @@ title: Quick start
 
 # Quick start
 
-[Download Nomancry](./download.md) and put the executable on your PATH. To compile the compiler from source, install Rust and a C compiler and run the following commands. They build the 3.5.0 release.
+[Download Nomancry](./download.md) and put the executable on your PATH. To compile the compiler from source, install Rust and a C compiler and run the following commands. They build the 4.0.0 release.
 
 ```bash
-git clone --branch v3.5.0 https://github.com/nomancry-inprod/nomancry.git
-cd nc
+git clone --branch v4.0.0 https://github.com/nomancry-inprod/nomancry.git
+cd nomancry
 cargo test --locked --release
 cargo install --locked --path .
 ```
@@ -71,7 +71,7 @@ nc fuzz --ai
 | `nc lock [--ai] [--manifest <nc.toml>]` | Generate `nc.lock` and verify `[dep_caps]` budgets |
 | `nc lsp` | Start the built-in Language Server over stdio |
 | `nc fmt [--check \| --stdout] <file.nc>` | Format source to canonical layout |
-| `nc mcp` | Start the 16-tool JSON-RPC 2.0 MCP stdio server |
+| `nc mcp` | Start the 17-tool JSON-RPC 2.0 MCP stdio server |
 
 ## Connect an agent over MCP
 
@@ -86,4 +86,4 @@ nc fuzz --ai
 }
 ```
 
-Tools exposed by `nc mcp`: `nc_check`, `nc_audit`, `nc_audit_diff`, `nc_fuzz`, `nc_test`, `nc_attest`, `nc_fmt`, `nc_emit_c`, `nc_run`, `nc_context_pack`, `nc_prove`, `nc_replay`, `nc_trace_diff`, `nc_bindgen_preview`, `nc_audit_capabilities`, and `nc_wgsl_preview`.
+Tools exposed by `nc mcp`: `nc_check`, `nc_audit`, `nc_audit_diff`, `nc_fuzz`, `nc_test`, `nc_attest`, `nc_fmt`, `nc_emit_c`, `nc_run`, `nc_context_pack`, `nc_prove`, `nc_replay`, `nc_trace_diff`, `nc_bindgen_preview`, `nc_audit_capabilities`, `nc_wgsl_preview`, and `nc_bench_summary`.

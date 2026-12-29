@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="{{ page.lang | default: 'en' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if page.title %}{{ page.title }} — {{ site.title }}{% else %}{{ site.title }} v4.0.0{% endif %}</title>
+  <meta name="description" content="{{ page.description | default: site.description }}">
+  <link rel="icon" type="image/svg+xml" href="{{ '/assets/favicon.svg' | relative_url }}?v=4.0.0">
+  <link rel="stylesheet" href="{{ '/assets/portal2005.css' | relative_url }}?v=4.0.0">
+</head>
+<body>
+  <div class="page-shell">
+    <!-- HEADER -->
+    <header class="site-header">
+      <a class="brand-row" href="{{ '/' | relative_url }}">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="22" height="26" viewBox="0 0 24 28" fill="none">
+            <path d="M12 1C12 1 3 12.2 3 18.2C3 23.1 7 27 12 27C17 27 21 23.1 21 18.2C21 12.2 12 1 12 1Z" fill="#FFFFFF"/>
+            <path d="M3 19.5L17.5 11.2L18.4 12.6L4.2 21.8L3 19.5Z" fill="#0b192c"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Nomancry <span>v4.0.0</span></div>
+          <div class="brand-tagline">Systems Programming Language &bull; Pure Rust &rarr; ISO C99 &bull; Capabilities &amp; Contracts</div>
+        </div>
+      </a>
+      <div class="header-meta">
+        <div>License: <strong>MIT</strong> &bull; OS: Linux / macOS / Windows</div>
+        {% if page.alt_url %}
+          <a class="lang-btn" href="{{ page.alt_url | relative_url }}">ภาษาไทย / English</a>
+        {% endif %}
+      </div>
+    </header>
+
+    <!-- NAV TABS (SEPARATE PAGES) -->
+    <nav class="nav-bar" aria-label="Main navigation">
+      <a href="{{ '/' | relative_url }}"{% if page.nav == 'home' or page.url == '/' or page.url == '/index.html' %} class="active"{% endif %}>Home</a>
+      <a href="{{ '/features' | relative_url }}"{% if page.nav == 'features' %} class="active"{% endif %}>Features</a>
+      <a href="{{ '/visual' | relative_url }}"{% if page.nav == 'visual' %} class="active"{% endif %}>Visual Guide</a>
+      <a href="{{ '/benchmarks' | relative_url }}"{% if page.nav == 'benchmarks' %} class="active"{% endif %}>Benchmarks</a>
+      <a href="{{ '/security' | relative_url }}"{% if page.nav == 'security' %} class="active"{% endif %}>Security</a>
+      <a href="{{ '/ecosystem' | relative_url }}"{% if page.nav == 'ecosystem' %} class="active"{% endif %}>Ecosystem</a>
+      <a href="{{ '/playground' | relative_url }}">Playground</a>
+      <a href="{{ '/getting-started' | relative_url }}">Docs</a>
+      <a href="https://github.com/nomancry-inprod/nomancry">GitHub &raquo;</a>
+    </nav>
+
+    <!-- NEWS TICKER -->
+    <div class="news-strip">
+      <span class="badge-new">NEW</span>
+      <strong>Nomancry v4.0.0 Released!</strong>
+      <span>Added <code>defer</code>, <code>provide { MemFs, FakeClock, MemEnv }</code>, <code>nc_strbuf_t</code> (2.08x faster), AVX2 search, native processes, <code>nc verify</code>, and 17 MCP tools.</span>
+      <a href="https://github.com/nomancry-inprod/nomancry/releases/tag/v4.0.0">[Release Notes]</a>
+    </div>
+
+    {% if page.nav and page.nav != 'home' %}
+    <div class="breadcrumb">
+      <a href="{{ '/' | relative_url }}">Home</a> &raquo; <strong>{{ page.title }}</strong>
+    </div>
+    {% endif %}
+
+    <!-- 2-COLUMN PORTAL BODY -->
+    <div class="portal-grid">
+      <main>
+        {{ content }}
+      </main>
+
+      <!-- CLASSIC RIGHT SIDEBAR -->
+      <aside>
+        <div class="box">
+          <div class="box-head green">Portal Pages</div>
+          <div class="box-body">
+            <ul class="side-list">
+              <li><a href="{{ '/' | relative_url }}">&raquo; Home</a><span class="port">/</span></li>
+              <li><a href="{{ '/features' | relative_url }}">&raquo; Features (v4.0.0)</a><span class="port">/features</span></li>
+              <li><a href="{{ '/visual' | relative_url }}">&raquo; Visual Guide</a><span class="port">/visual</span></li>
+              <li><a href="{{ '/benchmarks' | relative_url }}">&raquo; Benchmarks</a><span class="port">/benchmarks</span></li>
+              <li><a href="{{ '/security' | relative_url }}">&raquo; Security Probes</a><span class="port">/security</span></li>
+              <li><a href="{{ '/ecosystem' | relative_url }}">&raquo; Ecosystem</a><span class="port">/ecosystem</span></li>
+              <li><a href="{{ '/playground' | relative_url }}">&raquo; Web Playground</a><span class="port">WASM</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-head">Quick Links</div>
+          <div class="box-body">
+            <ul class="side-list">
+              <li><a href="https://github.com/nomancry-inprod/nomancry/releases/tag/v4.0.0">&raquo; Download v4.0.0</a></li>
+              <li><a href="{{ '/getting-started' | relative_url }}">&raquo; Quick Start</a></li>
+              <li><a href="{{ '/tutorial' | relative_url }}">&raquo; Language Tutorial</a></li>
+              <li><a href="{{ '/llms.txt' | relative_url }}">&raquo; llms.txt (for AI)</a></li>
+              <li><a href="https://github.com/nomancry-inprod/nomancry/blob/main/SPEC.md">&raquo; SPEC.md</a></li>
+              <li><a href="https://github.com/nomancry-inprod/nomancry/blob/main/ROADMAP.md">&raquo; ROADMAP.md</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-head">Project Stats</div>
+          <div class="box-body">
+            <ul class="side-list">
+              <li><span>Version</span><strong>4.0.0</strong></li>
+              <li><span>MCP Tools</span><strong>17</strong></li>
+              <li><span>Built-in Stdlib</span><strong>15</strong></li>
+              <li><span>Packages</span><strong>118</strong></li>
+              <li><span>Unit Tests</span><strong>318 pass</strong></li>
+              <li><span>Rust Crates</span><strong>0 deps</strong></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-head">Powered By</div>
+          <div class="box-body" style="padding:8px;">
+            <div class="badges-88">
+              <span class="b88 b-blue">ISO C99</span>
+              <span class="b88 b-slate">PURE RUST</span>
+              <span class="b88 b-amber">ML-DSA-65</span>
+              <span class="b88 b-green">MIT LICENSE</span>
+              <span class="b88 b-blue">17 MCP TOOLS</span>
+              <span class="b88 b-slate">NO GC</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="site-footer">
+      <div>
+        <strong>Nomancry (nc) v4.0.0</strong> &bull; Copyright &copy; 2026 <code>nomancry-inprod</code> &bull; Released under the MIT License
+      </div>
+      <div style="margin-top:4px;">
+        <a href="{{ '/' | relative_url }}">Home</a> |
+        <a href="{{ '/features' | relative_url }}">Features</a> |
+        <a href="{{ '/visual' | relative_url }}">Visual Guide</a> |
+        <a href="{{ '/benchmarks' | relative_url }}">Benchmarks</a> |
+        <a href="{{ '/security' | relative_url }}">Security</a> |
+        <a href="{{ '/ecosystem' | relative_url }}">Ecosystem</a> |
+        <a href="{{ '/playground' | relative_url }}">Playground</a> |
+        <a href="{{ '/getting-started' | relative_url }}">Docs</a>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

@@ -6,420 +6,13 @@
   <title>{% if page.title %}{{ page.title }} — {{ site.title }}{% else %}{{ site.title }} v4.0.0{% endif %}</title>
   <meta name="description" content="{{ page.description | default: site.description }}">
   <link rel="icon" type="image/svg+xml" href="{{ '/assets/favicon.svg' | relative_url }}?v=4.0.0">
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 18px 12px 32px;
-      font-family: Verdana, Tahoma, "IBM Plex Sans Thai", Arial, sans-serif;
-      font-size: 12.5px;
-      line-height: 1.55;
-      color: #1f2937;
-      background-color: #d6e0ea;
-      background-image: repeating-linear-gradient(
-        -45deg,
-        #d6e0ea,
-        #d6e0ea 6px,
-        #cdd8e4 6px,
-        #cdd8e4 12px
-      );
-    }
-    a { color: #164b8a; text-decoration: none; }
-    a:hover { text-decoration: underline; color: #b45309; }
-    code, pre { font-family: "Courier New", Consolas, monospace; }
-
-    /* Centered 2005 portal shell */
-    .page-shell {
-      max-width: 960px;
-      margin: 0 auto;
-      background: #ffffff;
-      border: 1px solid #6b8199;
-      box-shadow: 0 4px 16px rgba(15, 35, 60, 0.22);
-    }
-
-    /* Glossy Web 2.0 Header Banner */
-    .site-header {
-      background: linear-gradient(180deg, #3c78b5 0%, #1e4e85 48%, #153c69 52%, #0e2d52 100%);
-      color: #ffffff;
-      padding: 16px 20px 14px;
-      border-bottom: 1px solid #0b223d;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-    .brand-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .brand-logo {
-      width: 42px;
-      height: 42px;
-      background: linear-gradient(180deg, #0b192c 0%, #050b14 100%);
-      border: 1px solid #8ab4e1;
-      border-radius: 6px;
-      display: grid;
-      place-items: center;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.25);
-    }
-    .brand-title {
-      font-family: "Trebuchet MS", Verdana, sans-serif;
-      font-size: 26px;
-      font-weight: bold;
-      letter-spacing: -0.5px;
-      line-height: 1.05;
-      text-shadow: 0 2px 3px rgba(0, 0, 0, 0.45);
-    }
-    .brand-title span { color: #ffe082; font-size: 13px; font-weight: bold; vertical-align: middle; margin-left: 6px; }
-    .brand-tagline {
-      font-size: 11px;
-      color: #d6e6f8;
-      margin-top: 2px;
-    }
-    .header-meta {
-      text-align: right;
-      font-size: 11px;
-      color: #e2edf9;
-    }
-    .lang-btn {
-      display: inline-block;
-      margin-top: 4px;
-      padding: 3px 9px;
-      font-size: 11px;
-      font-weight: bold;
-      color: #102a47;
-      background: linear-gradient(180deg, #fefce8 0%, #fde68a 50%, #f5c94d 100%);
-      border: 1px solid #9a6c0d;
-      border-radius: 3px;
-      cursor: pointer;
-    }
-    .lang-btn:hover { background: linear-gradient(180deg, #fffdf0 0%, #fcd34d 100%); }
-
-    /* Classic Horizontal Tab Nav */
-    .nav-bar {
-      background: linear-gradient(180deg, #f3f6fa 0%, #dbe4ee 100%);
-      border-bottom: 2px solid #1e4e85;
-      padding: 5px 12px 0;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 3px;
-    }
-    .nav-bar a {
-      display: inline-block;
-      padding: 5px 12px 6px;
-      font-size: 11.5px;
-      font-weight: bold;
-      color: #1f3b5c;
-      background: linear-gradient(180deg, #ffffff 0%, #e4ecf4 100%);
-      border: 1px solid #9bb0c6;
-      border-bottom: none;
-      border-radius: 4px 4px 0 0;
-    }
-    .nav-bar a:hover {
-      background: linear-gradient(180deg, #fff7d6 0%, #ffe89b 100%);
-      color: #102a47;
-      text-decoration: none;
-    }
-    .nav-bar a.active {
-      background: linear-gradient(180deg, #2d65a3 0%, #1e4e85 100%);
-      color: #ffffff;
-      border-color: #153c69;
-    }
-
-    /* Classic News / Announcement Bar */
-    .news-strip {
-      background: #fff9db;
-      border-bottom: 1px solid #e0c259;
-      padding: 6px 16px;
-      font-size: 11.5px;
-      color: #4a3700;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .badge-new {
-      background: #cc0000;
-      color: #ffffff;
-      font-size: 9.5px;
-      font-weight: bold;
-      padding: 1px 5px;
-      border-radius: 2px;
-      letter-spacing: 0.4px;
-    }
-
-    /* Main 2-column 2005 Portal Layout */
-    .portal-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 236px;
-      gap: 16px;
-      padding: 16px;
-      align-items: start;
-    }
-
-    /* Classic Beveled Box */
-    .box {
-      border: 1px solid #95acc4;
-      background: #ffffff;
-      margin-bottom: 14px;
-    }
-    .box-head {
-      background: linear-gradient(180deg, #edf3f9 0%, #cfdceb 100%);
-      border-bottom: 1px solid #95acc4;
-      padding: 5px 10px;
-      font-family: "Trebuchet MS", Verdana, sans-serif;
-      font-size: 13px;
-      font-weight: bold;
-      color: #103257;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .box-head.green {
-      background: linear-gradient(180deg, #e7f6ea 0%, #c6e6cb 100%);
-      border-bottom-color: #82b88c;
-      color: #144d20;
-    }
-    .box-head.orange {
-      background: linear-gradient(180deg, #fff3e0 0%, #ffdba3 100%);
-      border-bottom-color: #d4a157;
-      color: #5c3300;
-    }
-    .box-body { padding: 11px 12px; }
-
-    /* Hero Intro */
-    .hero-title {
-      font-family: "Trebuchet MS", Verdana, sans-serif;
-      font-size: 20px;
-      font-weight: bold;
-      color: #103257;
-      margin: 0 0 6px;
-    }
-    .hero-text { margin: 0 0 10px; color: #334155; }
-    .cta-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-    .xp-btn {
-      display: inline-block;
-      padding: 5px 12px;
-      font-size: 11.5px;
-      font-weight: bold;
-      color: #ffffff;
-      background: linear-gradient(180deg, #4ca853 0%, #2d8033 50%, #226627 100%);
-      border: 1px solid #1b501f;
-      border-radius: 3px;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.35);
-    }
-    .xp-btn:hover { background: linear-gradient(180deg, #5cb863 0%, #34913b 100%); color: #fff; text-decoration: none; }
-    .xp-btn-blue {
-      display: inline-block;
-      padding: 5px 12px;
-      font-size: 11.5px;
-      font-weight: bold;
-      color: #103257;
-      background: linear-gradient(180deg, #ffffff 0%, #dbe6f2 100%);
-      border: 1px solid #7f9bb8;
-      border-radius: 3px;
-    }
-    .xp-btn-blue:hover { background: linear-gradient(180deg, #fffdf0 0%, #ffe699 100%); text-decoration: none; }
-
-    /* Install Tabs */
-    .mini-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 2px;
-      margin-bottom: -1px;
-      position: relative;
-      z-index: 1;
-    }
-    .mini-tab {
-      font-family: Verdana, sans-serif;
-      font-size: 11px;
-      font-weight: bold;
-      padding: 4px 9px;
-      background: #e3ecf5;
-      color: #294666;
-      border: 1px solid #95acc4;
-      border-bottom: 1px solid #95acc4;
-      cursor: pointer;
-    }
-    .mini-tab.active {
-      background: #10253f;
-      color: #ffffff;
-      border-color: #10253f;
-    }
-    .cmd-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: #10253f;
-      color: #e6f1ff;
-      border: 1px solid #10253f;
-      padding: 8px 10px;
-      font-size: 11.5px;
-    }
-    .cmd-bar code {
-      flex: 1;
-      min-width: 0;
-      overflow-x: auto;
-      white-space: nowrap;
-    }
-    .copy-btn {
-      flex-shrink: 0;
-      font-size: 11px;
-      font-weight: bold;
-      padding: 3px 9px;
-      background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 100%);
-      color: #0f172a;
-      border: 1px solid #475569;
-      border-radius: 2px;
-      cursor: pointer;
-    }
-
-    /* Code Viewer */
-    .code-pre {
-      margin: 0;
-      padding: 10px 12px;
-      background: #f5f8fc;
-      border: 1px solid #b5c6d8;
-      color: #111827;
-      font-size: 12px;
-      line-height: 1.5;
-      overflow-x: auto;
-    }
-    .kw { color: #0033cc; font-weight: bold; }
-    .ty { color: #006666; font-weight: bold; }
-    .fn { color: #660099; }
-    .st { color: #007722; }
-    .cm { color: #667788; font-style: italic; }
-    .cap { color: #aa4400; font-weight: bold; }
-    .code-foot {
-      margin-top: 6px;
-      font-size: 11px;
-      color: #334155;
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .ok-tag { color: #146c2e; font-weight: bold; }
-    .blk-tag { color: #b91c1c; font-weight: bold; }
-
-    /* Classic Zebra Data Tables */
-    .table-scroll { overflow-x: auto; }
-    table.data-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 11.5px;
-    }
-    table.data-table th {
-      background: #dbe6f2;
-      color: #103257;
-      border: 1px solid #a3b6ca;
-      padding: 5px 7px;
-      text-align: left;
-      font-weight: bold;
-      white-space: nowrap;
-    }
-    table.data-table td {
-      border: 1px solid #c5d2e0;
-      padding: 5px 7px;
-      white-space: nowrap;
-    }
-    table.data-table tr:nth-child(even) td { background: #f2f6fa; }
-    .num { text-align: right !important; font-family: "Courier New", monospace; }
-    .nc-col { background: #eefbf0 !important; font-weight: bold; color: #14532d; }
-
-    /* Feature Bullet Grid */
-    .feat-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-    }
-    .feat-item {
-      border: 1px solid #d0dbe6;
-      background: #f9fbfd;
-      padding: 8px 10px;
-    }
-    .feat-item h3 { margin: 0 0 3px; font-size: 12px; color: #103257; }
-    .feat-item p { margin: 0; font-size: 11.5px; color: #374151; }
-
-    /* Sidebar */
-    .side-list {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-    }
-    .side-list li {
-      padding: 4px 0;
-      border-bottom: 1px dotted #cbd5e1;
-      font-size: 11.5px;
-      display: flex;
-      justify-content: space-between;
-      gap: 6px;
-    }
-    .side-list li:last-child { border-bottom: none; }
-    .port { font-family: "Courier New", monospace; font-size: 11px; color: #475569; }
-
-    /* Classic 88x31 Web Badges */
-    .badges-88 {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      justify-content: center;
-      margin-top: 6px;
-    }
-    .b88 {
-      display: inline-block;
-      width: 96px;
-      text-align: center;
-      font-family: "Courier New", monospace;
-      font-size: 9.5px;
-      font-weight: bold;
-      padding: 3px 2px;
-      border: 1px solid #334155;
-      color: #ffffff;
-      letter-spacing: 0.2px;
-    }
-    .b-blue { background: linear-gradient(180deg, #2563eb, #1e3a8a); }
-    .b-green { background: linear-gradient(180deg, #16a34a, #14532d); }
-    .b-amber { background: linear-gradient(180deg, #d97706, #78350f); }
-    .b-slate { background: linear-gradient(180deg, #475569, #0f172a); }
-
-    .warn-box {
-      background: #fff7ed;
-      border: 1px solid #d97706;
-      padding: 7px 10px;
-      font-size: 11px;
-      color: #7c2d12;
-      margin-top: 8px;
-    }
-
-    /* Footer */
-    .site-footer {
-      border-top: 2px solid #95acc4;
-      background: linear-gradient(180deg, #eef3f8 0%, #dce5ef 100%);
-      padding: 12px 16px;
-      text-align: center;
-      font-size: 11px;
-      color: #334155;
-    }
-    .site-footer a { font-weight: bold; margin: 0 5px; }
-
-    @media (max-width: 780px) {
-      .portal-grid { grid-template-columns: 1fr; }
-      .feat-grid { grid-template-columns: 1fr; }
-      .header-meta { text-align: left; }
-    }
-  </style>
+  <link rel="stylesheet" href="{{ '/assets/portal2005.css' | relative_url }}?v=4.0.0">
 </head>
 <body>
   <div class="page-shell">
     <!-- HEADER -->
     <header class="site-header">
-      <div class="brand-row">
+      <a class="brand-row" href="{{ '/' | relative_url }}">
         <div class="brand-logo" aria-hidden="true">
           <svg width="22" height="26" viewBox="0 0 24 28" fill="none">
             <path d="M12 1C12 1 3 12.2 3 18.2C3 23.1 7 27 12 27C17 27 21 23.1 21 18.2C21 12.2 12 1 12 1Z" fill="#FFFFFF"/>
@@ -430,20 +23,21 @@
           <div class="brand-title">Nomancry <span>v4.0.0</span></div>
           <div class="brand-tagline" data-i18n="tagline">Systems Programming Language &bull; Pure Rust &rarr; ISO C99 &bull; Capabilities &amp; Contracts</div>
         </div>
-      </div>
+      </a>
       <div class="header-meta">
         <div>License: <strong>MIT</strong> &bull; OS: Linux / macOS / Windows</div>
         <button id="lang-toggle" class="lang-btn" type="button">ภาษาไทย / English</button>
       </div>
     </header>
 
-    <!-- NAV TABS -->
+    <!-- NAV TABS (SEPARATE PAGES) -->
     <nav class="nav-bar" aria-label="Main navigation">
       <a class="active" href="{{ '/' | relative_url }}">Home</a>
-      <a href="#features">Features</a>
-      <a href="#benchmarks">Benchmarks</a>
-      <a href="#defense">Security Probes</a>
-      <a href="#ecosystem">Ecosystem</a>
+      <a href="{{ '/features' | relative_url }}">Features</a>
+      <a href="{{ '/visual' | relative_url }}">Visual Guide</a>
+      <a href="{{ '/benchmarks' | relative_url }}">Benchmarks</a>
+      <a href="{{ '/security' | relative_url }}">Security</a>
+      <a href="{{ '/ecosystem' | relative_url }}">Ecosystem</a>
       <a href="{{ '/playground' | relative_url }}">Playground</a>
       <a href="{{ '/getting-started' | relative_url }}">Docs</a>
       <a href="https://github.com/nomancry-inprod/nomancry">GitHub &raquo;</a>
@@ -512,165 +106,61 @@
           </div>
         </div>
 
-        <!-- Features -->
-        <div class="box" id="features">
+        <!-- Portal Directory (Links to Separate Pages) -->
+        <div class="box">
           <div class="box-head green">
-            <span data-i18n="feat_head">Key Features (v4.0.0)</span>
-            <span style="font-size:11px;font-weight:normal;">Zero GC &bull; Zero External Rust Crates</span>
+            <span data-i18n="dir_head">Explore Nomancry v4.0.0</span>
+            <span style="font-size:11px;font-weight:normal;">Separate Portal Pages</span>
           </div>
           <div class="box-body">
             <div class="feat-grid">
               <div class="feat-item">
-                <h3>1. Static Capabilities (<code>uses [...]</code>)</h3>
-                <p>Scoped permissions like <code>FS.Read("./public/*")</code> and <code>Net.Https("...")</code> verified at compile time and audited with <code>nc audit --diff</code>.</p>
+                <h3>&#9658; Features (v4.0.0)</h3>
+                <p>Static capabilities, <code>defer</code>, <code>provide { ... }</code>, linear types, AVX2 search, <code>#[no_heap]</code>, native processes, and 17 MCP tools.</p>
+                <a class="more-link" href="{{ '/features' | relative_url }}">Open Features Page &raquo;</a>
               </div>
               <div class="feat-item">
-                <h3>2. <code>defer</code> &amp; <code>provide { ... }</code></h3>
-                <p>LIFO <code>defer</code> cleanup on scope exit &amp; early return. Mock side effects with <code>MemFs</code>, <code>FakeClock</code>, and <code>MemEnv</code>.</p>
+                <h3>&#9658; Benchmarks</h3>
+                <p>Cross-language wall-clock timings (<code>fib(38)</code>, <code>primes</code>, <code>collatz</code>) across C99, Rust, Go, Node.js, Python 3, and <code>nc</code>.</p>
+                <a class="more-link" href="{{ '/benchmarks' | relative_url }}">Open Benchmarks Page &raquo;</a>
               </div>
               <div class="feat-item">
-                <h3>3. Secrets, Taint &amp; Linear Types</h3>
-                <p><code>secret[T]</code> (<code>ct_eq</code> + zeroize), <code>untrusted[T]</code> sink guards, <code>canary[T]</code> honeytokens, and single-use <code>linear struct</code>.</p>
+                <h3>&#9658; Security Probes</h3>
+                <p>4/4 compile-time attack probes blocked (missing cap, secret leak, linear reuse, <code>#[no_heap]</code> violation) with latency numbers.</p>
+                <a class="more-link" href="{{ '/security' | relative_url }}">Open Security Page &raquo;</a>
               </div>
               <div class="feat-item">
-                <h3>4. Performance &amp; <code>#[no_heap]</code></h3>
-                <p>Perceus RC, AVX2 substring search, <code>nc_strbuf_t</code> (2.08x faster), and opt-in <code>-DNC_NO_HEAP=1</code> link guard.</p>
+                <h3>&#9658; Ecosystem &amp; ncp-* Stack</h3>
+                <p>Core tooling repos, <code>ncp-skills</code>, <code>ncp-benchmark</code>, and the 6 pure-<code>.nc</code> infrastructure services (ports <code>:7432</code>–<code>:7437</code>).</p>
+                <a class="more-link" href="{{ '/ecosystem' | relative_url }}">Open Ecosystem Page &raquo;</a>
               </div>
-              <div class="feat-item">
-                <h3>5. Native Process &amp; OS Sandbox</h3>
-                <p>Direct argv spawning (<code>CreateProcessW</code> / <code>posix_spawnp</code>) plus <code>--os-sandbox</code> (seccomp/Landlock, Seatbelt, Job Object).</p>
-              </div>
-              <div class="feat-item">
-                <h3>6. AI-Native Toolchain</h3>
-                <p>17-tool <code>nc mcp</code> server, Levenshtein typo hints, <code>nc verify</code> model checker, global cache, and ML-DSA-65 <code>nc lock</code>.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Benchmarks -->
-        <div class="box" id="benchmarks">
-          <div class="box-head">
-            <span>Cross-Language Benchmarks (Median Wall-Clock, ms)</span>
-            <a href="https://github.com/nomancry-inprod/ncp-benchmark" style="font-size:11px;font-weight:normal;">[Source &amp; JSON]</a>
-          </div>
-          <div class="box-body">
-            <p style="margin:0 0 8px;font-size:11.5px;color:#374151;">Lower is better. All 7 targets verified with identical stdout on Windows x86_64. <code>nc</code> checks integer overflow by default.</p>
-            <div class="table-scroll">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Workload</th>
-                    <th>Output</th>
-                    <th class="num">nc</th>
-                    <th class="num">C99 (-O2)</th>
-                    <th class="num">Rust (-O2)</th>
-                    <th class="num">Rust (chk)</th>
-                    <th class="num">Go</th>
-                    <th class="num">Node.js</th>
-                    <th class="num">Python 3</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><strong>fib(38)</strong></td>
-                    <td><code>39088169</code></td>
-                    <td class="num nc-col">130.81</td>
-                    <td class="num">129.88</td>
-                    <td class="num">102.60</td>
-                    <td class="num">140.76</td>
-                    <td class="num">161.87</td>
-                    <td class="num">313.66</td>
-                    <td class="num">3729.09</td>
-                  </tr>
-                  <tr>
-                    <td><strong>primes (2..200k)</strong></td>
-                    <td><code>17984</code></td>
-                    <td class="num nc-col">16.70</td>
-                    <td class="num">16.57</td>
-                    <td class="num">16.29</td>
-                    <td class="num">17.60</td>
-                    <td class="num">24.93</td>
-                    <td class="num">47.89</td>
-                    <td class="num">380.65</td>
-                  </tr>
-                  <tr>
-                    <td><strong>collatz (1..200k)</strong></td>
-                    <td><code>22938602</code></td>
-                    <td class="num nc-col">31.98</td>
-                    <td class="num">26.78</td>
-                    <td class="num">28.86</td>
-                    <td class="num">42.19</td>
-                    <td class="num">42.54</td>
-                    <td class="num">164.44</td>
-                    <td class="num">1393.33</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-        <!-- Security Probes -->
-        <div class="box" id="defense">
-          <div class="box-head orange">
-            <span>Compile-Time Security Probes (4/4 Blocked)</span>
-            <span style="font-size:11px;font-weight:normal;">security_bench.py</span>
-          </div>
-          <div class="box-body">
-            <div class="table-scroll">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Attack / Footgun Probe</th>
-                    <th>Diagnostic Code</th>
-                    <th>Result</th>
-                    <th class="num">Latency</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>Missing capability (ambient file read)</td>
-                    <td><code>E204_MISSING_CAPABILITY</code></td>
-                    <td class="blk-tag">[BLOCKED]</td>
-                    <td class="num">48.50 ms</td>
-                  </tr>
-                  <tr>
-                    <td>Secret leak to stdout (<code>secret[str]</code>)</td>
-                    <td><code>E216_SECRET_LEAK</code></td>
-                    <td class="blk-tag">[BLOCKED]</td>
-                    <td class="num">32.76 ms</td>
-                  </tr>
-                  <tr>
-                    <td>Linear resource reuse / double-spend</td>
-                    <td><code>E219_USE_AFTER_MOVE</code></td>
-                    <td class="blk-tag">[BLOCKED]</td>
-                    <td class="num">46.66 ms</td>
-                  </tr>
-                  <tr>
-                    <td>Heap allocation inside <code>#[no_heap]</code></td>
-                    <td><code>E262_NO_HEAP_VIOLATION</code></td>
-                    <td class="blk-tag">[BLOCKED]</td>
-                    <td class="num">75.93 ms</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <div class="warn-box">
-              <strong>Note:</strong> NC's cryptographic primitives have <strong>not</strong> yet undergone an independent third-party audit. Capabilities apply to <code>.nc</code> code; use <code>--os-sandbox</code> when invoking <code>FFI</code> or <code>Proc</code>.
             </div>
           </div>
         </div>
       </main>
 
       <!-- CLASSIC RIGHT SIDEBAR -->
-      <aside id="ecosystem">
+      <aside>
         <div class="box">
-          <div class="box-head green">Quick Links</div>
+          <div class="box-head green">Portal Pages</div>
+          <div class="box-body">
+            <ul class="side-list">
+              <li><a href="{{ '/' | relative_url }}"><strong>&raquo; Home</strong></a><span class="port">/</span></li>
+              <li><a href="{{ '/features' | relative_url }}">&raquo; Features (v4.0.0)</a><span class="port">/features</span></li>
+              <li><a href="{{ '/visual' | relative_url }}">&raquo; Visual Guide</a><span class="port">/visual</span></li>
+              <li><a href="{{ '/benchmarks' | relative_url }}">&raquo; Benchmarks</a><span class="port">/benchmarks</span></li>
+              <li><a href="{{ '/security' | relative_url }}">&raquo; Security Probes</a><span class="port">/security</span></li>
+              <li><a href="{{ '/ecosystem' | relative_url }}">&raquo; Ecosystem</a><span class="port">/ecosystem</span></li>
+              <li><a href="{{ '/playground' | relative_url }}">&raquo; Web Playground</a><span class="port">WASM</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-head">Quick Links</div>
           <div class="box-body">
             <ul class="side-list">
               <li><a href="https://github.com/nomancry-inprod/nomancry/releases/tag/v4.0.0">&raquo; Download v4.0.0</a></li>
-              <li><a href="{{ '/playground' | relative_url }}">&raquo; Web Playground</a></li>
               <li><a href="{{ '/getting-started' | relative_url }}">&raquo; Quick Start</a></li>
               <li><a href="{{ '/tutorial' | relative_url }}">&raquo; Language Tutorial</a></li>
               <li><a href="{{ '/llms.txt' | relative_url }}">&raquo; llms.txt (for AI)</a></li>
@@ -690,35 +180,6 @@
               <li><span>Packages</span><strong>118</strong></li>
               <li><span>Unit Tests</span><strong>318 pass</strong></li>
               <li><span>Rust Crates</span><strong>0 deps</strong></li>
-            </ul>
-          </div>
-        </div>
-
-        <div class="box">
-          <div class="box-head">Core &amp; Tooling</div>
-          <div class="box-body">
-            <ul class="side-list">
-              <li><a href="https://github.com/nomancry-inprod/nomancry">nomancry</a><span class="port">v4.0.0</span></li>
-              <li><a href="https://github.com/nomancry-inprod/registry">registry</a><span class="port">ML-DSA</span></li>
-              <li><a href="https://github.com/nomancry-inprod/setup-nc">setup-nc</a><span class="port">Action</span></li>
-              <li><a href="https://github.com/nomancry-inprod/ncp-skills">ncp-skills</a><span class="port">5 skills</span></li>
-              <li><a href="https://github.com/nomancry-inprod/ncp-benchmark">ncp-benchmark</a><span class="port">bench</span></li>
-              <li><a href="https://github.com/nomancry-inprod/homebrew-tap">homebrew-tap</a><span class="port">brew</span></li>
-              <li><a href="https://github.com/nomancry-inprod/scoop-bucket">scoop-bucket</a><span class="port">scoop</span></li>
-            </ul>
-          </div>
-        </div>
-
-        <div class="box">
-          <div class="box-head">ncp-* Stack (Pure .nc)</div>
-          <div class="box-body">
-            <ul class="side-list">
-              <li><a href="https://github.com/nomancry-inprod/ncp-db">ncp-db</a><span class="port">:7432</span></li>
-              <li><a href="https://github.com/nomancry-inprod/ncp-broker">ncp-broker</a><span class="port">:7433</span></li>
-              <li><a href="https://github.com/nomancry-inprod/ncp-vault">ncp-vault</a><span class="port">:7434</span></li>
-              <li><a href="https://github.com/nomancry-inprod/ncp-gateway">ncp-gateway</a><span class="port">:7435</span></li>
-              <li><a href="https://github.com/nomancry-inprod/ncp-metrics">ncp-metrics</a><span class="port">:7436</span></li>
-              <li><a href="https://github.com/nomancry-inprod/ncp-storage">ncp-storage</a><span class="port">:7437</span></li>
             </ul>
           </div>
         </div>
@@ -745,11 +206,14 @@
         <strong>Nomancry (nc) v4.0.0</strong> &bull; Copyright &copy; 2026 <code>nomancry-inprod</code> &bull; Released under the MIT License
       </div>
       <div style="margin-top:4px;">
-        <a href="{{ '/getting-started' | relative_url }}">Docs</a> |
+        <a href="{{ '/' | relative_url }}">Home</a> |
+        <a href="{{ '/features' | relative_url }}">Features</a> |
+        <a href="{{ '/visual' | relative_url }}">Visual Guide</a> |
+        <a href="{{ '/benchmarks' | relative_url }}">Benchmarks</a> |
+        <a href="{{ '/security' | relative_url }}">Security</a> |
+        <a href="{{ '/ecosystem' | relative_url }}">Ecosystem</a> |
         <a href="{{ '/playground' | relative_url }}">Playground</a> |
-        <a href="{{ '/llms.txt' | relative_url }}">llms.txt</a> |
-        <a href="https://github.com/nomancry-inprod/nomancry">GitHub</a> |
-        <a href="https://github.com/nomancry-inprod/nomancry/releases/tag/v4.0.0">v4.0.0 Release</a>
+        <a href="{{ '/getting-started' | relative_url }}">Docs</a>
       </div>
     </footer>
   </div>
@@ -795,14 +259,14 @@
           welcome_head: 'Welcome to Nomancry (nc)',
           hero_title: 'Every function declares what it can touch.',
           hero_text: 'Nomancry is a zero-dependency systems programming language targeting <strong>ISO C99</strong>, <strong>WebAssembly</strong>, and <strong>WGSL</strong>. Built for code written by AI agents and audited by humans in seconds — with static capabilities (<code>uses [...]</code>), <code>defer</code>, <code>provide { MemFs }</code>, <code>secret[T]</code>, linear types, and formal <code>pre</code>/<code>post</code> contracts.',
-          feat_head: 'Key Features (v4.0.0)'
+          dir_head: 'Explore Nomancry v4.0.0'
         },
         th: {
           tagline: 'ภาษา Systems • คอมไพเลอร์ Rust ไร้ dependency → ISO C99 • สิทธิ์และสัญญา',
           welcome_head: 'ยินดีต้อนรับสู่ Nomancry (nc)',
           hero_title: 'ทุกฟังก์ชันต้องประกาศสิทธิ์ว่าแตะอะไรได้บ้าง',
           hero_text: 'Nomancry คือภาษา Systems ไร้ dependency ที่คอมไพล์เป็น <strong>ISO C99</strong>, <strong>WebAssembly</strong> และ <strong>WGSL</strong> ออกแบบให้ AI เขียนและคนตรวจได้ในไม่กี่วินาที พร้อม <code>uses [...]</code>, <code>defer</code>, <code>provide { MemFs }</code>, <code>secret[T]</code>, linear types และสัญญา <code>pre</code>/<code>post</code>',
-          feat_head: 'ฟีเจอร์หลัก (v4.0.0)'
+          dir_head: 'สำรวจหน้าต่าง ๆ ของ Nomancry v4.0.0'
         }
       };
 
