@@ -4,15 +4,15 @@
 name = "audit_event"
 path = "../../packages/audit_event/lib.nc"
 version = "0.1.0"
-checksum = "sha256:53210351b41e80084a535c48211c423bf7ecc6597d431588ea91d6da536afb58"
-hash = "fnv1a64:9b1a8a4acb7fb3fb"
+checksum = "sha256:0c77794d00e34dd027dd927217c538696d545c48195e021ff6af426d83c207a4"
+hash = "fnv1a64:bb0e94173828236f"
 capabilities = []
 
 [[dependency]]
 name = "graphql_guard"
 path = "../../packages/graphql_guard/lib.nc"
 version = "0.1.0"
-checksum = "sha256:a15d13f0074ccf267c1a968cb55d150c917c4712b6439a09a1b4632a5da1a8cf"
+checksum = "sha256:a65de6ca44a8e03ab207427b32095f33ce4d22842fcd7aed79cae65858589cf6"
 hash = "fnv1a64:1e5b1fcb13a7c56c"
 capabilities = []
 
@@ -20,7 +20,7 @@ capabilities = []
 name = "http_problem"
 path = "../../packages/http_problem/lib.nc"
 version = "0.1.0"
-checksum = "sha256:3a34d46738bb7e0e4ab5c21213143ec2272089f0a9d72166bd000c4c4f0107df"
+checksum = "sha256:9403628bb90541ad4a75abce5708a5d8a36bb0ae09693862863d3cf0c2562742"
 hash = "fnv1a64:d770beee52cc10e5"
 capabilities = []
 
@@ -28,7 +28,7 @@ capabilities = []
 name = "ip_cidr"
 path = "../../packages/ip_cidr/lib.nc"
 version = "0.1.0"
-checksum = "sha256:bce55b2b0fe93a5aebc21ff8c6f48017aa37b868a4316610222a363324124613"
+checksum = "sha256:215387a044816c5651cb1805e4d420acd3cc362305e8a4f0314be2ba6fecfc57"
 hash = "fnv1a64:cf2b684333229db2"
 capabilities = []
 
@@ -36,7 +36,7 @@ capabilities = []
 name = "json_patch_guard"
 path = "../../packages/json_patch_guard/lib.nc"
 version = "0.1.0"
-checksum = "sha256:d62ca379149d7783341bb19614a7449483698b4990e12d67bbff4c63b346ba30"
+checksum = "sha256:7062bb25d9550db7c1df002553c5cd6423fc8e232e2b8d44c91ed0f578a8c72c"
 hash = "fnv1a64:4cc499b482f3a141"
 capabilities = []
 
@@ -44,7 +44,7 @@ capabilities = []
 name = "oauth_scope"
 path = "../../packages/oauth_scope/lib.nc"
 version = "0.1.0"
-checksum = "sha256:9bed2466ad4b052a2530b0b2bab8568d77454fe7c0beb8a5e6baa054c342604c"
+checksum = "sha256:aaddc48d6e3afd99ef66eee8661495fb7bfb22a996650a2c8d7ab7b102899019"
 hash = "fnv1a64:0a6228102f7f3048"
 capabilities = []
 
@@ -52,14 +52,14 @@ capabilities = []
 name = "sbom_manifest"
 path = "../../packages/sbom_manifest/lib.nc"
 version = "0.1.0"
-checksum = "sha256:602a260086f99ef60a96adc8b4e9f218ba17e85adcc4c4abf14aa8571636e3f8"
-hash = "fnv1a64:90aa28719ca26c90"
+checksum = "sha256:9b1548fd4b0ffd235fcc18c8bc34e895437ab7e623aab82f7c2e9fb4efff5c19"
+hash = "fnv1a64:9ade48f7757017d4"
 capabilities = []
 
 [[dependency]]
 name = "url_ssrf_guard"
 path = "../../packages/url_ssrf_guard/lib.nc"
 version = "0.1.0"
-checksum = "sha256:381acc2901e8de095d4cd0d10dc8bcd1dd9a60cb31e75096b3e19cf50e07a602"
-hash = "fnv1a64:6c7f7f9dc6006f24"
+checksum = "sha256:d50f77cc3db396ad4b19ca1fd3f31fdd1347db3d4654b72e8b7f53eb33dfe3d5"
+hash = "fnv1a64:d0514f5113f6d3f4"
 capabilities = []

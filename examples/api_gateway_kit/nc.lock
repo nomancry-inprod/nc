@@ -4,15 +4,15 @@
 name = "auth_claims"
 path = "../../packages/auth_claims/lib.nc"
 version = "0.1.0"
-checksum = "sha256:16c33664ad0c94702c2d945d3c2950283b8d2812b56603c4cf6bc3d0d094908a"
-hash = "fnv1a64:52c82d2722eef704"
+checksum = "sha256:9162f9705e800e7bbc6166568600d9c567b93fa1b064c877f4744f007131fd91"
+hash = "fnv1a64:431d71911ffcbf4c"
 capabilities = []
 
 [[dependency]]
 name = "db_async"
 path = "../../packages/db_async/db_async.nc"
 version = "0.1.0"
-checksum = "sha256:0cf0895ba551aaad5e773c894682573d8b08708566b70209da1c1b88fae7df5a"
+checksum = "sha256:aa03c138ef43436c7f7cd43bcd792ee748c4396f8f6d143e5b483f74debf3c7e"
 hash = "fnv1a64:4b01979783bc6f78"
 capabilities = []
 
@@ -20,7 +20,7 @@ capabilities = []
 name = "db_health"
 path = "../../packages/db_health/db_health.nc"
 version = "0.1.0"
-checksum = "sha256:516a1c9f41ae88645b4e6fb1c36e8e60778fa1c739bb87380b2f0e9b1b6f8d12"
+checksum = "sha256:f7776888b363c17601f46f279e7fd207c611403ffa633bc0c2294041b0848acd"
 hash = "fnv1a64:bc098deaf8110b73"
 capabilities = []
 
@@ -28,7 +28,7 @@ capabilities = []
 name = "db_retry"
 path = "../../packages/db_retry/db_retry.nc"
 version = "0.1.0"
-checksum = "sha256:1651fe30839f137f51ff0b1804fada07ecfa95c7f1cb3741281e8c49acbec627"
+checksum = "sha256:914e16a591244eedc90052f909f977a4cbb01d5b802583c55f810577d5c0279b"
 hash = "fnv1a64:22bfaccdcca8848b"
 capabilities = []
 
@@ -36,15 +36,15 @@ capabilities = []
 name = "db_tx"
 path = "../../packages/db_tx/lib.nc"
 version = "0.1.0"
-checksum = "sha256:e16c38f230639a8c6caabf005cd120a4449597b85a356a170b691650464d7103"
-hash = "fnv1a64:35d9b3fc21893f64"
+checksum = "sha256:58cf0079da3e7c333922a0aa3945843c4e90332a3605dd64ca984b49b36d99b0"
+hash = "fnv1a64:7a818204e31b3938"
 capabilities = []
 
 [[dependency]]
 name = "http_date"
 path = "../../packages/http_date/lib.nc"
 version = "0.1.0"
-checksum = "sha256:175fa7d4f31106ecd20471926bdb51bfcb1c1c7fea94a4b252d6dbf3210e02f4"
+checksum = "sha256:8e004f3ba95be79ce80ce5d67406ca3e239ee1566562d44f25f62421e4d79703"
 hash = "fnv1a64:6c0fddc17517acf3"
 capabilities = []
 
@@ -52,39 +52,39 @@ capabilities = []
 name = "http_problem"
 path = "../../packages/http_problem/lib.nc"
 version = "0.1.0"
-checksum = "sha256:3a34d46738bb7e0e4ab5c21213143ec2272089f0a9d72166bd000c4c4f0107df"
+checksum = "sha256:9403628bb90541ad4a75abce5708a5d8a36bb0ae09693862863d3cf0c2562742"
 hash = "fnv1a64:d770beee52cc10e5"
-capabilities = []
-
-[[dependency]]
-name = "nc_otel_otlp"
-path = "../../packages/nc_otel_otlp/lib.nc"
-version = "0.1.0"
-checksum = "sha256:0b0bcc6ef126a9b85b3f39497b8d4a123f6f79adc9a9809be5d6eead68e6c25a"
-hash = "fnv1a64:f8ea33da2f85bbd0"
 capabilities = []
 
 [[dependency]]
 name = "nats_client"
 path = "../../packages/nats_client/nats_client.nc"
 version = "0.1.0"
-checksum = "sha256:f8867f77c02b2daea33ed4e8959490fd1c030ef8463945c71502bb39c90b7fbc"
-hash = "fnv1a64:44de0e678ba0d695"
+checksum = "sha256:7741e5f18a8d26753a8be3c0619495d70983bf12d542478828264effde169365"
+hash = "fnv1a64:352e83d34d9471a5"
+capabilities = []
+
+[[dependency]]
+name = "nc_otel_otlp"
+path = "../../packages/nc_otel_otlp/lib.nc"
+version = "0.1.0"
+checksum = "sha256:760dbaacf719d45024507173b6dd3997b1593dd4c1d3c6e2e7bc485e5ff7b5d1"
+hash = "fnv1a64:5b2cb99d54af2328"
 capabilities = []
 
 [[dependency]]
 name = "otel_exporter"
 path = "../../packages/otel_exporter/lib.nc"
 version = "0.1.0"
-checksum = "sha256:17de22eaa158e3a2a0921b7afd14cb3fc101239859a8fb739b97daab025f7d4e"
-hash = "fnv1a64:e2c785db2e5ec73a"
+checksum = "sha256:b42641bdedeb5688062fd57eaba1022cb24aa7fe856b55fdbb08c346e4a67a17"
+hash = "fnv1a64:fbd62280604d237e"
 capabilities = ["Net.Http"]
 
 [[dependency]]
 name = "otel_trace"
 path = "../../packages/otel_trace/lib.nc"
 version = "0.1.0"
-checksum = "sha256:61b7e92aa17cd3c33a0d729c214569b57e08a1c6216b53dd87b8d9c5789c4191"
+checksum = "sha256:358a6ca36277239c82884b164e5e087750b1e90ad747df534cc74f015e068115"
 hash = "fnv1a64:f415f50171283dd6"
 capabilities = []
 
@@ -92,7 +92,7 @@ capabilities = []
 name = "pagination"
 path = "../../packages/pagination/lib.nc"
 version = "0.1.0"
-checksum = "sha256:f96ef0b2f341135cdc9efe2ab0cbe5d3383914002c913a7770ae824fbf359078"
+checksum = "sha256:db29cd5f839434ee6f44904c69b539f064fe0eaadcfc5bf3227b606226419d6e"
 hash = "fnv1a64:a5d6e0717d543475"
 capabilities = []
 
@@ -100,7 +100,7 @@ capabilities = []
 name = "rate_limit"
 path = "../../packages/rate_limit/lib.nc"
 version = "0.1.0"
-checksum = "sha256:27443e830db8415d82ffeee8a95a7dcf0bd1e611963ab82ef280f710bbe94393"
+checksum = "sha256:d1a259cb1a454bda4617175c4178ebfff9e5cb4aed23527006e5f7b226bcf03f"
 hash = "fnv1a64:eb9a90e8b35711e8"
 capabilities = []
 
@@ -108,7 +108,7 @@ capabilities = []
 name = "rate_limit_key"
 path = "../../packages/rate_limit_key/lib.nc"
 version = "0.1.0"
-checksum = "sha256:e72d261e9cc66a6e15ef98d52c220a9c9f32aafaae17a9c9d75f4e2ebf30e024"
+checksum = "sha256:6859a91325bd07fae8b4e808a18296197256e12d5f1bb585b3cc70a69ce2cf5b"
 hash = "fnv1a64:bcc9b223cf5e752c"
 capabilities = []
 
@@ -116,7 +116,7 @@ capabilities = []
 name = "redis_cache"
 path = "../../packages/redis_cache/lib.nc"
 version = "0.1.0"
-checksum = "sha256:b7e70db605ffbbd9db084abaa5dbafa8a21a7b59e6fc7158387fa81b99d243f7"
+checksum = "sha256:d21b7968bd910adde00e6f76340f5d0a253f38fe9bb7a4e1a5bf5e911f2ad081"
 hash = "fnv1a64:805ee1a21441aa10"
 capabilities = []
 
@@ -124,7 +124,7 @@ capabilities = []
 name = "redis_client"
 path = "../../packages/redis_client/redis_client.nc"
 version = "0.1.0"
-checksum = "sha256:2d50f2b1a670670b58ab58a20183eb7c0864b6d3de9bfeda3da7fec780cf4c14"
+checksum = "sha256:10cf999b6d2337fde42cdc4e480b3ed4d1f801f926cc8157ebea584fa401fe56"
 hash = "fnv1a64:1d0c71aad9dd8ce7"
 capabilities = []
 
@@ -132,6 +132,6 @@ capabilities = []
 name = "redis_resp3"
 path = "../../packages/redis_resp3/redis_resp3.nc"
 version = "0.1.0"
-checksum = "sha256:1d90983ba7494f4504d853a62700ef4834401d4473236773c371b0f63778a4c2"
+checksum = "sha256:83987cdc1531bd664525434e528bf3825dbc7cfc1a090fdf4d670b1116719ef6"
 hash = "fnv1a64:9200d7b590a23a00"
 capabilities = []

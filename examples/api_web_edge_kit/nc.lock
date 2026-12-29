@@ -4,7 +4,7 @@
 name = "cookie_policy"
 path = "../../packages/cookie_policy/lib.nc"
 version = "0.1.0"
-checksum = "sha256:fdb20ae9dadc35b2a8688448d3450e83334252c3026ad87aa580c71f7db5d682"
+checksum = "sha256:7185aa1b0c9bc9f8286e261ac6bc53d8fb9f720da0fff0673d22d4ba7dc43667"
 hash = "fnv1a64:62df99171b999813"
 capabilities = []
 
@@ -12,7 +12,7 @@ capabilities = []
 name = "http_problem"
 path = "../../packages/http_problem/lib.nc"
 version = "0.1.0"
-checksum = "sha256:3a34d46738bb7e0e4ab5c21213143ec2272089f0a9d72166bd000c4c4f0107df"
+checksum = "sha256:9403628bb90541ad4a75abce5708a5d8a36bb0ae09693862863d3cf0c2562742"
 hash = "fnv1a64:d770beee52cc10e5"
 capabilities = []
 
@@ -20,7 +20,7 @@ capabilities = []
 name = "pagination"
 path = "../../packages/pagination/lib.nc"
 version = "0.1.0"
-checksum = "sha256:f96ef0b2f341135cdc9efe2ab0cbe5d3383914002c913a7770ae824fbf359078"
+checksum = "sha256:db29cd5f839434ee6f44904c69b539f064fe0eaadcfc5bf3227b606226419d6e"
 hash = "fnv1a64:a5d6e0717d543475"
 capabilities = []
 
@@ -28,7 +28,7 @@ capabilities = []
 name = "retry_budget"
 path = "../../packages/retry_budget/lib.nc"
 version = "0.1.0"
-checksum = "sha256:9efaecdccd9b4eb83d24a92a0e84748ccb0a2b3232ca1fc4f19c20b1b3fc7941"
+checksum = "sha256:4aa81a9424189e11a6210e8485300b60478c44e336b02138a3f90b1ee50cbd58"
 hash = "fnv1a64:b1293b289a1e61fa"
 capabilities = []
 
@@ -36,6 +36,6 @@ capabilities = []
 name = "url_query"
 path = "../../packages/url_query/lib.nc"
 version = "0.1.0"
-checksum = "sha256:54de8313a5122a6fdf97de99f51e3cb41a59532aad3eb94006c6a610401a36eb"
-hash = "fnv1a64:9b7501d09455320c"
+checksum = "sha256:35072dccdf24e97bc379d2b73a182b5d2cf3f24e5b529d8bab2e66c63dbab98b"
+hash = "fnv1a64:128ecadf326a941c"
 capabilities = []

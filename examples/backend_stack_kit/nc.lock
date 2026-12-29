@@ -4,15 +4,15 @@
 name = "db_migrate"
 path = "../../packages/db_migrate/lib.nc"
 version = "0.1.0"
-checksum = "sha256:3286a109a23ad1b4c11fcd6d5807eb5cc72ec525d2f56336b03d118cdd71ff72"
-hash = "fnv1a64:4471ecfe3dc6ef26"
+checksum = "sha256:c2d19b6be7da0acd18edd634bd3168d136560ab7fe4c19d3960664f3f3a41105"
+hash = "fnv1a64:bd5fd0568898da7e"
 capabilities = []
 
 [[dependency]]
 name = "db_pool"
 path = "../../packages/db_pool/lib.nc"
 version = "0.1.0"
-checksum = "sha256:7e63c3a9f47e01ed5e8a0bc7555b48e1735de5d816e9e5fed409ee89a8bc40c5"
+checksum = "sha256:c6ea4047befdf14b2790c1401f86652e95992dde584de536f9d9bcd0303f1921"
 hash = "fnv1a64:fdecc31c467b348d"
 capabilities = []
 
@@ -20,7 +20,7 @@ capabilities = []
 name = "env_config"
 path = "../../packages/env_config/lib.nc"
 version = "0.1.0"
-checksum = "sha256:74c29f60cdd91559122bc5316735cf7d76a98715508876656bd401779e8cc5c3"
+checksum = "sha256:0381edd9be59a15cb222057a4a146a91a5971c9a94e7a4e58d49ad0e39fac7f5"
 hash = "fnv1a64:ee32e42f4a774a95"
 capabilities = []
 
@@ -28,15 +28,15 @@ capabilities = []
 name = "http_guard"
 path = "../../packages/http_guard/lib.nc"
 version = "0.1.0"
-checksum = "sha256:07b37075abd4a0ac8e9c1664a8513fe455507c1574666798d2b6bdba4c6c468e"
-hash = "fnv1a64:3d306cb792d786f7"
+checksum = "sha256:6aa77e78fa06240e9c0d547155d8258fb44ca9edebc4091f8e44e20e31506f7b"
+hash = "fnv1a64:27d8f60dda31b3f7"
 capabilities = []
 
 [[dependency]]
 name = "http_router"
 path = "../../packages/http_router/lib.nc"
 version = "0.1.0"
-checksum = "sha256:18da6e2a95aba0e6f643578880655c3411e19ca77fb07a03602fc1bf6f38cb4c"
+checksum = "sha256:8ea0918f36d692c96ed961eb8d3c388a89786ed44416ac3163fc2cc43ececba3"
 hash = "fnv1a64:f9d8f05ea0e79904"
 capabilities = ["Deception.Tarpit"]
 
@@ -44,6 +44,6 @@ capabilities = ["Deception.Tarpit"]
 name = "sql_builder"
 path = "../../packages/sql_builder/sql_builder.nc"
 version = "0.1.0"
-checksum = "sha256:f246e9a27338daf0ed688d85036b38b363b3b225bf949d456b05d2ba1ff5989a"
+checksum = "sha256:ef98065c734ab7da5fa13bffabd38b0e50729f8b44c9944d191dbea7ebb4da72"
 hash = "fnv1a64:d351ff01364e7231"
 capabilities = []
