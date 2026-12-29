@@ -416,8 +416,8 @@ exclude = ["packages/experimental"]
 registry = "https://registry.internal.example/nc.git"
 
 [workspace.registry_mirrors]
-"https://github.com/benthica/registry.git" = "https://mirror.corp.local/nc/registry.git"
-"https://github.com/benthica" = "https://mirror.corp.local/gh"
+"https://github.com/nomancry-inprod/registry.git" = "https://mirror.corp.local/nc/registry.git"
+"https://github.com/nomancry-inprod" = "https://mirror.corp.local/gh"
 "#;
         let cfg = parse_workspace_section("nc.toml", src)
             .expect("parse")
@@ -430,7 +430,7 @@ registry = "https://registry.internal.example/nc.git"
         );
         assert_eq!(
             cfg.registry_mirrors
-                .get("https://github.com/benthica/registry.git")
+                .get("https://github.com/nomancry-inprod/registry.git")
                 .map(String::as_str),
             Some("https://mirror.corp.local/nc/registry.git")
         );
@@ -495,22 +495,22 @@ registry = "https://registry.internal.example/nc.git"
     fn resolves_private_registry_mirrors_with_precedence() {
         let mut mirrors = BTreeMap::new();
         mirrors.insert(
-            "https://github.com/benthica/registry.git".to_string(),
+            "https://github.com/nomancry-inprod/registry.git".to_string(),
             "https://mirror.corp.local/nc/registry.git".to_string(),
         );
         mirrors.insert(
-            "https://github.com/benthica".to_string(),
+            "https://github.com/nomancry-inprod".to_string(),
             "https://mirror.corp.local/gh".to_string(),
         );
 
         // Exact match normalizes `.git` and trailing `/`.
         assert_eq!(
-            resolve_registry_mirror_url("https://github.com/benthica/registry/", &mirrors, None),
+            resolve_registry_mirror_url("https://github.com/nomancry-inprod/registry/", &mirrors, None),
             "https://mirror.corp.local/nc/registry.git"
         );
         // Longest prefix match rewrites prefix cleanly.
         assert_eq!(
-            resolve_registry_mirror_url("https://github.com/benthica/other-reg.git", &mirrors, None),
+            resolve_registry_mirror_url("https://github.com/nomancry-inprod/other-reg.git", &mirrors, None),
             "https://mirror.corp.local/gh/other-reg.git"
         );
         // Env mirror overrides table mapping.
