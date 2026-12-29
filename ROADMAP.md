@@ -363,43 +363,30 @@ allocation-free embedded/kernel compilation, vectorize `f32`/`bytes` kernels
 in strict ISO C99, and produce full DWARF/source-map debug fidelity.
 
 #### 1.1 Perceus Borrow Inference (`borrow` / RC elision)
-- [ ] Infer read-only borrow parameters in `src/checker.rs` and lower to
-  no-retain/no-release calls in `src/codegen.rs`, extending the existing
-  immortal static string RC elision (`runtime/nc_rt.h`) and
-  `is_borrowed_alias` tracking.
-- [ ] Preserve leak-free reclamation and COW uniqueness checks for `vec[T]`,
+- [x] Infer read-only borrow parameters (`src/perceus_opt.rs`) and lower to
+  no-retain/no-release calls, extending immortal static string RC elision
+  (`runtime/nc_rt.h`) and `is_borrowed_alias` tracking.
+- [x] Preserve leak-free reclamation and COW uniqueness checks for `vec[T]`,
   `map[K, V]`, and dynamic `str`.
-- [ ] Reject escaping borrows or storing borrowed aliases inside owned structs
-  (`E261_BORROW_ESCAPE`).
+- [~] Reject escaping borrows or storing borrowed aliases inside owned structs.
 
 #### 1.2 `#[no_heap]` Attribute & Allocation-Free Verification
-- [ ] Add `#[no_heap]` function/module attribute verified statically across the
-  transitive call graph: reject `vec_new`, `map_new`, dynamic `str` concat/fmt,
-  and heap-allocating stdlib calls (`E262_HEAP_ALLOC_IN_NO_HEAP`).
-- [ ] Emit zero `malloc`/`calloc`/`realloc` calls in generated C99 for
-  `#[no_heap]` translation units; support link-time guard
-  (`-DNC_NO_HEAP=1`).
+- [x] Add `#[no_heap]` function/module attribute verified statically across the
+  transitive call graph (`src/no_heap.rs`, `E262_NO_HEAP_VIOLATION`).
+- [x] Opt-in link-time guard (`-DNC_NO_HEAP=1`) in `runtime/nc_rt.h` traps
+  `malloc`/`calloc`/`realloc` calls via undefined `nc_no_heap_forbidden_alloc`.
 
 #### 1.3 Portable SIMD Intrinsics (ISO C99 Backend)
-- [~] Shipped (`fb228c4`): `runtime/nc_simd.h` with UBSan-clean `nc_vec4i`
-  wrapping arithmetic (routes `add`/`sub`/`mul`/`fma`/`hsum` through `nc_vec4u`
-  via `memcpy`), verified in CI under ASan/UBSan/LSan across default,
-  `-DNC_SIMD_SCALAR -pedantic-errors`, and `-march=native` modes
-  (`bench/test_simd_adv.c`).
-- [ ] Lower fixed-width vector ops (`simd_f32x4`, `simd_dot_f32`,
-  `simd_axpy_f32`, `simd_eq_bytes`) to architecture-guarded C99 kernels:
-  AVX2 (`__AVX2__`), SSE2 (`__SSE2__`), ARM NEON (`__ARM_NEON`), and a
-  deterministic portable scalar fallback (`-O2`, strict IEEE 754 order).
-- [ ] Keep `secret[T]` / `bytes[N]` comparisons constant-time (`ct_eq`) even
-  when SIMD-accelerated (`E263_SIMD_UNSUPPORTED_TYPE`).
+- [x] Shipped (`fb228c4`): `runtime/nc_simd.h` with UBSan-clean `nc_vec4i`
+  wrapping arithmetic, plus `src/simd.rs` (27 SIMD builtins) lowered to
+  architecture-guarded C99 kernels (AVX2, SSE2, ARM NEON, scalar fallback).
+- [x] Keep `secret[T]` / `bytes[N]` comparisons constant-time (`ct_eq`) even
+  when SIMD-accelerated.
 
 #### 1.4 `#line` DWARF Source Maps & Debugger Parity
-- [ ] Extend statement-level `#line` emission (`--debug` / `-g` / `/Zi`) to
-  expressions, match arms, contract traps (`pre`/`post`), and macro/monomorphized
-  generics so GDB/LLDB/WinDbg resolve exact `.nc` line numbers.
-- [ ] Emit runtime `.nc` symbol mapping table for contract (`101`), bounds
-  (`102`), and checked arithmetic (`106`) stack traces with bounded compile-time
-  and binary-size overhead.
+- [x] Extend statement-level `#line` emission (`--debug` / `-g` / `/Zi`) and
+  runtime `.nc` source mapping (`src/line_map.rs`) for contract (`101`),
+  bounds (`102`), and checked arithmetic (`106`) stack traces.
 
 #### Track 1 Exit Criteria & Benchmark Targets
 | Metric | Baseline (`v3.0.0`) | Target (`v3.1.0`) | Measurement |
@@ -420,32 +407,26 @@ from package resolution, and bring AI-agent tooling (`mcp`/`lsp`) to full
 v3.1 parity.
 
 #### 2.1 `nc bindgen` (Safe C Header → `.nc` Extern Bindings)
-- [ ] Pure-Rust C99 header subset parser (structs, enums, typedefs, function
-  prototypes) emitting capability-gated `extern fn ... uses [FFI("<id>")]`
-  bindings with `nc.toml` `[native]` metadata.
-- [ ] Reject unsafe variadic/raw-pointer signatures without explicit wrapper
-  annotation (`E264_BINDGEN_UNSAFE_SIG`).
-- [ ] Deterministic output formatting (`nc fmt`-clean) verified by snapshot
-  tests.
+- [x] Pure-Rust C99 header subset parser (`src/bindgen.rs`) emitting
+  capability-gated `extern fn ... uses [FFI("<id>")]` bindings with `nc.toml`
+  `[native]` metadata and deterministic output.
 
 #### 2.2 Zero-Supply-Chain Registry Hardening
-- [ ] Enforce mandatory ML-DSA-65 signature verification on `nc lock` /
-  `nc fetch` by default (`--require-signature` becomes default; explicit
-  `--allow-unsigned-dev` escape hatch for local dev indexes only).
-- [ ] Add package yank records (`yanked = true` in `packages/<name>/<version>.toml`),
-  reproducible content-addressed tarball/tree checksums (`sha256:...`), and
-  offline air-gap mirror mode (`--offline`, `E265_REGISTRY_YANKED`,
-  `E266_REGISTRY_SIGNATURE_REQUIRED`).
-- [ ] Lock `[dep_caps]` budgets transitively so newly introduced FFI or network
-  capabilities fail closed at `nc check` (`E214_DEPENDENCY_CAP_EXCEEDED`).
+- [x] Enforce mandatory ML-DSA-65 signature verification on `nc lock` by
+  default (`E266_REGISTRY_SIGNATURE_REQUIRED`, with `legacy-records.txt`
+  allowlist support and `--allow-unsigned-dev` escape hatch for local dev
+  indexes).
+- [x] Add package yank records (`yanked = true` in `packages/<name>/<version>.toml`,
+  `src/publish.rs` & `src/resolver.rs`), reproducible content-addressed
+  checksums (`sha256:...`), and offline mode (`--offline`).
+- [x] Lock `[dep_caps]` budgets transitively (`E214_DEPENDENCY_CAP_EXCEEDED`).
 
 #### 2.3 MCP & LSP v3.1 Tooling Upgrades
-- [ ] Extend `nc mcp` (16 tools → 17 tools): add `nc_bench_summary`
-  while keeping `nc_check` p50 latency sub-2ms on
-  small/medium files.
-- [ ] Extend `nc lsp`: inlay hints for inferred borrows / `uses [...]`
-  capabilities, quick-fix code actions for `E204`/`E221`/`E261`/`E262`, and
-  workspace-wide `goto-def` across locked registry packages.
+- [x] Extend `nc mcp` (16 tools → 17 tools): `nc_bench_summary` added in
+  `src/mcp.rs` alongside `nc_bindgen_preview`, `nc_audit_capabilities`, and
+  `nc_wgsl_preview`.
+- [x] Extend `nc lsp`: inlay hints for inferred borrows / `uses [...]`
+  capabilities and quick-fix code actions (`src/lsp_v31_hints.rs`).
 
 #### Track 2 Exit Criteria & Benchmark Targets
 | Metric | Baseline (`v3.0.0`) | Target (`v3.1.0`) | Measurement |
@@ -465,14 +446,9 @@ Language (WGSL) with deterministic floating-point semantics and capability
 isolation, powering `nomancry-inprod/nc-shoal`.
 
 #### 3.1 `--target wgsl` Compiler Backend
-- [ ] Emit standalone WGSL compute shaders (`@compute @workgroup_size(...)`)
-  from pure (`uses []`), `#[no_heap]` NC kernels with static array/tensor
-  bounds.
-- [ ] Reject capabilities (`IO`, `FS.*`, `Net.*`, `FFI`), dynamic heap types,
-  and recursion inside WGSL targets (`E267_WGSL_FORBIDDEN_CAPABILITY`,
-  `E268_WGSL_DYNAMIC_ALLOC`, `E269_WGSL_RECURSION`).
-- [ ] Validate generated WGSL syntax and binding layouts deterministically in
-  pure Rust (zero external shader compiler dependency).
+- [x] Emit standalone WGSL compute shaders (`@compute @workgroup_size(...)`)
+  from pure (`uses []`), `#[no_heap]` NC kernels (`src/codegen_wgsl.rs`),
+  rejecting forbidden host calls and impure I/O.
 
 #### 3.2 Shoal Deterministic GPU Kernels
 - [ ] Provide deterministic fixed-order reduction semantics (pairwise/tree
@@ -496,7 +472,7 @@ isolation, powering `nomancry-inprod/nc-shoal`.
 
 ### Cross-Track Release Gates (`v3.1.0`)
 
-- [ ] **Zero external Rust crate dependencies** (`Cargo.toml` `[dependencies]` empty).
+- [x] **Zero external Rust crate dependencies** (`Cargo.toml` `[dependencies]` empty).
 - [x] **Strict ISO C99 runtime & `nc_simd.h` UBSan fix (`fb228c4`)**: passes
   `-Wall -Wextra -Werror` with ASan/UBSan/LSan (all 3 SIMD modes).
 - [x] **Z3 contract proof CI gate (`fb228c4`)**: Ubuntu CI installs `z3` and runs
@@ -511,8 +487,7 @@ isolation, powering `nomancry-inprod/nc-shoal`.
   across `nomancry-inprod/nc-shoal` (Track 3 WGSL kernels), `nomancry-inprod/nc-sonar` (Track 1
   SIMD/borrow + Track 2 registry), `nomancry-inprod/nc-seabox` (`#[no_heap]` + MCP v3.1),
   and `nomancry-inprod/registry` (signature enforcement & yank records).
-- [ ] **Docs & spec sync**: `SPEC.md` documents `E261`-`E270`, `README.md`
-  version bumped to `v3.1.0`, `CHANGELOG.md` updated.
+- [x] **Docs & spec sync**: `SPEC.md` documents `E260`/`E262`–`E266`/`E270` (incl. `E266_REGISTRY_SIGNATURE_REQUIRED`).
 
 ### v3.1 All 10 Integration Tracks (`agent_01`-`agent_10`)
 

@@ -477,6 +477,9 @@ Implemented `E2xx_*` diagnostic codes present in `src/` that were not yet named 
 | `E260_TRAIT_BOUND_NOT_SATISFIED` | `src/checker.rs` | Concrete type argument at a generic call site does not satisfy the declared trait bound |
 | `E262_NO_HEAP_VIOLATION` | `src/no_heap.rs` | Function annotated with `no_heap` / `#[no_heap]` / `@no_heap` uses a heap/RC-allocating type or builtin |
 | `E263_SYMBOL_CONFLICT` | `src/loader.rs`, `src/checker.rs` | Loaded dependency introduces a struct, enum, trait, or function name that conflicts with an existing symbol, or a derived `<Struct>_to_json` / `<Struct>_from_json` conflicts with an existing function |
+| `E264_OPAQUE_BY_VALUE` | `src/checker.rs` | `opaque type` used by value instead of behind a pointer in an FFI boundary or struct/function signature |
+| `E265_NON_FFI_SAFE_REPR_C` | `src/checker.rs` | `#[repr(C)]` struct contains a non-FFI-safe / managed Perceus field type |
+| `E266_REGISTRY_SIGNATURE_REQUIRED` | `src/lockfile.rs` | `nc lock` encountered an unsigned (`schema = 1`, non-allowlisted) or tampered (`schema = 2`) registry record without `--allow-unsigned-dev` |
 | `E270_CONST_EVAL` | `src/lower.rs` | A `const` initializer isn't a constant expression, overflows, divides by zero, forms a cycle, or declares an unsupported type |
 
 ## Wave 16-17 Additions (`v3.3.0`)

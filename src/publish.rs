@@ -528,6 +528,61 @@ pub fn load_legacy_allowlist(path: &Path) -> Result<BTreeMap<String, String>, St
     Ok(out)
 }
 
+/// Verifies a single registry record's ML-DSA-65 signature (or legacy allowlist).
+/// Returns `Ok(true)` if verified via ML-DSA-65 or legacy allowlist, `Ok(false)` if
+/// the record is unsigned (`schema = 1`) and not allowlisted, or `Err(reason)` if
+/// the signature is malformed or invalid.
+pub fn verify_record_signature(
+    registry_root: &Path,
+    file: &Path,
+    text: &str,
+    record: &registry::RegistryRecord,
+    legacy_allowlist: Option<&BTreeMap<String, String>>,
+) -> Result<bool, String> {
+    if let Some(allowlist) = legacy_allowlist {
+        let rel_path = file
+            .strip_prefix(registry_root)
+            .unwrap_or(file)
+            .to_string_lossy()
+            .replace('\\', "/");
+        let digest = registry::record_file_sha256(text);
+        let digest = digest.strip_prefix("sha256:").unwrap_or(&digest);
+        if allowlist.get(&rel_path).map(|d| d == digest).unwrap_or(false) {
+            return Ok(true);
+        }
+    }
+    let Some(sig) = &record.signature else {
+        return Ok(false);
+    };
+    let Some(payload) = registry::signing_payload(text) else {
+        return Err(format!(
+            "{}: missing [signature] section boundary",
+            file.display()
+        ));
+    };
+    // Records are signed over LF bytes; a Windows checkout may have
+    // converted them to CRLF, so normalize before verifying.
+    let normalized;
+    let payload = if payload.contains("\r\n") {
+        normalized = payload.replace("\r\n", "\n");
+        normalized.as_str()
+    } else {
+        payload
+    };
+    let pk = hex_decode(&sig.public_key)
+        .map_err(|e| format!("{}: invalid public_key: {}", file.display(), e))?;
+    let signature = hex_decode(&sig.sig)
+        .map_err(|e| format!("{}: invalid sig: {}", file.display(), e))?;
+    match mldsa_host::verify(&pk, payload.as_bytes(), &signature) {
+        Ok(true) => Ok(true),
+        Ok(false) => Err(format!(
+            "{}: ML-DSA-65 signature does not match the record body",
+            file.display()
+        )),
+        Err(e) => Err(format!("{}: {}", file.display(), e)),
+    }
+}
+
 /// Verifies every signed record under `registry_root`.
 /// Returns `(checked, signed, legacy_allowed, failures)`.
 pub fn verify_registry(
@@ -583,67 +638,35 @@ pub fn verify_registry(
                     continue;
                 }
             };
-            if let Some(allowlist) = legacy_allowlist {
-                let rel_path = file
-                    .strip_prefix(registry_root)
-                    .unwrap_or(&file)
-                    .to_string_lossy()
-                    .replace('\\', "/");
-                let digest = registry::record_file_sha256(&text);
-                let digest = digest.strip_prefix("sha256:").unwrap_or(&digest);
-                if allowlist.get(&rel_path).map(|d| d == digest).unwrap_or(false) {
+            match verify_record_signature(
+                registry_root,
+                &file,
+                &text,
+                &record,
+                legacy_allowlist,
+            ) {
+                Ok(true) => {
                     signed += 1;
-                    legacy_allowed += 1;
-                    continue;
+                    if record.signature.is_none() {
+                        legacy_allowed += 1;
+                        continue;
+                    }
                 }
-            }
-            let Some(sig) = &record.signature else {
-                if require_signature {
-                    failures.push(format!(
-                        "{}: unsigned registry record (schema 1) is not allowed",
-                        file.display()
-                    ));
+                Ok(false) => {
+                    if require_signature {
+                        failures.push(format!(
+                            "{}: unsigned registry record (schema 1) is not allowed",
+                            file.display()
+                        ));
+                    }
                 }
-                if check_sources {
-                    check_record_source(&file, &record, &mut failures);
-                }
-                continue;
-            };
-            signed += 1;
-            let Some(payload) = registry::signing_payload(&text) else {
-                failures.push(format!("{}: missing [signature] section boundary", file.display()));
-                continue;
-            };
-            // Records are signed over LF bytes; a Windows checkout may have
-            // converted them to CRLF, so normalize before verifying.
-            let normalized;
-            let payload = if payload.contains("\r\n") {
-                normalized = payload.replace("\r\n", "\n");
-                normalized.as_str()
-            } else {
-                payload
-            };
-            let pk = match hex_decode(&sig.public_key) {
-                Ok(v) => v,
                 Err(e) => {
-                    failures.push(format!("{}: invalid public_key: {}", file.display(), e));
+                    if record.signature.is_some() {
+                        signed += 1;
+                    }
+                    failures.push(e);
                     continue;
                 }
-            };
-            let signature = match hex_decode(&sig.sig) {
-                Ok(v) => v,
-                Err(e) => {
-                    failures.push(format!("{}: invalid sig: {}", file.display(), e));
-                    continue;
-                }
-            };
-            match mldsa_host::verify(&pk, payload.as_bytes(), &signature) {
-                Ok(true) => {}
-                Ok(false) => failures.push(format!(
-                    "{}: ML-DSA-65 signature does not match the record body",
-                    file.display()
-                )),
-                Err(e) => failures.push(format!("{}: {}", file.display(), e)),
             }
             if check_sources {
                 check_record_source(&file, &record, &mut failures);

@@ -258,6 +258,8 @@ pub struct UpdateOptions {
     pub targets: BTreeSet<String>,
     /// If true, resolve and compute diff in memory without writing `nc.lock`.
     pub dry_run: bool,
+    /// If true, allow unsigned `schema = 1` registry records (for local dev indexes).
+    pub allow_unsigned_dev: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -456,7 +458,73 @@ pub fn generate_lockfile_with_options(
                                     )),
                                 }
                             }
+                            let legacy_path = index.root.join("legacy-records.txt");
+                            let legacy_allowlist = if legacy_path.is_file() {
+                                match crate::publish::load_legacy_allowlist(&legacy_path) {
+                                    Ok(map) => Some(map),
+                                    Err(e) => {
+                                        diags.push(solve_diagnostic(
+                                            "E266_REGISTRY_SIGNATURE_REQUIRED",
+                                            e,
+                                            "fix or remove corrupted legacy-records.txt in the registry",
+                                        ));
+                                        None
+                                    }
+                                }
+                            } else {
+                                None
+                            };
                             for (name, record) in records {
+                                let rec_path = index
+                                    .root
+                                    .join("packages")
+                                    .join(&record.name)
+                                    .join(format!("{}.toml", record.version));
+                                let rec_text = match fs::read_to_string(&rec_path) {
+                                    Ok(t) => t,
+                                    Err(e) => {
+                                        diags.push(solve_diagnostic(
+                                            "E240_PKG_FETCH_FAILED",
+                                            format!(
+                                                "failed to read registry record '{}': {}",
+                                                rec_path.display(),
+                                                e
+                                            ),
+                                            "check the registry index",
+                                        ));
+                                        continue;
+                                    }
+                                };
+                                match crate::publish::verify_record_signature(
+                                    &index.root,
+                                    &rec_path,
+                                    &rec_text,
+                                    &record,
+                                    legacy_allowlist.as_ref(),
+                                ) {
+                                    Ok(true) => {}
+                                    Ok(false) => {
+                                        if !opts.allow_unsigned_dev {
+                                            diags.push(solve_diagnostic(
+                                                "E266_REGISTRY_SIGNATURE_REQUIRED",
+                                                format!(
+                                                    "registry package '{}' {} is unsigned (schema 1) and not in legacy-records.txt",
+                                                    record.name, record.version
+                                                ),
+                                                "sign the package with `nc publish` or pass `--allow-unsigned-dev` for local dev indexes",
+                                            ));
+                                            continue;
+                                        }
+                                    }
+                                    Err(e) => {
+                                        diags.push(solve_diagnostic(
+                                            "E266_REGISTRY_SIGNATURE_REQUIRED",
+                                            e,
+                                            "re-publish or inspect the registry record for signature tampering",
+                                        ));
+                                        continue;
+                                    }
+                                }
                                 let entry_file = match registry::ensure_package_source(base_dir, &record) {
                                     Ok(p) => p,
                                     Err(d) => {
@@ -2480,6 +2548,140 @@ pub fn read_it() -> i64 uses [FS.Read, Net.Connect] { return 1 }
         assert_eq!(res.cap_changes[0].diff.added, vec!["Net.Connect"]);
         assert_eq!(res.cap_changes[0].diff.escalated, vec!["Net.Connect"]);
         assert!(res.cap_changes[0].diff.has_escalation());
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn registry_lock_requires_mldsa65_signature_by_default() {
+        let dir = std::env::temp_dir().join(format!("nc_lock_sig_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let reg = dir.join("registry");
+        let pkg_src = dir.join("pkg_src");
+        let app = dir.join("app");
+        fs::create_dir_all(reg.join("packages").join("demo")).unwrap();
+        fs::create_dir_all(&pkg_src).unwrap();
+        fs::create_dir_all(&app).unwrap();
+
+        fs::write(
+            pkg_src.join("nc.toml"),
+            "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nentry = \"lib.nc\"\n",
+        )
+        .unwrap();
+        fs::write(pkg_src.join("lib.nc"), "mod demo\npub fn x() -> i64 { return 1 }\n").unwrap();
+        assert!(std::process::Command::new("git")
+            .args(["init", "-q"])
+            .current_dir(&pkg_src)
+            .status()
+            .unwrap()
+            .success());
+        assert!(std::process::Command::new("git")
+            .args(["config", "user.email", "test@example.com"])
+            .current_dir(&pkg_src)
+            .status()
+            .unwrap()
+            .success());
+        assert!(std::process::Command::new("git")
+            .args(["config", "user.name", "Test"])
+            .current_dir(&pkg_src)
+            .status()
+            .unwrap()
+            .success());
+        assert!(std::process::Command::new("git")
+            .args(["add", "."])
+            .current_dir(&pkg_src)
+            .status()
+            .unwrap()
+            .success());
+        assert!(std::process::Command::new("git")
+            .args(["commit", "-q", "-m", "init"])
+            .current_dir(&pkg_src)
+            .status()
+            .unwrap()
+            .success());
+        let rev_out = std::process::Command::new("git")
+            .args(["rev-parse", "HEAD"])
+            .current_dir(&pkg_src)
+            .output()
+            .unwrap();
+        let rev = String::from_utf8_lossy(&rev_out.stdout).trim().to_string();
+        let git_url = pkg_src.to_string_lossy().replace('\\', "/");
+        let checksum = crate::publish::committed_checksum(&git_url, &rev).unwrap();
+
+        let rec_path = reg.join("packages").join("demo").join("0.1.0.toml");
+        fs::write(
+            &rec_path,
+            format!(
+                "schema = 1\nname = \"demo\"\nversion = \"0.1.0\"\ngit = \"{}\"\nrev = \"{}\"\nentry = \"lib.nc\"\nchecksum = \"{}\"\n",
+                git_url, rev, checksum
+            ),
+        )
+        .unwrap();
+
+        fs::write(app.join("main.nc"), "mod app\nfn main() {}\n").unwrap();
+        let reg_url = reg.to_string_lossy().replace('\\', "/");
+        let manifest_path = app.join("nc.toml");
+        fs::write(
+            &manifest_path,
+            format!(
+                "[package]\nname = \"app\"\nversion = \"0.1.0\"\nentry = \"main.nc\"\n\n[dependencies]\ndemo = {{ version = \"^0.1\", registry = \"{}\" }}\n",
+                reg_url
+            ),
+        )
+        .unwrap();
+        let manifest = Manifest::load(&manifest_path).unwrap();
+
+        // 1. Default lock rejects unsigned schema = 1 record with E266_REGISTRY_SIGNATURE_REQUIRED.
+        let err = generate_lockfile_with_options(&manifest_path, &manifest, &UpdateOptions::default())
+            .expect_err("expected E266_REGISTRY_SIGNATURE_REQUIRED for unsigned record");
+        assert!(
+            err.iter().any(|d| d.code == "E266_REGISTRY_SIGNATURE_REQUIRED"),
+            "got: {:?}",
+            err
+        );
+
+        // 2. --allow-unsigned-dev permits local unsigned schema = 1 record.
+        let allow_opts = UpdateOptions {
+            allow_unsigned_dev: true,
+            ..Default::default()
+        };
+        generate_lockfile_with_options(&manifest_path, &manifest, &allow_opts)
+            .expect("allow_unsigned_dev should accept schema=1");
+
+        // 3. Signed schema = 2 record passes by default without allow_unsigned_dev.
+        let (pk, sk) = crate::mldsa_host::keygen().unwrap();
+        let key = crate::publish::SigningKey {
+            public_key: pk,
+            secret_key: sk,
+        };
+        let input = crate::publish::PublishInput {
+            name: "demo".to_string(),
+            version: "0.1.0".to_string(),
+            git: git_url.clone(),
+            rev: rev.clone(),
+            entry: "lib.nc".to_string(),
+            checksum: checksum.clone(),
+            capabilities: Some(Vec::new()),
+            dependencies: BTreeMap::new(),
+            provenance: None,
+        };
+        let (signed, _) = crate::publish::build_signed_record(&input, &key).unwrap();
+        fs::write(&rec_path, &signed).unwrap();
+        generate_lockfile_with_options(&manifest_path, &manifest, &UpdateOptions::default())
+            .expect("signed schema=2 record should pass by default");
+
+        // 4. Tampered signed record fails with E266 even when allow_unsigned_dev is true.
+        let tampered = signed.replace("entry = \"lib.nc\"", "entry = \"evil.nc\"");
+        fs::write(&rec_path, tampered).unwrap();
+        let err_tamper = generate_lockfile_with_options(&manifest_path, &manifest, &allow_opts)
+            .expect_err("tampered signature must always fail");
+        assert!(
+            err_tamper
+                .iter()
+                .any(|d| d.code == "E266_REGISTRY_SIGNATURE_REQUIRED"),
+            "got: {:?}",
+            err_tamper
+        );
 
         let _ = fs::remove_dir_all(&dir);
     }

@@ -4099,9 +4099,9 @@ fn v27_registry_transitive_import_offline_and_tamper() {
     )
     .unwrap();
 
-    // 1. Resolve + fetch transitive graph.
+    // 1. Resolve + fetch transitive graph (local schema=1 test registry requires --allow-unsigned-dev).
     let lock = Command::new(nc_bin())
-        .args(["lock", "--manifest", manifest.to_str().unwrap()])
+        .args(["lock", "--allow-unsigned-dev", "--manifest", manifest.to_str().unwrap()])
         .output()
         .unwrap();
     assert!(

@@ -88,7 +88,7 @@ fn print_usage() {
     term::eprint_usage_cmd("add", "<name> (--path <path> | --git <url> [--tag <t> | --branch <b> | --rev <r>] | --version <ver> [--registry <url-or-dir>]) [--manifest <nc.toml>] [--dry-run]");
     term::eprint_usage_cmd("remove", "<name> [--manifest <nc.toml>] [--dry-run]");
     term::eprint_usage_cmd("update", "[--manifest <nc.toml>] [--dry-run] [--fail-on-escalation] [--ai] [<name>...]");
-    term::eprint_usage_cmd("lock", "[--ai] [--manifest <nc.toml>] [--no-manifest] [--check]");
+    term::eprint_usage_cmd("lock", "[--ai] [--manifest <nc.toml>] [--no-manifest] [--check] [--allow-unsigned-dev]");
     term::eprint_usage_cmd("fetch", "[--ai] [--manifest <nc.toml>] [--no-manifest]");
     term::eprint_usage_cmd("keygen", "[--out <file>] [--force]");
     term::eprint_usage_cmd("publish", "[--manifest <nc.toml>] [--registry <url-or-dir>] [--key <file>] [--dry-run] [--allow-dirty]");
@@ -3696,6 +3696,7 @@ fn cmd_update(args: &[String]) -> i32 {
         update_all: targets.is_empty(),
         targets,
         dry_run: dry_run || fail_on_escalation,
+        ..Default::default()
     };
 
     let res: lockfile::LockUpdateResult =
@@ -4164,9 +4165,10 @@ fn main() {
         }
         "lock" => {
             let check_only = args[2..].iter().any(|a| a == "--check" || a == "--verify");
+            let allow_unsigned_dev = args[2..].iter().any(|a| a == "--allow-unsigned-dev");
             let filtered: Vec<String> = args[2..]
                 .iter()
-                .filter(|a| *a != "--check" && *a != "--verify")
+                .filter(|a| *a != "--check" && *a != "--verify" && *a != "--allow-unsigned-dev")
                 .cloned()
                 .collect();
             let parsed = parse_common_args(&filtered);
@@ -4204,7 +4206,11 @@ fn main() {
             let result = if check_only {
                 lockfile::verify_lockfile(&mp, &m)
             } else {
-                lockfile::generate_lockfile(&mp, &m)
+                let opts = lockfile::UpdateOptions {
+                    allow_unsigned_dev,
+                    ..Default::default()
+                };
+                lockfile::generate_lockfile_with_options(&mp, &m, &opts).map(|r| r.new_locked)
             };
             match result {
                 Ok(deps) => {

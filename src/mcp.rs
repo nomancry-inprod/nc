@@ -664,7 +664,8 @@ mod mcp_v31_tools {
         concat!(
             r#"{"name":"nc_bindgen_preview","description":"Preview FFI bindings (C99 header, Rust extern/wrapper, or Python ctypes) for public Nomancry functions, structs, and enums without writing files.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"},"target":{"type":"string","description":"Target binding language: 'c', 'rust', or 'python' (default: 'c')"}}}},"#,
             r#"{"name":"nc_audit_capabilities","description":"Audit declared vs inferred uses [...] capabilities, #[no_heap] eligibility, and allow/deny policy violations for an Nomancry module.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"},"allow":{"type":"string","description":"Comma-separated capability allowlist"},"deny":{"type":"string","description":"Comma-separated denied capabilities"}}}},"#,
-            r#"{"name":"nc_wgsl_preview","description":"Preview WGSL compute shader codegen for eligible pure Nomancry functions, mapping scalar and tensor types and flagging unsupported constructs.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"},"fn_name":{"type":"string","description":"Optional target function name"},"workgroup_size":{"type":"integer","description":"Compute workgroup X size (default: 64)"}}}}"#
+            r#"{"name":"nc_wgsl_preview","description":"Preview WGSL compute shader codegen for eligible pure Nomancry functions, mapping scalar and tensor types and flagging unsupported constructs.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"},"fn_name":{"type":"string","description":"Optional target function name"},"workgroup_size":{"type":"integer","description":"Compute workgroup X size (default: 64)"}}}},"#,
+            r#"{"name":"nc_bench_summary","description":"Discover bench_* functions in a Nomancry module and/or summarize a saved nc bench baseline JSON report.","inputSchema":{"type":"object","properties":{"code":{"type":"string"},"path":{"type":"string"},"baseline_path":{"type":"string","description":"Optional path to a saved nc bench JSON baseline report"}}}}"#
         )
     }
 
@@ -675,6 +676,7 @@ mod mcp_v31_tools {
             "nc_bindgen_preview" => Some(handle_bindgen_preview(args)),
             "nc_audit_capabilities" => Some(handle_audit_capabilities(args)),
             "nc_wgsl_preview" => Some(handle_wgsl_preview(args)),
+            "nc_bench_summary" => Some(handle_bench_summary(args)),
             _ => None,
         }
     }
@@ -1506,6 +1508,69 @@ mod mcp_v31_tools {
         tool_result(&payload, !ok && target_fn.is_some())
     }
 
+    fn handle_bench_summary(args: &JsonVal) -> String {
+        let has_source = args.get("code").is_some() || args.get("path").is_some();
+        let baseline_path = args.get("baseline_path").and_then(|v| v.as_str());
+        if !has_source && baseline_path.is_none() {
+            return tool_result(
+                "missing required argument: provide 'code'/'path' and/or 'baseline_path'",
+                true,
+            );
+        }
+
+        let mut discovered: Vec<String> = Vec::new();
+        if has_source {
+            let (file, src) = match resolve_source(args) {
+                Ok(v) => v,
+                Err(e) => return tool_result(&e, true),
+            };
+            let toks = match crate::lexer::tokenize(&file, &src) {
+                Ok(t) => t,
+                Err(d) => return tool_result(&crate::diag::format_json_report(&d), true),
+            };
+            let module = match crate::parser::parse_module(&file, &toks) {
+                Ok(m) => m,
+                Err(d) => return tool_result(&crate::diag::format_json_report(&d), true),
+            };
+            discovered = crate::bench::discover_benchmarks(&module);
+        }
+
+        let mut baseline_entries: Vec<String> = Vec::new();
+        if let Some(bp) = baseline_path {
+            let text = match std::fs::read_to_string(bp) {
+                Ok(t) => t,
+                Err(e) => return tool_result(&format!("failed to read baseline '{}': {}", bp, e), true),
+            };
+            let report = match crate::bench::BaselineReport::from_json(&text) {
+                Ok(r) => r,
+                Err(e) => return tool_result(&format!("invalid baseline JSON '{}': {}", bp, e), true),
+            };
+            for r in &report.benchmarks {
+                baseline_entries.push(format!(
+                    "{{\"name\":\"{}\",\"median_ns\":{:.3},\"mean_ns\":{:.3},\"p95_ns\":{:.3},\"ops_per_sec\":{:.3}}}",
+                    json_escape(&r.name),
+                    r.stats.median_ns,
+                    r.stats.mean_ns,
+                    r.stats.p95_ns,
+                    r.stats.ops_per_sec
+                ));
+            }
+        }
+
+        let disc_json: Vec<String> = discovered
+            .iter()
+            .map(|n| format!("\"{}\"", json_escape(n)))
+            .collect();
+        let payload = format!(
+            "{{\"ok\":true,\"discovered_count\":{},\"discovered\":[{}],\"baseline_count\":{},\"baseline\":[{}]}}",
+            discovered.len(),
+            disc_json.join(","),
+            baseline_entries.len(),
+            baseline_entries.join(",")
+        );
+        tool_result(&payload, false)
+    }
+
     #[cfg(test)]
     mod tests {
         use super::*;
@@ -1524,11 +1589,12 @@ mod mcp_v31_tools {
         }
 
         #[test]
-        fn tools_list_fragment_contains_all_three_v31_tools() {
+        fn tools_list_fragment_contains_all_four_v31_tools() {
             let frag = v31_tools_list_fragment();
             assert!(frag.contains(r#""name":"nc_bindgen_preview""#));
             assert!(frag.contains(r#""name":"nc_audit_capabilities""#));
             assert!(frag.contains(r#""name":"nc_wgsl_preview""#));
+            assert!(frag.contains(r#""name":"nc_bench_summary""#));
             assert!(frag.contains(r#""inputSchema""#));
         }
 
@@ -1640,6 +1706,28 @@ mod mcp_v31_tools {
             let res = handle_v31_tool_call("nc_wgsl_preview", &obj(&[])).unwrap();
             assert!(res.contains(r#""isError":true"#), "{}", res);
             assert!(res.contains("missing required argument"), "{}", res);
+        }
+
+        #[test]
+        fn bench_summary_discovers_benchmarks_and_reads_baseline() {
+            let code = r#"mod bench_sample
+
+    fn bench_add() -> i64 {
+        return 1 + 2
+    }
+    fn helper() -> i64 {
+        return 0
+    }
+    "#;
+            let res = handle_v31_tool_call(
+                "nc_bench_summary",
+                &obj(&[("code", s(code))]),
+            )
+            .unwrap();
+            assert!(res.contains(r#""isError":false"#), "{}", res);
+            assert!(res.contains("bench_add"), "{}", res);
+            assert!(!res.contains("helper"), "{}", res);
+            assert!(res.contains(r#"\"discovered_count\":1"#), "{}", res);
         }
     }
 }

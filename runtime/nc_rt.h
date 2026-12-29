@@ -15,6 +15,19 @@
 #include <string.h>
 #include <time.h>
 
+/* Opt-in link-time guard for allocation-free (#[no_heap]) translation units.
+ * Compiling with -DNC_NO_HEAP=1 turns any malloc/calloc/realloc call into a
+ * reference to an undefined symbol so heap usage fails cleanly at link time. */
+#if defined(NC_NO_HEAP) && (NC_NO_HEAP != 0)
+extern void* nc_no_heap_forbidden_alloc(void);
+#undef malloc
+#undef calloc
+#undef realloc
+#define malloc(sz) nc_no_heap_forbidden_alloc()
+#define calloc(nmemb, sz) nc_no_heap_forbidden_alloc()
+#define realloc(ptr, sz) nc_no_heap_forbidden_alloc()
+#endif
+
 #ifdef NC_USE_AUDITED_CRYPTO
 #include "nc_crypto_audited.h"
 #endif

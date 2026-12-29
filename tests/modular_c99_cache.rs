@@ -276,9 +276,22 @@ fn test_release_codegen_hints_strict_c99_and_sanitizers() {
     );
 
     // Strict ISO C99 -Wall -Wextra -Werror check on every generated modular unit
+    let host_cc = std::env::var("CC")
+        .ok()
+        .filter(|c| Command::new(c).arg("--version").output().map(|o| o.status.success()).unwrap_or(false))
+        .or_else(|| {
+            ["cc", "clang", "gcc"]
+                .into_iter()
+                .find(|c| Command::new(c).arg("--version").output().map(|o| o.status.success()).unwrap_or(false))
+                .map(str::to_string)
+        });
+    let Some(host_cc) = host_cc else {
+        // Host has no GCC/Clang-compatible `cc` in PATH (e.g. MSVC-only Windows); skip C99/sanitizer check.
+        return;
+    };
     for unit in ["leaf.c", "work.c", "main.c"] {
         let obj_check = dir.join(format!("check_{}.o", unit));
-        let cc_out = Command::new("cc")
+        let cc_out = Command::new(&host_cc)
             .args([
                 "-std=c99",
                 "-Wall",
@@ -314,7 +327,7 @@ fn test_release_codegen_hints_strict_c99_and_sanitizers() {
     fs::write(&single_c, &emit_out.stdout).unwrap();
 
     let san_bin = dir.join("san_bin");
-    let san_cc = Command::new("cc")
+    let san_cc = Command::new(&host_cc)
         .args([
             "-std=c99",
             "-Wall",
