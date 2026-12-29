@@ -33,20 +33,7 @@ description: Understand Nomancry (nc) v4.0.0 through generated illustrations and
 
 <div class="box">
   <div class="box-head">
-    <span>3. ncp-* Infrastructure Stack Architecture</span>
-    <a href="{{ '/ecosystem' | relative_url }}" style="font-size:11px;font-weight:normal;">[Repo Directory]</a>
-  </div>
-  <div class="box-body">
-    <div class="svg-frame">
-      <img src="{{ '/assets/visual/ecosystem-stack.jpg' | relative_url }}" alt="Nomancry ncp-* Stack Architecture connected around nc Core">
-    </div>
-    <div class="svg-caption">Six pure-<code>.nc</code> backend services built on <strong>nc Core</strong>: <code>ncp-db</code> (<code>:7432</code>), <code>ncp-broker</code> (<code>:7433</code>), <code>ncp-vault</code> (<code>:7434</code>), <code>ncp-gateway</code> (<code>:7435</code>), <code>ncp-metrics</code> (<code>:7436</code>), <code>ncp-storage</code> (<code>:7437</code>).</div>
-  </div>
-</div>
-
-<div class="box">
-  <div class="box-head">
-    <span>4. fib(38) Benchmark Chart (Lower Is Faster)</span>
+    <span>3. fib(38) Benchmark Chart (Lower Is Faster)</span>
     <a href="{{ '/benchmarks' | relative_url }}" style="font-size:11px;font-weight:normal;">[Full Table]</a>
   </div>
   <div class="box-body">
@@ -83,7 +70,7 @@ description: Understand Nomancry (nc) v4.0.0 through generated illustrations and
 
 <div class="box">
   <div class="box-head">
-    <span>5. Detailed SVG Reference Diagrams</span>
+    <span>4. Detailed SVG Reference Diagrams</span>
     <span style="font-size:11px;font-weight:normal;">docs/assets/diagrams/</span>
   </div>
   <div class="box-body">
