@@ -733,12 +733,12 @@ mod tests {
     #[test]
     fn test_normalize_git_url() {
         assert_eq!(
-            normalize_git_url("git@github.com:benthica/kala.git"),
-            "https://github.com/benthica/kala.git"
+            normalize_git_url("git@github.com:nomancry-inprod/kala.git"),
+            "https://github.com/nomancry-inprod/kala.git"
         );
         assert_eq!(
-            normalize_git_url("https://github.com/benthica/kala.git"),
-            "https://github.com/benthica/kala.git"
+            normalize_git_url("https://github.com/nomancry-inprod/kala.git"),
+            "https://github.com/nomancry-inprod/kala.git"
         );
     }
 
@@ -893,12 +893,12 @@ mod tests {
     #[test]
     fn test_render_body_emits_capabilities_and_provenance() {
         let mut prov = BTreeMap::new();
-        prov.insert("repo".to_string(), "https://github.com/benthica/shoal".to_string());
+        prov.insert("repo".to_string(), "https://github.com/nomancry-inprod/shoal".to_string());
         prov.insert("commit".to_string(), "b09278c8".to_string());
         let input = PublishInput {
             name: "shoal".to_string(),
             version: "0.3.0".to_string(),
-            git: "https://github.com/benthica/shoal".to_string(),
+            git: "https://github.com/nomancry-inprod/shoal".to_string(),
             rev: "b09278c8".to_string(),
             entry: "lib.nc".to_string(),
             checksum: "abc".to_string(),
@@ -908,7 +908,7 @@ mod tests {
         };
         let body = render_body(&input);
         assert!(body.contains("capabilities = [\"Clock\", \"IO\"]\n"), "{}", body);
-        assert!(body.contains("\n[provenance]\ncommit = \"b09278c8\"\nrepo = \"https://github.com/benthica/shoal\"\n\n"), "{}", body);
+        assert!(body.contains("\n[provenance]\ncommit = \"b09278c8\"\nrepo = \"https://github.com/nomancry-inprod/shoal\"\n\n"), "{}", body);
     }
 
 }

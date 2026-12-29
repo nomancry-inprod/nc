@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-pub const DEFAULT_REGISTRY_URL: &str = "https://github.com/benthica/registry.git";
+pub const DEFAULT_REGISTRY_URL: &str = "https://github.com/nomancry-inprod/registry.git";
 
 pub fn is_valid_package_name(name: &str) -> bool {
     !name.is_empty()
