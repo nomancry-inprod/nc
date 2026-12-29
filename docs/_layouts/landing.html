@@ -251,6 +251,23 @@
       gap: 44px;
       align-items: start;
     }
+    .hero-top-row {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .hero-mascot {
+      width: 92px;
+      height: 92px;
+      border-radius: 18px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: #000;
+      box-shadow: 0 12px 30px rgba(45, 212, 191, 0.22);
+      flex-shrink: 0;
+    }
     .hero-badge {
       display: inline-flex;
       align-items: center;
@@ -627,9 +644,20 @@
     <div class="container hero">
       <div class="hero-grid">
         <div>
-          <div class="hero-badge">
-            <span class="dot"></span>
-            <span>v4.0.0 &middot; Pure Rust &rarr; ISO C99 &middot; 17 MCP Tools &middot; ML-DSA-65</span>
+          <div class="hero-top-row">
+            <img
+              class="hero-mascot"
+              src="{{ '/assets/nomancry-y2k-logo.jpg' | relative_url }}"
+              alt="Nomancry Y2K droplet mascot logo"
+              width="92"
+              height="92"
+              decoding="async"
+              fetchpriority="high"
+            >
+            <div class="hero-badge" style="margin-bottom:0;">
+              <span class="dot"></span>
+              <span>v4.0.0 &middot; Pure Rust &rarr; ISO C99 &middot; 17 MCP Tools &middot; ML-DSA-65</span>
+            </div>
           </div>
 
           <h1 data-i18n="hero_title">A systems language where <span class="accent-text">every function declares</span> what it can touch.</h1>
