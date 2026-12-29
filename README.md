@@ -200,6 +200,8 @@ Give your agent the [NC skill](.agents/skills/nc/SKILL.md), or connect the MCP s
 | Command | What it does |
 |---|---|
 | `nc init` | Create a project |
+| `nc make` | Generate a model, typed-route controller, or SQL migration |
+| `nc dev`, `nc db` | Rebuild and rerun a project on changes, or manage SQL migrations |
 | `nc check` | Check types, capabilities, taint and policy |
 | `nc run`, `nc build` | Run a program, or build a native binary |
 | `nc test`, `nc fuzz` | Run `test_*` unit tests and seeded `prop_*` property tests, or search for inputs that break contracts; failures shrink and report an `isr1_` replay seed (`--seed`) |

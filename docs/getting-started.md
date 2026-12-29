@@ -55,6 +55,10 @@ nc fuzz --ai
 | Command | Action |
 | --- | --- |
 | `nc init [dir]` | Scaffold `nc.toml` and `src/main.nc` |
+| `nc make model <Name> [--dir <path>] [--fields <name:type,...>] [--force]` | Create `src/<snake>_model.nc` with a `#[derive(Json, OpenApi)]` struct |
+| `nc make controller <Name> [--dir <path>] [--force]` | Create `src/<snake>_controller.nc` with typed `#[get]`/`#[post]`/`#[delete]` routes |
+| `nc make migration <name> [--dir <path>]` | Create the next numbered SQL file in `migrations/` |
+| `nc db <init\|status\|migrate> [--dir <dir>] [--state <file>] [--dry-run]` | Initialize, inspect, or apply checksummed SQL migrations |
 | `nc check [--ai] [--manifest <nc.toml>] [--allow <caps>] [--deny <caps>] [<file.nc>]` | Check types, capabilities, and policy |
 | `nc run [--release] [--manifest <nc.toml>] [<file.nc>] [-- <args...>]` | Compile to ISO C99 native binary and execute with optional CLI args |
 | `nc build [--release] [--manifest <nc.toml>] [<file.nc>] [-o <out>]` | Build a native binary (`--release` enables `-O3 -DNDEBUG`) |

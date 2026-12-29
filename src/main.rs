@@ -67,6 +67,7 @@ fn print_usage() {
     term::eprint_usage_cmd("dev", "[--watch | --no-watch | --once] [--manifest <nc.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [--debounce-ms <N>] [--max-reloads <N>] [<file.nc>] [-- <args...>]");
     term::eprint_usage_cmd("emit-c", "[--debug | -g] [--hardened] [--os-sandbox | --os-sandbox-strict] [--sandbox-ro <path>] [--sandbox-rw <path>] <file.nc>");
     term::eprint_usage_cmd("fmt", "[--check] [--diff] [--stdout] [--stdin] [--config <file>] <file.nc|dir>...");
+    term::eprint_usage_cmd("make", "<model|controller|migration> <name> [--dir <path>] [--fields <name:type,...>] [--force]");
     term::eprint_usage_cmd("doc", "<file.nc|dir> [--format html|md|json] [--out <path>|--out-dir <dir>] [--title <name>] [--include-private]");
     term::eprint_usage_cmd("bindgen", "<header.h> --cap <cap_name> [--out <file.nc>] [--mod <name>]");
     eprintln!();
@@ -1361,6 +1362,289 @@ fn stop_dev_child(
     if let Some(bin) = active_bin.take() {
         cleanup_dev_binary(&bin);
     }
+}
+
+fn make_snake(input: &str) -> Option<String> {
+    if input.is_empty() {
+        return None;
+    }
+    let mut out = String::new();
+    let mut prev_lower_or_digit = false;
+    for ch in input.chars() {
+        if ch == '-' || ch == '_' || ch == ' ' {
+            if !out.is_empty() && !out.ends_with('_') {
+                out.push('_');
+            }
+            prev_lower_or_digit = false;
+        } else if ch.is_ascii_uppercase() {
+            if prev_lower_or_digit && !out.ends_with('_') {
+                out.push('_');
+            }
+            out.push(ch.to_ascii_lowercase());
+            prev_lower_or_digit = false;
+        } else if ch.is_ascii_lowercase() || ch.is_ascii_digit() {
+            out.push(ch);
+            prev_lower_or_digit = true;
+        } else {
+            return None;
+        }
+    }
+    let out = out.trim_matches('_').to_string();
+    if out.is_empty() || out.chars().next().map(|c| c.is_ascii_digit()).unwrap_or(true) {
+        return None;
+    }
+    Some(out)
+}
+
+fn make_pascal(snake: &str) -> String {
+    snake
+        .split('_')
+        .filter(|part| !part.is_empty())
+        .map(|part| {
+            let mut chars = part.chars();
+            match chars.next() {
+                Some(first) => {
+                    first.to_ascii_uppercase().to_string() + &chars.as_str().to_ascii_lowercase()
+                }
+                None => String::new(),
+            }
+        })
+        .collect()
+}
+
+fn make_plural(snake: &str) -> String {
+    if snake.ends_with('y') && snake.len() > 1 {
+        let prev = snake.as_bytes()[snake.len() - 2] as char;
+        if !matches!(prev, 'a' | 'e' | 'i' | 'o' | 'u') {
+            return format!("{}ies", &snake[..snake.len() - 1]);
+        }
+    }
+    if snake.ends_with('s')
+        || snake.ends_with('x')
+        || snake.ends_with('z')
+        || snake.ends_with("ch")
+        || snake.ends_with("sh")
+    {
+        return format!("{}es", snake);
+    }
+    format!("{}s", snake)
+}
+
+fn make_is_ident(name: &str) -> bool {
+    let mut chars = name.chars();
+    match chars.next() {
+        Some(c) if c.is_ascii_alphabetic() || c == '_' => {}
+        _ => return false,
+    }
+    chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+fn write_make_file(path: &Path, content: &str, force: bool) -> Result<(), String> {
+    if path.exists() && !force {
+        return Err(format!(
+            "'{}' already exists (use --force to overwrite)",
+            path.display()
+        ));
+    }
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty() {
+            fs::create_dir_all(parent).map_err(|e| {
+                format!("failed to create directory '{}': {}", parent.display(), e)
+            })?;
+        }
+    }
+    fs::write(path, content)
+        .map_err(|e| format!("failed to write '{}': {}", path.display(), e))?;
+    Ok(())
+}
+
+fn cmd_make(args: &[String]) -> i32 {
+    if args.is_empty() || matches!(args[0].as_str(), "-h" | "--help" | "help") {
+        eprintln!("Usage: nc make <model|controller|migration> <name> [--dir <path>] [--fields <name:type,...>] [--force]");
+        return 0;
+    }
+    let kind = args[0].as_str();
+    if !matches!(kind, "model" | "controller" | "migration") {
+        eprintln!(
+            "nc make: unknown kind '{}' (expected: model, controller, migration)",
+            kind
+        );
+        return 2;
+    }
+    let mut name_arg: Option<String> = None;
+    let mut root = PathBuf::from(".");
+    let mut fields_arg: Option<String> = None;
+    let mut force = false;
+    let mut i = 1;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--dir" if i + 1 < args.len() => {
+                root = PathBuf::from(&args[i + 1]);
+                i += 2;
+            }
+            "--fields" if i + 1 < args.len() => {
+                fields_arg = Some(args[i + 1].clone());
+                i += 2;
+            }
+            "--force" => {
+                force = true;
+                i += 1;
+            }
+            s if s.starts_with("--dir=") => {
+                root = PathBuf::from(&s["--dir=".len()..]);
+                i += 1;
+            }
+            s if s.starts_with("--fields=") => {
+                fields_arg = Some(s["--fields=".len()..].to_string());
+                i += 1;
+            }
+            s if s.starts_with('-') => {
+                eprintln!("nc make {}: unknown option '{}'", kind, s);
+                return 2;
+            }
+            s => {
+                if name_arg.is_some() {
+                    eprintln!("nc make {}: unexpected argument '{}'", kind, s);
+                    return 2;
+                }
+                name_arg = Some(s.to_string());
+                i += 1;
+            }
+        }
+    }
+    let Some(name_raw) = name_arg else {
+        eprintln!("nc make {}: missing <name>", kind);
+        return 2;
+    };
+    let Some(snake) = make_snake(&name_raw) else {
+        eprintln!(
+            "nc make: invalid name '{}' (use letters, digits, '_' or '-'; must not start with a digit)",
+            name_raw
+        );
+        return 2;
+    };
+    if fields_arg.is_some() && kind != "model" {
+        eprintln!("nc make {}: --fields is only valid for model", kind);
+        return 2;
+    }
+    if !root.exists() {
+        eprintln!(
+            "nc make {}: project directory '{}' does not exist",
+            kind,
+            root.display()
+        );
+        return 1;
+    }
+
+    if kind == "migration" {
+        let dir = root.join("migrations");
+        let mut next = 1u32;
+        if let Ok(entries) = fs::read_dir(&dir) {
+            for ent in entries.flatten() {
+                let fname = ent.file_name().to_string_lossy().to_string();
+                let digits: String = fname.chars().take_while(|c| c.is_ascii_digit()).collect();
+                if let Ok(n) = digits.parse::<u32>() {
+                    if n >= next {
+                        next = n + 1;
+                    }
+                }
+            }
+        }
+        let table_base = snake
+            .strip_prefix("create_")
+            .or_else(|| snake.strip_prefix("add_"))
+            .unwrap_or(&snake);
+        let table = make_plural(table_base);
+        let path = dir.join(format!("{:04}_{}.sql", next, snake));
+        let sql = format!(
+            "-- Migration: {snake}\n-- Generated by nc make migration\n\nCREATE TABLE IF NOT EXISTS {table} (\n    id BIGSERIAL PRIMARY KEY,\n    name TEXT NOT NULL,\n    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()\n);\n",
+            snake = snake,
+            table = table
+        );
+        if let Err(e) = write_make_file(&path, &sql, true) {
+            eprintln!("nc make migration: {}", e);
+            return 1;
+        }
+        println!("created {}", path.display());
+        return 0;
+    }
+
+    let src_dir = root.join("src");
+    let pascal = make_pascal(&snake);
+    if kind == "model" {
+        let mut fields: Vec<(String, String)> = Vec::new();
+        if let Some(raw) = fields_arg {
+            for item in raw.split(',') {
+                let item = item.trim();
+                if item.is_empty() {
+                    continue;
+                }
+                let Some((fname, fty)) = item.split_once(':') else {
+                    eprintln!(
+                        "nc make model: invalid field '{}' (expected name:type)",
+                        item
+                    );
+                    return 2;
+                };
+                let fname = fname.trim();
+                let fty = fty.trim();
+                if !make_is_ident(fname) || fname == "id" {
+                    eprintln!("nc make model: invalid field name '{}'", fname);
+                    return 2;
+                }
+                if fty.is_empty()
+                    || fty.contains('\n')
+                    || fty.contains('\r')
+                    || fty.contains(';')
+                    || fty.contains('{')
+                    || fty.contains('}')
+                {
+                    eprintln!("nc make model: invalid field type '{}'", fty);
+                    return 2;
+                }
+                if fields.iter().any(|(existing, _)| existing == fname) {
+                    eprintln!("nc make model: duplicate field '{}'", fname);
+                    return 2;
+                }
+                fields.push((fname.to_string(), fty.to_string()));
+            }
+        }
+        if fields.is_empty() {
+            fields.push(("name".to_string(), "str".to_string()));
+        }
+        let mut body = String::from("mod ");
+        body.push_str(&format!("{}_model\n\n", snake));
+        body.push_str("#[derive(Json, OpenApi)]\n");
+        body.push_str(&format!("pub struct {} {{\n", pascal));
+        body.push_str("    id: i64,\n");
+        for (fname, fty) in &fields {
+            body.push_str(&format!("    {}: {},\n", fname, fty));
+        }
+        body.push_str("}\n");
+        let path = src_dir.join(format!("{}_model.nc", snake));
+        if let Err(e) = write_make_file(&path, &body, force) {
+            eprintln!("nc make model: {}", e);
+            return 1;
+        }
+        println!("created {}", path.display());
+        return 0;
+    }
+
+    // controller
+    let plural = make_plural(&snake);
+    let body = format!(
+        "mod {snake}_controller\n\nimport {snake}_model\n\n#[get(\"/{plural}\")]\npub fn list_{plural}() -> vec[{pascal}] {{\n    return []\n}}\n\n#[get(\"/{plural}/{{id}}\")]\npub fn get_{snake}(input: {pascal}) -> {pascal} {{\n    return input\n}}\n\n#[post(\"/{plural}\")]\npub fn create_{snake}(body: {pascal}) -> {pascal} {{\n    return body\n}}\n\n#[delete(\"/{plural}/{{id}}\")]\npub fn delete_{snake}(input: {pascal}) -> str {{\n    return \"deleted\"\n}}\n",
+        snake = snake,
+        plural = plural,
+        pascal = pascal
+    );
+    let path = src_dir.join(format!("{}_controller.nc", snake));
+    if let Err(e) = write_make_file(&path, &body, force) {
+        eprintln!("nc make controller: {}", e);
+        return 1;
+    }
+    println!("created {}", path.display());
+    0
 }
 
 fn cmd_db(args: &[String]) -> i32 {
@@ -6471,6 +6755,7 @@ fn main() {
         }
         "dev" => exit(cmd_dev(&args[2..])),
         "db" => exit(cmd_db(&args[2..])),
+        "make" => exit(cmd_make(&args[2..])),
         "bindgen" => {
             match bindgen::run_cli(&args[2..]) {
                 Ok(code) => exit(code),
