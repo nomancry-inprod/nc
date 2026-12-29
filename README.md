@@ -1,9 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/y2k-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="assets/brand/y2k-light.png">
-    <img src="assets/brand/y2k-light.png" width="280" alt="nomancry logo">
-  </picture>
+  <img src="docs/assets/logo.jpg" width="140" alt="Nomancry logo" style="border-radius: 18px;">
 </p>
 
 <p align="center">
@@ -11,11 +7,11 @@
 </p>
 
 <p align="center">
-  <a href="https://nomancry-inprod.github.io/nomancry/playground">Try it in your browser</a> Â·
-  <a href="#get-started">Get started</a> Â·
-  <a href="https://nomancry-inprod.github.io/nomancry/">Docs</a> Â·
-  <a href="https://nomancry-inprod.github.io/nomancry/th/">à¸ à¸²à¸©à¸²à¹„à¸—à¸¢</a> Â·
-  <a href="https://nomancry-inprod.github.io/nomancry/zh/">ä¸­æ–‡</a>
+  <a href="https://nomancry-inprod.github.io/nomancry/playground">Try it in your browser</a> ·
+  <a href="#get-started">Get started</a> ·
+  <a href="https://nomancry-inprod.github.io/nomancry/">Docs</a> ·
+  <a href="https://nomancry-inprod.github.io/nomancry/th/">ภาษาไทย</a> ·
+  <a href="https://nomancry-inprod.github.io/nomancry/zh/">中文</a>
 </p>
 
 > [!WARNING]
