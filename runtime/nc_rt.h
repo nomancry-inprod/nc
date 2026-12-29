@@ -1436,8 +1436,8 @@ static inline char* nc_str_own_cap(char* ptr, size_t len, size_t cap);
 static inline nc_str nc_str_concat(nc_str a, nc_str b) {
     const char* sa = a ? a : "";
     const char* sb = b ? b : "";
-    size_t la = strlen(sa);
-    size_t lb = strlen(sb);
+    size_t la = nc_str_len_fast(sa);
+    size_t lb = nc_str_len_fast(sb);
     size_t total = la + lb;
     char* out = (char*)malloc(total + 1U);
     if (!out) nc_oom();
@@ -1556,7 +1556,7 @@ static inline size_t nc_str_next_cap(size_t current, size_t needed) {
  * Reuses/doubles `a`'s buffer in O(1) amortized time when `a` is uniquely owned and `a != b`. */
 static inline nc_str nc_str_concat_take(nc_str a, nc_str b) {
     const char* sb = b ? b : "";
-    size_t lb = strlen(sb);
+    size_t lb = nc_str_len_fast(sb);
     if (!nc_str_rc_mt && a && a != b && (uintptr_t)a == nc_str_cc_ptr) {
         size_t la = nc_str_cc_len;
         if (la + lb + 1U <= nc_str_cc_cap) {
@@ -1626,7 +1626,7 @@ static inline nc_str nc_str_concat_take(nc_str a, nc_str b) {
         }
     }
     const char* sa = a ? a : "";
-    size_t la = strlen(sa);
+    size_t la = nc_str_len_fast(sa);
     size_t needed = la + lb + 1U;
     size_t new_cap = nc_str_next_cap(0U, needed);
     char* out = (char*)malloc(new_cap);
@@ -1868,8 +1868,8 @@ static inline nc_str nc_str_replace(nc_str s, nc_str from, nc_str to) {
 static inline nc_str nc_path_join(nc_str a, nc_str b) {
     const char* sa = a ? a : "";
     const char* sb = b ? b : "";
-    size_t la = strlen(sa);
-    size_t lb = strlen(sb);
+    size_t la = nc_str_len_fast(sa);
+    size_t lb = nc_str_len_fast(sb);
     while (la > 0 && (sa[la - 1] == '/' || sa[la - 1] == '\\')) la--;
     while (*sb == '/' || *sb == '\\') { sb++; lb--; }
     if (la == 0) {
