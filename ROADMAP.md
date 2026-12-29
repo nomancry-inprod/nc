@@ -7,6 +7,8 @@ Historical details live in [`CHANGELOG.md`](CHANGELOG.md), language rules and er
 
 Legend: `[x]` shipped · `[~]` in progress / partial · `[ ]` planned
 
+- [x] Direct Windows and Linux child processes under `Proc`, with literal arguments, per-child working directories for synchronous builds, and owned tokens for service shutdown. See [native processes](docs/native-processes.md).
+
 ---
 
 ## Wave 1 (`v3.7`) — Zero-Friction Onboarding & Performance Parity

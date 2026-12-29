@@ -1931,6 +1931,21 @@ pub fn check_module(file: &str, module: &Module) -> CheckResult {
             uses: vec!["Proc".to_string()],
         },
     );
+    for (name, params, ret) in [
+        ("proc_exec", vec![Type::Str, Type::Vec(Box::new(Type::Str)), Type::Str], Type::I64),
+        ("proc_spawn", vec![Type::Str, Type::Vec(Box::new(Type::Str))], Type::I64),
+        ("proc_stop", vec![Type::I64], Type::Bool),
+    ] {
+        fns.insert(name.to_string(), FnSig { params, ret, uses: vec!["Proc".to_string()] });
+    }
+    fns.insert(
+        "fs_rmdir".to_string(),
+        FnSig {
+            params: vec![Type::Str],
+            ret: Type::Bool,
+            uses: vec!["FS.Write".to_string()],
+        },
+    );
     fns.insert(
         "proc_status".to_string(),
         FnSig {
@@ -7665,6 +7680,8 @@ impl<'a> FnChecker<'a> {
                                         | "http_server_respond"
                                         | "proc_run"
                                         | "proc_status"
+                                        | "proc_exec"
+                                        | "proc_spawn"
                                         | "env_get"
                                         | "i64_to_str"
                                         | "f64_to_str"
@@ -7699,9 +7716,12 @@ impl<'a> FnChecker<'a> {
                                     callee.as_str(),
                                     "proc_run"
                                         | "proc_status"
+                                        | "proc_exec"
+                                        | "proc_spawn"
                                         | "fs_read"
                                         | "fs_write"
                                         | "fs_remove"
+                                        | "fs_rmdir"
                                         | "fs_mkdir"
                                         | "fs_append"
                                         | "fs_rename"
@@ -7782,6 +7802,7 @@ impl<'a> FnChecker<'a> {
                             | "fs_write"
                             | "fs_exists"
                             | "fs_remove"
+                            | "fs_rmdir"
                             | "fs_mkdir"
                             | "fs_append"
                             | "fs_rename"
@@ -7790,6 +7811,8 @@ impl<'a> FnChecker<'a> {
                             | "fs_list_dir"
                             | "proc_run"
                             | "proc_status"
+                            | "proc_exec"
+                            | "proc_spawn"
                             | "env_get"
                             | "ai_infer"
                             | "ai_infer_retry"
@@ -7943,7 +7966,7 @@ impl<'a> FnChecker<'a> {
                 if matches!(callee.as_str(), "ai_infer" | "ai_infer_retry") {
                     self.ai_ratchet_latched = true;
                 } else if self.ai_ratchet_latched
-                    && matches!(callee.as_str(), "proc_run" | "proc_status" | "fs_write" | "fs_remove" | "fs_mkdir" | "fs_append" | "fs_rename" | "fs_sync" | "fs_write_atomic")
+                    && matches!(callee.as_str(), "proc_run" | "proc_status" | "proc_exec" | "proc_spawn" | "proc_stop" | "fs_write" | "fs_remove" | "fs_rmdir" | "fs_mkdir" | "fs_append" | "fs_rename" | "fs_sync" | "fs_write_atomic")
                     && !self.allowed_caps.iter().any(|c| split_cap(c).0 == "Human.Approve")
                 {
                     self.err_patch(

@@ -711,6 +711,14 @@ fn filter_runtime_header(rt: &str, body: &str, hook: &str) -> String {
         out.push_str(line);
         out.push('\n');
     }
+    // Only native process users need the platform spawn headers and child table.
+    if ["nc_stdlib_proc_exec", "nc_stdlib_proc_spawn", "nc_proc_stop"]
+        .iter()
+        .any(|sym| body.contains(sym) || hook.contains(sym))
+    {
+        out.insert_str(0, "#if defined(__linux__) && !defined(_GNU_SOURCE)\n#define _GNU_SOURCE\n#endif\n");
+        out.push_str(include_str!("../runtime/nc_process.h"));
+    }
     out
 }
 
@@ -4751,6 +4759,10 @@ impl<'a> CGen<'a> {
                         .push_str(&format!("NC_DEFINE_VEC_SORT({name}, {inner_c}, {less})\n"));
                 }
                 if name == "nc_vec_str" {
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_proc_exec",
+                        "static inline int64_t nc_stdlib_proc_exec(nc_str exe, nc_vec_str args, nc_str cwd) { return nc_native_launch(exe, args ? args->data : NULL, args ? args->len : 0, cwd, false); }\n"));
+                    self.pending_stdlib_wrappers.push(("nc_stdlib_proc_spawn",
+                        "static inline int64_t nc_stdlib_proc_spawn(nc_str exe, nc_vec_str args) { return nc_native_launch(exe, args ? args->data : NULL, args ? args->len : 0, \"\", true); }\n"));
                     self.pending_stdlib_wrappers.push(("nc_stdlib_json_array_build", "static inline nc_str nc_stdlib_json_array_build(nc_vec_str items) { return nc_raw_json_array_build((const char* const*)(items ? items->data : NULL), items ? items->len : 0); }\n"));
                     self.pending_stdlib_wrappers.push(("nc_stdlib_csv_encode_row", "static inline nc_opt_str nc_stdlib_csv_encode_row(nc_vec_str items) { nc_str v = nc_raw_csv_encode_row((const char* const*)(items ? items->data : NULL), items ? items->len : 0); return v ? nc_opt_str_some(v) : nc_opt_str_none(); }\n"));
                     self.pending_stdlib_wrappers.push(("nc_stdlib_str_split",
@@ -5876,6 +5888,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
         let rt = filter_runtime_header(include_str!("../runtime/nc_rt.h"), &combined_for_rt, "");
 
         let mut shared_header = String::from("#ifndef NC_SHARED_H\n#define NC_SHARED_H\n");
+        if rt.contains("NC_PROCESS_OWNER") { shared_header.push_str("#define NC_PROCESS_SHARED 1\n"); }
         if !pol_hdr.is_empty() {
             shared_header.push_str(pol_hdr);
         }
@@ -5975,7 +5988,11 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 .cloned()
                 .collect();
 
-            let mut source_code = String::from("#include \"nc_shared.h\"\n");
+            let mut source_code = String::new();
+            if rt.contains("NC_PROCESS_OWNER") && self.module.module_order.first() == Some(mod_name) {
+                source_code.push_str("#define NC_PROCESS_OWNER 1\n");
+            }
+            source_code.push_str("#include \"nc_shared.h\"\n");
             for dep in &deps {
                 source_code.push_str(&format!("#include \"{}.h\"\n", dep));
             }
@@ -10234,6 +10251,10 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         "nc_pqc_xwing_decap".to_string()
                     }
                     "proc_run" => "nc_stdlib_proc_run".to_string(),
+                    "proc_exec" => "nc_stdlib_proc_exec".to_string(),
+                    "proc_spawn" => "nc_stdlib_proc_spawn".to_string(),
+                    "proc_stop" => "nc_proc_stop".to_string(),
+                    "fs_rmdir" => "nc_fs_rmdir".to_string(),
                     "proc_status" => "nc_stdlib_proc_status".to_string(),
                     "http_get" => "nc_stdlib_http_get".to_string(),
                     "http_post" => "nc_stdlib_http_post".to_string(),
