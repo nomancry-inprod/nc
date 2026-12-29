@@ -1270,6 +1270,12 @@ static inline void nc_fakeclock_enable(void) {
 static inline void nc_fakeclock_disable(void) {
     if (nc_fakeclock_active > 0) nc_fakeclock_active--;
 }
+static inline void nc_fakeclock_set(int64_t ms) {
+    nc_fakeclock_ms = ms;
+}
+static inline void nc_fakeclock_advance(int64_t delta_ms) {
+    nc_fakeclock_ms += delta_ms;
+}
 
 static inline int64_t nc_clock_now_ms(void) {
     if (nc_fakeclock_active > 0) {
@@ -3506,14 +3512,78 @@ static inline int64_t nc_raw_fs_write_atomic(nc_str path, nc_str content) {
 #endif
 }
 
+typedef struct {
+    char* key;
+    char* val;
+} nc_memenv_entry_t;
+
 static NC_PROVIDE_TLS int nc_memenv_active = 0;
+static NC_PROVIDE_TLS nc_memenv_entry_t* nc_memenv_entries = NULL;
+static NC_PROVIDE_TLS size_t nc_memenv_count = 0;
+static NC_PROVIDE_TLS size_t nc_memenv_cap = 0;
+
+static inline void nc_memenv_reset(void) {
+    for (size_t i = 0; i < nc_memenv_count; i++) {
+        free(nc_memenv_entries[i].key);
+        free(nc_memenv_entries[i].val);
+    }
+    free(nc_memenv_entries);
+    nc_memenv_entries = NULL;
+    nc_memenv_count = 0;
+    nc_memenv_cap = 0;
+}
+
 static inline void nc_memenv_enable(void) { nc_memenv_active++; }
 static inline void nc_memenv_disable(void) {
-    if (nc_memenv_active > 0) nc_memenv_active--;
+    if (nc_memenv_active > 0) {
+        nc_memenv_active--;
+        if (nc_memenv_active == 0) {
+            nc_memenv_reset();
+        }
+    }
+}
+
+static inline void nc_memenv_set(const char* key, const char* val) {
+    if (!key) return;
+    const char* v = val ? val : "";
+    size_t vlen = strlen(v);
+    char* vcopy = (char*)malloc(vlen + 1);
+    if (!vcopy) nc_oom();
+    memcpy(vcopy, v, vlen + 1);
+    for (size_t i = 0; i < nc_memenv_count; i++) {
+        if (strcmp(nc_memenv_entries[i].key, key) == 0) {
+            free(nc_memenv_entries[i].val);
+            nc_memenv_entries[i].val = vcopy;
+            return;
+        }
+    }
+    if (nc_memenv_count == nc_memenv_cap) {
+        size_t new_cap = nc_memenv_cap == 0 ? 8 : nc_memenv_cap * 2;
+        nc_memenv_entry_t* grown = (nc_memenv_entry_t*)realloc(
+            nc_memenv_entries, new_cap * sizeof(nc_memenv_entry_t));
+        if (!grown) { free(vcopy); nc_oom(); }
+        nc_memenv_entries = grown;
+        nc_memenv_cap = new_cap;
+    }
+    size_t klen = strlen(key);
+    char* kcopy = (char*)malloc(klen + 1);
+    if (!kcopy) { free(vcopy); nc_oom(); }
+    memcpy(kcopy, key, klen + 1);
+    nc_memenv_entries[nc_memenv_count].key = kcopy;
+    nc_memenv_entries[nc_memenv_count].val = vcopy;
+    nc_memenv_count++;
 }
 
 static inline nc_str nc_raw_env_get(nc_str key) {
-    if (nc_memenv_active > 0) return NULL;
+    if (nc_memenv_active > 0) {
+        if (!key) return NULL;
+        for (size_t i = 0; i < nc_memenv_count; i++) {
+            if (strcmp(nc_memenv_entries[i].key, key) == 0) {
+                return nc_memenv_entries[i].val;
+            }
+        }
+        return NULL;
+    }
     if (!key || !nc_policy_env_allowed(key)) return NULL;
     return getenv(key);
 }

@@ -156,3 +156,100 @@ pub fn main() uses [IO] {
 
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn fakeclock_and_memenv_helpers_in_c99() {
+    let has_zig = Command::new("zig")
+        .arg("version")
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false);
+    if !has_zig {
+        eprintln!("skipping C99 helper test: zig not available");
+        return;
+    }
+
+    let dir = std::env::temp_dir().join(format!("nc_prov_helpers_test_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+
+    let runtime_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("runtime");
+    let c_file = dir.join("prov_helpers.c");
+    let exe_file = dir.join(if cfg!(windows) {
+        "prov_helpers.exe"
+    } else {
+        "prov_helpers"
+    });
+
+    fs::write(
+        &c_file,
+        r#"#include "nc_rt.h"
+#include <stdio.h>
+#include <string.h>
+
+int main(void) {
+    nc_fakeclock_enable();
+    if (nc_clock_now_ms() != 1700000000000LL) return 1;
+    nc_fakeclock_set(42000LL);
+    if (nc_clock_now_ms() != 42000LL) return 2;
+    nc_fakeclock_advance(500LL);
+    if (nc_clock_now_ms() != 42500LL) return 3;
+    nc_fakeclock_advance(-1000LL);
+    if (nc_clock_now_ms() != 41500LL) return 4;
+    nc_fakeclock_disable();
+
+    nc_memenv_enable();
+    if (nc_raw_env_get("PATH") != NULL) return 10;
+    nc_memenv_set("APP_MODE", "test");
+    if (!nc_raw_env_get("APP_MODE") || strcmp(nc_raw_env_get("APP_MODE"), "test") != 0) return 11;
+    nc_memenv_set("APP_MODE", "prod");
+    if (!nc_raw_env_get("APP_MODE") || strcmp(nc_raw_env_get("APP_MODE"), "prod") != 0) return 12;
+
+    nc_memenv_enable();
+    if (!nc_raw_env_get("APP_MODE") || strcmp(nc_raw_env_get("APP_MODE"), "prod") != 0) return 13;
+    nc_memenv_disable();
+    if (!nc_raw_env_get("APP_MODE") || strcmp(nc_raw_env_get("APP_MODE"), "prod") != 0) return 14;
+
+    nc_memenv_disable();
+
+    nc_memenv_enable();
+    if (nc_raw_env_get("APP_MODE") != NULL) return 15;
+    nc_memenv_disable();
+
+    printf("OK\n");
+    return 0;
+}
+"#,
+    )
+    .unwrap();
+
+    let cc = Command::new("zig")
+        .args([
+            "cc",
+            "-std=c99",
+            "-O1",
+            "-I",
+            runtime_dir.to_str().unwrap(),
+            c_file.to_str().unwrap(),
+            "-o",
+            exe_file.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        cc.status.success(),
+        "zig cc failed:\n{}",
+        String::from_utf8_lossy(&cc.stderr)
+    );
+
+    let run = Command::new(&exe_file).output().unwrap();
+    assert!(
+        run.status.success(),
+        "prov_helpers exited with {:?}: {}",
+        run.status.code(),
+        String::from_utf8_lossy(&run.stderr)
+    );
+    assert_eq!(String::from_utf8_lossy(&run.stdout).trim(), "OK");
+
+    let _ = fs::remove_dir_all(&dir);
+}
