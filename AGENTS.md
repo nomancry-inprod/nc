@@ -1,6 +1,6 @@
 # AGENTS.md: Working Guide for AI Agents on `nc`
 
-`nc` is an AI-native (90/10) systems programming language (`v3.6.0`, `nc` crate) written in **zero-dependency Pure Rust** that compiles to **strict ISO C99** and **WebAssembly 1.0/WASI** across **Linux, macOS, Windows, Browser, and Edge**.
+`nc` is an AI-native (90/10) systems programming language (`v4.0.0`, `nc` crate) written in **zero-dependency Pure Rust** that compiles to **strict ISO C99** and **WebAssembly 1.0/WASI** across **Linux, macOS, Windows, Browser, and Edge**.
 
 ## Core Architectural Invariants (Never Violate)
 
@@ -12,7 +12,7 @@
    - Keep `#define _DARWIN_C_SOURCE` before system includes on macOS so `arc4random_buf` remains visible under `_POSIX_C_SOURCE 200809L`.
    - Avoid `/tmp` hardcoding or Unix-only shell commands (`printf`, `true`, `uname`) in tests and examples; normalize `\r\n` when comparing stdout or checking `nc fmt --check`.
    - Avoid declaring `extern fn` against C stdlib functions whose parameter/return widths differ between LP64 and LLP64 in cross-OS tests; prefer fixed-width signatures such as `fabs(f64) -> f64`.
-4. **Backward-compatible language & schemas**: Preserve `SPEC.md` syntax, capability names, JSON diagnostic schema (`--ai`), SARIF 2.1.0 output (`nc audit --sarif`), LSP methods, and all **16 MCP tool contracts**.
+4. **Backward-compatible language & schemas**: Preserve `SPEC.md` syntax, capability names, JSON diagnostic schema (`--ai`), SARIF 2.1.0 output (`nc audit --sarif`), LSP methods, and all **17 MCP tool contracts**.
 5. **Security, taint, and capability boundaries**:
    - All side effects must remain statically capability-gated: `IO`, `FS.Read`, `FS.Write`, `Net.Http`, `Net.Https`, `Net.Listen`, `Env`, `Clock`, `Proc`, `FFI`, `Crypto.Rng`, `Crypto.KeyStore`, `Crypto.HardwareKey`, `Deception.Alert`, `Deception.Tarpit`.
    - All runtime policy guards (`allow_hosts`, `allow_paths`, `allow_cmds`, `allow_env`) must enforce allowlists without shell injection.
@@ -87,5 +87,5 @@ rm -f /tmp/nc_strict.c /tmp/nc_strict
 - Small changes don't have to wait for CI. Run the tests that cover the change locally, then merge when the user asks. Wait for the PR's CI on changes to `runtime/`, `src/codegen_c.rs`, `src/cc.rs`, or capability, taint and crypto checks.
 - PRs run Linux, sanitizer and database jobs only; docs-only changes skip CI. The full OS matrix (Linux, macOS, Windows) runs on `main`. To run it on a branch: `gh workflow run ci.yml --ref <branch>`.
 - If CI on `main` turns red, fix it before merging more features. Never release from a commit whose full matrix hasn't passed; `release.yml` doesn't run the tests.
-- Keep `SPEC.md`, `ROADMAP.md`, `README.md`, and `docs/` in sync whenever language syntax, stdlib builtins, CLI flags, or diagnostic codes change.
+- Keep `SPEC.md`, `ROADMAP.md`, `README.md`, `docs/`, and [`nomancry-inprod/ncp-skills`](https://github.com/nomancry-inprod/ncp-skills) (`SKILL.md` guides and `llms.txt`) in sync whenever language syntax, stdlib builtins, CLI flags, MCP tools, runtime APIs, diagnostic codes, or release versions change. After updating skills, run `python scripts/validate_skills.py` in `ncp-skills` and avoid em-dashes in docs.
 - For releases, resolve the full 40-character commit SHA on `main` (`git rev-parse <ref>`) and pass it to `gh release create vX.Y.Z --target <full-sha>` so `.github/workflows/release.yml` builds and attaches binaries cleanly across Linux, macOS, and Windows.
