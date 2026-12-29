@@ -43,8 +43,8 @@ capabilities = ["FFI("pq")"]
 name = "ffi_sqlite"
 path = "../../packages/ffi_sqlite/lib.nc"
 version = "0.1.0"
-checksum = "sha256:ce265ef74465ba000bed14ab37bf2c1f3a93d2b0c461f5d647a6f3a4d564b566"
-hash = "fnv1a64:f40407071c9c8910"
+checksum = "sha256:280ba967bd1b3c386c1a1193e7d7a6ffec43be66eec3acd504a1192c1babc7a3"
+hash = "fnv1a64:0312463cda2a9d09"
 capabilities = ["FFI("sqlite3")", "FS.Read", "FS.Write"]
 
 [[dependency]]
@@ -282,8 +282,8 @@ capabilities = []
 [[dependency]]
 name = "nc_std_stack"
 path = "../../packages/nc_std_stack/src/lib.nc"
-checksum = "sha256:b98121f40a4a9c087e6861b26a58dbe8523534b11030d294b58e3672855157e7"
-hash = "fnv1a64:aef5a7dba850fadf"
+checksum = "sha256:ccac1842c58978d46151c064bc3e11e66763c7c26c87dc140c36072614a31f10"
+hash = "fnv1a64:3060504e2f270227"
 capabilities = []
 
 [[dependency]]
