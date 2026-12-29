@@ -1,7 +1,7 @@
-# NC Roadmap (`v3.7` → `v4.0`)
+# NC Roadmap (Current: `v4.0.0`)
 
-Baseline: `nc 3.6.0` (`nomancry-inprod/nomancry`, `main` @ `83650f3`).
-Draft release notes for the next release: [`docs/RELEASE_NOTES_v3.7.0.md`](docs/RELEASE_NOTES_v3.7.0.md).
+Baseline: `nc 4.0.0` (`nomancry-inprod/nomancry`, tag `v4.0.0`).
+Release notes: [`docs/RELEASE_NOTES_v4.0.0.md`](docs/RELEASE_NOTES_v4.0.0.md).
 
 Legend: `[x]` shipped · `[~]` in progress / partial · `[ ]` planned (external/future)
 

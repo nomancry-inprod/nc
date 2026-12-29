@@ -65,7 +65,7 @@ It prints `hello from my_app`.
 - **Homebrew, on macOS and Linux:** `brew install nomancry-inprod/tap/nc`
 - **Scoop, on Windows:** `scoop bucket add nomancry-inprod https://github.com/nomancry-inprod/scoop-bucket`, then `scoop install nc`
 - **Prebuilt binaries:** [GitHub Releases](https://github.com/nomancry-inprod/nomancry/releases/latest) has Linux and macOS builds for x86-64 and arm64, and Windows for x86-64.
-- **From source, with Cargo:** `cargo install --locked --git https://github.com/nomancry-inprod/nomancry --tag v3.6.0 nc`
+- **From source, with Cargo:** `cargo install --locked --git https://github.com/nomancry-inprod/nomancry --tag v4.0.0 nc`
 - **GitHub Actions:** `uses: nomancry-inprod/setup-nc@2e74ff0d5298aa0c33d4b4d3bab0555cb6389bef`. The [action's](https://github.com/nomancry-inprod/setup-nc) `v1` tag is out of date and can't install NC 3.6.0.
 - **VS Code:** download the `.vsix` from [Releases](https://github.com/nomancry-inprod/nomancry/releases/latest). See the [extension guide](editors/vscode/README.md).
 
@@ -298,7 +298,7 @@ On the deterministic 2D physics + offscreen framebuffer suite ([`bench/run_bench
 
 - [Getting started](https://nomancry-inprod.github.io/nc/getting-started) and [tutorial](https://nomancry-inprod.github.io/nc/tutorial)
 - [Language specification](SPEC.md)
-- Current release: `v3.6.0` ([latest written release notes: v3.5.0](docs/RELEASE_NOTES_v3.5.0.md)), [Changelog](CHANGELOG.md), and [roadmap](ROADMAP.md)
+- Current release: `v4.0.0` ([release notes: v4.0.0](docs/RELEASE_NOTES_v4.0.0.md)), [Changelog](CHANGELOG.md), and [roadmap](ROADMAP.md)
 - Deployment and integration guides: [C FFI Interop](docs/WAVE16_C_FFI_INTEROP.md) · [C10K / HTTP/2 / TLS 1.3](docs/WAVE16_C10K_PRODUCTION_NETWORKING.md) · [DX, DAP & WASM/WASI](docs/WAVE16_DX_TOOLING_DAP_WASM.md) · [Cross-Compilation](docs/CROSS_COMPILATION.md) · [Crypto Audit Package](docs/CRYPTO_AUDIT_PACKAGE.md)
 - [Guide for agents working on the compiler](AGENTS.md)
 - [Other nomancry-inprod projects](https://github.com/nomancry-inprod), including apps written in NC

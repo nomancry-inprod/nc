@@ -1,7 +1,7 @@
 # Nomancry Stability & Compatibility Policy (`STABILITY.md`)
 
 > **Status:** Package tier policy for **ROADMAP Phase D #18** (Formal language spec & stability guarantee).
-> **Repository baseline:** `nc` crate version `3.6.0` (`Cargo.toml`, `112 stable, 6 experimental; 18 runtime/product surfaces`).
+> **Repository baseline:** `nc` crate version `4.0.0` (`Cargo.toml`, `112 stable, 6 experimental; 18 runtime/product surfaces`).
 
 This document defines Nomancry's stability tiers, Semantic Versioning (SemVer 2.0.0) rules, breaking-change boundaries, error-code compatibility, and deprecation policy.
 
