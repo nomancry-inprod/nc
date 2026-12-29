@@ -9,61 +9,111 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    (function () {
+      var s = localStorage.getItem('nc_theme');
+      var t = s || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
   <style>
-    :root {
-      --bg: #090b10;
-      --bg-elev: #11151f;
-      --bg-card: #131824;
-      --bg-code: #0c1018;
-      --border: rgba(255, 255, 255, 0.09);
-      --border-hover: rgba(45, 212, 191, 0.45);
-      --text: #f1f5f9;
-      --text-muted: #94a3b8;
-      --text-dim: #64748b;
-      --accent: #2dd4bf;
-      --accent-strong: #14b8a6;
-      --accent-soft: rgba(45, 212, 191, 0.12);
-      --amber: #f59e0b;
-      --amber-soft: rgba(245, 158, 11, 0.12);
-      --rose: #fb7185;
-      --rose-soft: rgba(251, 113, 133, 0.12);
-      --green: #34d399;
-      --green-soft: rgba(52, 211, 153, 0.12);
-      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
-      --radius: 14px;
-      --font-sans: 'Inter', 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
-      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    @layer reset, tokens, base, components, utilities;
+
+    @layer tokens {
+      :root {
+        color-scheme: dark;
+        --bg: #090b10;
+        --bg-elev: #11151f;
+        --bg-card: #131824;
+        --bg-code: #0c1018;
+        --border: rgba(255, 255, 255, 0.12);
+        --border-hover: rgba(45, 212, 191, 0.55);
+        --text: #f1f5f9;
+        --text-muted: #94a3b8;
+        --text-dim: #94a3b8;
+        --accent: #2dd4bf;
+        --accent-strong: #14b8a6;
+        --accent-soft: color-mix(in oklab, #2dd4bf 14%, transparent);
+        --amber: #f59e0b;
+        --amber-soft: color-mix(in oklab, #f59e0b 14%, transparent);
+        --rose: #fb7185;
+        --rose-soft: color-mix(in oklab, #fb7185 15%, transparent);
+        --green: #34d399;
+        --green-soft: color-mix(in oklab, #34d399 14%, transparent);
+        --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+        --radius: 14px;
+        --font-sans: 'Inter', 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      html[data-theme="light"] {
+        color-scheme: light;
+        --bg: #f8fafc;
+        --bg-elev: #ffffff;
+        --bg-card: #ffffff;
+        --bg-code: #0f172a;
+        --border: rgba(15, 23, 42, 0.14);
+        --border-hover: rgba(13, 148, 136, 0.55);
+        --text: #0f172a;
+        --text-muted: #475569;
+        --text-dim: #475569;
+        --accent: #0f766e;
+        --accent-strong: #115e59;
+        --accent-soft: color-mix(in oklab, #0f766e 12%, transparent);
+        --shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+      }
     }
 
-    html[data-theme="light"] {
-      --bg: #f8fafc;
-      --bg-elev: #ffffff;
-      --bg-card: #ffffff;
-      --bg-code: #0f172a;
-      --border: rgba(15, 23, 42, 0.1);
-      --border-hover: rgba(13, 148, 136, 0.5);
-      --text: #0f172a;
-      --text-muted: #475569;
-      --text-dim: #64748b;
-      --accent: #0d9488;
-      --accent-strong: #0f766e;
-      --accent-soft: rgba(13, 148, 136, 0.1);
-      --shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+    @layer reset {
+      :where(*, *::before, *::after) { box-sizing: border-box; }
+      :where(body, h1, h2, h3, p, pre) { margin: 0; }
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
-    body {
-      font-family: var(--font-sans);
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
-      -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
+    @layer base {
+      html { scroll-behavior: smooth; }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        *, *::before, *::after { transition-duration: 0.01ms !important; }
+      }
+      body {
+        font-family: var(--font-sans);
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+        overflow-x: hidden;
+      }
+      a { color: inherit; text-decoration: none; }
+      code, pre { font-family: var(--font-mono); }
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+        border: 0;
+      }
+      .skip-link {
+        position: absolute;
+        inset-block-start: -48px;
+        inset-inline-start: 16px;
+        z-index: 100;
+        padding: 10px 16px;
+        border-radius: 8px;
+        background: var(--accent);
+        color: #061312;
+        font-weight: 700;
+        font-size: 13px;
+      }
+      .skip-link:focus { inset-block-start: 12px; }
     }
-
-    a { color: inherit; text-decoration: none; }
-    code, pre { font-family: var(--font-mono); }
 
     /* Subtle radial aura */
     .aura {
@@ -383,7 +433,12 @@
     }
 
     /* Sections */
-    section { padding: 68px 0; border-top: 1px solid var(--border); }
+    section {
+      padding: 68px 0;
+      border-top: 1px solid var(--border);
+      content-visibility: auto;
+      contain-intrinsic-size: auto 520px;
+    }
     .sec-eyebrow {
       font-family: var(--font-mono);
       font-size: 12px;
@@ -514,6 +569,13 @@
     .foot-links { display: flex; flex-wrap: wrap; gap: 18px; }
     .foot-links a:hover { color: var(--accent); }
 
+    @media (forced-colors: active) {
+      .card, .install-box, .code-card, .table-wrap, .notice, .btn-primary, .btn-secondary, .btn-ghost {
+        border: 1px solid CanvasText;
+      }
+      .accent-text { background: none; color: Highlight; }
+    }
+
     @media (max-width: 960px) {
       .hero-grid { grid-template-columns: 1fr; }
       .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -527,7 +589,8 @@
   </style>
 </head>
 <body>
-  <div class="aura"></div>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div class="aura" aria-hidden="true"></div>
 
   <header>
     <div class="container nav-inner">
@@ -559,7 +622,7 @@
     </div>
   </header>
 
-  <main>
+  <main id="main-content">
     <!-- HERO -->
     <div class="container hero">
       <div class="hero-grid">
@@ -583,17 +646,18 @@
 
           <div class="install-box">
             <div class="install-tabs">
-              <div class="tab-group">
-                <button class="tab-btn active" data-install="unix" type="button">macOS / Linux</button>
-                <button class="tab-btn" data-install="win" type="button">Windows</button>
-                <button class="tab-btn" data-install="brew" type="button">Homebrew</button>
-                <button class="tab-btn" data-install="cargo" type="button">Cargo</button>
+              <div class="tab-group" role="tablist" aria-label="Install method">
+                <button class="tab-btn active" role="tab" aria-selected="true" data-install="unix" type="button">macOS / Linux</button>
+                <button class="tab-btn" role="tab" aria-selected="false" data-install="win" type="button">Windows</button>
+                <button class="tab-btn" role="tab" aria-selected="false" data-install="brew" type="button">Homebrew</button>
+                <button class="tab-btn" role="tab" aria-selected="false" data-install="cargo" type="button">Cargo</button>
               </div>
               <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-dim);">SHA-256 verified</span>
             </div>
             <div class="install-cmd">
               <code id="install-code">curl -fsSL https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.sh | sh</code>
-              <button id="copy-install" class="copy-btn" type="button">Copy</button>
+              <button id="copy-install" class="copy-btn" type="button" aria-label="Copy install command">Copy</button>
+              <span id="copy-status" class="sr-only" aria-live="polite"></span>
             </div>
           </div>
         </div>
@@ -601,18 +665,18 @@
         <!-- Interactive Code Showcase -->
         <div class="code-card">
           <div class="code-header">
-            <div class="code-tabs">
-              <button class="code-tab active" data-code="cap" type="button">capabilities.nc</button>
-              <button class="code-tab" data-code="defer" type="button">defer_provide.nc</button>
-              <button class="code-tab" data-code="sec" type="button">secrets.nc</button>
-              <button class="code-tab" data-code="contract" type="button">contracts.nc</button>
+            <div class="code-tabs" role="tablist" aria-label="Code examples">
+              <button class="code-tab active" role="tab" aria-selected="true" data-code="cap" type="button">capabilities.nc</button>
+              <button class="code-tab" role="tab" aria-selected="false" data-code="defer" type="button">defer_provide.nc</button>
+              <button class="code-tab" role="tab" aria-selected="false" data-code="sec" type="button">secrets.nc</button>
+              <button class="code-tab" role="tab" aria-selected="false" data-code="contract" type="button">contracts.nc</button>
             </div>
           </div>
-          <div class="code-body">
+          <div class="code-body" role="tabpanel">
             <pre id="code-display"></pre>
           </div>
           <div class="code-footer">
-            <span id="code-status" class="status-pass">PASS</span>
+            <span id="code-status" class="status-pass"><span aria-hidden="true">&#10003;</span> PASS</span>
             <span id="code-meta" style="color:#94a3b8;">uses [FS.Read("./public/*"), IO] &middot; 0 hidden effects</span>
           </div>
         </div>
@@ -685,24 +749,25 @@
         <h2 class="sec-title" data-i18n="bench_title">C99-class speed with overflow checks on by default.</h2>
         <p class="sec-desc" data-i18n="bench_desc">Measured live on Windows x86_64 (identical verified stdout across all 7 targets; median wall-clock in ms — lower is better). Full harness &amp; raw JSON in <a href="https://github.com/nomancry-inprod/ncp-benchmark" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;">nomancry-inprod/ncp-benchmark</a>.</p>
 
-        <div class="table-wrap">
+        <div class="table-wrap" role="region" aria-label="Cross-language benchmark results" tabindex="0">
           <table>
+            <caption class="sr-only">Cross-language runtime comparison in milliseconds across 7 targets</caption>
             <thead>
               <tr>
-                <th>Workload</th>
-                <th>Verified Output</th>
-                <th class="num">Nomancry (nc)</th>
-                <th class="num">C99 (-O2)</th>
-                <th class="num">Rust (-O2)</th>
-                <th class="num">Rust (checked)</th>
-                <th class="num">Go</th>
-                <th class="num">Node.js</th>
-                <th class="num">Python 3</th>
+                <th scope="col">Workload</th>
+                <th scope="col">Verified Output</th>
+                <th scope="col" class="num">Nomancry (nc)</th>
+                <th scope="col" class="num">C99 (-O2)</th>
+                <th scope="col" class="num">Rust (-O2)</th>
+                <th scope="col" class="num">Rust (checked)</th>
+                <th scope="col" class="num">Go</th>
+                <th scope="col" class="num">Node.js</th>
+                <th scope="col" class="num">Python 3</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td><strong>fib(38)</strong></td>
+                <th scope="row">fib(38)</th>
                 <td><code>39088169</code></td>
                 <td class="num win">130.81 ms</td>
                 <td class="num">129.88 ms</td>
@@ -713,7 +778,7 @@
                 <td class="num">3729.09 ms</td>
               </tr>
               <tr>
-                <td><strong>primes (2..200k)</strong></td>
+                <th scope="row">primes (2..200k)</th>
                 <td><code>17984</code></td>
                 <td class="num win">16.70 ms</td>
                 <td class="num">16.57 ms</td>
@@ -724,7 +789,7 @@
                 <td class="num">380.65 ms</td>
               </tr>
               <tr>
-                <td><strong>collatz (1..200k)</strong></td>
+                <th scope="row">collatz (1..200k)</th>
                 <td><code>22938602</code></td>
                 <td class="num win">31.98 ms</td>
                 <td class="num">26.78 ms</td>
@@ -747,39 +812,40 @@
         <h2 class="sec-title" data-i18n="def_title">Caught before a binary ever exists.</h2>
         <p class="sec-desc" data-i18n="def_desc">Live results from <code>security_bench.py</code> in <code>ncp-benchmark</code> — 4/4 footguns blocked at compile time in under 80 ms.</p>
 
-        <div class="table-wrap">
+        <div class="table-wrap" role="region" aria-label="Compile-time defense probe results" tabindex="0">
           <table>
+            <caption class="sr-only">Live compile-time security probes executed against nc check</caption>
             <thead>
               <tr>
-                <th>Attack / Footgun Probe</th>
-                <th>Diagnostic Code</th>
-                <th>Status</th>
-                <th class="num">Check Latency</th>
+                <th scope="col">Attack / Footgun Probe</th>
+                <th scope="col">Diagnostic Code</th>
+                <th scope="col">Status</th>
+                <th scope="col" class="num">Check Latency</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td>Missing capability (ambient file read)</td>
+                <th scope="row">Missing capability (ambient file read)</th>
                 <td><code>E204_MISSING_CAPABILITY</code></td>
-                <td><span class="status-block">BLOCKED</span></td>
+                <td><span class="status-block"><span aria-hidden="true">&#10005;</span> BLOCKED</span></td>
                 <td class="num">48.50 ms</td>
               </tr>
               <tr>
-                <td>Secret leak to stdout (<code>secret[str]</code> &rarr; <code>print</code>)</td>
+                <th scope="row">Secret leak to stdout (<code>secret[str]</code> &rarr; <code>print</code>)</th>
                 <td><code>E216_SECRET_LEAK</code></td>
-                <td><span class="status-block">BLOCKED</span></td>
+                <td><span class="status-block"><span aria-hidden="true">&#10005;</span> BLOCKED</span></td>
                 <td class="num">32.76 ms</td>
               </tr>
               <tr>
-                <td>Linear resource reuse / double-spend</td>
+                <th scope="row">Linear resource reuse / double-spend</th>
                 <td><code>E219_USE_AFTER_MOVE</code></td>
-                <td><span class="status-block">BLOCKED</span></td>
+                <td><span class="status-block"><span aria-hidden="true">&#10005;</span> BLOCKED</span></td>
                 <td class="num">46.66 ms</td>
               </tr>
               <tr>
-                <td>Heap allocation inside <code>#[no_heap]</code></td>
+                <th scope="row">Heap allocation inside <code>#[no_heap]</code></th>
                 <td><code>E262_NO_HEAP_VIOLATION</code></td>
-                <td><span class="status-block">BLOCKED</span></td>
+                <td><span class="status-block"><span aria-hidden="true">&#10005;</span> BLOCKED</span></td>
                 <td class="num">75.93 ms</td>
               </tr>
             </tbody>
@@ -950,17 +1016,26 @@
       const installCode = document.getElementById('install-code');
       document.querySelectorAll('[data-install]').forEach(btn => {
         btn.addEventListener('click', () => {
-          document.querySelectorAll('[data-install]').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('[data-install]').forEach(b => {
+            b.classList.remove('active');
+            b.setAttribute('aria-selected', 'false');
+          });
           btn.classList.add('active');
+          btn.setAttribute('aria-selected', 'true');
           installCode.textContent = INSTALL_CMDS[btn.dataset.install];
         });
       });
 
       const copyBtn = document.getElementById('copy-install');
+      const copyStatus = document.getElementById('copy-status');
       copyBtn.addEventListener('click', () => {
         navigator.clipboard.writeText(installCode.textContent).then(() => {
           copyBtn.textContent = 'Copied!';
-          setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1400);
+          if (copyStatus) copyStatus.textContent = 'Install command copied to clipboard.';
+          setTimeout(() => {
+            copyBtn.textContent = 'Copy';
+            if (copyStatus) copyStatus.textContent = '';
+          }, 1400);
         });
       });
 
@@ -971,14 +1046,18 @@
       function showCode(key) {
         const s = CODE_SAMPLES[key];
         codeDisplay.innerHTML = s.html;
-        codeStatus.textContent = s.status;
+        codeStatus.innerHTML = (s.ok ? '<span aria-hidden="true">&#10003;</span> ' : '<span aria-hidden="true">&#10005;</span> ') + s.status;
         codeStatus.className = s.ok ? 'status-pass' : 'status-block';
         codeMeta.textContent = s.meta;
       }
       document.querySelectorAll('[data-code]').forEach(btn => {
         btn.addEventListener('click', () => {
-          document.querySelectorAll('[data-code]').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('[data-code]').forEach(b => {
+            b.classList.remove('active');
+            b.setAttribute('aria-selected', 'false');
+          });
           btn.classList.add('active');
+          btn.setAttribute('aria-selected', 'true');
           showCode(btn.dataset.code);
         });
       });
@@ -986,9 +1065,8 @@
 
       // Theme toggle
       const themeBtn = document.getElementById('theme-toggle');
-      const savedTheme = localStorage.getItem('nc_theme') || 'dark';
-      document.documentElement.setAttribute('data-theme', savedTheme);
-      themeBtn.textContent = savedTheme === 'dark' ? 'Light' : 'Dark';
+      const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+      themeBtn.textContent = currentTheme === 'dark' ? 'Light' : 'Dark';
       themeBtn.addEventListener('click', () => {
         const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
         document.documentElement.setAttribute('data-theme', next);
