@@ -402,7 +402,7 @@ static void test_qpack_static_table_and_codec(void) {
             { (const uint8_t *)":authority", 10U, (const uint8_t *)"example.com", 11U }, /* name-ref 0 */
             { (const uint8_t *)"x-frame-options", 15U, (const uint8_t *)"sameorigin", 10U }, /* indexed 98 (>62 multi-byte) */
             { (const uint8_t *)"content-type", 12U, (const uint8_t *)"application/cbor", 16U }, /* name-ref 44 (>14 multi-byte) */
-            { (const uint8_t *)"x-nc-wave", 13U, (const uint8_t *)"w6-51", 5U }  /* literal name + value */
+            { (const uint8_t *)"x-nc-wave", 10U, (const uint8_t *)"w6-51", 5U }  /* literal name + value */
         };
         const size_t n_tx = sizeof(tx) / sizeof(tx[0]);
 

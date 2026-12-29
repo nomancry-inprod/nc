@@ -144,14 +144,14 @@ static void test_framing_and_errors(void) {
     /* Valid RequestHeader v2 roundtrip */
     nc_kafka_writer_init(&w, buf, sizeof(buf));
     assert(nc_kafka_begin_frame(&w, &size_pos) == NC_KAFKA_OK);
-    assert(nc_kafka_write_request_header_v2(&w, NC_KAFKA_API_API_VERSIONS, 3, 99, "nc", 6U) == NC_KAFKA_OK);
+    assert(nc_kafka_write_request_header_v2(&w, NC_KAFKA_API_API_VERSIONS, 3, 99, "nc", 2U) == NC_KAFKA_OK);
     assert(nc_kafka_end_frame(&w, size_pos, 1024U) == NC_KAFKA_OK);
     assert(nc_kafka_decode_frame(buf, w.pos, 1024U, &frame, &consumed) == NC_KAFKA_OK);
     assert(consumed == w.pos);
     nc_kafka_reader_init(&r, frame.payload, frame.size);
     assert(nc_kafka_read_request_header_v2(&r, &rh) == NC_KAFKA_OK);
     assert(rh.api_key == 18 && rh.api_version == 3 && rh.correlation_id == 99);
-    assert(rh.client_id.len == 6U && memcmp(rh.client_id.data, "nc", 6U) == 0);
+    assert(rh.client_id.len == 2U && memcmp(rh.client_id.data, "nc", 2U) == 0);
     assert(nc_kafka_reader_remaining(&r) == 0U);
 
     /* ResponseHeader v1 with tagged field skip */
@@ -185,12 +185,12 @@ static void test_api_versions(void) {
 
     /* Request v3 (flexible) */
     assert(nc_kafka_encode_api_versions_req(buf, sizeof(buf), &len,
-           3, 42, "nc-client", 13U, "nc", 6U, "3.2.0", 5U) == NC_KAFKA_OK);
+           3, 42, "nc-client", 9U, "nc", 2U, "3.2.0", 5U) == NC_KAFKA_OK);
     assert(nc_kafka_decode_frame(buf, len, 4096U, &frame, &consumed) == NC_KAFKA_OK);
     nc_kafka_reader_init(&r, frame.payload, frame.size);
     assert(nc_kafka_read_request_header_v2(&r, &rh) == NC_KAFKA_OK);
     assert(rh.api_key == NC_KAFKA_API_API_VERSIONS && rh.api_version == 3 && rh.correlation_id == 42);
-    assert(nc_kafka_read_compact_string(&r, &s) == NC_KAFKA_OK && s.len == 6U && memcmp(s.data, "nc", 6U) == 0);
+    assert(nc_kafka_read_compact_string(&r, &s) == NC_KAFKA_OK && s.len == 2U && memcmp(s.data, "nc", 2U) == 0);
     assert(nc_kafka_read_compact_string(&r, &s) == NC_KAFKA_OK && s.len == 5U && memcmp(s.data, "3.2.0", 5U) == 0);
     assert(nc_kafka_skip_tagged_fields(&r) == NC_KAFKA_OK);
     assert(nc_kafka_reader_remaining(&r) == 0U);
@@ -230,7 +230,7 @@ static void test_metadata(void) {
 
     /* Encode Metadata v7 request */
     assert(nc_kafka_encode_metadata_req(buf, sizeof(buf), &len,
-           7, 101, "nc", 6U, topics, 1U, true) == NC_KAFKA_OK);
+           7, 101, "nc", 2U, topics, 1U, true) == NC_KAFKA_OK);
     assert(nc_kafka_decode_frame(buf, len, 4096U, &frame, &consumed) == NC_KAFKA_OK);
     assert(consumed == len);
 
@@ -362,7 +362,7 @@ static void test_produce_and_fetch(void) {
 
     /* Produce v7 request */
     assert(nc_kafka_encode_produce_req(buf, sizeof(buf), &len,
-           7, 200, "nc", 6U, NULL, 0U, -1, 5000, "events", 6U, 0, batch, blen) == NC_KAFKA_OK);
+           7, 200, "nc", 2U, NULL, 0U, -1, 5000, "events", 6U, 0, batch, blen) == NC_KAFKA_OK);
     assert(nc_kafka_decode_frame(buf, len, 8192U, &frame, &consumed) == NC_KAFKA_OK);
     assert(consumed == len);
 
@@ -387,7 +387,7 @@ static void test_produce_and_fetch(void) {
 
     /* Fetch v11 request */
     assert(nc_kafka_encode_fetch_req(buf, sizeof(buf), &len,
-           11, 201, "nc", 6U, 500, 1, 65536, 0, "events", 6U, 0, 1000LL, 65536) == NC_KAFKA_OK);
+           11, 201, "nc", 2U, 500, 1, 65536, 0, "events", 6U, 0, 1000LL, 65536) == NC_KAFKA_OK);
     assert(nc_kafka_decode_frame(buf, len, 8192U, &frame, &consumed) == NC_KAFKA_OK);
     assert(consumed == len);
 

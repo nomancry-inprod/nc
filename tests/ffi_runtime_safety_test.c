@@ -138,7 +138,7 @@ static void test_cstr_helpers(void) {
     CHECK(out != NULL && out[0] == '\0', "empty cstr allocated");
     nc_cstr_free(out);
 
-    rc = nc_cstr_from_buf("nc-ffi", 10u, &out);
+    rc = nc_cstr_from_buf("nc-ffi", 6u, &out);
     CHECK(rc == NC_FFI_OK, "normal copy ok");
     CHECK(out != NULL && strcmp(out, "nc-ffi") == 0, "normal copy matches");
     nc_cstr_free(out);

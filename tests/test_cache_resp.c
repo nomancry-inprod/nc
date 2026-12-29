@@ -309,7 +309,7 @@ static void test_resp_encoding(void) {
     const char *exp_exp = "*3\r\n$6\r\nEXPIRE\r\n$3\r\nfoo\r\n$2\r\n60\r\n";
     const char *exp_h3 = "*2\r\n$5\r\nHELLO\r\n$1\r\n3\r\n";
     const char *exp_h3_full =
-        "*7\r\n$5\r\nHELLO\r\n$1\r\n3\r\n$4\r\nAUTH\r\n$4\r\nuser\r\n$4\r\npass\r\n$7\r\nSETNAME\r\n$6\r\nnc\r\n";
+        "*7\r\n$5\r\nHELLO\r\n$1\r\n3\r\n$4\r\nAUTH\r\n$4\r\nuser\r\n$4\r\npass\r\n$7\r\nSETNAME\r\n$2\r\nnc\r\n";
     const uint8_t bin_val[5] = { 0x00, 0x0d, 0x0a, 0xff, 0x41 };
     const char exp_bin[] = "*3\r\n$3\r\nSET\r\n$1\r\nb\r\n$5\r\n\x00\r\n\xff" "A\r\n";
 

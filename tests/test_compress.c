@@ -237,7 +237,7 @@ static void test_gzip_dynamic_huffman_and_multiblock(void) {
     size_t pos = 0;
     size_t i;
 
-    const char* part1 = "nc dynamic huffman interop test payload! AAAAABBBBCCCDDE";
+    const char* part1 = "isurus dynamic huffman interop test payload! AAAAABBBBCCCDDE";
     const char* part2 = "0123456789abcdef";
     for (i = 0; i < 40; i++) {
         memcpy(expected + pos, part1, 60);

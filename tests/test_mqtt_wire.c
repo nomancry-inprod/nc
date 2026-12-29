@@ -139,12 +139,12 @@ static void test_connect_connack(void) {
         c.clean_start = 1U;
         c.keep_alive = 60U;
         c.client_id = "nc-311";
-        c.client_id_len = 10U;
+        c.client_id_len = 7U;
         c.has_will = 1U;
         c.will_qos = 1U;
         c.will_retain = 1U;
         c.will_topic = "clients/nc/status";
-        c.will_topic_len = 21U;
+        c.will_topic_len = 17U;
         c.will_payload = will_pay;
         c.will_payload_len = 7U;
         c.has_username = 1U;
@@ -161,9 +161,9 @@ static void test_connect_connack(void) {
             d.protocol_level == NC_MQTT_PROTO_311 &&
             d.clean_start == 1U &&
             d.keep_alive == 60U &&
-            d.client_id_len == 10U && memcmp(d.client_id, "nc-311", 10U) == 0 &&
+            d.client_id_len == 7U && memcmp(d.client_id, "nc-311", 7U) == 0 &&
             d.has_will == 1U && d.will_qos == 1U && d.will_retain == 1U &&
-            d.will_topic_len == 21U && memcmp(d.will_topic, "clients/nc/status", 21U) == 0 &&
+            d.will_topic_len == 17U && memcmp(d.will_topic, "clients/nc/status", 17U) == 0 &&
             d.will_payload_len == 7U && memcmp(d.will_payload, will_pay, 7U) == 0 &&
             d.has_username == 1U && d.username_len == 5U && memcmp(d.username, "alice", 5U) == 0 &&
             d.has_password == 1U && d.password_len == sizeof(pw) && memcmp(d.password, pw, sizeof(pw)) == 0);

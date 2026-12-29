@@ -169,7 +169,7 @@ static void test_lenenc_str_edge_cases(void) {
 
     assert(nc_mysql_write_lenenc_str(&w, NULL, 0u, true) == NC_MYSQL_OK);
     assert(nc_mysql_write_lenenc_str(&w, (const uint8_t*)"", 0u, false) == NC_MYSQL_OK);
-    assert(nc_mysql_write_lenenc_str(&w, (const uint8_t*)"nc", 6u, false) == NC_MYSQL_OK);
+    assert(nc_mysql_write_lenenc_str(&w, (const uint8_t*)"nc", 2u, false) == NC_MYSQL_OK);
 
     const uint8_t* cur = buf;
     size_t rem = w.pos;
@@ -185,7 +185,7 @@ static void test_lenenc_str_edge_cases(void) {
 
     /* Regular string */
     assert(nc_mysql_read_lenenc_str(&cur, &rem, &s) == NC_MYSQL_OK);
-    assert(!s.is_null && s.len == 6u && memcmp(s.data, "nc", 6u) == 0);
+    assert(!s.is_null && s.len == 2u && memcmp(s.data, "nc", 2u) == 0);
     assert(rem == 0u);
 
     /* Truncated string payload */
