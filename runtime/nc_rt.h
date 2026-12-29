@@ -1652,9 +1652,10 @@ static inline bool nc_str_contains(nc_str hay, nc_str needle) {
 
 static inline nc_str nc_str_trim(nc_str s) {
     if (!s) return "";
+    size_t slen = nc_str_len_fast(s);
     const char* start = s;
-    while (*start == ' ' || *start == '\t' || *start == '\n' || *start == '\r') start++;
-    const char* end = start + strlen(start);
+    const char* end = s + slen;
+    while (start < end && (*start == ' ' || *start == '\t' || *start == '\n' || *start == '\r')) start++;
     while (end > start && (end[-1] == ' ' || end[-1] == '\t' || end[-1] == '\n' || end[-1] == '\r')) end--;
     size_t n = (size_t)(end - start);
     char* out = (char*)malloc(n + 1);
@@ -1667,18 +1668,23 @@ static inline nc_str nc_str_trim(nc_str s) {
 static inline bool nc_str_eq(nc_str a, nc_str b) {
     if (a == b) return true;
     if (!a || !b) return false;
-    return strcmp(a, b) == 0;
+    size_t la = nc_str_len_fast(a);
+    size_t lb = nc_str_len_fast(b);
+    if (la != lb) return false;
+    return memcmp(a, b, la) == 0;
 }
 
 static inline bool nc_str_starts_with(nc_str s, nc_str prefix) {
     if (!s || !prefix) return false;
-    size_t plen = strlen(prefix);
-    return strncmp(s, prefix, plen) == 0;
+    size_t plen = nc_str_len_fast(prefix);
+    size_t slen = nc_str_len_fast(s);
+    if (slen < plen) return false;
+    return memcmp(s, prefix, plen) == 0;
 }
 
 static inline nc_str nc_str_slice(nc_str s, int64_t start, int64_t end) {
     if (!s) return "";
-    int64_t slen = (int64_t)strlen(s);
+    int64_t slen = (int64_t)nc_str_len_fast(s);
     if (start < 0) start = 0;
     if (end > slen) end = slen;
     if (start >= end) return "";

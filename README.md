@@ -234,7 +234,7 @@ Piped output leaves the excerpt out. Set `NC_DISPLAY=rich` or `plain` to choose 
 
 ## Libraries
 
-The [`packages/`](packages/) folder has 116 libraries. Most need no capabilities: they parse, check or build values, and your program does the I/O.
+The [`packages/`](packages/) folder has 118 libraries. Most need no capabilities: they parse, check or build values, and your program does the I/O.
 
 | Area | Packages |
 |---|---|
