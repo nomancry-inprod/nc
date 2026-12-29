@@ -1810,7 +1810,7 @@ pub fn sum_point() -> i64 {
         let m = parse(src);
         let bin = compile_to_wasm(&m, WasmTarget::Browser).expect("compile browser");
         assert_eq!(&bin[0..8], &[0x00, 0x61, 0x73, 0x6D, 0x01, 0x00, 0x00, 0x00]);
-        assert!(bin.windows(12).any(|w| w == b"nc_print"));
+        assert!(bin.windows(8).any(|w| w == b"nc_print"));
         assert!(bin.windows(3).any(|w| w == b"fib"));
 
         let wat = emit_wat(&m, WasmTarget::Browser).expect("emit browser wat");

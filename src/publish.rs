@@ -471,13 +471,57 @@ pub fn write_yank_record(
     Ok(path)
 }
 
+/// Loads a legacy-record allowlist file.
+///
+/// Format: one entry per line, `<64-hex-sha256>  <registry-relative-path>`
+/// (an optional `sha256:` prefix and trailing `#` comment are accepted; blank
+/// lines and `#` comments are ignored). Digests are taken over LF-normalized
+/// record bytes. Allowlisting is exact: editing a single byte of a legacy
+/// record disables its exemption and triggers normal verification failures.
+pub fn load_legacy_allowlist(path: &Path) -> Result<BTreeMap<String, String>, String> {
+    let text = fs::read_to_string(path)
+        .map_err(|e| format!("failed to read legacy allowlist '{}': {}", path.display(), e))?;
+    let mut out = BTreeMap::new();
+    for (idx, raw) in text.lines().enumerate() {
+        let line = raw.split('#').next().unwrap_or("").trim();
+        if line.is_empty() {
+            continue;
+        }
+        let mut parts = line.split_whitespace();
+        let digest_raw = parts.next().unwrap_or("");
+        let rel_raw = parts.next().unwrap_or("");
+        if parts.next().is_some() {
+            return Err(format!(
+                "invalid legacy allowlist entry at {}:{}: expected '<sha256> <path>'",
+                path.display(),
+                idx + 1
+            ));
+        }
+        let digest = digest_raw.strip_prefix("sha256:").unwrap_or(digest_raw);
+        if digest.len() != 64
+            || !digest.chars().all(|c| c.is_ascii_hexdigit())
+            || rel_raw.is_empty()
+        {
+            return Err(format!(
+                "invalid legacy allowlist entry at {}:{}: bad digest or path",
+                path.display(),
+                idx + 1
+            ));
+        }
+        let rel = rel_raw.replace('\\', "/");
+        out.insert(rel, digest.to_ascii_lowercase());
+    }
+    Ok(out)
+}
+
 /// Verifies every signed record under `registry_root`.
-/// Returns `(checked, signed, failures)`.
+/// Returns `(checked, signed, legacy_allowed, failures)`.
 pub fn verify_registry(
     registry_root: &Path,
     require_signature: bool,
     check_sources: bool,
-) -> Result<(usize, usize, Vec<String>), String> {
+    legacy_allowlist: Option<&BTreeMap<String, String>>,
+) -> Result<(usize, usize, usize, Vec<String>), String> {
     let packages = registry_root.join("packages");
     if !packages.is_dir() {
         return Err(format!(
@@ -487,6 +531,7 @@ pub fn verify_registry(
     }
     let mut checked = 0usize;
     let mut signed = 0usize;
+    let mut legacy_allowed = 0usize;
     let mut failures: Vec<String> = Vec::new();
     let mut package_dirs: Vec<PathBuf> = fs::read_dir(&packages)
         .map_err(|e| format!("failed to read '{}': {}", packages.display(), e))?
@@ -524,6 +569,20 @@ pub fn verify_registry(
                     continue;
                 }
             };
+            if let Some(allowlist) = legacy_allowlist {
+                let rel_path = file
+                    .strip_prefix(registry_root)
+                    .unwrap_or(&file)
+                    .to_string_lossy()
+                    .replace('\\', "/");
+                let digest = registry::record_file_sha256(&text);
+                let digest = digest.strip_prefix("sha256:").unwrap_or(&digest);
+                if allowlist.get(&rel_path).map(|d| d == digest).unwrap_or(false) {
+                    signed += 1;
+                    legacy_allowed += 1;
+                    continue;
+                }
+            }
             let Some(sig) = &record.signature else {
                 if require_signature {
                     failures.push(format!(
@@ -596,7 +655,7 @@ pub fn verify_registry(
             }
         }
     }
-    Ok((checked, signed, failures))
+    Ok((checked, signed, legacy_allowed, failures))
 }
 
 fn check_record_source(
@@ -713,7 +772,7 @@ mod tests {
         assert!(yank_path.is_file());
         assert!(write_yank_record(tmp.path(), &yank_in, &yank_text).is_err());
 
-        let (checked, signed, failures) = verify_registry(tmp.path(), true, false).unwrap();
+        let (checked, signed, _, failures) = verify_registry(tmp.path(), true, false, None).unwrap();
         assert_eq!(checked, 2);
         assert_eq!(signed, 2);
         assert!(failures.is_empty(), "{:?}", failures);
@@ -741,7 +800,7 @@ mod tests {
         let (yank_text, _) = build_signed_yank_record(&yank_in, &key).unwrap();
         write_yank_record(tmp.path(), &yank_in, &yank_text).unwrap();
 
-        let (_, _, failures) = verify_registry(tmp.path(), true, false).unwrap();
+        let (_, _, _, failures) = verify_registry(tmp.path(), true, false, None).unwrap();
         assert_eq!(failures.len(), 1, "{:?}", failures);
         assert!(failures[0].contains("record_sha256 mismatch"), "{}", failures[0]);
 
@@ -775,7 +834,7 @@ mod tests {
         let (yank_text, _) = build_signed_yank_record(&yank_in, &attacker_key).unwrap();
         write_yank_record(tmp.path(), &yank_in, &yank_text).unwrap();
 
-        let (_, _, failures) = verify_registry(tmp.path(), true, false).unwrap();
+        let (_, _, _, failures) = verify_registry(tmp.path(), true, false, None).unwrap();
         assert_eq!(failures.len(), 1, "{:?}", failures);
         assert!(
             failures[0].contains("does not match original publisher public_key"),

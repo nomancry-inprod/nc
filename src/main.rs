@@ -2245,17 +2245,22 @@ fn cmd_registry(args: &[String]) -> i32 {
         return 0;
     }
     if args.first().map(|s| s.as_str()) != Some("verify") {
-        eprintln!("usage: nc registry verify [--registry <url-or-dir>] [--require-signature] [--check-sources]");
+        eprintln!("usage: nc registry verify [--registry <url-or-dir>] [--require-signature] [--check-sources] [--legacy-allowlist <file>]");
         return 2;
     }
     let mut registry_opt: Option<String> = None;
     let mut require_signature = false;
     let mut check_sources = false;
+    let mut legacy_allowlist_opt: Option<String> = None;
     let mut i = 1;
     while i < args.len() {
         match args[i].as_str() {
             "--registry" if i + 1 < args.len() => {
                 registry_opt = Some(args[i + 1].clone());
+                i += 1;
+            }
+            "--legacy-allowlist" if i + 1 < args.len() => {
+                legacy_allowlist_opt = Some(args[i + 1].clone());
                 i += 1;
             }
             "--require-signature" => require_signature = true,
@@ -2280,25 +2285,42 @@ fn cmd_registry(args: &[String]) -> i32 {
             }
         }
     };
-    match publish::verify_registry(&registry_root, require_signature, check_sources) {
-        Ok((checked, signed, failures)) => {
+    let legacy_allowlist = match legacy_allowlist_opt {
+        Some(path) => match publish::load_legacy_allowlist(Path::new(&path)) {
+            Ok(map) => Some(map),
+            Err(e) => {
+                eprintln!("{}", e);
+                return 1;
+            }
+        },
+        None => None,
+    };
+    match publish::verify_registry(
+        &registry_root,
+        require_signature,
+        check_sources,
+        legacy_allowlist.as_ref(),
+    ) {
+        Ok((checked, signed, legacy_allowed, failures)) => {
             for failure in &failures {
                 eprintln!("FAIL {}", failure);
             }
             if !failures.is_empty() {
                 eprintln!(
-                    "registry verification failed: {} record(s) checked, {} signed, {} failure(s)",
+                    "registry verification failed: {} record(s) checked, {} signed, {} legacy-allowlisted, {} failure(s)",
                     checked,
                     signed,
+                    legacy_allowed,
                     failures.len()
                 );
                 return 1;
             }
             println!(
-                "verified registry '{}': {} record(s) checked, {} signed",
+                "verified registry '{}': {} record(s) checked, {} signed, {} legacy-allowlisted",
                 registry_root.display(),
                 checked,
-                signed
+                signed,
+                legacy_allowed
             );
             0
         }
