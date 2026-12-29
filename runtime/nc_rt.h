@@ -1708,7 +1708,9 @@ static inline int64_t nc_args_len(void) {
     return (int64_t)nc_g_argc;
 }
 
-#if defined(__SSE2__)
+#if defined(__AVX2__)
+#include <immintrin.h>
+#elif defined(__SSE2__)
 #include <emmintrin.h>
 #endif
 
@@ -1727,6 +1729,37 @@ static inline const char* nc_str_find_needle(const char* p, const char* end,
     unsigned char mid = (unsigned char)needle[mid_idx];
     const char* limit = p + (hlen - nlen + 1U);
     const char* cur = p;
+#if defined(__AVX2__)
+    if ((size_t)(limit - cur) >= 32U) {
+        const __m256i v_first256 = _mm256_set1_epi8((char)first);
+        const __m256i v_last256 = _mm256_set1_epi8((char)last);
+        const size_t last_off256 = nlen - 1U;
+        while ((size_t)(limit - cur) >= 32U) {
+            __m256i b_first = _mm256_loadu_si256((const __m256i*)(const void*)cur);
+            __m256i b_last = _mm256_loadu_si256((const __m256i*)(const void*)(cur + last_off256));
+            __m256i eq = _mm256_and_si256(_mm256_cmpeq_epi8(b_first, v_first256),
+                                          _mm256_cmpeq_epi8(b_last, v_last256));
+            unsigned int mask = (unsigned int)_mm256_movemask_epi8(eq);
+            while (mask != 0U) {
+#if defined(__GNUC__) || defined(__clang__)
+                int bit = __builtin_ctz(mask);
+#else
+                int bit = 0;
+                while (((mask >> bit) & 1U) == 0U) bit++;
+#endif
+                const char* hit = cur + bit;
+                if (nlen == 2U) return hit;
+                if ((unsigned char)hit[mid_idx] == mid) {
+                    if (nlen == 3U || memcmp(hit + 1, needle + 1, nlen - 2U) == 0) {
+                        return hit;
+                    }
+                }
+                mask &= mask - 1U;
+            }
+            cur += 32;
+        }
+    }
+#endif
 #if defined(__SSE2__)
     if ((size_t)(limit - cur) >= 16U) {
         const __m128i v_first = _mm_set1_epi8((char)first);
@@ -1778,15 +1811,15 @@ static inline nc_str nc_str_replace(nc_str s, nc_str from, nc_str to) {
     const char* src = s ? s : "";
     const char* needle = from ? from : "";
     const char* repl = to ? to : "";
-    size_t nlen = strlen(needle);
-    size_t slen = strlen(src);
+    size_t nlen = nc_str_len_fast(needle);
+    size_t slen = nc_str_len_fast(src);
     if (nlen == 0) {
         char* copy = (char*)malloc(slen + 1);
         if (!copy) nc_oom();
         memcpy(copy, src, slen + 1);
         return nc_str_own(copy);
     }
-    size_t rlen = strlen(repl);
+    size_t rlen = nc_str_len_fast(repl);
     const char* end = src + slen;
     /* Single-pass fast path when replacement length equals needle length:
        out_len == slen is already known without a counting pass. */
