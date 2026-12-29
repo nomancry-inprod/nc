@@ -843,7 +843,9 @@ static inline size_t nc_str_rc_hash(uintptr_t p) {
     return (size_t)x;
 }
 
+static inline void nc_str_cc_flush_shard(nc_str_rc_shard* sh);
 static inline void nc_str_rc_grow(nc_str_rc_shard* sh) {
+    if (!nc_str_rc_mt) nc_str_cc_flush_shard(sh);
     size_t live = (sh->live > 0) ? (size_t)sh->live : 0U;
     size_t new_cap = sh->cap == 0U
         ? 16U
@@ -935,6 +937,43 @@ static inline void nc_str_rc_bump_len_gen(nc_str_rc_shard* sh) {
 #endif
 }
 
+/* Single-threaded 1-slot cache for in-place nc_str_concat_take appends.
+ * Avoids shard lookup, open-addressing probe, and len_gen bump on repeated appends.
+ * Always flushed before any mutation/alias/drop/len read or transition to MT mode. */
+static uintptr_t nc_str_cc_ptr = 0U;
+static size_t nc_str_cc_len = 0U;
+static size_t nc_str_cc_cap = 0U;
+static nc_str_rc_shard* nc_str_cc_sh = NULL;
+static size_t nc_str_cc_idx = 0U;
+
+static inline void nc_str_cc_flush(void) {
+    if (nc_str_cc_ptr != 0U) {
+        nc_str_rc_shard* sh = nc_str_cc_sh;
+        size_t idx = nc_str_cc_idx;
+        if (sh && idx < sh->cap && sh->tab[idx].state == 1U && sh->tab[idx].ptr == nc_str_cc_ptr) {
+            sh->tab[idx].len = nc_str_cc_len;
+            nc_str_rc_bump_len_gen(sh);
+        }
+        nc_str_cc_ptr = 0U;
+        nc_str_cc_len = 0U;
+        nc_str_cc_cap = 0U;
+        nc_str_cc_sh = NULL;
+        nc_str_cc_idx = 0U;
+    }
+}
+
+static inline void nc_str_cc_flush_if(uintptr_t ptr) {
+    if (!nc_str_rc_mt && nc_str_cc_ptr == ptr) {
+        nc_str_cc_flush();
+    }
+}
+
+static inline void nc_str_cc_flush_shard(nc_str_rc_shard* sh) {
+    if (nc_str_cc_sh == sh) {
+        nc_str_cc_flush();
+    }
+}
+
 static inline char* nc_str_own(char* ptr) {
     if (!ptr) return NULL;
     nc_str_rc_shard* sh = nc_str_rc_shard_of((uintptr_t)ptr);
@@ -973,6 +1012,7 @@ static inline char* nc_str_own(char* ptr) {
 
 static inline nc_str nc_str_inc(nc_str s) {
     if (!s || nc_str_is_static(s)) return s;
+    nc_str_cc_flush_if((uintptr_t)s);
     nc_str_rc_shard* sh = nc_str_rc_shard_of((uintptr_t)s);
     if (nc_str_rc_live_fast(sh) == 0) return s;
     nc_str_rc_lock(sh);
@@ -996,6 +1036,7 @@ static inline void nc_zeroize(void* ptr, size_t len);
 
 static inline void nc_str_release(nc_str s, bool wipe) {
     if (!s || nc_str_is_static(s)) return;
+    nc_str_cc_flush_if((uintptr_t)s);
     nc_str_rc_shard* sh = nc_str_rc_shard_of((uintptr_t)s);
     if (nc_str_rc_live_fast(sh) == 0) return;
     uintptr_t to_free = 0U;
@@ -1106,6 +1147,7 @@ static NC_STR_LEN_NOINLINE int64_t nc_str_len_slow(nc_str s, nc_str_rc_shard* sh
 static inline int64_t nc_str_len(nc_str s) {
     if (NC_STR_LEN_UNLIKELY(!s)) return 0;
     uintptr_t key = (uintptr_t)s;
+    if (!nc_str_rc_mt && key == nc_str_cc_ptr) return (int64_t)nc_str_cc_len;
     nc_str_rc_shard* sh = nc_str_rc_shard_of(key);
     uint64_t gen = nc_str_rc_len_gen_fast(sh);
 #if defined(NC_STR_LEN_TLS)
@@ -1502,6 +1544,15 @@ static inline size_t nc_str_next_cap(size_t current, size_t needed) {
 static inline nc_str nc_str_concat_take(nc_str a, nc_str b) {
     const char* sb = b ? b : "";
     size_t lb = strlen(sb);
+    if (!nc_str_rc_mt && a && a != b && (uintptr_t)a == nc_str_cc_ptr) {
+        size_t la = nc_str_cc_len;
+        if (la + lb + 1U <= nc_str_cc_cap) {
+            memcpy((char*)a + la, sb, lb + 1U);
+            nc_str_cc_len = la + lb;
+            return a;
+        }
+        nc_str_cc_flush();
+    }
     if (a && a != b) {
         nc_str_rc_shard* sh = nc_str_rc_shard_of((uintptr_t)a);
         if (nc_str_rc_live_fast(sh) > 0) {
@@ -1523,11 +1574,24 @@ static inline nc_str nc_str_concat_take(nc_str a, nc_str b) {
                             if (cap > 0U && la + lb + 1U <= cap) {
                                 memcpy((char*)a + la, sb, lb + 1U);
                                 sh->tab[idx].len = la + lb;
-                                nc_str_rc_bump_len_gen(sh);
+                                if (!nc_str_rc_mt) {
+                                    nc_str_cc_flush();
+                                    nc_str_cc_ptr = key;
+                                    nc_str_cc_len = la + lb;
+                                    nc_str_cc_cap = cap;
+                                    nc_str_cc_sh = sh;
+                                    nc_str_cc_idx = idx;
+                                } else {
+                                    nc_str_rc_bump_len_gen(sh);
+                                }
                                 nc_str_rc_unlock(sh);
                                 return a;
                             }
                             /* Remove old table entry before realloc so moved pointers re-hash cleanly. */
+                            if (!nc_str_rc_mt && nc_str_cc_ptr == key) {
+                                nc_str_cc_ptr = 0U;
+                                nc_str_cc_sh = NULL;
+                            }
                             nc_str_rc_erase_at(sh, idx, mask);
                             nc_str_rc_bump_len_gen(sh);
                             nc_str_rc_live_add(sh, -1);
@@ -2817,7 +2881,7 @@ static inline void nc_scope_spawn(nc_scope* s, void* (*fn)(void*), void* arg) {
     if (!ta) nc_oom();
     ta->fn = fn;
     ta->arg = arg;
-    if (!nc_str_rc_mt) nc_str_rc_mt = 1;
+    if (!nc_str_rc_mt) { nc_str_cc_flush(); nc_str_rc_mt = 1; }
     uintptr_t h = _beginthreadex(NULL, 0, nc_win_thread_trampoline, ta, 0, NULL);
     if (h == 0) {
         free(ta);
@@ -2860,7 +2924,7 @@ static inline void nc_scope_spawn(nc_scope* s, void* (*fn)(void*), void* arg) {
         s->threads = nt;
         s->cap = ncap;
     }
-    if (!nc_str_rc_mt) nc_str_rc_mt = 1;
+    if (!nc_str_rc_mt) { nc_str_cc_flush(); nc_str_rc_mt = 1; }
     if (pthread_create(&s->threads[s->len], NULL, fn, arg) != 0) {
         fprintf(stderr, "NC CONCURRENCY FAILURE: pthread_create failed\n");
         exit(104);
@@ -11331,7 +11395,7 @@ static inline int nc_chan_cv_wait_ms(pthread_cond_t* cv, pthread_mutex_t* mu, in
     } NAME##_buf; \
     typedef NAME##_buf* NAME; \
     static inline NAME NAME##_new(int64_t cap) { \
-        if (!nc_str_rc_mt) nc_str_rc_mt = 1; \
+        if (!nc_str_rc_mt) { nc_str_cc_flush(); nc_str_rc_mt = 1; } \
         int64_t c_cap = cap < 1 ? 1 : cap; \
         NAME c = (NAME)malloc(sizeof(NAME##_buf)); \
         if (!c) nc_oom(); \
