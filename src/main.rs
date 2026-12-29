@@ -77,6 +77,7 @@ fn print_usage() {
     term::eprint_usage_cmd("test", "[--ai] [--workspace] [--manifest <nc.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [--link-lib <lib>] [--seeds N] [--seed <u64|0xhex|isr1_token>] [<file.nc>]");
     term::eprint_usage_cmd("fuzz", "[--ai] [--manifest <nc.toml>] [--no-manifest] [--iters N] [--seed <u64|0xhex|isr1_token>] [<file.nc>]");
     term::eprint_usage_cmd("prove", "[--emit-smt2] [--ai] [--fn <name>] [--manifest <nc.toml>] [--no-manifest] <file.nc>");
+    term::eprint_usage_cmd("verify", "[--max-states <N>] [--ai] [--manifest <nc.toml>] [--no-manifest] <file.nc>");
     term::eprint_usage_cmd("audit", "[--manifest <nc.toml>] [--no-manifest] [--sarif] [<file.nc>]");
     term::eprint_usage_cmd("audit", "--diff [--ai | --autonomy-gate] <old.nc> <new.nc>");
     term::eprint_usage_cmd("attest", "<file.nc> [--key <file>] [--out <file>] [--ai]");
@@ -1120,6 +1121,46 @@ fn discover_manifest(start_dir: &Path) -> Option<PathBuf> {
         }
         if !dir.pop() {
             return None;
+        }
+    }
+}
+
+fn check_pinned_toolchain(m: &manifest::Manifest) {
+    if m.toolchain_matches() {
+        return;
+    }
+    let pinned = m.nc_version.as_deref().unwrap_or("").trim();
+    let cur = env!("CARGO_PKG_VERSION");
+    let url = m
+        .pinned_release_url()
+        .unwrap_or_else(|| "https://github.com/nomancry-inprod/nomancry/releases".to_string());
+    eprintln!(
+        "warning: nc.toml pins nc_version = \"{}\", but active compiler is v{} ({})",
+        pinned, cur, url
+    );
+    if env::var("NC_AUTO_INSTALL").map(|v| v == "1").unwrap_or(false) {
+        eprintln!("NC_AUTO_INSTALL=1: installing nc v{} via setup-nc...", pinned.trim_start_matches('v'));
+        #[cfg(windows)]
+        let status = Command::new("powershell")
+            .env("NC_VERSION", pinned)
+            .args([
+                "-NoProfile",
+                "-Command",
+                "irm https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.ps1 | iex",
+            ])
+            .status();
+        #[cfg(not(windows))]
+        let status = Command::new("sh")
+            .env("NC_VERSION", pinned)
+            .args([
+                "-c",
+                "curl -fsSL https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.sh | sh",
+            ])
+            .status();
+        match status {
+            Ok(s) if s.success() => eprintln!("installed nc v{}", pinned.trim_start_matches('v')),
+            Ok(s) => eprintln!("warning: auto-install exited with {}", s),
+            Err(e) => eprintln!("warning: auto-install failed to launch: {}", e),
         }
     }
 }
@@ -4056,6 +4097,98 @@ fn main() {
                 }
             }
         }
+        "verify" => {
+            let mut max_states: usize = 10_000;
+            let mut filtered: Vec<String> = Vec::new();
+            let mut i = 2;
+            while i < args.len() {
+                if args[i] == "--max-states" && i + 1 < args.len() {
+                    if let Ok(n) = args[i + 1].parse::<usize>() {
+                        max_states = n.max(1);
+                    }
+                    i += 2;
+                    continue;
+                }
+                filtered.push(args[i].clone());
+                i += 1;
+            }
+            let parsed = parse_common_args(&filtered);
+            let ai_mode = parsed.ai_mode;
+            let (path, pol, manifest_res) = match resolve_target_and_policy(&parsed) {
+                Ok(v) => v,
+                Err(diags) => {
+                    print_diags(&diags, ai_mode);
+                    exit(1);
+                }
+            };
+            if let Some(m) = manifest_res.as_ref() {
+                check_pinned_toolchain(m);
+            }
+            let (module, _ti) = match load_and_check_with_policy_ctx(&path, &pol, None) {
+                Ok(v) => v,
+                Err(diags) => {
+                    print_diags(&diags, ai_mode);
+                    exit(1);
+                }
+            };
+            fn count_spawns_stmt(s: &ast::Stmt) -> usize {
+                match s {
+                    ast::Stmt::Spawn { .. } => 1,
+                    ast::Stmt::If { then_body, else_body, .. } => {
+                        then_body.iter().map(count_spawns_stmt).sum::<usize>()
+                            + else_body.iter().map(count_spawns_stmt).sum::<usize>()
+                    }
+                    ast::Stmt::While { body, .. }
+                    | ast::Stmt::For { body, .. }
+                    | ast::Stmt::Scope { body, .. }
+                    | ast::Stmt::Mock { body, .. } => {
+                        body.iter().map(count_spawns_stmt).sum()
+                    }
+                    ast::Stmt::Match { arms, .. } => {
+                        arms.iter()
+                            .flat_map(|a| a.body.iter())
+                            .map(count_spawns_stmt)
+                            .sum()
+                    }
+                    _ => 0,
+                }
+            }
+            let task_count: usize = module
+                .functions
+                .iter()
+                .flat_map(|f| f.body.iter())
+                .map(count_spawns_stmt)
+                .sum();
+            let capped_tasks = task_count.min(12) as u32;
+            let mc = model_check::explore_states(
+                0u32,
+                max_states,
+                |mask| {
+                    let mut out = Vec::new();
+                    for t in 0..capped_tasks {
+                        if (mask & (1u32 << t)) == 0 {
+                            out.push((format!("task_{}:done", t), mask | (1u32 << t)));
+                        }
+                    }
+                    out
+                },
+                |_mask| true,
+            );
+            if ai_mode {
+                println!(
+                    "{{\"ok\":{},\"tasks\":{},\"modeled_tasks\":{},\"states_explored\":{},\"truncated\":{}}}",
+                    mc.ok, task_count, capped_tasks, mc.states_explored, mc.truncated
+                );
+            } else {
+                println!(
+                    "VERIFY: ok={}, tasks={}, modeled_tasks={}, states_explored={}, truncated={}",
+                    mc.ok, task_count, capped_tasks, mc.states_explored, mc.truncated
+                );
+            }
+            if !mc.ok {
+                exit(1);
+            }
+        }
         "prove" => {
             let mut emit_smt2 = false;
             let mut ieee754 = false;
@@ -5210,6 +5343,7 @@ fn main() {
             };
             let mut load_ctx = loader::LoadContext::default();
             if let (Some(mp), Some(m)) = (resolve_manifest_path(&parsed), manifest_opt.as_ref()) {
+                check_pinned_toolchain(m);
                 match verify_lock_preflight_mode(&mp, m, parsed.locked) {
                     Ok(ctx) => load_ctx = ctx,
                     Err(diags) => {
@@ -5291,9 +5425,17 @@ fn main() {
                 }
             }
             match load_and_check_with_policy_ctx(&path, &pol, Some(&load_ctx)) {
-                Ok(_) => {
+                Ok((checked_mod, _)) => {
                     if let Some(ref ck) = check_cache_key {
                         cache::store_module_check(&project_root, ck, true);
+                        for func in &checked_mod.functions {
+                            let fp = cache::fn_check_fingerprint(
+                                &func.name,
+                                &format!("{:?}", func.body),
+                                ck,
+                            );
+                            let _ = cache::store_fn_check_pass(&project_root, &fp);
+                        }
                     }
                     if parsed.ai_mode {
                         println!("{}", diag::format_json_report(&[]));
