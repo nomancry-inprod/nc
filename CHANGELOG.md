@@ -8,6 +8,11 @@ For the full historical changelog across earlier releases, see [`docs/changelog.
 Commits on `main` after tag `v3.6.0` (`c594f18..HEAD`; `Cargo.toml` version is `3.6.0`):
 
 ### Added
+- **Typed routing attributes** (`700bbdc`, 2026-12-29): added typed routing attributes with OpenAPI schema generation.
+- **CLI scaffold generators** (`3a594cf`, 2026-12-29): added `nc make model|controller|migration` generators.
+- **Built-in `nc_reflex` module** (PR #34, `a24252d`, 2026-12-29): embedded `nc_reflex` into `BUILTIN_MODULES` in `src/loader.rs` alongside `http_server`.
+- **Built-in backend stdlib & hardened template** (PR #35, `af2a3fd`, 2026-12-29): embedded 5 zero-import modules (`env_config`, `http_security_headers`, `health_probe`, `idempotency_store`, `json_codec`) and hardened `nc new/init --template backend` with `/readyz` and security headers.
+- **Built-in stdlib batch 2**: embedded 8 more zero-import pure modules (`http_router`, `cors_policy`, `http_problem`, `obs_log`, `openapi`, `pagination`, `rate_limit`, `cli_args`; 15 total built-ins).
 - **Full backend stack** (PR #29, `bf67042`, 2026-12-29): `derive(OpenApi, Validate)`, Web Framework, live HTTP client, `nc db` CLI, and `nc_connectors`.
 - **Binary-safe TCP hex primitives** (PR #27, `b70e4ea`, 2026-12-29): added `tcp_read_exact_hex` and `tcp_write_hex` runtime primitives.
 - **Pure applied-math package** (PR #31, `19eec56`, 2026-12-29): added `nc_math_ops` (subsequently renamed to `nc_reflex` in PR #32).
@@ -17,6 +22,9 @@ Commits on `main` after tag `v3.6.0` (`c594f18..HEAD`; `Cargo.toml` version is `
 - **Package rename** (PR #32, `0693c7e`, 2026-12-29): renamed `nc_math_ops` to `nc_reflex`.
 
 ### Fixed
+- **Cache GC sidecar extension** (`src/cache.rs`): updated protected sidecar check from legacy `*.isr_hash` to `*.nc_hash` (matching `src/main.rs`).
+- **MCP bindgen preview prefix** (`src/mcp.rs`): renamed legacy `isr_` FFI symbol prefix to `nc_` in C/Rust/Python emitters and tests.
+- **Registry default URL** (PR #36, `d70aa77`, 2026-12-29): updated `DEFAULT_REGISTRY_URL` to `https://github.com/nomancry-inprod/registry.git` and cleared legacy `benthica` URL fixtures in `src/`.
 - **CI** (PR #26, `3db3ece`, 2026-12-28): use runner PostgreSQL for Notes API recovery.
 
 ### Documentation

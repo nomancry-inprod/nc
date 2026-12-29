@@ -940,7 +940,7 @@ fn is_hex16(s: &str) -> bool {
 }
 
 fn collect_protected_from_file(path: &Path, out: &mut HashSet<String>) {
-    if path.extension().and_then(|e| e.to_str()) != Some("isr_hash") {
+    if path.extension().and_then(|e| e.to_str()) != Some("nc_hash") {
         return;
     }
     if let Ok(content) = fs::read_to_string(path) {
@@ -1019,7 +1019,7 @@ struct CacheEntry {
 /// Garbage-collects `.nc/cache/` and `.nc/mod_cache/` under `project_root`.
 ///
 /// - Acquires `.gc.lock` atomically (reaping locks older than 3600s).
-/// - Protects entries whose 16-hex prefix appears in any `*.isr_hash` sidecar
+/// - Protects entries whose 16-hex prefix appears in any `*.nc_hash` sidecar
 ///   under `project_root` (top-level or `target/`).
 /// - Skips entries with an active (non-stale) `<fp>.use-<pid>` lease marker.
 /// - Reaps stale `*.tmp-*` and `*.use-*` files older than 3600s.
@@ -1388,9 +1388,9 @@ mod tests {
         write_entry(&root, &prot_target, b"tgt", now.saturating_sub(30 * 86_400));
         write_entry(&root, &unprot, b"bye", now.saturating_sub(30 * 86_400));
 
-        fs::write(root.join("app.isr_hash"), &prot_top[..16]).unwrap();
+        fs::write(root.join("app.nc_hash"), &prot_top[..16]).unwrap();
         fs::create_dir_all(root.join("target")).unwrap();
-        fs::write(root.join("target").join("bin.isr_hash"), &prot_target[..16]).unwrap();
+        fs::write(root.join("target").join("bin.nc_hash"), &prot_target[..16]).unwrap();
 
         let report = gc(&root, None, Some(1), false).unwrap();
         assert_eq!(report.skipped_protected, 2);
