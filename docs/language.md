@@ -170,6 +170,10 @@ Every invariant must have type `bool` (`E202_TYPE_MISMATCH`) and must not depend
 | `http_post` | `(str, str) -> res[str, str]` | `Net.Http` |
 | `proc_run` | `(str) -> res[str, str]` | `Proc` |
 | `proc_status` | `(str) -> res[i64, str]` | `Proc` |
+| `proc_exec` | `(str, vec[str], str) -> i64` | `Proc` |
+| `proc_spawn` | `(str, vec[str]) -> i64` | `Proc` |
+| `proc_stop` | `(i64) -> bool` | `Proc` |
+| `fs_rmdir` | `(str) -> bool` | `FS.Write` |
 | `http_serve_once`, `http_serve_n` | `(i64, str) -> res[str, str]` / `(i64, i64, str) -> res[i64, str]` | `Net.Listen` |
 | `httpd_listen`, `httpd_port`, `httpd_serve`, `httpd_stop` | concurrent HTTP server | `Net.Listen` |
 | `tcp_listen`, `tcp_listen_addr` | `(i64) -> i64` / `(str, i64) -> i64` (bind loopback, or an explicit IPv4 literal such as `0.0.0.0`) | `Net.Listen` |

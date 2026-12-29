@@ -3360,6 +3360,18 @@ static inline int64_t nc_raw_fs_remove(nc_str path) {
     return remove(path) == 0 ? 0 : -1;
 }
 
+/* Remove an empty directory only. Opening a directory with fopen fails on Windows. */
+static inline bool nc_fs_rmdir(nc_str path) {
+    if (!path || !*path || !nc_policy_path_allowed(path) || nc_memfs_active) return false;
+#ifdef _WIN32
+    if (RemoveDirectoryA(path)) return true;
+    DWORD err = GetLastError();
+    return err == ERROR_PATH_NOT_FOUND || err == ERROR_FILE_NOT_FOUND;
+#else
+    return rmdir(path) == 0 || errno == ENOENT;
+#endif
+}
+
 static inline int64_t nc_raw_fs_mkdir(nc_str path) {
     if (!path || path[0] == '\0' || !nc_policy_path_allowed(path)) return -1;
 #ifdef _WIN32

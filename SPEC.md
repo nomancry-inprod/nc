@@ -39,6 +39,8 @@ nc run [--allow <caps>] [--deny <caps>] <file.nc>
 - **Network & Process Stdlib**:
   - `http_get(url: str) -> res[str, str]` and `http_post(url: str, body: str) -> res[str, str]` (require `uses [Net.Http]`; pure POSIX TCP HTTP/1.0 client in `runtime/nc_rt.h`)
   - `proc_run(cmd: str) -> res[str, str]` and `proc_status(cmd: str) -> res[i64, str]` (require `uses [Proc]`)
+  - `proc_exec(exe: str, args: vec[str], cwd: str) -> i64` (`Proc`) launches a native program with literal arguments, waits and returns the exit code, or -1 on launch/wait failure. Use `""` for the current directory. The parent directory is unchanged.
+  - `proc_spawn(exe: str, args: vec[str]) -> i64` (`Proc`) starts a direct child and returns a positive process-local token or -1 on failure. `proc_stop(token: i64) -> bool` (`Proc`) consumes a live token, stops the child if needed and waits for it. Unknown or already consumed tokens return false. See [native child lifecycle](docs/native-processes.md).
 - **Project Manifest (`nc.toml`)**:
   - Zero-dependency TOML manifest (`[package]`, `[policy]`, `[fuzz]`) auto-discovered when no `<file.nc>` is passed or via `--manifest <path>`, plus `nc init [dir]` (`E213_INVALID_MANIFEST`)
 - **AI Self-Repair Benchmark**:
@@ -55,6 +57,7 @@ nc run [--allow <caps>] [--deny <caps>] <file.nc>
 - **CLI Args, FS & String Stdlib**:
   - `args_len() -> i64` and `args_get(idx: i64) -> opt[str]` (requires `uses [CLI]`; `nc run <file.nc> -- <args...>` forwards CLI arguments)
   - `fs_exists(path: str) -> bool` (`FS.Read`) and `fs_remove(path: str) -> res[i64, str]` (`FS.Write`), both enforced by `allow_paths`
+  - `fs_rmdir(path: str) -> bool` (`FS.Write`) removes an empty directory subject to path policy. A missing directory counts as success.
   - Pure `str_starts_with(s: str, prefix: str) -> bool` and `str_slice(s: str, start: i64, end: i64) -> str`
 - **4-Pillar Scoped Runtime Capability Sandbox**:
   - `nc.toml` `[policy]` now enforces `allow_cmds` (`Proc` command prefix allowlist with shell-metacharacter rejection) and `allow_env` (`Env` exact key allowlist) alongside `allow_hosts` and `allow_paths`
