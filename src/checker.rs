@@ -5445,6 +5445,9 @@ impl<'a> FnChecker<'a> {
                 self.scopes.pop();
                 self.scope_depth -= 1;
             }
+            Stmt::Defer { body, .. } => {
+                self.check_stmt(body);
+            }
             Stmt::Mock {
                 capability,
                 handlers,

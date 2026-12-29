@@ -1612,6 +1612,28 @@ impl<'a> Parser<'a> {
                 let body = self.parse_block().unwrap_or_default();
                 Some(Stmt::Scope { body, span: sp })
             }
+            TokenKind::Ident(ref s)
+                if s == "defer"
+                    && !matches!(
+                        self.peek_next().kind,
+                        TokenKind::Eq
+                            | TokenKind::Colon
+                            | TokenKind::Comma
+                            | TokenKind::Dot
+                            | TokenKind::LParen
+                            | TokenKind::RParen
+                            | TokenKind::RBrace
+                            | TokenKind::LBracket
+                            | TokenKind::RBracket
+                            | TokenKind::Semi
+                            | TokenKind::Eof
+                    )
+                    && compound_op(&self.peek_next().kind).is_none() =>
+            {
+                self.advance();
+                let body = Box::new(self.parse_stmt()?);
+                Some(Stmt::Defer { body, span: sp })
+            }
             TokenKind::Ident(ref s) if s == "mock" && self.looks_like_mock_stmt() => {
                 self.advance();
                 let capability = if self.peek().kind != TokenKind::LBrace {

@@ -801,6 +801,9 @@ fn collect_shadowed(stmts: &[Stmt], visible: &mut Vec<String>, out: &mut HashSet
             Stmt::While { body, .. } | Stmt::Scope { body, .. } | Stmt::Mock { body, .. } => {
                 collect_shadowed(body, visible, out);
             }
+            Stmt::Defer { body, .. } => {
+                collect_shadowed(std::slice::from_ref(body.as_ref()), visible, out);
+            }
             Stmt::Assign { .. }
             | Stmt::FieldAssign { .. }
             | Stmt::IndexAssign { .. }
@@ -832,7 +835,7 @@ fn direct_exprs(stmt: &Stmt) -> Vec<&Expr> {
         Stmt::Spawn { args, .. } => args.iter().collect(),
         Stmt::Return { value, .. } => value.iter().collect(),
         Stmt::Expr { expr, .. } => vec![expr],
-        Stmt::Scope { .. } | Stmt::Continue { .. } | Stmt::Break { .. } => Vec::new(),
+        Stmt::Scope { .. } | Stmt::Defer { .. } | Stmt::Continue { .. } | Stmt::Break { .. } => Vec::new(),
     }
 }
 
@@ -948,6 +951,9 @@ fn collect_assigned_vars(stmts: &[Stmt], out: &mut HashSet<String>) {
             | Stmt::Scope { body, .. }
             | Stmt::Mock { body, .. } => {
                 collect_assigned_vars(body, out);
+            }
+            Stmt::Defer { body, .. } => {
+                collect_assigned_vars(std::slice::from_ref(body.as_ref()), out);
             }
             Stmt::Match { arms, .. } => {
                 for arm in arms {
@@ -1210,6 +1216,9 @@ fn analyze_stmt(
             joined
         }
         Stmt::Scope { body, .. } => analyze_block(body, state, plan, record),
+        Stmt::Defer { body, .. } => {
+            analyze_block(std::slice::from_ref(body.as_ref()), state, plan, record)
+        }
         Stmt::Mock { handlers, body, .. } => {
             if record {
                 let mut p = Some(&mut *plan);

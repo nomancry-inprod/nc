@@ -162,6 +162,7 @@ fn count_invariants_stmt(stmt: &Stmt) -> usize {
         Stmt::Scope { body, .. } | Stmt::Mock { body, .. } => {
             body.iter().map(count_invariants_stmt).sum()
         }
+        Stmt::Defer { body, .. } => count_invariants_stmt(body),
         _ => 0,
     }
 }
