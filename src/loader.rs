@@ -104,6 +104,31 @@ const BUILTIN_MODULES: &[(&str, &str, &str)] = &[
         "<builtin>/nc_reflex.nc",
         include_str!("../packages/nc_reflex/lib.nc"),
     ),
+    (
+        "env_config",
+        "<builtin>/env_config.nc",
+        include_str!("../packages/env_config/lib.nc"),
+    ),
+    (
+        "http_security_headers",
+        "<builtin>/http_security_headers.nc",
+        include_str!("../packages/http_security_headers/lib.nc"),
+    ),
+    (
+        "health_probe",
+        "<builtin>/health_probe.nc",
+        include_str!("../packages/health_probe/lib.nc"),
+    ),
+    (
+        "idempotency_store",
+        "<builtin>/idempotency_store.nc",
+        include_str!("../packages/idempotency_store/lib.nc"),
+    ),
+    (
+        "json_codec",
+        "<builtin>/json_codec.nc",
+        include_str!("../packages/json_codec/lib.nc"),
+    ),
 ];
 
 fn builtin_module_path(name: &str) -> Option<PathBuf> {
@@ -1420,5 +1445,21 @@ mod builtin_module_tests {
         assert!(source.contains("pub fn shannon_entropy_bits"));
         assert!(source.contains("pub fn welford_new"));
         assert!(source.contains("pub fn aimd_new"));
+    }
+
+    #[test]
+    fn builtin_backend_stdlib_modules_resolve() {
+        for (name, needle) in [
+            ("http_server", "pub fn json_response"),
+            ("env_config", "pub fn "),
+            ("http_security_headers", "pub fn strict_api_headers"),
+            ("health_probe", "pub fn "),
+            ("idempotency_store", "pub fn "),
+            ("json_codec", "pub fn "),
+        ] {
+            let p = builtin_module_path(name).unwrap_or_else(|| panic!("missing builtin {name}"));
+            let source = builtin_module_source(&p).unwrap_or_else(|| panic!("missing source {name}"));
+            assert!(source.contains(needle), "builtin {name} missing expected symbol {needle}");
+        }
     }
 }
