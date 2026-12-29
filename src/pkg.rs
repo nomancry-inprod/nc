@@ -18,11 +18,16 @@ pub fn normalize_rel(path: &Path) -> String {
     s.trim_start_matches("./").to_string()
 }
 
-/// Computes the content checksum (`sha256:<hex>`) over a sorted map of
-/// relative POSIX path -> file bytes. Deterministic across platforms.
-pub fn hash_tree(entries: &BTreeMap<String, Vec<u8>>) -> String {
+/// Domain separator for newly computed dependency tree checksums.
+const HASH_TREE_DOMAIN: &[u8] = b"nc-dep-tree-v1\n";
+/// Frozen domain separator used by checksums published before the NC rename.
+/// Verification accepts both domains so immutable registry records and older
+/// lockfiles remain valid; new checksums always use `HASH_TREE_DOMAIN`.
+pub(crate) const LEGACY_HASH_TREE_DOMAIN: &[u8] = b"isurus-dep-tree-v1\n";
+
+pub(crate) fn hash_tree_with_domain(entries: &BTreeMap<String, Vec<u8>>, domain: &[u8]) -> String {
     let mut h = Sha256::new();
-    h.update(b"nc-dep-tree-v1\n");
+    h.update(domain);
     for (key, bytes) in entries {
         h.update(key.as_bytes());
         h.update(&[0u8]);
@@ -30,6 +35,12 @@ pub fn hash_tree(entries: &BTreeMap<String, Vec<u8>>) -> String {
         h.update(bytes);
     }
     format!("sha256:{}", h.finalize_hex())
+}
+
+/// Computes the content checksum (`sha256:<hex>`) over a sorted map of
+/// relative POSIX path -> file bytes. Deterministic across platforms.
+pub fn hash_tree(entries: &BTreeMap<String, Vec<u8>>) -> String {
+    hash_tree_with_domain(entries, HASH_TREE_DOMAIN)
 }
 
 /// Collects a module file plus all transitively imported `.nc` modules,
@@ -195,10 +206,10 @@ pub fn checksum_path_dep(entry_file: &Path) -> Result<String, Diagnostic> {
 /// distinct from `consumer_base_dir` (so single-file deps placed inside the
 /// consumer project directory are not invalidated by edits to the consumer's
 /// manifest).
-pub fn checksum_path_dep_in_project(
+fn path_dep_tree(
     entry_file: &Path,
     consumer_base_dir: &Path,
-) -> Result<String, Diagnostic> {
+) -> Result<BTreeMap<String, Vec<u8>>, Diagnostic> {
     let mut tree = collect_module_tree(entry_file)?;
     let entry_dir = entry_file
         .parent()
@@ -215,13 +226,52 @@ pub fn checksum_path_dep_in_project(
             }
         }
     }
+    Ok(tree)
+}
+
+pub fn checksum_path_dep_in_project(
+    entry_file: &Path,
+    consumer_base_dir: &Path,
+) -> Result<String, Diagnostic> {
+    let tree = path_dep_tree(entry_file, consumer_base_dir)?;
     Ok(hash_tree(&tree))
+}
+
+/// Like [`checksum_path_dep_in_project`], but also accepts checksums computed
+/// with the pre-rename domain. Returns `(current_checksum, matched)`.
+pub fn checksum_path_dep_in_project_compat(
+    entry_file: &Path,
+    consumer_base_dir: &Path,
+    expected: &str,
+) -> Result<(String, bool), Diagnostic> {
+    let tree = path_dep_tree(entry_file, consumer_base_dir)?;
+    let actual = hash_tree(&tree);
+    if actual == expected {
+        return Ok((actual, true));
+    }
+    let matched = hash_tree_with_domain(&tree, LEGACY_HASH_TREE_DOMAIN) == expected;
+    Ok((actual, matched))
 }
 
 /// Content checksum for a git dependency checkout directory (excluding `.git`).
 pub fn checksum_git_checkout(checkout_dir: &Path) -> Result<String, Diagnostic> {
     let tree = collect_dir_tree(checkout_dir)?;
     Ok(hash_tree(&tree))
+}
+
+/// Like [`checksum_git_checkout`], but also accepts checksums computed with
+/// the pre-rename domain. Returns `(current_checksum, matched)`.
+pub fn checksum_git_checkout_compat(
+    checkout_dir: &Path,
+    expected: &str,
+) -> Result<(String, bool), Diagnostic> {
+    let tree = collect_dir_tree(checkout_dir)?;
+    let actual = hash_tree(&tree);
+    if actual == expected {
+        return Ok((actual, true));
+    }
+    let matched = hash_tree_with_domain(&tree, LEGACY_HASH_TREE_DOMAIN) == expected;
+    Ok((actual, matched))
 }
 
 pub fn is_valid_sha256_checksum(s: &str) -> bool {

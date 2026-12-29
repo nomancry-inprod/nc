@@ -3,8 +3,8 @@ mod v08_str_json_test
 pub fn test_strings() {
     let clean = str_trim("  nc  ")
     assert_str_eq(clean, "nc")
-    assert(str_contains(clean, "sur"))
-    assert_eq(str_len(clean), 6)
+    assert(str_contains(clean, "nc"))
+    assert_eq(str_len(clean), 2)
     let joined = str_concat("v", i64_to_str(8))
     assert_str_eq(joined, "v8")
 }

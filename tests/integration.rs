@@ -654,7 +654,7 @@ pub fn main() uses [IO, Env, CLI, FS.Read, FS.Write] {{
         .expect("nc run v11");
     assert!(out.status.success(), "stderr: {}", String::from_utf8_lossy(&out.stderr));
     let lines: Vec<&str> = std::str::from_utf8(&out.stdout).unwrap().lines().collect();
-    assert_eq!(lines, vec!["3", "nc-v110-ok", "true", "rus-", "false", "true", "false"]);
+    assert_eq!(lines, vec!["3", "nc-v110-ok", "true", "v110", "false", "true", "false"]);
 
     // 2. nc build --release succeeds
     let build = Command::new(nc_bin())
@@ -2918,7 +2918,7 @@ pub fn main() uses [IO] {
     assert!(run.status.success(), "stderr:\n{}", String::from_utf8_lossy(&run.stderr));
     let out = stdout_norm(&run);
     let lines: Vec<&str> = out.lines().collect();
-    assert_eq!(lines, vec!["32", "0"]);
+    assert_eq!(lines, vec!["28", "0"]);
 }
 
 #[test]

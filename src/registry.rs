@@ -1057,7 +1057,7 @@ pub fn ensure_package_source(
             .with_patch("check network access and the registry record source URL, then re-run `nc lock`"));
         }
         let symlink_check = pkg::tree_has_symlink(&cache_dir);
-        let actual = pkg::checksum_git_checkout(&cache_dir);
+        let actual = pkg::checksum_git_checkout_compat(&cache_dir, &record.checksum);
         match (symlink_check, actual) {
             (Ok(true), _) => {
                 last_err = Some(format!(
@@ -1065,7 +1065,7 @@ pub fn ensure_package_source(
                     record.name, record.version_str
                 ));
             }
-            (Ok(false), Ok(actual)) if actual == record.checksum => {
+            (Ok(false), Ok((_actual, true))) => {
                 let entry = cache_dir.join(&record.entry);
                 if !entry.is_file() {
                     return Err(Diagnostic::new(
@@ -1090,7 +1090,7 @@ pub fn ensure_package_source(
                 }
                 return Ok(entry);
             }
-            (Ok(false), Ok(actual)) => {
+            (Ok(false), Ok((actual, false))) => {
                 last_err = Some(format!(
                     "content checksum mismatch for registry package '{}' {}: expected {}, got {}",
                     record.name, record.version_str, record.checksum, actual

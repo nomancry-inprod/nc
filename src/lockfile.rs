@@ -1338,21 +1338,20 @@ fn verify_registry_node(
         }
         Ok(false) => {}
     }
-    match pkg::checksum_git_checkout(&cache_dir) {
-        Ok(actual) => {
-            if actual != checksum {
-                diags.push(Diagnostic::new(
-                    "E249_PKG_CHECKSUM_MISMATCH",
-                    &cache_str,
-                    1,
-                    1,
-                    format!(
-                        "content checksum mismatch for registry package '{}': expected {}, got {}",
-                        entry.name, checksum, actual
-                    ),
-                ).with_patch("the cached package was modified; run `nc fetch` or re-lock"));
-                return None;
-            }
+    match pkg::checksum_git_checkout_compat(&cache_dir, checksum) {
+        Ok((_, true)) => {}
+        Ok((actual, false)) => {
+            diags.push(Diagnostic::new(
+                "E249_PKG_CHECKSUM_MISMATCH",
+                &cache_str,
+                1,
+                1,
+                format!(
+                    "content checksum mismatch for registry package '{}': expected {}, got {}",
+                    entry.name, checksum, actual
+                ),
+            ).with_patch("the cached package was modified; run `nc fetch` or re-lock"));
+            return None;
         }
         Err(d) => {
             diags.push(d);
@@ -1723,25 +1722,26 @@ pub fn verify_lockfile(
                 // Content checksum verification (skipped for legacy lockfiles
                 // that predate SHA-256 checksums).
                 if let Some(expected) = &entry.checksum {
-                    match pkg::checksum_path_dep_in_project(&full_path, base_dir) {
-                        Ok(actual) => {
-                            if &actual != expected {
-                                diags.push(
-                                    Diagnostic::new(
-                                        "E249_PKG_CHECKSUM_MISMATCH",
-                                        &full_str,
-                                        1,
-                                        1,
-                                        format!(
-                                            "content checksum mismatch for dependency '{}': expected {}, got {}",
-                                            dep_name, expected, actual
-                                        ),
-                                    )
-                                    .with_patch(
-                                        "revert the unexpected change or run `nc lock` if the update is intentional",
+                    match pkg::checksum_path_dep_in_project_compat(
+                        &full_path, base_dir, expected,
+                    ) {
+                        Ok((_, true)) => {}
+                        Ok((actual, false)) => {
+                            diags.push(
+                                Diagnostic::new(
+                                    "E249_PKG_CHECKSUM_MISMATCH",
+                                    &full_str,
+                                    1,
+                                    1,
+                                    format!(
+                                        "content checksum mismatch for dependency '{}': expected {}, got {}",
+                                        dep_name, expected, actual
                                     ),
-                                );
-                            }
+                                )
+                                .with_patch(
+                                    "revert the unexpected change or run `nc lock` if the update is intentional",
+                                ),
+                            );
                         }
                         Err(d) => diags.push(d),
                     }
@@ -1886,25 +1886,24 @@ pub fn verify_lockfile(
                             .with_patch("run `nc lock` to regenerate nc.lock with SHA-256 checksums"),
                         );
                     }
-                    Some(expected) => match pkg::checksum_git_checkout(&cache_dir) {
-                        Ok(actual) => {
-                            if &actual != expected {
-                                diags.push(
-                                    Diagnostic::new(
-                                        "E249_PKG_CHECKSUM_MISMATCH",
-                                        &cache_str,
-                                        1,
-                                        1,
-                                        format!(
-                                            "content checksum mismatch for dependency '{}': expected {}, got {}",
-                                            dep_name, expected, actual
-                                        ),
-                                    )
-                                    .with_patch(
-                                        "the cached checkout was modified; remove it and run `nc lock` to re-fetch",
+                    Some(expected) => match pkg::checksum_git_checkout_compat(&cache_dir, expected) {
+                        Ok((_, true)) => {}
+                        Ok((actual, false)) => {
+                            diags.push(
+                                Diagnostic::new(
+                                    "E249_PKG_CHECKSUM_MISMATCH",
+                                    &cache_str,
+                                    1,
+                                    1,
+                                    format!(
+                                        "content checksum mismatch for dependency '{}': expected {}, got {}",
+                                        dep_name, expected, actual
                                     ),
-                                );
-                            }
+                                )
+                                .with_patch(
+                                    "the cached checkout was modified; remove it and run `nc lock` to re-fetch",
+                                ),
+                            );
                         }
                         Err(d) => diags.push(d),
                     },

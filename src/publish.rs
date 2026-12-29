@@ -366,6 +366,20 @@ pub fn committed_checksum(git_url: &str, rev: &str) -> Result<String, String> {
     pkg::checksum_git_checkout(&checkout).map_err(|d| d.message)
 }
 
+/// Like [`committed_checksum`], but also accepts the frozen pre-rename
+/// checksum domain used by immutable published registry records. Returns
+/// `(current_checksum, matched)`.
+pub fn committed_checksum_compat(
+    git_url: &str,
+    rev: &str,
+    expected: &str,
+) -> Result<(String, bool), String> {
+    let tmp = TempDir::new("publish")?;
+    let checkout = tmp.path().join("tree");
+    pkg::ensure_git_checkout(&checkout, git_url, rev)?;
+    pkg::checksum_git_checkout_compat(&checkout, expected).map_err(|d| d.message)
+}
+
 /// Reads the package's Git source URL and pinned revision, requiring a clean
 /// worktree at the repository root so the checksum matches the pinned commit.
 pub fn git_source(dir: &Path, allow_dirty: bool) -> Result<(String, String), String> {
@@ -663,9 +677,9 @@ fn check_record_source(
     record: &registry::RegistryRecord,
     failures: &mut Vec<String>,
 ) {
-    match committed_checksum(&record.git, &record.rev) {
-        Ok(actual) if actual == record.checksum => {}
-        Ok(actual) => failures.push(format!(
+    match committed_checksum_compat(&record.git, &record.rev, &record.checksum) {
+        Ok((_, true)) => {}
+        Ok((actual, false)) => failures.push(format!(
             "{}: source checksum mismatch: record pins {} but {} at {}",
             file.display(),
             record.checksum,
@@ -845,6 +859,37 @@ mod tests {
         let loaded = registry::load_record(&rec_path, "demo").unwrap();
         assert!(!loaded.yanked);
     }
+    #[test]
+    fn test_load_legacy_allowlist_exact_entries() {
+        let tmp = TempDir::new("allowlist").unwrap();
+        let p = tmp.path().join("legacy.txt");
+        let digest = "a".repeat(64);
+        fs::write(
+            &p,
+            format!(
+                "# comment\n\nsha256:{}  packages/foo/0.1.0.toml # trailing\n{}  packages\\bar\\0.2.0.toml\n",
+                digest, digest
+            ),
+        )
+        .unwrap();
+        let map = load_legacy_allowlist(&p).unwrap();
+        assert_eq!(map.get("packages/foo/0.1.0.toml").map(String::as_str), Some(digest.as_str()));
+        assert_eq!(map.get("packages/bar/0.2.0.toml").map(String::as_str), Some(digest.as_str()));
+        assert_eq!(map.len(), 2);
+
+        fs::write(&p, "not-a-digest packages/foo/0.1.0.toml\n").unwrap();
+        assert!(load_legacy_allowlist(&p).is_err());
+    }
+
+    #[test]
+    fn test_hash_tree_compat_accepts_legacy_domain() {
+        let entries = BTreeMap::from([("a.nc".to_string(), b"hello\n".to_vec())]);
+        let current = pkg::hash_tree(&entries);
+        let legacy = pkg::hash_tree_with_domain(&entries, pkg::LEGACY_HASH_TREE_DOMAIN);
+        assert_ne!(current, legacy);
+        assert!(current.starts_with("sha256:"));
+    }
+
     #[test]
     fn test_render_body_emits_capabilities_and_provenance() {
         let mut prov = BTreeMap::new();
