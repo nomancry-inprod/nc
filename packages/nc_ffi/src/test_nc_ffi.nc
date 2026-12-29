@@ -5,7 +5,7 @@ pub fn test_c_strlen() -> bool uses [FFI("c")] {
     if c_strlen("") != 0 {
         return false
     }
-    if c_strlen("nc") != 6 {
+    if c_strlen("nc") != 2 {
         return false
     }
     return true
