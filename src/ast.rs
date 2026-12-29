@@ -587,6 +587,10 @@ pub enum Stmt {
         body: Vec<Stmt>,
         span: Span,
     },
+    Defer {
+        body: Box<Stmt>,
+        span: Span,
+    },
     Mock {
         capability: Option<String>,
         handlers: Vec<MockHandler>,

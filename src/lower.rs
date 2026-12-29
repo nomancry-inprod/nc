@@ -146,6 +146,7 @@ pub(crate) fn each_in_stmt(
             }
         }
         Stmt::Scope { body, .. } => on_block(body),
+        Stmt::Defer { body, .. } => each_in_stmt(body, on_expr, on_block),
         Stmt::Mock { handlers, body, .. } => {
             handlers.iter_mut().for_each(|h| on_expr(&mut h.handler));
             on_block(body);

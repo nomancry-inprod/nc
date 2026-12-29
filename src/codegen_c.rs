@@ -152,6 +152,7 @@ pub fn emit_c_modular(
         tmp_id: 0,
         rc_scopes: Vec::new(),
         zeroize_scopes: Vec::new(),
+        defer_scopes: Vec::new(),
         loop_rc_depths: Vec::new(),
         hoisted_str_lens: Vec::new(),
         temp_drops: Vec::new(),
@@ -253,6 +254,7 @@ pub fn emit_with_hook_all_options_ex(
         tmp_id: 0,
         rc_scopes: Vec::new(),
         zeroize_scopes: Vec::new(),
+        defer_scopes: Vec::new(),
         loop_rc_depths: Vec::new(),
         hoisted_str_lens: Vec::new(),
         temp_drops: Vec::new(),
@@ -792,6 +794,7 @@ struct CGen<'a> {
     tmp_id: usize,
     rc_scopes: Vec<Vec<(String, String)>>,
     zeroize_scopes: Vec<Vec<String>>,
+    defer_scopes: Vec<Vec<Stmt>>,
     loop_rc_depths: Vec<usize>,
     /// Loop-hoisted immutable `str_len(var)` cache: stack of maps `var -> tmp_name`.
     hoisted_str_lens: Vec<HashMap<String, String>>,
@@ -897,6 +900,7 @@ impl<'a> CGen<'a> {
                         .all(|a| a.body.iter().all(|s| self.stmt_is_pure_leaf(s)))
             }
             Stmt::Scope { body, .. } => body.iter().all(|s| self.stmt_is_pure_leaf(s)),
+            Stmt::Defer { .. } => false,
             Stmt::Mock { .. } => false,
             Stmt::Spawn { .. } => false,
             Stmt::Return { value, .. } => value.as_ref().map_or(true, |e| self.expr_is_pure_leaf(e)),
@@ -1192,6 +1196,9 @@ impl<'a> CGen<'a> {
                     self.collect_str_len_idents_stmt(s, out);
                 }
             }
+            Stmt::Defer { body, .. } => {
+                self.collect_str_len_idents_stmt(body, out);
+            }
             Stmt::Match { scrutinee, arms, .. } => {
                 self.collect_str_len_idents_expr(scrutinee, out);
                 for arm in arms {
@@ -1230,6 +1237,9 @@ impl<'a> CGen<'a> {
                 }
                 Stmt::While { body, .. } | Stmt::Scope { body, .. } => {
                     Self::collect_mutated_or_shadowed_idents(body, out);
+                }
+                Stmt::Defer { body, .. } => {
+                    Self::collect_mutated_or_shadowed_idents(std::slice::from_ref(body.as_ref()), out);
                 }
                 Stmt::For {
                     var, val_var, body, ..
@@ -1435,6 +1445,7 @@ impl<'a> CGen<'a> {
             | Stmt::For { span, .. }
             | Stmt::Match { span, .. }
             | Stmt::Scope { span, .. }
+            | Stmt::Defer { span, .. }
             | Stmt::Mock { span, .. }
             | Stmt::Spawn { span, .. }
             | Stmt::Return { span, .. }
@@ -5626,10 +5637,12 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
         self.rc_scopes.clear();
         self.rc_scopes.push(Vec::new());
         self.zeroize_scopes.clear();
+        self.defer_scopes.clear();
         self.loop_rc_depths.clear();
         self.hoisted_str_lens.clear();
         self.fn_locals.clear();
         self.zeroize_scopes.push(Vec::new());
+        self.defer_scopes.push(Vec::new());
         self.track_secret_parameters(&f.params);
 
         self.line_emitter.reset_function();
@@ -5730,6 +5743,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
             self.emit_stmt(stmt, f, 1);
         }
 
+        self.emit_top_defers(f, 1);
         let top_rc = self.rc_scopes.pop().unwrap_or_default();
         for (vname, cty) in top_rc.into_iter().rev() {
             if Self::is_non_owning_rc_tag(&cty) {
@@ -6136,10 +6150,12 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 self.rc_scopes.clear();
                 self.rc_scopes.push(Vec::new());
                 self.zeroize_scopes.clear();
+                self.defer_scopes.clear();
                 self.loop_rc_depths.clear();
                 self.hoisted_str_lens.clear();
             self.fn_locals.clear();
                 self.zeroize_scopes.push(Vec::new());
+                self.defer_scopes.push(Vec::new());
                 self.track_secret_parameters(&f.params);
                 let cname = format!("nc_trait_{}_{}_{}", im.trait_name, tm, f.name);
                 let mut fclone = f.clone();
@@ -6161,6 +6177,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 for s in &f.body {
                     self.emit_stmt(s, &fclone, 1);
                 }
+                self.emit_top_defers(&fclone, 1);
                 let top_rc = self.rc_scopes.pop().unwrap_or_default();
                 for (vname, cty) in top_rc.into_iter().rev() {
                     if Self::is_non_owning_rc_tag(&cty) {
@@ -6188,10 +6205,12 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
             self.rc_scopes.clear();
             self.rc_scopes.push(Vec::new());
             self.zeroize_scopes.clear();
+            self.defer_scopes.clear();
             self.loop_rc_depths.clear();
             self.hoisted_str_lens.clear();
             self.fn_locals.clear();
             self.zeroize_scopes.push(Vec::new());
+            self.defer_scopes.push(Vec::new());
             self.track_secret_parameters(&f.params);
 
             self.line_emitter.reset_function();
@@ -6294,6 +6313,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
             }
 
             // Emit RC dec for function-level vec locals on fallthrough
+            self.emit_top_defers(f, 1);
             let top_rc = self.rc_scopes.pop().unwrap_or_default();
             for (vname, cty) in top_rc.into_iter().rev() {
                 if Self::is_non_owning_rc_tag(&cty) {
@@ -6694,6 +6714,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                             })
                     }
                     Stmt::Scope { body, .. } => stmts_take(body, name),
+                    Stmt::Defer { body, .. } => stmts_take(std::slice::from_ref(body.as_ref()), name),
                     Stmt::Mock { handlers, body, .. } => {
                         handlers.iter().any(|h| expr_takes(&h.handler, name))
                             || stmts_take(body, name)
@@ -6878,6 +6899,9 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 }
                 Stmt::Scope { body, .. } => {
                     Self::ident_strictly_readonly_vec_in_stmts(body, name)
+                }
+                Stmt::Defer { body, .. } => {
+                    Self::ident_strictly_readonly_vec_in_stmts(std::slice::from_ref(body.as_ref()), name)
                 }
                 Stmt::Mock { handlers, body, .. } => {
                     handlers.iter().all(|h| expr_ok(&h.handler, name))
@@ -7369,7 +7393,35 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
         }
     }
 
-    fn emit_dec_all_scopes(&mut self, indent: usize, skip_vars: &[String]) {
+    fn emit_top_defers(&mut self, f: &FnDecl, indent: usize) {
+        if let Some(dscope) = self.defer_scopes.pop() {
+            for d in dscope.into_iter().rev() {
+                self.emit_stmt(&d, f, indent);
+            }
+        }
+    }
+
+    fn emit_defers_from_depth(&mut self, f: &FnDecl, target_depth: usize, indent: usize) {
+        let mut to_run = Vec::new();
+        if target_depth < self.defer_scopes.len() {
+            for dscope in self.defer_scopes.iter().skip(target_depth).rev() {
+                for d in dscope.iter().rev() {
+                    to_run.push(d.clone());
+                }
+            }
+        }
+        if to_run.is_empty() {
+            return;
+        }
+        let saved = std::mem::take(&mut self.defer_scopes);
+        for d in to_run {
+            self.emit_stmt(&d, f, indent);
+        }
+        self.defer_scopes = saved;
+    }
+
+    fn emit_dec_all_scopes(&mut self, f: &FnDecl, indent: usize, skip_vars: &[String]) {
+        self.emit_defers_from_depth(f, 0, indent);
         let pad = "    ".repeat(indent);
         let mut to_dec = Vec::new();
         for scope in self.rc_scopes.iter().rev() {
@@ -7410,7 +7462,8 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
         }
     }
 
-    fn emit_dec_top_scope(&mut self, indent: usize) {
+    fn emit_dec_top_scope(&mut self, f: &FnDecl, indent: usize) {
+        self.emit_top_defers(f, indent);
         let pad = "    ".repeat(indent);
         if let Some(scope) = self.rc_scopes.pop() {
             for (vname, cty) in scope.into_iter().rev() {
@@ -7442,7 +7495,8 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
         s
     }
 
-    fn emit_dec_to_depth(&mut self, target_depth: usize, indent: usize) {
+    fn emit_dec_to_depth(&mut self, f: &FnDecl, target_depth: usize, indent: usize) {
+        self.emit_defers_from_depth(f, target_depth, indent);
         let pad = "    ".repeat(indent);
         for entries in self.mock_stack.iter().rev() {
             for e in entries.iter().rev() {
@@ -7800,19 +7854,21 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 }
                 self.rc_scopes.push(Vec::new());
                 self.zeroize_scopes.push(Vec::new());
+                self.defer_scopes.push(Vec::new());
                 for s in then_body {
                     self.emit_stmt(s, f, indent + 1);
                 }
-                self.emit_dec_top_scope(indent + 1);
+                self.emit_dec_top_scope(f, indent + 1);
                 self.out.push_str(&format!("{}}}", pad));
                 if !else_body.is_empty() {
                     self.out.push_str(" else {\n");
                     self.rc_scopes.push(Vec::new());
                     self.zeroize_scopes.push(Vec::new());
+                    self.defer_scopes.push(Vec::new());
                     for s in else_body {
                         self.emit_stmt(s, f, indent + 1);
                     }
-                    self.emit_dec_top_scope(indent + 1);
+                    self.emit_dec_top_scope(f, indent + 1);
                     self.out.push_str(&format!("{}}}", pad));
                 }
                 self.out.push('\n');
@@ -7869,6 +7925,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 self.loop_rc_depths.push(self.rc_scopes.len());
                 self.rc_scopes.push(Vec::new());
                 self.zeroize_scopes.push(Vec::new());
+                self.defer_scopes.push(Vec::new());
                 let mut collatz_var = Self::match_while_gt_one(cond).map(|s| s.to_string());
                 for s in body {
                     if let Some(cv) = collatz_var.as_deref() {
@@ -7893,7 +7950,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     }
                     self.emit_stmt(s, f, indent + 1);
                 }
-                self.emit_dec_top_scope(indent + 1);
+                self.emit_dec_top_scope(f, indent + 1);
                 self.loop_rc_depths.pop();
                 if has_hoisted {
                     self.hoisted_str_lens.pop();
@@ -7939,10 +7996,11 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         self.loop_rc_depths.push(self.rc_scopes.len());
                         self.rc_scopes.push(Vec::new());
                         self.zeroize_scopes.push(Vec::new());
+                        self.defer_scopes.push(Vec::new());
                         for s in body {
                             self.emit_stmt(s, f, indent + 3);
                         }
-                        self.emit_dec_top_scope(indent + 3);
+                        self.emit_dec_top_scope(f, indent + 3);
                         self.loop_rc_depths.pop();
                         self.out.push_str(&format!("{}        }}\n", pad));
                         self.out.push_str(&format!("{}    }}\n", pad));
@@ -7954,10 +8012,11 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         self.loop_rc_depths.push(self.rc_scopes.len());
                         self.rc_scopes.push(Vec::new());
                         self.zeroize_scopes.push(Vec::new());
+                        self.defer_scopes.push(Vec::new());
                         for s in body {
                             self.emit_stmt(s, f, indent + 2);
                         }
-                        self.emit_dec_top_scope(indent + 2);
+                        self.emit_dec_top_scope(f, indent + 2);
                         self.loop_rc_depths.pop();
                         self.out.push_str(&format!("{}    }}\n", pad));
                     }
@@ -7995,10 +8054,11 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                             self.loop_rc_depths.push(self.rc_scopes.len());
                             self.rc_scopes.push(Vec::new());
                             self.zeroize_scopes.push(Vec::new());
+                            self.defer_scopes.push(Vec::new());
                             for s in body {
                                 self.emit_stmt(s, f, indent + 2);
                             }
-                            self.emit_dec_top_scope(indent + 2);
+                            self.emit_dec_top_scope(f, indent + 2);
                             self.loop_rc_depths.pop();
                             self.out.push_str(&format!("{}    }}\n", pad));
                             self.out.push_str(&format!("{}}}\n", pad));
@@ -8044,6 +8104,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                             let iter_scope = vec![(mtmp.clone(), map_c.clone())];
                             self.rc_scopes.push(iter_scope);
                             self.zeroize_scopes.push(Vec::new());
+                            self.defer_scopes.push(Vec::new());
                             self.loop_rc_depths.push(self.rc_scopes.len());
                             self.borrowed_bindings
                                 .push((var.clone(), self.rc_scopes.len()));
@@ -8053,17 +8114,18 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                             }
                             self.rc_scopes.push(Vec::new());
                             self.zeroize_scopes.push(Vec::new());
+                            self.defer_scopes.push(Vec::new());
                             for s in body {
                                 self.emit_stmt(s, f, indent + 2);
                             }
-                            self.emit_dec_top_scope(indent + 2);
+                            self.emit_dec_top_scope(f, indent + 2);
                             if val_var.is_some() {
                                 self.borrowed_bindings.pop();
                             }
                             self.borrowed_bindings.pop();
                             self.loop_rc_depths.pop();
                             self.out.push_str(&format!("{}    }}\n", pad));
-                            self.emit_dec_top_scope(indent + 1);
+                            self.emit_dec_top_scope(f, indent + 1);
                             self.out.push_str(&format!("{}}}\n", pad));
                         }
                         _ => {
@@ -8112,19 +8174,21 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                             }
                             self.rc_scopes.push(iter_scope);
                             self.zeroize_scopes.push(Vec::new());
+                            self.defer_scopes.push(Vec::new());
                             self.loop_rc_depths.push(self.rc_scopes.len());
                             self.borrowed_bindings
                                 .push((var.clone(), self.rc_scopes.len()));
                             self.rc_scopes.push(Vec::new());
                             self.zeroize_scopes.push(Vec::new());
+                            self.defer_scopes.push(Vec::new());
                             for s in body {
                                 self.emit_stmt(s, f, indent + 2);
                             }
-                            self.emit_dec_top_scope(indent + 2);
+                            self.emit_dec_top_scope(f, indent + 2);
                             self.borrowed_bindings.pop();
                             self.loop_rc_depths.pop();
                             self.out.push_str(&format!("{}    }}\n", pad));
-                            self.emit_dec_top_scope(indent + 1);
+                            self.emit_dec_top_scope(f, indent + 1);
                             self.out.push_str(&format!("{}}}\n", pad));
                             if !iter_managed {
                                 self.end_temp_drops(indent);
@@ -8177,6 +8241,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 }
                 self.rc_scopes.push(scrut_scope);
                 self.zeroize_scopes.push(Vec::new());
+                self.defer_scopes.push(Vec::new());
                 if pqc::contains_secret(&scrut_ty) {
                     self.zeroize_scopes.last_mut().unwrap().push(stmp.clone());
                 }
@@ -8233,6 +8298,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     }
                     self.rc_scopes.push(Vec::new());
                     self.zeroize_scopes.push(Vec::new());
+                    self.defer_scopes.push(Vec::new());
                     if let Some(name) = secret_pattern_binding(&arm.pattern, &scrut_ty) {
                         self.zeroize_scopes.last_mut().unwrap().push(name.to_owned());
                     }
@@ -8245,7 +8311,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         self.emit_stmt(s, f, body_indent);
                     }
                     self.borrowed_bindings.truncate(bindings);
-                    self.emit_dec_top_scope(body_indent);
+                    self.emit_dec_top_scope(f, body_indent);
                     if arm.guard.is_some() {
                         self.out.push_str(&format!("{}        }}\n", pad));
                     }
@@ -8265,7 +8331,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 } else if !has_unguarded_wc {
                     self.out.push_str(&format!("{pad}    else {{ abort(); }}\n"));
                 }
-                self.emit_dec_top_scope(indent + 1);
+                self.emit_dec_top_scope(f, indent + 1);
                 self.out.push_str(&format!("{}}}\n", pad));
                 if points {
                     self.end_temp_drops(indent);
@@ -8278,14 +8344,20 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 self.scope_stack.push((sname.clone(), self.rc_scopes.len()));
                 self.rc_scopes.push(Vec::new());
                 self.zeroize_scopes.push(Vec::new());
+                self.defer_scopes.push(Vec::new());
                 for s in body {
                     self.emit_stmt(s, f, indent + 1);
                 }
                 // Threads may still read locals of the block.
                 self.out.push_str(&format!("{}    nc_scope_join(&{});\n", pad, sname));
-                self.emit_dec_top_scope(indent + 1);
+                self.emit_dec_top_scope(f, indent + 1);
                 self.scope_stack.pop();
                 self.out.push_str(&format!("{}}}\n", pad));
+            }
+            Stmt::Defer { body, .. } => {
+                if let Some(dscope) = self.defer_scopes.last_mut() {
+                    dscope.push((**body).clone());
+                }
             }
             Stmt::Mock {
                 capability,
@@ -8310,6 +8382,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                             let inner_pad = "    ".repeat(indent + 1);
                             self.rc_scopes.push(Vec::new());
                             self.zeroize_scopes.push(Vec::new());
+                            self.defer_scopes.push(Vec::new());
                             for (en, _) in &pairs {
                                 self.out.push_str(&format!("{}{}\n", inner_pad, en));
                             }
@@ -8319,7 +8392,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                             for (_, dis) in pairs.iter().rev() {
                                 self.out.push_str(&format!("{}{}\n", inner_pad, dis));
                             }
-                            self.emit_dec_top_scope(indent + 1);
+                            self.emit_dec_top_scope(f, indent + 1);
                             self.out.push_str(&format!("{}}}\n", pad));
                             return;
                         }
@@ -8330,6 +8403,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 let rc_depth = self.rc_scopes.len();
                 self.rc_scopes.push(Vec::new());
                 self.zeroize_scopes.push(Vec::new());
+                self.defer_scopes.push(Vec::new());
                 let mut restore_entries = Vec::new();
                 for h in handlers {
                     let prev_fn_var = self.fresh_tmp("mock_prev_fn");
@@ -8424,7 +8498,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     let rstr = Self::mock_restore_str(&entries, &inner_pad);
                     self.out.push_str(&rstr);
                 }
-                self.emit_dec_top_scope(indent + 1);
+                self.emit_dec_top_scope(f, indent + 1);
                 self.out.push_str(&format!("{}}}\n", pad));
             }
             Stmt::Spawn { callee, args, .. } => {
@@ -8565,13 +8639,13 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
             }
             Stmt::Continue { .. } => {
                 if let Some(&depth) = self.loop_rc_depths.last() {
-                    self.emit_dec_to_depth(depth, indent);
+                    self.emit_dec_to_depth(f, depth, indent);
                 }
                 self.out.push_str(&format!("{}continue;\n", pad));
             }
             Stmt::Break { .. } => {
                 if let Some(&depth) = self.loop_rc_depths.last() {
-                    self.emit_dec_to_depth(depth, indent);
+                    self.emit_dec_to_depth(f, depth, indent);
                 }
                 self.out.push_str(&format!("{}break;\n", pad));
             }
@@ -8692,7 +8766,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     for (sv, _) in self.scope_stack.clone().into_iter().rev() {
                         self.out.push_str(&format!("{}    nc_scope_join(&{});\n", pad, sv));
                     }
-                    self.emit_dec_all_scopes(indent + 1, &moved_vars);
+                    self.emit_dec_all_scopes(f, indent + 1, &moved_vars);
                     self.emit_mock_restores(&format!("{}    ", pad));
                     if self.fn_has_frame {
                         self.out.push_str(&format!("{}    nc_frame_pop();\n", pad));
@@ -8708,7 +8782,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     for (sv, _) in self.scope_stack.clone().into_iter().rev() {
                         self.out.push_str(&format!("{}nc_scope_join(&{});\n", pad, sv));
                     }
-                    self.emit_dec_all_scopes(indent, &[]);
+                    self.emit_dec_all_scopes(f, indent, &[]);
                     self.emit_mock_restores(&pad);
                     if self.fn_has_frame {
                         self.out.push_str(&format!("{}nc_frame_pop();\n", pad));
@@ -11822,6 +11896,12 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 for (sv, _) in self.scope_stack.iter().rev() {
                     dec_lines.push_str(&format!("{}    nc_scope_join(&{});\n", pad, sv));
                 }
+                {
+                    let saved_out = std::mem::take(&mut self.out);
+                    self.emit_defers_from_depth(f, 0, indent + 1);
+                    let defer_c = std::mem::replace(&mut self.out, saved_out);
+                    dec_lines.push_str(&defer_c);
+                }
                 for scope in self.rc_scopes.iter().rev() {
                     for (vname, cty) in scope.iter().rev() {
                         if Self::is_non_owning_rc_tag(&cty) {
@@ -11944,6 +12024,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 let saved_out = std::mem::take(&mut self.out);
                 let saved_rc = std::mem::take(&mut self.rc_scopes);
                 let saved_z = std::mem::take(&mut self.zeroize_scopes);
+                let saved_defer = std::mem::take(&mut self.defer_scopes);
                 let saved_loop_rc = std::mem::take(&mut self.loop_rc_depths);
                 let saved_hoisted_str_lens = std::mem::take(&mut self.hoisted_str_lens);
                 let saved_scopes = std::mem::take(&mut self.scope_stack);
@@ -11954,6 +12035,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 let saved_mock_restore = std::mem::take(&mut self.mock_restore_stack);
                 self.rc_scopes.push(Vec::new());
                 self.zeroize_scopes.push(Vec::new());
+                self.defer_scopes.push(Vec::new());
                 self.out.push_str(&format!(
                     "static {} {}({}) {{\n",
                     c_ret,
@@ -12016,6 +12098,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 for st in body {
                     self.emit_stmt(st, &closure_fn, 1);
                 }
+                self.emit_top_defers(&closure_fn, 1);
                 let top_rc = self.rc_scopes.pop().unwrap_or_default();
                 for (vname, cty) in top_rc.into_iter().rev() {
                     if Self::is_non_owning_rc_tag(&cty) {
@@ -12034,6 +12117,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 let fn_def = std::mem::replace(&mut self.out, saved_out);
                 self.rc_scopes = saved_rc;
                 self.zeroize_scopes = saved_z;
+                self.defer_scopes = saved_defer;
                 self.loop_rc_depths = saved_loop_rc;
                 self.hoisted_str_lens = saved_hoisted_str_lens;
                 self.scope_stack = saved_scopes;

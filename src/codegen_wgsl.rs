@@ -380,6 +380,13 @@ impl<'a> Emitter<'a> {
                 self.out.push_str(&format!("{}}}\n", self.pad()));
                 Ok(())
             }
+            Stmt::Defer { span, .. } => Err(WgslError::new(
+                "E404_GPU_UNSUPPORTED_EXPR",
+                self.fn_name,
+                span.line,
+                span.col,
+                "defer statements are not supported on WGSL GPU targets",
+            )),
             Stmt::Mock { span, .. } => Err(WgslError::new(
                 "E404_GPU_UNSUPPORTED_EXPR",
                 self.fn_name,

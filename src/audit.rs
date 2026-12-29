@@ -546,6 +546,7 @@ pub(crate) fn count_declassify_stmt(stmt: &crate::ast::Stmt) -> usize {
             count_declassify_expr(iter) + body.iter().map(count_declassify_stmt).sum::<usize>()
         }
         Stmt::Scope { body, .. } => body.iter().map(count_declassify_stmt).sum(),
+        Stmt::Defer { body, .. } => count_declassify_stmt(body),
         Stmt::Mock { handlers, body, .. } => {
             handlers.iter().map(|h| count_declassify_expr(&h.handler)).sum::<usize>()
                 + body.iter().map(count_declassify_stmt).sum::<usize>()
@@ -932,6 +933,9 @@ format!(
             }
             Stmt::Scope { body, .. } => {
                 scan_ct_stmts(file, fn_name, body, tainted, secret_fns, out);
+            }
+            Stmt::Defer { body, .. } => {
+                scan_ct_stmts(file, fn_name, std::slice::from_ref(body.as_ref()), tainted, secret_fns, out);
             }
             Stmt::Mock { body, .. } => {
                 scan_ct_stmts(file, fn_name, body, tainted, secret_fns, out);

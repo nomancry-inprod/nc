@@ -1020,6 +1020,14 @@ impl<'a> Printer<'a> {
             Stmt::Scope { body, .. } => {
                 self.block_stmt(out, indent, span, "scope {", body);
             }
+            Stmt::Defer { body, .. } => {
+                self.leading(span.line, indent, out);
+                out.push_str(&"    ".repeat(indent));
+                out.push_str("defer ");
+                let mut inner = String::new();
+                self.stmt(body, 0, &mut inner);
+                out.push_str(inner.trim_start());
+            }
             Stmt::Mock {
                 capability,
                 handlers,
@@ -1227,6 +1235,7 @@ fn stmt_span(stmt: &Stmt) -> Span {
         | Stmt::For { span, .. }
         | Stmt::Match { span, .. }
         | Stmt::Scope { span, .. }
+        | Stmt::Defer { span, .. }
         | Stmt::Mock { span, .. }
         | Stmt::Spawn { span, .. }
         | Stmt::Return { span, .. }

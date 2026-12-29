@@ -276,6 +276,7 @@ fn subst_stmt(stmt: &mut Stmt, subst: &HashMap<String, Type>) {
                 subst_stmt(s, subst);
             }
         }
+        Stmt::Defer { body, .. } => subst_stmt(body, subst),
         Stmt::Mock { handlers, body, .. } => {
             for h in handlers {
                 subst_expr(&mut h.handler, subst);
@@ -1000,6 +1001,10 @@ impl MonoCtx {
                 for s in body {
                     self.rewrite_stmt(s, &mut eb, fn_ret_ty);
                 }
+            }
+            Stmt::Defer { body, .. } => {
+                let mut eb = env.clone();
+                self.rewrite_stmt(body, &mut eb, fn_ret_ty);
             }
             Stmt::Mock { handlers, body, .. } => {
                 for h in handlers {

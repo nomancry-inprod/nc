@@ -1038,8 +1038,8 @@ impl WasmCompiler {
                     b.op(0x1A, "drop");
                 }
             }
-            Stmt::Match { .. } | Stmt::Spawn { .. } => {
-                return Err("wasm codegen: match/spawn statements are not yet lowered".to_string());
+            Stmt::Match { .. } | Stmt::Spawn { .. } | Stmt::Defer { .. } => {
+                return Err("wasm codegen: match/spawn/defer statements are not yet lowered".to_string());
             }
         }
         Ok(())

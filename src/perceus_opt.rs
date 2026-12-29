@@ -666,6 +666,9 @@ impl<'a> EscapeCtx<'a> {
             Stmt::Scope { body, .. } => {
                 self.visit_stmts(body);
             }
+            Stmt::Defer { body, .. } => {
+                self.visit_stmts(std::slice::from_ref(body.as_ref()));
+            }
             Stmt::Mock { handlers, body, .. } => {
                 for h in handlers {
                     self.mark_expr_escaped(&h.handler);
@@ -956,6 +959,10 @@ fn collect_free_vars_in_stmts(
             Stmt::Scope { body, .. } => {
                 let mut sb = bound.clone();
                 collect_free_vars_in_stmts(body, &mut sb, free);
+            }
+            Stmt::Defer { body, .. } => {
+                let mut sb = bound.clone();
+                collect_free_vars_in_stmts(std::slice::from_ref(body.as_ref()), &mut sb, free);
             }
             Stmt::Mock { handlers, body, .. } => {
                 for h in handlers {
@@ -1619,6 +1626,9 @@ fn collect_used_vars_in_stmt(stmt: &Stmt, out: &mut HashSet<String>) {
             for s in body {
                 collect_used_vars_in_stmt(s, out);
             }
+        }
+        Stmt::Defer { body, .. } => {
+            collect_used_vars_in_stmt(body, out);
         }
         Stmt::Mock { handlers, body, .. } => {
             for h in handlers {

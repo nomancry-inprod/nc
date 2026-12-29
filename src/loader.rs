@@ -1098,6 +1098,7 @@ fn rewrite_stmt(stmt: &mut Stmt, map: &RenameMap, scopes: &mut Vec<HashSet<Strin
             }
         }
         Stmt::Scope { body, .. } => rewrite_block(body, map, scopes),
+        Stmt::Defer { body, .. } => rewrite_stmt(body, map, scopes),
         Stmt::Mock { handlers, body, .. } => {
             for h in handlers {
                 rewrite_expr(&mut h.handler, map, scopes);
