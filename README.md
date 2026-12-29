@@ -25,6 +25,9 @@ NC is built for code that AI agents write and people review. It compiles to C99 
 - **Short reviews.** `nc audit --diff` lists the permissions a change adds, and can stop CI until a person approves them.
 - **Made for agents.** Errors are available as JSON with a suggested fix, and an MCP server is built in.
 
+> [!TIP]
+> **Using an AI coding agent?** Point it to [`nomancry-inprod/ncp-skills`](https://github.com/nomancry-inprod/ncp-skills) (`SKILL.md` guides and [`llms.txt`](https://github.com/nomancry-inprod/ncp-skills/blob/main/llms.txt)) for writing, auditing, and shipping NC code. For working on the compiler itself, read [AGENTS.md](AGENTS.md).
+
 ## Get started
 
 **1. Install NC.**
