@@ -81,7 +81,7 @@ static void test_blake2b_256(void) {
     for (size_t i = 0; i < sizeof(key); i++) {
         key[i] = (uint8_t)(0x40U + i);
     }
-    nc_blake2b_256(digest, (const uint8_t *)"nc-wave2-bridge", 19U, key, sizeof(key));
+    nc_blake2b_256(digest, (const uint8_t *)"nc-wave2-bridge", 15U, key, sizeof(key));
     bytes_to_hex_buf(digest, 32U, hex);
     printf("BLAKE2B_KEYED=%s\n", hex);
 
