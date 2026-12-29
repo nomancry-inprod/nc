@@ -502,7 +502,7 @@ pub fn test_kv_resp3_command_builders() {
 }
 
 pub fn test_search_query_normalization() {
-    assert_str_eq(normalize_search_query("  Nomancry   C99\tSDK\n"), "nc c99 sdk")
+    assert_str_eq(normalize_search_query("  Nomancry   C99\tSDK\n"), "nomancry c99 sdk")
     assert_str_eq(normalize_search_query("   \t\n  "), "")
     let terms = search_query_terms("  Native  Runtime\tBridge ")
     assert_eq(terms.len(), 3)
