@@ -129,6 +129,46 @@ const BUILTIN_MODULES: &[(&str, &str, &str)] = &[
         "<builtin>/json_codec.nc",
         include_str!("../packages/json_codec/lib.nc"),
     ),
+    (
+        "http_router",
+        "<builtin>/http_router.nc",
+        include_str!("../packages/http_router/lib.nc"),
+    ),
+    (
+        "cors_policy",
+        "<builtin>/cors_policy.nc",
+        include_str!("../packages/cors_policy/lib.nc"),
+    ),
+    (
+        "http_problem",
+        "<builtin>/http_problem.nc",
+        include_str!("../packages/http_problem/lib.nc"),
+    ),
+    (
+        "obs_log",
+        "<builtin>/obs_log.nc",
+        include_str!("../packages/obs_log/lib.nc"),
+    ),
+    (
+        "openapi",
+        "<builtin>/openapi.nc",
+        include_str!("../packages/openapi/lib.nc"),
+    ),
+    (
+        "pagination",
+        "<builtin>/pagination.nc",
+        include_str!("../packages/pagination/lib.nc"),
+    ),
+    (
+        "rate_limit",
+        "<builtin>/rate_limit.nc",
+        include_str!("../packages/rate_limit/lib.nc"),
+    ),
+    (
+        "cli_args",
+        "<builtin>/cli_args.nc",
+        include_str!("../packages/cli_args/lib.nc"),
+    ),
 ];
 
 fn builtin_module_path(name: &str) -> Option<PathBuf> {

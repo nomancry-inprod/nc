@@ -1110,7 +1110,7 @@ mod mcp_v31_tools {
                             .collect()
                     };
                     out.push_str(&format!(
-                        "{} isr_{}({});\n\n",
+                        "{} nc_{}({});\n\n",
                         map_ty_c(&f.ret_ty),
                         f.name,
                         ps.join(", ")
@@ -1153,7 +1153,7 @@ mod mcp_v31_tools {
                         format!(" -> {}", map_ty_rust(&f.ret_ty))
                     };
                     out.push_str(&format!(
-                        "    pub fn isr_{}({}){};\n",
+                        "    pub fn nc_{}({}){};\n",
                         f.name,
                         ps.join(", "),
                         ret
@@ -1177,7 +1177,7 @@ mod mcp_v31_tools {
                     };
                     let args: Vec<String> = f.params.iter().map(|p| map_ty_ctypes(&p.ty)).collect();
                     out.push_str(&format!(
-                        "    # nc: {}\n    lib.isr_{}.argtypes = [{}]\n    lib.isr_{}.restype = {}\n",
+                        "    # nc: {}\n    lib.nc_{}.argtypes = [{}]\n    lib.nc_{}.restype = {}\n",
                         caps,
                         f.name,
                         args.join(", "),
@@ -1553,7 +1553,7 @@ mod mcp_v31_tools {
             .unwrap();
             assert!(c_res.contains(r#""isError":false"#), "{}", c_res);
             assert!(
-                c_res.contains("int64_t isr_add(int64_t a, int64_t b)"),
+                c_res.contains("int64_t nc_add(int64_t a, int64_t b)"),
                 "{}",
                 c_res
             );
@@ -1565,7 +1565,7 @@ mod mcp_v31_tools {
             )
             .unwrap();
             assert!(
-                rs_res.contains("pub fn isr_add(a: i64, b: i64) -> i64"),
+                rs_res.contains("pub fn nc_add(a: i64, b: i64) -> i64"),
                 "{}",
                 rs_res
             );
@@ -1576,7 +1576,7 @@ mod mcp_v31_tools {
             )
             .unwrap();
             assert!(
-                py_res.contains("lib.isr_add.argtypes = [ctypes.c_int64, ctypes.c_int64]"),
+                py_res.contains("lib.nc_add.argtypes = [ctypes.c_int64, ctypes.c_int64]"),
                 "{}",
                 py_res
             );
