@@ -8287,7 +8287,26 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 self.scope_stack.pop();
                 self.out.push_str(&format!("{}}}\n", pad));
             }
-            Stmt::Mock { handlers, body, .. } => {
+            Stmt::Mock {
+                capability,
+                handlers,
+                body,
+                ..
+            } => {
+                if capability.as_deref() == Some("MemFs") && handlers.is_empty() {
+                    self.out.push_str(&format!("{}{{\n", pad));
+                    let inner_pad = "    ".repeat(indent + 1);
+                    self.rc_scopes.push(Vec::new());
+                    self.zeroize_scopes.push(Vec::new());
+                    self.out.push_str(&format!("{}nc_memfs_enable();\n", inner_pad));
+                    for s in body {
+                        self.emit_stmt(s, f, indent + 1);
+                    }
+                    self.out.push_str(&format!("{}nc_memfs_disable();\n", inner_pad));
+                    self.emit_dec_top_scope(indent + 1);
+                    self.out.push_str(&format!("{}}}\n", pad));
+                    return;
+                }
                 self.out.push_str(&format!("{}{{\n", pad));
                 let inner_pad = "    ".repeat(indent + 1);
                 let rc_depth = self.rc_scopes.len();

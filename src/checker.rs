@@ -5432,6 +5432,21 @@ impl<'a> FnChecker<'a> {
                 body,
                 span,
             } => {
+                if capability.as_deref() == Some("MemFs") && handlers.is_empty() {
+                    let prev_mocked = self.mocked_ops.clone();
+                    let prev_allowed = self.allowed_caps.clone();
+                    self.mocked_ops.insert("fs_read".to_string());
+                    self.mocked_ops.insert("fs_write".to_string());
+                    self.mocked_ops.insert("fs_exists".to_string());
+                    self.allowed_caps.insert("FS.Read".to_string());
+                    self.allowed_caps.insert("FS.Write".to_string());
+                    for s in body {
+                        self.check_stmt(s);
+                    }
+                    self.mocked_ops = prev_mocked;
+                    self.allowed_caps = prev_allowed;
+                    return;
+                }
                 if let Some(cap) = capability {
                     let (base, _) = split_cap(cap);
                     if !VALID_CAPS.contains(&base) {

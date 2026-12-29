@@ -212,6 +212,40 @@ static inline void nc_test_contract_fail(const char* kind, const char* fn_name, 
     runner.push_str("    return 0;\n}\n");
     base_c.push_str(&runner);
 
+    // Content-addressed incremental test cache (skip C compile & re-run on unchanged passing tests).
+    let no_cache = env::var("NC_NO_CACHE").map(|v| v == "1").unwrap_or(false);
+    let cache_key = {
+        let mut h = crate::sha256::Sha256::new();
+        h.update(env!("CARGO_PKG_VERSION").as_bytes());
+        h.update(b"\0nc_unit_test_v1\0");
+        h.update(base_c.as_bytes());
+        h.finalize_hex()
+    };
+    let cache_path = std::path::Path::new(".nc-cache").join("tests").join(format!("{}.pass", cache_key));
+    if !no_cache && cache_path.is_file() {
+        if let Ok(cached) = fs::read_to_string(&cache_path) {
+            let mut cases = Vec::new();
+            for line in cached.lines() {
+                if !line.is_empty() {
+                    cases.push(TestCaseResult {
+                        name: line.to_string(),
+                        passed: true,
+                        error: None,
+                    });
+                }
+            }
+            if cases.len() == tests.len() {
+                let passed = cases.len();
+                return Ok(TestReport {
+                    ok: true,
+                    passed,
+                    failed: 0,
+                    cases,
+                });
+            }
+        }
+    }
+
     let pid = std::process::id();
     let ts = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -284,8 +318,21 @@ static inline void nc_test_contract_fail(const char* kind, const char* fn_name, 
         });
     }
 
+    let ok = failed == 0 && run.status.success();
+    if ok && !no_cache && cases.len() == tests.len() {
+        if let Some(parent) = cache_path.parent() {
+            let _ = fs::create_dir_all(parent);
+        }
+        let body: String = cases
+            .iter()
+            .map(|c| c.name.as_str())
+            .collect::<Vec<_>>()
+            .join("\n");
+        let _ = fs::write(&cache_path, body);
+    }
+
     Ok(TestReport {
-        ok: failed == 0 && run.status.success(),
+        ok,
         passed,
         failed,
         cases,

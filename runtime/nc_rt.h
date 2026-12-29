@@ -3114,7 +3114,110 @@ static inline bool nc_policy_path_allowed(const char* path) {
 #endif
 }
 
+/* Thread-local in-memory filesystem handler for `provide { MemFs } { ... }` tests. */
+#if defined(_MSC_VER)
+#define NC_MEMFS_TLS __declspec(thread)
+#elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
+#define NC_MEMFS_TLS _Thread_local
+#else
+#define NC_MEMFS_TLS __thread
+#endif
+
+typedef struct {
+    char* path;
+    char* data;
+    size_t len;
+} nc_memfs_entry_t;
+
+static NC_MEMFS_TLS int nc_memfs_active = 0;
+static NC_MEMFS_TLS nc_memfs_entry_t* nc_memfs_entries = NULL;
+static NC_MEMFS_TLS size_t nc_memfs_count = 0;
+static NC_MEMFS_TLS size_t nc_memfs_cap = 0;
+
+static inline void nc_memfs_reset(void) {
+    for (size_t i = 0; i < nc_memfs_count; i++) {
+        free(nc_memfs_entries[i].path);
+        free(nc_memfs_entries[i].data);
+    }
+    free(nc_memfs_entries);
+    nc_memfs_entries = NULL;
+    nc_memfs_count = 0;
+    nc_memfs_cap = 0;
+}
+
+static inline void nc_memfs_enable(void) {
+    nc_memfs_active++;
+}
+
+static inline void nc_memfs_disable(void) {
+    if (nc_memfs_active > 0) {
+        nc_memfs_active--;
+        if (nc_memfs_active == 0) {
+            nc_memfs_reset();
+        }
+    }
+}
+
+static inline int64_t nc_memfs_write(const char* path, const char* content) {
+    if (!path) return -1;
+    const char* data = content ? content : "";
+    size_t dlen = strlen(data);
+    char* copy = (char*)malloc(dlen + 1);
+    if (!copy) nc_oom();
+    memcpy(copy, data, dlen);
+    copy[dlen] = '\0';
+    for (size_t i = 0; i < nc_memfs_count; i++) {
+        if (strcmp(nc_memfs_entries[i].path, path) == 0) {
+            free(nc_memfs_entries[i].data);
+            nc_memfs_entries[i].data = copy;
+            nc_memfs_entries[i].len = dlen;
+            return (int64_t)dlen;
+        }
+    }
+    if (nc_memfs_count == nc_memfs_cap) {
+        size_t new_cap = nc_memfs_cap == 0 ? 8 : nc_memfs_cap * 2;
+        nc_memfs_entry_t* grown = (nc_memfs_entry_t*)realloc(nc_memfs_entries, new_cap * sizeof(nc_memfs_entry_t));
+        if (!grown) { free(copy); nc_oom(); }
+        nc_memfs_entries = grown;
+        nc_memfs_cap = new_cap;
+    }
+    size_t plen = strlen(path);
+    char* pcopy = (char*)malloc(plen + 1);
+    if (!pcopy) { free(copy); nc_oom(); }
+    memcpy(pcopy, path, plen);
+    pcopy[plen] = '\0';
+    nc_memfs_entries[nc_memfs_count].path = pcopy;
+    nc_memfs_entries[nc_memfs_count].data = copy;
+    nc_memfs_entries[nc_memfs_count].len = dlen;
+    nc_memfs_count++;
+    return (int64_t)dlen;
+}
+
+static inline char* nc_memfs_read(const char* path) {
+    if (!path) return NULL;
+    for (size_t i = 0; i < nc_memfs_count; i++) {
+        if (strcmp(nc_memfs_entries[i].path, path) == 0) {
+            size_t len = nc_memfs_entries[i].len;
+            char* out = (char*)malloc(len + 1);
+            if (!out) nc_oom();
+            memcpy(out, nc_memfs_entries[i].data, len);
+            out[len] = '\0';
+            return nc_str_own(out);
+        }
+    }
+    return NULL;
+}
+
+static inline bool nc_memfs_exists(const char* path) {
+    if (!path) return false;
+    for (size_t i = 0; i < nc_memfs_count; i++) {
+        if (strcmp(nc_memfs_entries[i].path, path) == 0) return true;
+    }
+    return false;
+}
+
 static inline char* nc_raw_fs_read(nc_str path) {
+    if (nc_memfs_active > 0) return nc_memfs_read(path);
     if (!nc_policy_path_allowed(path)) return NULL;
     FILE* fp = fopen(path ? path : "", "rb");
     if (!fp) return NULL;
@@ -3131,6 +3234,7 @@ static inline char* nc_raw_fs_read(nc_str path) {
 }
 
 static inline int64_t nc_raw_fs_write(nc_str path, nc_str content) {
+    if (nc_memfs_active > 0) return nc_memfs_write(path, content);
     if (!nc_policy_path_allowed(path)) return -1;
     FILE* fp = fopen(path ? path : "", "wb");
     if (!fp) return -1;
@@ -3189,6 +3293,7 @@ static inline bool nc_policy_cmd_allowed(const char* cmd) {
 }
 
 static inline bool nc_fs_exists(nc_str path) {
+    if (nc_memfs_active > 0) return nc_memfs_exists(path);
     if (!path || !nc_policy_path_allowed(path)) return false;
     FILE* fp = fopen(path, "rb");
     if (!fp) return false;

@@ -1646,6 +1646,25 @@ impl<'a> Parser<'a> {
                     span: sp,
                 })
             }
+            TokenKind::Ident(ref s)
+                if s == "provide"
+                    && matches!(
+                        self.tokens.get(self.pos + 1).map(|t| &t.kind),
+                        Some(TokenKind::LBrace)
+                    ) =>
+            {
+                self.advance(); // consume 'provide'
+                self.expect(TokenKind::LBrace, "'{'");
+                let (provider_name, _) = self.expect_ident("provider name (e.g. MemFs)")?;
+                self.expect(TokenKind::RBrace, "'}'");
+                let body = self.parse_block().unwrap_or_default();
+                Some(Stmt::Mock {
+                    capability: Some(provider_name),
+                    handlers: Vec::new(),
+                    body,
+                    span: sp,
+                })
+            }
             TokenKind::Spawn => {
                 self.advance();
                 let (callee, _) = self.expect_ident("function name after 'spawn'")?;
