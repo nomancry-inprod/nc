@@ -1,942 +1,758 @@
 <!DOCTYPE html>
-<html lang="{{ page.lang | default: 'en' }}" data-theme="dark">
+<html lang="{{ page.lang | default: 'en' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% if page.title %}{{ page.title }} — {{ site.title }}{% else %}{{ site.title }} — Systems Language for AI &amp; Humans{% endif %}</title>
+  <title>{% if page.title %}{{ page.title }} — {{ site.title }}{% else %}{{ site.title }} v4.0.0{% endif %}</title>
   <meta name="description" content="{{ page.description | default: site.description }}">
   <link rel="icon" type="image/svg+xml" href="{{ '/assets/favicon.svg' | relative_url }}?v=4.0.0">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <script>
-    (function () {
-      var s = localStorage.getItem('nc_theme');
-      var t = s || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-      document.documentElement.setAttribute('data-theme', t);
-    })();
-  </script>
   <style>
-    @layer reset, tokens, base, components, utilities;
-
-    @layer tokens {
-      :root {
-        color-scheme: dark;
-        --bg: #090b10;
-        --bg-elev: #11151f;
-        --bg-card: #131824;
-        --bg-code: #0c1018;
-        --border: rgba(255, 255, 255, 0.12);
-        --border-hover: rgba(45, 212, 191, 0.55);
-        --text: #f1f5f9;
-        --text-muted: #94a3b8;
-        --text-dim: #94a3b8;
-        --accent: #2dd4bf;
-        --accent-strong: #14b8a6;
-        --accent-soft: color-mix(in oklab, #2dd4bf 14%, transparent);
-        --amber: #f59e0b;
-        --amber-soft: color-mix(in oklab, #f59e0b 14%, transparent);
-        --rose: #fb7185;
-        --rose-soft: color-mix(in oklab, #fb7185 15%, transparent);
-        --green: #34d399;
-        --green-soft: color-mix(in oklab, #34d399 14%, transparent);
-        --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
-        --radius: 14px;
-        --font-sans: 'Inter', 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
-        --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-      }
-
-      html[data-theme="light"] {
-        color-scheme: light;
-        --bg: #f8fafc;
-        --bg-elev: #ffffff;
-        --bg-card: #ffffff;
-        --bg-code: #0f172a;
-        --border: rgba(15, 23, 42, 0.14);
-        --border-hover: rgba(13, 148, 136, 0.55);
-        --text: #0f172a;
-        --text-muted: #475569;
-        --text-dim: #475569;
-        --accent: #0f766e;
-        --accent-strong: #115e59;
-        --accent-soft: color-mix(in oklab, #0f766e 12%, transparent);
-        --shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
-      }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 18px 12px 32px;
+      font-family: Verdana, Tahoma, "IBM Plex Sans Thai", Arial, sans-serif;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #1f2937;
+      background-color: #d6e0ea;
+      background-image: repeating-linear-gradient(
+        -45deg,
+        #d6e0ea,
+        #d6e0ea 6px,
+        #cdd8e4 6px,
+        #cdd8e4 12px
+      );
     }
+    a { color: #164b8a; text-decoration: none; }
+    a:hover { text-decoration: underline; color: #b45309; }
+    code, pre { font-family: "Courier New", Consolas, monospace; }
 
-    @layer reset {
-      :where(*, *::before, *::after) { box-sizing: border-box; }
-      :where(body, h1, h2, h3, p, pre) { margin: 0; }
-    }
-
-    @layer base {
-      html { scroll-behavior: smooth; }
-      @media (prefers-reduced-motion: reduce) {
-        html { scroll-behavior: auto; }
-        *, *::before, *::after { transition-duration: 0.01ms !important; }
-      }
-      body {
-        font-family: var(--font-sans);
-        background: var(--bg);
-        color: var(--text);
-        line-height: 1.6;
-        -webkit-font-smoothing: antialiased;
-        overflow-x: hidden;
-      }
-      a { color: inherit; text-decoration: none; }
-      code, pre { font-family: var(--font-mono); }
-      :focus-visible {
-        outline: 2px solid var(--accent);
-        outline-offset: 2px;
-      }
-      .sr-only {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        padding: 0;
-        margin: -1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-        border: 0;
-      }
-      .skip-link {
-        position: absolute;
-        inset-block-start: -48px;
-        inset-inline-start: 16px;
-        z-index: 100;
-        padding: 10px 16px;
-        border-radius: 8px;
-        background: var(--accent);
-        color: #061312;
-        font-weight: 700;
-        font-size: 13px;
-      }
-      .skip-link:focus { inset-block-start: 12px; }
-    }
-
-    /* Subtle radial aura */
-    .aura {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: -1;
-      background:
-        radial-gradient(ellipse 65% 45% at 50% -10%, rgba(45, 212, 191, 0.13), transparent 70%),
-        radial-gradient(ellipse 40% 35% at 85% 20%, rgba(56, 189, 248, 0.08), transparent 65%);
-    }
-    html[data-theme="light"] .aura {
-      background:
-        radial-gradient(ellipse 65% 45% at 50% -10%, rgba(13, 148, 136, 0.09), transparent 70%);
-    }
-
-    .container {
-      max-width: 1180px;
+    /* Centered 2005 portal shell */
+    .page-shell {
+      max-width: 960px;
       margin: 0 auto;
-      padding: 0 24px;
+      background: #ffffff;
+      border: 1px solid #6b8199;
+      box-shadow: 0 4px 16px rgba(15, 35, 60, 0.22);
     }
 
-    /* Header / Nav */
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      background: color-mix(in srgb, var(--bg) 82%, transparent);
-      border-bottom: 1px solid var(--border);
-    }
-    .nav-inner {
+    /* Glossy Web 2.0 Header Banner */
+    .site-header {
+      background: linear-gradient(180deg, #3c78b5 0%, #1e4e85 48%, #153c69 52%, #0e2d52 100%);
+      color: #ffffff;
+      padding: 16px 20px 14px;
+      border-bottom: 1px solid #0b223d;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      height: 64px;
-      gap: 16px;
+      gap: 14px;
+      flex-wrap: wrap;
     }
-    .brand {
+    .brand-row {
       display: flex;
       align-items: center;
-      gap: 10px;
-      font-weight: 800;
-      font-size: 16px;
-      letter-spacing: -0.02em;
+      gap: 12px;
     }
-    .brand-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 9px;
-      background: #05070a;
-      border: 1px solid rgba(255, 255, 255, 0.14);
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      background: linear-gradient(180deg, #0b192c 0%, #050b14 100%);
+      border: 1px solid #8ab4e1;
+      border-radius: 6px;
       display: grid;
       place-items: center;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.25);
     }
-    .ver-pill {
-      font-family: var(--font-mono);
+    .brand-title {
+      font-family: "Trebuchet MS", Verdana, sans-serif;
+      font-size: 26px;
+      font-weight: bold;
+      letter-spacing: -0.5px;
+      line-height: 1.05;
+      text-shadow: 0 2px 3px rgba(0, 0, 0, 0.45);
+    }
+    .brand-title span { color: #ffe082; font-size: 13px; font-weight: bold; vertical-align: middle; margin-left: 6px; }
+    .brand-tagline {
       font-size: 11px;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      border: 1px solid rgba(45, 212, 191, 0.25);
+      color: #d6e6f8;
+      margin-top: 2px;
     }
-    .nav-links {
+    .header-meta {
+      text-align: right;
+      font-size: 11px;
+      color: #e2edf9;
+    }
+    .lang-btn {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: bold;
+      color: #102a47;
+      background: linear-gradient(180deg, #fefce8 0%, #fde68a 50%, #f5c94d 100%);
+      border: 1px solid #9a6c0d;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .lang-btn:hover { background: linear-gradient(180deg, #fffdf0 0%, #fcd34d 100%); }
+
+    /* Classic Horizontal Tab Nav */
+    .nav-bar {
+      background: linear-gradient(180deg, #f3f6fa 0%, #dbe4ee 100%);
+      border-bottom: 2px solid #1e4e85;
+      padding: 5px 12px 0;
       display: flex;
-      align-items: center;
-      gap: 22px;
-      font-size: 13.5px;
-      font-weight: 500;
-      color: var(--text-muted);
+      flex-wrap: wrap;
+      gap: 3px;
     }
-    .nav-links a:hover { color: var(--text); }
-    .nav-actions {
+    .nav-bar a {
+      display: inline-block;
+      padding: 5px 12px 6px;
+      font-size: 11.5px;
+      font-weight: bold;
+      color: #1f3b5c;
+      background: linear-gradient(180deg, #ffffff 0%, #e4ecf4 100%);
+      border: 1px solid #9bb0c6;
+      border-bottom: none;
+      border-radius: 4px 4px 0 0;
+    }
+    .nav-bar a:hover {
+      background: linear-gradient(180deg, #fff7d6 0%, #ffe89b 100%);
+      color: #102a47;
+      text-decoration: none;
+    }
+    .nav-bar a.active {
+      background: linear-gradient(180deg, #2d65a3 0%, #1e4e85 100%);
+      color: #ffffff;
+      border-color: #153c69;
+    }
+
+    /* Classic News / Announcement Bar */
+    .news-strip {
+      background: #fff9db;
+      border-bottom: 1px solid #e0c259;
+      padding: 6px 16px;
+      font-size: 11.5px;
+      color: #4a3700;
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
     }
-    .btn-ghost {
-      font-family: var(--font-sans);
-      font-size: 12.5px;
-      font-weight: 600;
-      padding: 6px 11px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--text-muted);
-      cursor: pointer;
-      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    .badge-new {
+      background: #cc0000;
+      color: #ffffff;
+      font-size: 9.5px;
+      font-weight: bold;
+      padding: 1px 5px;
+      border-radius: 2px;
+      letter-spacing: 0.4px;
     }
-    .btn-ghost:hover {
-      border-color: var(--border-hover);
-      color: var(--text);
-      background: var(--accent-soft);
-    }
-    .btn-primary {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 13.5px;
-      font-weight: 600;
-      padding: 9px 16px;
-      border-radius: 9px;
-      background: var(--accent);
-      color: #061312;
-      border: 1px solid transparent;
-      cursor: pointer;
-      transition: transform 0.12s, background 0.15s;
-    }
-    .btn-primary:hover { background: var(--accent-strong); transform: translateY(-1px); }
-    .btn-secondary {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 13.5px;
-      font-weight: 600;
-      padding: 9px 16px;
-      border-radius: 9px;
-      background: var(--bg-elev);
-      color: var(--text);
-      border: 1px solid var(--border);
-      transition: border-color 0.15s, transform 0.12s;
-    }
-    .btn-secondary:hover { border-color: var(--border-hover); transform: translateY(-1px); }
 
-    /* Hero */
-    .hero {
-      padding: 68px 0 64px;
-    }
-    .hero-grid {
+    /* Main 2-column 2005 Portal Layout */
+    .portal-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-      gap: 44px;
+      grid-template-columns: minmax(0, 1fr) 236px;
+      gap: 16px;
+      padding: 16px;
       align-items: start;
     }
-    .hero-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      background: var(--bg-elev);
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-      margin-bottom: 20px;
-    }
-    .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--green);
-      box-shadow: 0 0 10px var(--green);
-    }
-    h1 {
-      font-size: clamp(2.2rem, 4.4vw, 3.35rem);
-      font-weight: 800;
-      line-height: 1.08;
-      letter-spacing: -0.035em;
-      margin-bottom: 18px;
-    }
-    .accent-text {
-      background: linear-gradient(120deg, #2dd4bf, #38bdf8);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-    }
-    .hero-sub {
-      font-size: 16.5px;
-      color: var(--text-muted);
-      max-width: 540px;
-      margin-bottom: 26px;
-    }
-    .hero-cta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 28px;
-    }
 
-    /* Install Box */
-    .install-box {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-      box-shadow: var(--shadow);
+    /* Classic Beveled Box */
+    .box {
+      border: 1px solid #95acc4;
+      background: #ffffff;
+      margin-bottom: 14px;
     }
-    .install-tabs {
+    .box-head {
+      background: linear-gradient(180deg, #edf3f9 0%, #cfdceb 100%);
+      border-bottom: 1px solid #95acc4;
+      padding: 5px 10px;
+      font-family: "Trebuchet MS", Verdana, sans-serif;
+      font-size: 13px;
+      font-weight: bold;
+      color: #103257;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 12px;
-      border-bottom: 1px solid var(--border);
-      gap: 6px;
-      flex-wrap: wrap;
+      gap: 8px;
     }
-    .tab-group { display: flex; gap: 4px; flex-wrap: wrap; }
-    .tab-btn {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      font-weight: 500;
-      padding: 5px 10px;
-      border-radius: 7px;
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
+    .box-head.green {
+      background: linear-gradient(180deg, #e7f6ea 0%, #c6e6cb 100%);
+      border-bottom-color: #82b88c;
+      color: #144d20;
+    }
+    .box-head.orange {
+      background: linear-gradient(180deg, #fff3e0 0%, #ffdba3 100%);
+      border-bottom-color: #d4a157;
+      color: #5c3300;
+    }
+    .box-body { padding: 11px 12px; }
+
+    /* Hero Intro */
+    .hero-title {
+      font-family: "Trebuchet MS", Verdana, sans-serif;
+      font-size: 20px;
+      font-weight: bold;
+      color: #103257;
+      margin: 0 0 6px;
+    }
+    .hero-text { margin: 0 0 10px; color: #334155; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .xp-btn {
+      display: inline-block;
+      padding: 5px 12px;
+      font-size: 11.5px;
+      font-weight: bold;
+      color: #ffffff;
+      background: linear-gradient(180deg, #4ca853 0%, #2d8033 50%, #226627 100%);
+      border: 1px solid #1b501f;
+      border-radius: 3px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.35);
+    }
+    .xp-btn:hover { background: linear-gradient(180deg, #5cb863 0%, #34913b 100%); color: #fff; text-decoration: none; }
+    .xp-btn-blue {
+      display: inline-block;
+      padding: 5px 12px;
+      font-size: 11.5px;
+      font-weight: bold;
+      color: #103257;
+      background: linear-gradient(180deg, #ffffff 0%, #dbe6f2 100%);
+      border: 1px solid #7f9bb8;
+      border-radius: 3px;
+    }
+    .xp-btn-blue:hover { background: linear-gradient(180deg, #fffdf0 0%, #ffe699 100%); text-decoration: none; }
+
+    /* Install Tabs */
+    .mini-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px;
+      margin-bottom: -1px;
+      position: relative;
+      z-index: 1;
+    }
+    .mini-tab {
+      font-family: Verdana, sans-serif;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 4px 9px;
+      background: #e3ecf5;
+      color: #294666;
+      border: 1px solid #95acc4;
+      border-bottom: 1px solid #95acc4;
       cursor: pointer;
     }
-    .tab-btn.active {
-      background: var(--accent-soft);
-      color: var(--accent);
-      font-weight: 600;
+    .mini-tab.active {
+      background: #10253f;
+      color: #ffffff;
+      border-color: #10253f;
     }
-    .install-cmd {
+    .cmd-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 12px 14px;
-      background: var(--bg-code);
-      color: #e2e8f0;
-      font-size: 12.5px;
+      gap: 8px;
+      background: #10253f;
+      color: #e6f1ff;
+      border: 1px solid #10253f;
+      padding: 8px 10px;
+      font-size: 11.5px;
     }
-    .install-cmd code {
+    .cmd-bar code {
       flex: 1;
       min-width: 0;
       overflow-x: auto;
       white-space: nowrap;
-      padding-bottom: 2px;
     }
     .copy-btn {
       flex-shrink: 0;
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      padding: 4px 10px;
-      border-radius: 6px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(255, 255, 255, 0.06);
-      color: #cbd5e1;
-      cursor: pointer;
-    }
-    .copy-btn:hover { background: rgba(45, 212, 191, 0.18); color: #fff; }
-
-    /* Code Showcase Card */
-    .code-card {
-      background: #0c1018;
-      border: 1px solid rgba(255, 255, 255, 0.11);
-      border-radius: 16px;
-      overflow: hidden;
-      box-shadow: var(--shadow);
-      color: #e2e8f0;
-    }
-    .code-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 14px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      background: rgba(255, 255, 255, 0.02);
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .code-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
-    .code-tab {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      padding: 5px 10px;
-      border-radius: 7px;
-      border: none;
-      background: transparent;
-      color: #94a3b8;
-      cursor: pointer;
-    }
-    .code-tab.active {
-      background: rgba(45, 212, 191, 0.16);
-      color: #5eead4;
-      font-weight: 600;
-    }
-    .code-body {
-      padding: 18px 20px;
-      font-size: 13px;
-      line-height: 1.65;
-      overflow-x: auto;
-      min-height: 295px;
-    }
-    .code-body pre { margin: 0; }
-    .kw { color: #7dd3fc; font-weight: 600; }
-    .ty { color: #5eead4; }
-    .fn { color: #fde68a; }
-    .st { color: #a7f3d0; }
-    .cm { color: #64748b; font-style: italic; }
-    .cap { color: #fbbf24; font-weight: 600; }
-    .code-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 16px;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      background: rgba(255, 255, 255, 0.02);
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .status-pass {
-      color: #34d399;
-      background: rgba(52, 211, 153, 0.12);
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-weight: 600;
-    }
-    .status-block {
-      color: #fb7185;
-      background: rgba(251, 113, 133, 0.14);
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-weight: 600;
-    }
-
-    /* Sections */
-    section {
-      padding: 68px 0;
-      border-top: 1px solid var(--border);
-      content-visibility: auto;
-      contain-intrinsic-size: auto 520px;
-    }
-    .sec-eyebrow {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--accent);
-      margin-bottom: 8px;
-    }
-    .sec-title {
-      font-size: clamp(1.6rem, 3vw, 2.2rem);
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      margin-bottom: 10px;
-    }
-    .sec-desc {
-      color: var(--text-muted);
-      max-width: 660px;
-      margin-bottom: 34px;
-      font-size: 15.5px;
-    }
-
-    /* Grids & Cards */
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 18px;
-    }
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 20px;
-    }
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 22px;
-      transition: border-color 0.15s, transform 0.15s;
-    }
-    .card:hover { border-color: var(--border-hover); transform: translateY(-2px); }
-    .card-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 10px;
-      gap: 8px;
-    }
-    .card h3 {
-      font-size: 15.5px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-    .card p {
-      font-size: 13.5px;
-      color: var(--text-muted);
-      line-height: 1.6;
-    }
-    .tag {
-      font-family: var(--font-mono);
       font-size: 11px;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 6px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      white-space: nowrap;
+      font-weight: bold;
+      padding: 3px 9px;
+      background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 100%);
+      color: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 2px;
+      cursor: pointer;
     }
-    .tag-amber { background: var(--amber-soft); color: var(--amber); }
-    .tag-muted { background: rgba(148, 163, 184, 0.14); color: var(--text-muted); }
 
-    /* Tables */
-    .table-wrap {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
+    /* Code Viewer */
+    .code-pre {
+      margin: 0;
+      padding: 10px 12px;
+      background: #f5f8fc;
+      border: 1px solid #b5c6d8;
+      color: #111827;
+      font-size: 12px;
+      line-height: 1.5;
       overflow-x: auto;
     }
-    table {
+    .kw { color: #0033cc; font-weight: bold; }
+    .ty { color: #006666; font-weight: bold; }
+    .fn { color: #660099; }
+    .st { color: #007722; }
+    .cm { color: #667788; font-style: italic; }
+    .cap { color: #aa4400; font-weight: bold; }
+    .code-foot {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #334155;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .ok-tag { color: #146c2e; font-weight: bold; }
+    .blk-tag { color: #b91c1c; font-weight: bold; }
+
+    /* Classic Zebra Data Tables */
+    .table-scroll { overflow-x: auto; }
+    table.data-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 13.5px;
+      font-size: 11.5px;
     }
-    th, td {
-      padding: 13px 16px;
+    table.data-table th {
+      background: #dbe6f2;
+      color: #103257;
+      border: 1px solid #a3b6ca;
+      padding: 5px 7px;
       text-align: left;
-      border-bottom: 1px solid var(--border);
+      font-weight: bold;
       white-space: nowrap;
     }
-    th {
-      font-family: var(--font-mono);
+    table.data-table td {
+      border: 1px solid #c5d2e0;
+      padding: 5px 7px;
+      white-space: nowrap;
+    }
+    table.data-table tr:nth-child(even) td { background: #f2f6fa; }
+    .num { text-align: right !important; font-family: "Courier New", monospace; }
+    .nc-col { background: #eefbf0 !important; font-weight: bold; color: #14532d; }
+
+    /* Feature Bullet Grid */
+    .feat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .feat-item {
+      border: 1px solid #d0dbe6;
+      background: #f9fbfd;
+      padding: 8px 10px;
+    }
+    .feat-item h3 { margin: 0 0 3px; font-size: 12px; color: #103257; }
+    .feat-item p { margin: 0; font-size: 11.5px; color: #374151; }
+
+    /* Sidebar */
+    .side-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .side-list li {
+      padding: 4px 0;
+      border-bottom: 1px dotted #cbd5e1;
       font-size: 11.5px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--text-dim);
-      background: color-mix(in srgb, var(--bg-elev) 70%, transparent);
-    }
-    tr:last-child td { border-bottom: none; }
-    .num { text-align: right; font-family: var(--font-mono); }
-    .win { color: var(--accent); font-weight: 700; }
-
-    /* Notice Banner */
-    .notice {
-      background: var(--amber-soft);
-      border: 1px solid rgba(245, 158, 11, 0.3);
-      border-radius: var(--radius);
-      padding: 16px 20px;
-      font-size: 13.5px;
-      color: var(--text);
-      margin-top: 26px;
-    }
-    .notice strong { color: var(--amber); }
-
-    /* Footer */
-    footer {
-      border-top: 1px solid var(--border);
-      padding: 40px 0 56px;
-      font-size: 13px;
-      color: var(--text-muted);
-    }
-    .foot-inner {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      gap: 6px;
+    }
+    .side-list li:last-child { border-bottom: none; }
+    .port { font-family: "Courier New", monospace; font-size: 11px; color: #475569; }
+
+    /* Classic 88x31 Web Badges */
+    .badges-88 {
+      display: flex;
       flex-wrap: wrap;
-      gap: 16px;
+      gap: 4px;
+      justify-content: center;
+      margin-top: 6px;
     }
-    .foot-links { display: flex; flex-wrap: wrap; gap: 18px; }
-    .foot-links a:hover { color: var(--accent); }
+    .b88 {
+      display: inline-block;
+      width: 96px;
+      text-align: center;
+      font-family: "Courier New", monospace;
+      font-size: 9.5px;
+      font-weight: bold;
+      padding: 3px 2px;
+      border: 1px solid #334155;
+      color: #ffffff;
+      letter-spacing: 0.2px;
+    }
+    .b-blue { background: linear-gradient(180deg, #2563eb, #1e3a8a); }
+    .b-green { background: linear-gradient(180deg, #16a34a, #14532d); }
+    .b-amber { background: linear-gradient(180deg, #d97706, #78350f); }
+    .b-slate { background: linear-gradient(180deg, #475569, #0f172a); }
 
-    @media (forced-colors: active) {
-      .card, .install-box, .code-card, .table-wrap, .notice, .btn-primary, .btn-secondary, .btn-ghost {
-        border: 1px solid CanvasText;
-      }
-      .accent-text { background: none; color: Highlight; }
+    .warn-box {
+      background: #fff7ed;
+      border: 1px solid #d97706;
+      padding: 7px 10px;
+      font-size: 11px;
+      color: #7c2d12;
+      margin-top: 8px;
     }
 
-    @media (max-width: 960px) {
-      .hero-grid { grid-template-columns: 1fr; }
-      .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .grid-2 { grid-template-columns: 1fr; }
-      .nav-links { display: none; }
+    /* Footer */
+    .site-footer {
+      border-top: 2px solid #95acc4;
+      background: linear-gradient(180deg, #eef3f8 0%, #dce5ef 100%);
+      padding: 12px 16px;
+      text-align: center;
+      font-size: 11px;
+      color: #334155;
     }
-    @media (max-width: 620px) {
-      .grid-3 { grid-template-columns: 1fr; }
-      .hero { padding: 44px 0; }
+    .site-footer a { font-weight: bold; margin: 0 5px; }
+
+    @media (max-width: 780px) {
+      .portal-grid { grid-template-columns: 1fr; }
+      .feat-grid { grid-template-columns: 1fr; }
+      .header-meta { text-align: left; }
     }
   </style>
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to main content</a>
-  <div class="aura" aria-hidden="true"></div>
-
-  <header>
-    <div class="container nav-inner">
-      <a class="brand" href="{{ '/' | relative_url }}">
-        <span class="brand-icon" aria-hidden="true">
-          <svg width="18" height="20" viewBox="0 0 24 28" fill="none">
+  <div class="page-shell">
+    <!-- HEADER -->
+    <header class="site-header">
+      <div class="brand-row">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="22" height="26" viewBox="0 0 24 28" fill="none">
             <path d="M12 1C12 1 3 12.2 3 18.2C3 23.1 7 27 12 27C17 27 21 23.1 21 18.2C21 12.2 12 1 12 1Z" fill="#FFFFFF"/>
-            <path d="M3 19.5L17.5 11.2L18.4 12.6L4.2 21.8L3 19.5Z" fill="#05070A"/>
+            <path d="M3 19.5L17.5 11.2L18.4 12.6L4.2 21.8L3 19.5Z" fill="#0b192c"/>
           </svg>
-        </span>
-        <span>Nomancry</span>
-        <span class="ver-pill">v4.0.0</span>
-      </a>
-
-      <nav class="nav-links" aria-label="Primary">
-        <a href="#features" data-i18n="nav_features">Features</a>
-        <a href="#benchmarks" data-i18n="nav_bench">Benchmarks</a>
-        <a href="#defense" data-i18n="nav_defense">Defense</a>
-        <a href="#ecosystem" data-i18n="nav_eco">Ecosystem</a>
-        <a href="{{ '/playground' | relative_url }}">Playground</a>
-        <a href="{{ '/getting-started' | relative_url }}" data-i18n="nav_docs">Docs</a>
-      </nav>
-
-      <div class="nav-actions">
-        <button id="lang-toggle" class="btn-ghost" type="button">ไทย / EN</button>
-        <button id="theme-toggle" class="btn-ghost" type="button">Light</button>
-        <a class="btn-primary" href="https://github.com/nomancry-inprod/nomancry" target="_blank" rel="noopener noreferrer">GitHub</a>
-      </div>
-    </div>
-  </header>
-
-  <main id="main-content">
-    <!-- HERO -->
-    <div class="container hero">
-      <div class="hero-grid">
+        </div>
         <div>
-          <div class="hero-badge">
-            <span class="dot"></span>
-            <span>v4.0.0 &middot; Pure Rust &rarr; ISO C99 &middot; 17 MCP Tools &middot; ML-DSA-65</span>
+          <div class="brand-title">Nomancry <span>v4.0.0</span></div>
+          <div class="brand-tagline" data-i18n="tagline">Systems Programming Language &bull; Pure Rust &rarr; ISO C99 &bull; Capabilities &amp; Contracts</div>
+        </div>
+      </div>
+      <div class="header-meta">
+        <div>License: <strong>MIT</strong> &bull; OS: Linux / macOS / Windows</div>
+        <button id="lang-toggle" class="lang-btn" type="button">ภาษาไทย / English</button>
+      </div>
+    </header>
+
+    <!-- NAV TABS -->
+    <nav class="nav-bar" aria-label="Main navigation">
+      <a class="active" href="{{ '/' | relative_url }}">Home</a>
+      <a href="#features">Features</a>
+      <a href="#benchmarks">Benchmarks</a>
+      <a href="#defense">Security Probes</a>
+      <a href="#ecosystem">Ecosystem</a>
+      <a href="{{ '/playground' | relative_url }}">Playground</a>
+      <a href="{{ '/getting-started' | relative_url }}">Docs</a>
+      <a href="https://github.com/nomancry-inprod/nomancry">GitHub &raquo;</a>
+    </nav>
+
+    <!-- NEWS TICKER -->
+    <div class="news-strip">
+      <span class="badge-new">NEW</span>
+      <strong>Nomancry v4.0.0 Released!</strong>
+      <span>Added <code>defer</code>, <code>provide { MemFs, FakeClock, MemEnv }</code>, <code>nc_strbuf_t</code> (2.08x faster), AVX2 search, native processes, <code>nc verify</code>, and 17 MCP tools.</span>
+      <a href="https://github.com/nomancry-inprod/nomancry/releases/tag/v4.0.0">[Release Notes]</a>
+    </div>
+
+    <!-- 2-COLUMN PORTAL BODY -->
+    <div class="portal-grid">
+      <!-- MAIN COLUMN -->
+      <main>
+        <!-- Intro & Install -->
+        <div class="box">
+          <div class="box-head">
+            <span data-i18n="welcome_head">Welcome to Nomancry (nc)</span>
+            <span style="font-size:11px;font-weight:normal;color:#475569;">Last updated: Dec 2026</span>
           </div>
-
-          <h1 data-i18n="hero_title">A systems language where <span class="accent-text">every function declares</span> what it can touch.</h1>
-
-          <p class="hero-sub" data-i18n="hero_sub">
-            Zero-dependency compiler targeting ISO C99, WASM, and WGSL. Built for code that AI agents write and humans audit in seconds — with static capabilities, <code>defer</code>, <code>provide { MemFs }</code>, <code>secret[T]</code>, linear types, and formal contracts.
-          </p>
-
-          <div class="hero-cta">
-            <a class="btn-primary" href="{{ '/playground' | relative_url }}" data-i18n="cta_play">Try in Browser &rarr;</a>
-            <a class="btn-secondary" href="{{ '/getting-started' | relative_url }}" data-i18n="cta_start">Get Started</a>
-            <a class="btn-secondary" href="https://github.com/nomancry-inprod/ncp-skills" target="_blank" rel="noopener noreferrer">AI Agent Skills</a>
-          </div>
-
-          <div class="install-box">
-            <div class="install-tabs">
-              <div class="tab-group" role="tablist" aria-label="Install method">
-                <button class="tab-btn active" role="tab" aria-selected="true" data-install="unix" type="button">macOS / Linux</button>
-                <button class="tab-btn" role="tab" aria-selected="false" data-install="win" type="button">Windows</button>
-                <button class="tab-btn" role="tab" aria-selected="false" data-install="brew" type="button">Homebrew</button>
-                <button class="tab-btn" role="tab" aria-selected="false" data-install="cargo" type="button">Cargo</button>
-              </div>
-              <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-dim);">SHA-256 verified</span>
+          <div class="box-body">
+            <h1 class="hero-title" data-i18n="hero_title">Every function declares what it can touch.</h1>
+            <p class="hero-text" data-i18n="hero_text">
+              Nomancry is a zero-dependency systems programming language targeting <strong>ISO C99</strong>, <strong>WebAssembly</strong>, and <strong>WGSL</strong>. Built for code written by AI agents and audited by humans in seconds — with static capabilities (<code>uses [...]</code>), <code>defer</code>, <code>provide { MemFs }</code>, <code>secret[T]</code>, linear types, and formal <code>pre</code>/<code>post</code> contracts.
+            </p>
+            <div class="cta-row">
+              <a class="xp-btn" href="{{ '/playground' | relative_url }}">&raquo; Launch Playground (WASM)</a>
+              <a class="xp-btn-blue" href="{{ '/getting-started' | relative_url }}">Getting Started Guide</a>
+              <a class="xp-btn-blue" href="https://github.com/nomancry-inprod/ncp-skills">AI Agent Skills (SKILL.md)</a>
             </div>
-            <div class="install-cmd">
+
+            <div class="mini-tabs" role="tablist" aria-label="Install method">
+              <button class="mini-tab active" role="tab" aria-selected="true" data-install="unix" type="button">macOS / Linux</button>
+              <button class="mini-tab" role="tab" aria-selected="false" data-install="win" type="button">Windows (PowerShell)</button>
+              <button class="mini-tab" role="tab" aria-selected="false" data-install="brew" type="button">Homebrew</button>
+              <button class="mini-tab" role="tab" aria-selected="false" data-install="cargo" type="button">Cargo</button>
+            </div>
+            <div class="cmd-bar">
               <code id="install-code">curl -fsSL https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.sh | sh</code>
-              <button id="copy-install" class="copy-btn" type="button" aria-label="Copy install command">Copy</button>
-              <span id="copy-status" class="sr-only" aria-live="polite"></span>
+              <button id="copy-install" class="copy-btn" type="button">Copy</button>
             </div>
           </div>
         </div>
 
-        <!-- Interactive Code Showcase -->
-        <div class="code-card">
-          <div class="code-header">
-            <div class="code-tabs" role="tablist" aria-label="Code examples">
-              <button class="code-tab active" role="tab" aria-selected="true" data-code="cap" type="button">capabilities.nc</button>
-              <button class="code-tab" role="tab" aria-selected="false" data-code="defer" type="button">defer_provide.nc</button>
-              <button class="code-tab" role="tab" aria-selected="false" data-code="sec" type="button">secrets.nc</button>
-              <button class="code-tab" role="tab" aria-selected="false" data-code="contract" type="button">contracts.nc</button>
+        <!-- Code Showcase -->
+        <div class="box">
+          <div class="box-head">
+            <span>Code Examples</span>
+            <span style="font-size:11px;font-weight:normal;">Click a tab to inspect</span>
+          </div>
+          <div class="box-body">
+            <div class="mini-tabs" role="tablist" aria-label="Code examples" style="margin-bottom:6px;">
+              <button class="mini-tab active" role="tab" aria-selected="true" data-code="cap" type="button">capabilities.nc</button>
+              <button class="mini-tab" role="tab" aria-selected="false" data-code="defer" type="button">defer_provide.nc</button>
+              <button class="mini-tab" role="tab" aria-selected="false" data-code="sec" type="button">secrets.nc</button>
+              <button class="mini-tab" role="tab" aria-selected="false" data-code="contract" type="button">contracts.nc</button>
+            </div>
+            <pre id="code-display" class="code-pre"></pre>
+            <div class="code-foot">
+              <span id="code-status" class="ok-tag">[PASS]</span>
+              <span id="code-meta">uses [FS.Read("./public/*"), IO] &middot; 0 hidden effects</span>
             </div>
           </div>
-          <div class="code-body" role="tabpanel">
-            <pre id="code-display"></pre>
+        </div>
+
+        <!-- Features -->
+        <div class="box" id="features">
+          <div class="box-head green">
+            <span data-i18n="feat_head">Key Features (v4.0.0)</span>
+            <span style="font-size:11px;font-weight:normal;">Zero GC &bull; Zero External Rust Crates</span>
           </div>
-          <div class="code-footer">
-            <span id="code-status" class="status-pass"><span aria-hidden="true">&#10003;</span> PASS</span>
-            <span id="code-meta" style="color:#94a3b8;">uses [FS.Read("./public/*"), IO] &middot; 0 hidden effects</span>
+          <div class="box-body">
+            <div class="feat-grid">
+              <div class="feat-item">
+                <h3>1. Static Capabilities (<code>uses [...]</code>)</h3>
+                <p>Scoped permissions like <code>FS.Read("./public/*")</code> and <code>Net.Https("...")</code> verified at compile time and audited with <code>nc audit --diff</code>.</p>
+              </div>
+              <div class="feat-item">
+                <h3>2. <code>defer</code> &amp; <code>provide { ... }</code></h3>
+                <p>LIFO <code>defer</code> cleanup on scope exit &amp; early return. Mock side effects with <code>MemFs</code>, <code>FakeClock</code>, and <code>MemEnv</code>.</p>
+              </div>
+              <div class="feat-item">
+                <h3>3. Secrets, Taint &amp; Linear Types</h3>
+                <p><code>secret[T]</code> (<code>ct_eq</code> + zeroize), <code>untrusted[T]</code> sink guards, <code>canary[T]</code> honeytokens, and single-use <code>linear struct</code>.</p>
+              </div>
+              <div class="feat-item">
+                <h3>4. Performance &amp; <code>#[no_heap]</code></h3>
+                <p>Perceus RC, AVX2 substring search, <code>nc_strbuf_t</code> (2.08x faster), and opt-in <code>-DNC_NO_HEAP=1</code> link guard.</p>
+              </div>
+              <div class="feat-item">
+                <h3>5. Native Process &amp; OS Sandbox</h3>
+                <p>Direct argv spawning (<code>CreateProcessW</code> / <code>posix_spawnp</code>) plus <code>--os-sandbox</code> (seccomp/Landlock, Seatbelt, Job Object).</p>
+              </div>
+              <div class="feat-item">
+                <h3>6. AI-Native Toolchain</h3>
+                <p>17-tool <code>nc mcp</code> server, Levenshtein typo hints, <code>nc verify</code> model checker, global cache, and ML-DSA-65 <code>nc lock</code>.</p>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
+
+        <!-- Benchmarks -->
+        <div class="box" id="benchmarks">
+          <div class="box-head">
+            <span>Cross-Language Benchmarks (Median Wall-Clock, ms)</span>
+            <a href="https://github.com/nomancry-inprod/ncp-benchmark" style="font-size:11px;font-weight:normal;">[Source &amp; JSON]</a>
+          </div>
+          <div class="box-body">
+            <p style="margin:0 0 8px;font-size:11.5px;color:#374151;">Lower is better. All 7 targets verified with identical stdout on Windows x86_64. <code>nc</code> checks integer overflow by default.</p>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Workload</th>
+                    <th>Output</th>
+                    <th class="num">nc</th>
+                    <th class="num">C99 (-O2)</th>
+                    <th class="num">Rust (-O2)</th>
+                    <th class="num">Rust (chk)</th>
+                    <th class="num">Go</th>
+                    <th class="num">Node.js</th>
+                    <th class="num">Python 3</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>fib(38)</strong></td>
+                    <td><code>39088169</code></td>
+                    <td class="num nc-col">130.81</td>
+                    <td class="num">129.88</td>
+                    <td class="num">102.60</td>
+                    <td class="num">140.76</td>
+                    <td class="num">161.87</td>
+                    <td class="num">313.66</td>
+                    <td class="num">3729.09</td>
+                  </tr>
+                  <tr>
+                    <td><strong>primes (2..200k)</strong></td>
+                    <td><code>17984</code></td>
+                    <td class="num nc-col">16.70</td>
+                    <td class="num">16.57</td>
+                    <td class="num">16.29</td>
+                    <td class="num">17.60</td>
+                    <td class="num">24.93</td>
+                    <td class="num">47.89</td>
+                    <td class="num">380.65</td>
+                  </tr>
+                  <tr>
+                    <td><strong>collatz (1..200k)</strong></td>
+                    <td><code>22938602</code></td>
+                    <td class="num nc-col">31.98</td>
+                    <td class="num">26.78</td>
+                    <td class="num">28.86</td>
+                    <td class="num">42.19</td>
+                    <td class="num">42.54</td>
+                    <td class="num">164.44</td>
+                    <td class="num">1393.33</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Security Probes -->
+        <div class="box" id="defense">
+          <div class="box-head orange">
+            <span>Compile-Time Security Probes (4/4 Blocked)</span>
+            <span style="font-size:11px;font-weight:normal;">security_bench.py</span>
+          </div>
+          <div class="box-body">
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Attack / Footgun Probe</th>
+                    <th>Diagnostic Code</th>
+                    <th>Result</th>
+                    <th class="num">Latency</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Missing capability (ambient file read)</td>
+                    <td><code>E204_MISSING_CAPABILITY</code></td>
+                    <td class="blk-tag">[BLOCKED]</td>
+                    <td class="num">48.50 ms</td>
+                  </tr>
+                  <tr>
+                    <td>Secret leak to stdout (<code>secret[str]</code>)</td>
+                    <td><code>E216_SECRET_LEAK</code></td>
+                    <td class="blk-tag">[BLOCKED]</td>
+                    <td class="num">32.76 ms</td>
+                  </tr>
+                  <tr>
+                    <td>Linear resource reuse / double-spend</td>
+                    <td><code>E219_USE_AFTER_MOVE</code></td>
+                    <td class="blk-tag">[BLOCKED]</td>
+                    <td class="num">46.66 ms</td>
+                  </tr>
+                  <tr>
+                    <td>Heap allocation inside <code>#[no_heap]</code></td>
+                    <td><code>E262_NO_HEAP_VIOLATION</code></td>
+                    <td class="blk-tag">[BLOCKED]</td>
+                    <td class="num">75.93 ms</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="warn-box">
+              <strong>Note:</strong> NC's cryptographic primitives have <strong>not</strong> yet undergone an independent third-party audit. Capabilities apply to <code>.nc</code> code; use <code>--os-sandbox</code> when invoking <code>FFI</code> or <code>Proc</code>.
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- CLASSIC RIGHT SIDEBAR -->
+      <aside id="ecosystem">
+        <div class="box">
+          <div class="box-head green">Quick Links</div>
+          <div class="box-body">
+            <ul class="side-list">
+              <li><a href="https://github.com/nomancry-inprod/nomancry/releases/tag/v4.0.0">&raquo; Download v4.0.0</a></li>
+              <li><a href="{{ '/playground' | relative_url }}">&raquo; Web Playground</a></li>
+              <li><a href="{{ '/getting-started' | relative_url }}">&raquo; Quick Start</a></li>
+              <li><a href="{{ '/tutorial' | relative_url }}">&raquo; Language Tutorial</a></li>
+              <li><a href="{{ '/llms.txt' | relative_url }}">&raquo; llms.txt (for AI)</a></li>
+              <li><a href="https://github.com/nomancry-inprod/nomancry/blob/main/SPEC.md">&raquo; SPEC.md</a></li>
+              <li><a href="https://github.com/nomancry-inprod/nomancry/blob/main/ROADMAP.md">&raquo; ROADMAP.md</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-head">Project Stats</div>
+          <div class="box-body">
+            <ul class="side-list">
+              <li><span>Version</span><strong>4.0.0</strong></li>
+              <li><span>MCP Tools</span><strong>17</strong></li>
+              <li><span>Built-in Stdlib</span><strong>15</strong></li>
+              <li><span>Packages</span><strong>118</strong></li>
+              <li><span>Unit Tests</span><strong>318 pass</strong></li>
+              <li><span>Rust Crates</span><strong>0 deps</strong></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-head">Core &amp; Tooling</div>
+          <div class="box-body">
+            <ul class="side-list">
+              <li><a href="https://github.com/nomancry-inprod/nomancry">nomancry</a><span class="port">v4.0.0</span></li>
+              <li><a href="https://github.com/nomancry-inprod/registry">registry</a><span class="port">ML-DSA</span></li>
+              <li><a href="https://github.com/nomancry-inprod/setup-nc">setup-nc</a><span class="port">Action</span></li>
+              <li><a href="https://github.com/nomancry-inprod/ncp-skills">ncp-skills</a><span class="port">5 skills</span></li>
+              <li><a href="https://github.com/nomancry-inprod/ncp-benchmark">ncp-benchmark</a><span class="port">bench</span></li>
+              <li><a href="https://github.com/nomancry-inprod/homebrew-tap">homebrew-tap</a><span class="port">brew</span></li>
+              <li><a href="https://github.com/nomancry-inprod/scoop-bucket">scoop-bucket</a><span class="port">scoop</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-head">ncp-* Stack (Pure .nc)</div>
+          <div class="box-body">
+            <ul class="side-list">
+              <li><a href="https://github.com/nomancry-inprod/ncp-db">ncp-db</a><span class="port">:7432</span></li>
+              <li><a href="https://github.com/nomancry-inprod/ncp-broker">ncp-broker</a><span class="port">:7433</span></li>
+              <li><a href="https://github.com/nomancry-inprod/ncp-vault">ncp-vault</a><span class="port">:7434</span></li>
+              <li><a href="https://github.com/nomancry-inprod/ncp-gateway">ncp-gateway</a><span class="port">:7435</span></li>
+              <li><a href="https://github.com/nomancry-inprod/ncp-metrics">ncp-metrics</a><span class="port">:7436</span></li>
+              <li><a href="https://github.com/nomancry-inprod/ncp-storage">ncp-storage</a><span class="port">:7437</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-head">Powered By</div>
+          <div class="box-body" style="padding:8px;">
+            <div class="badges-88">
+              <span class="b88 b-blue">ISO C99</span>
+              <span class="b88 b-slate">PURE RUST</span>
+              <span class="b88 b-amber">ML-DSA-65</span>
+              <span class="b88 b-green">MIT LICENSE</span>
+              <span class="b88 b-blue">17 MCP TOOLS</span>
+              <span class="b88 b-slate">NO GC</span>
+            </div>
+          </div>
+        </div>
+      </aside>
     </div>
 
-    <!-- FEATURES -->
-    <section id="features">
-      <div class="container">
-        <div class="sec-eyebrow" data-i18n="feat_eyebrow">Why Nomancry v4.0.0</div>
-        <h2 class="sec-title" data-i18n="feat_title">Systems speed. Compile-time trust boundaries.</h2>
-        <p class="sec-desc" data-i18n="feat_desc">No garbage collector pauses, no lifetime syntax friction, and no ambient authority. The compiler verifies effects, memory, secrets, and contracts before emitting ISO C99.</p>
-
-        <div class="grid-3">
-          <div class="card">
-            <div class="card-top">
-              <h3 data-i18n="f1_t">Static &amp; Scoped Capabilities</h3>
-              <span class="tag">uses [...]</span>
-            </div>
-            <p data-i18n="f1_d">Every I/O, network, process, or FFI call must appear in the function signature — narrowed by paths or hosts like <code>FS.Read("./public/*")</code> and audited via <code>nc audit --diff</code>.</p>
-          </div>
-
-          <div class="card">
-            <div class="card-top">
-              <h3 data-i18n="f2_t"><code>defer</code> &amp; <code>provide { ... }</code></h3>
-              <span class="tag">v4.0.0</span>
-            </div>
-            <p data-i18n="f2_d">LIFO <code>defer</code> cleanup runs across normal exits and early <code>return</code>s. Swap real side effects in tests with <code>provide { MemFs, FakeClock, MemEnv }</code>.</p>
-          </div>
-
-          <div class="card">
-            <div class="card-top">
-              <h3 data-i18n="f3_t">Secrets, Taint &amp; Linear Types</h3>
-              <span class="tag">E216–E224</span>
-            </div>
-            <p data-i18n="f3_d"><code>secret[T]</code> blocks leaks and branches with <code>ct_eq</code> + zeroize-on-drop; <code>untrusted[T]</code> guards sinks; <code>linear struct</code> prevents nonce or lease reuse.</p>
-          </div>
-
-          <div class="card">
-            <div class="card-top">
-              <h3 data-i18n="f4_t">Perceus RC &amp; <code>#[no_heap]</code></h3>
-              <span class="tag">0 GC</span>
-            </div>
-            <p data-i18n="f4_d">Deterministic reference counting with borrow elision, AVX2 string search, <code>nc_strbuf_t</code> (2.08x faster appends), and link-time <code>-DNC_NO_HEAP=1</code> enforcement.</p>
-          </div>
-
-          <div class="card">
-            <div class="card-top">
-              <h3 data-i18n="f5_t">Native Process &amp; OS Sandbox</h3>
-              <span class="tag">Zero Shell</span>
-            </div>
-            <p data-i18n="f5_d">Direct argv process control (<code>CreateProcessW</code> / <code>posix_spawnp</code>) without PowerShell/sh, plus <code>--os-sandbox</code> (seccomp/Landlock, Seatbelt, Win32 Job Object).</p>
-          </div>
-
-          <div class="card">
-            <div class="card-top">
-              <h3 data-i18n="f6_t">AI-Native Toolchain</h3>
-              <span class="tag">17 MCP</span>
-            </div>
-            <p data-i18n="f6_d">17-tool <code>nc mcp</code> server, <code>--ai</code> JSON diagnostics with Levenshtein typo hints, <code>nc verify</code> model checker, global cache, and default-on ML-DSA-65 <code>nc lock</code>.</p>
-          </div>
-        </div>
+    <!-- FOOTER -->
+    <footer class="site-footer">
+      <div>
+        <strong>Nomancry (nc) v4.0.0</strong> &bull; Copyright &copy; 2026 <code>nomancry-inprod</code> &bull; Released under the MIT License
       </div>
-    </section>
-
-    <!-- BENCHMARKS -->
-    <section id="benchmarks">
-      <div class="container">
-        <div class="sec-eyebrow" data-i18n="bench_eyebrow">Verified Performance</div>
-        <h2 class="sec-title" data-i18n="bench_title">C99-class speed with overflow checks on by default.</h2>
-        <p class="sec-desc" data-i18n="bench_desc">Measured live on Windows x86_64 (identical verified stdout across all 7 targets; median wall-clock in ms — lower is better). Full harness &amp; raw JSON in <a href="https://github.com/nomancry-inprod/ncp-benchmark" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;">nomancry-inprod/ncp-benchmark</a>.</p>
-
-        <div class="table-wrap" role="region" aria-label="Cross-language benchmark results" tabindex="0">
-          <table>
-            <caption class="sr-only">Cross-language runtime comparison in milliseconds across 7 targets</caption>
-            <thead>
-              <tr>
-                <th scope="col">Workload</th>
-                <th scope="col">Verified Output</th>
-                <th scope="col" class="num">Nomancry (nc)</th>
-                <th scope="col" class="num">C99 (-O2)</th>
-                <th scope="col" class="num">Rust (-O2)</th>
-                <th scope="col" class="num">Rust (checked)</th>
-                <th scope="col" class="num">Go</th>
-                <th scope="col" class="num">Node.js</th>
-                <th scope="col" class="num">Python 3</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">fib(38)</th>
-                <td><code>39088169</code></td>
-                <td class="num win">130.81 ms</td>
-                <td class="num">129.88 ms</td>
-                <td class="num">102.60 ms</td>
-                <td class="num">140.76 ms</td>
-                <td class="num">161.87 ms</td>
-                <td class="num">313.66 ms</td>
-                <td class="num">3729.09 ms</td>
-              </tr>
-              <tr>
-                <th scope="row">primes (2..200k)</th>
-                <td><code>17984</code></td>
-                <td class="num win">16.70 ms</td>
-                <td class="num">16.57 ms</td>
-                <td class="num">16.29 ms</td>
-                <td class="num">17.60 ms</td>
-                <td class="num">24.93 ms</td>
-                <td class="num">47.89 ms</td>
-                <td class="num">380.65 ms</td>
-              </tr>
-              <tr>
-                <th scope="row">collatz (1..200k)</th>
-                <td><code>22938602</code></td>
-                <td class="num win">31.98 ms</td>
-                <td class="num">26.78 ms</td>
-                <td class="num">28.86 ms</td>
-                <td class="num">42.19 ms</td>
-                <td class="num">42.54 ms</td>
-                <td class="num">164.44 ms</td>
-                <td class="num">1393.33 ms</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+      <div style="margin-top:4px;">
+        <a href="{{ '/getting-started' | relative_url }}">Docs</a> |
+        <a href="{{ '/playground' | relative_url }}">Playground</a> |
+        <a href="{{ '/llms.txt' | relative_url }}">llms.txt</a> |
+        <a href="https://github.com/nomancry-inprod/nomancry">GitHub</a> |
+        <a href="https://github.com/nomancry-inprod/nomancry/releases/tag/v4.0.0">v4.0.0 Release</a>
       </div>
-    </section>
-
-    <!-- DEFENSE -->
-    <section id="defense">
-      <div class="container">
-        <div class="sec-eyebrow" data-i18n="def_eyebrow">Compile-Time Defense Probes</div>
-        <h2 class="sec-title" data-i18n="def_title">Caught before a binary ever exists.</h2>
-        <p class="sec-desc" data-i18n="def_desc">Live results from <code>security_bench.py</code> in <code>ncp-benchmark</code> — 4/4 footguns blocked at compile time in under 80 ms.</p>
-
-        <div class="table-wrap" role="region" aria-label="Compile-time defense probe results" tabindex="0">
-          <table>
-            <caption class="sr-only">Live compile-time security probes executed against nc check</caption>
-            <thead>
-              <tr>
-                <th scope="col">Attack / Footgun Probe</th>
-                <th scope="col">Diagnostic Code</th>
-                <th scope="col">Status</th>
-                <th scope="col" class="num">Check Latency</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">Missing capability (ambient file read)</th>
-                <td><code>E204_MISSING_CAPABILITY</code></td>
-                <td><span class="status-block"><span aria-hidden="true">&#10005;</span> BLOCKED</span></td>
-                <td class="num">48.50 ms</td>
-              </tr>
-              <tr>
-                <th scope="row">Secret leak to stdout (<code>secret[str]</code> &rarr; <code>print</code>)</th>
-                <td><code>E216_SECRET_LEAK</code></td>
-                <td><span class="status-block"><span aria-hidden="true">&#10005;</span> BLOCKED</span></td>
-                <td class="num">32.76 ms</td>
-              </tr>
-              <tr>
-                <th scope="row">Linear resource reuse / double-spend</th>
-                <td><code>E219_USE_AFTER_MOVE</code></td>
-                <td><span class="status-block"><span aria-hidden="true">&#10005;</span> BLOCKED</span></td>
-                <td class="num">46.66 ms</td>
-              </tr>
-              <tr>
-                <th scope="row">Heap allocation inside <code>#[no_heap]</code></th>
-                <td><code>E262_NO_HEAP_VIOLATION</code></td>
-                <td><span class="status-block"><span aria-hidden="true">&#10005;</span> BLOCKED</span></td>
-                <td class="num">75.93 ms</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="notice">
-          <strong>Honest Security Note:</strong> NC's cryptographic primitives have <strong>not</strong> yet undergone an independent third-party audit, and capabilities are enforced statically for <code>.nc</code> code (use <code>--os-sandbox</code> when invoking <code>FFI</code> or <code>Proc</code>).
-        </div>
-      </div>
-    </section>
-
-    <!-- ECOSYSTEM -->
-    <section id="ecosystem">
-      <div class="container">
-        <div class="sec-eyebrow" data-i18n="eco_eyebrow">Nomancry Ecosystem</div>
-        <h2 class="sec-title" data-i18n="eco_title">Core toolchain &amp; pure-<code>.nc</code> reference stack.</h2>
-        <p class="sec-desc" data-i18n="eco_desc">Every <code>ncp-*</code> daemon runs in pure <code>.nc</code> with zero <code>FFI</code> and zero <code>Proc</code>, demonstrating capability isolation and linear leases end-to-end.</p>
-
-        <div class="grid-3">
-          <a class="card" href="https://github.com/nomancry-inprod/nomancry" target="_blank" rel="noopener noreferrer">
-            <div class="card-top"><h3>nomancry</h3><span class="tag">v4.0.0</span></div>
-            <p>Zero-dependency Rust compiler, ISO C99 runtime, 15 built-in stdlib modules, 118 packages, and 17-tool MCP server.</p>
-          </a>
-          <a class="card" href="https://github.com/nomancry-inprod/registry" target="_blank" rel="noopener noreferrer">
-            <div class="card-top"><h3>registry</h3><span class="tag tag-amber">ML-DSA-65</span></div>
-            <p>Signed Git-backed package index with immutable version records, default-on <code>nc lock</code> verification, and signed yank.</p>
-          </a>
-          <a class="card" href="https://github.com/nomancry-inprod/setup-nc" target="_blank" rel="noopener noreferrer">
-            <div class="card-top"><h3>setup-nc</h3><span class="tag">Action</span></div>
-            <p>Cross-platform installers, GitHub Action with SHA-256 verification, and turnkey <code>audit-pr</code> capability gate.</p>
-          </a>
-          <a class="card" href="https://github.com/nomancry-inprod/ncp-skills" target="_blank" rel="noopener noreferrer">
-            <div class="card-top"><h3>ncp-skills</h3><span class="tag">AI Skills</span></div>
-            <p>5 <code>agentskills.io</code>-validated <code>SKILL.md</code> guides and <code>llms.txt</code> for Claude Code, Codex, Antigravity, and Cursor.</p>
-          </a>
-          <a class="card" href="https://github.com/nomancry-inprod/ncp-benchmark" target="_blank" rel="noopener noreferrer">
-            <div class="card-top"><h3>ncp-benchmark</h3><span class="tag">Bench</span></div>
-            <p>Reproducible cross-language speed tests, compile-time defense probes, and architecture comparison matrix.</p>
-          </a>
-          <a class="card" href="https://github.com/nomancry-inprod/ncp-db" target="_blank" rel="noopener noreferrer">
-            <div class="card-top"><h3>ncp-db</h3><span class="tag tag-muted">:7432</span></div>
-            <p>Multi-model verifiable database with native PostgreSQL v3 wire protocol, WAL, and encrypted storage.</p>
-          </a>
-          <a class="card" href="https://github.com/nomancry-inprod/ncp-broker" target="_blank" rel="noopener noreferrer">
-            <div class="card-top"><h3>ncp-broker</h3><span class="tag tag-muted">:7433</span></div>
-            <p>Durable message broker, WAL, pub/sub, and DAG workflow engine in pure <code>.nc</code>.</p>
-          </a>
-          <a class="card" href="https://github.com/nomancry-inprod/ncp-vault" target="_blank" rel="noopener noreferrer">
-            <div class="card-top"><h3>ncp-vault</h3><span class="tag tag-muted">:7434</span></div>
-            <p>Secrets vault enforcing linear <code>SecretLease</code> so credentials cannot be duplicated or dropped.</p>
-          </a>
-          <a class="card" href="https://github.com/nomancry-inprod/ncp-gateway" target="_blank" rel="noopener noreferrer">
-            <div class="card-top"><h3>ncp-gateway</h3><span class="tag tag-muted">:7435</span></div>
-            <p>API gateway &amp; WAF with linear <code>ConnLease</code>, fail-closed bearer auth, and rate limiting.</p>
-          </a>
-          <a class="card" href="https://github.com/nomancry-inprod/ncp-metrics" target="_blank" rel="noopener noreferrer">
-            <div class="card-top"><h3>ncp-metrics</h3><span class="tag tag-muted">:7436</span></div>
-            <p>Metrics, logs, and alert collector supporting Prometheus scraping and PQL queries.</p>
-          </a>
-          <a class="card" href="https://github.com/nomancry-inprod/ncp-storage" target="_blank" rel="noopener noreferrer">
-            <div class="card-top"><h3>ncp-storage</h3><span class="tag tag-muted">:7437</span></div>
-            <p>Content-addressed encrypted object store with Merkle integrity verification.</p>
-          </a>
-          <a class="card" href="https://github.com/nomancry-inprod/homebrew-tap" target="_blank" rel="noopener noreferrer">
-            <div class="card-top"><h3>homebrew-tap &amp; scoop</h3><span class="tag tag-muted">Dist</span></div>
-            <p>Native package manager formulas for macOS, Linux (Homebrew), and Windows (Scoop).</p>
-          </a>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer>
-    <div class="container foot-inner">
-      <div>Nomancry (<code>nc</code>) v4.0.0 &middot; MIT License &middot; <code>nomancry-inprod</code></div>
-      <div class="foot-links">
-        <a href="{{ '/getting-started' | relative_url }}">Docs</a>
-        <a href="{{ '/playground' | relative_url }}">Playground</a>
-        <a href="{{ '/llms.txt' | relative_url }}">llms.txt</a>
-        <a href="https://github.com/nomancry-inprod/nomancry/blob/main/SPEC.md" target="_blank" rel="noopener noreferrer">SPEC.md</a>
-        <a href="https://github.com/nomancry-inprod/nomancry/blob/main/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a>
-        <a href="https://github.com/nomancry-inprod/nomancry/releases/tag/v4.0.0" target="_blank" rel="noopener noreferrer">Release v4.0.0</a>
-      </div>
-    </div>
-  </footer>
+    </footer>
+  </div>
 
   <script>
     (function () {
@@ -946,78 +762,50 @@
         brew: 'brew install nomancry-inprod/tap/nc',
         cargo: 'cargo install --locked --git https://github.com/nomancry-inprod/nomancry --tag v4.0.0 nc'
       };
-
       const CODE_SAMPLES = {
         cap: {
-          status: 'PASS',
           ok: true,
+          status: '[PASS]',
           meta: 'uses [FS.Read("./public/*"), IO] · scoped path verified at compile time',
-          html: `<span class="kw">mod</span> safe_reader\n\n<span class="kw">fn</span> <span class="fn">load_banner</span>() -> <span class="ty">str</span>\n    <span class="kw">uses</span> [<span class="cap">FS.Read("./public/*")</span>]\n{\n    <span class="kw">match</span> <span class="fn">fs_read</span>(<span class="st">"./public/banner.txt"</span>) {\n        Ok(text) => <span class="kw">return</span> text,\n        Err(e) => <span class="kw">return</span> e,\n    }\n}\n\n<span class="kw">pub fn</span> <span class="fn">main</span>() <span class="kw">uses</span> [<span class="cap">FS.Read("./public/*")</span>, <span class="cap">IO</span>] {\n    <span class="fn">print</span>(<span class="fn">load_banner</span>())\n}`
+          html: '<span class="kw">mod</span> safe_reader\n\n<span class="kw">fn</span> <span class="fn">load_banner</span>() -> <span class="ty">str</span>\n    <span class="kw">uses</span> [<span class="cap">FS.Read("./public/*")</span>]\n{\n    <span class="kw">match</span> <span class="fn">fs_read</span>(<span class="st">"./public/banner.txt"</span>) {\n        Ok(text) => <span class="kw">return</span> text,\n        Err(e) => <span class="kw">return</span> e,\n    }\n}\n\n<span class="kw">pub fn</span> <span class="fn">main</span>() <span class="kw">uses</span> [<span class="cap">FS.Read("./public/*")</span>, <span class="cap">IO</span>] {\n    <span class="fn">print</span>(<span class="fn">load_banner</span>())\n}'
         },
         defer: {
-          status: 'PASS',
           ok: true,
+          status: '[PASS]',
           meta: 'v4.0.0 · LIFO defer cleanup + zero-disk MemFs & deterministic FakeClock',
-          html: `<span class="kw">mod</span> testable_service\n\n<span class="kw">pub fn</span> <span class="fn">test_virtual_io</span>() <span class="kw">uses</span> [<span class="cap">IO</span>] {\n    <span class="kw">provide</span> { <span class="ty">MemFs</span>, <span class="ty">FakeClock</span>, <span class="ty">MemEnv</span> } {\n        <span class="kw">defer</span> <span class="fn">print</span>(<span class="st">"cleanup complete"</span>)\n\n        <span class="kw">let</span> _w = <span class="fn">fs_write</span>(<span class="st">"cfg.toml"</span>, <span class="st">"mode=fast"</span>)\n        <span class="kw">let</span> now = <span class="fn">clock_now_ms</span>()  <span class="cm">// 1700000000000</span>\n        <span class="fn">print</span>(<span class="fn">i64_to_str</span>(now))\n    }\n}`
+          html: '<span class="kw">mod</span> testable_service\n\n<span class="kw">pub fn</span> <span class="fn">test_virtual_io</span>() <span class="kw">uses</span> [<span class="cap">IO</span>] {\n    <span class="kw">provide</span> { <span class="ty">MemFs</span>, <span class="ty">FakeClock</span>, <span class="ty">MemEnv</span> } {\n        <span class="kw">defer</span> <span class="fn">print</span>(<span class="st">"cleanup complete"</span>)\n\n        <span class="kw">let</span> _w = <span class="fn">fs_write</span>(<span class="st">"cfg.toml"</span>, <span class="st">"mode=fast"</span>)\n        <span class="kw">let</span> now = <span class="fn">clock_now_ms</span>()  <span class="cm">// 1700000000000</span>\n        <span class="fn">print</span>(<span class="fn">i64_to_str</span>(now))\n    }\n}'
         },
         sec: {
-          status: 'BLOCKED',
           ok: false,
+          status: '[BLOCKED]',
           meta: 'E216_SECRET_LEAK & E219_USE_AFTER_MOVE caught before C99 codegen',
-          html: `<span class="kw">mod</span> vault_guard\n\n<span class="kw">linear struct</span> <span class="ty">SecretLease</span> {\n    token: <span class="ty">secret</span>[<span class="ty">str</span>],\n}\n\n<span class="kw">pub fn</span> <span class="fn">bad_leak</span>(lease: <span class="ty">SecretLease</span>) <span class="kw">uses</span> [<span class="cap">IO</span>] {\n    <span class="cm">// [E216_SECRET_LEAK] cannot print secret[str]</span>\n    <span class="fn">print</span>(lease.token)\n    <span class="cm">// [E219_USE_AFTER_MOVE] linear value already consumed</span>\n    <span class="fn">print</span>(lease.token)\n}`
+          html: '<span class="kw">mod</span> vault_guard\n\n<span class="kw">linear struct</span> <span class="ty">SecretLease</span> {\n    token: <span class="ty">secret</span>[<span class="ty">str</span>],\n}\n\n<span class="kw">pub fn</span> <span class="fn">bad_leak</span>(lease: <span class="ty">SecretLease</span>) <span class="kw">uses</span> [<span class="cap">IO</span>] {\n    <span class="cm">// [E216_SECRET_LEAK] cannot print secret[str]</span>\n    <span class="fn">print</span>(lease.token)\n    <span class="cm">// [E219_USE_AFTER_MOVE] linear value already consumed</span>\n    <span class="fn">print</span>(lease.token)\n}'
         },
         contract: {
-          status: 'PROVED',
           ok: true,
+          status: '[PROVED]',
           meta: 'nc prove (Z3 / interval) + nc fuzz + nc verify (BFS state explorer)',
-          html: `<span class="kw">mod</span> pagination\n\n<span class="kw">pub fn</span> <span class="fn">page_count</span>(rows: <span class="ty">i64</span>) -> <span class="ty">i64</span>\n    <span class="kw">pre</span>  rows >= 0 &amp;&amp; rows &lt;= 1000000\n    <span class="kw">post</span> (pages) => pages * 25 >= rows\n{\n    <span class="kw">return</span> (rows + 24) / 25\n}`
+          html: '<span class="kw">mod</span> pagination\n\n<span class="kw">pub fn</span> <span class="fn">page_count</span>(rows: <span class="ty">i64</span>) -> <span class="ty">i64</span>\n    <span class="kw">pre</span>  rows >= 0 &amp;&amp; rows &lt;= 1000000\n    <span class="kw">post</span> (pages) => pages * 25 >= rows\n{\n    <span class="kw">return</span> (rows + 24) / 25\n}'
         }
       };
 
       const I18N = {
         en: {
-          nav_features: 'Features',
-          nav_bench: 'Benchmarks',
-          nav_defense: 'Defense',
-          nav_eco: 'Ecosystem',
-          nav_docs: 'Docs',
-          hero_title: 'A systems language where <span class="accent-text">every function declares</span> what it can touch.',
-          hero_sub: 'Zero-dependency compiler targeting ISO C99, WASM, and WGSL. Built for code that AI agents write and humans audit in seconds — with static capabilities, <code>defer</code>, <code>provide { MemFs }</code>, <code>secret[T]</code>, linear types, and formal contracts.',
-          cta_play: 'Try in Browser →',
-          cta_start: 'Get Started',
-          feat_eyebrow: 'Why Nomancry v4.0.0',
-          feat_title: 'Systems speed. Compile-time trust boundaries.',
-          feat_desc: 'No garbage collector pauses, no lifetime syntax friction, and no ambient authority. The compiler verifies effects, memory, secrets, and contracts before emitting ISO C99.',
-          bench_eyebrow: 'Verified Performance',
-          bench_title: 'C99-class speed with overflow checks on by default.',
-          def_eyebrow: 'Compile-Time Defense Probes',
-          def_title: 'Caught before a binary ever exists.',
-          eco_eyebrow: 'Nomancry Ecosystem',
-          eco_title: 'Core toolchain &amp; pure-<code>.nc</code> reference stack.'
+          tagline: 'Systems Programming Language • Pure Rust → ISO C99 • Capabilities & Contracts',
+          welcome_head: 'Welcome to Nomancry (nc)',
+          hero_title: 'Every function declares what it can touch.',
+          hero_text: 'Nomancry is a zero-dependency systems programming language targeting <strong>ISO C99</strong>, <strong>WebAssembly</strong>, and <strong>WGSL</strong>. Built for code written by AI agents and audited by humans in seconds — with static capabilities (<code>uses [...]</code>), <code>defer</code>, <code>provide { MemFs }</code>, <code>secret[T]</code>, linear types, and formal <code>pre</code>/<code>post</code> contracts.',
+          feat_head: 'Key Features (v4.0.0)'
         },
         th: {
-          nav_features: 'ฟีเจอร์',
-          nav_bench: 'ผลทดสอบความเร็ว',
-          nav_defense: 'ระบบป้องกัน',
-          nav_eco: 'Ecosystem',
-          nav_docs: 'เอกสาร',
-          hero_title: 'ภาษา Systems ที่<span class="accent-text">ทุกฟังก์ชันต้องประกาศสิทธิ์</span>ว่าแตะอะไรได้บ้าง',
-          hero_sub: 'คอมไพเลอร์ Rust ไร้ dependency ที่คอมไพล์เป็น ISO C99, WASM และ WGSL ออกแบบมาให้ AI เขียนและคนตรวจได้ในไม่กี่วินาที — พร้อม <code>uses [...]</code>, <code>defer</code>, <code>provide { MemFs }</code>, <code>secret[T]</code>, linear types และสัญญา <code>pre/post</code>',
-          cta_play: 'ลองในเบราว์เซอร์ →',
-          cta_start: 'เริ่มต้นใช้งาน',
-          feat_eyebrow: 'ทำไมต้อง Nomancry v4.0.0',
-          feat_title: 'เร็วระดับ C99 พร้อมขอบเขตความปลอดภัยตั้งแต่ตอนคอมไพล์',
-          feat_desc: 'ไม่มี GC pause ไม่มี lifetime syntax ที่ซับซ้อน และไม่มีสิทธิ์แอบแฝง คอมไพเลอร์ตรวจ effect, หน่วยความจำ, ความลับ และสัญญาให้ครบก่อนออกเป็น C99',
-          bench_eyebrow: 'ผลวัดความเร็วจริง',
-          bench_title: 'เร็วระดับ C99 แม้เปิดตรวจ integer overflow เป็นค่าเริ่มต้น',
-          def_eyebrow: 'ทดสอบระบบป้องกันตอนคอมไพล์',
-          def_title: 'จับช่องโหว่ได้ก่อนสร้างไฟล์ไบนารี',
-          eco_eyebrow: 'Nomancry Ecosystem',
-          eco_title: 'เครื่องมือหลักและชุดบริการ <code>ncp-*</code> ที่เขียนด้วย <code>.nc</code> ล้วน'
+          tagline: 'ภาษา Systems • คอมไพเลอร์ Rust ไร้ dependency → ISO C99 • สิทธิ์และสัญญา',
+          welcome_head: 'ยินดีต้อนรับสู่ Nomancry (nc)',
+          hero_title: 'ทุกฟังก์ชันต้องประกาศสิทธิ์ว่าแตะอะไรได้บ้าง',
+          hero_text: 'Nomancry คือภาษา Systems ไร้ dependency ที่คอมไพล์เป็น <strong>ISO C99</strong>, <strong>WebAssembly</strong> และ <strong>WGSL</strong> ออกแบบให้ AI เขียนและคนตรวจได้ในไม่กี่วินาที พร้อม <code>uses [...]</code>, <code>defer</code>, <code>provide { MemFs }</code>, <code>secret[T]</code>, linear types และสัญญา <code>pre</code>/<code>post</code>',
+          feat_head: 'ฟีเจอร์หลัก (v4.0.0)'
         }
       };
 
-      // Install tabs
       const installCode = document.getElementById('install-code');
       document.querySelectorAll('[data-install]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1032,27 +820,21 @@
       });
 
       const copyBtn = document.getElementById('copy-install');
-      const copyStatus = document.getElementById('copy-status');
       copyBtn.addEventListener('click', () => {
         navigator.clipboard.writeText(installCode.textContent).then(() => {
           copyBtn.textContent = 'Copied!';
-          if (copyStatus) copyStatus.textContent = 'Install command copied to clipboard.';
-          setTimeout(() => {
-            copyBtn.textContent = 'Copy';
-            if (copyStatus) copyStatus.textContent = '';
-          }, 1400);
+          setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1400);
         });
       });
 
-      // Code tabs
       const codeDisplay = document.getElementById('code-display');
       const codeStatus = document.getElementById('code-status');
       const codeMeta = document.getElementById('code-meta');
-      function showCode(key) {
-        const s = CODE_SAMPLES[key];
+      function showCode(k) {
+        const s = CODE_SAMPLES[k];
         codeDisplay.innerHTML = s.html;
-        codeStatus.innerHTML = (s.ok ? '<span aria-hidden="true">&#10003;</span> ' : '<span aria-hidden="true">&#10005;</span> ') + s.status;
-        codeStatus.className = s.ok ? 'status-pass' : 'status-block';
+        codeStatus.textContent = s.status;
+        codeStatus.className = s.ok ? 'ok-tag' : 'blk-tag';
         codeMeta.textContent = s.meta;
       }
       document.querySelectorAll('[data-code]').forEach(btn => {
@@ -1068,25 +850,12 @@
       });
       showCode('cap');
 
-      // Theme toggle
-      const themeBtn = document.getElementById('theme-toggle');
-      const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
-      themeBtn.textContent = currentTheme === 'dark' ? 'Light' : 'Dark';
-      themeBtn.addEventListener('click', () => {
-        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-        document.documentElement.setAttribute('data-theme', next);
-        localStorage.setItem('nc_theme', next);
-        themeBtn.textContent = next === 'dark' ? 'Light' : 'Dark';
-      });
-
-      // Language toggle
       let lang = (document.documentElement.lang === 'th') ? 'th' : 'en';
       function applyLang(l) {
         lang = l;
-        const dict = I18N[l];
+        const d = I18N[l];
         document.querySelectorAll('[data-i18n]').forEach(el => {
-          const k = el.dataset.i18n;
-          if (dict[k]) el.innerHTML = dict[k];
+          if (d[el.dataset.i18n]) el.innerHTML = d[el.dataset.i18n];
         });
       }
       if (lang === 'th') applyLang('th');
