@@ -1253,7 +1253,28 @@ static inline char* nc_trace_replay_next(const char* expected_kind) {
     return out;
 }
 
+#if defined(_MSC_VER)
+#define NC_PROVIDE_TLS __declspec(thread)
+#elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
+#define NC_PROVIDE_TLS _Thread_local
+#else
+#define NC_PROVIDE_TLS __thread
+#endif
+
+static NC_PROVIDE_TLS int nc_fakeclock_active = 0;
+static NC_PROVIDE_TLS int64_t nc_fakeclock_ms = 1700000000000LL;
+static inline void nc_fakeclock_enable(void) {
+    if (nc_fakeclock_active == 0) nc_fakeclock_ms = 1700000000000LL;
+    nc_fakeclock_active++;
+}
+static inline void nc_fakeclock_disable(void) {
+    if (nc_fakeclock_active > 0) nc_fakeclock_active--;
+}
+
 static inline int64_t nc_clock_now_ms(void) {
+    if (nc_fakeclock_active > 0) {
+        return nc_fakeclock_ms;
+    }
     if (nc_mock_clock_now_ms_fn != NULL) {
         return nc_mock_clock_now_ms_fn(nc_mock_clock_now_ms_env);
     }
@@ -3473,7 +3494,14 @@ static inline int64_t nc_raw_fs_write_atomic(nc_str path, nc_str content) {
 #endif
 }
 
+static NC_PROVIDE_TLS int nc_memenv_active = 0;
+static inline void nc_memenv_enable(void) { nc_memenv_active++; }
+static inline void nc_memenv_disable(void) {
+    if (nc_memenv_active > 0) nc_memenv_active--;
+}
+
 static inline nc_str nc_raw_env_get(nc_str key) {
+    if (nc_memenv_active > 0) return NULL;
     if (!key || !nc_policy_env_allowed(key)) return NULL;
     return getenv(key);
 }

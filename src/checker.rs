@@ -5432,20 +5432,53 @@ impl<'a> FnChecker<'a> {
                 body,
                 span,
             } => {
-                if capability.as_deref() == Some("MemFs") && handlers.is_empty() {
-                    let prev_mocked = self.mocked_ops.clone();
-                    let prev_allowed = self.allowed_caps.clone();
-                    self.mocked_ops.insert("fs_read".to_string());
-                    self.mocked_ops.insert("fs_write".to_string());
-                    self.mocked_ops.insert("fs_exists".to_string());
-                    self.allowed_caps.insert("FS.Read".to_string());
-                    self.allowed_caps.insert("FS.Write".to_string());
-                    for s in body {
-                        self.check_stmt(s);
+                if handlers.is_empty() {
+                    if let Some(prov) = capability.as_deref() {
+                        match prov {
+                            "MemFs" => {
+                                let prev_mocked = self.mocked_ops.clone();
+                                let prev_allowed = self.allowed_caps.clone();
+                                self.mocked_ops.insert("fs_read".to_string());
+                                self.mocked_ops.insert("fs_write".to_string());
+                                self.mocked_ops.insert("fs_exists".to_string());
+                                self.allowed_caps.insert("FS.Read".to_string());
+                                self.allowed_caps.insert("FS.Write".to_string());
+                                for s in body {
+                                    self.check_stmt(s);
+                                }
+                                self.mocked_ops = prev_mocked;
+                                self.allowed_caps = prev_allowed;
+                                return;
+                            }
+                            "FakeClock" => {
+                                let prev_mocked = self.mocked_ops.clone();
+                                let prev_allowed = self.allowed_caps.clone();
+                                self.mocked_ops.insert("clock_now_ms".to_string());
+                                self.mocked_ops.insert("clock_now_s".to_string());
+                                self.mocked_ops.insert("clock_now_ns".to_string());
+                                self.allowed_caps.insert("Clock".to_string());
+                                for s in body {
+                                    self.check_stmt(s);
+                                }
+                                self.mocked_ops = prev_mocked;
+                                self.allowed_caps = prev_allowed;
+                                return;
+                            }
+                            "MemEnv" => {
+                                let prev_mocked = self.mocked_ops.clone();
+                                let prev_allowed = self.allowed_caps.clone();
+                                self.mocked_ops.insert("env_get".to_string());
+                                self.allowed_caps.insert("Env".to_string());
+                                for s in body {
+                                    self.check_stmt(s);
+                                }
+                                self.mocked_ops = prev_mocked;
+                                self.allowed_caps = prev_allowed;
+                                return;
+                            }
+                            _ => {}
+                        }
                     }
-                    self.mocked_ops = prev_mocked;
-                    self.allowed_caps = prev_allowed;
-                    return;
                 }
                 if let Some(cap) = capability {
                     let (base, _) = split_cap(cap);

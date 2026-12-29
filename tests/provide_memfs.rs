@@ -84,3 +84,75 @@ pub fn main() uses [IO] {
 
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn provide_fakeclock_and_memenv_isolate_clock_and_env() {
+    let dir = std::env::temp_dir().join(format!("nc_prov_test_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    let src_path = dir.join("prov_demo.nc");
+    fs::write(
+        &src_path,
+        r#"mod prov_demo
+
+pub fn main() uses [IO] {
+    provide { FakeClock } {
+        print(i64_to_str(clock_now_ms()))
+    }
+    provide { MemEnv } {
+        match env_get("PATH") {
+            Some(_) => print("LEAKED"),
+            None => print("ISOLATED"),
+        }
+    }
+}
+"#,
+    )
+    .unwrap();
+
+    let chk = Command::new(nc_bin())
+        .args(["check", src_path.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(
+        chk.status.success(),
+        "nc check failed:\n{}\n{}",
+        String::from_utf8_lossy(&chk.stdout),
+        String::from_utf8_lossy(&chk.stderr)
+    );
+
+    let emit = Command::new(nc_bin())
+        .args(["emit-c", src_path.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(emit.status.success());
+    let c_code = String::from_utf8_lossy(&emit.stdout);
+    assert!(c_code.contains("nc_fakeclock_enable();"));
+    assert!(c_code.contains("nc_fakeclock_disable();"));
+    assert!(c_code.contains("nc_memenv_enable();"));
+    assert!(c_code.contains("nc_memenv_disable();"));
+
+    let has_zig = Command::new("zig")
+        .arg("version")
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false);
+    if has_zig {
+        let c_file = dir.join("prov_demo.c");
+        let exe_file = dir.join(if cfg!(windows) { "prov_demo.exe" } else { "prov_demo" });
+        fs::write(&c_file, c_code.as_bytes()).unwrap();
+        let cc = Command::new("zig")
+            .args(["cc", "-std=c99", "-O1", c_file.to_str().unwrap(), "-o", exe_file.to_str().unwrap()])
+            .output()
+            .unwrap();
+        assert!(cc.status.success(), "zig cc failed:\n{}", String::from_utf8_lossy(&cc.stderr));
+        let run = Command::new(&exe_file).output().unwrap();
+        assert!(run.status.success());
+        assert_eq!(
+            String::from_utf8_lossy(&run.stdout).replace("\r\n", "\n").trim(),
+            "1700000000000\nISOLATED"
+        );
+    }
+
+    let _ = fs::remove_dir_all(&dir);
+}

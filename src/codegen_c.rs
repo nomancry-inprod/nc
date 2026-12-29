@@ -8293,19 +8293,27 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 body,
                 ..
             } => {
-                if capability.as_deref() == Some("MemFs") && handlers.is_empty() {
-                    self.out.push_str(&format!("{}{{\n", pad));
-                    let inner_pad = "    ".repeat(indent + 1);
-                    self.rc_scopes.push(Vec::new());
-                    self.zeroize_scopes.push(Vec::new());
-                    self.out.push_str(&format!("{}nc_memfs_enable();\n", inner_pad));
-                    for s in body {
-                        self.emit_stmt(s, f, indent + 1);
+                if handlers.is_empty() {
+                    let helper = match capability.as_deref() {
+                        Some("MemFs") => Some(("nc_memfs_enable();", "nc_memfs_disable();")),
+                        Some("FakeClock") => Some(("nc_fakeclock_enable();", "nc_fakeclock_disable();")),
+                        Some("MemEnv") => Some(("nc_memenv_enable();", "nc_memenv_disable();")),
+                        _ => None,
+                    };
+                    if let Some((enable_call, disable_call)) = helper {
+                        self.out.push_str(&format!("{}{{\n", pad));
+                        let inner_pad = "    ".repeat(indent + 1);
+                        self.rc_scopes.push(Vec::new());
+                        self.zeroize_scopes.push(Vec::new());
+                        self.out.push_str(&format!("{}{}\n", inner_pad, enable_call));
+                        for s in body {
+                            self.emit_stmt(s, f, indent + 1);
+                        }
+                        self.out.push_str(&format!("{}{}\n", inner_pad, disable_call));
+                        self.emit_dec_top_scope(indent + 1);
+                        self.out.push_str(&format!("{}}}\n", pad));
+                        return;
                     }
-                    self.out.push_str(&format!("{}nc_memfs_disable();\n", inner_pad));
-                    self.emit_dec_top_scope(indent + 1);
-                    self.out.push_str(&format!("{}}}\n", pad));
-                    return;
                 }
                 self.out.push_str(&format!("{}{{\n", pad));
                 let inner_pad = "    ".repeat(indent + 1);
