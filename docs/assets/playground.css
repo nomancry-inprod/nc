@@ -52,16 +52,9 @@ a:hover, summary:hover { text-decoration: underline; text-underline-offset: 4px 
   border: 1px solid rgba(45, 212, 191, 0.25);
 }
 .lang { border-left: 1px solid var(--border); padding-left: 20px; color: var(--accent) }
-.intro { position: relative; padding: 36px 0 28px; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap }
-.intro h1 { font-size: clamp(1.9rem, 3.8vw, 2.5rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.15; flex-basis: 100% }
-.intro p { margin-top: -10px; color: var(--muted); font-size: 1rem; max-width: calc(100% - 140px) }
-.art-mascot {
-  position: absolute; right: 0; top: 20px;
-  width: 104px; height: 104px; border-radius: 18px;
-  object-fit: cover; background: #000;
-  border: 1px solid var(--border);
-  box-shadow: 0 12px 28px rgba(45, 212, 191, 0.2);
-}
+.intro { position: relative; padding: 36px 0 28px; display: flex; flex-direction: column; gap: 8px }
+.intro h1 { font-size: clamp(1.9rem, 3.8vw, 2.5rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.15 }
+.intro p { color: var(--muted); font-size: 1rem; max-width: 680px }
 .workspace {
   background: var(--card); border: 1px solid var(--border);
   border-radius: 14px; overflow: hidden;
