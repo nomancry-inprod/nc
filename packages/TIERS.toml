@@ -996,3 +996,9 @@ name = "nc_connectors"
 tier = "stable"
 test = "packages/nc_connectors/test_nc_connectors.nc"
 docs = "packages/nc_connectors/README.md"
+
+[[package]]
+name = "nc_math_ops"
+tier = "stable"
+test = "packages/nc_math_ops/test_nc_math_ops.nc"
+docs = "packages/nc_math_ops/README.md"
