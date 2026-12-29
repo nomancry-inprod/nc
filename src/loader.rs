@@ -93,11 +93,18 @@ fn make_binding(root: PathBuf, aliases: BTreeMap<String, PathBuf>) -> PackageBin
 
 /// Modules built into the compiler. A local file or a declared dependency with
 /// the same name wins over the built-in copy.
-const BUILTIN_MODULES: &[(&str, &str, &str)] = &[(
-    "http_server",
-    "<builtin>/http_server.nc",
-    include_str!("../packages/http_server/lib.nc"),
-)];
+const BUILTIN_MODULES: &[(&str, &str, &str)] = &[
+    (
+        "http_server",
+        "<builtin>/http_server.nc",
+        include_str!("../packages/http_server/lib.nc"),
+    ),
+    (
+        "nc_reflex",
+        "<builtin>/nc_reflex.nc",
+        include_str!("../packages/nc_reflex/lib.nc"),
+    ),
+];
 
 fn builtin_module_path(name: &str) -> Option<PathBuf> {
     BUILTIN_MODULES.iter().find(|m| m.0 == name).map(|m| PathBuf::from(m.1))
@@ -1399,5 +1406,19 @@ mod tests {
             expected,
             e212.suggested_patch
         );
+    }
+}
+
+#[cfg(test)]
+mod builtin_module_tests {
+    use super::*;
+
+    #[test]
+    fn builtin_nc_reflex_resolves_without_local_file() {
+        let p = builtin_module_path("nc_reflex").expect("nc_reflex should be a builtin module");
+        let source = builtin_module_source(&p).expect("nc_reflex source should be embedded");
+        assert!(source.contains("pub fn shannon_entropy_bits"));
+        assert!(source.contains("pub fn welford_new"));
+        assert!(source.contains("pub fn aimd_new"));
     }
 }
