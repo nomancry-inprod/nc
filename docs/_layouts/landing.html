@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% if page.title %}{{ page.title }} — {{ site.title }}{% else %}Nomancry v3.0.0 — Write 90% with AI. Audit the 10% that matters.{% endif %}</title>
+  <title>{% if page.title %}{{ page.title }} â€” {{ site.title }}{% else %}Nomancry v3.0.0 â€” Write 90% with AI. Audit the 10% that matters.{% endif %}</title>
   <meta name="description" content="{{ page.description | default: site.description }}">
   <link rel="icon" type="image/png" href="{{ '/assets/favicon.png' | relative_url }}">
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
@@ -118,7 +118,7 @@
 
       <div class="flex items-center gap-2 shrink-0">
         <button id="btn-lang" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold border border-slate-200 dark:border-keystone-nightBorder bg-white dark:bg-keystone-nightCard hover:border-keystone-teal transition">
-          ไทย / EN
+          à¹„à¸—à¸¢ / EN
         </button>
         <button id="btn-theme" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-keystone-nightBorder bg-white dark:bg-keystone-nightCard hover:border-keystone-teal transition" title="Toggle theme">
           <span id="theme-icon">Dark</span>
@@ -139,7 +139,7 @@
         <div class="lg:col-span-6 space-y-6">
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-medium bg-white dark:bg-keystone-nightCard border border-slate-200 dark:border-keystone-nightBorder shadow-sm text-keystone-teal dark:text-teal-300">
             <span class="w-2 h-2 rounded-full bg-keystone-ochre"></span>
-            <span data-i18n="hero_badge">Zero-Dep Pure Rust → ISO C99 · FIPS-203/204 · 16-Tool MCP</span>
+            <span data-i18n="hero_badge">Zero-Dep Pure Rust â†’ ISO C99 Â· FIPS-203/204 Â· 16-Tool MCP</span>
           </div>
 
           <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.12] text-keystone-ink dark:text-white">
@@ -148,7 +148,7 @@
           </h1>
 
           <p class="text-base sm:text-lg text-keystone-slate dark:text-slate-300 leading-relaxed max-w-xl" data-i18n="hero_lead">
-            Nomancry is a systems programming language engineered for human–AI collaboration. It enforces capabilities, memory ownership, post-quantum secrets, and formal contracts at compile time—without GC pauses or lifetime annotations.
+            Nomancry is a systems programming language engineered for humanâ€“AI collaboration. It enforces capabilities, memory ownership, post-quantum secrets, and formal contracts at compile timeâ€”without GC pauses or lifetime annotations.
           </p>
 
           <!-- 90/10 Visual Ratio Bar -->
@@ -178,13 +178,13 @@
             </div>
             <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-keystone-night font-mono text-xs text-keystone-ink dark:text-teal-200 overflow-x-auto">
               <span class="text-keystone-ochre select-none">$</span>
-              <code id="hero-install-cmd" class="whitespace-nowrap">curl -fsSL https://raw.githubusercontent.com/benthica/setup-nc/main/install.sh | sh</code>
+              <code id="hero-install-cmd" class="whitespace-nowrap">curl -fsSL https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.sh | sh</code>
             </div>
           </div>
 
           <div class="flex flex-wrap items-center gap-3 pt-1">
             <a href="#install" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-keystone-teal text-white hover:bg-keystone-tealLight shadow-sm transition" data-i18n="cta_download">Download v3.5.0</a>
-            <a href="#sandbox" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-white dark:bg-keystone-nightCard border border-slate-300 dark:border-keystone-nightBorder hover:border-keystone-teal transition" data-i18n="cta_try">Try MCP Simulator →</a>
+            <a href="#sandbox" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-white dark:bg-keystone-nightCard border border-slate-300 dark:border-keystone-nightBorder hover:border-keystone-teal transition" data-i18n="cta_try">Try MCP Simulator â†’</a>
           </div>
         </div>
 
@@ -211,7 +211,7 @@
             <div class="px-4 py-3 bg-slate-50 dark:bg-slate-900/70 border-t border-slate-200 dark:border-keystone-nightBorder flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
               <div class="flex items-center gap-2">
                 <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold">PASS</span>
-                <span id="hero-audit-summary" class="text-keystone-slate dark:text-slate-300">uses [Net.Http, IO] · 2 contracts · 0 secret leaks</span>
+                <span id="hero-audit-summary" class="text-keystone-slate dark:text-slate-300">uses [Net.Http, IO] Â· 2 contracts Â· 0 secret leaks</span>
               </div>
               <span class="text-slate-400">nc_check: 0.35 ms</span>
             </div>
@@ -241,8 +241,8 @@
         </div>
         <div class="space-y-1">
           <div class="text-2xl sm:text-3xl font-extrabold font-mono text-keystone-ochre dark:text-amber-400">0 deps</div>
-          <div class="text-xs font-semibold text-keystone-ink dark:text-white" data-i18n="stat_4_t">Pure Rust Compiler → ISO C99</div>
-          <div class="text-[11px] text-keystone-slate dark:text-slate-400" data-i18n="stat_4_s">Zero external Cargo crates · Linux/macOS/Win</div>
+          <div class="text-xs font-semibold text-keystone-ink dark:text-white" data-i18n="stat_4_t">Pure Rust Compiler â†’ ISO C99</div>
+          <div class="text-[11px] text-keystone-slate dark:text-slate-400" data-i18n="stat_4_s">Zero external Cargo crates Â· Linux/macOS/Win</div>
         </div>
       </div>
     </section>
@@ -266,7 +266,7 @@
           <!-- Box 1: Source -->
           <rect x="14" y="62" width="160" height="96" rx="12" fill="#F7F8FA" stroke="#134E4A" stroke-width="2"/>
           <text x="94" y="96" text-anchor="middle" font-family="JetBrains Mono" font-size="13" font-weight="700" fill="#134E4A">.nc + nc.toml</text>
-          <text x="94" y="118" text-anchor="middle" font-family="Inter" font-size="11" fill="#475569">uses [...] · pre/post</text>
+          <text x="94" y="118" text-anchor="middle" font-family="Inter" font-size="11" fill="#475569">uses [...] Â· pre/post</text>
           <text x="94" y="136" text-anchor="middle" font-family="Inter" font-size="11" fill="#475569">secret / untrusted</text>
 
           <line x1="174" y1="110" x2="216" y2="110" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
@@ -277,7 +277,7 @@
           <text x="337" y="92" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#99F6E4">Capability &amp; Scope Analysis</text>
           <text x="337" y="112" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#99F6E4">Secret &amp; Untrusted Taint</text>
           <text x="337" y="132" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#99F6E4">Linear Move &amp; Perceus RC</text>
-          <text x="337" y="152" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#FDE68A">SMT-LIB2 Prove · Auto-Fuzz</text>
+          <text x="337" y="152" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#FDE68A">SMT-LIB2 Prove Â· Auto-Fuzz</text>
           <text x="337" y="172" text-anchor="middle" font-family="Inter" font-size="10" fill="#CBD5E1">p50 check: 0.35 ms (MCP)</text>
 
           <!-- Arrows to Backends -->
@@ -288,12 +288,12 @@
           <rect x="520" y="18" width="220" height="80" rx="12" fill="#F7F8FA" stroke="#B45309" stroke-width="2"/>
           <text x="630" y="45" text-anchor="middle" font-family="JetBrains Mono" font-size="12" font-weight="700" fill="#B45309">ISO C99 Backend (Default)</text>
           <text x="630" y="65" text-anchor="middle" font-family="Inter" font-size="11" fill="#475569">--hardened (PIE/RELRO/CET/MTD)</text>
-          <text x="630" y="83" text-anchor="middle" font-family="Inter" font-size="11" fill="#475569">FIPS-203 X-Wing · FIPS-204 ML-DSA</text>
+          <text x="630" y="83" text-anchor="middle" font-family="Inter" font-size="11" fill="#475569">FIPS-203 X-Wing Â· FIPS-204 ML-DSA</text>
 
           <!-- Box 3B: Cranelift Dev -->
           <rect x="520" y="122" width="220" height="80" rx="12" fill="#F7F8FA" stroke="#134E4A" stroke-width="2"/>
           <text x="630" y="149" text-anchor="middle" font-family="JetBrains Mono" font-size="12" font-weight="700" fill="#134E4A">YDIR v1 / nc-cranelift</text>
-          <text x="630" y="169" text-anchor="middle" font-family="Inter" font-size="11" fill="#475569">--backend auto (33–38x faster dev)</text>
+          <text x="630" y="169" text-anchor="middle" font-family="Inter" font-size="11" fill="#475569">--backend auto (33â€“38x faster dev)</text>
           <text x="630" y="187" text-anchor="middle" font-family="Inter" font-size="11" fill="#475569">Auto-fallback to C99 on FFI/secret</text>
 
           <!-- Arrows to Output -->
@@ -316,7 +316,7 @@
           <div class="space-y-3">
             <div class="flex items-center justify-between gap-2">
               <span id="sec-badge" class="px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold bg-keystone-teal/10 text-keystone-teal dark:bg-teal-400/15 dark:text-teal-300">LAYER 01</span>
-              <span id="sec-codes" class="font-mono text-xs text-keystone-ochre font-semibold">E214 · E221</span>
+              <span id="sec-codes" class="font-mono text-xs text-keystone-ochre font-semibold">E214 Â· E221</span>
             </div>
             <h3 id="sec-title" class="text-xl font-bold text-keystone-ink dark:text-white">Capability &amp; Policy Isolation</h3>
             <p id="sec-desc" class="text-sm text-keystone-slate dark:text-slate-300 leading-relaxed"></p>
@@ -344,7 +344,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div class="lg:col-span-7 rounded-2xl bg-paper dark:bg-keystone-night border border-slate-200 dark:border-keystone-nightBorder p-5">
             <div class="flex items-center justify-between mb-3">
-              <h3 id="chart-title" class="text-sm font-bold text-keystone-ink dark:text-white">Wall-Clock Loop Time (ms — lower is better)</h3>
+              <h3 id="chart-title" class="text-sm font-bold text-keystone-ink dark:text-white">Wall-Clock Loop Time (ms â€” lower is better)</h3>
               <span id="chart-source" class="text-[11px] font-mono text-slate-400">bench/self_repair_bench.py</span>
             </div>
             <div class="relative h-72">
@@ -377,7 +377,7 @@
               <button type="button" data-sim="clean" class="sim-btn px-2.5 py-1 rounded-lg text-xs font-mono font-medium text-keystone-slate dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition">Clean Contract</button>
             </div>
             <button id="btn-run-sim" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-keystone-teal text-white hover:bg-keystone-tealLight transition">
-              Run Check ▶
+              Run Check â–¶
             </button>
           </div>
           <pre id="sim-code" class="p-4 font-mono text-xs leading-6 overflow-x-auto bg-white dark:bg-[#0A111A] text-slate-800 dark:text-slate-200 min-h-[220px]"></pre>
@@ -386,7 +386,7 @@
         <div class="lg:col-span-6 rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden shadow-sm flex flex-col">
           <div class="px-4 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between text-xs font-mono">
             <span class="text-slate-400">$ nc check --ai sample.nc</span>
-            <span id="sim-status" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold">EXIT 1 · 0.35 ms</span>
+            <span id="sim-status" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold">EXIT 1 Â· 0.35 ms</span>
           </div>
           <pre id="sim-output" class="p-4 font-mono text-xs leading-6 text-teal-200 overflow-x-auto flex-1"></pre>
         </div>
@@ -434,9 +434,9 @@
             <p class="text-xs text-keystone-slate dark:text-slate-300 leading-relaxed">Deterministic, verifiable ML &amp; signed time package with pure <code class="font-mono">uses []</code> kernels, contracts, and BLAKE2b-256 checkpoints.</p>
           </a>
 
-          <a href="https://github.com/benthica/registry" target="_blank" rel="noopener noreferrer" class="group p-5 rounded-2xl bg-paper dark:bg-keystone-night border border-slate-200 dark:border-keystone-nightBorder hover:border-keystone-teal transition space-y-2">
+          <a href="https://github.com/nomancry-inprod/registry" target="_blank" rel="noopener noreferrer" class="group p-5 rounded-2xl bg-paper dark:bg-keystone-night border border-slate-200 dark:border-keystone-nightBorder hover:border-keystone-teal transition space-y-2">
             <div class="flex items-center justify-between">
-              <span class="font-mono font-bold text-sm text-keystone-teal dark:text-teal-300">benthica/registry</span>
+              <span class="font-mono font-bold text-sm text-keystone-teal dark:text-teal-300">nomancry-inprod/registry</span>
               <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-keystone-ochre/10 text-keystone-ochre">ML-DSA-65</span>
             </div>
             <p class="text-xs text-keystone-slate dark:text-slate-300 leading-relaxed">Canonical Git-backed package index with immutable signed version records, SemVer 2.0 solver, and signed <code class="font-mono">nc yank</code> revocation.</p>
@@ -457,16 +457,16 @@
     <section id="install" class="max-w-7xl mx-auto px-4 sm:px-6 py-14 space-y-6">
       <div class="rounded-2xl bg-keystone-teal text-white p-6 sm:p-8 shadow-lg grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
         <div class="lg:col-span-7 space-y-3">
-          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-white/15 text-teal-100">Release v3.5.0 · Linux · macOS · Windows</span>
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-white/15 text-teal-100">Release v3.5.0 Â· Linux Â· macOS Â· Windows</span>
           <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight" data-i18n="dl_title">Start auditing your AI-generated systems code in 60 seconds.</h2>
-          <p class="text-sm text-teal-100/90 max-w-xl" data-i18n="dl_sub">Prebuilt binaries with SHA256SUMS, install scripts, a Cargo build from source, and a GitHub Action (<code class="font-mono">benthica/setup-nc</code>).</p>
+          <p class="text-sm text-teal-100/90 max-w-xl" data-i18n="dl_sub">Prebuilt binaries with SHA256SUMS, install scripts, a Cargo build from source, and a GitHub Action (<code class="font-mono">nomancry-inprod/setup-nc</code>).</p>
         </div>
         <div class="lg:col-span-5 flex flex-col sm:flex-row lg:flex-col gap-2.5">
           <a href="https://github.com/nomancry-inprod/nomancry/releases/latest" target="_blank" rel="noopener noreferrer" class="text-center px-5 py-3 rounded-xl text-sm font-bold bg-white text-keystone-teal hover:bg-teal-50 transition">
             Download Latest Release (GitHub)
           </a>
           <a href="{% if page.lang == 'th' %}{{ '/th/playground' | relative_url }}{% else %}{{ '/playground' | relative_url }}{% endif %}" class="text-center px-5 py-3 rounded-xl text-sm font-semibold bg-white/10 hover:bg-white/20 border border-white/25 transition">
-            Open Browser Playground →
+            Open Browser Playground â†’
           </a>
         </div>
       </div>
@@ -478,7 +478,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-2 font-mono">
         <span class="font-bold text-keystone-teal dark:text-teal-300">NC</span>
-        <span>v3.0.0 · MIT License · Capability Keystone Design</span>
+        <span>v3.0.0 Â· MIT License Â· Capability Keystone Design</span>
       </div>
       <div class="flex items-center gap-4">
         <a href="https://github.com/nomancry-inprod/nomancry" target="_blank" rel="noopener noreferrer" class="hover:text-keystone-teal dark:hover:text-teal-300">GitHub</a>
@@ -500,23 +500,23 @@
         nav_sandbox: 'MCP Simulator',
         nav_eco: 'Ecosystem',
         nav_install: 'Install',
-        hero_badge: 'Zero-Dep Pure Rust → ISO C99 · FIPS-203/204 · 16-Tool MCP',
+        hero_badge: 'Zero-Dep Pure Rust â†’ ISO C99 Â· FIPS-203/204 Â· 16-Tool MCP',
         hero_h1_1: 'Write 90% with AI.',
         hero_h1_2: 'Audit the 10% that matters.',
-        hero_lead: 'Nomancry is a systems programming language engineered for human–AI collaboration. It enforces capabilities, memory ownership, post-quantum secrets, and formal contracts at compile time—without GC pauses or lifetime annotations.',
+        hero_lead: 'Nomancry is a systems programming language engineered for humanâ€“AI collaboration. It enforces capabilities, memory ownership, post-quantum secrets, and formal contracts at compile timeâ€”without GC pauses or lifetime annotations.',
         ratio_ai: '90% generated & self-repaired via nc mcp',
         ratio_human: '10% audit',
         ratio_caption: 'Review only declared capabilities (uses [...]), data layouts, and pre/post contracts with nc audit.',
         cta_download: 'Download v3.5.0',
-        cta_try: 'Try MCP Simulator →',
+        cta_try: 'Try MCP Simulator â†’',
         stat_1_t: 'Invariants Caught Automatically',
         stat_1_s: '100% 1-round repair vs 3/10 on rustc',
         stat_2_t: 'MCP Check Latency (p50)',
         stat_2_s: '12 JSON-RPC 2.0 tools built into nc mcp',
         stat_3_t: 'Faster Dev-Loop Backend',
         stat_3_s: 'nc-cranelift (~2.3 ms) vs C99 (~90 ms)',
-        stat_4_t: 'Pure Rust Compiler → ISO C99',
-        stat_4_s: 'Zero external Cargo crates · Linux/macOS/Win',
+        stat_4_t: 'Pure Rust Compiler â†’ ISO C99',
+        stat_4_s: 'Zero external Cargo crates Â· Linux/macOS/Win',
         arch_kicker: 'Architecture & Provable Security',
         arch_title: 'One compiler. Dual backends. Four security layers.',
         arch_sub: 'Every Nomancry module passes through a single zero-dependency frontend before routing to hardened ISO C99 or the fast YDIR v1 dev backend.',
@@ -525,41 +525,41 @@
         sim_sub: 'Pick a common AI-generated systems defect and run the simulated compiler check to inspect the machine-actionable JSON diagnostic.',
         eco_title: 'Built and verified in lockstep.',
         dl_title: 'Start auditing your AI-generated systems code in 60 seconds.',
-        dl_sub: 'Prebuilt binaries with SHA256SUMS, install scripts, a Cargo build from source, and a GitHub Action (benthica/setup-nc).'
+        dl_sub: 'Prebuilt binaries with SHA256SUMS, install scripts, a Cargo build from source, and a GitHub Action (nomancry-inprod/setup-nc).'
       },
       th: {
-        nav_audit: 'ตรวจ 10%',
-        nav_arch: 'สถาปัตยกรรม',
-        nav_bench: 'ผลทดสอบ',
-        nav_sandbox: 'จำลอง MCP',
-        nav_eco: 'ระบบนิเวศ',
-        nav_install: 'ติดตั้ง',
-        hero_badge: 'Pure Rust ไร้ dependency → ISO C99 · FIPS-203/204 · 16-Tool MCP',
-        hero_h1_1: 'ให้ AI เขียน 90%',
-        hero_h1_2: 'คนตรวจแค่ 10% ที่สำคัญ',
-        hero_lead: 'Nomancry คือภาษาโปรแกรมระดับระบบที่ออกแบบมาเพื่อการทำงานร่วมกันระหว่างคนกับ AI บังคับสิทธิ์ (capabilities), หน่วยความจำ, ความลับยุคควอนตัม และสัญญา pre/post ตั้งแต่ตอนคอมไพล์โดยไม่มี GC pause',
-        ratio_ai: '90% ให้ AI เขียนและซ่อมอัตโนมัติผ่าน nc mcp',
-        ratio_human: 'ตรวจ 10%',
-        ratio_caption: 'คนรีวิวดูเฉพาะสิทธิ์ (uses [...]), โครงสร้างข้อมูล และสัญญา pre/post ผ่านคำสั่ง nc audit',
-        cta_download: 'ดาวน์โหลด v3.5.0',
-        cta_try: 'ลองจำลอง MCP →',
-        stat_1_t: 'จับบั๊กและข้อกำหนดอัตโนมัติ',
-        stat_1_s: 'ซ่อมจบใน 1 รอบ 100% เทียบกับ 3/10 ของ rustc',
-        stat_2_t: 'เวลาตรวจผ่าน MCP (p50)',
-        stat_2_s: 'มาพร้อม 12 เครื่องมือ JSON-RPC 2.0 ในตัว',
-        stat_3_t: 'Dev-Loop เร็วขึ้นสูงสุด',
-        stat_3_s: 'nc-cranelift (~2.3 ms) เทียบกับ C99 (~90 ms)',
-        stat_4_t: 'คอมไพเลอร์ Rust ล้วน → ISO C99',
-        stat_4_s: 'ไม่พึ่ง crate ภายนอก · Linux / macOS / Windows',
-        arch_kicker: 'สถาปัตยกรรมและความปลอดภัยที่พิสูจน์ได้',
-        arch_title: 'คอมไพเลอร์เดียว สองแบ็กเอนด์ สี่ชั้นความปลอดภัย',
-        arch_sub: 'ทุกโมดูลของ Nomancry ผ่านตัวตรวจสอบสถิตชุดเดียวกัน ก่อนส่งต่อไปยัง ISO C99 แบบ hardened หรือแบ็กเอนด์ YDIR v1 ความเร็วสูง',
-        bench_title: 'วัดผลจริงใน CI ไม่ใช่ตัวเลขโฆษณา',
-        sim_title: 'ดูสิ่งที่ nc check --ai ดักจับได้ก่อนรันจริง',
-        sim_sub: 'เลือกตัวอย่างบั๊กที่ AI มักเขียนพลาด แล้วกด Run Check เพื่อดู JSON diagnostic ที่ส่งกลับให้ Agent แก้โค้ดในรอบเดียว',
-        eco_title: 'พัฒนาและตรวจสอบพร้อมกันทั้งระบบนิเวศ',
-        dl_title: 'เริ่มตรวจโค้ดระบบที่ AI เขียนได้ภายใน 60 วินาที',
-        dl_sub: 'มีไบนารีพร้อม SHA256SUMS, สคริปต์ติดตั้ง, การคอมไพล์จากซอร์สด้วย Cargo และ GitHub Action (benthica/setup-nc)'
+        nav_audit: 'à¸•à¸£à¸§à¸ˆ 10%',
+        nav_arch: 'à¸ªà¸–à¸²à¸›à¸±à¸•à¸¢à¸à¸£à¸£à¸¡',
+        nav_bench: 'à¸œà¸¥à¸—à¸”à¸ªà¸­à¸š',
+        nav_sandbox: 'à¸ˆà¸³à¸¥à¸­à¸‡ MCP',
+        nav_eco: 'à¸£à¸°à¸šà¸šà¸™à¸´à¹€à¸§à¸¨',
+        nav_install: 'à¸•à¸´à¸”à¸•à¸±à¹‰à¸‡',
+        hero_badge: 'Pure Rust à¹„à¸£à¹‰ dependency â†’ ISO C99 Â· FIPS-203/204 Â· 16-Tool MCP',
+        hero_h1_1: 'à¹ƒà¸«à¹‰ AI à¹€à¸‚à¸µà¸¢à¸™ 90%',
+        hero_h1_2: 'à¸„à¸™à¸•à¸£à¸§à¸ˆà¹à¸„à¹ˆ 10% à¸—à¸µà¹ˆà¸ªà¸³à¸„à¸±à¸',
+        hero_lead: 'Nomancry à¸„à¸·à¸­à¸ à¸²à¸©à¸²à¹‚à¸›à¸£à¹à¸à¸£à¸¡à¸£à¸°à¸”à¸±à¸šà¸£à¸°à¸šà¸šà¸—à¸µà¹ˆà¸­à¸­à¸à¹à¸šà¸šà¸¡à¸²à¹€à¸žà¸·à¹ˆà¸­à¸à¸²à¸£à¸—à¸³à¸‡à¸²à¸™à¸£à¹ˆà¸§à¸¡à¸à¸±à¸™à¸£à¸°à¸«à¸§à¹ˆà¸²à¸‡à¸„à¸™à¸à¸±à¸š AI à¸šà¸±à¸‡à¸„à¸±à¸šà¸ªà¸´à¸—à¸˜à¸´à¹Œ (capabilities), à¸«à¸™à¹ˆà¸§à¸¢à¸„à¸§à¸²à¸¡à¸ˆà¸³, à¸„à¸§à¸²à¸¡à¸¥à¸±à¸šà¸¢à¸¸à¸„à¸„à¸§à¸­à¸™à¸•à¸±à¸¡ à¹à¸¥à¸°à¸ªà¸±à¸à¸à¸² pre/post à¸•à¸±à¹‰à¸‡à¹à¸•à¹ˆà¸•à¸­à¸™à¸„à¸­à¸¡à¹„à¸žà¸¥à¹Œà¹‚à¸”à¸¢à¹„à¸¡à¹ˆà¸¡à¸µ GC pause',
+        ratio_ai: '90% à¹ƒà¸«à¹‰ AI à¹€à¸‚à¸µà¸¢à¸™à¹à¸¥à¸°à¸‹à¹ˆà¸­à¸¡à¸­à¸±à¸•à¹‚à¸™à¸¡à¸±à¸•à¸´à¸œà¹ˆà¸²à¸™ nc mcp',
+        ratio_human: 'à¸•à¸£à¸§à¸ˆ 10%',
+        ratio_caption: 'à¸„à¸™à¸£à¸µà¸§à¸´à¸§à¸”à¸¹à¹€à¸‰à¸žà¸²à¸°à¸ªà¸´à¸—à¸˜à¸´à¹Œ (uses [...]), à¹‚à¸„à¸£à¸‡à¸ªà¸£à¹‰à¸²à¸‡à¸‚à¹‰à¸­à¸¡à¸¹à¸¥ à¹à¸¥à¸°à¸ªà¸±à¸à¸à¸² pre/post à¸œà¹ˆà¸²à¸™à¸„à¸³à¸ªà¸±à¹ˆà¸‡ nc audit',
+        cta_download: 'à¸”à¸²à¸§à¸™à¹Œà¹‚à¸«à¸¥à¸” v3.5.0',
+        cta_try: 'à¸¥à¸­à¸‡à¸ˆà¸³à¸¥à¸­à¸‡ MCP â†’',
+        stat_1_t: 'à¸ˆà¸±à¸šà¸šà¸±à¹Šà¸à¹à¸¥à¸°à¸‚à¹‰à¸­à¸à¸³à¸«à¸™à¸”à¸­à¸±à¸•à¹‚à¸™à¸¡à¸±à¸•à¸´',
+        stat_1_s: 'à¸‹à¹ˆà¸­à¸¡à¸ˆà¸šà¹ƒà¸™ 1 à¸£à¸­à¸š 100% à¹€à¸—à¸µà¸¢à¸šà¸à¸±à¸š 3/10 à¸‚à¸­à¸‡ rustc',
+        stat_2_t: 'à¹€à¸§à¸¥à¸²à¸•à¸£à¸§à¸ˆà¸œà¹ˆà¸²à¸™ MCP (p50)',
+        stat_2_s: 'à¸¡à¸²à¸žà¸£à¹‰à¸­à¸¡ 12 à¹€à¸„à¸£à¸·à¹ˆà¸­à¸‡à¸¡à¸·à¸­ JSON-RPC 2.0 à¹ƒà¸™à¸•à¸±à¸§',
+        stat_3_t: 'Dev-Loop à¹€à¸£à¹‡à¸§à¸‚à¸¶à¹‰à¸™à¸ªà¸¹à¸‡à¸ªà¸¸à¸”',
+        stat_3_s: 'nc-cranelift (~2.3 ms) à¹€à¸—à¸µà¸¢à¸šà¸à¸±à¸š C99 (~90 ms)',
+        stat_4_t: 'à¸„à¸­à¸¡à¹„à¸žà¹€à¸¥à¸­à¸£à¹Œ Rust à¸¥à¹‰à¸§à¸™ â†’ ISO C99',
+        stat_4_s: 'à¹„à¸¡à¹ˆà¸žà¸¶à¹ˆà¸‡ crate à¸ à¸²à¸¢à¸™à¸­à¸ Â· Linux / macOS / Windows',
+        arch_kicker: 'à¸ªà¸–à¸²à¸›à¸±à¸•à¸¢à¸à¸£à¸£à¸¡à¹à¸¥à¸°à¸„à¸§à¸²à¸¡à¸›à¸¥à¸­à¸”à¸ à¸±à¸¢à¸—à¸µà¹ˆà¸žà¸´à¸ªà¸¹à¸ˆà¸™à¹Œà¹„à¸”à¹‰',
+        arch_title: 'à¸„à¸­à¸¡à¹„à¸žà¹€à¸¥à¸­à¸£à¹Œà¹€à¸”à¸µà¸¢à¸§ à¸ªà¸­à¸‡à¹à¸šà¹‡à¸à¹€à¸­à¸™à¸”à¹Œ à¸ªà¸µà¹ˆà¸Šà¸±à¹‰à¸™à¸„à¸§à¸²à¸¡à¸›à¸¥à¸­à¸”à¸ à¸±à¸¢',
+        arch_sub: 'à¸—à¸¸à¸à¹‚à¸¡à¸”à¸¹à¸¥à¸‚à¸­à¸‡ Nomancry à¸œà¹ˆà¸²à¸™à¸•à¸±à¸§à¸•à¸£à¸§à¸ˆà¸ªà¸­à¸šà¸ªà¸–à¸´à¸•à¸Šà¸¸à¸”à¹€à¸”à¸µà¸¢à¸§à¸à¸±à¸™ à¸à¹ˆà¸­à¸™à¸ªà¹ˆà¸‡à¸•à¹ˆà¸­à¹„à¸›à¸¢à¸±à¸‡ ISO C99 à¹à¸šà¸š hardened à¸«à¸£à¸·à¸­à¹à¸šà¹‡à¸à¹€à¸­à¸™à¸”à¹Œ YDIR v1 à¸„à¸§à¸²à¸¡à¹€à¸£à¹‡à¸§à¸ªà¸¹à¸‡',
+        bench_title: 'à¸§à¸±à¸”à¸œà¸¥à¸ˆà¸£à¸´à¸‡à¹ƒà¸™ CI à¹„à¸¡à¹ˆà¹ƒà¸Šà¹ˆà¸•à¸±à¸§à¹€à¸¥à¸‚à¹‚à¸†à¸©à¸“à¸²',
+        sim_title: 'à¸”à¸¹à¸ªà¸´à¹ˆà¸‡à¸—à¸µà¹ˆ nc check --ai à¸”à¸±à¸à¸ˆà¸±à¸šà¹„à¸”à¹‰à¸à¹ˆà¸­à¸™à¸£à¸±à¸™à¸ˆà¸£à¸´à¸‡',
+        sim_sub: 'à¹€à¸¥à¸·à¸­à¸à¸•à¸±à¸§à¸­à¸¢à¹ˆà¸²à¸‡à¸šà¸±à¹Šà¸à¸—à¸µà¹ˆ AI à¸¡à¸±à¸à¹€à¸‚à¸µà¸¢à¸™à¸žà¸¥à¸²à¸” à¹à¸¥à¹‰à¸§à¸à¸” Run Check à¹€à¸žà¸·à¹ˆà¸­à¸”à¸¹ JSON diagnostic à¸—à¸µà¹ˆà¸ªà¹ˆà¸‡à¸à¸¥à¸±à¸šà¹ƒà¸«à¹‰ Agent à¹à¸à¹‰à¹‚à¸„à¹‰à¸”à¹ƒà¸™à¸£à¸­à¸šà¹€à¸”à¸µà¸¢à¸§',
+        eco_title: 'à¸žà¸±à¸’à¸™à¸²à¹à¸¥à¸°à¸•à¸£à¸§à¸ˆà¸ªà¸­à¸šà¸žà¸£à¹‰à¸­à¸¡à¸à¸±à¸™à¸—à¸±à¹‰à¸‡à¸£à¸°à¸šà¸šà¸™à¸´à¹€à¸§à¸¨',
+        dl_title: 'à¹€à¸£à¸´à¹ˆà¸¡à¸•à¸£à¸§à¸ˆà¹‚à¸„à¹‰à¸”à¸£à¸°à¸šà¸šà¸—à¸µà¹ˆ AI à¹€à¸‚à¸µà¸¢à¸™à¹„à¸”à¹‰à¸ à¸²à¸¢à¹ƒà¸™ 60 à¸§à¸´à¸™à¸²à¸—à¸µ',
+        dl_sub: 'à¸¡à¸µà¹„à¸šà¸™à¸²à¸£à¸µà¸žà¸£à¹‰à¸­à¸¡ SHA256SUMS, à¸ªà¸„à¸£à¸´à¸›à¸•à¹Œà¸•à¸´à¸”à¸•à¸±à¹‰à¸‡, à¸à¸²à¸£à¸„à¸­à¸¡à¹„à¸žà¸¥à¹Œà¸ˆà¸²à¸à¸‹à¸­à¸£à¹Œà¸ªà¸”à¹‰à¸§à¸¢ Cargo à¹à¸¥à¸° GitHub Action (nomancry-inprod/setup-nc)'
       }
     };
 
@@ -578,7 +578,7 @@
     // =========================================================================
     const HERO_SNIPPETS = {
       service: {
-        summary: 'uses [Net.Http, IO] · 2 contracts · 0 secret leaks',
+        summary: 'uses [Net.Http, IO] Â· 2 contracts Â· 0 secret leaks',
         lines: [
           { text: 'mod safe_service', audit: 'focus' },
           { text: '', audit: 'body' },
@@ -597,7 +597,7 @@
         ]
       },
       pqc: {
-        summary: 'uses [Crypto.Rng] · secret[bytes[32]] zeroized on drop',
+        summary: 'uses [Crypto.Rng] Â· secret[bytes[32]] zeroized on drop',
         lines: [
           { text: 'mod pqc_envelope', audit: 'focus' },
           { text: '', audit: 'body' },
@@ -606,13 +606,13 @@
           { text: '{', audit: 'body' },
           { text: '  let nonce: bytes[24] = csprng_bytes()', audit: 'body' },
           { text: '  let enc = crypto_xwing_encapsulate(pk)?', audit: 'body' },
-          { text: '  // enc.shared_secret is secret[bytes[32]] — cannot be printed', audit: 'body' },
+          { text: '  // enc.shared_secret is secret[bytes[32]] â€” cannot be printed', audit: 'body' },
           { text: '  return Ok(honey_encrypt(enc.shared_secret, nonce, msg))', audit: 'body' },
           { text: '}', audit: 'body' },
         ]
       },
       lure: {
-        summary: 'uses [Deception.Alert] · E225/E226 isolate real secrets',
+        summary: 'uses [Deception.Alert] Â· E225/E226 isolate real secrets',
         lines: [
           { text: 'mod honeypot_lure', audit: 'focus' },
           { text: '', audit: 'body' },
@@ -647,8 +647,8 @@
     // 3. INSTALL TABS
     // =========================================================================
     const INSTALL_CMDS = {
-      sh: 'curl -fsSL https://raw.githubusercontent.com/benthica/setup-nc/main/install.sh | sh',
-      ps1: 'irm https://raw.githubusercontent.com/benthica/setup-nc/main/install.ps1 | iex',
+      sh: 'curl -fsSL https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.sh | sh',
+      ps1: 'irm https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.ps1 | iex',
       cargo: 'cargo install --locked --git https://github.com/nomancry-inprod/nomancry --tag v3.5.0 nc'
     };
     let activeInst = 'sh';
@@ -659,7 +659,7 @@
     const SEC_LAYERS = [
       {
         badge: 'LAYER 01',
-        codes: 'E214 · E221 · E254',
+        codes: 'E214 Â· E221 Â· E254',
         title: 'Capability & Policy Isolation',
         short: 'Transitive uses [...], scoped hosts/paths, and nc.lock budgets',
         desc: 'Side effects are never hidden. Every function declares its exact capabilities transitively, and dependencies cannot exceed their [dep_caps] budget in nc.toml.',
@@ -672,7 +672,7 @@
       },
       {
         badge: 'LAYER 02',
-        codes: 'E216 · E217 · E219',
+        codes: 'E216 Â· E217 Â· E219',
         title: 'Memory & Secret Hygiene',
         short: 'secret[T] taint, ct_eq, zeroize on drop, linear & Perceus RC',
         desc: 'Secrets cannot leak to print(), logs, or branches. Fixed-size bytes[N] and secret[T] wipe memory on scope exit, while linear types prevent nonce reuse.',
@@ -685,7 +685,7 @@
       },
       {
         badge: 'LAYER 03',
-        codes: 'E224 · E225 · E226',
+        codes: 'E224 Â· E225 Â· E226',
         title: 'Post-Quantum & Active Deception',
         short: 'FIPS-203 X-Wing, FIPS-204 ML-DSA-65, canary[T] & Honey Encryption',
         desc: 'Embedded C99 post-quantum primitives paired with compiler-isolated honeytokens and zero-oracle decoys.',
@@ -698,13 +698,13 @@
       },
       {
         badge: 'LAYER 04',
-        codes: 'E223 · E227',
+        codes: 'E223 Â· E227',
         title: 'AI Bounded Autonomy & MCP',
         short: 'untrusted[T], AI.Infer, Human.Approve & 16-tool nc mcp',
         desc: 'AI outputs enter as untrusted[T] and cannot reach privileged sinks without a contract-verified validator, while 16 built-in MCP tools power 1-round self-repair.',
         points: [
           'untrusted[str] blocked from Proc, FS, and Net until validated (E223)',
-          'Risk-tiered autonomy: Full Auto → Guarded Auto → Human.Approve',
+          'Risk-tiered autonomy: Full Auto â†’ Guarded Auto â†’ Human.Approve',
           'Formal SMT-LIB2 proofs (nc prove) & auto-fuzzing (nc fuzz)'
         ],
         code: `pub fn safe_cmd(raw: untrusted[str]) -> res[str, str] uses [AI.Infer] {\n  let clean = validate_slug(raw)? // post contract de-taints input\n  return Ok(clean)\n}`
@@ -745,13 +745,13 @@
       document.getElementById('sec-title').textContent = cur.title;
       document.getElementById('sec-desc').textContent = cur.desc;
       document.getElementById('sec-points').innerHTML = cur.points.map(p =>
-        `<li class="flex items-start gap-2"><span class="text-keystone-ochre font-bold mt-0.5">▪</span><span>${p}</span></li>`
+        `<li class="flex items-start gap-2"><span class="text-keystone-ochre font-bold mt-0.5">â–ª</span><span>${p}</span></li>`
       ).join('');
       document.getElementById('sec-code').textContent = cur.code;
     }
 
     // =========================================================================
-    // 5. BENCHMARK CHARTS (Chart.js — Grounded in repo docs)
+    // 5. BENCHMARK CHARTS (Chart.js â€” Grounded in repo docs)
     // =========================================================================
     let benchChart = null;
     let activeBenchTab = 'repair';
@@ -766,11 +766,11 @@
 
       if (activeBenchTab === 'repair') {
         document.getElementById('chart-title').textContent = 'AI Self-Repair Loop Time & Invariants (nc mcp vs rustc)';
-        document.getElementById('chart-source').textContent = 'docs/index.md · bench/self_repair_bench.py';
+        document.getElementById('chart-source').textContent = 'docs/index.md Â· bench/self_repair_bench.py';
         benchChart = new Chart(ctx, {
           type: 'bar',
           data: {
-            labels: ['Total Loop Time (ms)', 'Invariants Caught (×100)', 'v1.0.0 10-Task Loop (ms)'],
+            labels: ['Total Loop Time (ms)', 'Invariants Caught (Ã—100)', 'v1.0.0 10-Task Loop (ms)'],
             datasets: [
               { label: 'Nomancry (nc mcp)', data: [213.7, 1000, 333.1], backgroundColor: '#134E4A', borderRadius: 6 },
               { label: 'rustc (--error-format=json)', data: [818.4, 300, 906.1], backgroundColor: '#B45309', borderRadius: 6 }
@@ -796,11 +796,11 @@
           <div class="p-4 rounded-2xl bg-paper dark:bg-keystone-night border border-slate-200 dark:border-keystone-nightBorder">
             <div class="text-xs font-mono text-keystone-teal dark:text-teal-300 font-semibold">213.7 ms vs 818.4 ms</div>
             <div class="text-sm font-bold mt-1">3.8x Faster End-to-End Repair</div>
-            <p class="text-xs text-keystone-slate dark:text-slate-400 mt-1">Stdio MCP check latency averages 0.3–0.4 ms per call, enabling 100% single-round deterministic repair.</p>
+            <p class="text-xs text-keystone-slate dark:text-slate-400 mt-1">Stdio MCP check latency averages 0.3â€“0.4 ms per call, enabling 100% single-round deterministic repair.</p>
           </div>
         `;
       } else {
-        document.getElementById('chart-title').textContent = 'End-to-End Compile + Run Latency (ms — lower is better)';
+        document.getElementById('chart-title').textContent = 'End-to-End Compile + Run Latency (ms â€” lower is better)';
         document.getElementById('chart-source').textContent = 'docs/CRANELIFT_BENCHMARK.md';
         benchChart = new Chart(ctx, {
           type: 'bar',
@@ -824,7 +824,7 @@
 
         document.getElementById('bench-summary-cards').innerHTML = `
           <div class="p-4 rounded-2xl bg-paper dark:bg-keystone-night border border-slate-200 dark:border-keystone-nightBorder">
-            <div class="text-xs font-mono text-keystone-teal dark:text-teal-300 font-semibold">33.4x – 38.4x Speedup</div>
+            <div class="text-xs font-mono text-keystone-teal dark:text-teal-300 font-semibold">33.4x â€“ 38.4x Speedup</div>
             <div class="text-sm font-bold mt-1">Instant Scalar Dev Feedback</div>
             <p class="text-xs text-keystone-slate dark:text-slate-400 mt-1">Skipping external C99 compilation drops median E2E latency from ~90 ms to ~2.3 ms while preserving exact exit 106 overflow traps.</p>
           </div>
@@ -842,25 +842,25 @@
     // =========================================================================
     const SIM_CASES = {
       secret: {
-        status: 'EXIT 1 · E216 · 0.34 ms',
+        status: 'EXIT 1 Â· E216 Â· 0.34 ms',
         ok: false,
         code: `mod leak_demo\n\npub fn debug_key(k: secret[str]) uses [IO] {\n  // AI tried to log a secret during debugging\n  print(k)\n}`,
         json: `{\n  "ok": false,\n  "tool": "nc_check",\n  "elapsed_ms": 0.34,\n  "diagnostics": [\n    {\n      "code": "E216_SECRET_LEAK",\n      "severity": "error",\n      "line": 5,\n      "message": "secret[str] cannot flow into print() without explicit declassify()",\n      "hint": "Remove print(k) or redact before logging"\n    }\n  ]\n}`
       },
       untrusted: {
-        status: 'EXIT 1 · E223 · 0.36 ms',
+        status: 'EXIT 1 Â· E223 Â· 0.36 ms',
         ok: false,
         code: `mod mcp_sink_demo\n\npub fn run_ai_path(p: untrusted[str]) -> res[str, str] uses [FS.Read] {\n  // Prompt-injected path reaches FS.Read unvalidated\n  return fs_read(p)\n}`,
         json: `{\n  "ok": false,\n  "tool": "nc_check",\n  "elapsed_ms": 0.36,\n  "diagnostics": [\n    {\n      "code": "E223_UNTRUSTED_SINK",\n      "severity": "error",\n      "line": 5,\n      "message": "untrusted[str] cannot reach privileged sink FS.Read",\n      "hint": "Validate p through a function with a post contract first"\n    }\n  ]\n}`
       },
       spawn: {
-        status: 'EXIT 1 · E209 · 0.31 ms',
+        status: 'EXIT 1 Â· E209 Â· 0.31 ms',
         ok: false,
         code: `mod detached_demo\n\nfn worker() uses [IO] { print("hi") }\n\npub fn main() uses [IO] {\n  spawn worker()\n}`,
         json: `{\n  "ok": false,\n  "tool": "nc_check",\n  "elapsed_ms": 0.31,\n  "diagnostics": [\n    {\n      "code": "E209_SPAWN_OUTSIDE_SCOPE",\n      "severity": "error",\n      "line": 6,\n      "message": "spawn is only allowed inside a structured scope { ... } block",\n      "patch": "Wrap call in: scope { spawn worker() }"\n    }\n  ]\n}`
       },
       clean: {
-        status: 'EXIT 0 · PASS · 0.32 ms',
+        status: 'EXIT 0 Â· PASS Â· 0.32 ms',
         ok: true,
         code: `mod verified_clamp\n\npub fn clamp_bps(v: i64) -> i64\n  post (out) => out >= 0 && out <= 10000\n{\n  if v < 0 { return 0 }\n  if v > 10000 { return 10000 }\n  return v\n}`,
         json: `{\n  "ok": true,\n  "tool": "nc_check",\n  "elapsed_ms": 0.32,\n  "capabilities": [],\n  "pure_module": true,\n  "contracts_verified": 1,\n  "diagnostics": []\n}`
@@ -922,7 +922,7 @@
     document.getElementById('btn-lang').addEventListener('click', () => {
       currentLang = currentLang === 'en' ? 'th' : 'en';
       applyLang();
-      showToast(currentLang === 'th' ? 'เปลี่ยนเป็นภาษาไทยแล้ว' : 'Switched to English');
+      showToast(currentLang === 'th' ? 'à¹€à¸›à¸¥à¸µà¹ˆà¸¢à¸™à¹€à¸›à¹‡à¸™à¸ à¸²à¸©à¸²à¹„à¸—à¸¢à¹à¸¥à¹‰à¸§' : 'Switched to English');
     });
 
     document.getElementById('btn-theme').addEventListener('click', () => {

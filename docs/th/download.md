@@ -1,15 +1,15 @@
 ---
-title: ดาวน์โหลด
+title: à¸”à¸²à¸§à¸™à¹Œà¹‚à¸«à¸¥à¸”
 lang: th
 alt_url: /download
-description: ดาวน์โหลด Nomancry สำหรับ Windows, macOS และ Linux หรือคอมไพล์จากซอร์สด้วย Cargo
+description: à¸”à¸²à¸§à¸™à¹Œà¹‚à¸«à¸¥à¸” Nomancry à¸ªà¸³à¸«à¸£à¸±à¸š Windows, macOS à¹à¸¥à¸° Linux à¸«à¸£à¸·à¸­à¸„à¸­à¸¡à¹„à¸žà¸¥à¹Œà¸ˆà¸²à¸à¸‹à¸­à¸£à¹Œà¸ªà¸”à¹‰à¸§à¸¢ Cargo
 ---
 
-# ดาวน์โหลด Nomancry
+# à¸”à¸²à¸§à¸™à¹Œà¹‚à¸«à¸¥à¸” Nomancry
 
-[ดาวน์โหลดเวอร์ชันล่าสุดจาก GitHub Releases](https://github.com/nomancry-inprod/nomancry/releases/latest) หรือ [ทดลองใช้งานบนเบราว์เซอร์ผ่าน Playground](./playground) โดยเลือกไฟล์ให้ตรงกับระบบปฏิบัติการของคุณในหัวข้อ **Assets**
+[à¸”à¸²à¸§à¸™à¹Œà¹‚à¸«à¸¥à¸”à¹€à¸§à¸­à¸£à¹Œà¸Šà¸±à¸™à¸¥à¹ˆà¸²à¸ªà¸¸à¸”à¸ˆà¸²à¸ GitHub Releases](https://github.com/nomancry-inprod/nomancry/releases/latest) à¸«à¸£à¸·à¸­ [à¸—à¸”à¸¥à¸­à¸‡à¹ƒà¸Šà¹‰à¸‡à¸²à¸™à¸šà¸™à¹€à¸šà¸£à¸²à¸§à¹Œà¹€à¸‹à¸­à¸£à¹Œà¸œà¹ˆà¸²à¸™ Playground](./playground) à¹‚à¸”à¸¢à¹€à¸¥à¸·à¸­à¸à¹„à¸Ÿà¸¥à¹Œà¹ƒà¸«à¹‰à¸•à¸£à¸‡à¸à¸±à¸šà¸£à¸°à¸šà¸šà¸›à¸à¸´à¸šà¸±à¸•à¸´à¸à¸²à¸£à¸‚à¸­à¸‡à¸„à¸¸à¸“à¹ƒà¸™à¸«à¸±à¸§à¸‚à¹‰à¸­ **Assets**
 
-| ระบบปฏิบัติการ | ไฟล์ดาวน์โหลด |
+| à¸£à¸°à¸šà¸šà¸›à¸à¸´à¸šà¸±à¸•à¸´à¸à¸²à¸£ | à¹„à¸Ÿà¸¥à¹Œà¸”à¸²à¸§à¸™à¹Œà¹‚à¸«à¸¥à¸” |
 | --- | --- |
 | Windows x64 | `nc-windows-x86_64.zip` |
 | macOS Apple Silicon (M1-M4) | `nc-macos-arm64.tar.gz` |
@@ -17,9 +17,9 @@ description: ดาวน์โหลด Nomancry สำหรับ Windows, ma
 | Linux x64 (glibc) | `nc-linux-x86_64.tar.gz` |
 | Linux ARM64 (glibc) | `nc-linux-arm64.tar.gz` |
 
-ตรวจสอบค่าแฮช SHA-256 ของไฟล์เทียบกับไฟล์ **SHA256SUMS** ได้ด้วยคำสั่ง `Get-FileHash` (PowerShell บน Windows), `shasum -a 256` (macOS) หรือ `sha256sum` (Linux)
+à¸•à¸£à¸§à¸ˆà¸ªà¸­à¸šà¸„à¹ˆà¸²à¹à¸®à¸Š SHA-256 à¸‚à¸­à¸‡à¹„à¸Ÿà¸¥à¹Œà¹€à¸—à¸µà¸¢à¸šà¸à¸±à¸šà¹„à¸Ÿà¸¥à¹Œ **SHA256SUMS** à¹„à¸”à¹‰à¸”à¹‰à¸§à¸¢à¸„à¸³à¸ªà¸±à¹ˆà¸‡ `Get-FileHash` (PowerShell à¸šà¸™ Windows), `shasum -a 256` (macOS) à¸«à¸£à¸·à¸­ `sha256sum` (Linux)
 
-แตกไฟล์แล้วเพิ่มโฟลเดอร์ที่มี `nc` (หรือ `nc.exe`) ลงใน `PATH` จากนั้นเปิดเทอร์มินัลใหม่แล้วทดลองรัน:
+à¹à¸•à¸à¹„à¸Ÿà¸¥à¹Œà¹à¸¥à¹‰à¸§à¹€à¸žà¸´à¹ˆà¸¡à¹‚à¸Ÿà¸¥à¹€à¸”à¸­à¸£à¹Œà¸—à¸µà¹ˆà¸¡à¸µ `nc` (à¸«à¸£à¸·à¸­ `nc.exe`) à¸¥à¸‡à¹ƒà¸™ `PATH` à¸ˆà¸²à¸à¸™à¸±à¹‰à¸™à¹€à¸›à¸´à¸”à¹€à¸—à¸­à¸£à¹Œà¸¡à¸´à¸™à¸±à¸¥à¹ƒà¸«à¸¡à¹ˆà¹à¸¥à¹‰à¸§à¸—à¸”à¸¥à¸­à¸‡à¸£à¸±à¸™:
 
 ```sh
 nc --version
@@ -27,71 +27,71 @@ nc check hello.nc
 nc run hello.nc
 ```
 
-**การคอมไพล์เป็น Native Binary** ต้องมี C compiler ติดตั้งในเครื่อง, เช่น GCC หรือ Clang บน Linux, Xcode Command Line Tools บน macOS และ Clang, GCC, MSVC หรือ Zig (`zig cc`) บน Windows สามารถกำหนดตัวแปร `CC` เพื่อเลือกคอมไพเลอร์ได้ โดย C runtime (`nc_rt.h`) ฝังมากับตัว `nc` เรียบร้อยแล้ว
+**à¸à¸²à¸£à¸„à¸­à¸¡à¹„à¸žà¸¥à¹Œà¹€à¸›à¹‡à¸™ Native Binary** à¸•à¹‰à¸­à¸‡à¸¡à¸µ C compiler à¸•à¸´à¸”à¸•à¸±à¹‰à¸‡à¹ƒà¸™à¹€à¸„à¸£à¸·à¹ˆà¸­à¸‡, à¹€à¸Šà¹ˆà¸™ GCC à¸«à¸£à¸·à¸­ Clang à¸šà¸™ Linux, Xcode Command Line Tools à¸šà¸™ macOS à¹à¸¥à¸° Clang, GCC, MSVC à¸«à¸£à¸·à¸­ Zig (`zig cc`) à¸šà¸™ Windows à¸ªà¸²à¸¡à¸²à¸£à¸–à¸à¸³à¸«à¸™à¸”à¸•à¸±à¸§à¹à¸›à¸£ `CC` à¹€à¸žà¸·à¹ˆà¸­à¹€à¸¥à¸·à¸­à¸à¸„à¸­à¸¡à¹„à¸žà¹€à¸¥à¸­à¸£à¹Œà¹„à¸”à¹‰ à¹‚à¸”à¸¢ C runtime (`nc_rt.h`) à¸à¸±à¸‡à¸¡à¸²à¸à¸±à¸šà¸•à¸±à¸§ `nc` à¹€à¸£à¸µà¸¢à¸šà¸£à¹‰à¸­à¸¢à¹à¸¥à¹‰à¸§
 
-## ตัวติดตั้งบรรทัดเดียว
+## à¸•à¸±à¸§à¸•à¸´à¸”à¸•à¸±à¹‰à¸‡à¸šà¸£à¸£à¸—à¸±à¸”à¹€à¸”à¸µà¸¢à¸§
 
-สคริปต์จาก [`nomancry-inprod/setup-nc`](https://github.com/nomancry-inprod/setup-nc) จะติดตั้งรีลีสล่าสุด (ขณะที่เขียนคือ 3.5.0) และตรวจไฟล์ที่ดาวน์โหลดกับค่าแฮช SHA-256 ที่เผยแพร่ไว้
+à¸ªà¸„à¸£à¸´à¸›à¸•à¹Œà¸ˆà¸²à¸ [`nomancry-inprod/setup-nc`](https://github.com/nomancry-inprod/setup-nc) à¸ˆà¸°à¸•à¸´à¸”à¸•à¸±à¹‰à¸‡à¸£à¸µà¸¥à¸µà¸ªà¸¥à¹ˆà¸²à¸ªà¸¸à¸” (à¸‚à¸“à¸°à¸—à¸µà¹ˆà¹€à¸‚à¸µà¸¢à¸™à¸„à¸·à¸­ 3.6.0) à¹à¸¥à¸°à¸•à¸£à¸§à¸ˆà¹„à¸Ÿà¸¥à¹Œà¸—à¸µà¹ˆà¸”à¸²à¸§à¸™à¹Œà¹‚à¸«à¸¥à¸”à¸à¸±à¸šà¸„à¹ˆà¸²à¹à¸®à¸Š SHA-256 à¸—à¸µà¹ˆà¹€à¸œà¸¢à¹à¸žà¸£à¹ˆà¹„à¸§à¹‰
 
-macOS และ Linux (ติดตั้งลง `~/.local/bin` หากยังไม่อยู่ใน PATH ให้เพิ่มเอง):
+macOS à¹à¸¥à¸° Linux (à¸•à¸´à¸”à¸•à¸±à¹‰à¸‡à¸¥à¸‡ `~/.local/bin` à¸«à¸²à¸à¸¢à¸±à¸‡à¹„à¸¡à¹ˆà¸­à¸¢à¸¹à¹ˆà¹ƒà¸™ PATH à¹ƒà¸«à¹‰à¹€à¸žà¸´à¹ˆà¸¡à¹€à¸­à¸‡):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.sh | sh
 ```
 
-Windows x64 รันใน PowerShell (ติดตั้งลง `%LOCALAPPDATA%\Programs\nc` และเพิ่มลงใน PATH ของผู้ใช้):
+Windows x64 à¸£à¸±à¸™à¹ƒà¸™ PowerShell (à¸•à¸´à¸”à¸•à¸±à¹‰à¸‡à¸¥à¸‡ `%LOCALAPPDATA%\Programs\nc` à¹à¸¥à¸°à¹€à¸žà¸´à¹ˆà¸¡à¸¥à¸‡à¹ƒà¸™ PATH à¸‚à¸­à¸‡à¸œà¸¹à¹‰à¹ƒà¸Šà¹‰):
 
 ```powershell
 irm https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.ps1 | iex
 ```
 
-## คอมไพล์จากซอร์สด้วย Cargo
+## à¸„à¸­à¸¡à¹„à¸žà¸¥à¹Œà¸ˆà¸²à¸à¸‹à¸­à¸£à¹Œà¸ªà¸”à¹‰à¸§à¸¢ Cargo
 
-Nomancry ยังไม่ได้เผยแพร่บน crates.io เมื่อติดตั้ง Rust และ Git แล้ว ให้คอมไพล์แท็ก 3.5.0 จาก GitHub:
+Nomancry à¸¢à¸±à¸‡à¹„à¸¡à¹ˆà¹„à¸”à¹‰à¹€à¸œà¸¢à¹à¸žà¸£à¹ˆà¸šà¸™ crates.io à¹€à¸¡à¸·à¹ˆà¸­à¸•à¸´à¸”à¸•à¸±à¹‰à¸‡ Rust à¹à¸¥à¸° Git à¹à¸¥à¹‰à¸§ à¹ƒà¸«à¹‰à¸„à¸­à¸¡à¹„à¸žà¸¥à¹Œà¹à¸—à¹‡à¸ 3.6.0 à¸ˆà¸²à¸ GitHub:
 
 ```sh
-cargo install --locked --git https://github.com/nomancry-inprod/nomancry --tag v3.5.0 nc
+cargo install --locked --git https://github.com/nomancry-inprod/nomancry --tag v3.6.0 nc
 ```
 
 ## GitHub Actions
 
-ให้ปักหมุด action ไว้ที่คอมมิตนี้ เพราะแท็ก `v1` เป็นรุ่นเก่าและติดตั้ง 3.5.0 ไม่ได้
+à¹ƒà¸«à¹‰à¸›à¸±à¸à¸«à¸¡à¸¸à¸” action à¹„à¸§à¹‰à¸—à¸µà¹ˆà¸„à¸­à¸¡à¸¡à¸´à¸•à¸™à¸µà¹‰ à¹€à¸žà¸£à¸²à¸°à¹à¸—à¹‡à¸ `v1` à¹€à¸›à¹‡à¸™à¸£à¸¸à¹ˆà¸™à¹€à¸à¹ˆà¸²à¹à¸¥à¸°à¸•à¸´à¸”à¸•à¸±à¹‰à¸‡ 3.6.0 à¹„à¸¡à¹ˆà¹„à¸”à¹‰
 
 ```yaml
 - uses: nomancry-inprod/setup-nc@2e74ff0d5298aa0c33d4b4d3bab0555cb6389bef
   with:
-    version: v3.5.0
+    version: v3.6.0
 ```
 
-## Homebrew และ Scoop
+## Homebrew à¹à¸¥à¸° Scoop
 
-[Homebrew tap](https://github.com/nomancry-inprod/homebrew-tap) ใช้ได้บน macOS และ Linux:
+[Homebrew tap](https://github.com/nomancry-inprod/homebrew-tap) à¹ƒà¸Šà¹‰à¹„à¸”à¹‰à¸šà¸™ macOS à¹à¸¥à¸° Linux:
 
 ```sh
 brew install nomancry-inprod/tap/nc
 ```
 
-[Scoop bucket](https://github.com/nomancry-inprod/scoop-bucket) ใช้ได้บน Windows x64:
+[Scoop bucket](https://github.com/nomancry-inprod/scoop-bucket) à¹ƒà¸Šà¹‰à¹„à¸”à¹‰à¸šà¸™ Windows x64:
 
 ```powershell
 scoop bucket add nomancry-inprod https://github.com/nomancry-inprod/scoop-bucket
 scoop install nc
 ```
 
-ทั้งสองวิธีไม่ได้ติดตั้ง C compiler ให้
+à¸—à¸±à¹‰à¸‡à¸ªà¸­à¸‡à¸§à¸´à¸˜à¸µà¹„à¸¡à¹ˆà¹„à¸”à¹‰à¸•à¸´à¸”à¸•à¸±à¹‰à¸‡ C compiler à¹ƒà¸«à¹‰
 
-## WinGet สำหรับ Windows x64
+## WinGet à¸ªà¸³à¸«à¸£à¸±à¸š Windows x64
 
-Nomancry ยังไม่อยู่ในแค็ตตาล็อกของ WinGet คำสั่ง `winget install` จึงยังหาไม่พบ ไฟล์ manifest อยู่ที่ `packaging/winget/` และผ่านการตรวจสอบใน CI แล้ว
+Nomancry à¸¢à¸±à¸‡à¹„à¸¡à¹ˆà¸­à¸¢à¸¹à¹ˆà¹ƒà¸™à¹à¸„à¹‡à¸•à¸•à¸²à¸¥à¹‡à¸­à¸à¸‚à¸­à¸‡ WinGet à¸„à¸³à¸ªà¸±à¹ˆà¸‡ `winget install` à¸ˆà¸¶à¸‡à¸¢à¸±à¸‡à¸«à¸²à¹„à¸¡à¹ˆà¸žà¸š à¹„à¸Ÿà¸¥à¹Œ manifest à¸­à¸¢à¸¹à¹ˆà¸—à¸µà¹ˆ `packaging/winget/` à¹à¸¥à¸°à¸œà¹ˆà¸²à¸™à¸à¸²à¸£à¸•à¸£à¸§à¸ˆà¸ªà¸­à¸šà¹ƒà¸™ CI à¹à¸¥à¹‰à¸§
 
 ## Visual Studio Code
 
-ดาวน์โหลด [ส่วนขยาย Nomancry](https://github.com/nomancry-inprod/nomancry/releases/download/v3.5.0/nc-lang-3.5.0.vsix) และตรวจสอบกับ [ค่า SHA-256 ของ VSIX](https://github.com/nomancry-inprod/nomancry/releases/download/v3.5.0/nc-lang-3.5.0.vsix.sha256) จากนั้นเปิดโฟลเดอร์ดาวน์โหลดแล้วรันคำสั่งนี้ หรือเลือก **Extensions → Install from VSIX** ใน VS Code
+à¸”à¸²à¸§à¸™à¹Œà¹‚à¸«à¸¥à¸” [à¸ªà¹ˆà¸§à¸™à¸‚à¸¢à¸²à¸¢ Nomancry](https://github.com/nomancry-inprod/nomancry/releases/download/v3.6.0/nc-lang-3.6.0.vsix) à¹à¸¥à¸°à¸•à¸£à¸§à¸ˆà¸ªà¸­à¸šà¸à¸±à¸š [à¸„à¹ˆà¸² SHA-256 à¸‚à¸­à¸‡ VSIX](https://github.com/nomancry-inprod/nomancry/releases/download/v3.6.0/nc-lang-3.6.0.vsix.sha256) à¸ˆà¸²à¸à¸™à¸±à¹‰à¸™à¹€à¸›à¸´à¸”à¹‚à¸Ÿà¸¥à¹€à¸”à¸­à¸£à¹Œà¸”à¸²à¸§à¸™à¹Œà¹‚à¸«à¸¥à¸”à¹à¸¥à¹‰à¸§à¸£à¸±à¸™à¸„à¸³à¸ªà¸±à¹ˆà¸‡à¸™à¸µà¹‰ à¸«à¸£à¸·à¸­à¹€à¸¥à¸·à¸­à¸ **Extensions â†’ Install from VSIX** à¹ƒà¸™ VS Code
 
 ```sh
-code --install-extension nc-lang-3.5.0.vsix
+code --install-extension nc-lang-3.6.0.vsix
 ```
 
-เปิดไฟล์ `.nc` เพื่อใช้การเน้นสีและโค้ดตัวอย่าง หากต้องการตรวจข้อผิดพลาด ดูข้อมูลเมื่อวางเมาส์ กด F12 หรือจัดรูปแบบ ให้ติดตั้งคอมไพเลอร์แยกด้วย ในพื้นที่ทำงานที่เชื่อถือได้ หาก Nomancry อยู่นอก PATH ให้ตั้ง `nc.executablePath` เป็นพาธเต็มไปยังไฟล์โปรแกรม แล้วเลือก **Nomancry: Restart Language Server** จากนั้นลอง **Nomancry: Check Current File** หรือ **Nomancry: Audit Current File**
+à¹€à¸›à¸´à¸”à¹„à¸Ÿà¸¥à¹Œ `.nc` à¹€à¸žà¸·à¹ˆà¸­à¹ƒà¸Šà¹‰à¸à¸²à¸£à¹€à¸™à¹‰à¸™à¸ªà¸µà¹à¸¥à¸°à¹‚à¸„à¹‰à¸”à¸•à¸±à¸§à¸­à¸¢à¹ˆà¸²à¸‡ à¸«à¸²à¸à¸•à¹‰à¸­à¸‡à¸à¸²à¸£à¸•à¸£à¸§à¸ˆà¸‚à¹‰à¸­à¸œà¸´à¸”à¸žà¸¥à¸²à¸” à¸”à¸¹à¸‚à¹‰à¸­à¸¡à¸¹à¸¥à¹€à¸¡à¸·à¹ˆà¸­à¸§à¸²à¸‡à¹€à¸¡à¸²à¸ªà¹Œ à¸à¸” F12 à¸«à¸£à¸·à¸­à¸ˆà¸±à¸”à¸£à¸¹à¸›à¹à¸šà¸š à¹ƒà¸«à¹‰à¸•à¸´à¸”à¸•à¸±à¹‰à¸‡à¸„à¸­à¸¡à¹„à¸žà¹€à¸¥à¸­à¸£à¹Œà¹à¸¢à¸à¸”à¹‰à¸§à¸¢ à¹ƒà¸™à¸žà¸·à¹‰à¸™à¸—à¸µà¹ˆà¸—à¸³à¸‡à¸²à¸™à¸—à¸µà¹ˆà¹€à¸Šà¸·à¹ˆà¸­à¸–à¸·à¸­à¹„à¸”à¹‰ à¸«à¸²à¸ Nomancry à¸­à¸¢à¸¹à¹ˆà¸™à¸­à¸ PATH à¹ƒà¸«à¹‰à¸•à¸±à¹‰à¸‡ `nc.executablePath` à¹€à¸›à¹‡à¸™à¸žà¸²à¸˜à¹€à¸•à¹‡à¸¡à¹„à¸›à¸¢à¸±à¸‡à¹„à¸Ÿà¸¥à¹Œà¹‚à¸›à¸£à¹à¸à¸£à¸¡ à¹à¸¥à¹‰à¸§à¹€à¸¥à¸·à¸­à¸ **Nomancry: Restart Language Server** à¸ˆà¸²à¸à¸™à¸±à¹‰à¸™à¸¥à¸­à¸‡ **Nomancry: Check Current File** à¸«à¸£à¸·à¸­ **Nomancry: Audit Current File**
 
-[สร้างโปรเจกต์แรกของคุณ →](./getting-started)
+[à¸ªà¸£à¹‰à¸²à¸‡à¹‚à¸›à¸£à¹€à¸ˆà¸à¸•à¹Œà¹à¸£à¸à¸‚à¸­à¸‡à¸„à¸¸à¸“ â†’](./getting-started)
