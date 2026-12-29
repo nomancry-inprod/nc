@@ -512,7 +512,7 @@ def render_markdown(data: dict[str, Any]) -> str:
         "",
         "- Below 1.00x means Nomancry was faster. Differences smaller than the spread below are noise.",
         "- Nomancry traps on integer overflow. C, C++, Go and default Rust do not check it, so `Rust (overflow checks)` is the like-for-like Rust column for integer loops.",
-        "- Every language uses its own idiomatic growable string for `str_concat` (`strings.Builder` in Go, `std::string` in C++, a doubling buffer in C) and its standard substring search for `str_search`.",
+        "- Every language uses its own idiomatic growable string for `str_concat` (`strings.Builder` in Go, `std::string` in C++, a doubling buffer in C) and its standard substring search for `str_search`; `str_search` builds its haystack once before timing only repeated searches.",
         "- `hello` measures process startup only. It is not a language speed result.",
         "- Times are whole-process wall-clock. Languages run in rotation within each round, so machine drift affects all of them.",
         "- Peak memory comes from a separate untimed run: `VmHWM` on Linux, `PeakWorkingSetSize` on Windows, `n/a` elsewhere.",

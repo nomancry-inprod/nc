@@ -3,7 +3,7 @@
 #include <string.h>
 
 int main(void) {
-    size_t cap = 64, len = 0, hits = 0;
+    size_t cap = 256, len = 0, hits = 0;
     char *s = (char *)malloc(cap);
     if (!s) return 1;
     s[0] = '\0';
@@ -16,6 +16,8 @@ int main(void) {
         }
         memcpy(s + len, "abcdefgh", 9);
         len += 8;
+    }
+    for (int j = 0; j < 10000; j++) {
         if (strstr(s, "ghz") != NULL) hits++;
     }
     printf("%zu\n", len + hits);

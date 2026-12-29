@@ -7,12 +7,15 @@ import (
 
 func main() {
 	var b strings.Builder
-	hits := 0
 	for i := 0; i < 20000; i++ {
 		b.WriteString("abcdefgh")
-		if strings.Contains(b.String(), "ghz") {
+	}
+	s := b.String()
+	hits := 0
+	for j := 0; j < 10000; j++ {
+		if strings.Contains(s, "ghz") {
 			hits++
 		}
 	}
-	fmt.Println(b.Len() + hits)
+	fmt.Println(len(s) + hits)
 }

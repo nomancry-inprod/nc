@@ -3,9 +3,12 @@
 
 int main() {
     std::string s;
-    std::size_t hits = 0;
+    s.reserve(160000);
     for (int i = 0; i < 20000; i++) {
         s += "abcdefgh";
+    }
+    std::size_t hits = 0;
+    for (int j = 0; j < 10000; j++) {
         if (s.find("ghz") != std::string::npos) {
             hits++;
         }
