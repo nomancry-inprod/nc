@@ -165,6 +165,11 @@ impl<'a> Parser<'a> {
             } else {
                 false
             };
+            let peek_is_fn = matches!(self.peek().kind, TokenKind::Fn | TokenKind::Async)
+                || matches!(&self.peek().kind, TokenKind::Ident(s) if s == "extern");
+            if !attrs.routes.is_empty() && !peek_is_fn {
+                self.err(span, "route attributes are only supported on functions");
+            }
 
             match self.peek().kind {
                 // `const` is a keyword only here, so it stays usable as a name elsewhere.
@@ -282,6 +287,7 @@ impl<'a> Parser<'a> {
                                 merged_link,
                                 fattrs.link_name,
                                 fattrs.export_name,
+                                fattrs.routes,
                                 fspan,
                             ) {
                                 for u in &block_uses {
@@ -306,6 +312,7 @@ impl<'a> Parser<'a> {
                             attrs.link,
                             attrs.link_name,
                             attrs.export_name,
+                            attrs.routes,
                             span,
                         ) {
                             functions.push(f);
@@ -335,7 +342,7 @@ impl<'a> Parser<'a> {
                         self.err(span, "#[derive(...)] is only supported on struct and enum declarations");
                     }
                     self.advance();
-                    if let Some(f) = self.parse_fn(is_pub, false, is_no_heap, true, false, span) {
+                    if let Some(f) = self.parse_fn(is_pub, false, is_no_heap, true, false, attrs.routes, span) {
                         functions.push(f);
                     }
                 }
@@ -343,7 +350,7 @@ impl<'a> Parser<'a> {
                     if !attrs.derives.is_empty() {
                         self.err(span, "#[derive(...)] is only supported on struct and enum declarations");
                     }
-                    if let Some(f) = self.parse_fn(is_pub, false, is_no_heap, false, false, span) {
+                    if let Some(f) = self.parse_fn(is_pub, false, is_no_heap, false, false, attrs.routes, span) {
                         functions.push(f);
                     }
                 }
@@ -457,6 +464,15 @@ impl<'a> Parser<'a> {
         spec
     }
 
+    fn expect_attr_name(&mut self) -> Option<(String, Span)> {
+        if self.peek().kind == TokenKind::Post {
+            let sp = self.peek().span;
+            self.advance();
+            return Some(("post".to_string(), sp));
+        }
+        self.expect_ident("attribute name")
+    }
+
     fn parse_attr_body(&mut self, attr: &str, span: Span, attrs: &mut ItemAttrs) {
         if crate::no_heap::is_no_heap_attr(attr) {
             attrs.is_no_heap = true;
@@ -490,6 +506,23 @@ impl<'a> Parser<'a> {
             } else {
                 self.err(self.peek().span, "expected string literal after export_name =");
             }
+        } else if matches!(attr, "get" | "post" | "put" | "patch" | "delete") {
+            if self.peek().kind != TokenKind::LParen {
+                self.err(span, format!("route attribute #[{}] expects (\"path\")", attr));
+            } else {
+                self.advance();
+                if let TokenKind::Str(val) = self.peek().kind.clone() {
+                    self.advance();
+                    attrs.routes.push(RouteAttr {
+                        method: attr.to_ascii_uppercase(),
+                        path: val,
+                        span,
+                    });
+                } else {
+                    self.err(self.peek().span, format!("route attribute #[{}] expects a string literal path", attr));
+                }
+                self.expect(TokenKind::RParen, "')' after route path");
+            }
         }
     }
 
@@ -501,14 +534,14 @@ impl<'a> Parser<'a> {
                 TokenKind::Hash if self.peek_next().kind == TokenKind::LBracket => {
                     self.advance();
                     self.advance();
-                    if let Some((attr, _)) = self.expect_ident("attribute name") {
+                    if let Some((attr, _)) = self.expect_attr_name() {
                         self.parse_attr_body(&attr, span, &mut attrs);
                     }
                     self.expect(TokenKind::RBracket, "']'");
                 }
                 TokenKind::At => {
                     self.advance();
-                    if let Some((attr, _)) = self.expect_ident("attribute name") {
+                    if let Some((attr, _)) = self.expect_attr_name() {
                         self.parse_attr_body(&attr, span, &mut attrs);
                     }
                 }
@@ -528,7 +561,7 @@ impl<'a> Parser<'a> {
             if !attrs.derives.is_empty() {
                 self.err(mspan, "#[derive(...)] is only supported on struct and enum declarations");
             }
-            if let Some(m) = self.parse_fn(true, false, attrs.is_no_heap, false, true, mspan) {
+            if let Some(m) = self.parse_fn(true, false, attrs.is_no_heap, false, true, Vec::new(), mspan) {
                 methods.push(m);
             } else {
                 self.advance();
@@ -550,7 +583,7 @@ impl<'a> Parser<'a> {
             if !attrs.derives.is_empty() {
                 self.err(mspan, "#[derive(...)] is only supported on struct and enum declarations");
             }
-            if let Some(m) = self.parse_fn(true, false, attrs.is_no_heap, false, false, mspan) {
+            if let Some(m) = self.parse_fn(true, false, attrs.is_no_heap, false, false, Vec::new(), mspan) {
                 methods.push(m);
             } else {
                 self.advance();
@@ -992,8 +1025,20 @@ impl<'a> Parser<'a> {
         Some(cap)
     }
 
-    fn parse_fn(&mut self, is_pub: bool, is_extern: bool, is_no_heap: bool, is_async: bool, allow_default_body: bool, span: Span) -> Option<FnDecl> {
-        self.parse_fn_ext(is_pub, is_extern, false, is_no_heap, is_async, allow_default_body, None, None, None, span)
+    fn parse_fn(&mut self, is_pub: bool, is_extern: bool, is_no_heap: bool, is_async: bool, allow_default_body: bool, routes: Vec<RouteAttr>, span: Span) -> Option<FnDecl> {
+        self.parse_fn_ext(
+            is_pub,
+            is_extern,
+            false,
+            is_no_heap,
+            is_async,
+            allow_default_body,
+            None,
+            None,
+            None,
+            routes,
+            span,
+        )
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -1008,6 +1053,7 @@ impl<'a> Parser<'a> {
         link: Option<LinkSpec>,
         link_name: Option<String>,
         export_name: Option<String>,
+        routes: Vec<RouteAttr>,
         span: Span,
     ) -> Option<FnDecl> {
         if !self.expect(TokenKind::Fn, "'fn'") {
@@ -1175,6 +1221,12 @@ impl<'a> Parser<'a> {
             (false, self.parse_block()?)
         };
 
+        if !routes.is_empty() && !type_params.is_empty() {
+            self.err(
+                span,
+                "route attributes are not allowed on generic functions",
+            );
+        }
         Some(FnDecl {
             is_pub,
             is_extern,
@@ -1185,6 +1237,7 @@ impl<'a> Parser<'a> {
             link,
             link_name,
             export_name,
+            routes,
             name,
             type_params,
             type_param_bounds,

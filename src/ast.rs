@@ -333,6 +333,14 @@ pub struct FieldDecl {
     pub span: Span,
 }
 
+#[derive(Debug, Clone)]
+pub struct RouteAttr {
+    /// Uppercase HTTP method: GET, POST, PUT, PATCH, DELETE.
+    pub method: String,
+    pub path: String,
+    pub span: Span,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct ItemAttrs {
     pub is_no_heap: bool,
@@ -341,6 +349,7 @@ pub struct ItemAttrs {
     pub link: Option<LinkSpec>,
     pub link_name: Option<String>,
     pub export_name: Option<String>,
+    pub routes: Vec<RouteAttr>,
 }
 
 #[derive(Debug, Clone)]
@@ -408,6 +417,8 @@ pub struct FnDecl {
     pub link: Option<LinkSpec>,
     pub link_name: Option<String>,
     pub export_name: Option<String>,
+    /// Typed-route attributes such as `#[get("/notes")]`.
+    pub routes: Vec<RouteAttr>,
     pub name: String,
     pub type_params: Vec<String>,
     pub type_param_bounds: Vec<(String, Vec<String>)>,

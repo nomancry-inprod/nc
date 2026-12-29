@@ -2581,6 +2581,7 @@ pub fn check_module(file: &str, module: &Module) -> CheckResult {
     }
 
     check_and_register_derives(file, module, &structs, &enums, &mut fns, &mut diags);
+    check_typed_routes(file, module, &structs, &mut fns, &mut diags);
 
     // Type + capability check each function body and contracts
     // Collect and validate static traits & impls (E229, E230, E231)
@@ -3080,6 +3081,331 @@ fn register_derived_fn(
         ));
     } else {
         fns.insert(fn_name, sig);
+    }
+}
+
+fn route_param_ident(name: &str) -> bool {
+    let mut chars = name.chars();
+    match chars.next() {
+        Some(c) if c.is_ascii_alphabetic() || c == '_' => {}
+        _ => return false,
+    }
+    chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// Validate the `{param}` placeholders in a route path and return their names.
+pub(crate) fn route_path_shape(path: &str) -> Result<Vec<String>, String> {
+    if path.is_empty() {
+        return Err("route path cannot be empty".to_string());
+    }
+    if !path.starts_with('/') {
+        return Err(format!("route path '{}' must start with '/'", path));
+    }
+    if path.len() > 1 && path.ends_with('/') {
+        return Err(format!("route path '{}' must not end with '/'", path));
+    }
+    if path.contains("//") {
+        return Err(format!("route path '{}' contains an empty segment", path));
+    }
+    if path.chars().any(|c| c.is_whitespace() || c == '?' || c == '#') {
+        return Err(format!("route path '{}' contains whitespace, '?' or '#'", path));
+    }
+    let mut params: Vec<String> = Vec::new();
+    for seg in path[1..].split('/') {
+        if seg.is_empty() {
+            return Err(format!("route path '{}' contains an empty segment", path));
+        }
+        if seg.starts_with('{') {
+            if !seg.ends_with('}') || seg.len() < 3 {
+                return Err(format!("route path '{}' has a malformed '{{param}}' segment '{}'", path, seg));
+            }
+            let name = &seg[1..seg.len() - 1];
+            if !route_param_ident(name) {
+                return Err(format!("route path '{}' has an invalid parameter name '{{{}}}'", path, name));
+            }
+            if params.iter().any(|p| p == name) {
+                return Err(format!("route path '{}' repeats parameter '{{{}}}'", path, name));
+            }
+            params.push(name.to_string());
+        } else {
+            if seg.contains('{') || seg.contains('}') {
+                return Err(format!("route path '{}' has a malformed '{{param}}' segment '{}'", path, seg));
+            }
+            if !seg.chars().all(|c| {
+                c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | '~' | ':' | '@')
+            }) {
+                return Err(format!(
+                    "route path '{}' contains an invalid character in segment '{}'",
+                    path, seg
+                ));
+            }
+        }
+    }
+    Ok(params)
+}
+
+/// Normalize `{param}` segments so `/notes/{id}` and `/notes/{note_id}` conflict.
+pub(crate) fn route_path_normalized(path: &str) -> String {
+    if path == "/" {
+        return "/".to_string();
+    }
+    path[1..]
+        .split('/')
+        .map(|seg| {
+            if seg.starts_with('{') && seg.ends_with('}') {
+                "{}".to_string()
+            } else {
+                seg.to_string()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("/")
+}
+
+pub(crate) fn route_struct_ok(name: &str, structs: &HashMap<String, &StructDecl>) -> Result<(), String> {
+    match structs.get(name) {
+        Some(s) if !s.is_linear
+            && s.type_params.is_empty()
+            && s.derives.iter().any(|d| d == "Json")
+            && s.derives.iter().any(|d| d == "OpenApi") =>
+        {
+            Ok(())
+        }
+        Some(s) => Err(format!(
+            "type '{}' used in a typed route must be a non-generic, non-linear struct deriving Json and OpenApi (found derives: [{}])",
+            s.name,
+            s.derives.join(", ")
+        )),
+        None => Err(format!(
+            "unknown route type '{}'; route bodies and responses must be structs deriving Json and OpenApi",
+            name
+        )),
+    }
+}
+
+fn route_input_ty(ty: &Type, structs: &HashMap<String, &StructDecl>) -> Result<(), String> {
+    match ty {
+        Type::Named(name) => route_struct_ok(name, structs),
+        other => Err(format!(
+            "typed route handler parameter must be a struct deriving Json and OpenApi, found '{}'",
+            other.display()
+        )),
+    }
+}
+
+fn route_output_ty(ty: &Type, structs: &HashMap<String, &StructDecl>) -> Result<(), String> {
+    match ty {
+        Type::Str => Ok(()),
+        Type::Named(name) => route_struct_ok(name, structs),
+        Type::Vec(inner) => route_output_ty(inner, structs),
+        Type::Res(ok, err) => {
+            route_output_ty(ok, structs)?;
+            if matches!(**err, Type::Str) {
+                Ok(())
+            } else {
+                Err(format!(
+                    "typed route result error type must be str, found '{}'",
+                    err.display()
+                ))
+            }
+        }
+        other => Err(format!(
+            "unsupported typed route response type '{}' (expected a struct deriving Json and OpenApi, vec of one, str, or res[_, str])",
+            other.display()
+        )),
+    }
+}
+
+fn check_typed_routes(
+    file: &str,
+    module: &Module,
+    structs: &HashMap<String, &StructDecl>,
+    fns: &mut HashMap<String, FnSig>,
+    diags: &mut Vec<Diagnostic>,
+) {
+    let mut seen: HashMap<(String, String), (String, Span)> = HashMap::new();
+    let mut first_route_span: Option<Span> = None;
+
+    for f in &module.functions {
+        if f.routes.is_empty() {
+            continue;
+        }
+        if first_route_span.is_none() {
+            first_route_span = Some(f.routes[0].span);
+        }
+        if f.is_extern {
+            for r in &f.routes {
+                diags.push(Diagnostic::new(
+                    "E268_INVALID_ROUTE",
+                    file,
+                    r.span.line,
+                    r.span.col,
+                    format!(
+                        "typed route #[{}] is not allowed on extern function '{}'",
+                        r.method.to_ascii_lowercase(),
+                        f.name
+                    ),
+                ));
+            }
+            continue;
+        }
+        if !f.type_params.is_empty() || f.is_variadic {
+            diags.push(Diagnostic::new(
+                "E268_INVALID_ROUTE",
+                file,
+                f.span.line,
+                f.span.col,
+                format!(
+                    "typed route handler '{}' must not be generic or variadic",
+                    f.name
+                ),
+            ));
+            continue;
+        }
+        for r in &f.routes {
+            let method = r.method.as_str();
+            let params = match route_path_shape(&r.path) {
+                Ok(p) => p,
+                Err(msg) => {
+                    diags.push(
+                        Diagnostic::new("E268_INVALID_ROUTE", file, r.span.line, r.span.col, msg)
+                            .with_patch("use an absolute path such as \"/notes\" or \"/notes/{id}\""),
+                    );
+                    continue;
+                }
+            };
+            let norm = route_path_normalized(&r.path);
+            let key = (method.to_string(), norm);
+            if let Some((prev_fn, prev_span)) = seen.get(&key) {
+                diags.push(Diagnostic::new(
+                    "E269_ROUTE_CONFLICT",
+                    file,
+                    r.span.line,
+                    r.span.col,
+                    format!(
+                        "duplicate route {} {} on '{}' (already declared by '{}' at line {})",
+                        method, r.path, f.name, prev_fn, prev_span.line
+                    ),
+                ));
+            } else {
+                seen.insert(key, (f.name.clone(), r.span));
+            }
+
+            let is_body_method = matches!(method, "POST" | "PUT" | "PATCH");
+            if is_body_method {
+                if f.params.len() != 1 {
+                    diags.push(Diagnostic::new(
+                        "E268_INVALID_ROUTE",
+                        file,
+                        r.span.line,
+                        r.span.col,
+                        format!(
+                            "{} {} handler '{}' must take exactly one typed body parameter (found {})",
+                            method,
+                            r.path,
+                            f.name,
+                            f.params.len()
+                        ),
+                    ));
+                } else if let Err(msg) = route_input_ty(&f.params[0].ty, structs) {
+                    diags.push(Diagnostic::new(
+                        "E268_INVALID_ROUTE",
+                        file,
+                        f.params[0].span.line,
+                        f.params[0].span.col,
+                        format!("{} {} handler '{}': {}", method, r.path, f.name, msg),
+                    ));
+                }
+            } else if f.params.len() > 1 {
+                diags.push(Diagnostic::new(
+                    "E268_INVALID_ROUTE",
+                    file,
+                    r.span.line,
+                    r.span.col,
+                    format!(
+                        "{} {} handler '{}' accepts at most one typed query parameter (found {})",
+                        method,
+                        r.path,
+                        f.name,
+                        f.params.len()
+                    ),
+                ));
+            } else if f.params.len() == 1 {
+                if let Err(msg) = route_input_ty(&f.params[0].ty, structs) {
+                    diags.push(Diagnostic::new(
+                        "E268_INVALID_ROUTE",
+                        file,
+                        f.params[0].span.line,
+                        f.params[0].span.col,
+                        format!("{} {} handler '{}': {}", method, r.path, f.name, msg),
+                    ));
+                }
+            }
+
+            if let Err(msg) = route_output_ty(&f.ret_ty, structs) {
+                diags.push(Diagnostic::new(
+                    "E268_INVALID_ROUTE",
+                    file,
+                    f.span.line,
+                    f.span.col,
+                    format!("{} {} handler '{}': {}", method, r.path, f.name, msg),
+                ));
+            }
+
+            // When a handler takes a typed struct and the path has placeholders,
+            // every placeholder must have a matching scalar field in that struct.
+            if !params.is_empty() && f.params.len() == 1 {
+                if let Type::Named(sname) = &f.params[0].ty {
+                    if let Some(sd) = structs.get(sname) {
+                        for p in &params {
+                            match sd.fields.iter().find(|fld| &fld.name == p) {
+                                Some(fld)
+                                    if matches!(
+                                        fld.ty,
+                                        Type::I64 | Type::U32 | Type::U64 | Type::Str
+                                    ) => {}
+                                Some(fld) => diags.push(Diagnostic::new(
+                                    "E268_INVALID_ROUTE",
+                                    file,
+                                    r.span.line,
+                                    r.span.col,
+                                    format!(
+                                        "{} {} path parameter '{{{}}}' maps to field '{}.{}' of unsupported type '{}' (expected i64, u32, u64 or str)",
+                                        method, r.path, p, sname, fld.name, fld.ty.display()
+                                    ),
+                                )),
+                                None => diags.push(Diagnostic::new(
+                                    "E268_INVALID_ROUTE",
+                                    file,
+                                    r.span.line,
+                                    r.span.col,
+                                    format!(
+                                        "{} {} path parameter '{{{}}}' has no matching field in request struct '{}'",
+                                        method, r.path, p, sname
+                                    ),
+                                )),
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if let Some(span) = first_route_span {
+        let name = format!("{}_openapi_schema", module.name);
+        register_derived_fn(
+            file,
+            span,
+            name,
+            FnSig {
+                params: vec![],
+                ret: Type::Str,
+                uses: vec![],
+            },
+            fns,
+            diags,
+        );
     }
 }
 

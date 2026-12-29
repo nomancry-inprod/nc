@@ -3892,6 +3892,124 @@ impl<'a> CGen<'a> {
 ");
             }
         }
+        self.emit_typed_routes_openapi();
+    }
+
+    fn typed_route_response_schemas(&self, ty: &Type) -> Vec<(String, String)> {
+        match ty {
+            Type::Res(ok, _) => vec![
+                ("200".to_string(), self.openapi_type_schema(ok, 0)),
+                ("500".to_string(), "{\"type\":\"string\"}".to_string()),
+            ],
+            other => vec![("200".to_string(), self.openapi_type_schema(other, 0))],
+        }
+    }
+
+    fn emit_typed_routes_openapi(&mut self) {
+        let route_fns: Vec<FnDecl> = self
+            .module
+            .functions
+            .iter()
+            .filter(|f| !f.routes.is_empty() && !f.is_extern)
+            .cloned()
+            .collect();
+        if route_fns.is_empty() {
+            return;
+        }
+
+        let mut path_order: Vec<String> = Vec::new();
+        let mut path_ops: HashMap<String, Vec<String>> = HashMap::new();
+        for f in &route_fns {
+            for r in &f.routes {
+                let method = r.method.to_ascii_uppercase();
+                let lower = method.to_ascii_lowercase();
+                let Ok(path_params) = crate::checker::route_path_shape(&r.path) else {
+                    continue;
+                };
+                if !path_order.iter().any(|p| p == &r.path) {
+                    path_order.push(r.path.clone());
+                }
+                let mut op = String::new();
+                op.push_str(&format!(
+                    "\"{}\":{{\"operationId\":\"{}\",\"summary\":\"{}\"",
+                    lower, f.name, f.name
+                ));
+                if !path_params.is_empty() {
+                    let ps: Vec<String> = path_params
+                        .iter()
+                        .map(|p| {
+                            format!(
+                                "{{\"name\":\"{}\",\"in\":\"path\",\"required\":true,\"schema\":{{\"type\":\"string\"}}}}",
+                                p
+                            )
+                        })
+                        .collect();
+                    op.push_str(&format!(",\"parameters\":[{}]", ps.join(",")));
+                }
+                let is_body_method = matches!(method.as_str(), "POST" | "PUT" | "PATCH");
+                if is_body_method && f.params.len() == 1 {
+                    let schema = self.openapi_type_schema(&f.params[0].ty, 0);
+                    op.push_str(&format!(
+                        ",\"requestBody\":{{\"required\":true,\"content\":{{\"application/json\":{{\"schema\":{}}}}}}}",
+                        schema
+                    ));
+                }
+                let mut responses = Vec::new();
+                for (status, schema) in self.typed_route_response_schemas(&f.ret_ty) {
+                    let desc = if status == "200" { "OK" } else { "Error" };
+                    responses.push(format!(
+                        "\"{}\":{{\"description\":\"{}\",\"content\":{{\"application/json\":{{\"schema\":{}}}}}}}",
+                        status, desc, schema
+                    ));
+                }
+                op.push_str(&format!(",\"responses\":{{{}}}}}", responses.join(",")));
+                path_ops.entry(r.path.clone()).or_default().push(op);
+            }
+        }
+
+        let mut paths_json = String::new();
+        let mut first_path = true;
+        for path in &path_order {
+            if let Some(ops) = path_ops.get(path) {
+                if ops.is_empty() {
+                    continue;
+                }
+                if !first_path {
+                    paths_json.push(',');
+                }
+                first_path = false;
+                paths_json.push_str(&format!("\"{}\":{{{}}}", path, ops.join(",")));
+            }
+        }
+
+        let mut components: Vec<(String, String)> = Vec::new();
+        for s in &self.module.structs {
+            if !s.is_linear
+                && s.type_params.is_empty()
+                && s.derives.iter().any(|d| d == "OpenApi")
+            {
+                components.push((s.name.clone(), self.openapi_struct_schema(s, 0)));
+            }
+        }
+        let components_json: Vec<String> = components
+            .iter()
+            .map(|(name, schema)| format!("\"{}\":{}", name, schema))
+            .collect();
+
+        let doc = format!(
+            "{{\"openapi\":\"3.1.0\",\"info\":{{\"title\":\"{}\",\"version\":\"0.1.0\"}},\"paths\":{{{}}},\"components\":{{\"schemas\":{{{}}}}}}}",
+            self.module.name,
+            paths_json,
+            components_json.join(",")
+        );
+        let escaped = doc
+            .replace('\\', "\\\\")
+            .replace('"', "\\\"")
+            .replace('\n', "\\n");
+        self.out.push_str(&format!(
+            "static inline nc_str nc_fn_{name}_openapi_schema(void) {{\n    return \"{escaped}\";\n}}\n",
+            name = self.module.name,
+        ));
     }
 
     fn emit_json_derives(&mut self) {
@@ -11838,6 +11956,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     is_variadic: false,
                     is_no_heap: false,
                     is_async: false,
+                    routes: Vec::new(),
                     link: None,
                     link_name: None,
                     export_name: None,

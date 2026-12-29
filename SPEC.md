@@ -354,6 +354,17 @@ Existing integer literals in the `i64` range still default to `i64` without an u
   - Other unsupported types (e.g., `res[T, E]`, `map[K, V]` where `K != str`, non-derived structs/enums): Rejected with `E202_TYPE_MISMATCH`.
   - Generic structs and generic enums: Rejected with `E202_TYPE_MISMATCH` (`#[derive(Json)] is not supported on generic struct/enum '<T>'`). `src/mono.rs` defers derived generics past monomorphization so `check_and_register_derives` enforces this check (verified in `tests/derive_json.rs`).
 
+## Typed Routing (`#[get]`/`#[post]`/`#[put]`/`#[patch]`/`#[delete]`)
+
+- **Route attributes** (`src/parser.rs`, `src/ast.rs`): A function may carry one or more route attributes `#[get("/path")]`, `#[post("/path")]`, `#[put("/path")]`, `#[patch("/path")]`, or `#[delete("/path")]` (the `@get(...)` form is also accepted). Attributes on `struct`, `enum`, `trait`, `impl`, or `impl` methods are a parse error (`route attributes are only supported on functions`), as are route attributes on generic functions (`route attributes are not allowed on generic functions`). `extern fn` handlers are rejected with `E268_INVALID_ROUTE`. Multiple methods on the same path (for example `#[get("/notes")]` and `#[post("/notes")]`) are allowed.
+- **Path validation** (`src/checker.rs`): Paths must be absolute (`/`), must not end in `/` unless the path is exactly `/`, must not contain empty segments (`//`), whitespace, `?`, or `#`, and may contain `{param}` segments with ASCII identifier names. Invalid paths are `E268_INVALID_ROUTE` with a hint to use an absolute path. Two handlers with the same HTTP method and the same path shape (where every `{param}` normalizes to `{}`) conflict and produce `E269_ROUTE_CONFLICT`, including duplicate attributes on the same function.
+- **Handler shapes** (`src/checker.rs`):
+  - `POST`, `PUT`, and `PATCH` handlers take exactly one request-body parameter whose type is a non-generic, non-linear struct deriving `Json` and `OpenApi`. Any other arity or type is `E268_INVALID_ROUTE`.
+  - `GET` and `DELETE` handlers take zero or one parameter. A single parameter must again be a non-generic, non-linear struct deriving `Json` and `OpenApi` (used for path/query input).
+  - When the path contains `{param}` placeholders and the handler takes a struct parameter, each placeholder must have a matching scalar field (`i64`, `u32`, `u64`, or `str`) in that struct; missing or unsupported fields are `E268_INVALID_ROUTE`.
+  - Return types must be `str`, a `Json` + `OpenApi` struct, `vec[T]` of such a struct, or `res[_, str]` from those forms; anything else is `E268_INVALID_ROUTE`.
+- **Generated OpenAPI document** (`src/codegen_c.rs`): When a module declares at least one typed route, the compiler registers and emits `static inline nc_str <module>_openapi_schema(void)` returning an OpenAPI 3.1.0 JSON document with `info.title` set to the module name, `paths` containing every typed route (method, `operationId`, path parameters, JSON request body schema, and `200`/`500` responses), and `components.schemas` containing every non-generic, non-linear struct deriving `OpenApi`. Calling the function requires no capabilities. The name is checked like any derived function (`E263_SYMBOL_CONFLICT` on collision). Typed routes are metadata for schema generation and routing code; they do not by themselves register a socket server.
+
 ## PostgreSQL Built-ins
 
 Full behaviour is in `docs/language.md`.

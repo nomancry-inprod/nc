@@ -697,6 +697,7 @@ mod tests {
             is_extern: false,
             is_no_heap: false,
             is_async: false,
+            routes: Vec::new(),
             name: name.to_string(),
             type_params: Vec::new(),
             type_param_bounds: Vec::new(),
