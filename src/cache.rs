@@ -1301,6 +1301,42 @@ pub fn gc(
     Ok(report)
 }
 
+/// Resolves the shared global cache directory (`NC_CACHE_DIR`, `%LOCALAPPDATA%\nc\cache`
+/// on Windows, `$XDG_CACHE_HOME/nc` or `~/.cache/nc` on Unix).
+pub fn global_cache_dir() -> Option<PathBuf> {
+    if let Ok(custom) = std::env::var("NC_CACHE_DIR") {
+        let trimmed = custom.trim();
+        if !trimmed.is_empty() {
+            return Some(PathBuf::from(trimmed));
+        }
+    }
+    #[cfg(windows)]
+    {
+        if let Ok(local) = std::env::var("LOCALAPPDATA") {
+            let trimmed = local.trim();
+            if !trimmed.is_empty() {
+                return Some(PathBuf::from(trimmed).join("nc").join("cache"));
+            }
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        if let Ok(xdg) = std::env::var("XDG_CACHE_HOME") {
+            let trimmed = xdg.trim();
+            if !trimmed.is_empty() {
+                return Some(PathBuf::from(trimmed).join("nc"));
+            }
+        }
+        if let Ok(home) = std::env::var("HOME") {
+            let trimmed = home.trim();
+            if !trimmed.is_empty() {
+                return Some(PathBuf::from(trimmed).join(".cache").join("nc"));
+            }
+        }
+    }
+    None
+}
+
 /// Computes a deterministic SHA-256 fingerprint for a single function's incremental check cache.
 #[allow(dead_code)]
 pub fn fn_check_fingerprint(fn_name: &str, body_src: &str, deps_sig_hash: &str) -> String {

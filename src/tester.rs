@@ -221,7 +221,9 @@ static inline void nc_test_contract_fail(const char* kind, const char* fn_name, 
         h.update(base_c.as_bytes());
         h.finalize_hex()
     };
-    let cache_path = std::path::Path::new(".nc-cache").join("tests").join(format!("{}.pass", cache_key));
+    let cache_root = crate::cache::global_cache_dir()
+        .unwrap_or_else(|| std::path::PathBuf::from(".nc-cache"));
+    let cache_path = cache_root.join("tests").join(format!("{}.pass", cache_key));
     if !no_cache && cache_path.is_file() {
         if let Ok(cached) = fs::read_to_string(&cache_path) {
             let mut cases = Vec::new();

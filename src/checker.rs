@@ -2550,6 +2550,10 @@ pub fn check_module(file: &str, module: &Module) -> CheckResult {
         for cap in &f.uses {
             let (base, _) = split_cap(cap);
             if !VALID_CAPS.contains(&base) {
+                let hint = match crate::diag::suggest_similar(base, VALID_CAPS) {
+                    Some(s) => format!("did you mean '{}'? Valid: {}", s, VALID_CAPS.join(", ")),
+                    None => format!("use one of: {}", VALID_CAPS.join(", ")),
+                };
                 diags.push(
                     Diagnostic::new(
                         "E206_UNKNOWN_CAPABILITY",
@@ -2558,7 +2562,7 @@ pub fn check_module(file: &str, module: &Module) -> CheckResult {
                         f.span.col,
                         format!("unknown capability '{}'", cap),
                     )
-                    .with_patch(format!("use one of: {}", VALID_CAPS.join(", "))),
+                    .with_patch(hint),
                 );
             }
         }
@@ -5477,11 +5481,15 @@ impl<'a> FnChecker<'a> {
                 if let Some(cap) = capability {
                     let (base, _) = split_cap(cap);
                     if !VALID_CAPS.contains(&base) {
+                        let hint = match crate::diag::suggest_similar(base, VALID_CAPS) {
+                            Some(s) => format!("did you mean '{}'? Valid: {}", s, VALID_CAPS.join(", ")),
+                            None => format!("use one of: {}", VALID_CAPS.join(", ")),
+                        };
                         self.err_patch(
                             *span,
                             "E206_UNKNOWN_CAPABILITY",
                             format!("unknown capability '{}' in mock block", cap),
-                            format!("use one of: {}", VALID_CAPS.join(", ")),
+                            hint,
                         );
                     }
                 }
