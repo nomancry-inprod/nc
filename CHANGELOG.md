@@ -2,6 +2,14 @@
 
 All notable changes to `nc` (Nomancry) are documented here.
 
+## [4.4.0] - 2026-12-30
+
+### Performance (Wave 2)
+- **Single-pass zero-alloc-key `#[derive(Json)]` struct decoder** (PR #58, `ca97a18`): added `nc_jx_key_eq` in `runtime/nc_rt.h` and replaced O(N × fields) repeated rescans in `src/codegen_c.rs` with a single-pass O(N) member scan using zero-initialized `__nc_fvs`/`__nc_fve` while preserving `nc_raw_json_is_valid` and escaped-key fallback (`json_rt` **2.01x faster**, `-50.3%`, `1.22x` of C99).
+- **Fused `str_concat` + `i64_to_str` emission** (PR #58, `ca97a18`): added `nc_str_concat_lit_i64` and `nc_str_concat_i64_lit` in `runtime/nc_rt.h` with match-guarded emission in `src/codegen_c.rs`, eliminating temporary string allocations in hot map-key loops while preserving DoS-resistant SipHash (`hashmap` **1.27x faster**, `-21.2%`, `1.16x` of C99).
+- **Hardware-sized async worker pool & Collatz overflow guard** (PR #58, `ca97a18`): sized `__nc_get_global_rt()` from online CPU count (`sysconf(_SC_NPROCESSORS_ONLN)` / `GetSystemInfo`, clamped to `[1, 16]`) instead of hardcoded `8U` to eliminate oversubscription, and reordered Collatz overflow checks to `(n > 3074457345618258602LL) && odd` (`mt_collatz` reduced from `1.53x` to `1.03x` of C99).
+- **Regression & sanitizer coverage** (PR #58, `ca97a18`): added `tests/perf_wave2.rs` covering happy and negative paths under strict ISO C99 (`-std=c99 -Wall -Wextra -Werror`) with ASan (`detect_leaks=1`) and UBSan.
+
 ## [4.3.0] - 2026-12-30
 
 ### Added
