@@ -2217,6 +2217,46 @@ static inline nc_str nc_i64_to_str(int64_t n) {
     return nc_str_own_cap(buf, len, len + 1U);
 }
 
+static inline nc_str nc_str_concat_lit_i64(const char* lit, size_t lit_len, int64_t n) {
+    char tmp[32];
+    size_t pos = sizeof(tmp);
+    tmp[--pos] = '\0';
+    int neg = (n < 0);
+    uint64_t u = neg ? ((uint64_t)(-(n + 1)) + 1ULL) : (uint64_t)n;
+    do {
+        tmp[--pos] = (char)('0' + (u % 10ULL));
+        u /= 10ULL;
+    } while (u != 0ULL);
+    if (neg) tmp[--pos] = '-';
+    size_t nlen = (sizeof(tmp) - 1U) - pos;
+    size_t total = lit_len + nlen;
+    char* buf = (char*)malloc(total + 1U);
+    if (!buf) nc_oom();
+    if (lit_len) memcpy(buf, lit, lit_len);
+    memcpy(buf + lit_len, tmp + pos, nlen + 1U);
+    return nc_str_own_cap(buf, total, total + 1U);
+}
+
+static inline nc_str nc_str_concat_i64_lit(int64_t n, const char* lit, size_t lit_len) {
+    char tmp[32];
+    size_t pos = sizeof(tmp);
+    int neg = (n < 0);
+    uint64_t u = neg ? ((uint64_t)(-(n + 1)) + 1ULL) : (uint64_t)n;
+    do {
+        tmp[--pos] = (char)('0' + (u % 10ULL));
+        u /= 10ULL;
+    } while (u != 0ULL);
+    if (neg) tmp[--pos] = '-';
+    size_t nlen = sizeof(tmp) - pos;
+    size_t total = nlen + lit_len;
+    char* buf = (char*)malloc(total + 1U);
+    if (!buf) nc_oom();
+    memcpy(buf, tmp + pos, nlen);
+    if (lit_len) memcpy(buf + nlen, lit, lit_len);
+    buf[total] = '\0';
+    return nc_str_own_cap(buf, total, total + 1U);
+}
+
 static inline nc_str nc_f64_to_str(double x) {
     char* buf = (char*)malloc(48);
     if (!buf) nc_oom();
@@ -8935,11 +8975,26 @@ static inline int nc_jx_obj_next(
     return 1;
 }
 
+/* Zero-allocation JSON string key comparison (falls back to decode only on '\'). */
+static inline int nc_jx_key_eq(const char* ks, const char* ke, const char* key, size_t key_len) {
+    if (!ks || !ke || ke < ks + 2 || *ks != '"' || *(ke - 1) != '"') return 0;
+    size_t raw_len = (size_t)((ke - 1) - (ks + 1));
+    if (memchr(ks + 1, '\\', raw_len) == NULL) {
+        return raw_len == key_len && (key_len == 0u || memcmp(ks + 1, key, key_len) == 0);
+    }
+    char* kd = nc_jx_decode_string(ks, ke);
+    int eq = (strlen(kd) == key_len && memcmp(kd, key, key_len) == 0);
+    free(kd);
+    return eq;
+}
+
 /* Find a top-level object member. Assumes valid JSON; returns value token range. */
 static inline int nc_jx_obj_find(const char* json, const char* key, const char** vs_out, const char** ve_out) {
     nc_jx_cur c;
+    size_t key_len;
     if (!json || !key) return 0;
     if (!nc_check_max_bytes(json, (size_t)NC_MAX_PARSE_BYTES, NULL)) return 0;
+    key_len = strlen(key);
     c.p = json; c.depth = 0; c.err = 0;
     nc_jx_skip_ws(&c);
     if (*c.p != '{') return 0;
@@ -8951,8 +9006,6 @@ static inline int nc_jx_obj_find(const char* json, const char* key, const char**
         const char* ke;
         const char* vs;
         const char* ve;
-        char* kd;
-        int match;
         nc_jx_skip_ws(&c);
         if (*c.p != '"') return 0;
         ks = c.p;
@@ -8965,10 +9018,7 @@ static inline int nc_jx_obj_find(const char* json, const char* key, const char**
         vs = c.p;
         if (!nc_jx_value(&c)) return 0;
         ve = c.p;
-        kd = nc_jx_decode_string(ks, ke);
-        match = strcmp(kd, key) == 0;
-        free(kd);
-        if (match) {
+        if (nc_jx_key_eq(ks, ke, key, key_len)) {
             if (vs_out) *vs_out = vs;
             if (ve_out) *ve_out = ve;
             return 1;
