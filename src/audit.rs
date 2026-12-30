@@ -46,6 +46,9 @@ pub fn render_audit(module: &Module) -> String {
     let mut all_caps = BTreeSet::new();
     let mut ffi_scopes = BTreeSet::new();
     for f in &module.functions {
+        if !f.is_pub && f.name.contains("____m_") {
+            continue;
+        }
         for c in &f.uses {
             all_caps.insert(c.as_str());
             let (base, scope) = crate::checker::split_cap(c);

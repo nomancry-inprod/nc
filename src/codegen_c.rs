@@ -1834,7 +1834,7 @@ impl<'a> CGen<'a> {
             return;
         }
         let code = match callee {
-            "httpd_listen" => "static inline nc_res_i64_str nc_stdlib_httpd_listen(nc_str host, int64_t port) {\n    int64_t h = nc_hsv_listen(host, port);\n    return h >= 0 ? nc_res_i64_str_ok(h) : nc_res_i64_str_err(\"httpd_listen failed\");\n}\n\n".to_string(),
+            "httpd_listen" => "static inline nc_res_i64_str nc_stdlib_httpd_listen(nc_str host, int64_t port) {\n    errno = 0;\n    int64_t h = nc_hsv_listen(host, port);\n    if (h >= 0) return nc_res_i64_str_ok(h);\n    int nc_hl_err = errno;\n    char nc_hl_buf[192];\n    int nc_hl_n = nc_hl_err != 0\n        ? snprintf(nc_hl_buf, sizeof(nc_hl_buf), \"httpd_listen failed on %s:%lld: %s\", host ? host : \"\", (long long)port, strerror(nc_hl_err))\n        : snprintf(nc_hl_buf, sizeof(nc_hl_buf), \"httpd_listen failed on %s:%lld\", host ? host : \"\", (long long)port);\n    if (nc_hl_n < 0) return nc_res_i64_str_err(\"httpd_listen failed\");\n    size_t nc_hl_len = (size_t)nc_hl_n < sizeof(nc_hl_buf) ? (size_t)nc_hl_n : sizeof(nc_hl_buf) - 1;\n    return nc_res_i64_str_err(nc_str_dup_len(nc_hl_buf, nc_hl_len));\n}\n\n".to_string(),
             "httpd_port" => "static inline int64_t nc_stdlib_httpd_port(int64_t srv) { return nc_hsv_port(srv); }\n\n".to_string(),
             "httpd_stop" => "static inline bool nc_stdlib_httpd_stop(int64_t srv) { return nc_hsv_stop(srv); }\n\n".to_string(),
             _ => {
