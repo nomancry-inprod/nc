@@ -185,3 +185,123 @@ pub fn main() -> i64 uses [IO] {
     );
     assert_eq!(stdout_norm(&out), "42\n1,2,3\n");
 }
+
+#[test]
+fn list_comp_inherits_enclosing_capabilities() {
+    let src = r#"mod list_comp_caps
+
+fn log_double(x: i64) -> i64 uses [IO] {
+    print(f"seen={x}")
+    return x * 2
+}
+
+pub fn main() -> i64 uses [IO] {
+    let xs = [1, 2, 3]
+    let ys = [log_double(x) for x in xs]
+    print(f"sum={ys[0] + ys[1] + ys[2]}")
+    return 0
+}
+"#;
+    let out = run_nc("caps", src);
+    assert!(
+        out.status.success(),
+        "nc run failed:\nstdout: {}\nstderr: {}",
+        stdout_norm(&out),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(stdout_norm(&out), "seen=1\nseen=2\nseen=3\nsum=12\n");
+}
+
+#[test]
+fn list_comp_annotated_allows_mutable_outer_vars() {
+    let src = r#"mod list_comp_mut_outer
+
+pub fn main() -> i64 uses [IO] {
+    let mut factor = 3
+    let mut min_x = 1
+    let xs = [1, 2, 3, 4]
+    let ys: vec[i64] = [x * factor for x in xs if x > min_x]
+    factor = 10
+    min_x = 100
+    print(f"{ys[0]},{ys[1]},{ys[2]}")
+    return 0
+}
+"#;
+    let out = run_nc("mut_outer", src);
+    assert!(
+        out.status.success(),
+        "nc run failed:\nstdout: {}\nstderr: {}",
+        stdout_norm(&out),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(stdout_norm(&out), "6,9,12\n");
+}
+
+#[test]
+fn list_comp_empty_untyped_vec_literal_rejected_with_hint() {
+    let src = r#"mod list_comp_empty_err
+
+pub fn main() -> i64 {
+    let ys = [x for x in []]
+    return ys.len()
+}
+"#;
+    let out = check_nc("empty_err", src);
+    assert!(
+        !out.status.success(),
+        "expected error for untyped empty vec literal in comprehension"
+    );
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        stderr.contains("vec[T]()"),
+        "expected hint mentioning vec[T](), got:\n{stderr}"
+    );
+}
+
+#[test]
+fn list_comp_range_exclusive_inclusive_and_type_change() {
+    let src = r#"mod list_comp_range
+
+pub fn main() -> i64 uses [IO] {
+    let sq = [x * x for x in 0..5]
+    print(f"sq={sq[0]},{sq[1]},{sq[2]},{sq[3]},{sq[4]}")
+    let odds = [x for x in 1..=5 if x % 2 == 1]
+    print(f"odds={odds[0]},{odds[1]},{odds[2]}")
+    let labels = [f"r{x}" for x in 0..3]
+    print(f"labels={labels[0]},{labels[1]},{labels[2]}")
+    return 0
+}
+"#;
+    let out = run_nc("range", src);
+    assert!(
+        out.status.success(),
+        "nc run failed:\nstdout: {}\nstderr: {}",
+        stdout_norm(&out),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(
+        stdout_norm(&out),
+        "sq=0,1,4,9,16\nodds=1,3,5\nlabels=r0,r1,r2\n"
+    );
+}
+
+#[test]
+fn list_comp_range_i64_max_inclusive_no_overflow() {
+    let src = r#"mod list_comp_range_max
+
+pub fn main() -> i64 uses [IO] {
+    let m = 9223372036854775807
+    let one = [x for x in m..=m]
+    print(f"len={one.len()},val={one[0]}")
+    return 0
+}
+"#;
+    let out = run_nc("range_max", src);
+    assert!(
+        out.status.success(),
+        "nc run failed:\nstdout: {}\nstderr: {}",
+        stdout_norm(&out),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(stdout_norm(&out), "len=1,val=9223372036854775807\n");
+}
