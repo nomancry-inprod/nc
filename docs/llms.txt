@@ -10,7 +10,7 @@
 
 ## Core Documentation
 - [Language Spec (`SPEC.md`)](https://github.com/nomancry-inprod/nomancry/blob/main/SPEC.md): Syntax, capabilities, diagnostic codes (`E1xx–E270`).
-- [Stability Policy (`STABILITY.md`)](https://github.com/nomancry-inprod/nomancry/blob/main/STABILITY.md): Package tiers (`112 stable, 6 experimental`).
+- [Stability Policy (`STABILITY.md`)](https://github.com/nomancry-inprod/nomancry/blob/main/STABILITY.md): Package tiers (`114 stable, 4 experimental`).
 - [Download & Install](https://nomancry-inprod.github.io/nomancry/download.html): Linux, macOS, Windows, Homebrew, Scoop, Cargo.
 
 ## Reference Infrastructure Stack (`ncp-*`)

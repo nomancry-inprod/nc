@@ -1,6 +1,6 @@
 # Nomancry Stability & Compatibility Policy (`STABILITY.md`)
 
-> **Repository baseline:** `nc` crate version `4.0.0` (`Cargo.toml`, `118 stable, 0 experimental; 18 runtime/product surfaces`).
+> **Repository baseline:** `nc` crate version `4.0.0` (`Cargo.toml`, `114 stable, 4 experimental; 18 runtime/product surfaces`).
 
 This document defines Nomancry's stability tiers, Semantic Versioning (SemVer 2.0.0) rules, breaking-change boundaries, error-code compatibility, and deprecation policy.
 
@@ -33,7 +33,7 @@ The index also records selected non-package surfaces. Raft, Kafka, and QUIC/HTTP
 
 This list is generated from [`packages/TIERS.toml`](packages/TIERS.toml).
 
-### Stable (112)
+### Stable (114)
 
 - `api_key_policy` — test `packages/api_key_policy/test_api_key_policy.nc`; documented in `packages/api_key_policy/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
 - `audit_event` — test `packages/audit_event/test_audit_event.nc`; documented in `packages/audit_event/README.md`; used by `examples/defense_in_depth_kit/nc.toml`; defects: none-known.
@@ -147,15 +147,15 @@ This list is generated from [`packages/TIERS.toml`](packages/TIERS.toml).
 - `webhook_sig` — test `packages/webhook_sig/test_webhook_sig.nc`; documented in `packages/webhook_sig/README.md`; used by `examples/security_gateway_kit/nc.toml`; defects: none-known.
 - `worker_scheduler` — test `packages/worker_scheduler/test_worker_scheduler.nc`; documented in `packages/worker_scheduler/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
 - `yaml` — test `packages/yaml/test_yaml.nc`; documented in `packages/yaml/README.md`; used by `examples/agent_tools/nc.toml`; defects: none-known.
+- `nc_connectors` — test `packages/nc_connectors/test_nc_connectors.nc`; documented in `packages/nc_connectors/README.md`; used by `examples/defense_in_depth_kit/nc.toml`; defects: none-known.
+- `nc_reflex` — test `packages/nc_reflex/test_nc_reflex.nc`; documented in `packages/nc_reflex/README.md`; used by `examples/defense_in_depth_kit/nc.toml`; defects: none-known.
 
-### Experimental (6)
+### Experimental (4)
 
 - `ffi_zstd` — experimental; promotion evidence is incomplete.
 - `nc_backend_kit` — experimental; promotion evidence is incomplete.
 - `nc_libsodium` — experimental; promotion evidence is incomplete.
 - `nc_sqlite3` — experimental; promotion evidence is incomplete.
-- `nc_connectors` — experimental; promotion evidence is incomplete.
-- `nc_reflex` — experimental; promotion evidence is incomplete.
 <!-- package-tiers:end -->
 
 ---

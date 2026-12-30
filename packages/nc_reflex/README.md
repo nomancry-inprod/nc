@@ -2,15 +2,19 @@
 
 Zero-dependency, pure (`allow = []`), deterministic adaptive reflex primitives for adaptive Nomancry (`nc`) infrastructure services.
 
-## Primitives
+## API
 
-- **Core Pure Math:** `math_sqrt`, `math_log2`, `math_abs_f64`, `math_clamp_f64`, `math_clamp_i64` (no libm, bit-identical across OSes)
-- **Online Stats & Drift (`pulse`):** `WelfordState` (`welford_new`, `welford_update`, `welford_mean`, `welford_variance`, `welford_std`, `welford_z_score`), `EwmaState` (`ewma_new`, `ewma_update`), `CusumState` (`cusum_new`, `cusum_update`, `cusum_is_alarm`)
-- **Information Theory (`aegis`, `thorn`):** `shannon_entropy_bits` (detects high-entropy secrets, tokens, randomized scanners)
-- **Control Theory (`conduit`):** `AimdState` (`aimd_new`, `aimd_on_success`, `aimd_on_congestion`), `backoff_full_jitter_ms`
-- **Probabilistic Sketches (`aegis`, `strata`):** `CountMinSketch` (salted hash frequency sketch), `BloomFilter` (compact set membership filter)
-- **Similarity Hashing (`thorn`):** `simhash_bits` (64-bit fingerprint string), `hamming_distance_bits` (near-duplicate detection)
-- **Bandit Routing (`vein`):** `BanditArm` (`bandit_new`, `bandit_update`, `bandit_ucb1_score`)
+- **Core Pure Math:** `math_abs_f64`, `math_clamp_f64`, `math_clamp_i64`, `math_sqrt`, `math_log2`
+- **Online Stats & Drift:** `WelfordState` (`welford_new`, `welford_update`, `welford_mean`, `welford_variance`, `welford_std`, `welford_z_score`), `EwmaState` (`ewma_new`, `ewma_update`), `CusumState` (`cusum_new`, `cusum_update`, `cusum_is_alarm`)
+- **Information Theory:** `shannon_entropy_bits`
+- **Control Theory:** `AimdState` (`aimd_new`, `aimd_on_success`, `aimd_on_congestion`), `backoff_full_jitter_ms`
+- **Probabilistic Sketches:** `BloomFilter` (`bloom_new`, `bloom_add`, `bloom_might_contain`)
+- **Similarity Hashing:** `simhash32_bits`, `hamming_distance_bits`
+- **Bandit Routing:** `BanditArm` (`bandit_new`, `bandit_update`, `bandit_ucb1_score`)
+
+## Capabilities
+
+None (`allow = []`). Pure deterministic math with no I/O, network, or libm dependency.
 
 ## Run Tests
 

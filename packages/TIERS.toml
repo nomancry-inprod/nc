@@ -993,12 +993,16 @@ tier = "experimental"
 
 [[package]]
 name = "nc_connectors"
-tier = "experimental"
+tier = "stable"
 test = "packages/nc_connectors/test_nc_connectors.nc"
 docs = "packages/nc_connectors/README.md"
+used_by = "examples/defense_in_depth_kit/nc.toml"
+defects = "none-known"
 
 [[package]]
 name = "nc_reflex"
-tier = "experimental"
+tier = "stable"
 test = "packages/nc_reflex/test_nc_reflex.nc"
 docs = "packages/nc_reflex/README.md"
+used_by = "examples/defense_in_depth_kit/nc.toml"
+defects = "none-known"

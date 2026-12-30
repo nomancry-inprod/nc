@@ -12,6 +12,8 @@ graphql_guard = "../../packages/graphql_guard/lib.nc"
 audit_event = "../../packages/audit_event/lib.nc"
 http_problem = "../../packages/http_problem/lib.nc"
 sbom_manifest = "../../packages/sbom_manifest/lib.nc"
+nc_connectors = "../../packages/nc_connectors/lib.nc"
+nc_reflex = "../../packages/nc_reflex/lib.nc"
 
 [policy]
 allow = []
