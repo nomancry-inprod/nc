@@ -14,6 +14,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+#endif
 
 /* Opt-in link-time guard for allocation-free (#[no_heap]) translation units.
  * Compiling with -DNC_NO_HEAP=1 turns any malloc/calloc/realloc call into a
@@ -198,10 +201,10 @@ static inline int64_t nc_rc_add(int64_t* count, int64_t delta) {
     int64_t now = *count += delta;
     pthread_mutex_unlock(&nc_rc_mu);
     return now;
-#elif defined(_MSC_VER)
-    return InterlockedExchangeAdd64((volatile LONG64*)count, delta) + delta;
-#else
+#elif defined(__GNUC__) || defined(__clang__)
     return __atomic_add_fetch(count, delta, __ATOMIC_ACQ_REL);
+#else
+    return _InterlockedExchangeAdd64((volatile long long*)count, delta) + delta;
 #endif
 }
 
@@ -212,10 +215,10 @@ static inline int64_t nc_rc_load(int64_t* count) {
     int64_t now = *count;
     pthread_mutex_unlock(&nc_rc_mu);
     return now;
-#elif defined(_MSC_VER)
-    return InterlockedCompareExchange64((volatile LONG64*)count, 0, 0);
-#else
+#elif defined(__GNUC__) || defined(__clang__)
     return __atomic_load_n(count, __ATOMIC_ACQUIRE);
+#else
+    return _InterlockedCompareExchange64((volatile long long*)count, 0, 0);
 #endif
 }
 
@@ -939,7 +942,7 @@ static inline void nc_str_rc_live_add(nc_str_rc_shard* sh, int64_t delta) {
 #if defined(__GNUC__) || defined(__clang__)
     __atomic_store_n(&sh->live, sh->live + delta, __ATOMIC_RELEASE);
 #elif defined(_MSC_VER)
-    InterlockedExchangeAdd64((volatile LONG64*)&sh->live, delta);
+    _InterlockedExchangeAdd64((volatile long long*)&sh->live, delta);
 #else
     sh->live += delta;
 #endif
@@ -2600,13 +2603,13 @@ static inline void nc_zeroize(void* ptr, size_t len) {
 
 static inline void nc_secret_barrier(void* ptr, size_t len) {
     if (!ptr || len == 0) return;
-#ifdef _MSC_VER
+#if defined(__GNUC__) || defined(__clang__)
+    (void)len;
+    __asm__ __volatile__("" : : "r"(ptr) : "memory");
+#elif defined(_MSC_VER)
     volatile unsigned char* p = (volatile unsigned char*)ptr;
     (void)p;
     _ReadWriteBarrier();
-#elif defined(__GNUC__) || defined(__clang__)
-    (void)len;
-    __asm__ __volatile__("" : : "r"(ptr) : "memory");
 #else
     volatile unsigned char* p = (volatile unsigned char*)ptr;
     for (size_t i = 0; i < len; i++) {
