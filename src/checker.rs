@@ -4993,6 +4993,33 @@ impl<'a> FnChecker<'a> {
         }
     }
 
+    fn contains_secret_type(ty: &Type) -> bool {
+        match ty {
+            Type::Secret(_) => true,
+            Type::Vec(e) | Type::Opt(e) => Self::contains_secret_type(e),
+            Type::Map(k, v) | Type::Res(k, v) => {
+                Self::contains_secret_type(k) || Self::contains_secret_type(v)
+            }
+            _ => false,
+        }
+    }
+
+    fn is_formattable_type(ty: &Type) -> bool {
+        match ty {
+            Type::Str
+            | Type::I64
+            | Type::U8
+            | Type::U32
+            | Type::U64
+            | Type::F32
+            | Type::F64
+            | Type::Bool => true,
+            Type::Vec(elem) => Self::is_formattable_type(elem),
+            Type::Map(k, v) => Self::is_formattable_type(k) && Self::is_formattable_type(v),
+            _ => false,
+        }
+    }
+
     fn is_linear_type(&self, ty: &Type) -> bool {
         if let Type::Named(n) = ty {
             self.structs.get(n).is_some_and(|s| s.is_linear)
@@ -6723,36 +6750,25 @@ impl<'a> FnChecker<'a> {
                 for part in parts {
                     if let FStrPart::Expr(e) = part {
                         if let Some(ty) = self.check_expr(e, None) {
-                            match &ty {
-                                Type::Secret(_) => {
-                                    self.err_patch(
-                                        e.span,
-                                        "E216_SECRET_LEAK",
-                                        format!(
-                                            "cannot interpolate secret value of type {} in f-string (potential secret leak)",
-                                            ty.display()
-                                        ),
-                                        "explicitly call declassify(...) only if revealing this secret is intended",
-                                    );
-                                }
-                                Type::Str
-                                | Type::I64
-                                | Type::U8
-                                | Type::U32
-                                | Type::U64
-                                | Type::F32
-                                | Type::F64
-                                | Type::Bool => {}
-                                _ => {
-                                    self.err(
-                                        e.span,
-                                        "E202_TYPE_MISMATCH",
-                                        format!(
-                                            "cannot interpolate value of type {} in f-string; expected str, i64, u8, u32, u64, f32, f64, or bool",
-                                            ty.display()
-                                        ),
-                                    );
-                                }
+                            if Self::contains_secret_type(&ty) {
+                                self.err_patch(
+                                    e.span,
+                                    "E216_SECRET_LEAK",
+                                    format!(
+                                        "cannot interpolate secret value of type {} in f-string (potential secret leak)",
+                                        ty.display()
+                                    ),
+                                    "explicitly call declassify(...) only if revealing this secret is intended",
+                                );
+                            } else if !Self::is_formattable_type(&ty) {
+                                self.err(
+                                    e.span,
+                                    "E202_TYPE_MISMATCH",
+                                    format!(
+                                        "cannot interpolate value of type {} in f-string; expected str, i64, u8, u32, u64, f32, f64, bool, vec, or map",
+                                        ty.display()
+                                    ),
+                                );
                             }
                         }
                     }
@@ -7744,9 +7760,69 @@ impl<'a> FnChecker<'a> {
                     }
                 }
 
+                let is_builtin_print = callee == "print"
+                    && sig.params.len() == 1
+                    && sig.params[0] == Type::Str
+                    && sig.ret == Type::Unit
+                    && sig.uses.len() == 1
+                    && sig.uses[0] == "IO";
                 let is_var = self.variadic_fns.contains(callee);
-                let arity_bad = if is_var { args.len() < sig.params.len() } else { args.len() != sig.params.len() };
-                if arity_bad {
+                let arity_bad = if is_builtin_print {
+                    false
+                } else if is_var {
+                    args.len() < sig.params.len()
+                } else {
+                    args.len() != sig.params.len()
+                };
+                if is_builtin_print {
+                    for (i, arg) in args.iter().enumerate() {
+                        if let Some(actual) = self.check_expr(arg, None) {
+                            if Self::contains_secret_type(&actual) {
+                                self.err_patch(
+                                    arg.span,
+                                    "E216_SECRET_LEAK",
+                                    format!(
+                                        "cannot pass secret value of type {} to 'print' (potential secret leak)",
+                                        actual.display()
+                                    ),
+                                    "explicitly call declassify(...) only if revealing this secret is intended",
+                                );
+                            } else if matches!(actual, Type::Untrusted(_)) {
+                                self.err_patch(
+                                    arg.span,
+                                    "E223_UNTRUSTED_SINK",
+                                    format!(
+                                        "arg {} of 'print': cannot pass {} where str is expected without validation",
+                                        i + 1,
+                                        actual.display()
+                                    ),
+                                    "validate the value and unwrap via trust(...)",
+                                );
+                            } else if matches!(actual, Type::Uncertain(_)) {
+                                self.err_patch(
+                                    arg.span,
+                                    "E248_UNCERTAIN_UNHANDLED",
+                                    format!(
+                                        "arg {} of 'print': cannot pass probabilistic {} where deterministic value is expected",
+                                        i + 1,
+                                        actual.display()
+                                    ),
+                                    "unwrap via settle(val, min_confidence) and match on Some(...)/None",
+                                );
+                            } else if !Self::is_formattable_type(&actual) {
+                                self.err(
+                                    arg.span,
+                                    "E202_TYPE_MISMATCH",
+                                    format!(
+                                        "arg {} of 'print': expected str, number, bool, vec, or map, got {}",
+                                        i + 1,
+                                        actual.display()
+                                    ),
+                                );
+                            }
+                        }
+                    }
+                } else if arity_bad {
                     self.err(
                         expr.span,
                         "E205_ARITY_MISMATCH",
@@ -8783,6 +8859,48 @@ impl<'a> FnChecker<'a> {
                         }
                         Some((**elem).clone())
                     }
+                    (Type::Vec(elem), "contains") => {
+                        if args.len() != 1 {
+                            self.err(
+                                expr.span,
+                                "E205_ARITY_MISMATCH",
+                                "vec.contains(x) expects 1 argument",
+                            );
+                        } else if let Some(av) = self.check_expr(&args[0], Some(elem)) {
+                            if av != **elem {
+                                self.err(
+                                    args[0].span,
+                                    "E202_TYPE_MISMATCH",
+                                    format!(
+                                        "vec.contains() expects {}, got {}",
+                                        elem.display(),
+                                        av.display()
+                                    ),
+                                );
+                            }
+                        }
+                        if !matches!(
+                            elem.as_ref(),
+                            Type::I64
+                                | Type::U8
+                                | Type::U32
+                                | Type::U64
+                                | Type::F32
+                                | Type::F64
+                                | Type::Bool
+                                | Type::Str
+                        ) {
+                            self.err(
+                                expr.span,
+                                "E202_TYPE_MISMATCH",
+                                format!(
+                                    "vec.contains() requires comparable primitive or str element type, got {}",
+                                    elem.display()
+                                ),
+                            );
+                        }
+                        Some(Type::Bool)
+                    }
                     (Type::Vec(elem), SLICE_METHOD | PY_SLICE_METHOD) => {
                         for a in args {
                             self.check_position(a);
@@ -8799,6 +8917,12 @@ impl<'a> FnChecker<'a> {
                         }
                         Some(recv_ty.clone())
                     }
+                    (Type::Str, SLICE_METHOD | PY_SLICE_METHOD) => {
+                        for a in args {
+                            self.check_position(a);
+                        }
+                        Some(Type::Str)
+                    }
                     (_, SLICE_METHOD | PY_SLICE_METHOD) => {
                         for a in args {
                             self.check_position(a);
@@ -8806,7 +8930,7 @@ impl<'a> FnChecker<'a> {
                         self.err(
                             expr.span,
                             "E202_TYPE_MISMATCH",
-                            format!("only a vec can be sliced, got {}", recv_ty.display()),
+                            format!("only a vec or str can be sliced, got {}", recv_ty.display()),
                         );
                         None
                     }
@@ -8856,7 +8980,7 @@ impl<'a> FnChecker<'a> {
                         }
                         Some(Type::Opt(vt.clone()))
                     }
-                    (Type::Map(kt, _), "has") => {
+                    (Type::Map(kt, _), "has" | "contains") => {
                         if args.len() != 1 {
                             self.err(expr.span, "E205_ARITY_MISMATCH", "map.has(k) expects 1 argument");
                         } else if let Some(ak) = self.check_expr(&args[0], Some(kt)) {
