@@ -1027,8 +1027,12 @@ impl<'a> CGen<'a> {
             ExprKind::StructLit { fields, .. } => {
                 fields.iter().all(|(_, e)| self.expr_is_pure_leaf(e))
             }
-            ExprKind::EnumLit { payload, .. } => {
-                payload.as_ref().map_or(true, |e| self.expr_is_pure_leaf(e))
+            ExprKind::EnumLit { enum_name, payload, .. } => {
+                if self.module.validated_types.iter().any(|v| v.name == *enum_name) {
+                    false
+                } else {
+                    payload.as_ref().map_or(true, |e| self.expr_is_pure_leaf(e))
+                }
             }
             ExprKind::FieldAccess { object, .. } => self.expr_is_pure_leaf(object),
             ExprKind::OptSome(inner) | ExprKind::ResOk(inner) | ExprKind::ResErr(inner) => {
@@ -1646,6 +1650,51 @@ impl<'a> CGen<'a> {
             && !self.type_info.pg_shadowed.contains(name)
             && !f.params.iter().any(|param| param.name == name)
             && !self.fn_locals.contains(name)
+    }
+
+    /// Validated Types: emit nc_vt_check_<T>, nc_vt_new_<T>, nc_vt_parse_<T> (strict ISO C99, privacy-by-default).
+    fn emit_validated_type_helpers(&mut self) {
+        for vt in &self.module.validated_types {
+            let Ok(dom) = crate::validated::analyze_validated_type(vt) else {
+                continue;
+            };
+            let name = &vt.name;
+            let ct = format!("nc_struct_{name}");
+            let res_ct = format!("nc_res_{name}_str");
+            let base_c = self.c_type(&vt.base_ty);
+            let check_expr = dom.to_c99_check_expr("self");
+            let parse_fn = match &vt.base_ty {
+                Type::I64 => "nc_vt_parse_i64_strict",
+                Type::U8 => "nc_vt_parse_u8_strict",
+                Type::U32 => "nc_vt_parse_u32_strict",
+                Type::U64 => "nc_vt_parse_u64_strict",
+                Type::F32 => "nc_vt_parse_f32_strict",
+                Type::F64 => "nc_vt_parse_f64_strict",
+                _ => continue,
+            };
+            let pred_escaped = crate::parser::expr_to_string(&vt.predicate)
+                .replace('\\', "\\\\")
+                .replace('"', "\\\"");
+            self.out.push_str(&format!(
+                "static inline bool nc_vt_check_{name}({base_c} self) {{\n\
+                 \x20   return {check_expr};\n\
+                 }}\n\
+                 static inline {res_ct} nc_vt_new_{name}({base_c} val) {{\n\
+                 \x20   if (!nc_vt_check_{name}(val)) {{\n\
+                 \x20       return {res_ct}_err(\"{name} validation failed: {pred_escaped}\");\n\
+                 \x20   }}\n\
+                 \x20   {ct} out = {{ ._v = val }};\n\
+                 \x20   return {res_ct}_ok(out);\n\
+                 }}\n\
+                 static inline {res_ct} nc_vt_parse_{name}(nc_str raw) {{\n\
+                 \x20   {base_c} val = ({base_c})0;\n\
+                 \x20   if (!{parse_fn}(raw, &val)) {{\n\
+                 \x20       return {res_ct}_err(\"{name} parse failed: invalid syntax\");\n\
+                 \x20   }}\n\
+                 \x20   return nc_vt_new_{name}(val);\n\
+                 }}\n\n"
+            ));
+        }
     }
 
     /// `#[derive(Row)]`: one `<S>_from_row` per struct, erroring with the column name.
@@ -4751,6 +4800,10 @@ impl<'a> CGen<'a> {
                 visit(ty, &mut seen, &mut ordered);
             }
         }
+        for vt in &self.module.validated_types {
+            let res_ty = Type::Res(Box::new(Type::Named(vt.name.clone())), Box::new(Type::Str));
+            visit(&res_ty, &mut seen, &mut ordered);
+        }
         for op in &self.mocked_ops {
             if let Some((_, params, ret)) = crate::checker::mock_op_spec(op) {
                 let fn_ty = Type::Fn(params, Box::new(ret), Vec::new());
@@ -5804,6 +5857,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
         self.emit_eq_clone_debug_derives();
         self.emit_default_hash_ord_derives();
         self.emit_openapi_and_validate_derives();
+        self.emit_validated_type_helpers();
 
         used_dyn_traits
     }
@@ -9837,6 +9891,11 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     };
                     ac.push(arg_c);
                 }
+                if let Some(vt) = self.module.validated_types.iter().find(|v| v.name == *callee) {
+                    let base_c = self.c_type(&vt.base_ty);
+                    let val = ac.first().map(|s| s.as_str()).unwrap_or("0");
+                    return format!("((nc_struct_{callee}){{ ._v = ({base_c})({val}) }})");
+                }
                 if self.pqc_builtin(callee, f).is_some() {
                     return format!("nc_{callee}({})", ac.join(", "));
                 }
@@ -10869,7 +10928,28 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 variant,
                 payload,
                 ..
-            } => match payload {
+            } => {
+                if let Some(vt) = self.module.validated_types.iter().find(|v| v.name == *enum_name) {
+                    let arg0 = payload.as_deref().map(|a| {
+                        let raw = self.emit_expr(a, f, indent, prelude);
+                        let tainted = self
+                            .type_info
+                            .expr_types
+                            .get(&a.span)
+                            .is_some_and(|t| matches!(t, Type::Untrusted(_)));
+                        if tainted { format!("({raw}).value") } else { raw }
+                    }).unwrap_or_default();
+                    match variant.as_str() {
+                        "parse" => return format!("nc_vt_parse_{enum_name}({arg0})"),
+                        "new" => return format!("nc_vt_new_{enum_name}({arg0})"),
+                        "from" => {
+                            let base_c = self.c_type(&vt.base_ty);
+                            return format!("((nc_struct_{enum_name}){{ ._v = ({base_c})(({arg0})._v) }})");
+                        }
+                        _ => {}
+                    }
+                }
+                match payload {
                 Some(p) => {
                     let raw = self.emit_expr(p, f, indent, prelude);
                     let payload_ty = self.type_info.expr_types.get(&p.span).cloned();
@@ -10897,7 +10977,8 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     "((nc_enum_{}){{ .tag = NC_TAG_{}_{} }})",
                     enum_name, enum_name, variant
                 ),
-            },
+                }
+            }
             ExprKind::FieldAccess { object, field } => {
                 let oc = self.emit_expr(object, f, indent, prelude);
                 let oc = self.maybe_materialize_temp(object, oc, indent, prelude);
@@ -10917,12 +10998,42 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 method,
                 args,
             } => {
+                if let ExprKind::Ident(tname) = &receiver.kind {
+                    if let Some(vt) = self.module.validated_types.iter().find(|v| v.name == *tname) {
+                        if !self.fn_locals.contains(tname) && !f.params.iter().any(|p| p.name == *tname) {
+                            let arg0 = args.first().map(|a| {
+                                let raw = self.emit_expr(a, f, indent, prelude);
+                                let tainted = self
+                                    .type_info
+                                    .expr_types
+                                    .get(&a.span)
+                                    .is_some_and(|t| matches!(t, Type::Untrusted(_)));
+                                if tainted { format!("({raw}).value") } else { raw }
+                            }).unwrap_or_default();
+                            match method.as_str() {
+                                "parse" => return format!("nc_vt_parse_{tname}({arg0})"),
+                                "new" => return format!("nc_vt_new_{tname}({arg0})"),
+                                "from" => {
+                                    let base_c = self.c_type(&vt.base_ty);
+                                    return format!("((nc_struct_{tname}){{ ._v = ({base_c})(({arg0})._v) }})");
+                                }
+                                _ => {}
+                            }
+                        }
+                    }
+                }
                 let recv_ty = self
                     .type_info
                     .expr_types
                     .get(&receiver.span)
                     .cloned()
                     .unwrap_or(Type::I64);
+                if let Type::Named(tname) = &recv_ty {
+                    if self.module.validated_types.iter().any(|v| v.name == *tname) && method == "raw" {
+                        let rc = self.emit_expr(receiver, f, indent, prelude);
+                        return format!("(({rc})._v)");
+                    }
+                }
                 // --- Wave 15 Track 3: Zero-Allocation Lazy Iterator Fusion ---
                 if matches!(&recv_ty, Type::Iter(_))
                     && matches!(

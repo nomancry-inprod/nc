@@ -251,6 +251,8 @@ pub fn load_module_dag_with_context(
     let mut consts = Vec::new();
     let mut const_pins = HashMap::new();
     let mut opaque_types = Vec::new();
+    let mut validated_types = Vec::new();
+    let mut seen_validated: HashSet<String> = HashSet::new();
     let mut links = Vec::new();
     let mut seen_opaques: HashSet<String> = HashSet::new();
     let mut seen_structs: HashMap<String, (PathBuf, StructDecl)> = HashMap::new();
@@ -382,6 +384,11 @@ pub fn load_module_dag_with_context(
         for op in dep.opaque_types {
             if seen_opaques.insert(op.name.clone()) {
                 opaque_types.push(op);
+            }
+        }
+        for vt in dep.validated_types {
+            if seen_validated.insert(vt.name.clone()) {
+                validated_types.push(vt);
             }
         }
         for lk in dep.links {

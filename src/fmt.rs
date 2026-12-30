@@ -464,6 +464,7 @@ enum Item<'m> {
     Import(&'m ImportDecl),
     Const(&'m ConstDecl),
     Opaque(&'m OpaqueTypeDecl),
+    Validated(&'m ValidatedTypeDecl),
     Struct(&'m StructDecl),
     Enum(&'m EnumDecl),
     Trait(&'m TraitDecl),
@@ -477,6 +478,7 @@ impl Item<'_> {
             Item::Import(item) => item.span,
             Item::Const(item) => item.span,
             Item::Opaque(item) => item.span,
+            Item::Validated(item) => item.span,
             Item::Struct(item) => item.span,
             Item::Enum(item) => item.span,
             Item::Trait(item) => item.span,
@@ -521,7 +523,8 @@ impl<'a> Printer<'a> {
         items.extend(module.imports.iter().map(Item::Import));
         items.extend(module.consts.iter().map(Item::Const));
         items.extend(module.opaque_types.iter().map(Item::Opaque));
-        items.extend(module.structs.iter().map(Item::Struct));
+        items.extend(module.validated_types.iter().map(Item::Validated));
+        items.extend(module.structs.iter().filter(|s| !module.validated_types.iter().any(|v| v.name == s.name)).map(Item::Struct));
         items.extend(module.enums.iter().map(Item::Enum));
         items.extend(module.traits.iter().map(Item::Trait));
         items.extend(module.impls.iter().map(Item::Impl));
@@ -590,6 +593,20 @@ impl<'a> Printer<'a> {
                         0,
                         c.span.line,
                         &format!("{vis}const {}: {} = {value}", c.name, c.ty.display()),
+                    );
+                }
+                Item::Validated(v) => {
+                    let follows_validated = idx > 0 && matches!(items[idx - 1], Item::Validated(_));
+                    if !follows_validated {
+                        out.push('\n');
+                    }
+                    let vis = if v.is_pub { "pub " } else { "" };
+                    let pred = fmt_expr(&v.predicate);
+                    self.emit(
+                        &mut out,
+                        0,
+                        v.span.line,
+                        &format!("{vis}type {} = {} where {pred}", v.name, v.base_ty.display()),
                     );
                 }
                 Item::Opaque(o) => {
