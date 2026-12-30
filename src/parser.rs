@@ -34,6 +34,7 @@ pub fn parse_surface(file: &str, tokens: &[Token]) -> Result<Module, Vec<Diagnos
         pos: 0,
         diags: Vec::new(),
         no_struct_lit: false,
+        no_as_cast: false,
     };
     let module = p.parse_mod();
     if p.diags.is_empty() {
@@ -49,6 +50,7 @@ struct Parser<'a> {
     pos: usize,
     diags: Vec<Diagnostic>,
     no_struct_lit: bool,
+    no_as_cast: bool,
 }
 
 impl<'a> Parser<'a> {
@@ -1673,6 +1675,92 @@ impl<'a> Parser<'a> {
                 let body = Box::new(self.parse_stmt()?);
                 Some(Stmt::Defer { body, span: sp })
             }
+            TokenKind::Ident(ref s)
+                if s == "with"
+                    && !matches!(
+                        self.peek_next().kind,
+                        TokenKind::Eq
+                            | TokenKind::Colon
+                            | TokenKind::Comma
+                            | TokenKind::Dot
+                            | TokenKind::LParen
+                            | TokenKind::RParen
+                            | TokenKind::RBrace
+                            | TokenKind::LBracket
+                            | TokenKind::RBracket
+                            | TokenKind::Semi
+                            | TokenKind::Eof
+                    )
+                    && compound_op(&self.peek_next().kind).is_none() =>
+            {
+                self.advance();
+                let mut bindings: Vec<(bool, String, Span, Expr)> = Vec::new();
+                loop {
+                    let prev_no_as = self.no_as_cast;
+                    self.no_as_cast = true;
+                    let expr = self.parse_expr_no_struct();
+                    self.no_as_cast = prev_no_as;
+                    let expr = expr?;
+                    if !matches!(&self.peek().kind, TokenKind::Ident(k) if k == "as") {
+                        self.err(self.peek().span, "expected 'as' in 'with <expr> as <name> { ... }'");
+                        return None;
+                    }
+                    self.advance();
+                    let mutable = if self.peek().kind == TokenKind::Mut {
+                        self.advance();
+                        true
+                    } else {
+                        false
+                    };
+                    let (name, name_sp) = self.expect_ident("context variable name")?;
+                    bindings.push((mutable, name, name_sp, expr));
+                    if self.peek().kind == TokenKind::Comma {
+                        self.advance();
+                    } else {
+                        break;
+                    }
+                }
+                if self.peek().kind != TokenKind::LBrace {
+                    self.err(self.peek().span, "expected '{' after 'with' binding");
+                    return None;
+                }
+                let mut inner_body = self.parse_block().unwrap_or_default();
+                for (mutable, name, name_sp, expr) in bindings.into_iter().rev() {
+                    let let_stmt = Stmt::Let {
+                        mutable,
+                        name: name.clone(),
+                        ty: None,
+                        value: expr,
+                        span: name_sp,
+                    };
+                    let defer_close = Stmt::Defer {
+                        body: Box::new(Stmt::Expr {
+                            expr: Expr {
+                                kind: ExprKind::MethodCall {
+                                    receiver: Box::new(Expr {
+                                        kind: ExprKind::Ident(name),
+                                        span: name_sp,
+                                    }),
+                                    method: "close".to_string(),
+                                    args: Vec::new(),
+                                },
+                                span: name_sp,
+                            },
+                            span: name_sp,
+                        }),
+                        span: name_sp,
+                    };
+                    let mut scope_stmts = Vec::with_capacity(inner_body.len() + 2);
+                    scope_stmts.push(let_stmt);
+                    scope_stmts.push(defer_close);
+                    scope_stmts.extend(inner_body);
+                    inner_body = vec![Stmt::Scope {
+                        body: scope_stmts,
+                        span: sp,
+                    }];
+                }
+                inner_body.into_iter().next()
+            }
             TokenKind::Ident(ref s) if s == "mock" && self.looks_like_mock_stmt() => {
                 self.advance();
                 let capability = if self.peek().kind != TokenKind::LBrace {
@@ -2112,7 +2200,7 @@ impl<'a> Parser<'a> {
 
     fn parse_cast(&mut self) -> Option<Expr> {
         let mut expr = self.parse_unary()?;
-        while matches!(&self.peek().kind, TokenKind::Ident(s) if s == "as") {
+        while !self.no_as_cast && matches!(&self.peek().kind, TokenKind::Ident(s) if s == "as") {
             let sp = self.peek().span;
             self.advance();
             let target_ty = self.parse_type()?;
@@ -2453,6 +2541,7 @@ impl<'a> Parser<'a> {
                             pos: 0,
                             diags: Vec::new(),
                             no_struct_lit: false,
+        no_as_cast: false,
                         };
                         let expr = sub_parser.parse_expr();
                         if !sub_parser.diags.is_empty() {
