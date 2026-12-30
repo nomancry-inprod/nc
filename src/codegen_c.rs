@@ -1,4 +1,5 @@
 use crate::perceus_opt::{self, PerceusPlan};
+use crate::loop_guard::{self, IndexForm, LoopGuard};
 use crate::range_opt::{self, RangePlan};
 use crate::ast::*;
 use crate::typegraph::TypeGraph;
@@ -143,6 +144,8 @@ pub fn emit_c_modular(
         type_info,
         perceus,
         range_plan,
+        fast_loop: None,
+        in_split_loop: false,
         structs: HashMap::new(),
         enums: HashMap::new(),
         type_graph: TypeGraph::new(module),
@@ -246,6 +249,8 @@ pub fn emit_with_hook_all_options_ex(
         type_info,
         perceus,
         range_plan,
+        fast_loop: None,
+        in_split_loop: false,
         structs: HashMap::new(),
         enums: HashMap::new(),
         type_graph: TypeGraph::new(module),
@@ -779,6 +784,12 @@ fn mtd_shuffled_indices(len: usize, seed: u64, tag: &str) -> Vec<usize> {
     indices
 }
 
+struct FastLoop {
+    guard: LoopGuard,
+    /// C variable holding the element pointer of each vector in `guard.vecs`.
+    data: HashMap<String, String>,
+}
+
 #[derive(Clone)]
 struct MockRestoreEntry {
     op_name: String,
@@ -792,6 +803,10 @@ struct CGen<'a> {
     type_info: &'a TypeInfo,
     perceus: PerceusPlan,
     range_plan: RangePlan,
+    /// The loop being emitted without the checks its test already made.
+    fast_loop: Option<FastLoop>,
+    /// Set while emitting either copy of a loop, so it is not split again.
+    in_split_loop: bool,
     structs: HashMap<String, &'a StructDecl>,
     enums: HashMap<String, &'a EnumDecl>,
     type_graph: TypeGraph,
@@ -937,7 +952,7 @@ impl<'a> CGen<'a> {
             ExprKind::Unary { op, expr: inner } => {
                 if *op == UnaryOp::Neg
                     && matches!(self.type_info.expr_types.get(&inner.span), Some(Type::I64))
-                    && !self.range_plan.can_elide_overflow(expr.span)
+                    && !self.can_elide_overflow(expr.span)
                 {
                     return false;
                 }
@@ -960,7 +975,7 @@ impl<'a> CGen<'a> {
                         op,
                         BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Mod
                     ) {
-                        let elided = tag == "i64" && self.range_plan.can_elide_overflow(expr.span);
+                        let elided = tag == "i64" && self.can_elide_overflow(expr.span);
                         if !elided {
                             return false;
                         }
@@ -1037,7 +1052,7 @@ impl<'a> CGen<'a> {
                     Some(format!("({} {} {})", lc, op.symbol(), rc))
                 }
                 BinOp::Add | BinOp::Sub | BinOp::Mul
-                    if self.range_plan.can_elide_overflow(expr.span) =>
+                    if self.can_elide_overflow(expr.span) =>
                 {
                     // Use two's-complement wrapping helpers so speculative evaluation
                     // of an untaken branch cannot trigger C99 signed overflow UB.
@@ -7290,6 +7305,11 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 self.emit_place_indices(object, f, indent, prelude, indices);
             }
             ExprKind::Index { object, index } => {
+                if self.fast_element(object, index).is_some() {
+                    // `emit_place` writes this index itself; it reads only loop constants.
+                    indices.push(String::new());
+                    return;
+                }
                 self.emit_place_indices(object, f, indent, prelude, indices);
                 let idx_c = self.emit_expr(index, f, indent, prelude);
                 let tmp = self.fresh_tmp("slot_idx");
@@ -7299,6 +7319,98 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
             }
             _ => {}
         }
+    }
+
+    fn can_elide_overflow(&self, span: Span) -> bool {
+        self.range_plan.can_elide_overflow(span)
+            || self
+                .fast_loop
+                .as_ref()
+                .is_some_and(|l| l.guard.plan.can_elide_overflow(span))
+    }
+
+    /// `v[index]` as a plain C access, if the test before the loop covers it.
+    fn fast_element(&self, object: &Expr, index: &Expr) -> Option<String> {
+        let fast = self.fast_loop.as_ref()?;
+        let (vec, form) = fast.guard.covered(object, index)?;
+        let data = &fast.data[vec];
+        let counter = &fast.guard.counter;
+        Some(match form {
+            IndexForm::Counter => format!("{data}[{counter}]"),
+            IndexForm::Offset(base) => format!("{data}[{base} + {counter}]"),
+        })
+    }
+
+    /// Emits a loop twice behind one test, see `loop_guard`. Returns false when
+    /// the loop should be emitted as usual.
+    fn try_emit_split_loop(&mut self, stmt: &Stmt, f: &FnDecl, indent: usize) -> bool {
+        // Debuggers map one line to one place, so debug builds keep one copy.
+        if self.debug || self.in_split_loop {
+            return false;
+        }
+        let types = &self.type_info.expr_types;
+        let Some(guard) =
+            loop_guard::plan_loop(stmt, &|span| types.get(&span).cloned(), &self.range_plan)
+        else {
+            return false;
+        };
+        let mut prelude = String::new();
+        let start = self.emit_expr(&guard.start, f, indent, &mut prelude);
+        let bound = self.emit_expr(&guard.bound, f, indent, &mut prelude);
+        // With a start that is not negative, the second also makes `bound` positive for the tests below.
+        let mut tests = Vec::new();
+        if !matches!(guard.start.kind, ExprKind::Int(_)) {
+            tests.push(format!("{start} >= 0"));
+        }
+        tests.push(format!("{start} < {bound}"));
+        for e in &guard.small {
+            let c = self.emit_expr(e, f, indent, &mut prelude);
+            let max = loop_guard::SMALL;
+            tests.push(format!("{c} >= -{max}LL && {c} <= {max}LL"));
+        }
+        for e in guard.offsets.values() {
+            tests.push(format!("{} >= 0", self.emit_expr(e, f, indent, &mut prelude)));
+        }
+        let pad = "    ".repeat(indent);
+        let mut setup = String::new();
+        let mut data = HashMap::new();
+        for (name, v) in &guard.vecs {
+            tests.push(format!("{name} && {bound} <= {name}->len"));
+            for form in &v.forms {
+                if let IndexForm::Offset(base) = form {
+                    tests.push(format!("{base} <= {name}->len - {bound}"));
+                }
+            }
+            let Some(Type::Vec(elem)) = self.type_info.expr_types.get(&v.expr.span) else {
+                return false;
+            };
+            let elem_c = self.c_type(elem);
+            let vec_c = self.c_type(&Type::Vec(elem.clone()));
+            let qualifier = if v.written {
+                setup.push_str(&format!(
+                    "{pad}    if (!nc_rc_is_unique(&{name}->hdr.rc)) {{ {name} = {vec_c}_clone_slow({name}); }}\n"
+                ));
+                ""
+            } else {
+                "const "
+            };
+            let tmp = self.fresh_tmp("data");
+            setup.push_str(&format!("{pad}    {qualifier}{elem_c}* {tmp} = {name}->data;\n"));
+            data.insert(name.clone(), tmp);
+        }
+        debug_assert!(prelude.is_empty(), "loop tests only read variables");
+
+        self.out
+            .push_str(&format!("{pad}if ({}) {{\n{setup}", tests.join(" && ")));
+        self.in_split_loop = true;
+        self.fast_loop = Some(FastLoop { guard, data });
+        self.emit_stmt(stmt, f, indent + 1);
+        self.fast_loop = None;
+        self.out.push_str(&format!("{pad}}} else {{\n"));
+        self.emit_stmt(stmt, f, indent + 1);
+        self.in_split_loop = false;
+        self.out.push_str(&format!("{pad}}}\n"));
+        true
     }
 
     /// Returns a C lvalue for a place expression. Each vector on the path is made unique
@@ -7316,7 +7428,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 let obj = self.emit_place(object, indices, indent, prelude);
                 format!("({obj}).{field}")
             }
-            ExprKind::Index { object, .. } => {
+            ExprKind::Index { object, index } => {
                 let vec_ty = self
                     .type_info
                     .expr_types
@@ -7329,6 +7441,9 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 };
                 let base = self.emit_place(object, indices, indent, prelude);
                 let idx = indices.next().expect("one index per Index node");
+                if let Some(element) = self.fast_element(object, index) {
+                    return element;
+                }
                 let tmp = self.fresh_tmp("slot");
                 let pad = "    ".repeat(indent);
                 prelude.push_str(&format!(
@@ -7674,6 +7789,11 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
 
     fn emit_stmt(&mut self, stmt: &Stmt, f: &FnDecl, indent: usize) {
         self.emit_line_directive(Self::stmt_span(stmt));
+        if matches!(stmt, Stmt::While { .. } | Stmt::For { .. })
+            && self.try_emit_split_loop(stmt, f, indent)
+        {
+            return;
+        }
         let pad = "    ".repeat(indent);
         match stmt {
             Stmt::Let {
@@ -9606,7 +9726,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 if *op == UnaryOp::Neg
                     && matches!(self.type_info.expr_types.get(&inner.span), Some(Type::I64))
                 {
-                    if self.range_plan.can_elide_overflow(expr.span) {
+                    if self.can_elide_overflow(expr.span) {
                         return format!("(-({}))", inner_c);
                     }
                     return format!("nc_i64_neg({})", inner_c);
@@ -9651,7 +9771,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                             _ => None,
                         };
                         if let Some(h) = helper {
-                            if tag == "i64" && self.range_plan.can_elide_overflow(expr.span) {
+                            if tag == "i64" && self.can_elide_overflow(expr.span) {
                                 return format!("({} {} {})", lc, op.symbol(), rc);
                             }
                             if matches!(op, BinOp::Div | BinOp::Mod) {
@@ -11801,6 +11921,9 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 }
             }
             ExprKind::Index { object, index } => {
+                if let Some(element) = self.fast_element(object, index) {
+                    return element;
+                }
                 let obj_ty = self
                     .type_info
                     .expr_types

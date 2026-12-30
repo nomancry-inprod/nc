@@ -36,6 +36,7 @@ mod native_spec;
 mod no_heap;
 mod parser;
 mod perceus_opt;
+mod loop_guard;
 mod range_opt;
 mod pkg;
 mod policy;

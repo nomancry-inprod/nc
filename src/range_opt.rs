@@ -331,6 +331,10 @@ impl RangePlan {
         self.elidable_spans.contains(&span)
     }
 
+    pub fn elided_overflow_spans(&self) -> impl Iterator<Item = &Span> {
+        self.elidable_spans.iter()
+    }
+
     pub fn can_elide_bounds(&self, span: Span) -> bool {
         self.elidable_bounds.contains(&span)
     }
@@ -380,6 +384,19 @@ pub fn analyze_module(module: &Module) -> RangePlan {
     for f in &module.functions {
         analyze_fn(f, &mut plan);
     }
+    plan
+}
+
+/// Analyzes one loop on its own, given what holds each time it is entered. Every
+/// variable from outside that the loop mentions must be in `env`, and no name may
+/// stand for two variables.
+pub fn analyze_loop(stmt: &Stmt, env: RangeEnv) -> RangePlan {
+    let mut plan = RangePlan::default();
+    let state = SymState {
+        env,
+        ..SymState::default()
+    };
+    let _ = analyze_stmt(stmt, state, &mut plan, true);
     plan
 }
 
