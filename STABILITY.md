@@ -1,6 +1,6 @@
 # Nomancry Stability & Compatibility Policy (`STABILITY.md`)
 
-> **Repository baseline:** `nc` crate version `4.4.0` (`Cargo.toml`, `115 stable, 3 experimental; 18 runtime/product surfaces`).
+> **Repository baseline:** `nc` crate version `0.0.41` (`Cargo.toml`, `115 stable, 3 experimental; 18 runtime/product surfaces`).
 
 This document defines Nomancry's stability tiers, Semantic Versioning (SemVer 2.0.0) rules, breaking-change boundaries, error-code compatibility, and deprecation policy.
 

@@ -1,6 +1,6 @@
 # AGENTS.md: Working Guide for AI Agents on `nc`
 
-`nc` is an AI-native (90/10) systems programming language (`v4.4.0`, `nc` crate) written in **zero-dependency Pure Rust** that compiles to **strict ISO C99** and **WebAssembly 1.0/WASI** across **Linux, macOS, Windows, Browser, and Edge**.
+`nc` is an AI-native (90/10) systems programming language (`v0.0.41`, `nc` crate) written in **zero-dependency Pure Rust** that compiles to **strict ISO C99** and **WebAssembly 1.0/WASI** across **Linux, macOS, Windows, Browser, and Edge**.
 
 ## Core Architectural Invariants (Never Violate)
 
