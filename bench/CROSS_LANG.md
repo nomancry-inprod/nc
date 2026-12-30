@@ -1,11 +1,11 @@
-# Cross-Language Benchmark: Nomancry 3.3.1 vs C99 vs Rust vs Go vs C++ (O2)
+# Cross-Language Benchmark: Nomancry 4.0.0 vs C99 vs Rust vs Go vs C++ (O2)
 
-- **Date (UTC):** 2026-12-27T07:26:04Z
+- **Date (UTC):** 2026-12-30T01:45:24Z
 - **Host:** Windows-11-10.0.26300-SP0 | CPU: Intel64 Family 6 Model 186 Stepping 3, GenuineIntel (12 logical cores)
 - **Config:** opt=`O2`, 1 warmup + 5 timed runs per workload
 - **All Outputs Verified Identical:** PASS
 
-- **Nomancry:** `nc 3.3.1 (2c671a8 2026-12-26)` (`nc build --no-manifest --no-cache`)
+- **Nomancry:** `nc 4.0.0 (cf81d95 2026-12-30)` (`nc build --no-manifest --no-cache`)
 - **C99:** `clang version 22.1.8` (`zig cc -std=c99 -O2 -Wall -Wextra -mcpu=baseline`)
 - **Rust:** `rustc 1.96.1 (31fca3adb 2026-06-26)` (`rustc -C opt-level=2`)
 - **Rust (overflow checks):** `rustc 1.96.1 (31fca3adb 2026-06-26)` (`rustc -C opt-level=2 -C overflow-checks=on`)
@@ -17,62 +17,62 @@
 
 | Workload | Output | Match | Nomancry (ms) | C99 (ms) | Rust (ms) | Rust (overflow checks) (ms) | Go (ms) | C++ (ms) | Nomancry / C99 | Nomancry / Rust | Nomancry / Rust (overflow checks) | Nomancry / Go | Nomancry / C++ |
 | --- | --- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `hello` | `hello battle bench` | PASS | 8.129 | 6.689 | 7.233 | 7.270 | 8.921 | 6.475 | 1.22x | 1.12x | 1.12x | 0.91x | 1.26x |
-| `collatz` | `740438133` | PASS | 822.582 | 694.856 | 710.217 | 1200.155 | 1088.568 | 692.719 | 1.18x | 1.16x | 0.69x | 0.76x | 1.19x |
-| `dot2d` | `684288148900` | PASS | 426.823 | 375.294 | 372.992 | 438.466 | 375.324 | 374.853 | 1.14x | 1.14x | 0.97x | 1.14x | 1.14x |
-| `str_concat` | `1334513400` | PASS | 1482.040 | 363.535 | 405.601 | 422.573 | 1024.196 | 1652.715 | 4.08x | 3.65x | 3.51x | 1.45x | 0.90x |
-| `str_search` | `160000` | PASS | 513.479 | 508.472 | 46.046 | 45.883 | 1558.002 | 842.878 | 1.01x | 11.15x | 11.19x | 0.33x | 0.61x |
+| `hello` | `hello battle bench` | PASS | 9.290 | 9.042 | 8.686 | 8.348 | 11.283 | 9.117 | 1.03x | 1.07x | 1.11x | 0.82x | 1.02x |
+| `collatz` | `740438133` | PASS | 887.775 | 729.457 | 870.342 | 1298.418 | 1193.663 | 728.781 | 1.22x | 1.02x | 0.68x | 0.74x | 1.22x |
+| `dot2d` | `684288148900` | PASS | 516.951 | 481.234 | 501.329 | 643.793 | 535.179 | 591.503 | 1.07x | 1.03x | 0.80x | 0.97x | 0.87x |
+| `str_concat` | `1334513400` | PASS | 1439.241 | 379.442 | 445.452 | 478.205 | 1575.519 | 2193.103 | 3.79x | 3.23x | 3.01x | 0.91x | 0.66x |
+| `str_search` | `160000` | PASS | 74.822 | 7.359 | 51.065 | 55.396 | 1912.160 | 943.299 | 10.17x | 1.47x | 1.35x | 0.04x | 0.08x |
 
 ## Peak Memory, Compile Time & Binary Size
 
 | Workload | Nomancry peak | C99 peak | Rust peak | Rust (overflow checks) peak | Go peak | C++ peak | Nomancry compile (ms) | C99 compile (ms) | Rust compile (ms) | Rust (overflow checks) compile (ms) | Go compile (ms) | C++ compile (ms) | Nomancry size | C99 size | Rust size | Rust (overflow checks) size | Go size | C++ size |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `hello` | 4708.0 KiB | 4160.0 KiB | 4296.0 KiB | 4292.0 KiB | 5496.0 KiB | 4320.0 KiB | 686.309 | 163.802 | 158.379 | 165.831 | 1236.780 | 329.975 | 215.5 KiB | 215.0 KiB | 122.5 KiB | 122.5 KiB | 2249.0 KiB | 864.5 KiB |
-| `collatz` | 4920.0 KiB | 4384.0 KiB | 4356.0 KiB | 4304.0 KiB | 5592.0 KiB | 5060.0 KiB | 720.256 | 175.245 | 167.011 | 169.871 | 1243.723 | 313.806 | 217.5 KiB | 215.0 KiB | 123.0 KiB | 123.5 KiB | 2249.5 KiB | 864.5 KiB |
-| `dot2d` | 4708.0 KiB | 4180.0 KiB | 4288.0 KiB | 4304.0 KiB | 5520.0 KiB | 4348.0 KiB | 14835.474 | 354.672 | 2847.763 | 184.046 | 23199.859 | 10354.771 | 217.5 KiB | 215.0 KiB | 123.0 KiB | 123.5 KiB | 2249.5 KiB | 865.0 KiB |
-| `str_concat` | 5768.0 KiB | 5332.0 KiB | 5424.0 KiB | 5404.0 KiB | 83868.0 KiB | 5968.0 KiB | 745.577 | 363.932 | 231.987 | 195.173 | 1673.458 | 1182.543 | 219.0 KiB | 215.0 KiB | 124.0 KiB | 124.0 KiB | 2251.5 KiB | 865.0 KiB |
-| `str_search` | 5180.0 KiB | 4356.0 KiB | 4444.0 KiB | 4436.0 KiB | 6360.0 KiB | 4348.0 KiB | 764.084 | 172.113 | 263.699 | 264.417 | 953.556 | 312.993 | 219.0 KiB | 215.0 KiB | 124.5 KiB | 124.5 KiB | 2258.5 KiB | 865.0 KiB |
+| `hello` | 4712.0 KiB | 4160.0 KiB | 4292.0 KiB | 4292.0 KiB | 5504.0 KiB | 4320.0 KiB | 9527.296 | 227.989 | 360.099 | 164.944 | 22176.514 | 6190.335 | 215.5 KiB | 215.0 KiB | 122.5 KiB | 122.5 KiB | 2249.0 KiB | 864.5 KiB |
+| `collatz` | 4720.0 KiB | 4180.0 KiB | 4316.0 KiB | 4308.0 KiB | 5628.0 KiB | 4352.0 KiB | 704.439 | 238.463 | 189.010 | 169.668 | 782.849 | 909.528 | 217.5 KiB | 215.0 KiB | 123.0 KiB | 123.5 KiB | 2249.5 KiB | 864.5 KiB |
+| `dot2d` | 4720.0 KiB | 4184.0 KiB | 4308.0 KiB | 4292.0 KiB | 5492.0 KiB | 4348.0 KiB | 660.853 | 259.409 | 226.213 | 196.954 | 1266.543 | 965.109 | 217.5 KiB | 215.0 KiB | 123.0 KiB | 123.5 KiB | 2249.5 KiB | 865.0 KiB |
+| `str_concat` | 6548.0 KiB | 5316.0 KiB | 5396.0 KiB | 5420.0 KiB | 123052.0 KiB | 6228.0 KiB | 1164.841 | 189.819 | 296.801 | 292.362 | 1637.442 | 249.669 | 220.0 KiB | 215.0 KiB | 124.0 KiB | 124.0 KiB | 2251.5 KiB | 865.0 KiB |
+| `str_search` | 4884.0 KiB | 4332.0 KiB | 4448.0 KiB | 4452.0 KiB | 6228.0 KiB | 4352.0 KiB | 963.989 | 160.315 | 428.097 | 378.982 | 1093.164 | 254.853 | 220.5 KiB | 215.0 KiB | 124.5 KiB | 124.5 KiB | 2258.5 KiB | 865.0 KiB |
 
 ## Spread (Min / Median / Max / Stdev, ms)
 
 | Workload | Language | Min | Median | Mean | Max | Stdev |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| `hello` | Nomancry | 6.873 | 8.129 | 15.955 | 48.959 | 18.457 |
-| `hello` | C99 | 5.771 | 6.689 | 14.629 | 47.028 | 18.119 |
-| `hello` | Rust | 5.924 | 7.233 | 7.769 | 10.597 | 1.773 |
-| `hello` | Rust (overflow checks) | 6.014 | 7.270 | 7.156 | 8.100 | 0.861 |
-| `hello` | Go | 7.684 | 8.921 | 8.978 | 9.762 | 0.832 |
-| `hello` | C++ | 5.883 | 6.475 | 20.647 | 77.106 | 31.568 |
-| `collatz` | Nomancry | 816.438 | 822.582 | 823.423 | 830.934 | 5.265 |
-| `collatz` | C99 | 692.357 | 694.856 | 702.583 | 725.807 | 13.888 |
-| `collatz` | Rust | 701.743 | 710.217 | 710.391 | 717.100 | 6.490 |
-| `collatz` | Rust (overflow checks) | 1187.817 | 1200.155 | 1210.197 | 1261.545 | 29.679 |
-| `collatz` | Go | 1074.102 | 1088.568 | 1166.271 | 1478.122 | 174.609 |
-| `collatz` | C++ | 691.320 | 692.719 | 693.007 | 694.943 | 1.606 |
-| `dot2d` | Nomancry | 424.198 | 426.823 | 427.202 | 430.962 | 2.494 |
-| `dot2d` | C99 | 369.398 | 375.294 | 374.677 | 378.314 | 3.293 |
-| `dot2d` | Rust | 371.153 | 372.992 | 376.381 | 390.603 | 8.101 |
-| `dot2d` | Rust (overflow checks) | 436.108 | 438.466 | 437.974 | 440.057 | 1.562 |
-| `dot2d` | Go | 373.403 | 375.324 | 375.314 | 377.943 | 1.817 |
-| `dot2d` | C++ | 374.723 | 374.853 | 378.028 | 390.115 | 6.769 |
-| `str_concat` | Nomancry | 1400.248 | 1482.040 | 1490.477 | 1578.386 | 85.949 |
-| `str_concat` | C99 | 346.805 | 363.535 | 361.988 | 373.842 | 11.012 |
-| `str_concat` | Rust | 396.026 | 405.601 | 437.129 | 497.257 | 50.554 |
-| `str_concat` | Rust (overflow checks) | 408.117 | 422.573 | 431.143 | 468.929 | 23.033 |
-| `str_concat` | Go | 991.905 | 1024.196 | 1027.028 | 1083.528 | 34.692 |
-| `str_concat` | C++ | 1633.196 | 1652.715 | 1653.926 | 1670.687 | 13.813 |
-| `str_search` | Nomancry | 495.227 | 513.479 | 511.935 | 526.311 | 11.520 |
-| `str_search` | C99 | 505.771 | 508.472 | 520.101 | 560.296 | 22.941 |
-| `str_search` | Rust | 45.211 | 46.046 | 46.032 | 46.995 | 0.641 |
-| `str_search` | Rust (overflow checks) | 43.907 | 45.883 | 45.792 | 48.911 | 2.029 |
-| `str_search` | Go | 1554.482 | 1558.002 | 1559.512 | 1568.834 | 5.448 |
-| `str_search` | C++ | 833.827 | 842.878 | 842.866 | 852.736 | 6.767 |
+| `hello` | Nomancry | 8.417 | 9.290 | 9.495 | 10.915 | 1.019 |
+| `hello` | C99 | 7.728 | 9.042 | 8.931 | 10.288 | 1.177 |
+| `hello` | Rust | 7.041 | 8.686 | 8.682 | 10.117 | 1.124 |
+| `hello` | Rust (overflow checks) | 7.083 | 8.348 | 8.279 | 9.498 | 1.144 |
+| `hello` | Go | 9.556 | 11.283 | 10.844 | 12.317 | 1.174 |
+| `hello` | C++ | 7.683 | 9.117 | 8.862 | 9.576 | 0.740 |
+| `collatz` | Nomancry | 859.215 | 887.775 | 978.336 | 1303.990 | 187.397 |
+| `collatz` | C99 | 718.116 | 729.457 | 738.239 | 764.948 | 19.185 |
+| `collatz` | Rust | 741.618 | 870.342 | 840.597 | 960.206 | 95.952 |
+| `collatz` | Rust (overflow checks) | 1222.533 | 1298.418 | 1401.019 | 1896.059 | 280.857 |
+| `collatz` | Go | 1108.651 | 1193.663 | 1269.929 | 1599.871 | 192.154 |
+| `collatz` | C++ | 702.809 | 728.781 | 797.159 | 1088.559 | 163.544 |
+| `dot2d` | Nomancry | 477.941 | 516.951 | 592.339 | 756.369 | 125.031 |
+| `dot2d` | C99 | 428.955 | 481.234 | 481.500 | 522.761 | 36.636 |
+| `dot2d` | Rust | 486.918 | 501.329 | 528.233 | 643.593 | 65.068 |
+| `dot2d` | Rust (overflow checks) | 523.964 | 643.793 | 671.920 | 855.043 | 127.681 |
+| `dot2d` | Go | 499.843 | 535.179 | 549.245 | 645.316 | 56.484 |
+| `dot2d` | C++ | 476.823 | 591.503 | 563.706 | 627.829 | 69.938 |
+| `str_concat` | Nomancry | 1200.637 | 1439.241 | 1420.729 | 1593.123 | 166.775 |
+| `str_concat` | C99 | 354.040 | 379.442 | 397.398 | 439.401 | 39.070 |
+| `str_concat` | Rust | 421.491 | 445.452 | 468.218 | 566.326 | 57.615 |
+| `str_concat` | Rust (overflow checks) | 432.622 | 478.205 | 496.233 | 574.972 | 65.390 |
+| `str_concat` | Go | 1507.532 | 1575.519 | 1645.706 | 1933.778 | 173.498 |
+| `str_concat` | C++ | 1917.914 | 2193.103 | 2222.460 | 2608.247 | 256.463 |
+| `str_search` | Nomancry | 63.026 | 74.822 | 84.441 | 109.206 | 21.547 |
+| `str_search` | C99 | 6.083 | 7.359 | 7.582 | 8.901 | 1.241 |
+| `str_search` | Rust | 45.464 | 51.065 | 60.760 | 83.513 | 17.405 |
+| `str_search` | Rust (overflow checks) | 48.948 | 55.396 | 55.887 | 63.886 | 5.641 |
+| `str_search` | Go | 1872.390 | 1912.160 | 1984.980 | 2248.366 | 155.247 |
+| `str_search` | C++ | 891.286 | 943.299 | 945.837 | 1004.887 | 40.239 |
 
 ## Notes
 
 - Below 1.00x means Nomancry was faster. Differences smaller than the spread below are noise.
 - Nomancry traps on integer overflow. C, C++, Go and default Rust do not check it, so `Rust (overflow checks)` is the like-for-like Rust column for integer loops.
-- Every language uses its own idiomatic growable string for `str_concat` (`strings.Builder` in Go, `std::string` in C++, a doubling buffer in C) and its standard substring search for `str_search`.
+- Every language uses its own idiomatic growable string for `str_concat` (`strings.Builder` in Go, `std::string` in C++, a doubling buffer in C) and its standard substring search for `str_search`; `str_search` builds its haystack once before timing only repeated searches.
 - `hello` measures process startup only. It is not a language speed result.
 - Times are whole-process wall-clock. Languages run in rotation within each round, so machine drift affects all of them.
 - Peak memory comes from a separate untimed run: `VmHWM` on Linux, `PeakWorkingSetSize` on Windows, `n/a` elsewhere.
@@ -82,5 +82,5 @@
 ## Reproduce
 
 ```sh
-python3 bench/cross_lang_bench.py --cc 'zig cc' --cxx 'zig c++'
+python3 bench/cross_lang_bench.py --cc 'zig cc' --cxx 'zig c++' --nc '.\target\release\nc.exe' --md 'bench\CROSS_LANG.md' --json 'bench\out\cross_lang_v400.json'
 ```

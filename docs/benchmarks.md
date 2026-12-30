@@ -75,7 +75,7 @@ description: Cross-language wall-clock benchmarks comparing Nomancry (nc) v4.0.0
   <div class="box-body">
     <ul class="side-list">
       <li><a href="https://github.com/nomancry-inprod/ncp-benchmark">&raquo; <strong>ncp-benchmark</strong> repository (reproducible harness &amp; raw JSON)</a><span class="port">GitHub</span></li>
-      <li><a href="{{ '/benchmark' | relative_url }}">&raquo; <strong>AI Self-Repair Benchmark</strong> (<code>nc mcp</code> vs <code>rustc</code>: 10/10 vs 3/10 caught)</a><span class="port">/benchmark</span></li>
+      <li><a href="https://github.com/nomancry-inprod/nomancry/blob/main/bench/CROSS_LANG.md">&raquo; <strong>Cross-Language Benchmark (`v4.0.0`)</strong> (<code>collatz</code>, <code>dot2d</code>, <code>str_concat</code>, <code>str_search</code> vs C99/Rust/Go/C++)</a><span class="port">CROSS_LANG.md</span></li>
       <li><a href="{{ '/security' | relative_url }}">&raquo; <strong>Compile-Time Security Probes</strong> (4/4 blocked)</a><span class="port">/security</span></li>
     </ul>
   </div>
