@@ -40,8 +40,11 @@ pub fn parse_surface(file: &str, tokens: &[Token]) -> Result<Module, Vec<Diagnos
         synth_counter: 0,
         current_fn_uses: Vec::new(),
         allow_pending_stmts: true,
+        fn_defaults: std::collections::HashMap::new(),
+        pending_kw_calls: std::collections::HashMap::new(),
     };
-    let module = p.parse_mod();
+    let mut module = p.parse_mod();
+    p.resolve_default_and_kw_calls(&mut module);
     if p.diags.is_empty() {
         Ok(module)
     } else {
@@ -61,6 +64,8 @@ struct Parser<'a> {
     synth_counter: usize,
     current_fn_uses: Vec<String>,
     allow_pending_stmts: bool,
+    fn_defaults: std::collections::HashMap<String, Vec<(String, Option<Expr>)>>,
+    pending_kw_calls: std::collections::HashMap<Span, Vec<(Option<String>, Expr, Span)>>,
 }
 
 impl<'a> Parser<'a> {
@@ -1151,6 +1156,8 @@ impl<'a> Parser<'a> {
         self.expect(TokenKind::LParen, "'('");
 
         let mut params = Vec::new();
+        let mut param_defaults: Vec<(String, Option<Expr>)> = Vec::new();
+        let mut seen_default = false;
         let mut is_variadic = false;
         while !matches!(self.peek().kind, TokenKind::RParen | TokenKind::Eof) {
             if self.peek().kind == TokenKind::DotDotDot {
@@ -1168,6 +1175,27 @@ impl<'a> Parser<'a> {
             let (pname, pspan) = self.expect_ident("parameter name")?;
             self.expect(TokenKind::Colon, "':'");
             let ty = self.parse_type().unwrap_or(Type::I64);
+            let default_val = if self.peek().kind == TokenKind::Eq {
+                self.advance();
+                let d_expr = self.parse_expr()?;
+                if !Self::is_pure_const_default(&d_expr) {
+                    self.err(
+                        d_expr.span,
+                        "default parameter value must be a pure literal constant (mutable or dynamic defaults are not allowed)",
+                    );
+                }
+                seen_default = true;
+                Some(d_expr)
+            } else {
+                if seen_default {
+                    self.err(
+                        pspan,
+                        "required parameter cannot follow a parameter with a default value",
+                    );
+                }
+                None
+            };
+            param_defaults.push((pname.clone(), default_val));
             params.push(Param {
                 name: pname,
                 ty,
@@ -1180,6 +1208,9 @@ impl<'a> Parser<'a> {
             }
         }
         self.expect(TokenKind::RParen, "')'");
+        if !is_variadic && !self.fn_defaults.contains_key(&name) {
+            self.fn_defaults.insert(name.clone(), param_defaults);
+        }
 
         let ret_ty = if self.peek().kind == TokenKind::Arrow {
             self.advance();
@@ -2725,6 +2756,187 @@ impl<'a> Parser<'a> {
         args
     }
 
+    fn parse_call_arg_list(&mut self, call_span: Span) -> Vec<Expr> {
+        let mut raw: Vec<(Option<String>, Expr, Span)> = Vec::new();
+        let mut seen_kw = false;
+        while !matches!(self.peek().kind, TokenKind::RParen | TokenKind::Eof) {
+            let arg_sp = self.peek().span;
+            if let TokenKind::Ident(kname) = self.peek().kind.clone() {
+                if self.peek_next().kind == TokenKind::Eq {
+                    self.advance(); // ident
+                    self.advance(); // '='
+                    seen_kw = true;
+                    if let Some(val) = self.parse_expr() {
+                        raw.push((Some(kname), val, arg_sp));
+                    }
+                    if self.peek().kind == TokenKind::Comma {
+                        self.advance();
+                        continue;
+                    }
+                    break;
+                }
+            }
+            if let Some(val) = self.parse_expr() {
+                if seen_kw {
+                    self.err(val.span, "positional argument cannot follow keyword argument");
+                } else {
+                    raw.push((None, val, arg_sp));
+                }
+            }
+            if self.peek().kind == TokenKind::Comma {
+                self.advance();
+            } else {
+                break;
+            }
+        }
+        self.expect(TokenKind::RParen, "')'");
+        if seen_kw {
+            self.pending_kw_calls.insert(call_span, raw);
+            Vec::new()
+        } else {
+            raw.into_iter().map(|(_, e, _)| e).collect()
+        }
+    }
+
+    fn is_pure_const_default(expr: &Expr) -> bool {
+        match &expr.kind {
+            ExprKind::Int(_)
+            | ExprKind::UInt(_)
+            | ExprKind::Float(_)
+            | ExprKind::Bool(_)
+            | ExprKind::Str(_) => true,
+            ExprKind::Unary {
+                op: UnaryOp::Neg,
+                expr: inner,
+            } => matches!(&inner.kind, ExprKind::Int(_) | ExprKind::Float(_)),
+            _ => false,
+        }
+    }
+
+    fn clone_default_expr(&mut self, expr: &Expr) -> Expr {
+        let sp = self.next_synth_span(expr.span);
+        let kind = match &expr.kind {
+            ExprKind::Unary { op, expr: inner } => ExprKind::Unary {
+                op: *op,
+                expr: Box::new(self.clone_default_expr(inner)),
+            },
+            other => other.clone(),
+        };
+        Expr { kind, span: sp }
+    }
+
+    fn resolve_default_and_kw_calls(&mut self, module: &mut Module) {
+        if self.pending_kw_calls.is_empty()
+            && self
+                .fn_defaults
+                .values()
+                .all(|ps| ps.iter().all(|(_, d)| d.is_none()))
+        {
+            return;
+        }
+        for f in &mut module.functions {
+            self.resolve_defaults_block(&mut f.body);
+        }
+        for imp in &mut module.impls {
+            for m in &mut imp.methods {
+                self.resolve_defaults_block(&mut m.body);
+            }
+        }
+        for c in &mut module.consts {
+            self.resolve_defaults_expr(&mut c.value);
+        }
+    }
+
+    fn resolve_defaults_block(&mut self, stmts: &mut Vec<Stmt>) {
+        let cell = std::cell::RefCell::new(self);
+        for s in stmts {
+            crate::lower::each_in_stmt(
+                s,
+                &mut |e| cell.borrow_mut().resolve_defaults_expr(e),
+                &mut |b| cell.borrow_mut().resolve_defaults_block(b),
+            );
+        }
+    }
+
+    fn resolve_defaults_expr(&mut self, expr: &mut Expr) {
+        crate::lower::each_child(expr, &mut |child| self.resolve_defaults_expr(child));
+        if let ExprKind::Call { callee, args } = &mut expr.kind {
+            let call_span = expr.span;
+            if let Some(raw) = self.pending_kw_calls.remove(&call_span) {
+                let Some(sig) = self.fn_defaults.get(callee.as_str()).cloned() else {
+                    self.err(
+                        call_span,
+                        format!("keyword arguments are not supported for unknown function '{}'", callee),
+                    );
+                    return;
+                };
+                let mut slots: Vec<Option<Expr>> = vec![None; sig.len()];
+                let mut pos_idx = 0usize;
+                let mut had_err = false;
+                for (kw, val, sp) in raw {
+                    if let Some(kname) = kw {
+                        if let Some(idx) = sig.iter().position(|(pn, _)| pn == &kname) {
+                            if slots[idx].is_some() {
+                                self.err(
+                                    sp,
+                                    format!(
+                                        "parameter '{}' specified more than once in call to '{}'",
+                                        kname, callee
+                                    ),
+                                );
+                                had_err = true;
+                            } else {
+                                slots[idx] = Some(val);
+                            }
+                        } else {
+                            self.err(
+                                sp,
+                                format!("unknown keyword argument '{}' for function '{}'", kname, callee),
+                            );
+                            had_err = true;
+                        }
+                    } else if pos_idx >= sig.len() {
+                        self.err(
+                            sp,
+                            format!("too many positional arguments in call to '{}'", callee),
+                        );
+                        had_err = true;
+                    } else {
+                        slots[pos_idx] = Some(val);
+                        pos_idx += 1;
+                    }
+                }
+                let mut resolved = Vec::with_capacity(sig.len());
+                for (i, (pname, def_opt)) in sig.iter().enumerate() {
+                    if let Some(v) = slots[i].take() {
+                        resolved.push(v);
+                    } else if let Some(d) = def_opt {
+                        resolved.push(self.clone_default_expr(d));
+                    } else {
+                        self.err(
+                            call_span,
+                            format!("missing required argument '{}' in call to '{}'", pname, callee),
+                        );
+                        had_err = true;
+                    }
+                }
+                if !had_err {
+                    *args = resolved;
+                }
+            } else if let Some(sig) = self.fn_defaults.get(callee.as_str()).cloned() {
+                if args.len() < sig.len()
+                    && sig[args.len()..].iter().all(|(_, d)| d.is_some())
+                {
+                    for (_, def_opt) in &sig[args.len()..] {
+                        if let Some(d) = def_opt {
+                            args.push(self.clone_default_expr(d));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// `if` in value position. Each branch is one expression and `else` is required.
     fn parse_if_expr(&mut self) -> Option<Expr> {
         let span = self.advance().span;
@@ -2895,8 +3107,12 @@ impl<'a> Parser<'a> {
                             synth_counter: self.synth_counter,
                             current_fn_uses: self.current_fn_uses.clone(),
                             allow_pending_stmts: false,
+                            fn_defaults: std::collections::HashMap::new(),
+                            pending_kw_calls: std::collections::HashMap::new(),
                         };
                         let expr = sub_parser.parse_expr();
+                        self.synth_counter = sub_parser.synth_counter;
+                        self.pending_kw_calls.extend(sub_parser.pending_kw_calls.drain());
                         if !sub_parser.diags.is_empty() {
                             self.diags.append(&mut sub_parser.diags);
                             return None;
@@ -3389,7 +3605,7 @@ impl<'a> Parser<'a> {
                 // Function call: name(args...)
                 if self.peek().kind == TokenKind::LParen {
                     self.advance();
-                    let args = self.parse_arg_list();
+                    let args = self.parse_call_arg_list(tok.span);
                     Some(Expr {
                         kind: ExprKind::Call { callee: name, args },
                         span: tok.span,
