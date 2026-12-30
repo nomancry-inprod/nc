@@ -933,6 +933,24 @@ struct CGen<'a> {
 }
 
 impl<'a> CGen<'a> {
+    fn body_always_returns(stmts: &[Stmt]) -> bool {
+        for s in stmts {
+            match s {
+                Stmt::Return { .. } => return true,
+                Stmt::If { then_body, else_body, .. } => {
+                    if !else_body.is_empty()
+                        && Self::body_always_returns(then_body)
+                        && Self::body_always_returns(else_body)
+                    {
+                        return true;
+                    }
+                }
+                _ => {}
+            }
+        }
+        false
+    }
+
     fn fn_needs_frame(&self, f: &FnDecl) -> bool {
         if f.name == "main" || !f.pre.is_empty() || !f.post.is_empty() {
             return true;
@@ -6828,7 +6846,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         vname, vname, vname, vname
                     ));
                 }
-                if self.fn_has_frame {
+                if self.fn_has_frame && !Self::body_always_returns(&f.body) {
                     self.out.push_str("    nc_frame_pop();\n");
                 }
                 self.out.push_str("}\n\n");
@@ -6969,7 +6987,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 ));
             }
 
-            if self.fn_has_frame {
+            if self.fn_has_frame && !Self::body_always_returns(&f.body) {
                 self.out.push_str("    nc_frame_pop();\n");
             }
             if f.name == "main" && f.ret_ty == Type::Unit {

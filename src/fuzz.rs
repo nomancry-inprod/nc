@@ -1006,9 +1006,11 @@ pub fn run_harness(
     let _ = fs::remove_file(&tmp_bin);
 
     let stdout = String::from_utf8_lossy(&run.stdout);
+    let stderr = String::from_utf8_lossy(&run.stderr);
     let mut passed = 0;
     let mut skipped_pre = 0;
     let mut failed = 0;
+    let mut saw_summary = false;
     let mut counterexamples = Vec::new();
     let mut shrink_steps = Vec::new();
     let mut failed_iters = Vec::new();
@@ -1040,8 +1042,28 @@ pub fn run_harness(
                 passed = parts[0].parse().unwrap_or(0);
                 skipped_pre = parts[1].parse().unwrap_or(0);
                 failed = parts[2].parse().unwrap_or(0);
+                saw_summary = true;
             }
         }
+    }
+
+    if !run.status.success() || (target_count > 0 && !saw_summary) {
+        if failed == 0 {
+            failed = 1;
+        }
+        let reason = stderr
+            .lines()
+            .find(|l| !l.trim().is_empty())
+            .map(|l| l.trim().to_string())
+            .unwrap_or_else(|| format!("fuzz harness exited abnormally ({})", run.status));
+        counterexamples.push((
+            "<harness>".to_string(),
+            format!("status={}", run.status),
+            0,
+            reason,
+        ));
+        shrink_steps.push(0);
+        failed_iters.push(0);
     }
 
     let report = FuzzReport {

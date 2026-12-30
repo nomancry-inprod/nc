@@ -329,7 +329,16 @@ fn format_fn_hover_with_v31(f: &crate::ast::FnDecl, text: &str) -> String {
         .into_iter()
         .find(|h| h.name == f.name)
     {
-        format!("{}\n\n{}", base, lsp_v31_hints::format_v31_fn_hover(&info))
+        let v31 = lsp_v31_hints::format_v31_fn_hover(&info);
+        let extra: Vec<&str> = v31
+            .split("\n\n")
+            .filter(|part| !part.starts_with("`fn "))
+            .collect();
+        if extra.is_empty() {
+            base
+        } else {
+            format!("{}\n\n{}", base, extra.join("\n\n"))
+        }
     } else {
         base
     }

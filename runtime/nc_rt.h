@@ -2920,6 +2920,12 @@ static NC_COLD_NORETURN void nc_bounds_fail(int64_t idx, int64_t len) {
     exit(102);
 }
 
+static NC_COLD_NORETURN void nc_slice_step_fail(void) {
+    fprintf(stderr, "NC SLICE FAILURE: slice step cannot be zero\n");
+    nc_print_stacktrace();
+    exit(102);
+}
+
 static NC_COLD_NORETURN void nc_bytes_bounds_fail(int64_t idx, int64_t len) {
     fprintf(stderr, "NC BOUNDS FAILURE: index %lld out of bounds for bytes[%lld]\n",
             (long long)idx, (long long)len);
@@ -3396,7 +3402,7 @@ static inline void nc_depth_fail(const char* what, int limit) {
     } \
     static inline NAME NAME##_py_slice(NAME v, int64_t has_start, int64_t start, int64_t has_end, int64_t end, int64_t step) { \
         int64_t len = v ? v->len : 0; \
-        if (NC_UNLIKELY(step == 0)) nc_bounds_fail(0, len); \
+        if (NC_UNLIKELY(step == 0)) nc_slice_step_fail(); \
         NAME out = NAME##_new(); \
         int64_t s = 0, e = 0; \
         nc_py_slice_bounds(len, has_start, start, has_end, end, step, &s, &e); \

@@ -94,6 +94,17 @@ pub const EXPLAIN_CATALOG: &[ExplainEntry] = &[
         ai_guidance: "Use canonical capability names (IO, FS.Read, FS.Write, Net.Http, Net.Https, Net.Listen, Env, Clock, CLI, Proc, FFI).",
     },
     ExplainEntry {
+        code: "E210_POLICY_DENIED_CAPABILITY",
+        title: "Capability denied by project or CLI policy",
+        category: "security",
+        auto_fixable: false,
+        security_boundary: true,
+        why: "A function declares a capability in `uses [...]` that is excluded by `[policy]` (`allow`/`deny`) in `nc.toml` or `--allow`/`--deny` flags.",
+        bad_example: "// With --allow \"IO\":\npub fn main() uses [IO, Proc] {}",
+        good_example: "// Refactor to stay within allowed policy, or explicitly approve the capability:\npub fn main() uses [IO] {}",
+        ai_guidance: "Do not silently widen `[policy]` allowlists. Refactor the function to remove the denied capability or request explicit human approval.",
+    },
+    ExplainEntry {
         code: "E213_INVALID_MANIFEST",
         title: "Malformed or missing `nc.toml` manifest",
         category: "manifest",
