@@ -2231,59 +2231,64 @@ static inline nc_str nc_raw_args_get(int64_t idx) {
     return nc_g_argv[idx];
 }
 
-static inline nc_str nc_i64_to_str(int64_t n) {
-    char tmp[32];
-    size_t pos = sizeof(tmp);
-    tmp[--pos] = '\0';
+static inline size_t nc_fmt_i64_rev(char* end, int64_t n) {
+    static const char digits[201] =
+        "0001020304050607080910111213141516171819"
+        "2021222324252627282930313233343536373839"
+        "4041424344454647484950515253545556575859"
+        "6061626364656667686970717273747576777879"
+        "8081828384858687888990919293949596979899";
+    char* p = end;
     int neg = (n < 0);
-    uint64_t u = neg ? ((uint64_t)(-(n + 1)) + 1ULL) : (uint64_t)n;
-    do {
-        tmp[--pos] = (char)('0' + (u % 10ULL));
-        u /= 10ULL;
-    } while (u != 0ULL);
-    if (neg) tmp[--pos] = '-';
-    size_t len = (sizeof(tmp) - 1U) - pos;
+    uint64_t u = neg ? (0ULL - (uint64_t)n) : (uint64_t)n;
+    while (u >= 100ULL) {
+        size_t r = (size_t)((u % 100ULL) * 2ULL);
+        u /= 100ULL;
+        p -= 2;
+        p[0] = digits[r];
+        p[1] = digits[r + 1U];
+    }
+    if (u >= 10ULL) {
+        size_t r = (size_t)(u * 2ULL);
+        p -= 2;
+        p[0] = digits[r];
+        p[1] = digits[r + 1U];
+    } else {
+        *--p = (char)('0' + u);
+    }
+    if (neg) *--p = '-';
+    return (size_t)(end - p);
+}
+
+static inline nc_str nc_i64_to_str(int64_t n) {
+    char tmp[24];
+    size_t len = nc_fmt_i64_rev(tmp + sizeof(tmp) - 1U, n);
+    tmp[sizeof(tmp) - 1U] = '\0';
     char* buf = (char*)malloc(len + 1U);
     if (!buf) nc_oom();
-    memcpy(buf, tmp + pos, len + 1U);
+    memcpy(buf, tmp + sizeof(tmp) - 1U - len, len + 1U);
     return nc_str_own_cap(buf, len, len + 1U);
 }
 
 static inline nc_str nc_str_concat_lit_i64(const char* lit, size_t lit_len, int64_t n) {
-    char tmp[32];
-    size_t pos = sizeof(tmp);
-    tmp[--pos] = '\0';
-    int neg = (n < 0);
-    uint64_t u = neg ? ((uint64_t)(-(n + 1)) + 1ULL) : (uint64_t)n;
-    do {
-        tmp[--pos] = (char)('0' + (u % 10ULL));
-        u /= 10ULL;
-    } while (u != 0ULL);
-    if (neg) tmp[--pos] = '-';
-    size_t nlen = (sizeof(tmp) - 1U) - pos;
+    char tmp[24];
+    size_t nlen = nc_fmt_i64_rev(tmp + sizeof(tmp) - 1U, n);
+    tmp[sizeof(tmp) - 1U] = '\0';
     size_t total = lit_len + nlen;
     char* buf = (char*)malloc(total + 1U);
     if (!buf) nc_oom();
     if (lit_len) memcpy(buf, lit, lit_len);
-    memcpy(buf + lit_len, tmp + pos, nlen + 1U);
+    memcpy(buf + lit_len, tmp + sizeof(tmp) - 1U - nlen, nlen + 1U);
     return nc_str_own_cap(buf, total, total + 1U);
 }
 
 static inline nc_str nc_str_concat_i64_lit(int64_t n, const char* lit, size_t lit_len) {
-    char tmp[32];
-    size_t pos = sizeof(tmp);
-    int neg = (n < 0);
-    uint64_t u = neg ? ((uint64_t)(-(n + 1)) + 1ULL) : (uint64_t)n;
-    do {
-        tmp[--pos] = (char)('0' + (u % 10ULL));
-        u /= 10ULL;
-    } while (u != 0ULL);
-    if (neg) tmp[--pos] = '-';
-    size_t nlen = sizeof(tmp) - pos;
+    char tmp[24];
+    size_t nlen = nc_fmt_i64_rev(tmp + sizeof(tmp), n);
     size_t total = nlen + lit_len;
     char* buf = (char*)malloc(total + 1U);
     if (!buf) nc_oom();
-    memcpy(buf, tmp + pos, nlen);
+    memcpy(buf, tmp + sizeof(tmp) - nlen, nlen);
     if (lit_len) memcpy(buf + nlen, lit, lit_len);
     buf[total] = '\0';
     return nc_str_own_cap(buf, total, total + 1U);
@@ -4245,7 +4250,11 @@ static inline uint64_t nc_siphash(const void* in, size_t inlen, uint64_t k0, uin
     int i;
     for (; ni != end; ni += 8) {
         uint64_t m = 0;
+#if (defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__) || defined(_M_IX86) || defined(_M_X64) || defined(_M_ARM64)
+        memcpy(&m, ni, 8);
+#else
         for (i = 0; i < 8; i++) m |= ((uint64_t)ni[i]) << (8 * i);
+#endif
         v3 ^= m;
         for (i = 0; i < NC_SIP_C_ROUNDS; i++) NC_SIP_ROUND;
         v0 ^= m;
@@ -4315,7 +4324,8 @@ static inline uint32_t nc_eq_i64_hash(int64_t key) {
 }
 static inline uint32_t nc_eq_bool_hash(bool key) { return nc_eq_i64_hash(key ? 1 : 0); }
 static inline uint32_t nc_eq_str_hash(nc_str key) {
-    return (uint32_t)nc_siphash(key ? key : "", key ? strlen(key) : 0, nc_map_seed[0], nc_map_seed[1]);
+    if (!key) return (uint32_t)nc_siphash("", 0, nc_map_seed[0], nc_map_seed[1]);
+    return (uint32_t)nc_siphash(key, strlen(key), nc_map_seed[0], nc_map_seed[1]);
 }
 
 static inline uint64_t* nc_map_index_alloc(int64_t icap) {
@@ -4453,13 +4463,53 @@ static inline void nc_map_index_del(uint64_t* index, int64_t icap, uint64_t pos)
         /* Retained first: if val reaches m, m is then shared and gets copied. */ \
         VAL_INC(val); \
         m = NAME##_ensure_unique(m); \
-        uint32_t h = m->index ? EQ_FN##_hash(key) : 0u; \
-        int64_t at = m->index ? NAME##_find_h(m, key, h) : NAME##_find(m, key); \
-        if (at >= 0) { \
-            V old = m->entries[at].val; \
-            m->entries[at].val = val; \
-            VAL_DEC(old); \
+        if (m->index) { \
+            uint32_t h = EQ_FN##_hash(key); \
+            uint64_t mask = (uint64_t)m->icap - 1; \
+            uint64_t pos = h & mask; \
+            for (; m->index[pos]; pos = (pos + 1) & mask) { \
+                uint64_t slot = m->index[pos]; \
+                int64_t i = (int64_t)(uint32_t)slot - 1; \
+                if ((uint32_t)(slot >> 32) == h && EQ_FN(m->entries[i].key, key)) { \
+                    V old = m->entries[i].val; \
+                    m->entries[i].val = val; \
+                    VAL_DEC(old); \
+                    return m; \
+                } \
+            } \
+            if (m->len >= m->cap) { \
+                int64_t ncap = m->cap == 0 ? 4 : m->cap * 2; \
+                NAME##_entry* nentries = (NAME##_entry*)realloc(m->entries, (size_t)ncap * sizeof(NAME##_entry)); \
+                if (!nentries) nc_oom(); \
+                m->entries = nentries; \
+                m->cap = ncap; \
+            } \
+            KEY_INC(key); \
+            m->entries[m->len].key = key; \
+            m->entries[m->len].val = val; \
+            m->len++; \
+            if (m->len > NC_MAP_MAX_LEN) nc_oom(); \
+            if (m->len * 4 > m->icap * 3) { \
+                uint64_t* bigger = nc_map_index_alloc(m->icap * 2); \
+                for (int64_t i = 0; i < m->icap; i++) { \
+                    if (m->index[i]) nc_map_index_put(bigger, m->icap * 2, m->index[i]); \
+                } \
+                free(m->index); \
+                m->index = bigger; \
+                m->icap *= 2; \
+                nc_map_index_put(m->index, m->icap, ((uint64_t)h << 32) | (uint64_t)m->len); \
+            } else { \
+                m->index[pos] = ((uint64_t)h << 32) | (uint64_t)m->len; \
+            } \
             return m; \
+        } \
+        for (int64_t i = 0; i < m->len; i++) { \
+            if (EQ_FN(m->entries[i].key, key)) { \
+                V old = m->entries[i].val; \
+                m->entries[i].val = val; \
+                VAL_DEC(old); \
+                return m; \
+            } \
         } \
         if (m->len >= m->cap) { \
             int64_t ncap = m->cap == 0 ? 4 : m->cap * 2; \
@@ -4472,7 +4522,7 @@ static inline void nc_map_index_del(uint64_t* index, int64_t icap, uint64_t pos)
         m->entries[m->len].key = key; \
         m->entries[m->len].val = val; \
         m->len++; \
-        NAME##_index_last_h(m, h); \
+        NAME##_index_last_h(m, 0u); \
         return m; \
     } \
     static inline OPT_V NAME##_get(NAME m, K key) { \
@@ -9011,9 +9061,12 @@ static inline int nc_jx_obj_next(
 static inline int nc_jx_key_eq(const char* ks, const char* ke, const char* key, size_t key_len) {
     if (!ks || !ke || ke < ks + 2 || *ks != '"' || *(ke - 1) != '"') return 0;
     size_t raw_len = (size_t)((ke - 1) - (ks + 1));
-    if (memchr(ks + 1, '\\', raw_len) == NULL) {
-        return raw_len == key_len && (key_len == 0u || memcmp(ks + 1, key, key_len) == 0);
+    if (raw_len < key_len) return 0;
+    if (raw_len == key_len) {
+        if (key_len == 0u) return 1;
+        if (memcmp(ks + 1, key, key_len) == 0 && memchr(ks + 1, '\\', raw_len) == NULL) return 1;
     }
+    if (memchr(ks + 1, '\\', raw_len) == NULL) return 0;
     char* kd = nc_jx_decode_string(ks, ke);
     int eq = (strlen(kd) == key_len && memcmp(kd, key, key_len) == 0);
     free(kd);

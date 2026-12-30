@@ -2539,11 +2539,37 @@ impl<'a> CGen<'a> {
             }
             Type::Str => {
                 self.out.push_str(&format!(
-                    "    if ({ve} < {vs} + 2 || *{vs} != '\"' || *({ve} - 1) != '\"' || nc_jx_has_nul({vs}, {ve})) {{ err_msg = \"invalid type for field: {label}\"; goto fail; }}\n"
+                    "    if ({ve} < {vs} + 2 || *{vs} != '\"' || *({ve} - 1) != '\"') {{ err_msg = \"invalid type for field: {label}\"; goto fail; }}\n"
+                ));
+                self.out.push_str("    {\n");
+                self.out.push_str(&format!(
+                    "        size_t {tmp}_sn = (size_t)(({ve} - 1) - ({vs} + 1));\n"
                 ));
                 self.out.push_str(&format!(
-                    "    {target} = nc_str_own(nc_jx_decode_string({vs}, {ve}));\n"
+                    "        if (memchr({vs} + 1, '\\\\', {tmp}_sn) == NULL) {{\n"
                 ));
+                self.out.push_str(&format!(
+                    "            char* {tmp}_sd = (char*)malloc({tmp}_sn + 1u);\n"
+                ));
+                self.out.push_str(&format!("            if (!{tmp}_sd) nc_oom();\n"));
+                self.out.push_str(&format!(
+                    "            if ({tmp}_sn > 0u) memcpy({tmp}_sd, {vs} + 1, {tmp}_sn);\n"
+                ));
+                self.out.push_str(&format!(
+                    "            {tmp}_sd[{tmp}_sn] = '\\0';\n"
+                ));
+                self.out.push_str(&format!(
+                    "            {target} = nc_str_own({tmp}_sd);\n"
+                ));
+                self.out.push_str("        } else {\n");
+                self.out.push_str(&format!(
+                    "            if (nc_jx_has_nul({vs}, {ve})) {{ err_msg = \"invalid type for field: {label}\"; goto fail; }}\n"
+                ));
+                self.out.push_str(&format!(
+                    "            {target} = nc_str_own(nc_jx_decode_string({vs}, {ve}));\n"
+                ));
+                self.out.push_str("        }\n");
+                self.out.push_str("    }\n");
             }
             Type::Named(sub) => {
                 let is_enum = self.enums.contains_key(sub);
@@ -2557,24 +2583,10 @@ impl<'a> CGen<'a> {
                     ));
                 }
                 self.out.push_str("    {\n");
-                self.out.push_str(&format!(
-                    "        size_t {tmp}_sub_len = (size_t)({ve} - {vs});\n"
-                ));
-                self.out.push_str(&format!(
-                    "        char* {tmp}_sub_buf = (char*)malloc({tmp}_sub_len + 1u);\n"
-                ));
-                self.out.push_str(&format!("        if (!{tmp}_sub_buf) nc_oom();\n"));
-                self.out.push_str(&format!(
-                    "        memcpy({tmp}_sub_buf, {vs}, {tmp}_sub_len);\n"
-                ));
-                self.out.push_str(&format!(
-                    "        {tmp}_sub_buf[{tmp}_sub_len] = '\\0';\n"
-                ));
                 let fn_prefix = if is_enum { "nc_enum" } else { "nc_struct" };
                 self.out.push_str(&format!(
-                    "        nc_res_{sub}_str {tmp}_sub_res = {fn_prefix}_{sub}_from_json_depth({tmp}_sub_buf, {depth});\n"
+                    "        nc_res_{sub}_str {tmp}_sub_res = {fn_prefix}_{sub}_from_json_depth({vs}, {ve}, {depth});\n"
                 ));
-                self.out.push_str(&format!("        free({tmp}_sub_buf);\n"));
                 self.out.push_str(&format!(
                     "        if (!{tmp}_sub_res.is_ok) {{ err_msg = {tmp}_sub_res.data.err; goto fail; }}\n"
                 ));
@@ -4402,7 +4414,7 @@ impl<'a> CGen<'a> {
                 name = s.name,
             ));
             self.out.push_str(&format!(
-                "static inline {res_ct} {ct}_from_json_depth(const char* raw, int depth);\n",
+                "static inline {res_ct} {ct}_from_json_depth(const char* raw, const char* end, int depth);\n",
             ));
             self.out.push_str(&format!(
                 "static inline {res_ct} nc_fn_{name}_from_json(nc_str raw);\n",
@@ -4421,7 +4433,7 @@ impl<'a> CGen<'a> {
                 name = e.name,
             ));
             self.out.push_str(&format!(
-                "static inline {res_ct} {ct}_from_json_depth(const char* raw, int depth);\n",
+                "static inline {res_ct} {ct}_from_json_depth(const char* raw, const char* end, int depth);\n",
             ));
             self.out.push_str(&format!(
                 "static inline {res_ct} nc_fn_{name}_from_json(nc_str raw);\n",
@@ -4489,7 +4501,7 @@ impl<'a> CGen<'a> {
             // Depth-bounded decoder: nc_struct_<S>_from_json_depth
             let has_rc_cleanup = s.fields.iter().any(|f| self.ty_needs_rc(&f.ty));
             self.out.push_str(&format!(
-                "static inline {res_ct} {ct}_from_json_depth(const char* raw, int depth) {{\n"
+                "static inline {res_ct} {ct}_from_json_depth(const char* raw, const char* end, int depth) {{\n"
             ));
             self.out.push_str(&format!(
                 "    if (depth >= NC_MAX_JSON_DEPTH) return {res_ct}_err(\"json nesting depth exceeded\");\n"
@@ -4499,7 +4511,7 @@ impl<'a> CGen<'a> {
                 "    while (*p == ' ' || *p == '\\t' || *p == '\\r' || *p == '\\n') p++;\n",
             );
             self.out.push_str(&format!(
-                "    if (*p != '{{') return {res_ct}_err(\"expected json object\");\n"
+                "    if (*p != '{{') {{\n        if (!end && !nc_raw_json_is_valid(raw)) return {res_ct}_err(\"invalid json\");\n        return {res_ct}_err(\"expected json object\");\n    }}\n"
             ));
             self.out.push_str(&format!("    {ct} out;\n"));
             self.out.push_str("    memset(&out, 0, sizeof(out));\n");
@@ -4512,19 +4524,23 @@ impl<'a> CGen<'a> {
                     "    const char* __nc_fvs[{nf}] = {{0}};\n    const char* __nc_fve[{nf}] = {{0}};\n    size_t __nc_found = 0u;\n"
                 ));
                 self.out.push_str(
-                    "    { nc_jx_cur __nc_c; __nc_c.p = p + 1; __nc_c.depth = 0; __nc_c.err = 0; nc_jx_skip_ws(&__nc_c); if (*__nc_c.p != '}') { for (;;) { const char* __nc_ks; const char* __nc_ke; const char* __nc_vs; const char* __nc_ve; nc_jx_skip_ws(&__nc_c); if (*__nc_c.p != '\"') break; __nc_ks = __nc_c.p; if (!nc_jx_string(&__nc_c)) break; __nc_ke = __nc_c.p; nc_jx_skip_ws(&__nc_c); if (*__nc_c.p != ':') break; __nc_c.p++; nc_jx_skip_ws(&__nc_c); __nc_vs = __nc_c.p; if (!nc_jx_value(&__nc_c)) break; __nc_ve = __nc_c.p;\n"
+                    "    { nc_jx_cur __nc_c; __nc_c.p = p + 1; __nc_c.depth = end ? 0 : 1; __nc_c.err = 0; nc_jx_skip_ws(&__nc_c); if (*__nc_c.p != '}') { for (;;) { const char* __nc_ks; const char* __nc_ke; const char* __nc_vs; const char* __nc_ve; nc_jx_skip_ws(&__nc_c); if (*__nc_c.p != '\"') { __nc_c.err = 1; break; } __nc_ks = __nc_c.p; if (!nc_jx_string(&__nc_c)) break; __nc_ke = __nc_c.p; nc_jx_skip_ws(&__nc_c); if (*__nc_c.p != ':') { __nc_c.err = 1; break; } __nc_c.p++; nc_jx_skip_ws(&__nc_c); __nc_vs = __nc_c.p; if (!nc_jx_value(&__nc_c)) break; __nc_ve = __nc_c.p;\n"
                 );
                 for (fi, field) in s.fields.iter().enumerate() {
                     let fname = &field.name;
                     let flen = fname.len();
                     let kw = if fi == 0 { "if" } else { "else if" };
                     self.out.push_str(&format!(
-                        "        {kw} (!__nc_fvs[{fi}] && nc_jx_key_eq(__nc_ks, __nc_ke, \"{fname}\", {flen}u)) {{ __nc_fvs[{fi}] = __nc_vs; __nc_fve[{fi}] = __nc_ve; if (++__nc_found == {nf}u) break; }}\n"
+                        "        {kw} (!__nc_fvs[{fi}] && nc_jx_key_eq(__nc_ks, __nc_ke, \"{fname}\", {flen}u)) {{ __nc_fvs[{fi}] = __nc_vs; __nc_fve[{fi}] = __nc_ve; if (++__nc_found == {nf}u && end) break; }}\n"
                     ));
                 }
-                self.out.push_str(
-                    "        nc_jx_skip_ws(&__nc_c); if (*__nc_c.p == ',') { __nc_c.p++; continue; } break; } } }\n"
-                );
+                self.out.push_str(&format!(
+                    "        nc_jx_skip_ws(&__nc_c); if (*__nc_c.p == ',') {{ __nc_c.p++; continue; }} if (*__nc_c.p == '}}') break; __nc_c.err = 1; break; }} }} if (__nc_c.err || (!end && *__nc_c.p != '}}')) return {res_ct}_err(\"invalid json\"); if (!end) {{ __nc_c.p++; nc_jx_skip_ws(&__nc_c); if (*__nc_c.p != '\\0' || (size_t)(__nc_c.p - raw) > (size_t)NC_MAX_PARSE_BYTES) return {res_ct}_err(\"invalid json\"); }} }}\n"
+                ));
+            } else {
+                self.out.push_str(&format!(
+                    "    if (!end && !nc_raw_json_is_valid(raw)) return {res_ct}_err(\"invalid json\");\n"
+                ));
             }
             for (fi, field) in s.fields.iter().enumerate() {
                 let fname = &field.name;
@@ -4564,13 +4580,11 @@ impl<'a> CGen<'a> {
                 "static inline {res_ct} nc_fn_{name}_from_json(nc_str raw) {{\n",
                 name = s.name,
             ));
-            self.out.push_str("    if (!raw || !nc_raw_json_is_valid(raw)) {\n");
             self.out.push_str(&format!(
-                "        return {res_ct}_err(\"invalid json\");\n"
+                "    if (!raw) return {res_ct}_err(\"invalid json\");\n"
             ));
-            self.out.push_str("    }\n");
             self.out.push_str(&format!(
-                "    return {ct}_from_json_depth(raw, 0);\n"
+                "    return {ct}_from_json_depth(raw, NULL, 0);\n"
             ));
             self.out.push_str("}\n\n");
         }
@@ -4645,7 +4659,7 @@ impl<'a> CGen<'a> {
 
             // Depth-bounded decoder: nc_enum_<E>_from_json_depth
             self.out.push_str(&format!(
-                "static inline {res_ct} {ct}_from_json_depth(const char* raw, int depth) {{\n"
+                "static inline {res_ct} {ct}_from_json_depth(const char* raw, const char* end, int depth) {{\n"
             ));
             self.out.push_str(&format!(
                 "    if (depth >= NC_MAX_JSON_DEPTH) return {res_ct}_err(\"json nesting depth exceeded\");\n"
@@ -4666,13 +4680,16 @@ impl<'a> CGen<'a> {
             self.out.push_str(&format!(
                 "        if (!nc_jx_string(&cur)) return {res_ct}_err(\"invalid json\");\n"
             ));
-            self.out.push_str("        char* vname = nc_jx_decode_string(p, cur.p);\n");
+            self.out.push_str("        const char* __nc_ve = cur.p;\n");
+            self.out.push_str(&format!(
+                "        if (!end) {{ nc_jx_skip_ws(&cur); if (*cur.p != '\\0' || (size_t)(cur.p - raw) > (size_t)NC_MAX_PARSE_BYTES) return {res_ct}_err(\"invalid json\"); }}\n"
+            ));
             for v in e.variants.iter().filter(|v| v.payload.is_none()) {
                 let vname = &v.name;
+                let vlen = vname.len();
                 self.out.push_str(&format!(
-                    "        if (strcmp(vname, \"{vname}\") == 0) {{\n"
+                    "        if (nc_jx_key_eq(p, __nc_ve, \"{vname}\", {vlen}u)) {{\n"
                 ));
-                self.out.push_str("            free(vname);\n");
                 self.out.push_str(&format!(
                     "            out.tag = NC_TAG_{}_{vname};\n",
                     e.name
@@ -4680,36 +4697,37 @@ impl<'a> CGen<'a> {
                 self.out.push_str(&format!("            return {res_ct}_ok(out);\n"));
                 self.out.push_str("        }\n");
             }
-            self.out.push_str("        free(vname);\n");
             self.out.push_str(&format!(
                 "        return {res_ct}_err(\"unknown enum variant\");\n"
             ));
             self.out.push_str("    } else if (*p == '{') {\n");
             self.out.push_str("        nc_jx_obj_cur obj;\n");
             self.out.push_str(&format!(
-                "        if (!nc_jx_obj_begin(p, p + strlen(p), &obj)) return {res_ct}_err(\"invalid json\");\n"
+                "        if (!nc_jx_obj_begin(p, end ? end : (p + strlen(p)), &obj)) return {res_ct}_err(\"invalid json\");\n"
             ));
             self.out.push_str(
                 "        const char* ks = NULL;\n        const char* ke = NULL;\n        const char* vs = NULL;\n        const char* ve = NULL;\n",
             );
             self.out.push_str(&format!(
-                "        if (nc_jx_obj_next(&obj, &ks, &ke, &vs, &ve) != 1) return {res_ct}_err(\"expected enum variant object\");\n"
+                "        int rc1 = nc_jx_obj_next(&obj, &ks, &ke, &vs, &ve);\n        if (rc1 < 0) return {res_ct}_err(\"invalid json\");\n        if (rc1 != 1) return {res_ct}_err(\"expected enum variant object\");\n"
             ));
             self.out.push_str(
                 "        const char* ks2 = NULL;\n        const char* ke2 = NULL;\n        const char* vs2 = NULL;\n        const char* ve2 = NULL;\n",
             );
             self.out.push_str("        int rc2 = nc_jx_obj_next(&obj, &ks2, &ke2, &vs2, &ve2);\n");
             self.out.push_str(&format!(
-                "        if (rc2 != 0) return {res_ct}_err(\"expected single-key object for enum\");\n"
+                "        if (rc2 < 0) return {res_ct}_err(\"invalid json\");\n        if (rc2 != 0) return {res_ct}_err(\"expected single-key object for enum\");\n"
             ));
-            self.out.push_str("        char* vname = nc_jx_decode_string(ks, ke);\n");
+            self.out.push_str(&format!(
+                "        if (!end) {{ const char* __nc_tp = obj.p; while (*__nc_tp == ' ' || *__nc_tp == '\\t' || *__nc_tp == '\\r' || *__nc_tp == '\\n') __nc_tp++; if (*__nc_tp != '\\0' || (size_t)(__nc_tp - raw) > (size_t)NC_MAX_PARSE_BYTES) return {res_ct}_err(\"invalid json\"); }}\n"
+            ));
             for v in e.variants.iter().filter(|v| v.payload.is_some()) {
                 let vname = &v.name;
+                let vlen = vname.len();
                 let pty = v.payload.as_ref().expect("filtered payload");
                 self.out.push_str(&format!(
-                    "        if (strcmp(vname, \"{vname}\") == 0) {{\n"
+                    "        if (nc_jx_key_eq(ks, ke, \"{vname}\", {vlen}u)) {{\n"
                 ));
-                self.out.push_str("            free(vname);\n");
                 self.out.push_str(&format!(
                     "            out.tag = NC_TAG_{}_{vname};\n",
                     e.name
@@ -4726,11 +4744,13 @@ impl<'a> CGen<'a> {
                 self.out.push_str(&format!("            return {res_ct}_ok(out);\n"));
                 self.out.push_str("        }\n");
             }
-            self.out.push_str("        free(vname);\n");
             self.out.push_str(&format!(
                 "        return {res_ct}_err(\"unknown enum variant\");\n"
             ));
             self.out.push_str("    } else {\n");
+            self.out.push_str(&format!(
+                "        if (!end && !nc_raw_json_is_valid(raw)) return {res_ct}_err(\"invalid json\");\n"
+            ));
             self.out.push_str(&format!(
                 "        return {res_ct}_err(\"expected enum json string or object\");\n"
             ));
@@ -4749,13 +4769,11 @@ impl<'a> CGen<'a> {
                 "static inline {res_ct} nc_fn_{name}_from_json(nc_str raw) {{\n",
                 name = e.name,
             ));
-            self.out.push_str("    if (!raw || !nc_raw_json_is_valid(raw)) {\n");
             self.out.push_str(&format!(
-                "        return {res_ct}_err(\"invalid json\");\n"
+                "    if (!raw) return {res_ct}_err(\"invalid json\");\n"
             ));
-            self.out.push_str("    }\n");
             self.out.push_str(&format!(
-                "    return {ct}_from_json_depth(raw, 0);\n"
+                "    return {ct}_from_json_depth(raw, NULL, 0);\n"
             ));
             self.out.push_str("}\n\n");
         }
