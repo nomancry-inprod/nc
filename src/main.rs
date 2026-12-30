@@ -58,6 +58,8 @@ mod perceus_opt;
 mod loop_guard;
 mod range_opt;
 #[allow(dead_code)]
+mod rec_opt;
+#[allow(dead_code)]
 mod replay_diff;
 #[allow(dead_code)]
 mod replay_record;
@@ -71,7 +73,11 @@ mod prove_suggest;
 mod publish;
 mod semantic_diff;
 #[allow(dead_code)]
+mod simd_map_gen;
+#[allow(dead_code)]
 mod snapshot;
+#[allow(dead_code)]
+mod sso_runtime;
 #[allow(dead_code)]
 mod test_gen;
 #[allow(dead_code)]

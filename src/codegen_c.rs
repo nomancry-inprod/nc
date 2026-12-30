@@ -4517,22 +4517,64 @@ impl<'a> CGen<'a> {
             self.out.push_str("    memset(&out, 0, sizeof(out));\n");
             if !s.fields.is_empty() {
                 let nf = s.fields.len();
+                let fast_scalar: Vec<bool> = s
+                    .fields
+                    .iter()
+                    .map(|field| {
+                        matches!(field.ty, Type::I64 | Type::Bool)
+                            && self.slot_box(&s.name, true, &field.ty).is_none()
+                    })
+                    .collect();
+                let has_fast_scalar = fast_scalar.iter().any(|&b| b);
                 self.out.push_str("    const char* err_msg = \"invalid json\";\n");
                 self.out.push_str("    const char* vs = NULL;\n");
                 self.out.push_str("    const char* ve = NULL;\n");
                 self.out.push_str(&format!(
                     "    const char* __nc_fvs[{nf}] = {{0}};\n    const char* __nc_fve[{nf}] = {{0}};\n    size_t __nc_found = 0u;\n"
                 ));
-                self.out.push_str(
-                    "    { nc_jx_cur __nc_c; __nc_c.p = p + 1; __nc_c.depth = end ? 0 : 1; __nc_c.err = 0; nc_jx_skip_ws(&__nc_c); if (*__nc_c.p != '}') { for (;;) { const char* __nc_ks; const char* __nc_ke; const char* __nc_vs; const char* __nc_ve; nc_jx_skip_ws(&__nc_c); if (*__nc_c.p != '\"') { __nc_c.err = 1; break; } __nc_ks = __nc_c.p; if (!nc_jx_string(&__nc_c)) break; __nc_ke = __nc_c.p; nc_jx_skip_ws(&__nc_c); if (*__nc_c.p != ':') { __nc_c.err = 1; break; } __nc_c.p++; nc_jx_skip_ws(&__nc_c); __nc_vs = __nc_c.p; if (!nc_jx_value(&__nc_c)) break; __nc_ve = __nc_c.p;\n"
-                );
-                for (fi, field) in s.fields.iter().enumerate() {
-                    let fname = &field.name;
-                    let flen = fname.len();
-                    let kw = if fi == 0 { "if" } else { "else if" };
+                if has_fast_scalar {
+                    self.out.push_str(
+                        "    { nc_jx_cur __nc_c; __nc_c.p = p + 1; __nc_c.depth = end ? 0 : 1; __nc_c.err = 0; nc_jx_skip_ws(&__nc_c); if (*__nc_c.p != '}') { for (;;) { const char* __nc_ks; const char* __nc_ke; const char* __nc_vs; const char* __nc_ve; int __nc_match = -1; int __nc_inline_ok = 0; nc_jx_skip_ws(&__nc_c); if (*__nc_c.p != '\"') { __nc_c.err = 1; break; } __nc_ks = __nc_c.p; if (!nc_jx_string(&__nc_c)) break; __nc_ke = __nc_c.p; nc_jx_skip_ws(&__nc_c); if (*__nc_c.p != ':') { __nc_c.err = 1; break; } __nc_c.p++; nc_jx_skip_ws(&__nc_c); __nc_vs = __nc_c.p;\n"
+                    );
+                    for (fi, field) in s.fields.iter().enumerate() {
+                        let fname = &field.name;
+                        let flen = fname.len();
+                        let kw = if fi == 0 { "if" } else { "else if" };
+                        self.out.push_str(&format!(
+                            "        {kw} (nc_jx_key_eq(__nc_ks, __nc_ke, \"{fname}\", {flen}u)) {{ __nc_match = {fi};"
+                        ));
+                        if fast_scalar[fi] {
+                            match field.ty {
+                                Type::I64 => {
+                                    self.out.push_str(&format!(
+                                        " if (!__nc_fvs[{fi}]) {{ const char* __nc_np = __nc_c.p; int __nc_neg = 0; if (*__nc_np == '-') {{ __nc_neg = 1; __nc_np++; }} if (*__nc_np == '0') {{ __nc_np++; if (*__nc_np != '.' && *__nc_np != 'e' && *__nc_np != 'E' && !(*__nc_np >= '0' && *__nc_np <= '9')) {{ out.{fname} = 0; __nc_c.p = __nc_np; __nc_fvs[{fi}] = __nc_vs; __nc_fve[{fi}] = NULL; __nc_inline_ok = 1; }} }} else if (*__nc_np >= '1' && *__nc_np <= '9') {{ uint64_t __nc_acc = (uint64_t)(*__nc_np - '0'); uint64_t __nc_lim = __nc_neg ? ((uint64_t)INT64_MAX + 1u) : (uint64_t)INT64_MAX; int __nc_ov = 0; __nc_np++; while (*__nc_np >= '0' && *__nc_np <= '9') {{ uint64_t __nc_d = (uint64_t)(*__nc_np - '0'); if (__nc_acc > (__nc_lim - __nc_d) / 10u) {{ __nc_ov = 1; break; }} __nc_acc = __nc_acc * 10u + __nc_d; __nc_np++; }} if (!__nc_ov && *__nc_np != '.' && *__nc_np != 'e' && *__nc_np != 'E') {{ out.{fname} = __nc_neg ? (__nc_acc == (uint64_t)INT64_MAX + 1u ? INT64_MIN : -(int64_t)__nc_acc) : (int64_t)__nc_acc; __nc_c.p = __nc_np; __nc_fvs[{fi}] = __nc_vs; __nc_fve[{fi}] = NULL; __nc_inline_ok = 1; }} }} }}"
+                                    ));
+                                }
+                                Type::Bool => {
+                                    self.out.push_str(&format!(
+                                        " if (!__nc_fvs[{fi}]) {{ if (__nc_c.p[0] == 't' && __nc_c.p[1] == 'r' && __nc_c.p[2] == 'u' && __nc_c.p[3] == 'e') {{ out.{fname} = true; __nc_c.p += 4; __nc_fvs[{fi}] = __nc_vs; __nc_fve[{fi}] = NULL; __nc_inline_ok = 1; }} else if (__nc_c.p[0] == 'f' && __nc_c.p[1] == 'a' && __nc_c.p[2] == 'l' && __nc_c.p[3] == 's' && __nc_c.p[4] == 'e') {{ out.{fname} = false; __nc_c.p += 5; __nc_fvs[{fi}] = __nc_vs; __nc_fve[{fi}] = NULL; __nc_inline_ok = 1; }} }}"
+                                    ));
+                                }
+                                _ => {}
+                            }
+                        }
+                        self.out.push_str(" }\n");
+                    }
                     self.out.push_str(&format!(
-                        "        {kw} (!__nc_fvs[{fi}] && nc_jx_key_eq(__nc_ks, __nc_ke, \"{fname}\", {flen}u)) {{ __nc_fvs[{fi}] = __nc_vs; __nc_fve[{fi}] = __nc_ve; if (++__nc_found == {nf}u && end) break; }}\n"
+                        "        if (__nc_inline_ok) {{ if (++__nc_found == {nf}u && end) break; }} else {{ if (!nc_jx_value(&__nc_c)) break; __nc_ve = __nc_c.p; if (__nc_match >= 0 && !__nc_fvs[__nc_match]) {{ __nc_fvs[__nc_match] = __nc_vs; __nc_fve[__nc_match] = __nc_ve; if (++__nc_found == {nf}u && end) break; }} }}\n"
                     ));
+                } else {
+                    self.out.push_str(
+                        "    { nc_jx_cur __nc_c; __nc_c.p = p + 1; __nc_c.depth = end ? 0 : 1; __nc_c.err = 0; nc_jx_skip_ws(&__nc_c); if (*__nc_c.p != '}') { for (;;) { const char* __nc_ks; const char* __nc_ke; const char* __nc_vs; const char* __nc_ve; nc_jx_skip_ws(&__nc_c); if (*__nc_c.p != '\"') { __nc_c.err = 1; break; } __nc_ks = __nc_c.p; if (!nc_jx_string(&__nc_c)) break; __nc_ke = __nc_c.p; nc_jx_skip_ws(&__nc_c); if (*__nc_c.p != ':') { __nc_c.err = 1; break; } __nc_c.p++; nc_jx_skip_ws(&__nc_c); __nc_vs = __nc_c.p; if (!nc_jx_value(&__nc_c)) break; __nc_ve = __nc_c.p;\n"
+                    );
+                    for (fi, field) in s.fields.iter().enumerate() {
+                        let fname = &field.name;
+                        let flen = fname.len();
+                        let kw = if fi == 0 { "if" } else { "else if" };
+                        self.out.push_str(&format!(
+                            "        {kw} (!__nc_fvs[{fi}] && nc_jx_key_eq(__nc_ks, __nc_ke, \"{fname}\", {flen}u)) {{ __nc_fvs[{fi}] = __nc_vs; __nc_fve[{fi}] = __nc_ve; if (++__nc_found == {nf}u && end) break; }}\n"
+                        ));
+                    }
                 }
                 self.out.push_str(&format!(
                     "        nc_jx_skip_ws(&__nc_c); if (*__nc_c.p == ',') {{ __nc_c.p++; continue; }} if (*__nc_c.p == '}}') break; __nc_c.err = 1; break; }} }} if (__nc_c.err || (!end && *__nc_c.p != '}}')) return {res_ct}_err(\"invalid json\"); if (!end) {{ __nc_c.p++; nc_jx_skip_ws(&__nc_c); if (*__nc_c.p != '\\0' || (size_t)(__nc_c.p - raw) > (size_t)NC_MAX_PARSE_BYTES) return {res_ct}_err(\"invalid json\"); }} }}\n"
@@ -4544,18 +4586,36 @@ impl<'a> CGen<'a> {
             }
             for (fi, field) in s.fields.iter().enumerate() {
                 let fname = &field.name;
-                self.out.push_str(&format!(
-                    "    if (!__nc_fvs[{fi}]) {{ err_msg = \"missing field: {fname}\"; goto fail; }}\n    vs = __nc_fvs[{fi}]; ve = __nc_fve[{fi}];\n"
-                ));
-                self.emit_json_decode_slot(
-                    &s.name,
-                    true,
-                    &field.ty,
-                    &format!("out.{fname}"),
-                    fname,
-                    "depth + 1",
-                    &format!("f{fname}"),
-                );
+                let is_fast = matches!(field.ty, Type::I64 | Type::Bool)
+                    && self.slot_box(&s.name, true, &field.ty).is_none();
+                if is_fast {
+                    self.out.push_str(&format!(
+                        "    if (!__nc_fvs[{fi}]) {{ err_msg = \"missing field: {fname}\"; goto fail; }}\n    if (__nc_fve[{fi}]) {{\n    vs = __nc_fvs[{fi}]; ve = __nc_fve[{fi}];\n"
+                    ));
+                    self.emit_json_decode_slot(
+                        &s.name,
+                        true,
+                        &field.ty,
+                        &format!("out.{fname}"),
+                        fname,
+                        "depth + 1",
+                        &format!("f{fname}"),
+                    );
+                    self.out.push_str("    }\n");
+                } else {
+                    self.out.push_str(&format!(
+                        "    if (!__nc_fvs[{fi}]) {{ err_msg = \"missing field: {fname}\"; goto fail; }}\n    vs = __nc_fvs[{fi}]; ve = __nc_fve[{fi}];\n"
+                    ));
+                    self.emit_json_decode_slot(
+                        &s.name,
+                        true,
+                        &field.ty,
+                        &format!("out.{fname}"),
+                        fname,
+                        "depth + 1",
+                        &format!("f{fname}"),
+                    );
+                }
             }
             self.out.push_str(&format!("    return {res_ct}_ok(out);\n"));
             if !s.fields.is_empty() {
@@ -11667,13 +11727,23 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     (Type::Map(_, _), "get") => {
                         let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
                         let kc = self.emit_expr(&args[0], f, indent, prelude);
-                        let kc = self.maybe_materialize_temp(&args[0], kc, indent, prelude);
+                        // Borrow key when already a live local `Ident` (lookup never retains it).
+                        let kc = if matches!(&args[0].kind, ExprKind::Ident(_)) {
+                            kc
+                        } else {
+                            self.maybe_materialize_temp(&args[0], kc, indent, prelude)
+                        };
                         format!("{}_get({}, {})", self.c_type(&recv_ty), rc, kc)
                     }
                     (Type::Map(_, _), "has") => {
                         let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
                         let kc = self.emit_expr(&args[0], f, indent, prelude);
-                        let kc = self.maybe_materialize_temp(&args[0], kc, indent, prelude);
+                        // Borrow key when already a live local `Ident` (lookup never retains it).
+                        let kc = if matches!(&args[0].kind, ExprKind::Ident(_)) {
+                            kc
+                        } else {
+                            self.maybe_materialize_temp(&args[0], kc, indent, prelude)
+                        };
                         format!("{}_has({}, {})", self.c_type(&recv_ty), rc, kc)
                     }
                     (Type::Map(_, _), "remove") => {

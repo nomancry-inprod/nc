@@ -828,6 +828,24 @@ NC_RT_API void nc_str_rc_lock(nc_str_rc_shard* sh);
 NC_RT_API void nc_str_rc_unlock(nc_str_rc_shard* sh);
 #endif
 
+#if defined(__GNUC__) || defined(__clang__)
+#define NC_RT_LIKELY(x) __builtin_expect(!!(x), 1)
+#define NC_RT_UNLIKELY(x) __builtin_expect(!!(x), 0)
+#else
+#define NC_RT_LIKELY(x) (x)
+#define NC_RT_UNLIKELY(x) (x)
+#endif
+
+/* Inline fast-path lock wrappers: nc_str_rc_mt is set to 1 strictly before spawning
+ * any thread or creating a channel (establishing happens-before), and never reverts
+ * to 0. Avoids out-of-line NC_RT_API calls when running single-threaded. */
+static inline void nc_str_rc_lock_fast(nc_str_rc_shard* sh) {
+    if (NC_RT_UNLIKELY(nc_str_rc_mt)) nc_str_rc_lock(sh);
+}
+static inline void nc_str_rc_unlock_fast(nc_str_rc_shard* sh) {
+    if (NC_RT_UNLIKELY(nc_str_rc_mt)) nc_str_rc_unlock(sh);
+}
+
 /*
  * True when `p` points into the program file, as every string literal does. Such a
  * string is never in the table, so the lock can be skipped: a literal used by all
@@ -1052,7 +1070,7 @@ static inline void nc_str_cc_flush_shard(nc_str_rc_shard* sh) {
 static inline char* nc_str_own(char* ptr) {
     if (!ptr) return NULL;
     nc_str_rc_shard* sh = nc_str_rc_shard_of((uintptr_t)ptr);
-    nc_str_rc_lock(sh);
+    nc_str_rc_lock_fast(sh);
     if (sh->cap == 0U || (sh->used + 1U) * 10U >= sh->cap * 7U) {
         nc_str_rc_grow(sh);
     }
@@ -1063,7 +1081,7 @@ static inline char* nc_str_own(char* ptr) {
     while (sh->tab[idx].state != 0U) {
         if (sh->tab[idx].state == 1U && sh->tab[idx].ptr == key) {
             sh->tab[idx].rc++;
-            nc_str_rc_unlock(sh);
+            nc_str_rc_unlock_fast(sh);
             return ptr;
         }
         if (sh->tab[idx].state == 2U && first_tomb == sh->cap) {
@@ -1080,8 +1098,8 @@ static inline char* nc_str_own(char* ptr) {
     sh->tab[ins].secret = false;
     sh->tab[ins].state = 1U;
     nc_str_rc_live_add(sh, 1);
-    if (nc_str_rc_mt) nc_str_rc_bump_len_gen(sh);
-    nc_str_rc_unlock(sh);
+    if (NC_RT_UNLIKELY(nc_str_rc_mt)) nc_str_rc_bump_len_gen(sh);
+    nc_str_rc_unlock_fast(sh);
     return ptr;
 }
 
@@ -1090,7 +1108,7 @@ static inline nc_str nc_str_inc(nc_str s) {
     nc_str_cc_flush_if((uintptr_t)s);
     nc_str_rc_shard* sh = nc_str_rc_shard_of((uintptr_t)s);
     if (nc_str_rc_live_fast(sh) == 0) return s;
-    nc_str_rc_lock(sh);
+    nc_str_rc_lock_fast(sh);
     if (sh->cap > 0U) {
         size_t mask = sh->cap - 1U;
         uintptr_t key = (uintptr_t)s;
@@ -1103,7 +1121,7 @@ static inline nc_str nc_str_inc(nc_str s) {
             idx = (idx + 1U) & mask;
         }
     }
-    nc_str_rc_unlock(sh);
+    nc_str_rc_unlock_fast(sh);
     return s;
 }
 
@@ -1115,7 +1133,7 @@ static inline void nc_str_release(nc_str s, bool wipe) {
     nc_str_rc_shard* sh = nc_str_rc_shard_of((uintptr_t)s);
     if (nc_str_rc_live_fast(sh) == 0) return;
     uintptr_t to_free = 0U;
-    nc_str_rc_lock(sh);
+    nc_str_rc_lock_fast(sh);
     if (sh->cap > 0U) {
         size_t mask = sh->cap - 1U;
         uintptr_t key = (uintptr_t)s;
@@ -1137,7 +1155,7 @@ static inline void nc_str_release(nc_str s, bool wipe) {
             idx = (idx + 1U) & mask;
         }
     }
-    nc_str_rc_unlock(sh);
+    nc_str_rc_unlock_fast(sh);
     if (to_free != 0U) {
         if (wipe) nc_zeroize((void*)to_free, strlen((const char*)to_free));
         free((void*)to_free);
@@ -1157,9 +1175,9 @@ static inline int64_t nc_str_rc_live(void) {
     int64_t v = 0;
     size_t i;
     for (i = 0; i < NC_STR_RC_SHARDS; i++) {
-        nc_str_rc_lock(&nc_str_rc_shards[i]);
+        nc_str_rc_lock_fast(&nc_str_rc_shards[i]);
         v += nc_str_rc_shards[i].live;
-        nc_str_rc_unlock(&nc_str_rc_shards[i]);
+        nc_str_rc_unlock_fast(&nc_str_rc_shards[i]);
     }
     return v;
 }
@@ -1192,7 +1210,7 @@ static NC_STR_LEN_NOINLINE int64_t nc_str_len_slow(nc_str s, nc_str_rc_shard* sh
     uintptr_t key = (uintptr_t)s;
     int64_t res = -1;
     if (!nc_str_is_static(s) && nc_str_rc_live_fast(sh) > 0) {
-        nc_str_rc_lock(sh);
+        nc_str_rc_lock_fast(sh);
         if (sh->cap > 0U) {
             size_t mask = sh->cap - 1U;
             size_t idx = nc_str_rc_hash(key) & mask;
@@ -1204,7 +1222,7 @@ static NC_STR_LEN_NOINLINE int64_t nc_str_len_slow(nc_str s, nc_str_rc_shard* sh
                 idx = (idx + 1U) & mask;
             }
         }
-        nc_str_rc_unlock(sh);
+        nc_str_rc_unlock_fast(sh);
     }
     bool from_rc = (res >= 0);
     if (!from_rc) res = (int64_t)strlen(s);
@@ -1543,7 +1561,7 @@ static inline nc_str nc_str_concat(nc_str a, nc_str b) {
 static inline char* nc_str_own_cap(char* ptr, size_t len, size_t cap) {
     if (!ptr) return NULL;
     nc_str_rc_shard* sh = nc_str_rc_shard_of((uintptr_t)ptr);
-    nc_str_rc_lock(sh);
+    nc_str_rc_lock_fast(sh);
     if (sh->cap == 0U || (sh->used + 1U) * 10U >= sh->cap * 7U) {
         nc_str_rc_grow(sh);
     }
@@ -1557,7 +1575,7 @@ static inline char* nc_str_own_cap(char* ptr, size_t len, size_t cap) {
             sh->tab[idx].len = len;
             sh->tab[idx].cap = cap;
             nc_str_rc_bump_len_gen(sh);
-            nc_str_rc_unlock(sh);
+            nc_str_rc_unlock_fast(sh);
             return ptr;
         }
         if (sh->tab[idx].state == 2U && first_tomb == sh->cap) {
@@ -1574,8 +1592,8 @@ static inline char* nc_str_own_cap(char* ptr, size_t len, size_t cap) {
     sh->tab[ins].secret = false;
     sh->tab[ins].state = 1U;
     nc_str_rc_live_add(sh, 1);
-    if (nc_str_rc_mt) nc_str_rc_bump_len_gen(sh);
-    nc_str_rc_unlock(sh);
+    if (NC_RT_UNLIKELY(nc_str_rc_mt)) nc_str_rc_bump_len_gen(sh);
+    nc_str_rc_unlock_fast(sh);
     return ptr;
 }
 
@@ -1666,7 +1684,7 @@ static inline nc_str nc_str_concat_take(nc_str a, nc_str b) {
             size_t la = 0U;
             size_t cap = 0U;
             bool unique = false;
-            nc_str_rc_lock(sh);
+            nc_str_rc_lock_fast(sh);
             if (sh->cap > 0U) {
                 size_t mask = sh->cap - 1U;
                 uintptr_t key = (uintptr_t)a;
@@ -1691,7 +1709,7 @@ static inline nc_str nc_str_concat_take(nc_str a, nc_str b) {
                                 } else {
                                     nc_str_rc_bump_len_gen(sh);
                                 }
-                                nc_str_rc_unlock(sh);
+                                nc_str_rc_unlock_fast(sh);
                                 return a;
                             }
                             /* Remove old table entry before realloc so moved pointers re-hash cleanly. */
@@ -1708,7 +1726,7 @@ static inline nc_str nc_str_concat_take(nc_str a, nc_str b) {
                     idx = (idx + 1U) & mask;
                 }
             }
-            nc_str_rc_unlock(sh);
+            nc_str_rc_unlock_fast(sh);
             if (unique) {
                 size_t needed = la + lb + 1U;
                 size_t new_cap = nc_str_next_cap(cap, needed);
@@ -4259,7 +4277,16 @@ static inline uint64_t nc_siphash(const void* in, size_t inlen, uint64_t k0, uin
         for (i = 0; i < NC_SIP_C_ROUNDS; i++) NC_SIP_ROUND;
         v0 ^= m;
     }
-    for (i = 0; i < (int)left; i++) b |= ((uint64_t)ni[i]) << (8 * i);
+    switch (left) {
+    case 7: b |= ((uint64_t)ni[6]) << 48; /* fall through */
+    case 6: b |= ((uint64_t)ni[5]) << 40; /* fall through */
+    case 5: b |= ((uint64_t)ni[4]) << 32; /* fall through */
+    case 4: b |= ((uint64_t)ni[3]) << 24; /* fall through */
+    case 3: b |= ((uint64_t)ni[2]) << 16; /* fall through */
+    case 2: b |= ((uint64_t)ni[1]) << 8;  /* fall through */
+    case 1: b |= ((uint64_t)ni[0]);       /* fall through */
+    case 0: break;
+    }
     v3 ^= b;
     for (i = 0; i < NC_SIP_C_ROUNDS; i++) NC_SIP_ROUND;
     v0 ^= b;
@@ -4323,6 +4350,10 @@ static inline uint32_t nc_eq_i64_hash(int64_t key) {
     return (uint32_t)(x >> 32);
 }
 static inline uint32_t nc_eq_bool_hash(bool key) { return nc_eq_i64_hash(key ? 1 : 0); }
+static inline uint64_t nc_eq_str_hash_len(const char* s, size_t len) {
+    if (!s) return nc_siphash("", 0, nc_map_seed[0], nc_map_seed[1]);
+    return nc_siphash(s, len, nc_map_seed[0], nc_map_seed[1]);
+}
 static inline uint32_t nc_eq_str_hash(nc_str key) {
     if (!key) return (uint32_t)nc_siphash("", 0, nc_map_seed[0], nc_map_seed[1]);
     return (uint32_t)nc_siphash(key, strlen(key), nc_map_seed[0], nc_map_seed[1]);
@@ -8709,33 +8740,35 @@ static inline int nc_jx_hexval(char ch) {
 }
 
 static inline int nc_jx_string(nc_jx_cur* c) {
-    if (*c->p != '"') { c->err = 1; return 0; }
-    c->p++;
+    const char* p = c->p;
+    if (*p != '"') { c->err = 1; return 0; }
+    p++;
     for (;;) {
-        unsigned char ch = (unsigned char)*c->p;
-        if (ch == '\0') { c->err = 1; return 0; }
-        if (ch == '"') { c->p++; return 1; }
-        if (ch < 0x20u) { c->err = 1; return 0; }
+        unsigned char ch = (unsigned char)*p;
+        while (ch >= 0x20u && ch < 0x80u && ch != '"' && ch != '\\') {
+            ch = (unsigned char)*++p;
+        }
+        if (ch == '"') { c->p = p + 1; return 1; }
+        if (ch < 0x20u) { c->p = p; c->err = 1; return 0; }
         if (ch == '\\') {
-            char e = c->p[1];
+            char e = p[1];
             if (e == '"' || e == '\\' || e == '/' || e == 'b' || e == 'f' || e == 'n' || e == 'r' || e == 't') {
-                c->p += 2;
+                p += 2;
             } else if (e == 'u') {
                 int k;
                 for (k = 0; k < 4; k++) {
-                    if (nc_jx_hexval(c->p[2 + k]) < 0) { c->err = 1; return 0; }
+                    if (nc_jx_hexval(p[2 + k]) < 0) { c->p = p; c->err = 1; return 0; }
                 }
-                c->p += 6;
+                p += 6;
             } else {
+                c->p = p;
                 c->err = 1;
                 return 0;
             }
-        } else if (ch < 0x80u) {
-            c->p++;
         } else {
-            size_t n = nc_jx_utf8_len((const unsigned char*)c->p);
-            if (n == 0u) { c->err = 1; return 0; }
-            c->p += n;
+            size_t n = nc_jx_utf8_len((const unsigned char*)p);
+            if (n == 0u) { c->p = p; c->err = 1; return 0; }
+            p += n;
         }
     }
 }
