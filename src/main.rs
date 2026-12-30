@@ -47,6 +47,7 @@ mod sbom_spdx;
 mod semver;
 mod sha256;
 mod term;
+mod tiers;
 #[allow(dead_code)]
 mod simd;
 mod tester;
@@ -1248,10 +1249,28 @@ fn verify_lock_preflight_mode(
             )
             .with_patch("run `nc lock` to generate nc.lock")]);
         }
+        warn_experimental_dependencies(manifest_path, manifest);
         return Ok(loader::LoadContext::default());
     }
+    warn_experimental_dependencies(manifest_path, manifest);
     let locked = lockfile::verify_lockfile(manifest_path, manifest)?;
     Ok(loader::LoadContext::from_locked(base, manifest, &locked))
+}
+
+/// Prints a non-fatal `W263_PKG_EXPERIMENTAL` warning for each experimental
+/// dependency declared in `nc.toml`, based on `packages/TIERS.toml`.
+fn warn_experimental_dependencies(manifest_path: &Path, manifest: &manifest::Manifest) {
+    for d in tiers::experimental_dependency_warnings(manifest_path, &manifest.dependencies) {
+        term::eprint_diag(&d);
+    }
+}
+
+/// Prints warnings in `--ai` mode without breaking the single JSON document on stdout.
+fn warn_experimental_dependencies_ai(manifest_path: &Path, manifest: &manifest::Manifest) {
+    let warns = tiers::experimental_dependency_warnings(manifest_path, &manifest.dependencies);
+    if !warns.is_empty() {
+        eprintln!("{}", diag::format_json_report(&warns));
+    }
 }
 
 fn print_diags(diags: &[diag::Diagnostic], ai_mode: bool) {
@@ -4336,6 +4355,11 @@ fn main() {
                     exit(1);
                 }
             };
+            if parsed.ai_mode {
+                warn_experimental_dependencies_ai(&mp, &m);
+            } else {
+                warn_experimental_dependencies(&mp, &m);
+            }
             let lock_start = std::time::Instant::now();
             let result = if check_only {
                 lockfile::verify_lockfile(&mp, &m)
@@ -4400,6 +4424,11 @@ fn main() {
                     exit(1);
                 }
             };
+            if parsed.ai_mode {
+                warn_experimental_dependencies_ai(&mp, &m);
+            } else {
+                warn_experimental_dependencies(&mp, &m);
+            }
             let fetch_start = std::time::Instant::now();
             match lockfile::fetch_locked(&mp, &m) {
                 Ok(deps) => {
@@ -5534,15 +5563,24 @@ fn main() {
                     Some(mp) => audit::yanked_lock_warnings(&mp),
                     None => Vec::new(),
                 };
+                let tier_warns = match resolve_manifest_path(&parsed) {
+                    Some(mp) => manifest_opt
+                        .as_ref()
+                        .map(|m| tiers::experimental_dependency_warnings(&mp, &m.dependencies))
+                        .unwrap_or_default(),
+                    None => Vec::new(),
+                };
+                let mut warns = yank_warns;
+                warns.extend(tier_warns);
                 if sarif_mode {
                     match load_and_check_with_policy_ctx(&path, &pol, Some(&load_ctx)) {
                         Ok((m, _)) => {
-                            let mut warns = yank_warns.clone();
-                            warns.extend(audit::ct_secret_flow_warnings(&path, &m));
-                            println!("{}", audit::render_sarif(&path, &m, &warns));
+                            let mut all_warns = warns.clone();
+                            all_warns.extend(audit::ct_secret_flow_warnings(&path, &m));
+                            println!("{}", audit::render_sarif(&path, &m, &all_warns));
                         }
                         Err(mut all_diags) => {
-                            all_diags.extend(yank_warns);
+                            all_diags.extend(warns);
                             let m = load_and_parse(&path)
                                 .map(|(_, m)| m)
                                 .unwrap_or_else(|_| ast::Module {
@@ -5569,12 +5607,12 @@ fn main() {
                 } else if parsed.ai_mode {
                     match load_and_check_with_policy_ctx(&path, &pol, Some(&load_ctx)) {
                         Ok((m, _)) => {
-                            let mut warns = yank_warns.clone();
-                            warns.extend(audit::ct_secret_flow_warnings(&path, &m));
-                            println!("{}", audit::render_audit_json(&m, &warns));
+                            let mut all_warns = warns.clone();
+                            all_warns.extend(audit::ct_secret_flow_warnings(&path, &m));
+                            println!("{}", audit::render_audit_json(&m, &all_warns));
                         }
                         Err(mut all_diags) => {
-                            all_diags.extend(yank_warns);
+                            all_diags.extend(warns);
                             let m = load_and_parse(&path)
                                 .map(|(_, m)| m)
                                 .unwrap_or_else(|_| ast::Module {
@@ -5602,7 +5640,7 @@ fn main() {
                     match load_and_check_with_policy_ctx(&path, &pol, Some(&load_ctx)) {
                         Ok((m, _)) => {
                             print!("{}", audit::render_audit(&m));
-                            for w in &yank_warns {
+                            for w in &warns {
                                 term::eprint_diag(w);
                             }
                             for w in audit::ct_secret_flow_warnings(&path, &m) {
@@ -5613,7 +5651,7 @@ fn main() {
                             for d in &diags {
                                 term::eprint_diag(&d);
                             }
-                            for w in &yank_warns {
+                            for w in &warns {
                                 term::eprint_diag(w);
                             }
                             exit(1);

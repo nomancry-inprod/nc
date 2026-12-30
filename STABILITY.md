@@ -1,6 +1,6 @@
 # Nomancry Stability & Compatibility Policy (`STABILITY.md`)
 
-> **Repository baseline:** `nc` crate version `4.0.0` (`Cargo.toml`, `112 stable, 6 experimental; 18 runtime/product surfaces`).
+> **Repository baseline:** `nc` crate version `4.0.0` (`Cargo.toml`, `118 stable, 0 experimental; 18 runtime/product surfaces`).
 
 This document defines Nomancry's stability tiers, Semantic Versioning (SemVer 2.0.0) rules, breaking-change boundaries, error-code compatibility, and deprecation policy.
 
@@ -22,7 +22,7 @@ A package is `stable` only when all of these are true:
 
 The generated lists below are checked in CI against `packages/TIERS.toml`. To refresh the human-readable list after a deliberate index change, run `python scripts/check_package_tiers.py --write-docs`, then run it without arguments to verify. A new package starts experimental.
 
-An `nc` CLI warning for experimental dependencies could make these tiers easier to discover; that is a follow-up and is not part of this policy change.
+The `nc` CLI emits `W263_PKG_EXPERIMENTAL` (stderr, non-fatal; also present in `nc audit --ai` and `--sarif`) when a project's `nc.toml` declares a dependency listed as experimental in `packages/TIERS.toml`. The warning is derived from the checked-in index, so it disappears automatically once a package is promoted.
 
 ### Runtime and product surfaces
 

@@ -599,6 +599,12 @@ const CT_SARIF_RULES: &[(&str, &str, &str, &str)] = &[
         "warning",
     ),
     (
+        "W263_PKG_EXPERIMENTAL",
+        "Experimental dependency in manifest",
+        "Dependency is marked experimental in STABILITY.md (packages/TIERS.toml); no compatibility promise is made.",
+        "warning",
+    ),
+    (
         "NC_CAPABILITY_SURFACE",
         "Function capability surface declaration",
         "Documents declared effects/capabilities for security review.",

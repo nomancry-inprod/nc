@@ -2,7 +2,7 @@
   "name": "vscode-nc",
   "displayName": "Nomancry Language Support",
   "description": "Syntax highlighting, snippets, zero-dependency LSP integration, native DAP debugging, docs, benchmarks, and Wasm build commands for the Nomancry systems language.",
-  "version": "3.4.0",
+  "version": "4.0.0",
   "publisher": "benthica",
   "license": "MIT",
   "engines": {
@@ -17,7 +17,7 @@
   ],
   "keywords": [
     "nc",
-    "isr",
+    "nomancry",
     "systems",
     "capabilities",
     "contracts",
@@ -30,7 +30,7 @@
     "url": "https://github.com/nomancry-inprod/nomancry.git",
     "directory": "editors/vscode-nc"
   },
-  "homepage": "https://benthica.github.io/nc/",
+  "homepage": "https://nomancry-inprod.github.io/nomancry/",
   "bugs": {
     "url": "https://github.com/nomancry-inprod/nomancry/issues"
   },
@@ -215,6 +215,10 @@
       {
         "command": "nc.debugCurrentFile",
         "title": "Nomancry: Debug Current File (DAP)"
+      },
+      {
+        "command": "nc.showSuggestedPatch",
+        "title": "Nomancry: Show Suggested Patch"
       }
     ]
   }

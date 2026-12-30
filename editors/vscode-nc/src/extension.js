@@ -75,7 +75,7 @@ class NomancryLspClient {
           publishDiagnostics: {},
         },
       },
-      clientInfo: { name: 'vscode-nc', version: '3.2.0' },
+      clientInfo: { name: 'vscode-nc', version: '4.0.0' },
     }).then((result) => {
       this.initialized = true;
       this.notify('initialized', {});
@@ -582,6 +582,10 @@ function activate(context) {
   // Commands
   context.subscriptions.push(
     vscode.commands.registerCommand('nc.restartLsp', () => restartClient()),
+    vscode.commands.registerCommand('nc.showSuggestedPatch', async (patch) => {
+      const text = typeof patch === 'string' && patch ? patch : 'No suggested patch provided.';
+      await vscode.window.showInformationMessage(text);
+    }),
     vscode.commands.registerCommand('nc.formatDocument', async () => {
       const editor = vscode.window.activeTextEditor;
       if (!editor || editor.document.languageId !== LANGUAGE_ID) {

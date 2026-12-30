@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## 4.0.0
+
+- Sync extension with Nomancry `v4.0.0` (`defer`, `provide`, LIFO cleanup, `nc verify`, ML-DSA-65 lock verification, and 17th MCP tool).
+- Add one-click LSP Quick Fix for compiler `suggested_patch` diagnostics: directly applicable patches (such as `E203_IMMUTABLE_ASSIGN` and `E206_UNKNOWN_CAPABILITY` typos) apply a workspace edit; advisory hints surface via **Nomancry: Show Suggested Patch**.
+- Update homepage to `nomancry-inprod.github.io/nomancry` and align Marketplace keywords with the Nomancry brand.
+
 ## 3.5.0
 
 - Sync extension with Nomancry `v3.5.0` (LSP `signatureHelp`, `references`, `rename`, `workspace/symbol`, `semanticTokens/full`, UTF-16 safety, DAP breakpoint/stepping fixes, and `102` stable stdlib packages).

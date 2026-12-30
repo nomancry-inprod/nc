@@ -192,14 +192,23 @@ fn format_lsp_diagnostic(text: &str, d: &crate::diag::Diagnostic) -> String {
         Some(patch) if !patch.is_empty() => format!("{}\nhint: {}", d.message, patch),
         _ => d.message.clone(),
     };
+    let data = match &d.suggested_patch {
+        Some(patch) if !patch.is_empty() => format!(
+            ",\"data\":{{\"code\":\"{}\",\"suggestedPatch\":\"{}\"}}",
+            json_escape(d.code),
+            json_escape(patch)
+        ),
+        _ => String::new(),
+    };
     format!(
-        "{{\"range\":{{\"start\":{{\"line\":{},\"character\":{}}},\"end\":{{\"line\":{},\"character\":{}}}}},\"severity\":1,\"code\":\"{}\",\"source\":\"nc\",\"message\":\"{}\"}}",
+        "{{\"range\":{{\"start\":{{\"line\":{},\"character\":{}}},\"end\":{{\"line\":{},\"character\":{}}}}},\"severity\":1,\"code\":\"{}\",\"source\":\"nc\",\"message\":\"{}\"{}}}",
         line,
         col,
         line,
         col + token_len,
         json_escape(&d.code),
-        json_escape(&message)
+        json_escape(&message),
+        data
     )
 }
 
@@ -948,8 +957,10 @@ fn completion_items_json(uri: &str, text: &str, line_zero: usize, char_zero: usi
 
 struct SimpleDiag {
     line: usize,
+    col: usize,
     code: String,
     message: String,
+    suggested_patch: Option<String>,
 }
 
 fn extract_context_diagnostics(json: &str) -> Vec<SimpleDiag> {
@@ -991,15 +1002,28 @@ fn extract_context_diagnostics(json: &str) -> Vec<SimpleDiag> {
                 if depth == 1 {
                     if let Some(s) = obj_start.take() {
                         let obj = &arr[s..=i];
-                        let line = obj
-                            .find("\"start\"")
-                            .and_then(|k| extract_json_u64(&obj[k..], "line"))
+                        let start_idx = obj.find("\"start\"").unwrap_or(0);
+                        let line = extract_json_u64(&obj[start_idx..], "line")
+                            .map(|n| n as usize)
+                            .unwrap_or(0);
+                        let col = extract_json_u64(&obj[start_idx..], "character")
                             .map(|n| n as usize)
                             .unwrap_or(0);
                         let code = extract_json_str(obj, "code").unwrap_or_default();
                         let message = extract_json_str(obj, "message").unwrap_or_default();
+                        let suggested_patch = if let Some(data_idx) = obj.find("\"data\"") {
+                            extract_json_str(&obj[data_idx..], "suggestedPatch")
+                        } else {
+                            None
+                        };
                         if !message.is_empty() {
-                            out.push(SimpleDiag { line, code, message });
+                            out.push(SimpleDiag {
+                                line,
+                                col,
+                                code,
+                                message,
+                                suggested_patch,
+                            });
                         }
                     }
                 }
@@ -1197,6 +1221,88 @@ fn find_unused_binding_edit(
     None
 }
 
+/// Extracts a directly applicable replacement from a compiler `suggested_patch`.
+///
+/// The compiler emits advisory prose in most cases, plus a few concrete
+/// replacements such as `did you mean '<cap>'? ...` and
+/// `declare with 'let mut <name> = ...'`. Only the latter are safe to apply as
+/// a one-click edit; advisory prose is surfaced as a hint action so the user
+/// still sees the suggestion at the cursor.
+fn patch_replacement(d: &SimpleDiag, text: &str) -> Option<(usize, usize, usize, String)> {
+    let patch = d.suggested_patch.as_deref()?;
+    let line = text.lines().nth(d.line)?;
+    let ident = word_at(text, d.line, d.col)?;
+    if d.code == "E206_UNKNOWN_CAPABILITY" {
+        if let Some(rest) = patch.strip_prefix("did you mean '") {
+            let replacement = rest.split('\'').next()?.trim();
+            if !replacement.is_empty() && is_valid_capability_name(replacement) {
+                let col = utf16_col_to_byte_idx(line, d.col);
+                return Some((d.line, col, col + ident.len(), replacement.to_string()));
+            }
+        }
+    }
+    if d.code == "E203_IMMUTABLE_ASSIGN" {
+        if let Some(rest) = patch.strip_prefix("declare with 'let mut ") {
+            let name = rest.split(' ').next()?.trim();
+            if name == ident {
+                // Find the `let <name>` declaration at or before the assignment line.
+                for idx in (0..=d.line).rev() {
+                    let decl_line = text.lines().nth(idx)?;
+                    let needle = format!("let {}", name);
+                    if let Some(pos) = decl_line.find(&needle) {
+                        let after = &decl_line[pos + needle.len()..];
+                        if after.starts_with(|c: char| !c.is_ascii_alphanumeric() && c != '_') {
+                            return Some((idx, pos + 4, pos + 4, "mut ".to_string()));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+fn is_valid_capability_name(name: &str) -> bool {
+    name.chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.' || c == '(' || c == ')' || c == '"')
+}
+
+fn insert_text_edit(sl: usize, sc: usize, el: usize, ec: usize, new_text: &str) -> String {
+    format!(
+        "{{\"range\":{{\"start\":{{\"line\":{},\"character\":{}}},\"end\":{{\"line\":{},\"character\":{}}}}},\"newText\":\"{}\"}}",
+        sl,
+        sc,
+        el,
+        ec,
+        json_escape(new_text)
+    )
+}
+
+fn quickfix_action(uri: &str, title: &str, edit: Option<String>, preferred: bool) -> String {
+    let pref = if preferred { ",\"isPreferred\":true" } else { "" };
+    match edit {
+        Some(edit) => format!(
+            "{{\"title\":\"{}\",\"kind\":\"quickfix\"{},\"edit\":{{\"changes\":{{\"{}\":[{}]}}}}}}",
+            json_escape(title),
+            pref,
+            json_escape(uri),
+            edit
+        ),
+        None => format!("{{\"title\":\"{}\",\"kind\":\"quickfix\"{}}}", json_escape(title), pref),
+    }
+}
+
+fn suggested_patch_action(title: &str, patch: &str, preferred: bool) -> String {
+    let pref = if preferred { ",\"isPreferred\":true" } else { "" };
+    format!(
+        "{{\"title\":\"{}\",\"kind\":\"quickfix\"{},\"command\":{{\"title\":\"{}\",\"command\":\"nc.showSuggestedPatch\",\"arguments\":[\"{}\"]}}}}",
+        json_escape(title),
+        pref,
+        json_escape(title),
+        json_escape(patch)
+    )
+}
+
 fn code_actions_json(uri: &str, text: &str, msg: &str) -> String {
     let (start_line, end_line) = extract_range_lines(msg, text);
     let mut diags = extract_context_diagnostics(msg);
@@ -1206,10 +1312,13 @@ fn code_actions_json(uri: &str, text: &str, msg: &str) -> String {
         let res = checker::check_module(uri, &m);
         for d in res.diags {
             let line = d.line.saturating_sub(1);
+            let col = d.col.saturating_sub(1);
             diags.push(SimpleDiag {
                 line,
+                col,
                 code: d.code.to_string(),
                 message: d.message,
+                suggested_patch: d.suggested_patch,
             });
         }
     }
@@ -1225,15 +1334,11 @@ fn code_actions_json(uri: &str, text: &str, msg: &str) -> String {
             if let Some((el, ec, new_text)) = find_enclosing_fn_uses_edit(text, d.line, &cap) {
                 let title = format!("Add uses [{}] to function", cap);
                 if seen.insert((title.clone(), el, ec, new_text.clone())) {
-                    actions.push(format!(
-                        "{{\"title\":\"{}\",\"kind\":\"quickfix\",\"isPreferred\":true,\"edit\":{{\"changes\":{{\"{}\":[{{\"range\":{{\"start\":{{\"line\":{},\"character\":{}}},\"end\":{{\"line\":{},\"character\":{}}}}},\"newText\":\"{}\"}}]}}}}}}",
-                        json_escape(&title),
-                        json_escape(uri),
-                        el,
-                        ec,
-                        el,
-                        ec,
-                        json_escape(&new_text)
+                    actions.push(quickfix_action(
+                        uri,
+                        &title,
+                        Some(insert_text_edit(el, ec, el, ec, &new_text)),
+                        true,
                     ));
                 }
             }
@@ -1243,15 +1348,31 @@ fn code_actions_json(uri: &str, text: &str, msg: &str) -> String {
                 let title = format!("Prefix with underscore (_{})", name);
                 let new_text = "_".to_string();
                 if seen.insert((title.clone(), el, ec, new_text.clone())) {
-                    actions.push(format!(
-                        "{{\"title\":\"{}\",\"kind\":\"quickfix\",\"edit\":{{\"changes\":{{\"{}\":[{{\"range\":{{\"start\":{{\"line\":{},\"character\":{}}},\"end\":{{\"line\":{},\"character\":{}}}}},\"newText\":\"_\"}}]}}}}}}",
-                        json_escape(&title),
-                        json_escape(uri),
-                        el,
-                        ec,
-                        el,
-                        ec
+                    actions.push(quickfix_action(
+                        uri,
+                        &title,
+                        Some(insert_text_edit(el, ec, el, ec, &new_text)),
+                        false,
                     ));
+                }
+            }
+        }
+        if let Some(patch) = d.suggested_patch.as_deref() {
+            if !patch.is_empty() {
+                let title = format!("Apply suggested patch: {}", patch);
+                if let Some((el, sc, ec, replacement)) = patch_replacement(d, text) {
+                    if seen.insert((title.clone(), el, sc, replacement.clone())) {
+                        actions.push(quickfix_action(
+                            uri,
+                            &title,
+                            Some(insert_text_edit(el, sc, el, ec, &replacement)),
+                            true,
+                        ));
+                    }
+                } else if seen.insert((title.clone(), d.line, d.col, patch.to_string())) {
+                    // Advisory hint: surface the patch via a VS Code command rather
+                    // than injecting prose into source code.
+                    actions.push(suggested_patch_action(&title, patch, false));
                 }
             }
         }
@@ -2048,6 +2169,52 @@ mod tests {
         let (resps2, _) = handle_lsp_message(&req2, &mut docs);
         assert!(resps2[0].contains("Add uses [IO] to function"), "{}", resps2[0]);
         assert!(resps2[0].contains("\"newText\":\", IO\""), "{}", resps2[0]);
+    }
+
+    #[test]
+    fn diagnostics_include_suggested_patch_data_and_code_action_applies_it() {
+        let mut docs = HashMap::new();
+        let uri = "file:///patch.nc";
+        // Assigning to an immutable binding produces E203_IMMUTABLE_ASSIGN with
+        // suggested_patch "declare with 'let mut x = ...'".
+        let src = "mod p\npub fn main() -> unit {\n    let x = 1\n    x = 2\n}\n";
+        docs.insert(uri.to_string(), src.to_string());
+
+        let (open_resps, _) = handle_lsp_message(
+            &format!(
+                r#"{{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{{"textDocument":{{"uri":"{}","text":"{}"}}}}}}"#,
+                uri,
+                json_escape(src)
+            ),
+            &mut docs,
+        );
+        assert!(open_resps[0].contains("E203_IMMUTABLE_ASSIGN"), "{}", open_resps[0]);
+        assert!(open_resps[0].contains("suggestedPatch"), "{}", open_resps[0]);
+        assert!(open_resps[0].contains("declare with"), "{}", open_resps[0]);
+
+        let req = format!(
+            r#"{{"jsonrpc":"2.0","id":9,"method":"textDocument/codeAction","params":{{"textDocument":{{"uri":"{}"}},"range":{{"start":{{"line":3,"character":0}},"end":{{"line":3,"character":10}}}},"context":{{"diagnostics":[]}}}}}}"#,
+            uri
+        );
+        let (resps, _) = handle_lsp_message(&req, &mut docs);
+        assert!(resps[0].contains("Apply suggested patch"), "{}", resps[0]);
+        assert!(resps[0].contains(r#""newText":"mut ""#), "{}", resps[0]);
+    }
+
+    #[test]
+    fn advisory_suggested_patch_exposes_show_command() {
+        let mut docs = HashMap::new();
+        let uri = "file:///advice.nc";
+        // E236_CONTRADICTORY_PRE carries advisory prose rather than a replacement.
+        let src = "mod a\npub fn f(x: i64) -> i64\npre x > 10\npre x < 5\n{\n    return x\n}\n";
+        docs.insert(uri.to_string(), src.to_string());
+
+        let req = format!(
+            r#"{{"jsonrpc":"2.0","id":10,"method":"textDocument/codeAction","params":{{"textDocument":{{"uri":"{}"}},"range":{{"start":{{"line":0,"character":0}},"end":{{"line":6,"character":0}}}},"context":{{"diagnostics":[]}}}}}}"#,
+            uri
+        );
+        let (resps, _) = handle_lsp_message(&req, &mut docs);
+        assert!(resps[0].contains("nc.showSuggestedPatch"), "{}", resps[0]);
     }
 
     #[test]

@@ -78,12 +78,14 @@ pub fn s3_canonical_request(
         return Err("s3: path traversal rejected in object_key")
     }
     let uri: str = str_concat("/", str_concat(bucket, str_concat("/", object_key)))
-    let canonical_headers: str = str_concat("host:", str_concat(host, str_concat("\nx-amz-content-sha256:", str_concat(payload_hash, str_concat("\nx-amz-date:", str_concat(amz_date, "\n"))))))
+    let h1: str = str_concat("host:", str_concat(host, "\n"))
+    let h2: str = str_concat("x-amz-content-sha256:", str_concat(payload_hash, "\n"))
+    let h3: str = str_concat("x-amz-date:", str_concat(amz_date, "\n"))
+    let canonical_headers: str = str_concat(h1, str_concat(h2, h3))
     let signed_headers: str = "host;x-amz-content-sha256;x-amz-date"
-    return Ok(str_concat(
-        method,
-        str_concat("\n", str_concat(uri, str_concat("\n\n", str_concat(canonical_headers, str_concat("\n", str_concat(signed_headers, str_concat("\n", payload_hash))))))),
-    ))
+    let head: str = str_concat(method, str_concat("\n", str_concat(uri, "\n\n")))
+    let tail: str = str_concat("\n", str_concat(signed_headers, str_concat("\n", payload_hash)))
+    return Ok(str_concat(head, str_concat(canonical_headers, tail)))
 }
 
 pub fn s3_sign_request_header(
@@ -101,18 +103,16 @@ pub fn s3_sign_request_header(
     match s3_canonical_request(method, bucket, object_key, host, amz_date, payload_hash) {
         Err(e) => return Err(e),
         Ok(creq) => {
-            let cred_scope: str = str_concat(date_yyyymmdd, str_concat("/", str_concat(region, "/s3/aws4_request")))
+            let scope_suffix: str = str_concat(region, "/s3/aws4_request")
+            let cred_scope: str = str_concat(date_yyyymmdd, str_concat("/", scope_suffix))
             let creq_hash: str = crypto_bytes_to_hex(crypto_blake2b(creq))
-            let string_to_sign: str = str_concat("AWS4-HMAC-SHA256\n", str_concat(amz_date, str_concat("\n", str_concat(cred_scope, str_concat("\n", creq_hash)))))
+            let sign_head: str = str_concat("AWS4-HMAC-SHA256\n", str_concat(amz_date, "\n"))
+            let string_to_sign: str = str_concat(sign_head, str_concat(cred_scope, str_concat("\n", creq_hash)))
             let derived_key: secret[bytes[32]] = derive_connector_key(secret_key, str_concat("s3-sigv4|", cred_scope))
             let sig: str = crypto_bytes_to_hex(crypto_blake2b_keyed(derived_key, string_to_sign))
-            return Ok(str_concat(
-                "AWS4-HMAC-SHA256 Credential=",
-                str_concat(
-                    access_key,
-                    str_concat("/", str_concat(cred_scope, str_concat(", SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=", sig))),
-                ),
-            ))
+            let cred_prefix: str = str_concat("AWS4-HMAC-SHA256 Credential=", str_concat(access_key, "/"))
+            let signed_tail: str = ", SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature="
+            return Ok(str_concat(cred_prefix, str_concat(cred_scope, str_concat(signed_tail, sig))))
         },
     }
 }
@@ -133,35 +133,17 @@ pub fn s3_presigned_url(
     if has_crlf(endpoint_host) || has_crlf(bucket) || has_crlf(object_key) || str_contains(object_key, "..") {
         return Err("s3_presigned_url: invalid path or CRLF")
     }
-    let cred_scope: str = str_concat(date_yyyymmdd, str_concat("/", str_concat(region, "/s3/aws4_request")))
-    let signing_input: str = str_concat("GET|", str_concat(endpoint_host, str_concat("|", str_concat(bucket, str_concat("|", str_concat(object_key, str_concat("|", i64_to_str(expires_s))))))))
+    let scope_suffix: str = str_concat(region, "/s3/aws4_request")
+    let cred_scope: str = str_concat(date_yyyymmdd, str_concat("/", scope_suffix))
+    let host_path: str = str_concat("https://", str_concat(endpoint_host, str_concat("/", str_concat(bucket, str_concat("/", object_key)))))
+    let sign_base: str = str_concat("GET|", str_concat(endpoint_host, str_concat("|", str_concat(bucket, str_concat("|", object_key)))))
+    let signing_input: str = str_concat(sign_base, str_concat("|", i64_to_str(expires_s)))
     let derived_key: secret[bytes[32]] = derive_connector_key(secret_key, str_concat("s3-presign|", cred_scope))
     let sig: str = crypto_bytes_to_hex(crypto_blake2b_keyed(derived_key, signing_input))
-    return Ok(str_concat(
-        "https://",
-        str_concat(
-            endpoint_host,
-            str_concat(
-                "/",
-                str_concat(
-                    bucket,
-                    str_concat(
-                        "/",
-                        str_concat(
-                            object_key,
-                            str_concat(
-                                "?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=",
-                                str_concat(
-                                    access_key,
-                                    str_concat("%2F", str_concat(cred_scope, str_concat("&X-Amz-Expires=", str_concat(i64_to_str(expires_s), str_concat("&X-Amz-Signature=", sig))))),
-                                ),
-                            ),
-                        ),
-                    ),
-                ),
-            ),
-        ),
-    ))
+    let query_prefix: str = "?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential="
+    let query_mid: str = str_concat(access_key, str_concat("%2F", cred_scope))
+    let query_tail: str = str_concat("&X-Amz-Expires=", str_concat(i64_to_str(expires_s), str_concat("&X-Amz-Signature=", sig)))
+    return Ok(str_concat(host_path, str_concat(query_prefix, str_concat(query_mid, query_tail))))
 }
 
 // ============================================================================

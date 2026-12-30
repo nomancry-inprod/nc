@@ -484,6 +484,7 @@ Implemented `E2xx_*` diagnostic codes present in `src/` that were not yet named 
 | `E265_NON_FFI_SAFE_REPR_C` | `src/checker.rs` | `#[repr(C)]` struct contains a non-FFI-safe / managed Perceus field type |
 | `E266_REGISTRY_SIGNATURE_REQUIRED` | `src/lockfile.rs` | `nc lock` encountered an unsigned (`schema = 1`, non-allowlisted) or tampered (`schema = 2`) registry record without `--allow-unsigned-dev` |
 | `E270_CONST_EVAL` | `src/lower.rs` | A `const` initializer isn't a constant expression, overflows, divides by zero, forms a cycle, or declares an unsupported type |
+| `W263_PKG_EXPERIMENTAL` | `src/tiers.rs` | Non-fatal CLI warning when `nc.toml` declares a dependency marked experimental in `packages/TIERS.toml` (`STABILITY.md`); also surfaced in `nc audit --ai` and `--sarif` |
 
 ## Wave 16-17 Additions (`v3.3.0`)
 

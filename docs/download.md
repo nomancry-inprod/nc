@@ -30,7 +30,7 @@ nc run hello.nc
 
 ## One-line installers
 
-The [`nomancry-inprod/setup-nc`](https://github.com/nomancry-inprod/setup-nc) scripts install the latest release (3.6.0 at the time of writing) and check the download against its published SHA-256 checksum.
+The [`nomancry-inprod/setup-nc`](https://github.com/nomancry-inprod/setup-nc) scripts install the latest release (4.0.0 at the time of writing) and check the download against its published SHA-256 checksum.
 
 macOS and Linux (installs to `~/.local/bin`; add it to your PATH if it isn't there):
 
@@ -46,20 +46,20 @@ irm https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.ps1 
 
 ## Build from source with Cargo
 
-Nomancry is not published on crates.io. With Rust and Git installed, build the 3.6.0 tag from GitHub:
+Nomancry is not published on crates.io. With Rust and Git installed, build the 4.0.0 tag from GitHub:
 
 ```sh
-cargo install --locked --git https://github.com/nomancry-inprod/nomancry --tag v3.6.0 nc
+cargo install --locked --git https://github.com/nomancry-inprod/nomancry --tag v4.0.0 nc
 ```
 
 ## GitHub Actions
 
-Pin the action to this commit. The `v1` tag is older and cannot install 3.6.0.
+Pin the action to this commit. The `v1` tag is older and cannot install 4.0.0.
 
 ```yaml
 - uses: nomancry-inprod/setup-nc@2e74ff0d5298aa0c33d4b4d3bab0555cb6389bef
   with:
-    version: v3.6.0
+    version: v4.0.0
 ```
 
 ## Homebrew and Scoop
@@ -81,16 +81,24 @@ Neither installs a C compiler.
 
 ## WinGet on Windows x64
 
-Nomancry is not in the WinGet catalog yet, so `winget install` does not find it. Manifests live under `packaging/winget/` and are validated in CI.
+On Windows with WinGet 1.28.0 or newer:
+
+```powershell
+winget install NomancryLang.Nomancry
+```
+
+The `nc` command is added to your PATH as a portable alias. Manifests live under `packaging/winget/` and are validated in CI.
 
 ## Visual Studio Code
 
-Download the [Nomancry extension](https://github.com/nomancry-inprod/nomancry/releases/download/v3.6.0/nc-lang-3.6.0.vsix) and compare its digest with the [VSIX checksum](https://github.com/nomancry-inprod/nomancry/releases/download/v3.6.0/nc-lang-3.6.0.vsix.sha256). From the download directory, run the following command or select **Extensions → Install from VSIX** in VS Code.
+Install the **Nomancry Language** extension (`Bitx.nc`) from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=Bitx.nc) or [Open VSX](https://open-vsx.org/extension/Bitx/nc), or run:
 
 ```sh
-code --install-extension nc-lang-3.6.0.vsix
+code --install-extension Bitx.nc
 ```
 
-Open a `.nc` file for highlighting and snippets. Install the compiler separately for diagnostics, hover, F12 and formatting. In a trusted workspace, set `nc.executablePath` to the absolute executable path if Nomancry is outside PATH. Run **Nomancry: Restart Language Server**, then try **Nomancry: Check Current File** or **Nomancry: Audit Current File**.
+Alternatively, download the [Nomancry extension VSIX](https://github.com/nomancry-inprod/nomancry/releases/download/v4.0.0/nc-lang-4.0.0.vsix) and compare its digest with the [VSIX checksum](https://github.com/nomancry-inprod/nomancry/releases/download/v4.0.0/nc-lang-4.0.0.vsix.sha256), then run `code --install-extension nc-lang-4.0.0.vsix` or select **Extensions → Install from VSIX** in VS Code.
+
+Open a `.nc` file for highlighting and snippets. Install the compiler separately for diagnostics, hover, F12, formatting and one-click Quick Fixes. In a trusted workspace, set `nc.executablePath` to the absolute executable path if Nomancry is outside PATH. Run **Nomancry: Restart Language Server**, then try **Nomancry: Check Current File**, **Nomancry: Audit Current File**, or a suggested patch Quick Fix from the lightbulb menu.
 
 [Create your first project](./getting-started)

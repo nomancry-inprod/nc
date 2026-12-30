@@ -77,7 +77,7 @@ function restart() {
     vscode.window.showWarningMessage('Could not start nc lsp. Install Nomancry or set nc.executablePath, then restart the language server.',
       'Settings', 'Download Nomancry').then(choice => {
       if (choice === 'Settings') vscode.commands.executeCommand('workbench.action.openSettings', 'nc.executablePath');
-      if (choice === 'Download Nomancry') vscode.env.openExternal(vscode.Uri.parse('https://benthica.github.io/nc/download'));
+      if (choice === 'Download Nomancry') vscode.env.openExternal(vscode.Uri.parse('https://nomancry-inprod.github.io/nomancry/download'));
     });
   });
   return pending;
@@ -137,6 +137,10 @@ function activate(context) {
     }),
     vscode.commands.registerCommand('nc.debugCurrentFile', debugCurrentFile),
     vscode.commands.registerCommand('nc.restart', restart),
+    vscode.commands.registerCommand('nc.showSuggestedPatch', async (patch) => {
+      const text = typeof patch === 'string' && patch ? patch : 'No suggested patch provided.';
+      await vscode.window.showInformationMessage(text, { modal: false });
+    }),
     vscode.workspace.onDidGrantWorkspaceTrust(restart),
     vscode.workspace.onDidChangeConfiguration(event => {
       if (event.affectsConfiguration('nc.executablePath') ||

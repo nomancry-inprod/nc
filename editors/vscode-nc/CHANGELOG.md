@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.0.0
+
+- Sync extension with Nomancry `v4.0.0`.
+- Add one-click LSP Quick Fix for compiler `suggested_patch` diagnostics and the **Nomancry: Show Suggested Patch** command.
+- Update homepage and keywords to the Nomancry brand.
+
 ## 3.2.0
 
 - Initial release of `vscode-nc` (Wave 13 Track 4).

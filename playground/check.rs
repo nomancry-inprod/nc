@@ -4,22 +4,70 @@
 mod ast;
 #[path = "../src/audit.rs"]
 mod audit;
+#[path = "../src/cap_diff.rs"]
+mod cap_diff;
+#[path = "../src/cc.rs"]
+mod cc;
 #[path = "../src/checker.rs"]
 mod checker;
 #[path = "../src/codegen_c.rs"]
 mod codegen_c;
 #[path = "../src/diag.rs"]
 mod diag;
+#[path = "../src/fmt.rs"]
+mod fmt;
 #[path = "../src/lexer.rs"]
 mod lexer;
+#[path = "../src/line_map.rs"]
+mod line_map;
+#[path = "../src/loader.rs"]
+mod loader;
+#[path = "../src/lockfile.rs"]
+mod lockfile;
+#[path = "../src/lower.rs"]
+mod lower;
+#[path = "../src/macro_expand.rs"]
+mod macro_expand;
+#[path = "../src/mldsa_host.rs"]
+mod mldsa_host;
+#[path = "../src/manifest.rs"]
+mod manifest;
 #[path = "../src/mono.rs"]
 mod mono;
+#[path = "../src/native_spec.rs"]
+mod native_spec;
+#[path = "../src/no_heap.rs"]
+mod no_heap;
 #[path = "../src/parser.rs"]
 mod parser;
+#[path = "../src/pkg.rs"]
+mod pkg;
+#[path = "../src/policy.rs"]
+mod policy;
+#[path = "../src/publish.rs"]
+mod publish;
+#[path = "../src/perceus_opt.rs"]
+mod perceus_opt;
+#[path = "../src/pg.rs"]
+mod pg;
 #[path = "../src/pqc.rs"]
 mod pqc;
 #[path = "../src/prove.rs"]
 mod prove;
+#[path = "../src/range_opt.rs"]
+mod range_opt;
+#[path = "../src/registry.rs"]
+mod registry;
+#[path = "../src/resolver.rs"]
+mod resolver;
+#[path = "../src/semver.rs"]
+mod semver;
+#[path = "../src/sha256.rs"]
+mod sha256;
+#[path = "../src/typegraph.rs"]
+mod typegraph;
+#[path = "../src/workspace.rs"]
+mod workspace;
 mod run;
 
 const FILE: &str = "playground.nc";

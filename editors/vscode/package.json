@@ -3,7 +3,7 @@
   "displayName": "Nomancry Language",
   "description": "Nomancry syntax highlighting, snippets, diagnostics, definitions, hover, formatting, docs, benchmarks, Wasm build, and native DAP debugging.",
   "publisher": "Bitx",
-  "version": "3.5.0",
+  "version": "4.0.0",
   "license": "MIT",
   "engines": {
     "vscode": "^1.82.0"
@@ -16,9 +16,10 @@
   ],
   "keywords": [
     "nc",
-    "isr",
+    "nomancry",
     "compiler",
     "capabilities",
+    "contracts",
     "lsp",
     "dap",
     "debugger"
@@ -28,7 +29,7 @@
     "url": "https://github.com/nomancry-inprod/nomancry.git",
     "directory": "editors/vscode"
   },
-  "homepage": "https://benthica.github.io/nc/",
+  "homepage": "https://nomancry-inprod.github.io/nomancry/",
   "bugs": {
     "url": "https://github.com/nomancry-inprod/nomancry/issues"
   },
@@ -259,6 +260,10 @@
         "command": "nc.debugCurrentFile",
         "title": "Nomancry: Debug Current File (DAP)",
         "enablement": "editorLangId == nc && isWorkspaceTrusted"
+      },
+      {
+        "command": "nc.showSuggestedPatch",
+        "title": "Nomancry: Show Suggested Patch"
       }
     ]
   },
