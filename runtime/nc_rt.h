@@ -780,7 +780,11 @@ typedef struct {
     int64_t live;
     uint64_t len_gen; /* goes up when a cached length may be stale; used once threads exist */
 #ifdef _WIN32
-    volatile long lock; /* LONG, spelled so that <windows.h> is not needed here */
+#if NC_RT_HAS_OS
+    SRWLOCK lock;
+#else
+    void* lock; /* layout-identical to SRWLOCK (single PVOID) so <windows.h> is not needed here */
+#endif
 #else
     pthread_mutex_t lock;
 #endif
@@ -789,7 +793,7 @@ typedef struct {
 
 #ifndef NC_RT_USE_OBJ
 #ifdef _WIN32
-#define NC_STR_RC_S1 { NULL, 0U, 0U, 0, 0U, 0, { 0 } }
+#define NC_STR_RC_S1 { NULL, 0U, 0U, 0, 0U, SRWLOCK_INIT, { 0 } }
 #else
 #define NC_STR_RC_S1 { NULL, 0U, 0U, 0, 0U, PTHREAD_MUTEX_INITIALIZER, { 0 } }
 #endif
@@ -804,9 +808,7 @@ NC_RT_GLOBAL uint64_t nc_str_rc_len_gen = 1U;
 NC_RT_API void nc_str_rc_lock(nc_str_rc_shard* sh) {
     if (!nc_str_rc_mt) return;
 #ifdef _WIN32
-    while (InterlockedCompareExchange(&sh->lock, 1, 0) != 0) {
-        Sleep(0);
-    }
+    AcquireSRWLockExclusive(&sh->lock);
 #else
     pthread_mutex_lock(&sh->lock);
 #endif
@@ -814,7 +816,7 @@ NC_RT_API void nc_str_rc_lock(nc_str_rc_shard* sh) {
 NC_RT_API void nc_str_rc_unlock(nc_str_rc_shard* sh) {
     if (!nc_str_rc_mt) return;
 #ifdef _WIN32
-    InterlockedExchange(&sh->lock, 0);
+    ReleaseSRWLockExclusive(&sh->lock);
 #else
     pthread_mutex_unlock(&sh->lock);
 #endif
@@ -851,11 +853,38 @@ static inline bool nc_str_is_static(const void* p) {
  * <windows.h>, which costs more to parse than the rest of this header. */
 extern const char __ImageBase[];
 static inline bool nc_str_is_static(const void* p) {
-    int32_t pe_offset;   /* IMAGE_DOS_HEADER.e_lfanew */
-    uint32_t image_size; /* IMAGE_NT_HEADERS.OptionalHeader.SizeOfImage */
-    memcpy(&pe_offset, __ImageBase + 0x3C, sizeof(pe_offset));
-    memcpy(&image_size, __ImageBase + pe_offset + 0x50, sizeof(image_size));
-    return (uintptr_t)p - (uintptr_t)__ImageBase < (uintptr_t)image_size;
+    static uintptr_t nc_img_lo = 0U;
+    static uintptr_t nc_img_hi = 0U;
+#if defined(__GNUC__) || defined(__clang__)
+    uintptr_t hi = __atomic_load_n(&nc_img_hi, __ATOMIC_ACQUIRE);
+    uintptr_t lo = hi ? __atomic_load_n(&nc_img_lo, __ATOMIC_RELAXED) : 0U;
+#elif defined(_MSC_VER)
+    uintptr_t hi = *(const volatile uintptr_t*)&nc_img_hi;
+    uintptr_t lo = hi ? *(const volatile uintptr_t*)&nc_img_lo : 0U;
+#else
+    uintptr_t hi = nc_img_hi;
+    uintptr_t lo = nc_img_lo;
+#endif
+    if (!hi) {
+        int32_t pe_offset;   /* IMAGE_DOS_HEADER.e_lfanew */
+        uint32_t image_size; /* IMAGE_NT_HEADERS.OptionalHeader.SizeOfImage */
+        memcpy(&pe_offset, __ImageBase + 0x3C, sizeof(pe_offset));
+        memcpy(&image_size, __ImageBase + pe_offset + 0x50, sizeof(image_size));
+        lo = (uintptr_t)__ImageBase;
+        hi = lo + (uintptr_t)image_size;
+#if defined(__GNUC__) || defined(__clang__)
+        __atomic_store_n(&nc_img_lo, lo, __ATOMIC_RELAXED);
+        __atomic_store_n(&nc_img_hi, hi, __ATOMIC_RELEASE);
+#elif defined(_MSC_VER)
+        *(volatile uintptr_t*)&nc_img_lo = lo;
+        *(volatile uintptr_t*)&nc_img_hi = hi;
+#else
+        nc_img_lo = lo;
+        nc_img_hi = hi;
+#endif
+    }
+    uintptr_t addr = (uintptr_t)p;
+    return addr >= lo && addr < hi;
 }
 #else
 static inline bool nc_str_is_static(const void* p) {
@@ -940,7 +969,7 @@ static inline int64_t nc_str_rc_live_fast(nc_str_rc_shard* sh) {
 static inline void nc_str_rc_live_add(nc_str_rc_shard* sh, int64_t delta) {
     if (!nc_str_rc_mt) { sh->live += delta; return; }
 #if defined(__GNUC__) || defined(__clang__)
-    __atomic_store_n(&sh->live, sh->live + delta, __ATOMIC_RELEASE);
+    __atomic_store_n(&sh->live, sh->live + delta, __ATOMIC_RELAXED);
 #elif defined(_MSC_VER)
     _InterlockedExchangeAdd64((volatile long long*)&sh->live, delta);
 #else
@@ -11651,10 +11680,45 @@ static inline int nc_strbuf_push_u64(nc_strbuf* sb, uint64_t v) {
 }
 
 static inline int nc_strbuf_push_json_str(nc_strbuf* sb, const char* s) {
-    size_t len = nc_jx_escape_len(s);
-    if (nc_strbuf_reserve(sb, len + 2u) != 0) return -1;
+    if (!s) {
+        if (nc_strbuf_reserve(sb, 2u) != 0) return -1;
+        sb->data[sb->len++] = '"';
+        sb->data[sb->len++] = '"';
+        sb->data[sb->len] = '\0';
+        return 0;
+    }
+    const unsigned char* p = (const unsigned char*)s;
+    size_t raw_len = 0u;
+    int needs_escape = 0;
+    while (p[raw_len] != 0u) {
+        unsigned char c = p[raw_len];
+        if (c < 0x20u || c == '"' || c == '\\' || c >= 0x80u) {
+            needs_escape = 1;
+            break;
+        }
+        raw_len++;
+    }
+    if (!needs_escape) {
+        if (raw_len > SIZE_MAX - 2u) return -1;
+        if (nc_strbuf_reserve(sb, raw_len + 2u) != 0) return -1;
+        sb->data[sb->len++] = '"';
+        if (raw_len > 0u) {
+            memcpy(sb->data + sb->len, s, raw_len);
+            sb->len += raw_len;
+        }
+        sb->data[sb->len++] = '"';
+        sb->data[sb->len] = '\0';
+        return 0;
+    }
+    size_t tail_len = nc_jx_escape_len(s + raw_len);
+    if (tail_len > SIZE_MAX - raw_len || raw_len + tail_len > SIZE_MAX - 2u) return -1;
+    if (nc_strbuf_reserve(sb, raw_len + tail_len + 2u) != 0) return -1;
     sb->data[sb->len++] = '"';
-    sb->len += nc_jx_escape_into(s, sb->data + sb->len);
+    if (raw_len > 0u) {
+        memcpy(sb->data + sb->len, s, raw_len);
+        sb->len += raw_len;
+    }
+    sb->len += nc_jx_escape_into(s + raw_len, sb->data + sb->len);
     sb->data[sb->len++] = '"';
     sb->data[sb->len] = '\0';
     return 0;

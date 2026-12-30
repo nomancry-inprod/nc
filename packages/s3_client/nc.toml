@@ -1,7 +1,0 @@
-[package]
-name = "s3_client"
-version = "0.1.0"
-entry = "s3_client.nc"
-
-[policy]
-allow = []

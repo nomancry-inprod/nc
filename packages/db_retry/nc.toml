@@ -1,7 +1,0 @@
-[package]
-name = "db_retry"
-version = "0.1.0"
-entry = "db_retry.nc"
-
-[policy]
-allow = []

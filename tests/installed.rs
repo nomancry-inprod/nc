@@ -22,7 +22,11 @@ fn standalone_compiler_runs_without_runtime_files() {
             && version.ends_with(')'),
         "unexpected --version output: {version:?}"
     );
-    fs::write(dir.join("hello.nc"), include_str!("../examples/hello.nc")).unwrap();
+    fs::write(
+        dir.join("hello.nc"),
+        "mod hello\n\nfn main() -> i64 uses [IO] {\n    print(\"hello from Nomancry v0.1\")\n    return 0\n}\n",
+    )
+    .unwrap();
     assert!(!invoke(&["emit-c", "hello.nc"]).contains("#include \"nc_rt.h\""));
     assert_eq!(invoke(&["run", "hello.nc"]).trim(), "hello from Nomancry v0.1");
     fs::remove_dir_all(dir).unwrap();

@@ -1,7 +1,0 @@
-[package]
-name = "db_async"
-version = "0.1.0"
-entry = "db_async.nc"
-
-[policy]
-allow = []

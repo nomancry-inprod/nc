@@ -1248,7 +1248,7 @@ fn real_server() {
 }
 
 fn example_runs(server: &Server, dir: &Path, flags: &str) {
-    let src = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/examples/pg_backend.nc")).unwrap();
+    let src = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../ncp-examples/pg_backend.nc")).unwrap();
     let bin = try_build(dir, "example", &src, flags, "", None).unwrap_or_else(|e| panic!("{e}"));
     let out = server.run(&bin, &[]);
     assert_eq!(

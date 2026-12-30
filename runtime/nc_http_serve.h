@@ -432,8 +432,25 @@ static inline void nc_hsv_buf_free(nc_hsv_buf* b) {
 /* ---------- reply (filled by the handler glue on a worker) ---------- */
 
 static inline int nc_hsv_is_tchar(unsigned char c) {
-    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
-           (c != 0 && strchr("!#$%&'*+-.^_`|~", c) != NULL);
+    static const unsigned char lut[256] = {
+        /* 0x00 */ 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,
+        /* 0x10 */ 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,
+        /* 0x20 */ 0,1,0,1, 1,1,1,1, 0,0,1,1, 0,1,1,0,
+        /* 0x30 */ 1,1,1,1, 1,1,1,1, 1,1,0,0, 0,0,0,0,
+        /* 0x40 */ 0,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1,
+        /* 0x50 */ 1,1,1,1, 1,1,1,1, 1,1,1,0, 0,0,1,1,
+        /* 0x60 */ 1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1,
+        /* 0x70 */ 1,1,1,1, 1,1,1,1, 1,1,1,0, 1,0,1,0,
+        /* 0x80 */ 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,
+        /* 0x90 */ 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,
+        /* 0xA0 */ 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,
+        /* 0xB0 */ 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,
+        /* 0xC0 */ 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,
+        /* 0xD0 */ 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,
+        /* 0xE0 */ 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,
+        /* 0xF0 */ 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0
+    };
+    return lut[c];
 }
 
 static inline int nc_hsv_is_token(const char* p, size_t n) {
@@ -521,6 +538,17 @@ static inline const char* nc_hsv_reason(int64_t status) {
     }
 }
 
+#if defined(_MSC_VER)
+#define NC_HSV_TLS __declspec(thread)
+#define NC_HSV_HAVE_TLS 1
+#elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L && !defined(__STDC_NO_THREADS__)
+#define NC_HSV_TLS _Thread_local
+#define NC_HSV_HAVE_TLS 1
+#elif defined(__GNUC__) || defined(__clang__)
+#define NC_HSV_TLS __thread
+#define NC_HSV_HAVE_TLS 1
+#endif
+
 /* Status line, Date, the given header lines, framing headers and the body. */
 static inline int nc_hsv_format(nc_hsv_buf* out, int64_t status, const char* headers,
                                     const char* body, size_t body_len, int keep_alive, int head_only) {
@@ -529,8 +557,26 @@ static inline int nc_hsv_format(nc_hsv_buf* out, int64_t status, const char* hea
                                          "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
     char line[160];
     time_t now = time(NULL);
-    struct tm tm;
     int bodyless = status == 204 || status == 304;
+#ifdef NC_HSV_HAVE_TLS
+    static NC_HSV_TLS time_t cached_sec = (time_t)-1;
+    static NC_HSV_TLS char cached_date[40];
+    if (now != cached_sec) {
+        struct tm tm;
+#ifdef _WIN32
+        if (gmtime_s(&tm, &now) != 0) memset(&tm, 0, sizeof(tm));
+#else
+        if (!gmtime_r(&now, &tm)) memset(&tm, 0, sizeof(tm));
+#endif
+        snprintf(cached_date, sizeof(cached_date), "%s, %02d %s %d %02d:%02d:%02d GMT",
+                 days[tm.tm_wday % 7], tm.tm_mday, months[tm.tm_mon % 12],
+                 tm.tm_year + 1900, tm.tm_hour, tm.tm_min, tm.tm_sec);
+        cached_sec = now;
+    }
+    snprintf(line, sizeof(line), "HTTP/1.1 %d %s\r\nDate: %s\r\n",
+             (int)status, nc_hsv_reason(status), cached_date);
+#else
+    struct tm tm;
 #ifdef _WIN32
     if (gmtime_s(&tm, &now) != 0) memset(&tm, 0, sizeof(tm));
 #else
@@ -539,6 +585,7 @@ static inline int nc_hsv_format(nc_hsv_buf* out, int64_t status, const char* hea
     snprintf(line, sizeof(line), "HTTP/1.1 %d %s\r\nDate: %s, %02d %s %d %02d:%02d:%02d GMT\r\n",
              (int)status, nc_hsv_reason(status), days[tm.tm_wday % 7], tm.tm_mday,
              months[tm.tm_mon % 12], tm.tm_year + 1900, tm.tm_hour, tm.tm_min, tm.tm_sec);
+#endif
     if (nc_hsv_buf_str(out, line)) return -1;
     if (headers && nc_hsv_buf_str(out, headers)) return -1;
     if (!bodyless) {
@@ -614,15 +661,18 @@ static inline char* nc_hsv_dup(const char* p, size_t n) {
 
 /* Offset of the next CRLF in [p, p+n), -1 if incomplete, -2 on a bare CR or LF. */
 static inline long nc_hsv_line(const char* p, size_t n) {
-    size_t i;
-    for (i = 0; i < n; i++) {
-        if (p[i] == '\n') return -2;
-        if (p[i] == '\r') {
-            if (i + 1U >= n) return -1;
-            return p[i + 1U] == '\n' ? (long)i : -2;
-        }
+    const char* lf;
+    size_t idx;
+    if (n == 0) return -1;
+    lf = (const char*)memchr(p, '\n', n);
+    if (!lf) {
+        if (n > 1U && memchr(p, '\r', n - 1U) != NULL) return -2;
+        return -1;
     }
-    return -1;
+    idx = (size_t)(lf - p);
+    if (idx == 0 || p[idx - 1U] != '\r') return -2;
+    if (idx > 1U && memchr(p, '\r', idx - 1U) != NULL) return -2;
+    return (long)(idx - 1U);
 }
 
 /* Parses the request line and headers in [p, p+n), which ends in an empty line.
@@ -1067,7 +1117,11 @@ static inline void nc_hsv_advance(nc_hsv_server* s, nc_hsv_conn* c, int64_t now,
                 return;
             }
             if (c->out_off < c->out.len) return;
-            nc_hsv_buf_free(&c->out);
+            if (c->close_after || draining || c->out.cap > 65536U) {
+                nc_hsv_buf_free(&c->out);
+            } else {
+                c->out.len = 0;
+            }
             c->out_off = 0;
             if (c->close_after || draining) {
                 /* Closing with unread input would reset the connection and can
@@ -1084,7 +1138,7 @@ static inline void nc_hsv_advance(nc_hsv_server* s, nc_hsv_conn* c, int64_t now,
             c->scan = 0;
             c->deadline = now + cfg->idle_timeout_ms;
             if (c->in.len == 0) {
-                nc_hsv_buf_free(&c->in);
+                if (c->in.cap > 65536U) nc_hsv_buf_free(&c->in);
                 if (c->peer_eof) c->state = NC_HSV_DEAD;
                 return;
             }
@@ -1208,7 +1262,11 @@ static inline void nc_hsv_accept(nc_hsv_server* s, nc_hs_sock_t lfd, int64_t now
             }
             if (victim < 0) return;
         }
+#if defined(__linux__) && defined(SOCK_NONBLOCK) && defined(SOCK_CLOEXEC) && defined(_GNU_SOURCE)
+        fd = accept4(lfd, NULL, NULL, SOCK_NONBLOCK | SOCK_CLOEXEC);
+#else
         fd = accept(lfd, NULL, NULL);
+#endif
         if (fd == NC_HS_INVALID_SOCK) {
             /* Out of descriptors and the like: do not spin on the listener. */
             if (!nc_hsv_would_block()) *pause_until = now + 50;
@@ -1219,7 +1277,9 @@ static inline void nc_hsv_accept(nc_hsv_server* s, nc_hs_sock_t lfd, int64_t now
             nc_hs_close_sock(fd);
             return;
         }
+#if !(defined(__linux__) && defined(SOCK_NONBLOCK) && defined(SOCK_CLOEXEC) && defined(_GNU_SOURCE))
         nc_hsv_prepare_sock(fd);
+#endif
         setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, (const char*)&one, (int)sizeof(one));
 #ifdef SO_NOSIGPIPE
         setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof(one));

@@ -51,7 +51,7 @@ impl Drop for TempDirGuard {
 fn html_safe_builtin_tests_pass() {
     let out = Command::new(nc_bin())
         .current_dir(repo_root())
-        .args(["test", "packages/html_safe/lib.nc"])
+        .args(["test", "../ncp-packages/html_safe/lib.nc"])
         .output()
         .expect("run nc test on packages/html_safe/lib.nc");
     assert!(
@@ -72,7 +72,7 @@ fn html_safe_builtin_tests_pass() {
 fn html_safe_rejects_raw_untrusted_sink_and_accepts_escaped() {
     let tmp = TempDirGuard::new("untrusted_sink");
     fs::copy(
-        repo_root().join("packages/html_safe/lib.nc"),
+        repo_root().join("../ncp-packages/html_safe/lib.nc"),
         tmp.dir.join("html_safe.nc"),
     )
     .expect("copy html_safe.nc");
@@ -147,17 +147,17 @@ fn web_sql_and_html_end_to_end_integration() {
     // End-to-end app combining sql_builder + sql_guard + html_safe
     let tmp = TempDirGuard::new("web_sql_e2e");
     fs::copy(
-        repo_root().join("packages/html_safe/lib.nc"),
+        repo_root().join("../ncp-packages/html_safe/lib.nc"),
         tmp.dir.join("html_safe.nc"),
     )
     .expect("copy html_safe.nc");
     fs::copy(
-        repo_root().join("packages/sql_guard/lib.nc"),
+        repo_root().join("../ncp-packages/sql_guard/lib.nc"),
         tmp.dir.join("sql_guard.nc"),
     )
     .expect("copy sql_guard.nc");
     fs::copy(
-        repo_root().join("packages/sql_builder/sql_builder.nc"),
+        repo_root().join("../ncp-packages/sql_builder/sql_builder.nc"),
         tmp.dir.join("sql_builder.nc"),
     )
     .expect("copy sql_builder.nc");

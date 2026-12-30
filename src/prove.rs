@@ -101,8 +101,157 @@ fn format_smt_real(raw: &str) -> Result<String, String> {
     }
 }
 
+fn smt_int_lit(v: i128) -> String {
+    if v < 0 {
+        format!("(- {})", v.abs())
+    } else {
+        format!("{}", v)
+    }
+}
+
+fn smt_real_lit_f64(v: f64, ieee754: bool) -> Option<String> {
+    if !v.is_finite() {
+        return None;
+    }
+    let raw = format!("{:.17}", v);
+    let trimmed = if let Some((a, b)) = raw.split_once('.') {
+        let b_trim = b.trim_end_matches('0');
+        if b_trim.is_empty() {
+            format!("{}.0", a)
+        } else {
+            format!("{}.{}", a, b_trim)
+        }
+    } else {
+        format!("{}.0", raw)
+    };
+    let real_lit = format_smt_real(&trimmed).ok()?;
+    if ieee754 {
+        Some(format!("((_ to_fp 11 53) RNE {})", real_lit))
+    } else {
+        Some(real_lit)
+    }
+}
+
+fn collect_validated_domains(
+    module: Option<&Module>,
+) -> HashMap<String, (&ValidatedTypeDecl, crate::validated::AnalyzedDomain)> {
+    let mut map = HashMap::new();
+    if let Some(m) = module {
+        for vt in &m.validated_types {
+            if let Ok(dom) = crate::validated::analyze_validated_type(vt) {
+                map.insert(vt.name.clone(), (vt, dom));
+            }
+        }
+    }
+    map
+}
+
+fn resolve_validated_base<'a>(
+    ty: &'a Type,
+    vts: &'a HashMap<String, (&'a ValidatedTypeDecl, crate::validated::AnalyzedDomain)>,
+) -> &'a Type {
+    if let Type::Named(name) = ty {
+        if let Some((vt, _)) = vts.get(name) {
+            return &vt.base_ty;
+        }
+    }
+    ty
+}
+
+fn smt_validated_axiom(
+    sym: &str,
+    name: &str,
+    dom: &crate::validated::AnalyzedDomain,
+    ieee754: bool,
+) -> Option<String> {
+    match dom {
+        crate::validated::AnalyzedDomain::Int(d) => {
+            if d.is_tautology {
+                return None;
+            }
+            let range_clauses: Vec<String> = d
+                .outer_intervals
+                .ranges
+                .iter()
+                .map(|r| {
+                    format!(
+                        "(and (>= {} {}) (<= {} {}))",
+                        sym,
+                        smt_int_lit(r.lo),
+                        sym,
+                        smt_int_lit(r.hi)
+                    )
+                })
+                .collect();
+            if range_clauses.is_empty() {
+                return None;
+            }
+            let body = if range_clauses.len() == 1 {
+                range_clauses.into_iter().next().unwrap()
+            } else {
+                format!("(or {})", range_clauses.join(" "))
+            };
+            Some(format!("; validated type {}\n(assert {})", name, body))
+        }
+        crate::validated::AnalyzedDomain::Float(d) => {
+            let mut lines = Vec::new();
+            if ieee754 {
+                lines.push(format!(
+                    "(assert (not (or (fp.isNaN {}) (fp.isInfinite {}))))",
+                    sym, sym
+                ));
+            }
+            let mut range_clauses = Vec::new();
+            for r in &d.ranges {
+                let mut bounds = Vec::new();
+                if r.lo.is_finite() {
+                    if let Some(lit) = smt_real_lit_f64(r.lo, ieee754) {
+                        let op = if ieee754 {
+                            if r.lo_inc { "fp.geq" } else { "fp.gt" }
+                        } else if r.lo_inc {
+                            ">="
+                        } else {
+                            ">"
+                        };
+                        bounds.push(format!("({} {} {})", op, sym, lit));
+                    }
+                }
+                if r.hi.is_finite() {
+                    if let Some(lit) = smt_real_lit_f64(r.hi, ieee754) {
+                        let op = if ieee754 {
+                            if r.hi_inc { "fp.leq" } else { "fp.lt" }
+                        } else if r.hi_inc {
+                            "<="
+                        } else {
+                            "<"
+                        };
+                        bounds.push(format!("({} {} {})", op, sym, lit));
+                    }
+                }
+                if !bounds.is_empty() {
+                    range_clauses.push(combine_conj(&bounds));
+                }
+            }
+            if !range_clauses.is_empty() {
+                let body = if range_clauses.len() == 1 {
+                    range_clauses.into_iter().next().unwrap()
+                } else {
+                    format!("(or {})", range_clauses.join(" "))
+                };
+                lines.push(format!("(assert {})", body));
+            }
+            if lines.is_empty() {
+                None
+            } else {
+                Some(format!("; validated type {}\n{}", name, lines.join("\n")))
+            }
+        }
+    }
+}
+
 struct SmtCtx<'a> {
     module: Option<&'a Module>,
+    validated_types: HashMap<String, (&'a ValidatedTypeDecl, crate::validated::AnalyzedDomain)>,
     ieee754: bool,
     real_vars: HashSet<String>,
     has_real: bool,
@@ -117,6 +266,7 @@ impl<'a> SmtCtx<'a> {
     fn new(module: Option<&'a Module>, ieee754: bool) -> Self {
         Self {
             module,
+            validated_types: collect_validated_domains(module),
             ieee754,
             real_vars: HashSet::new(),
             has_real: false,
@@ -162,8 +312,13 @@ impl<'a> SmtCtx<'a> {
             },
             ExprKind::Call { callee, .. } => self
                 .find_fn(callee)
-                .map(|f| matches!(f.ret_ty, Type::F64))
+                .map(|f| matches!(resolve_validated_base(&f.ret_ty, &self.validated_types), Type::F64))
                 .unwrap_or(false),
+            ExprKind::MethodCall {
+                receiver,
+                method,
+                args,
+            } if method == "raw" && args.is_empty() => self.is_real_expr(receiver),
             _ => false,
         }
     }
@@ -172,13 +327,17 @@ impl<'a> SmtCtx<'a> {
         let fn_decl = self
             .find_fn(callee)
             .ok_or_else(|| format!("unsupported expression in SMT proof model (unknown call '{}')", callee))?;
-        let ret_sort = smt_sort(&fn_decl.ret_ty, self.ieee754).ok_or_else(|| {
-            format!(
-                "call '{}' return type '{}' not supported in SMT mode",
-                callee,
-                fn_decl.ret_ty.display()
-            )
-        })?;
+        let (ret_sort, ret_is_f64) = {
+            let eff_ret_ty = resolve_validated_base(&fn_decl.ret_ty, &self.validated_types);
+            let sort = smt_sort(eff_ret_ty, self.ieee754).ok_or_else(|| {
+                format!(
+                    "call '{}' return type '{}' not supported in SMT mode",
+                    callee,
+                    fn_decl.ret_ty.display()
+                )
+            })?;
+            (sort, matches!(eff_ret_ty, Type::F64))
+        };
         let sym = format!("fn_{}", callee);
         if !self.declared_fns.insert(callee.to_string()) {
             return Ok(sym);
@@ -191,7 +350,8 @@ impl<'a> SmtCtx<'a> {
         }
         let mut arg_sorts = Vec::new();
         for p in &fn_decl.params {
-            let s = smt_sort(&p.ty, self.ieee754).ok_or_else(|| {
+            let eff_pty = resolve_validated_base(&p.ty, &self.validated_types);
+            let s = smt_sort(eff_pty, self.ieee754).ok_or_else(|| {
                 format!(
                     "call '{}' param '{}' type '{}' not supported in SMT mode",
                     callee,
@@ -220,12 +380,13 @@ impl<'a> SmtCtx<'a> {
             let mut c_env = HashMap::new();
             let saved_real = self.real_vars.clone();
             for p in &fn_decl.params {
-                let s = smt_sort(&p.ty, self.ieee754).unwrap();
+                let eff_pty = resolve_validated_base(&p.ty, &self.validated_types);
+                let s = smt_sort(eff_pty, self.ieee754).unwrap();
                 let psym = format!("p_{}", p.name);
                 binders.push(format!("({} {})", psym, s));
                 call_args.push(psym.clone());
                 c_env.insert(p.name.clone(), psym);
-                if matches!(p.ty, Type::F64) {
+                if matches!(eff_pty, Type::F64) {
                     self.real_vars.insert(p.name.clone());
                 } else {
                     self.real_vars.remove(&p.name);
@@ -241,7 +402,7 @@ impl<'a> SmtCtx<'a> {
             for post in &fn_decl.post {
                 let mut penv = c_env.clone();
                 penv.insert(post.result_name.clone(), "__res".to_string());
-                if matches!(fn_decl.ret_ty, Type::F64) {
+                if ret_is_f64 {
                     self.real_vars.insert(post.result_name.clone());
                 } else {
                     self.real_vars.remove(&post.result_name);
@@ -549,6 +710,7 @@ impl<'a> SmtCtx<'a> {
                     let i = self.expr_to_smt(&args[0], env)?;
                     Ok(format!("({} {} {})", sym, r, i))
                 }
+                ("raw", 0) => self.expr_to_smt(receiver, env),
                 _ => Err("unsupported method call in SMT proof model".to_string()),
             },
             ExprKind::Index { object, index } => {
@@ -595,7 +757,10 @@ impl<'a> SmtCtx<'a> {
         for (idx, stmt) in stmts.iter().enumerate() {
             match stmt {
                 Stmt::Let { name, ty, value, .. } => {
-                    let is_real = matches!(ty, Some(Type::F64)) || self.is_real_expr(value);
+                    let eff_ty = ty
+                        .as_ref()
+                        .map(|t| resolve_validated_base(t, &self.validated_types).clone());
+                    let is_real = matches!(eff_ty.as_ref(), Some(Type::F64)) || self.is_real_expr(value);
                     let v = self.expr_to_smt(value, env)?;
                     if is_real {
                         self.real_vars.insert(name.clone());
@@ -606,7 +771,43 @@ impl<'a> SmtCtx<'a> {
                         self.decls
                             .push(format!("(declare-const {} {})", sym, self.float_sort()));
                         self.decls.push(format!("(assert (= {} {}))", sym, v));
+                        if let Some(Type::Named(vt_name)) = ty {
+                            if let Some((vt, dom)) = self.validated_types.get(vt_name) {
+                                if let Some(ax) =
+                                    smt_validated_axiom(&sym, &vt.name, dom, self.ieee754)
+                                {
+                                    self.decls.push(ax);
+                                }
+                            }
+                        }
                         env.insert(name.clone(), sym);
+                    } else if top_level {
+                        if let Some(Type::Named(vt_name)) = ty {
+                            if let Some((vt_name_owned, vt_dom)) = self
+                                .validated_types
+                                .get(vt_name)
+                                .map(|(vt, dom)| (vt.name.clone(), dom.clone()))
+                            {
+                                let sort = eff_ty
+                                    .as_ref()
+                                    .and_then(|t| smt_sort(t, self.ieee754))
+                                    .unwrap_or("Int");
+                                let sym = self.next_fresh("let", name);
+                                self.decls
+                                    .push(format!("(declare-const {} {})", sym, sort));
+                                self.decls.push(format!("(assert (= {} {}))", sym, v));
+                                if let Some(ax) =
+                                    smt_validated_axiom(&sym, &vt_name_owned, &vt_dom, self.ieee754)
+                                {
+                                    self.decls.push(ax);
+                                }
+                                env.insert(name.clone(), sym);
+                            } else {
+                                env.insert(name.clone(), v);
+                            }
+                        } else {
+                            env.insert(name.clone(), v);
+                        }
                     } else {
                         env.insert(name.clone(), v);
                     }
@@ -738,9 +939,12 @@ impl<'a> SmtCtx<'a> {
         for stmt in stmts {
             match stmt {
                 Stmt::Let { name, ty, value, .. } => {
-                    let is_real = matches!(ty, Some(Type::F64)) || self.is_real_expr(value);
+                    let eff_ty = ty
+                        .as_ref()
+                        .map(|t| resolve_validated_base(t, &self.validated_types).clone());
+                    let is_real = matches!(eff_ty.as_ref(), Some(Type::F64)) || self.is_real_expr(value);
                     let v = self.expr_to_smt(value, env)?;
-                    let sort = match ty.as_ref().and_then(|t| smt_sort(t, self.ieee754)) {
+                    let sort = match eff_ty.as_ref().and_then(|t| smt_sort(t, self.ieee754)) {
                         Some(s) => s,
                         None if is_real => self.float_sort(),
                         None if matches!(value.kind, ExprKind::Bool(_)) => "Bool",
@@ -1011,10 +1215,10 @@ fn emit_fn_smt2_ctx(
     if f.post.is_empty() {
         return Err("function has no post-contract to prove".to_string());
     }
-    let ret_sort = smt_sort(&f.ret_ty, opts.ieee754)
-        .ok_or_else(|| format!("return type '{}' not supported in SMT mode", f.ret_ty.display()))?;
-
     let mut ctx = SmtCtx::new(module, opts.ieee754);
+    let eff_ret_ty = resolve_validated_base(&f.ret_ty, &ctx.validated_types);
+    let ret_sort = smt_sort(eff_ret_ty, opts.ieee754)
+        .ok_or_else(|| format!("return type '{}' not supported in SMT mode", f.ret_ty.display()))?;
     if ret_sort == ctx.float_sort() {
         ctx.has_real = true;
     } else if ret_sort == "Int" {
@@ -1023,7 +1227,8 @@ fn emit_fn_smt2_ctx(
 
     let mut env = HashMap::new();
     for p in &f.params {
-        let sort = smt_sort(&p.ty, opts.ieee754).ok_or_else(|| {
+        let eff_pty = resolve_validated_base(&p.ty, &ctx.validated_types);
+        let sort = smt_sort(eff_pty, opts.ieee754).ok_or_else(|| {
             format!(
                 "param '{}' type '{}' not supported in SMT mode",
                 p.name,
@@ -1038,10 +1243,17 @@ fn emit_fn_smt2_ctx(
         }
         let sym = format!("v_{}", p.name);
         ctx.decls.push(format!("(declare-const {} {})", sym, sort));
-        if let Some(ax) = smt_range_axiom(&sym, &p.ty) {
+        if let Some(ax) = smt_range_axiom(&sym, eff_pty) {
             ctx.decls.push(ax);
         }
-        if opts.ieee754 && opts.assume_finite && matches!(p.ty, Type::F64) {
+        if let Type::Named(vt_name) = &p.ty {
+            if let Some((vt, dom)) = ctx.validated_types.get(vt_name) {
+                if let Some(ax) = smt_validated_axiom(&sym, &vt.name, dom, opts.ieee754) {
+                    ctx.decls.push(ax);
+                }
+            }
+        }
+        if opts.ieee754 && opts.assume_finite && matches!(eff_pty, Type::F64) {
             ctx.decls.push(format!(
                 "(assert (not (or (fp.isNaN {}) (fp.isInfinite {}))))",
                 sym, sym
@@ -1170,8 +1382,56 @@ pub fn emit_loop_inductive_smt2(
     if spec.invariants.is_empty() {
         return Err("loop invariant specification must contain at least one invariant".to_string());
     }
-    let ret_sort = smt_sort(&f.ret_ty, opts.ieee754)
+    let mut base_ctx = SmtCtx::new(module, opts.ieee754);
+    let eff_ret_ty = resolve_validated_base(&f.ret_ty, &base_ctx.validated_types);
+    let ret_sort = smt_sort(eff_ret_ty, opts.ieee754)
         .ok_or_else(|| format!("return type '{}' not supported in SMT mode", f.ret_ty.display()))?;
+    if ret_sort == base_ctx.float_sort() {
+        base_ctx.has_real = true;
+    } else if ret_sort == "Int" {
+        base_ctx.has_int = true;
+    }
+
+    let mut env = HashMap::new();
+    let mut var_sorts = HashMap::new();
+    let mut var_types: HashMap<String, Type> = HashMap::new();
+    for p in &f.params {
+        let eff_pty = resolve_validated_base(&p.ty, &base_ctx.validated_types);
+        let sort = smt_sort(eff_pty, opts.ieee754).ok_or_else(|| {
+            format!(
+                "param '{}' type '{}' not supported in SMT mode",
+                p.name,
+                p.ty.display()
+            )
+        })?;
+        if sort == base_ctx.float_sort() {
+            base_ctx.has_real = true;
+            base_ctx.real_vars.insert(p.name.clone());
+        } else if sort == "Int" {
+            base_ctx.has_int = true;
+        }
+        let sym = format!("v_{}", p.name);
+        base_ctx.decls.push(format!("(declare-const {} {})", sym, sort));
+        if let Some(ax) = smt_range_axiom(&sym, eff_pty) {
+            base_ctx.decls.push(ax);
+        }
+        if let Type::Named(vt_name) = &p.ty {
+            if let Some((vt, dom)) = base_ctx.validated_types.get(vt_name) {
+                if let Some(ax) = smt_validated_axiom(&sym, &vt.name, dom, opts.ieee754) {
+                    base_ctx.decls.push(ax);
+                }
+            }
+        }
+        if opts.ieee754 && opts.assume_finite && matches!(eff_pty, Type::F64) {
+            base_ctx.decls.push(format!(
+                "(assert (not (or (fp.isNaN {}) (fp.isInfinite {}))))",
+                sym, sym
+            ));
+        }
+        var_sorts.insert(p.name.clone(), sort);
+        var_types.insert(p.name.clone(), eff_pty.clone());
+        env.insert(p.name.clone(), sym);
+    }
 
     enum LoopShape<'a> {
         While {
@@ -1217,46 +1477,6 @@ pub fn emit_loop_inductive_smt2(
         _ => unreachable!(),
     };
     let post_loop = &f.body[loop_idx + 1..];
-
-    let mut base_ctx = SmtCtx::new(module, opts.ieee754);
-    if ret_sort == base_ctx.float_sort() {
-        base_ctx.has_real = true;
-    } else if ret_sort == "Int" {
-        base_ctx.has_int = true;
-    }
-
-    let mut env = HashMap::new();
-    let mut var_sorts = HashMap::new();
-    let mut var_types: HashMap<String, Type> = HashMap::new();
-    for p in &f.params {
-        let sort = smt_sort(&p.ty, opts.ieee754).ok_or_else(|| {
-            format!(
-                "param '{}' type '{}' not supported in SMT mode",
-                p.name,
-                p.ty.display()
-            )
-        })?;
-        if sort == base_ctx.float_sort() {
-            base_ctx.has_real = true;
-            base_ctx.real_vars.insert(p.name.clone());
-        } else if sort == "Int" {
-            base_ctx.has_int = true;
-        }
-        let sym = format!("v_{}", p.name);
-        base_ctx.decls.push(format!("(declare-const {} {})", sym, sort));
-        if let Some(ax) = smt_range_axiom(&sym, &p.ty) {
-            base_ctx.decls.push(ax);
-        }
-        if opts.ieee754 && opts.assume_finite && matches!(p.ty, Type::F64) {
-            base_ctx.decls.push(format!(
-                "(assert (not (or (fp.isNaN {}) (fp.isInfinite {}))))",
-                sym, sym
-            ));
-        }
-        var_sorts.insert(p.name.clone(), sort);
-        var_types.insert(p.name.clone(), p.ty.clone());
-        env.insert(p.name.clone(), sym);
-    }
 
     let mut pre_lines = Vec::new();
     for pre in &f.pre {
@@ -1308,6 +1528,7 @@ pub fn emit_loop_inductive_smt2(
     // Clone shared prefix state for independent inductive-step and exit-condition emission.
     let mut step_ctx = SmtCtx {
         module,
+        validated_types: base_ctx.validated_types.clone(),
         ieee754: opts.ieee754,
         real_vars: base_ctx.real_vars.clone(),
         has_real: base_ctx.has_real,
@@ -1319,6 +1540,7 @@ pub fn emit_loop_inductive_smt2(
     };
     let mut exit_ctx = SmtCtx {
         module,
+        validated_types: base_ctx.validated_types.clone(),
         ieee754: opts.ieee754,
         real_vars: base_ctx.real_vars.clone(),
         has_real: base_ctx.has_real,
@@ -1638,6 +1860,11 @@ fn eval_iv(expr: &Expr, env: &ProvEnv) -> Option<Iv> {
         ExprKind::Int(n) => Some(Iv::exact(*n as i128)),
         ExprKind::UInt(n) => Some(Iv::exact(*n as i128)),
         ExprKind::Ident(name) => env.vars.get(name).copied(),
+        ExprKind::MethodCall {
+            receiver,
+            method,
+            args,
+        } if method == "raw" && args.is_empty() => eval_iv(receiver, env),
         ExprKind::Unary {
             op: UnaryOp::Neg,
             expr: inner,
@@ -1984,6 +2211,11 @@ fn eval_concrete_int(expr: &Expr, env: &HashMap<String, i128>) -> Option<i128> {
         ExprKind::Int(n) => Some(*n as i128),
         ExprKind::UInt(n) => Some(*n as i128),
         ExprKind::Ident(name) => env.get(name).copied(),
+        ExprKind::MethodCall {
+            receiver,
+            method,
+            args,
+        } if method == "raw" && args.is_empty() => eval_concrete_int(receiver, env),
         ExprKind::Unary {
             op: UnaryOp::Neg,
             expr: inner,
@@ -2081,7 +2313,25 @@ fn witness_candidates(iv: Iv) -> Vec<i128> {
     vals
 }
 
-fn find_verified_counterexample(f: &FnDecl, path_env: &ProvEnv) -> Option<String> {
+fn iv_for_type_with_validated(
+    ty: &Type,
+    vts: &HashMap<String, (&ValidatedTypeDecl, crate::validated::AnalyzedDomain)>,
+) -> Option<Iv> {
+    if let Type::Named(name) = ty {
+        if let Some((_, crate::validated::AnalyzedDomain::Int(d))) = vts.get(name) {
+            if let Some((min, max)) = d.outer_intervals.global_bounds() {
+                return Some(Iv { min, max });
+            }
+        }
+    }
+    Iv::for_type(ty)
+}
+
+fn find_verified_counterexample(
+    f: &FnDecl,
+    path_env: &ProvEnv,
+    vts: &HashMap<String, (&ValidatedTypeDecl, crate::validated::AnalyzedDomain)>,
+) -> Option<String> {
     // Bound combinatorial explosion: up to 4 params with candidate corners
     if f.params.len() > 4 {
         return None;
@@ -2097,14 +2347,25 @@ fn find_verified_counterexample(f: &FnDecl, path_env: &ProvEnv) -> Option<String
         f: &FnDecl,
         param_cands: &[(&str, Vec<i128>)],
         assignment: &mut HashMap<String, i128>,
+        vts: &HashMap<String, (&ValidatedTypeDecl, crate::validated::AnalyzedDomain)>,
     ) -> Option<String> {
         if idx == param_cands.len() {
-            // 1. Verify all params in type range and all pre-contracts hold
+            // 1. Verify all params in type range (and validated domain) and all pre-contracts hold
             for p in &f.params {
                 let v = *assignment.get(&p.name)?;
-                let ty_iv = Iv::for_type(&p.ty)?;
-                if v < ty_iv.min || v > ty_iv.max {
-                    return None;
+                if let Type::Named(vt_name) = &p.ty {
+                    if let Some((_, crate::validated::AnalyzedDomain::Int(d))) = vts.get(vt_name) {
+                        if !d.contains(v) {
+                            return None;
+                        }
+                    } else {
+                        return None;
+                    }
+                } else {
+                    let ty_iv = Iv::for_type(&p.ty)?;
+                    if v < ty_iv.min || v > ty_iv.max {
+                        return None;
+                    }
                 }
             }
             for pre in &f.pre {
@@ -2138,21 +2399,22 @@ fn find_verified_counterexample(f: &FnDecl, path_env: &ProvEnv) -> Option<String
         let (name, cands) = &param_cands[idx];
         for &val in cands {
             assignment.insert((*name).to_string(), val);
-            if let Some(found) = search(idx + 1, f, param_cands, assignment) {
+            if let Some(found) = search(idx + 1, f, param_cands, assignment, vts) {
                 return Some(found);
             }
         }
         None
     }
-    search(0, f, &param_cands, &mut assignment)
+    search(0, f, &param_cands, &mut assignment, vts)
 }
 
-fn try_interval_prove(f: &FnDecl) -> Option<(String, String)> {
+fn try_interval_prove(f: &FnDecl, module: Option<&Module>) -> Option<(String, String)> {
+    let vts = collect_validated_domains(module);
     let mut env = ProvEnv {
         vars: HashMap::new(),
     };
     for p in &f.params {
-        let iv = Iv::for_type(&p.ty)?;
+        let iv = iv_for_type_with_validated(&p.ty, &vts)?;
         env.vars.insert(p.name.clone(), iv);
     }
     for pre in &f.pre {
@@ -2187,13 +2449,13 @@ fn try_interval_prove(f: &FnDecl) -> Option<(String, String)> {
             match eval_bool_iv(&post.expr, &post_env) {
                 Some(true) => {}
                 Some(false) => {
-                    if let Some(msg) = find_verified_counterexample(f, path_env) {
+                    if let Some(msg) = find_verified_counterexample(f, path_env, &vts) {
                         return Some(("counterexample".to_string(), msg));
                     }
                     all_proved = false;
                 }
                 None => {
-                    if let Some(msg) = find_verified_counterexample(f, path_env) {
+                    if let Some(msg) = find_verified_counterexample(f, path_env, &vts) {
                         return Some(("counterexample".to_string(), msg));
                     }
                     all_proved = false;
@@ -2367,7 +2629,7 @@ pub fn prove_module_with_options(
                             detail,
                         }),
                         Err(msg) => {
-                            if let Some((status, detail)) = try_interval_prove(f) {
+                            if let Some((status, detail)) = try_interval_prove(f, Some(module)) {
                                 results.push(ProveResult {
                                     fn_name: f.name.clone(),
                                     status,
@@ -3600,6 +3862,94 @@ pub fn __inv_stub(ghost: i64) -> i64
         )
         .expect_err("unbound variable in loop invariant must fail instead of synthesizing v_ghost");
         assert!(err.contains("unbound variable 'ghost'"), "{}", err);
+    }
+
+    #[test]
+    fn validated_int_type_injects_bounds_in_smt2_and_interval_prover() {
+        let src = r#"
+mod vt_prove
+pub type Percent = i64 where self >= 0 && self <= 100
+pub fn complement(p: Percent) -> i64
+    uses []
+    post (r) => r >= 0 && r <= 100
+{
+    return 100 - p.raw()
+}
+"#;
+        let m = parse_src(src);
+        let res = prove_module(&m, Some("complement"), true);
+        assert_eq!(res.len(), 1);
+        assert_eq!(res[0].status, "smt2", "{}", res[0].detail);
+        let smt = &res[0].smt2;
+        assert!(parens_balanced(smt), "unbalanced parens:\n{}", smt);
+        assert!(smt.contains("; validated type Percent"), "{}", smt);
+        assert!(
+            smt.contains("(assert (and (>= v_p 0) (<= v_p 100)))"),
+            "{}",
+            smt
+        );
+        assert!(smt.contains("(- 100 v_p)"), "{}", smt);
+
+        let (status, detail) =
+            try_interval_prove(&m.functions[0], Some(&m)).expect("interval proof should succeed");
+        assert_eq!(status, "proved", "{}", detail);
+    }
+
+    #[test]
+    fn validated_float_type_injects_bounds_in_real_and_ieee754() {
+        let src = r#"
+mod vt_float_prove
+pub type UnitF64 = f64 where self >= 0.0 && self <= 1.0
+pub fn scale(u: UnitF64) -> f64
+    uses []
+    post (r) => r >= 0.0 && r <= 10.0
+{
+    return u.raw() * 10.0
+}
+"#;
+        let m = parse_src(src);
+        let real_res = prove_module(&m, Some("scale"), true);
+        assert_eq!(real_res.len(), 1);
+        assert_eq!(real_res[0].status, "smt2", "{}", real_res[0].detail);
+        let rsmt = &real_res[0].smt2;
+        assert!(parens_balanced(rsmt), "unbalanced parens:\n{}", rsmt);
+        assert!(rsmt.contains("; validated type UnitF64"), "{}", rsmt);
+        assert!(rsmt.contains("(declare-const v_u Real)"), "{}", rsmt);
+        assert!(
+            rsmt.contains("(assert (and (>= v_u 0.0) (<= v_u 1.0)))"),
+            "{}",
+            rsmt
+        );
+
+        let fp_res = prove_module_with_options(
+            &m,
+            Some("scale"),
+            true,
+            ProveOptions {
+                ieee754: true,
+                assume_finite: false,
+            },
+        );
+        assert_eq!(fp_res.len(), 1);
+        assert_eq!(fp_res[0].status, "smt2", "{}", fp_res[0].detail);
+        let fsmt = &fp_res[0].smt2;
+        assert!(parens_balanced(fsmt), "unbalanced parens:\n{}", fsmt);
+        assert!(fsmt.contains("; validated type UnitF64"), "{}", fsmt);
+        assert!(
+            fsmt.contains("(assert (not (or (fp.isNaN v_u) (fp.isInfinite v_u))))"),
+            "{}",
+            fsmt
+        );
+        assert!(
+            fsmt.contains("(fp.geq v_u ((_ to_fp 11 53) RNE 0.0))"),
+            "{}",
+            fsmt
+        );
+        assert!(
+            fsmt.contains("(fp.leq v_u ((_ to_fp 11 53) RNE 1.0))"),
+            "{}",
+            fsmt
+        );
     }
 
 }

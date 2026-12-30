@@ -2,6 +2,7 @@ use crate::ast::*;
 use crate::checker::TypeInfo;
 use crate::codegen_c;
 use crate::diag::json_escape;
+use std::collections::{BTreeSet, HashMap};
 use std::env;
 use std::fs;
 use std::process::Command;
@@ -49,6 +50,122 @@ pub enum HarnessMode {
     Properties,
 }
 
+type ValidatedMap<'a> = HashMap<String, (&'a ValidatedTypeDecl, crate::validated::AnalyzedDomain)>;
+
+fn collect_validated_domains(module: &Module) -> ValidatedMap<'_> {
+    let mut map = HashMap::new();
+    for vt in &module.validated_types {
+        if let Ok(dom) = crate::validated::analyze_validated_type(vt) {
+            map.insert(vt.name.clone(), (vt, dom));
+        }
+    }
+    map
+}
+
+fn format_c_int_lit(base: crate::validated::IntBase, v: i128) -> String {
+    base.format_c99_literal(v)
+}
+
+/// Derives deterministic boundary + interior seed values from an integer validated domain.
+pub(crate) fn validated_int_seeds(d: &crate::validated::AnalyzedIntDomain) -> Vec<i128> {
+    let mut seeds = Vec::new();
+    let mut push_unique = |v: i128| {
+        if d.contains(v) && !seeds.contains(&v) {
+            seeds.push(v);
+        }
+    };
+
+    for r in &d.outer_intervals.ranges {
+        // Direct endpoints & immediate neighbors
+        push_unique(r.lo);
+        push_unique(r.hi);
+        if r.lo < r.hi {
+            push_unique(r.lo.saturating_add(1));
+            push_unique(r.hi.saturating_sub(1));
+        }
+        // If modulo atoms exclude the raw endpoints, probe inward to find the first valid values.
+        let mut fwd = r.lo;
+        let mut found_fwd = 0usize;
+        while fwd <= r.hi && fwd.saturating_sub(r.lo) <= 64 && found_fwd < 2 {
+            if d.contains(fwd) {
+                push_unique(fwd);
+                found_fwd += 1;
+            }
+            if fwd == r.hi {
+                break;
+            }
+            fwd = fwd.saturating_add(1);
+        }
+        let mut bwd = r.hi;
+        let mut found_bwd = 0usize;
+        while bwd >= r.lo && r.hi.saturating_sub(bwd) <= 64 && found_bwd < 2 {
+            if d.contains(bwd) {
+                push_unique(bwd);
+                found_bwd += 1;
+            }
+            if bwd == r.lo {
+                break;
+            }
+            bwd = bwd.saturating_sub(1);
+        }
+        // Interior values (midpoint, 0 if inside)
+        if r.lo <= 0 && r.hi >= 0 {
+            push_unique(0);
+        }
+        let mid = r.lo + (r.hi - r.lo) / 2;
+        let mut m = mid;
+        while m <= r.hi && m.saturating_sub(mid) <= 64 {
+            if d.contains(m) {
+                push_unique(m);
+                break;
+            }
+            if m == r.hi {
+                break;
+            }
+            m = m.saturating_add(1);
+        }
+    }
+    seeds
+}
+
+/// Derives deterministic finite boundary + interior seed values from a float validated domain.
+pub(crate) fn validated_float_seeds(d: &crate::validated::AnalyzedFloatDomain) -> Vec<f64> {
+    let mut seeds = Vec::new();
+    let mut push_unique = |v: f64| {
+        if v.is_finite() && d.contains(v) && !seeds.iter().any(|&s| s == v) {
+            seeds.push(v);
+        }
+    };
+
+    for r in &d.ranges {
+        if r.lo.is_finite() {
+            if r.lo_inc {
+                push_unique(r.lo);
+            } else {
+                let eps = (r.lo.abs().max(1.0)) * 1e-6;
+                push_unique(r.lo + eps);
+            }
+            push_unique(r.lo + 1.0);
+        }
+        if r.hi.is_finite() {
+            if r.hi_inc {
+                push_unique(r.hi);
+            } else {
+                let eps = (r.hi.abs().max(1.0)) * 1e-6;
+                push_unique(r.hi - eps);
+            }
+            push_unique(r.hi - 1.0);
+        }
+        push_unique(0.0);
+        if r.lo.is_finite() && r.hi.is_finite() {
+            push_unique(r.lo + (r.hi - r.lo) * 0.5);
+            push_unique(r.lo + (r.hi - r.lo) * 0.25);
+            push_unique(r.lo + (r.hi - r.lo) * 0.75);
+        }
+    }
+    seeds
+}
+
 fn is_fuzzable_param(ty: &Type) -> bool {
     matches!(
         ty,
@@ -61,6 +178,18 @@ fn is_fuzzable_param(ty: &Type) -> bool {
             | Type::Bool
             | Type::Str
     )
+}
+
+fn is_fuzzable_param_with_validated(ty: &Type, vts: &ValidatedMap<'_>) -> bool {
+    if is_fuzzable_param(ty) {
+        return true;
+    }
+    if let Type::Named(name) = ty {
+        if let Some((vt, _)) = vts.get(name) {
+            return is_fuzzable_param(&vt.base_ty);
+        }
+    }
+    false
 }
 
 fn c_param_type(ty: &Type) -> &'static str {
@@ -77,6 +206,15 @@ fn c_param_type(ty: &Type) -> &'static str {
     }
 }
 
+fn c_param_type_with_validated(ty: &Type, vts: &ValidatedMap<'_>) -> String {
+    if let Type::Named(name) = ty {
+        if vts.contains_key(name) {
+            return format!("nc_struct_{}", name);
+        }
+    }
+    c_param_type(ty).to_string()
+}
+
 fn is_fuzzable_fn(f: &FnDecl) -> bool {
     f.name != "main"
         && f.uses.is_empty()
@@ -85,14 +223,27 @@ fn is_fuzzable_fn(f: &FnDecl) -> bool {
         && f.params.iter().all(|p| is_fuzzable_param(&p.ty))
 }
 
+fn is_fuzzable_fn_with_validated(f: &FnDecl, vts: &ValidatedMap<'_>) -> bool {
+    f.name != "main"
+        && f.uses.is_empty()
+        && (!f.pre.is_empty() || !f.post.is_empty())
+        && !f.params.is_empty()
+        && f.params
+            .iter()
+            .all(|p| is_fuzzable_param_with_validated(&p.ty, vts))
+}
+
 pub fn is_property_fn(f: &FnDecl) -> bool {
     (f.name.starts_with("prop_") || f.name.starts_with("test_prop_")) && is_fuzzable_fn(f)
 }
 
-fn is_target_fn(f: &FnDecl, mode: HarnessMode) -> bool {
+fn is_target_fn(f: &FnDecl, mode: HarnessMode, vts: &ValidatedMap<'_>) -> bool {
     match mode {
-        HarnessMode::Contracts => is_fuzzable_fn(f),
-        HarnessMode::Properties => is_property_fn(f),
+        HarnessMode::Contracts => is_fuzzable_fn_with_validated(f, vts),
+        HarnessMode::Properties => {
+            (f.name.starts_with("prop_") || f.name.starts_with("test_prop_"))
+                && is_fuzzable_fn_with_validated(f, vts)
+        }
     }
 }
 
@@ -143,10 +294,11 @@ static void nc_fuzz_contract_fail(const char* kind, const char* fn_name, const c
 
     let mut base_c = codegen_c::emit_with_hook(&stripped, type_info, fuzz_hook);
 
+    let vts = collect_validated_domains(module);
     let targets: Vec<&FnDecl> = module
         .functions
         .iter()
-        .filter(|f| is_target_fn(f, mode))
+        .filter(|f| is_target_fn(f, mode, &vts))
         .collect();
 
     let mut harness = String::new();
@@ -228,12 +380,112 @@ static nc_str __nc_fuzz_str(int iter) {
 }
 "#);
 
+    // Emit boundary-seeded fuzz generators for validated types used by targets.
+    let mut used_vts: BTreeSet<String> = BTreeSet::new();
+    for f in &targets {
+        for p in &f.params {
+            if let Type::Named(name) = &p.ty {
+                if vts.contains_key(name) {
+                    used_vts.insert(name.clone());
+                }
+            }
+        }
+    }
+    for vt_name in &used_vts {
+        let Some((vt, dom)) = vts.get(vt_name) else {
+            continue;
+        };
+        let base_c = c_param_type(&vt.base_ty);
+        match dom {
+            crate::validated::AnalyzedDomain::Int(d) => {
+                let seeds = validated_int_seeds(d);
+                if seeds.is_empty() {
+                    continue;
+                }
+                let seed_lits: Vec<String> =
+                    seeds.iter().map(|&v| format_c_int_lit(d.base, v)).collect();
+                let (lo, hi) = d
+                    .outer_intervals
+                    .global_bounds()
+                    .unwrap_or((d.base.min(), d.base.max()));
+                let span_u128 = hi.saturating_sub(lo).saturating_add(1);
+                let has_mod = d.clauses.iter().any(|c| !c.mods.is_empty());
+                harness.push_str(&format!(
+                    "\nstatic {base_c} __nc_fuzz_vt_{vt_name}(int iter) {{\n\
+                     \x20   static const {base_c} seeds[] = {{ {seed_list} }};\n\
+                     \x20   int n_seeds = (int)(sizeof(seeds) / sizeof(seeds[0]));\n\
+                     \x20   if (iter < n_seeds) return seeds[iter];\n",
+                    base_c = base_c,
+                    vt_name = vt_name,
+                    seed_list = seed_lits.join(", ")
+                ));
+                if has_mod {
+                    harness.push_str("    for (int __t = 0; __t < 16; __t++) {\n");
+                    if span_u128 > 0 && span_u128 <= u64::MAX as i128 {
+                        harness.push_str(&format!(
+                            "        {base_c} cand = ({base_c})({lo_lit} + ({base_c})(__nc_rng_next() % {span}ULL));\n",
+                            base_c = base_c,
+                            lo_lit = format_c_int_lit(d.base, lo),
+                            span = span_u128
+                        ));
+                    } else {
+                        harness.push_str(&format!(
+                            "        {base_c} cand = seeds[__nc_rng_next() % (uint64_t)n_seeds];\n",
+                            base_c = base_c
+                        ));
+                    }
+                    harness.push_str(&format!(
+                        "        if (nc_vt_check_{vt_name}(cand)) return cand;\n\
+                         \x20   }}\n\
+                         \x20   return seeds[__nc_rng_next() % (uint64_t)n_seeds];\n\
+                         }}\n",
+                        vt_name = vt_name
+                    ));
+                } else if span_u128 > 0 && span_u128 <= u64::MAX as i128 {
+                    harness.push_str(&format!(
+                        "    return ({base_c})({lo_lit} + ({base_c})(__nc_rng_next() % {span}ULL));\n\
+                         }}\n",
+                        base_c = base_c,
+                        lo_lit = format_c_int_lit(d.base, lo),
+                        span = span_u128
+                    ));
+                } else {
+                    harness.push_str(&format!(
+                        "    return seeds[__nc_rng_next() % (uint64_t)n_seeds];\n\
+                         }}\n"
+                    ));
+                }
+            }
+            crate::validated::AnalyzedDomain::Float(d) => {
+                let seeds = validated_float_seeds(d);
+                if seeds.is_empty() {
+                    continue;
+                }
+                let seed_lits: Vec<String> = seeds
+                    .iter()
+                    .map(|&v| format!("({}){:.17e}", base_c, v))
+                    .collect();
+                harness.push_str(&format!(
+                    "\nstatic {base_c} __nc_fuzz_vt_{vt_name}(int iter) {{\n\
+                     \x20   static const {base_c} seeds[] = {{ {seed_list} }};\n\
+                     \x20   int n_seeds = (int)(sizeof(seeds) / sizeof(seeds[0]));\n\
+                     \x20   if (iter < n_seeds) return seeds[iter];\n\
+                     \x20   return seeds[__nc_rng_next() % (uint64_t)n_seeds];\n\
+                     }}\n",
+                    base_c = base_c,
+                    vt_name = vt_name,
+                    seed_list = seed_lits.join(", ")
+                ));
+            }
+        }
+    }
+
     for f in &targets {
         let sig_params: Vec<String> = f
             .params
             .iter()
             .enumerate()
-            .map(|(idx, p)| format!("{} __p{}", c_param_type(&p.ty), idx))
+            .map(|(idx, p)| format!("{} __p{}", c_param_type_with_validated(&p.ty, &vts), idx))
             .collect();
         let call_args: Vec<String> = (0..f.params.len()).map(|idx| format!("__p{}", idx)).collect();
         harness.push_str(&format!(
@@ -274,6 +526,18 @@ static nc_str __nc_fuzz_str(int iter) {
         let mut arg_names = Vec::new();
         for (idx, p) in f.params.iter().enumerate() {
             let aname = format!("__a{}", idx);
+            if let Type::Named(vt_name) = &p.ty {
+                if vts.contains_key(vt_name) {
+                    harness.push_str(&format!(
+                        "        nc_struct_{vt_name} {aname} = {{ ._v = __nc_fuzz_vt_{vt_name}(__i + {idx}) }};\n",
+                        vt_name = vt_name,
+                        aname = aname,
+                        idx = idx
+                    ));
+                    arg_names.push(aname);
+                    continue;
+                }
+            }
             match p.ty {
                 Type::I64 => harness.push_str(&format!(
                     "        int64_t {} = __nc_fuzz_i64(__i + {});\n",
@@ -337,6 +601,18 @@ static nc_str __nc_fuzz_str(int iter) {
         // Shrink each parameter in order
         for (idx, p) in f.params.iter().enumerate() {
             let aname = format!("__a{}", idx);
+            if let Type::Named(vt_name) = &p.ty {
+                if vts.contains_key(vt_name) {
+                    harness.push_str(&format!(
+                        "        nc_struct_{vt_name} {aname} = {{ ._v = __nc_fuzz_vt_{vt_name}(__i + {idx}) }};\n",
+                        vt_name = vt_name,
+                        aname = aname,
+                        idx = idx
+                    ));
+                    arg_names.push(aname);
+                    continue;
+                }
+            }
             match p.ty {
                 Type::I64 => {
                     harness.push_str(&format!(
@@ -559,30 +835,39 @@ static nc_str __nc_fuzz_str(int iter) {
         ));
         for (idx, p) in f.params.iter().enumerate() {
             let sep = if idx + 1 < f.params.len() { ", " } else { "" };
-            match p.ty {
+            let (eff_ty, expr_str) = if let Type::Named(vt_name) = &p.ty {
+                if let Some((vt, _)) = vts.get(vt_name) {
+                    (&vt.base_ty, format!("__a{}._v", idx))
+                } else {
+                    (&p.ty, format!("__a{}", idx))
+                }
+            } else {
+                (&p.ty, format!("__a{}", idx))
+            };
+            match eff_ty {
                 Type::I64 => harness.push_str(&format!(
-                    "            printf(\"{}=%lld{}\", (long long)__a{});\n",
-                    p.name, sep, idx
+                    "            printf(\"{}=%lld{}\", (long long){});\n",
+                    p.name, sep, expr_str
                 )),
                 Type::U8 | Type::U32 => harness.push_str(&format!(
-                    "            printf(\"{}=%u{}\", (unsigned int)__a{});\n",
-                    p.name, sep, idx
+                    "            printf(\"{}=%u{}\", (unsigned int){});\n",
+                    p.name, sep, expr_str
                 )),
                 Type::U64 => harness.push_str(&format!(
-                    "            printf(\"{}=%llu{}\", (unsigned long long)__a{});\n",
-                    p.name, sep, idx
+                    "            printf(\"{}=%llu{}\", (unsigned long long){});\n",
+                    p.name, sep, expr_str
                 )),
                 Type::F32 | Type::F64 => harness.push_str(&format!(
-                    "            printf(\"{}=%.6g{}\", (double)__a{});\n",
-                    p.name, sep, idx
+                    "            printf(\"{}=%.6g{}\", (double){});\n",
+                    p.name, sep, expr_str
                 )),
                 Type::Bool => harness.push_str(&format!(
-                    "            printf(\"{}=%s{}\", __a{} ? \"true\" : \"false\");\n",
-                    p.name, sep, idx
+                    "            printf(\"{}=%s{}\", {} ? \"true\" : \"false\");\n",
+                    p.name, sep, expr_str
                 )),
                 Type::Str => harness.push_str(&format!(
-                    "            printf(\"{}=\\\"%s\\\"{}\", __a{});\n",
-                    p.name, sep, idx
+                    "            printf(\"{}=\\\"%s\\\"{}\", {});\n",
+                    p.name, sep, expr_str
                 )),
                 _ => {}
             }
@@ -800,4 +1085,103 @@ pub fn run_property_harness(
     seed: u64,
 ) -> Result<(FuzzReport, Vec<String>), String> {
     run_harness(module, type_info, iters, seed, HarnessMode::Properties)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse_src(src: &str) -> Module {
+        let tokens = crate::lexer::tokenize("fuzz_vt.nc", src).unwrap();
+        crate::parser::parse_module("fuzz_vt.nc", &tokens).unwrap()
+    }
+
+    #[test]
+    fn validated_int_seeds_cover_boundaries_and_interior() {
+        let src = r#"
+mod fv
+pub type Percent = i64 where self >= 0 && self <= 100
+"#;
+        let m = parse_src(src);
+        let dom = crate::validated::analyze_validated_type(&m.validated_types[0]).unwrap();
+        let crate::validated::AnalyzedDomain::Int(d) = dom else {
+            panic!("expected int domain");
+        };
+        let seeds = validated_int_seeds(&d);
+        assert!(seeds.contains(&0), "{:?}", seeds);
+        assert!(seeds.contains(&100), "{:?}", seeds);
+        assert!(seeds.contains(&1), "{:?}", seeds);
+        assert!(seeds.contains(&99), "{:?}", seeds);
+        assert!(seeds.contains(&50), "{:?}", seeds);
+        assert!(seeds.iter().all(|&v| d.contains(v)), "{:?}", seeds);
+    }
+
+    #[test]
+    fn validated_int_mod_seeds_stay_valid() {
+        let src = r#"
+mod fv_mod
+pub type EvenPct = i64 where self >= 0 && self <= 100 && self % 2 == 0
+"#;
+        let m = parse_src(src);
+        let dom = crate::validated::analyze_validated_type(&m.validated_types[0]).unwrap();
+        let crate::validated::AnalyzedDomain::Int(d) = dom else {
+            panic!("expected int domain");
+        };
+        let seeds = validated_int_seeds(&d);
+        assert!(seeds.contains(&0), "{:?}", seeds);
+        assert!(seeds.contains(&100), "{:?}", seeds);
+        assert!(seeds.contains(&2), "{:?}", seeds);
+        assert!(seeds.contains(&98), "{:?}", seeds);
+        assert!(seeds.iter().all(|&v| d.contains(v)), "{:?}", seeds);
+    }
+
+    #[test]
+    fn validated_float_seeds_cover_finite_boundaries_and_interior() {
+        let src = r#"
+mod fv_f
+pub type Unit = f64 where self >= 0.0 && self <= 1.0
+"#;
+        let m = parse_src(src);
+        let dom = crate::validated::analyze_validated_type(&m.validated_types[0]).unwrap();
+        let crate::validated::AnalyzedDomain::Float(d) = dom else {
+            panic!("expected float domain");
+        };
+        let seeds = validated_float_seeds(&d);
+        assert!(seeds.contains(&0.0), "{:?}", seeds);
+        assert!(seeds.contains(&1.0), "{:?}", seeds);
+        assert!(seeds.contains(&0.5), "{:?}", seeds);
+        assert!(seeds.iter().all(|&v| d.contains(v)), "{:?}", seeds);
+    }
+
+    #[test]
+    fn emit_harness_seeds_validated_type_boundaries() {
+        let src = r#"
+mod fv_emit
+pub type Percent = i64 where self >= 0 && self <= 100
+pub fn complement(p: Percent) -> i64
+    post (r) => r >= 0 && r <= 100
+{
+    return 100 - p.raw()
+}
+"#;
+        let mut m = parse_src(src);
+        let _ = crate::lower::lower_module("fuzz_vt.nc", &mut m, &std::collections::BTreeMap::new(), true);
+        let ti = crate::checker::check_module("fuzz_vt.nc", &m).type_info;
+        let (c_code, targets) = emit_harness_c(
+            &m,
+            &ti,
+            32,
+            DEFAULT_FUZZ_SEED,
+            HarnessMode::Contracts,
+        );
+        assert_eq!(targets, vec!["complement".to_string()]);
+        assert!(c_code.contains("__nc_fuzz_vt_Percent"), "{}", c_code);
+        assert!(c_code.contains("0LL, 100LL, 1LL, 99LL"), "{}", c_code);
+        assert!(
+            c_code.contains("nc_struct_Percent __a0 = { ._v = __nc_fuzz_vt_Percent(__i + 0) };"),
+            "{}",
+            c_code
+        );
+        assert!(c_code.contains("__a0._v"), "{}", c_code);
+    }
 }

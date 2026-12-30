@@ -1,7 +1,0 @@
-[package]
-name = "nc_otel_otlp"
-version = "0.1.0"
-entry = "lib.nc"
-
-[policy]
-allow = []

@@ -406,12 +406,21 @@ fn probe_compiler_info(prog: &str) -> CompilerInfo {
             major_version: None,
         };
     }
+    static CACHED: std::sync::OnceLock<
+        std::sync::Mutex<std::collections::HashMap<String, CompilerInfo>>,
+    > = std::sync::OnceLock::new();
+    let map = CACHED.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()));
+    if let Ok(guard) = map.lock() {
+        if let Some(&info) = guard.get(prog) {
+            return info;
+        }
+    }
     let output = if is_zig_name(prog) {
         Command::new(prog).args(["cc", "--version"]).output()
     } else {
         Command::new(prog).arg("--version").output()
     };
-    match output {
+    let info = match output {
         Ok(out) => {
             let stdout = String::from_utf8_lossy(&out.stdout);
             let stderr = String::from_utf8_lossy(&out.stderr);
@@ -423,7 +432,11 @@ fn probe_compiler_info(prog: &str) -> CompilerInfo {
             parse_compiler_version(prog, &combined)
         }
         Err(_) => parse_compiler_version(prog, ""),
+    };
+    if let Ok(mut guard) = map.lock() {
+        guard.insert(prog.to_string(), info);
     }
+    info
 }
 
 /// Compute target-aware, compiler-aware hardening compile and link flags.
@@ -564,10 +577,20 @@ fn probe_compiler(prog: &str) -> bool {
 /// Auto-detect an available C99 compiler for the host OS.
 /// Respects `CC` environment variable when set.
 pub fn detect_compiler() -> (String, CompilerKind) {
-    if let Ok(cc_env) = env::var("CC") {
-        let trimmed = cc_env.trim();
-        if !trimmed.is_empty() {
-            return (trimmed.to_string(), classify_compiler(trimmed));
+    let cc_env = env::var("CC").unwrap_or_default();
+    let trimmed = cc_env.trim();
+    if !trimmed.is_empty() {
+        return (trimmed.to_string(), classify_compiler(trimmed));
+    }
+
+    static CACHED: std::sync::OnceLock<
+        std::sync::Mutex<std::collections::HashMap<String, (String, CompilerKind)>>,
+    > = std::sync::OnceLock::new();
+    let map = CACHED.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()));
+    let key = cc_env;
+    if let Ok(guard) = map.lock() {
+        if let Some(cached) = guard.get(&key) {
+            return cached.clone();
         }
     }
 
@@ -576,16 +599,24 @@ pub fn detect_compiler() -> (String, CompilerKind) {
     #[cfg(not(windows))]
     let candidates = ["clang", "cc", "gcc", "zig", "tcc"];
 
+    let mut detected = None;
     for cand in candidates {
         if probe_compiler(cand) {
-            return (cand.to_string(), classify_compiler(cand));
+            detected = Some((cand.to_string(), classify_compiler(cand)));
+            break;
         }
     }
 
-    #[cfg(windows)]
-    return ("cl".to_string(), CompilerKind::Msvc);
-    #[cfg(not(windows))]
-    return ("cc".to_string(), CompilerKind::GccLike);
+    let result = detected.unwrap_or_else(|| {
+        #[cfg(windows)]
+        { ("cl".to_string(), CompilerKind::Msvc) }
+        #[cfg(not(windows))]
+        { ("cc".to_string(), CompilerKind::GccLike) }
+    });
+    if let Ok(mut guard) = map.lock() {
+        guard.insert(key, result.clone());
+    }
+    result
 }
 
 /// Returns true if `target` resolves to the current host OS and architecture.
@@ -599,36 +630,58 @@ pub fn is_host_target_triple(target: &str) -> bool {
 /// For non-host targets, automatically prefers `NC_ZIG_BIN`, managed Zig
 /// (`~/.nc/toolchains/zig/0.13.0/zig[.exe]`), or system `zig` before host CC.
 pub fn detect_compiler_for_target(target: Option<&str>) -> (String, CompilerKind) {
+    let cc_env = env::var("CC").unwrap_or_default();
+    let zig_env = env::var("NC_ZIG_BIN").unwrap_or_default();
+    let tc_env = env::var("NC_TOOLCHAIN_DIR").unwrap_or_default();
+    let cache_key = format!(
+        "{}\0{}\0{}\0{}",
+        target.unwrap_or(""),
+        cc_env,
+        zig_env,
+        tc_env
+    );
+
+    static CACHED: std::sync::OnceLock<
+        std::sync::Mutex<std::collections::HashMap<String, (String, CompilerKind)>>,
+    > = std::sync::OnceLock::new();
+    let map = CACHED.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()));
+    if let Ok(guard) = map.lock() {
+        if let Some(cached) = guard.get(&cache_key) {
+            return cached.clone();
+        }
+    }
+
+    let mut result = None;
     if let Some(t) = target {
         if !is_host_target_triple(t) {
-            if let Ok(zig_env) = env::var("NC_ZIG_BIN") {
-                let z = zig_env.trim();
-                if !z.is_empty() && Path::new(z).is_file() {
-                    return (z.to_string(), classify_compiler(z));
-                }
-            }
-            let tc_root = env::var("NC_TOOLCHAIN_DIR")
-                .ok()
-                .filter(|v| !v.trim().is_empty())
-                .map(PathBuf::from)
-                .unwrap_or_else(|| {
+            let z = zig_env.trim();
+            if !z.is_empty() && Path::new(z).is_file() {
+                result = Some((z.to_string(), classify_compiler(z)));
+            } else {
+                let tc_root = if !tc_env.trim().is_empty() {
+                    PathBuf::from(&tc_env)
+                } else {
                     let home = env::var("HOME")
                         .or_else(|_| env::var("USERPROFILE"))
                         .unwrap_or_else(|_| ".".to_string());
                     PathBuf::from(home).join(".nc").join("toolchains")
-                });
-            let zig_exe = if cfg!(windows) { "zig.exe" } else { "zig" };
-            let managed = tc_root.join("zig").join("0.13.0").join(zig_exe);
-            if managed.is_file() {
-                let s = managed.display().to_string();
-                return (s.clone(), classify_compiler(&s));
-            }
-            if probe_compiler("zig") {
-                return ("zig".to_string(), CompilerKind::GccLike);
+                };
+                let zig_exe = if cfg!(windows) { "zig.exe" } else { "zig" };
+                let managed = tc_root.join("zig").join("0.13.0").join(zig_exe);
+                if managed.is_file() {
+                    let s = managed.display().to_string();
+                    result = Some((s.clone(), classify_compiler(&s)));
+                } else if probe_compiler("zig") {
+                    result = Some(("zig".to_string(), CompilerKind::GccLike));
+                }
             }
         }
     }
-    detect_compiler()
+    let resolved = result.unwrap_or_else(detect_compiler);
+    if let Ok(mut guard) = map.lock() {
+        guard.insert(cache_key, resolved.clone());
+    }
+    resolved
 }
 
 /// Appends `NC_CC_LINK_FLAGS` (space-separated) to a compiler command.
@@ -723,22 +776,39 @@ pub fn ensure_precompiled_rt(
         OptLevel::Debug => "Debug",
     };
     let extra_flags = env::var("NC_CC_FLAGS").unwrap_or_default();
-    let mut h1: u64 = 0xcbf29ce484222325;
-    let mut h2: u64 = 0xaf63bd4c8601b7df;
+    const EMBEDDED_RT_HEADER: &str = include_str!("../runtime/nc_rt.h");
+    let fnv_chunk = |h1: &mut u64, h2: &mut u64, chunk: &[u8]| {
+        for &b in chunk {
+            *h1 ^= b as u64;
+            *h1 = h1.wrapping_mul(0x100000001b3);
+            *h2 = h2.wrapping_mul(0x100000001b3) ^ (b as u64);
+        }
+        *h1 ^= 0xff;
+        *h1 = h1.wrapping_mul(0x100000001b3);
+    };
+    let (mut h1, mut h2) = if std::ptr::eq(rt_header.as_bytes(), EMBEDDED_RT_HEADER.as_bytes())
+        || rt_header == EMBEDDED_RT_HEADER
+    {
+        static EMBEDDED_RT_HASH: std::sync::OnceLock<(u64, u64)> = std::sync::OnceLock::new();
+        *EMBEDDED_RT_HASH.get_or_init(|| {
+            let mut a: u64 = 0xcbf29ce484222325;
+            let mut b: u64 = 0xaf63bd4c8601b7df;
+            fnv_chunk(&mut a, &mut b, EMBEDDED_RT_HEADER.as_bytes());
+            (a, b)
+        })
+    } else {
+        let mut a: u64 = 0xcbf29ce484222325;
+        let mut b: u64 = 0xaf63bd4c8601b7df;
+        fnv_chunk(&mut a, &mut b, rt_header.as_bytes());
+        (a, b)
+    };
     for chunk in [
-        rt_header.as_bytes(),
         compiler.as_bytes(),
         opt_str.as_bytes(),
         target.unwrap_or("host").as_bytes(),
         extra_flags.as_bytes(),
     ] {
-        for &b in chunk {
-            h1 ^= b as u64;
-            h1 = h1.wrapping_mul(0x100000001b3);
-            h2 = h2.wrapping_mul(0x100000001b3) ^ (b as u64);
-        }
-        h1 ^= 0xff;
-        h1 = h1.wrapping_mul(0x100000001b3);
+        fnv_chunk(&mut h1, &mut h2, chunk);
     }
     let key = format!("{:016x}{:016x}", h1, h2);
 

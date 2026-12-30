@@ -10,6 +10,10 @@ use std::collections::HashMap;
 
 use crate::typegraph::TypeGraph;
 use crate::ast::*;
+use crate::validated::{
+    AnalyzedDomain, AnalyzedFloatDomain, AnalyzedIntDomain, CmpOp, FloatInterval, IntBase,
+    Interval, ModAtom,
+};
 
 /// Target host ABI for generated WebAssembly modules.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -115,6 +119,7 @@ struct LocalInfo {
     ty: ValType,
     is_float: bool,
     struct_name: Option<String>,
+    validated_name: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -366,6 +371,7 @@ struct WasmCompiler {
     fn_sigs: HashMap<String, FuncSig>,
     fn_ret_types: HashMap<String, Type>,
     structs: HashMap<String, StructLayout>,
+    validated_types: HashMap<String, (Type, AnalyzedDomain)>,
     data: Vec<u8>,
     string_cache: HashMap<String, (u32, u32)>,
     heap_base: u32,
@@ -393,6 +399,7 @@ impl WasmCompiler {
             fn_sigs: HashMap::new(),
             fn_ret_types: HashMap::new(),
             structs: HashMap::new(),
+            validated_types: HashMap::new(),
             data: Vec::new(),
             string_cache: HashMap::new(),
             heap_base: 65536,
@@ -691,6 +698,40 @@ impl WasmCompiler {
         }
     }
 
+    fn collect_validated_types(&mut self, module: &Module) -> Result<(), String> {
+        for vt in &module.validated_types {
+            let dom = crate::validated::analyze_validated_type(vt).map_err(|e| {
+                format!(
+                    "wasm codegen: invalid validated type '{}': {}",
+                    vt.name, e.message
+                )
+            })?;
+            self.validated_types
+                .insert(vt.name.clone(), (vt.base_ty.clone(), dom));
+        }
+        Ok(())
+    }
+
+    fn resolve_valtype(&self, ty: &Type) -> ValType {
+        match ty {
+            Type::Named(n) => {
+                if let Some((base_ty, _)) = self.validated_types.get(n) {
+                    wasm_valtype(base_ty)
+                } else {
+                    ValType::I64
+                }
+            }
+            other => wasm_valtype(other),
+        }
+    }
+
+    fn resolve_ret(&self, ty: &Type) -> Vec<ValType> {
+        match ty {
+            Type::Unit => Vec::new(),
+            other => vec![self.resolve_valtype(other)],
+        }
+    }
+
     fn compile_module(&mut self, module: &Module) -> Result<(), String> {
         if let Some(name) = TypeGraph::new(module).first_recursive() {
             return Err(format!(
@@ -699,6 +740,7 @@ impl WasmCompiler {
         }
         self.setup_imports_and_helpers();
         self.collect_structs(module);
+        self.collect_validated_types(module)?;
 
         // Pre-register user functions so forward calls and recursion resolve cleanly.
         let user_base = self.imports.len() as u32 + self.funcs.len() as u32;
@@ -709,8 +751,8 @@ impl WasmCompiler {
             .collect();
         for (i, f) in user_fns.iter().enumerate() {
             let sig = FuncSig {
-                params: f.params.iter().map(|p| wasm_valtype(&p.ty)).collect(),
-                results: wasm_ret(&f.ret_ty),
+                params: f.params.iter().map(|p| self.resolve_valtype(&p.ty)).collect(),
+                results: self.resolve_ret(&f.ret_ty),
             };
             let idx = user_base + (i as u32);
             self.fn_indices.insert(f.name.clone(), idx);
@@ -724,18 +766,24 @@ impl WasmCompiler {
             let mut body = BodyBuilder::new(f.params.len() as u32);
             let mut env: HashMap<String, LocalInfo> = HashMap::new();
             for (i, p) in f.params.iter().enumerate() {
-                let is_float = matches!(p.ty, Type::F32 | Type::F64);
+                let val_ty = self.resolve_valtype(&p.ty);
+                let is_float = val_ty == ValType::F64;
                 let struct_name = match &p.ty {
                     Type::Named(n) if self.structs.contains_key(n) => Some(n.clone()),
+                    _ => None,
+                };
+                let validated_name = match &p.ty {
+                    Type::Named(n) if self.validated_types.contains_key(n) => Some(n.clone()),
                     _ => None,
                 };
                 env.insert(
                     p.name.clone(),
                     LocalInfo {
                         index: i as u32,
-                        ty: wasm_valtype(&p.ty),
+                        ty: val_ty,
                         is_float,
                         struct_name,
+                        validated_name,
                     },
                 );
             }
@@ -815,11 +863,18 @@ impl WasmCompiler {
                 name, ty, value, ..
             } => {
                 let (val_ty, struct_name) = self.infer_expr_kind(value, env);
-                let declared_ty = ty.as_ref().map(wasm_valtype).unwrap_or(val_ty);
+                let declared_ty = ty
+                    .as_ref()
+                    .map(|t| self.resolve_valtype(t))
+                    .unwrap_or(val_ty);
                 let is_float = declared_ty == ValType::F64;
                 let sname = match ty {
                     Some(Type::Named(n)) if self.structs.contains_key(n) => Some(n.clone()),
                     _ => struct_name,
+                };
+                let vname = match ty {
+                    Some(Type::Named(n)) if self.validated_types.contains_key(n) => Some(n.clone()),
+                    _ => self.infer_validated_name(value, env),
                 };
                 let idx = b.alloc_local(declared_ty);
                 self.emit_expr(value, b, env)?;
@@ -832,6 +887,7 @@ impl WasmCompiler {
                         ty: declared_ty,
                         is_float,
                         struct_name: sname,
+                        validated_name: vname,
                     },
                 );
             }
@@ -950,6 +1006,7 @@ impl WasmCompiler {
                         ty: ValType::I64,
                         is_float: false,
                         struct_name: None,
+                        validated_name: None,
                     },
                 );
 
@@ -1002,7 +1059,7 @@ impl WasmCompiler {
                 if let Some(expr) = value {
                     let (val_ty, _) = self.infer_expr_kind(expr, env);
                     self.emit_expr(expr, b, env)?;
-                    let expected = wasm_ret(fn_ret);
+                    let expected = self.resolve_ret(fn_ret);
                     if let Some(&ret_vt) = expected.first() {
                         self.coerce(b, val_ty, ret_vt);
                     }
@@ -1080,6 +1137,38 @@ impl WasmCompiler {
         }
     }
 
+    fn infer_validated_name(
+        &self,
+        expr: &Expr,
+        env: &HashMap<String, LocalInfo>,
+    ) -> Option<String> {
+        match &expr.kind {
+            ExprKind::Ident(n) => env.get(n).and_then(|info| info.validated_name.clone()),
+            ExprKind::Call { callee, .. } if self.validated_types.contains_key(callee) => {
+                Some(callee.clone())
+            }
+            ExprKind::EnumLit {
+                enum_name, variant, ..
+            } if self.validated_types.contains_key(enum_name) && variant == "from" => {
+                Some(enum_name.clone())
+            }
+            ExprKind::MethodCall {
+                receiver, method, ..
+            } => {
+                if let ExprKind::Ident(tname) = &receiver.kind {
+                    if !env.contains_key(tname)
+                        && self.validated_types.contains_key(tname)
+                        && method == "from"
+                    {
+                        return Some(tname.clone());
+                    }
+                }
+                None
+            }
+            _ => None,
+        }
+    }
+
     fn infer_expr_kind(
         &self,
         expr: &Expr,
@@ -1117,10 +1206,41 @@ impl WasmCompiler {
                 _ => (ValType::I64, None),
             },
             ExprKind::Call { callee, .. } => {
+                if let Some((base_ty, _)) = self.validated_types.get(callee) {
+                    return (wasm_valtype(base_ty), None);
+                }
                 if let Some(sig) = self.fn_sigs.get(callee) {
                     if let Some(&vt) = sig.results.first() {
                         return (vt, None);
                     }
+                }
+                (ValType::I64, None)
+            }
+            ExprKind::EnumLit {
+                enum_name, variant, ..
+            } => {
+                if let Some((base_ty, _)) = self.validated_types.get(enum_name) {
+                    if matches!(variant.as_str(), "raw" | "from") {
+                        return (wasm_valtype(base_ty), None);
+                    }
+                }
+                (ValType::I64, None)
+            }
+            ExprKind::MethodCall {
+                receiver, method, ..
+            } => {
+                if let ExprKind::Ident(tname) = &receiver.kind {
+                    if !env.contains_key(tname) {
+                        if let Some((base_ty, _)) = self.validated_types.get(tname) {
+                            if matches!(method.as_str(), "raw" | "from") {
+                                return (wasm_valtype(base_ty), None);
+                            }
+                            return (ValType::I64, None);
+                        }
+                    }
+                }
+                if method == "raw" {
+                    return self.infer_expr_kind(receiver, env);
                 }
                 (ValType::I64, None)
             }
@@ -1324,6 +1444,28 @@ impl WasmCompiler {
                     return Ok(None);
                 }
 
+                if let Some((base_ty, dom)) = self.validated_types.get(callee).cloned() {
+                    let target_vt = wasm_valtype(&base_ty);
+                    let arg = args.first().ok_or_else(|| {
+                        format!(
+                            "wasm codegen: validated type constructor '{}' requires 1 argument",
+                            callee
+                        )
+                    })?;
+                    let (at, _) = self.infer_expr_kind(arg, env);
+                    self.emit_expr(arg, b, env)?;
+                    self.coerce(b, at, target_vt);
+                    let l_val = b.alloc_local(target_vt);
+                    b.local_set(l_val);
+                    self.emit_validated_domain_check(l_val, &dom, b);
+                    b.op(0x45, "i32.eqz");
+                    b.if_void();
+                    b.op(0x00, "unreachable");
+                    b.end_block();
+                    b.local_get(l_val);
+                    return Ok(Some(target_vt));
+                }
+
                 let fn_idx = *self
                     .fn_indices
                     .get(callee)
@@ -1380,7 +1522,376 @@ impl WasmCompiler {
                 b.i64_load(offset);
                 Ok(Some(ValType::I64))
             }
+            ExprKind::EnumLit {
+                enum_name,
+                variant,
+                payload,
+                ..
+            } => {
+                if let Some((base_ty, dom)) = self.validated_types.get(enum_name).cloned() {
+                    let arg = payload.as_deref().ok_or_else(|| {
+                        format!(
+                            "wasm codegen: '{}.{}' requires 1 argument",
+                            enum_name, variant
+                        )
+                    })?;
+                    return self.emit_validated_assoc_call(enum_name, variant, arg, &base_ty, &dom, b, env);
+                }
+                Err(format!(
+                    "wasm codegen: enum literal '{}::{}' is not yet lowered",
+                    enum_name, variant
+                ))
+            }
+            ExprKind::MethodCall {
+                receiver,
+                method,
+                args,
+            } => {
+                if let ExprKind::Ident(tname) = &receiver.kind {
+                    if !env.contains_key(tname) {
+                        if let Some((base_ty, dom)) = self.validated_types.get(tname).cloned() {
+                            let arg = args.first().ok_or_else(|| {
+                                format!(
+                                    "wasm codegen: '{}.{}' requires 1 argument",
+                                    tname, method
+                                )
+                            })?;
+                            return self.emit_validated_assoc_call(tname, method, arg, &base_ty, &dom, b, env);
+                        }
+                    }
+                }
+                if method == "raw" && args.is_empty() {
+                    let is_validated = match &receiver.kind {
+                        ExprKind::Ident(n) => env
+                            .get(n)
+                            .and_then(|info| info.validated_name.as_deref())
+                            .is_some(),
+                        ExprKind::Call { callee, .. } => {
+                            self.validated_types.contains_key(callee)
+                        }
+                        ExprKind::EnumLit {
+                            enum_name, variant, ..
+                        } => {
+                            self.validated_types.contains_key(enum_name)
+                                && matches!(variant.as_str(), "from" | "raw")
+                        }
+                        ExprKind::MethodCall {
+                            receiver: inner,
+                            method: m,
+                            ..
+                        } => {
+                            if let ExprKind::Ident(tname) = &inner.kind {
+                                !env.contains_key(tname)
+                                    && self.validated_types.contains_key(tname)
+                                    && matches!(m.as_str(), "from" | "raw")
+                            } else {
+                                false
+                            }
+                        }
+                        _ => false,
+                    };
+                    if is_validated {
+                        return self.emit_expr_opt(receiver, b, env);
+                    }
+                }
+                Err(format!(
+                    "wasm codegen: method call '.{}()' is not yet lowered",
+                    method
+                ))
+            }
             _ => Err("wasm codegen: unsupported expression kind".to_string()),
+        }
+    }
+
+    fn emit_validated_assoc_call(
+        &mut self,
+        tname: &str,
+        method: &str,
+        arg: &Expr,
+        base_ty: &Type,
+        dom: &AnalyzedDomain,
+        b: &mut BodyBuilder,
+        env: &HashMap<String, LocalInfo>,
+    ) -> Result<Option<ValType>, String> {
+        let target_vt = wasm_valtype(base_ty);
+        match method {
+            "raw" | "from" => {
+                let (at, _) = self.infer_expr_kind(arg, env);
+                self.emit_expr(arg, b, env)?;
+                self.coerce(b, at, target_vt);
+                Ok(Some(target_vt))
+            }
+            "new" => {
+                // Allocate a 16-byte Result<T, str> cell on the bump heap:
+                // offset 0: tag (0 = Ok, 1 = Err)
+                // offset 8: Ok value (f64 reinterpreted as i64) or packed Err str (ptr << 32 | len)
+                let (at, _) = self.infer_expr_kind(arg, env);
+                self.emit_expr(arg, b, env)?;
+                self.coerce(b, at, target_vt);
+                let l_val = b.alloc_local(target_vt);
+                b.local_set(l_val);
+
+                let l_ptr = b.alloc_local(ValType::I32);
+                b.global_get(0);
+                b.local_set(l_ptr);
+                b.global_get(0);
+                b.i32_const(16);
+                b.op(0x6A, "i32.add");
+                b.global_set(0);
+
+                let (err_ptr, err_len) =
+                    self.intern_string(&format!("{} validation failed", tname));
+                let err_packed = ((err_ptr as i64) << 32) | (err_len as i64);
+
+                self.emit_validated_domain_check(l_val, dom, b);
+                b.if_void();
+                // Ok(val)
+                b.local_get(l_ptr);
+                b.i64_const(0);
+                b.i64_store(0);
+                b.local_get(l_ptr);
+                b.local_get(l_val);
+                if target_vt == ValType::F64 {
+                    b.op(0xBD, "i64.reinterpret_f64");
+                }
+                b.i64_store(8);
+                b.else_();
+                // Err(msg)
+                b.local_get(l_ptr);
+                b.i64_const(1);
+                b.i64_store(0);
+                b.local_get(l_ptr);
+                b.i64_const(err_packed);
+                b.i64_store(8);
+                b.end_block();
+
+                b.local_get(l_ptr);
+                b.op(0xAD, "i64.extend_i32_u");
+                Ok(Some(ValType::I64))
+            }
+            "parse" => Err(format!(
+                "wasm codegen: '{}.parse' is not yet supported on the WebAssembly backend; validate numerically with '{}.new' or build with the C99 backend",
+                tname, tname
+            )),
+            _ => Err(format!(
+                "wasm codegen: unsupported validated type method '{}.{}'",
+                tname, method
+            )),
+        }
+    }
+
+    fn emit_validated_domain_check(
+        &self,
+        val_local: u32,
+        dom: &AnalyzedDomain,
+        b: &mut BodyBuilder,
+    ) {
+        match dom {
+            AnalyzedDomain::Int(int_dom) => self.emit_int_domain_check(val_local, int_dom, b),
+            AnalyzedDomain::Float(flt_dom) => self.emit_float_domain_check(val_local, flt_dom, b),
+        }
+    }
+
+    fn emit_int_domain_check(
+        &self,
+        val_local: u32,
+        dom: &AnalyzedIntDomain,
+        b: &mut BodyBuilder,
+    ) {
+        if dom.is_tautology {
+            b.i32_const(1);
+            return;
+        }
+        let signed = matches!(dom.base, IntBase::I64);
+        let mut emitted_clause = false;
+        for clause in &dom.clauses {
+            let mut emitted_conj = false;
+            if !clause.intervals.is_full(dom.base) {
+                let mut emitted_iv = false;
+                for &iv in &clause.intervals.ranges {
+                    self.emit_int_interval_check(val_local, dom.base, iv, signed, b);
+                    if emitted_iv {
+                        b.op(0x72, "i32.or");
+                    }
+                    emitted_iv = true;
+                }
+                if !emitted_iv {
+                    b.i32_const(0);
+                }
+                emitted_conj = true;
+            }
+            for &m in &clause.mods {
+                self.emit_mod_atom_check(val_local, m, signed, b);
+                if emitted_conj {
+                    b.op(0x71, "i32.and");
+                }
+                emitted_conj = true;
+            }
+            if !emitted_conj {
+                b.i32_const(1);
+            }
+            if emitted_clause {
+                b.op(0x72, "i32.or");
+            }
+            emitted_clause = true;
+        }
+        if !emitted_clause {
+            b.i32_const(0);
+        }
+    }
+
+    fn emit_int_interval_check(
+        &self,
+        val_local: u32,
+        base: IntBase,
+        iv: Interval,
+        signed: bool,
+        b: &mut BodyBuilder,
+    ) {
+        let lo_is_min = iv.lo <= base.min();
+        let hi_is_max = iv.hi >= base.max();
+        if lo_is_min && hi_is_max {
+            b.i32_const(1);
+            return;
+        }
+        let as_i64 = |v: i128| -> i64 {
+            if signed {
+                v as i64
+            } else {
+                (v as u64) as i64
+            }
+        };
+        if iv.lo == iv.hi {
+            b.local_get(val_local);
+            b.i64_const(as_i64(iv.lo));
+            b.op(0x51, "i64.eq");
+            return;
+        }
+        let mut emitted = false;
+        if !lo_is_min {
+            b.local_get(val_local);
+            b.i64_const(as_i64(iv.lo));
+            if signed {
+                b.op(0x59, "i64.ge_s");
+            } else {
+                b.op(0x5A, "i64.ge_u");
+            }
+            emitted = true;
+        }
+        if !hi_is_max {
+            b.local_get(val_local);
+            b.i64_const(as_i64(iv.hi));
+            if signed {
+                b.op(0x57, "i64.le_s");
+            } else {
+                b.op(0x58, "i64.le_u");
+            }
+            if emitted {
+                b.op(0x71, "i32.and");
+            }
+        }
+    }
+
+    fn emit_mod_atom_check(
+        &self,
+        val_local: u32,
+        m: ModAtom,
+        signed: bool,
+        b: &mut BodyBuilder,
+    ) {
+        let as_i64 = |v: i128| -> i64 {
+            if signed {
+                v as i64
+            } else {
+                (v as u64) as i64
+            }
+        };
+        b.local_get(val_local);
+        b.i64_const(as_i64(m.divisor));
+        if signed {
+            b.op(0x81, "i64.rem_s");
+        } else {
+            b.op(0x82, "i64.rem_u");
+        }
+        b.i64_const(as_i64(m.remainder));
+        match (m.op, signed) {
+            (CmpOp::Eq, _) => b.op(0x51, "i64.eq"),
+            (CmpOp::Ne, _) => b.op(0x52, "i64.ne"),
+            (CmpOp::Lt, true) => b.op(0x53, "i64.lt_s"),
+            (CmpOp::Lt, false) => b.op(0x54, "i64.lt_u"),
+            (CmpOp::Le, true) => b.op(0x57, "i64.le_s"),
+            (CmpOp::Le, false) => b.op(0x58, "i64.le_u"),
+            (CmpOp::Gt, true) => b.op(0x55, "i64.gt_s"),
+            (CmpOp::Gt, false) => b.op(0x56, "i64.gt_u"),
+            (CmpOp::Ge, true) => b.op(0x59, "i64.ge_s"),
+            (CmpOp::Ge, false) => b.op(0x5A, "i64.ge_u"),
+        }
+    }
+
+    fn emit_float_domain_check(
+        &self,
+        val_local: u32,
+        dom: &AnalyzedFloatDomain,
+        b: &mut BodyBuilder,
+    ) {
+        // is_finite(x): (x - x) == 0.0 (false for NaN, +Inf, -Inf)
+        b.local_get(val_local);
+        b.local_get(val_local);
+        b.op(0xA1, "f64.sub");
+        b.f64_const(0.0);
+        b.op(0x61, "f64.eq");
+
+        if dom.is_tautology {
+            return;
+        }
+        let mut emitted_iv = false;
+        for &iv in &dom.ranges {
+            self.emit_float_interval_check(val_local, iv, b);
+            if emitted_iv {
+                b.op(0x72, "i32.or");
+            }
+            emitted_iv = true;
+        }
+        if !emitted_iv {
+            b.i32_const(0);
+        }
+        b.op(0x71, "i32.and");
+    }
+
+    fn emit_float_interval_check(
+        &self,
+        val_local: u32,
+        iv: FloatInterval,
+        b: &mut BodyBuilder,
+    ) {
+        let has_lo = iv.lo.is_finite();
+        let has_hi = iv.hi.is_finite();
+        if !has_lo && !has_hi {
+            b.i32_const(1);
+            return;
+        }
+        let mut emitted = false;
+        if has_lo {
+            b.local_get(val_local);
+            b.f64_const(iv.lo);
+            if iv.lo_inc {
+                b.op(0x66, "f64.ge");
+            } else {
+                b.op(0x64, "f64.gt");
+            }
+            emitted = true;
+        }
+        if has_hi {
+            b.local_get(val_local);
+            b.f64_const(iv.hi);
+            if iv.hi_inc {
+                b.op(0x65, "f64.le");
+            } else {
+                b.op(0x63, "f64.lt");
+            }
+            if emitted {
+                b.op(0x71, "i32.and");
+            }
         }
     }
 

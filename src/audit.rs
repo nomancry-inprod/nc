@@ -2,6 +2,45 @@ use crate::ast::{FStrPart, FnDecl, Module};
 use crate::diag::json_escape;
 use std::collections::{BTreeMap, BTreeSet};
 
+fn format_validated_bounds(vt: &crate::ast::ValidatedTypeDecl) -> String {
+    match crate::validated::analyze_validated_type(vt) {
+        Ok(crate::validated::AnalyzedDomain::Int(d)) => {
+            if d.outer_intervals.ranges.len() == 1 {
+                let r = d.outer_intervals.ranges[0];
+                format!("{}..={}", r.lo, r.hi)
+            } else {
+                d.outer_intervals
+                    .ranges
+                    .iter()
+                    .map(|r| format!("{}..={}", r.lo, r.hi))
+                    .collect::<Vec<_>>()
+                    .join(" | ")
+            }
+        }
+        Ok(crate::validated::AnalyzedDomain::Float(d)) => d
+            .ranges
+            .iter()
+            .map(|r| {
+                let lbr = if r.lo_inc { "[" } else { "(" };
+                let rbr = if r.hi_inc { "]" } else { ")" };
+                let lo = if r.lo.is_finite() {
+                    format!("{}", r.lo)
+                } else {
+                    "-inf".to_string()
+                };
+                let hi = if r.hi.is_finite() {
+                    format!("{}", r.hi)
+                } else {
+                    "+inf".to_string()
+                };
+                format!("{}{}, {}{}", lbr, lo, hi, rbr)
+            })
+            .collect::<Vec<_>>()
+            .join(" | "),
+        Err(_) => "invalid".to_string(),
+    }
+}
+
 pub fn render_audit(module: &Module) -> String {
     let mut out = String::new();
     let mut all_caps = BTreeSet::new();
@@ -20,7 +59,7 @@ pub fn render_audit(module: &Module) -> String {
 
     out.push_str(&format!("AUDIT mod {}\n", module.name));
     if all_caps.is_empty() {
-        out.push_str("  capabilities: [none — pure module]\n\n");
+        out.push_str("  capabilities: [none — pure module]\n");
     } else {
         let caps: Vec<&str> = all_caps.into_iter().collect();
         out.push_str(&format!("  capabilities: [{}]\n", caps.join(", ")));
@@ -28,6 +67,29 @@ pub fn render_audit(module: &Module) -> String {
             let scopes: Vec<&str> = ffi_scopes.into_iter().collect();
             out.push_str(&format!("  ffi_scopes: [{}]\n", scopes.join(", ")));
         }
+    }
+    if !module.validated_types.is_empty() {
+        out.push_str(&format!(
+            "  validated_types: {}\n",
+            module.validated_types.len()
+        ));
+    }
+    out.push('\n');
+
+    for vt in &module.validated_types {
+        let vis = if vt.is_pub { "pub type" } else { "type" };
+        let pred = crate::parser::expr_to_string(&vt.predicate);
+        let bounds = format_validated_bounds(vt);
+        out.push_str(&format!(
+            "{} {} = {} where {} [{}]\n",
+            vis,
+            vt.name,
+            vt.base_ty.display(),
+            pred,
+            bounds
+        ));
+    }
+    if !module.validated_types.is_empty() {
         out.push('\n');
     }
 
@@ -139,12 +201,30 @@ pub fn render_audit_json(module: &Module, diags: &[crate::diag::Diagnostic]) -> 
             )
         })
         .collect();
+    let validated_json: Vec<String> = module
+        .validated_types
+        .iter()
+        .map(|vt| {
+            let pred = crate::parser::expr_to_string(&vt.predicate);
+            let bounds = format_validated_bounds(vt);
+            format!(
+                "{{\"name\":\"{}\",\"pub\":{},\"base_type\":\"{}\",\"predicate\":\"{}\",\"bounds\":\"{}\"}}",
+                json_escape(&vt.name),
+                vt.is_pub,
+                json_escape(&vt.base_ty.display()),
+                json_escape(&pred),
+                json_escape(&bounds)
+            )
+        })
+        .collect();
     let diags_json: Vec<String> = diags.iter().map(|d| d.to_json()).collect();
     format!(
-        "{{\"module\":\"{}\",\"capabilities\":[{}],\"ffi_scopes\":[{}],\"functions\":[{}],\"diagnostics\":[{}]}}",
+        "{{\"module\":\"{}\",\"capabilities\":[{}],\"ffi_scopes\":[{}],\"validated_type_count\":{},\"validated_types\":[{}],\"functions\":[{}],\"diagnostics\":[{}]}}",
         json_escape(&module.name),
         caps_json.join(","),
         ffi_scopes_json.join(","),
+        module.validated_types.len(),
+        validated_json.join(","),
         fns_json.join(","),
         diags_json.join(",")
     )
@@ -1147,5 +1227,33 @@ pub fn leaky(k: secret[i64], tbl: vec[i64]) -> i64 uses [IO] {
         assert!(sarif.contains("W260_CT_SECRET_BRANCH"), "{}", sarif);
         assert!(sarif.contains("W261_CT_SECRET_INDEX"), "{}", sarif);
         assert!(sarif.contains("W262_CT_SECRET_LOG"), "{}", sarif);
+    }
+
+    #[test]
+    fn test_audit_reports_validated_types_in_human_and_json() {
+        let src = r#"
+mod vt_audit
+pub type Percent = i64 where self >= 0 && self <= 100
+type Unit = f64 where self >= 0.0 && self <= 1.0
+pub fn complement(p: Percent) -> i64 {
+    return 100 - p.raw()
+}
+"#;
+        let tokens = crate::lexer::tokenize("vt_audit.nc", src).expect("lex");
+        let m = crate::parser::parse_module("vt_audit.nc", &tokens).expect("parse");
+
+        let human = render_audit(&m);
+        assert!(human.contains("validated_types: 2"), "{}", human);
+        assert!(human.contains("pub type Percent = i64"), "{}", human);
+        assert!(human.contains("[0..=100]"), "{}", human);
+        assert!(human.contains("type Unit = f64"), "{}", human);
+        assert!(human.contains("[[0, 1]]"), "{}", human);
+
+        let json = render_audit_json(&m, &[]);
+        assert!(json.contains("\"validated_type_count\":2"), "{}", json);
+        assert!(json.contains("\"name\":\"Percent\""), "{}", json);
+        assert!(json.contains("\"bounds\":\"0..=100\""), "{}", json);
+        assert!(json.contains("\"name\":\"Unit\""), "{}", json);
+        assert!(json.contains("\"bounds\":\"[0, 1]\""), "{}", json);
     }
 }

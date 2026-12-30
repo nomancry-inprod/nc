@@ -2,8 +2,9 @@
 //!
 //! The cache key is a SHA-256 fingerprint over: compiler version, all involved
 //! source files (root + imported modules + path dependencies), `nc.toml`
-//! content, `nc.lock` content, effective policy, build flags, target triple,
-//! and output path. Any change invalidates the entry.
+//! content, `nc.lock` content, effective policy, build flags, and target triple.
+//! Any change invalidates the entry. Output path is excluded so `nc dev --watch`
+//! generation binaries reuse the cache.
 
 use crate::manifest::{DependencySpec, Manifest};
 use crate::pkg;
@@ -708,8 +709,25 @@ fn feed_dir_tree(h: &mut Sha256, tag: &str, root: &Path) {
                 continue;
             }
             if meta.is_dir() {
+                if let Some(name) = p.file_name().and_then(|n| n.to_str()) {
+                    if matches!(name, ".git" | ".nc" | ".nc-cache" | "target") {
+                        continue;
+                    }
+                }
                 walk(base, &p, out);
             } else if meta.is_file() {
+                let is_relevant = p
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .is_some_and(|ext| {
+                        matches!(
+                            ext.to_ascii_lowercase().as_str(),
+                            "nc" | "c" | "h" | "a" | "lib" | "toml" | "lock"
+                        )
+                    });
+                if !is_relevant {
+                    continue;
+                }
                 let rel = p
                     .strip_prefix(base)
                     .unwrap_or(&p)
@@ -785,7 +803,7 @@ fn feed_build_env(h: &mut Sha256) {
 pub fn compute_fingerprint(
     compiler_version: &str,
     source_path: &str,
-    out_path: &Path,
+    _out_path: &Path,
     manifest_path: Option<&Path>,
     manifest: Option<&Manifest>,
     flags: &[String],
@@ -798,8 +816,6 @@ pub fn compute_fingerprint(
     }
     let mut h = Sha256::new();
     feed_compiler_fingerprint(&mut h, compiler_version);
-    let out_norm = pkg::normalize_rel(out_path);
-    feed(&mut h, "out", out_norm.as_bytes());
     feed(
         &mut h,
         "target",

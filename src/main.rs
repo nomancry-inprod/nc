@@ -1,3 +1,5 @@
+#[allow(dead_code)]
+mod arena_durable;
 mod ast;
 mod attest;
 mod audit;
@@ -5,7 +7,11 @@ mod bench;
 mod bindgen;
 mod cache;
 mod cap_diff;
+#[allow(dead_code)]
+mod cap_handlers;
 mod cc;
+#[allow(dead_code)]
+mod content_hash;
 mod cross;
 mod pg;
 mod pqc;
@@ -42,7 +48,11 @@ mod range_opt;
 mod pkg;
 mod policy;
 mod prove;
+#[allow(dead_code)]
+mod prove_suggest;
 mod publish;
+#[allow(dead_code)]
+mod snapshot;
 mod registry;
 mod repair;
 mod resolver;
@@ -56,6 +66,8 @@ mod simd;
 mod tester;
 mod typegraph;
 mod validated;
+mod ts_bindgen;
+mod watch;
 mod workspace;
 
 use std::env;
@@ -70,7 +82,8 @@ fn print_usage() {
     term::eprint_usage_cmd("new", "[--template <default|backend>] [dir]");
     term::eprint_usage_cmd("build", "[--release [--stack-trace] | --hardened | --debug | -g] [--os-sandbox | --os-sandbox-strict] [--sandbox-ro <path>] [--sandbox-rw <path>] [--manifest <nc.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [--target <triple|wasm32-wasi|wasm32-browser|wgsl> | --targets <a,b,c>] [--emit wat] [--no-cache] [<file.nc>] [-o <out>]");
     term::eprint_usage_cmd("run", "[--release [--stack-trace] | --hardened | --debug | -g] [--os-sandbox | --os-sandbox-strict] [--sandbox-ro <path>] [--sandbox-rw <path>] [--jit | --backend <auto|cranelift|c99>] [--record <trace.ytrace>] [--manifest <nc.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [<file.nc>]");
-    term::eprint_usage_cmd("dev", "[--watch | --no-watch | --once] [--manifest <nc.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [--debounce-ms <N>] [--max-reloads <N>] [<file.nc>] [-- <args...>]");
+    term::eprint_usage_cmd("dev", "[--watch | --no-watch | --once] [--no-run] [--interval-ms <N>] [--manifest <nc.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [--debounce-ms <N>] [--max-reloads <N>] [<file.nc>] [-- <args...>]");
+    term::eprint_usage_cmd("watch", "[--no-run] [--interval-ms <N>] [--max-cycles <N>] [<file.nc>] [-- <args...>]");
     term::eprint_usage_cmd("emit-c", "[--debug | -g] [--hardened] [--os-sandbox | --os-sandbox-strict] [--sandbox-ro <path>] [--sandbox-rw <path>] <file.nc>");
     term::eprint_usage_cmd("fmt", "[--check] [--diff] [--stdout] [--stdin] [--config <file>] <file.nc|dir>...");
     term::eprint_usage_cmd("make", "<model|controller|migration> <name> [--dir <path>] [--fields <name:type,...>] [--force]");
@@ -527,11 +540,6 @@ fn compile_to_bin_with_links(
     if !pol_hdr.is_empty() {
         c_code = format!("{}{}", pol_hdr, c_code);
     }
-    let tmp_c = env::temp_dir().join(format!("nc_build_{}.c", std::process::id()));
-    if let Err(e) = fs::write(&tmp_c, &c_code) {
-        eprintln!("failed to write temp C file: {}", e);
-        return 1;
-    }
     let mut hash: u64 = 0xcbf29ce484222325;
     for b in c_code.as_bytes() {
         hash ^= *b as u64;
@@ -554,14 +562,20 @@ fn compile_to_bin_with_links(
     if cache_enabled && out_path.exists() {
         if let Ok(prev) = fs::read_to_string(&cache_path) {
             if prev.trim() == sidecar_hex {
-                let _ = fs::remove_file(&tmp_c);
                 return 0;
             }
         }
     }
 
-    if rt_obj.is_some() {
-        let _ = fs::write(&tmp_c, format!("#define NC_RT_USE_OBJ 1\n{}", c_code));
+    let tmp_c = env::temp_dir().join(format!("nc_build_{}.c", std::process::id()));
+    let write_res = if rt_obj.is_some() {
+        fs::write(&tmp_c, format!("#define NC_RT_USE_OBJ 1\n{}", c_code))
+    } else {
+        fs::write(&tmp_c, &c_code)
+    };
+    if let Err(e) = write_res {
+        eprintln!("failed to write temp C file: {}", e);
+        return 1;
     }
 
     let res = if link_opts.is_empty() {
@@ -1859,9 +1873,37 @@ fn cmd_db(args: &[String]) -> i32 {
     0
 }
 
+fn cmd_watch(args: &[String]) -> i32 {
+    let cfg = match watch::parse_watch_args(args) {
+        Ok(c) => c,
+        Err(msg) => {
+            eprintln!("nc watch: {}", msg);
+            return 1;
+        }
+    };
+    match watch::run_watch(&cfg) {
+        Ok(()) => 0,
+        Err(msg) => {
+            eprintln!("nc watch: {}", msg);
+            1
+        }
+    }
+}
+
 fn cmd_dev(args: &[String]) -> i32 {
     use std::collections::{BTreeMap, BTreeSet};
     use std::time::{Duration, Instant};
+
+    let use_watch_runner = args.iter().any(|a| {
+        a == "--no-run"
+            || a == "--interval-ms"
+            || a.starts_with("--interval-ms=")
+            || a == "--max-cycles"
+            || a.starts_with("--max-cycles=")
+    });
+    if use_watch_runner {
+        return cmd_watch(args);
+    }
 
     let mut watch = true;
     let mut debounce_ms: u64 = 150;
@@ -5442,17 +5484,9 @@ fn main() {
                 }
             }
             match load_and_check_with_policy_ctx(&path, &pol, Some(&load_ctx)) {
-                Ok((checked_mod, _)) => {
+                Ok(_) => {
                     if let Some(ref ck) = check_cache_key {
                         cache::store_module_check(&project_root, ck, true);
-                        for func in &checked_mod.functions {
-                            let fp = cache::fn_check_fingerprint(
-                                &func.name,
-                                &format!("{:?}", func.body),
-                                ck,
-                            );
-                            let _ = cache::store_fn_check_pass(&project_root, &fp);
-                        }
                     }
                     if parsed.ai_mode {
                         println!("{}", diag::format_json_report(&[]));
@@ -6331,6 +6365,7 @@ fn main() {
         "build" => {
             let mut wasm_target_opt: Option<codegen_wasm::WasmTarget> = None;
             let mut wasm_emit_wat = false;
+            let mut wasm_emit_ts = false;
             let mut wasm_out_opt: Option<PathBuf> = None;
             let mut wasm_file_opt: Option<String> = None;
             {
@@ -6365,11 +6400,17 @@ fn main() {
                         "--emit" if wi + 1 < args.len() => {
                             if args[wi + 1].eq_ignore_ascii_case("wat") {
                                 wasm_emit_wat = true;
+                            } else if args[wi + 1].eq_ignore_ascii_case("ts") {
+                                wasm_emit_ts = true;
                             }
                             wi += 2;
                         }
                         "--emit=wat" => {
                             wasm_emit_wat = true;
+                            wi += 1;
+                        }
+                        "--emit=ts" | "--emit-ts" => {
+                            wasm_emit_ts = true;
                             wi += 1;
                         }
                         "-o" | "--out" if wi + 1 < args.len() => {
@@ -6444,6 +6485,25 @@ fn main() {
                         exit(1);
                     }
                     println!("built wasm: {} ({} bytes)", out_path.display(), bytes.len());
+                    if wasm_emit_ts {
+                        let wasm_file_name = out_path
+                            .file_name()
+                            .and_then(|s| s.to_str())
+                            .unwrap_or("module.wasm");
+                        let bundle = ts_bindgen::emit_wasm_ts_bundle(&module, wasm_file_name);
+                        let mjs_path = out_path.with_extension("mjs");
+                        let dts_path = out_path.with_extension("d.ts");
+                        if let Err(e) = fs::write(&mjs_path, &bundle.js) {
+                            eprintln!("failed to write {}: {}", mjs_path.display(), e);
+                            exit(1);
+                        }
+                        if let Err(e) = fs::write(&dts_path, &bundle.dts) {
+                            eprintln!("failed to write {}: {}", dts_path.display(), e);
+                            exit(1);
+                        }
+                        println!("wrote JS glue: {}", mjs_path.display());
+                        println!("wrote TS decls: {}", dts_path.display());
+                    }
                 }
                 exit(0);
             }
@@ -7126,6 +7186,60 @@ fn main() {
             }
         }
         "dev" => exit(cmd_dev(&args[2..])),
+        "gen" => {
+            if args.len() < 4 || args[2] != "client-ts" {
+                eprintln!("usage: nc gen client-ts <file.nc> [-o <out.ts>]");
+                exit(1);
+            }
+            let mut src_path_opt: Option<String> = None;
+            let mut out_path_opt: Option<PathBuf> = None;
+            let mut gi = 3;
+            while gi < args.len() {
+                match args[gi].as_str() {
+                    "-o" | "--out" if gi + 1 < args.len() => {
+                        out_path_opt = Some(PathBuf::from(&args[gi + 1]));
+                        gi += 2;
+                    }
+                    other if other.starts_with("--out=") => {
+                        out_path_opt = Some(PathBuf::from(&other["--out=".len()..]));
+                        gi += 1;
+                    }
+                    other => {
+                        src_path_opt = Some(other.to_string());
+                        gi += 1;
+                    }
+                }
+            }
+            let Some(src_path) = src_path_opt else {
+                eprintln!("usage: nc gen client-ts <file.nc> [-o <out.ts>]");
+                exit(1);
+            };
+            let (module, _ti) = match load_and_check_ctx(&src_path, None) {
+                Ok(res) => res,
+                Err(diags) => {
+                    for d in &diags {
+                        term::eprint_diag(&d);
+                    }
+                    exit(1);
+                }
+            };
+            let ts = ts_bindgen::emit_ts_client(&module);
+            if let Some(out_path) = out_path_opt {
+                if let Some(parent) = out_path.parent() {
+                    if !parent.as_os_str().is_empty() {
+                        let _ = fs::create_dir_all(parent);
+                    }
+                }
+                if let Err(e) = fs::write(&out_path, &ts) {
+                    eprintln!("failed to write {}: {}", out_path.display(), e);
+                    exit(1);
+                }
+                println!("wrote TS client: {}", out_path.display());
+            } else {
+                print!("{}", ts);
+            }
+        }
+        "watch" => exit(cmd_watch(&args[2..])),
         "db" => exit(cmd_db(&args[2..])),
         "make" => exit(cmd_make(&args[2..])),
         "bindgen" => {

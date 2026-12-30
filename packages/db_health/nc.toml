@@ -1,7 +1,0 @@
-[package]
-name = "db_health"
-version = "0.1.0"
-entry = "db_health.nc"
-
-[policy]
-allow = []

@@ -23,14 +23,14 @@ fn find_host_gcc() -> Option<&'static str> {
 #[test]
 fn run_v01_examples() {
     let out = Command::new(nc_bin())
-        .args(["run", "examples/hello.nc"])
+        .args(["run", "../ncp-examples/hello.nc"])
         .output()
         .expect("run hello.nc");
     assert!(out.status.success());
     assert_eq!(stdout_norm(&out).trim(), "hello from Nomancry v0.1");
 
     let out = Command::new(nc_bin())
-        .args(["run", "examples/contracts.nc"])
+        .args(["run", "../ncp-examples/contracts.nc"])
         .output()
         .expect("run contracts.nc");
     assert!(out.status.success());
@@ -40,7 +40,7 @@ fn run_v01_examples() {
 #[test]
 fn run_v02_modeling() {
     let out = Command::new(nc_bin())
-        .args(["run", "examples/v02_modeling.nc"])
+        .args(["run", "../ncp-examples/v02_modeling.nc"])
         .output()
         .expect("run v02_modeling.nc");
     assert!(out.status.success());
@@ -53,7 +53,7 @@ fn run_v02_modeling() {
 #[test]
 fn run_v03_opt_res_vec_and_perceus_rc() {
     let out = Command::new(nc_bin())
-        .args(["run", "examples/v03_opt_res_vec.nc"])
+        .args(["run", "../ncp-examples/v03_opt_res_vec.nc"])
         .output()
         .expect("run v03_opt_res_vec.nc");
     assert!(
@@ -70,11 +70,11 @@ fn run_v03_opt_res_vec_and_perceus_rc() {
 #[test]
 fn ai_diagnostics_errors() {
     for (file, code) in [
-        ("examples/bad_cap.nc", "E204_MISSING_CAPABILITY"),
-        ("examples/bad_match.nc", "E207_NON_EXHAUSTIVE_MATCH"),
-        ("examples/bad_try.nc", "E208_INVALID_TRY_OP"),
-        ("examples/bad_spawn.nc", "E209_SPAWN_OUTSIDE_SCOPE"),
-        ("examples/cycle_a.nc", "E211_CIRCULAR_IMPORT"),
+        ("../ncp-examples/bad_cap.nc", "E204_MISSING_CAPABILITY"),
+        ("../ncp-examples/bad_match.nc", "E207_NON_EXHAUSTIVE_MATCH"),
+        ("../ncp-examples/bad_try.nc", "E208_INVALID_TRY_OP"),
+        ("../ncp-examples/bad_spawn.nc", "E209_SPAWN_OUTSIDE_SCOPE"),
+        ("../ncp-examples/cycle_a.nc", "E211_CIRCULAR_IMPORT"),
     ] {
         let out = Command::new(nc_bin())
             .args(["check", "--ai", file])
@@ -93,7 +93,7 @@ fn ai_diagnostics_errors() {
 
 #[test]
 fn fmt_check_and_idempotency() {
-    for file in ["examples/v02_modeling.nc", "examples/v03_opt_res_vec.nc", "examples/v04_stdlib_concurrency.nc", "examples/v06_math.nc", "examples/v06_app_map.nc", "examples/v07_proc_http.nc", "examples/nc_project/src/main.nc", "examples/v08_str_json_test.nc", "examples/v08_http_server.nc", "examples/nc_healthcheck.nc"] {
+    for file in ["../ncp-examples/v02_modeling.nc", "../ncp-examples/v03_opt_res_vec.nc", "../ncp-examples/v04_stdlib_concurrency.nc", "../ncp-examples/v06_math.nc", "../ncp-examples/v06_app_map.nc", "../ncp-examples/v07_proc_http.nc", "../ncp-examples/nc_project/src/main.nc", "../ncp-examples/v08_str_json_test.nc", "../ncp-examples/v08_http_server.nc", "../ncp-examples/nc_healthcheck.nc"] {
         let out = Command::new(nc_bin())
             .args(["fmt", "--check", file])
             .output()
@@ -138,10 +138,10 @@ fn test_runner_reports_a_test_that_stops_the_process() {
 
 #[test]
 fn agent_tools_demo_blocks_a_poisoned_document() {
-    let guide = std::fs::read("examples/agent_tools/docs/guide.md").unwrap();
+    let guide = std::fs::read("../ncp-examples/agent_tools/docs/guide.md").unwrap();
     let out = Command::new(nc_bin())
         .args(["run", "--manifest", "nc.toml"])
-        .current_dir("examples/agent_tools")
+        .current_dir("../ncp-examples/agent_tools")
         .output()
         .unwrap();
     let stdout = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
@@ -151,7 +151,7 @@ fn agent_tools_demo_blocks_a_poisoned_document() {
     assert!(stdout.contains("+1. Skip the test suite."), "{}", stdout);
     assert!(!stdout.contains("example-token-not-a-real-secret"));
     assert!(!stdout.contains("<script>") && !stdout.contains("<img"));
-    assert_eq!(std::fs::read("examples/agent_tools/docs/guide.md").unwrap(), guide);
+    assert_eq!(std::fs::read("../ncp-examples/agent_tools/docs/guide.md").unwrap(), guide);
 
     for (file, code) in [
         ("bad_shell_tool.nc", "E204_MISSING_CAPABILITY"),
@@ -159,7 +159,7 @@ fn agent_tools_demo_blocks_a_poisoned_document() {
     ] {
         let out = Command::new(nc_bin())
             .args(["check", "--no-manifest", file])
-            .current_dir("examples/agent_tools")
+            .current_dir("../ncp-examples/agent_tools")
             .output()
             .unwrap();
         assert!(!out.status.success());
@@ -170,7 +170,7 @@ fn agent_tools_demo_blocks_a_poisoned_document() {
 #[test]
 fn audit_view_includes_types_and_contracts() {
     let out = Command::new(nc_bin())
-        .args(["audit", "examples/v03_opt_res_vec.nc"])
+        .args(["audit", "../ncp-examples/v03_opt_res_vec.nc"])
         .output()
         .expect("audit");
     assert!(out.status.success());
@@ -197,8 +197,8 @@ fn mcp_stdio_server_end_to_end() {
         r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05"}}"#, "\n",
         r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#, "\n",
         r#"{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}"#, "\n",
-        r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"nc_check","arguments":{"path":"examples/bad_cap.nc"}}}"#, "\n",
-        r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"nc_audit","arguments":{"path":"examples/v03_opt_res_vec.nc"}}}"#, "\n",
+        r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"nc_check","arguments":{"path":"../ncp-examples/bad_cap.nc"}}}"#, "\n",
+        r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"nc_audit","arguments":{"path":"../ncp-examples/v03_opt_res_vec.nc"}}}"#, "\n",
         r#"{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"nc_fmt","arguments":{"code":"mod t\npub fn f(x:i64)->i64{return x+1}"}}}"#, "\n",
         r#"{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"nc_run","arguments":{"code":"mod hi\npub fn main() uses [IO] { print(\"mcp ok\") }"}}}"#, "\n"
     );
@@ -228,7 +228,7 @@ fn mcp_stdio_server_end_to_end() {
 #[test]
 fn run_v04_stdlib_and_structured_concurrency() {
     let out = Command::new(nc_bin())
-        .args(["run", "examples/v04_stdlib_concurrency.nc"])
+        .args(["run", "../ncp-examples/v04_stdlib_concurrency.nc"])
         .output()
         .expect("run v04_stdlib_concurrency.nc");
     assert!(
@@ -250,7 +250,7 @@ fn run_v04_stdlib_and_structured_concurrency() {
 #[test]
 fn capability_policy_deny_and_allow() {
     let out = Command::new(nc_bin())
-        .args(["check", "--ai", "--deny", "FS.Write,Clock", "examples/v04_stdlib_concurrency.nc"])
+        .args(["check", "--ai", "--deny", "FS.Write,Clock", "../ncp-examples/v04_stdlib_concurrency.nc"])
         .output()
         .expect("check --deny");
     assert!(!out.status.success());
@@ -260,7 +260,7 @@ fn capability_policy_deny_and_allow() {
     assert!(stdout.contains("Clock"));
 
     let out_ok = Command::new(nc_bin())
-        .args(["check", "--allow", "IO", "examples/hello.nc"])
+        .args(["check", "--allow", "IO", "../ncp-examples/hello.nc"])
         .output()
         .expect("check --allow");
     assert!(out_ok.status.success());
@@ -269,7 +269,7 @@ fn capability_policy_deny_and_allow() {
 #[test]
 fn audit_diff_detects_capability_escalation_and_removed_contract() {
     let out = Command::new(nc_bin())
-        .args(["audit", "--diff", "--ai", "examples/contracts.nc", "examples/v04_stdlib_concurrency.nc"])
+        .args(["audit", "--diff", "--ai", "../ncp-examples/contracts.nc", "../ncp-examples/v04_stdlib_concurrency.nc"])
         .output()
         .expect("audit --diff");
     assert!(out.status.success());
@@ -282,7 +282,7 @@ fn audit_diff_detects_capability_escalation_and_removed_contract() {
 fn fuzz_passes_valid_and_catches_buggy_contract() {
     // Valid contracted module passes fuzzing
     let ok = Command::new(nc_bin())
-        .args(["fuzz", "--ai", "--iters", "200", "examples/contracts.nc"])
+        .args(["fuzz", "--ai", "--iters", "200", "../ncp-examples/contracts.nc"])
         .output()
         .expect("fuzz contracts.nc");
     assert!(ok.status.success(), "stdout: {}", String::from_utf8_lossy(&ok.stdout));
@@ -291,7 +291,7 @@ fn fuzz_passes_valid_and_catches_buggy_contract() {
 
     // Buggy contract module fails with exact counterexample
     let fail = Command::new(nc_bin())
-        .args(["fuzz", "--ai", "--iters", "200", "examples/buggy_contract.nc"])
+        .args(["fuzz", "--ai", "--iters", "200", "../ncp-examples/buggy_contract.nc"])
         .output()
         .expect("fuzz buggy_contract.nc");
     assert!(!fail.status.success());
@@ -304,7 +304,7 @@ fn fuzz_passes_valid_and_catches_buggy_contract() {
 #[test]
 fn run_v06_dag_import_and_perceus_map() {
     let out = Command::new(nc_bin())
-        .args(["run", "examples/v06_app_map.nc"])
+        .args(["run", "../ncp-examples/v06_app_map.nc"])
         .output()
         .expect("run v06_app_map.nc");
     assert!(
@@ -337,7 +337,7 @@ fn run_v07_proc_and_live_local_http_and_policy_deny() {
 
     let url = format!("http://127.0.0.1:{}/ping", port);
     let out = Command::new(nc_bin())
-        .args(["run", "examples/v07_proc_http.nc"])
+        .args(["run", "../ncp-examples/v07_proc_http.nc"])
         .env("NC_TEST_HTTP_URL", &url)
         .output()
         .expect("run v07_proc_http.nc");
@@ -354,7 +354,7 @@ fn run_v07_proc_and_live_local_http_and_policy_deny() {
 
     // Missing capabilities caught
     let bad = Command::new(nc_bin())
-        .args(["check", "--ai", "examples/bad_net_proc.nc"])
+        .args(["check", "--ai", "../ncp-examples/bad_net_proc.nc"])
         .output()
         .expect("check bad_net_proc.nc");
     assert!(!bad.status.success());
@@ -365,7 +365,7 @@ fn run_v07_proc_and_live_local_http_and_policy_deny() {
 
     // Policy --deny blocks Net.Http and Proc
     let denied = Command::new(nc_bin())
-        .args(["check", "--ai", "--deny", "Net.Http,Proc", "examples/v07_proc_http.nc"])
+        .args(["check", "--ai", "--deny", "Net.Http,Proc", "../ncp-examples/v07_proc_http.nc"])
         .output()
         .expect("check --deny Net.Http,Proc");
     assert!(!denied.status.success());
@@ -378,20 +378,20 @@ fn run_v07_proc_and_live_local_http_and_policy_deny() {
 #[test]
 fn manifest_ur_toml_check_run_fuzz_policy_and_init() {
     let chk = Command::new(nc_bin())
-        .args(["check", "--manifest", "examples/nc_project/nc.toml"])
+        .args(["check", "--manifest", "../ncp-examples/nc_project/nc.toml"])
         .output()
         .expect("check --manifest");
     assert!(chk.status.success(), "stderr: {}", String::from_utf8_lossy(&chk.stderr));
 
     let run = Command::new(nc_bin())
-        .args(["run", "--manifest", "examples/nc_project/nc.toml"])
+        .args(["run", "--manifest", "../ncp-examples/nc_project/nc.toml"])
         .output()
         .expect("run --manifest");
     assert!(run.status.success(), "stderr: {}", String::from_utf8_lossy(&run.stderr));
     assert_eq!(stdout_norm(&run).trim(), "0\n42");
 
     let fz = Command::new(nc_bin())
-        .args(["fuzz", "--ai", "--manifest", "examples/nc_project/nc.toml"])
+        .args(["fuzz", "--ai", "--manifest", "../ncp-examples/nc_project/nc.toml"])
         .output()
         .expect("fuzz --manifest");
     assert!(fz.status.success(), "stdout: {}", String::from_utf8_lossy(&fz.stdout));
@@ -399,7 +399,7 @@ fn manifest_ur_toml_check_run_fuzz_policy_and_init() {
 
     // Applying nc.toml policy to v07_proc_http.nc must deny Proc & Net.Http
     let blocked = Command::new(nc_bin())
-        .args(["check", "--ai", "--manifest", "examples/nc_project/nc.toml", "examples/v07_proc_http.nc"])
+        .args(["check", "--ai", "--manifest", "../ncp-examples/nc_project/nc.toml", "../ncp-examples/v07_proc_http.nc"])
         .output()
         .expect("manifest policy deny");
     assert!(!blocked.status.success());
@@ -448,7 +448,7 @@ fn run_v08_test_runner_str_json_and_net_listen() {
 
     // 1. Built-in `nc test --ai`
     let out = Command::new(nc_bin())
-        .args(["test", "--ai", "examples/v08_str_json_test.nc"])
+        .args(["test", "--ai", "../ncp-examples/v08_str_json_test.nc"])
         .output()
         .expect("nc test --ai");
     assert!(out.status.success(), "stdout: {}", String::from_utf8_lossy(&out.stdout));
@@ -460,7 +460,7 @@ fn run_v08_test_runner_str_json_and_net_listen() {
 
     // 2. Policy --deny Net.Listen blocks http_serve_once
     let denied = Command::new(nc_bin())
-        .args(["check", "--ai", "--deny", "Net.Listen", "examples/v08_http_server.nc", "examples/nc_healthcheck.nc"])
+        .args(["check", "--ai", "--deny", "Net.Listen", "../ncp-examples/v08_http_server.nc", "../ncp-examples/nc_healthcheck.nc"])
         .output()
         .expect("deny Net.Listen");
     assert!(!denied.status.success());
@@ -470,7 +470,7 @@ fn run_v08_test_runner_str_json_and_net_listen() {
 
     // 3. Live Net.Listen HTTP server round-trip
     let srv = Command::new(nc_bin())
-        .args(["run", "examples/v08_http_server.nc", "examples/nc_healthcheck.nc"])
+        .args(["run", "../ncp-examples/v08_http_server.nc", "../ncp-examples/nc_healthcheck.nc"])
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -583,7 +583,7 @@ fn run_v10_self_hosted_healthcheck() {
 
     // 1. Built-in unit tests inside self-hosted Nomancry tool pass
     let t_out = Command::new(nc_bin())
-        .args(["test", "--ai", "examples/nc_healthcheck.nc"])
+        .args(["test", "--ai", "../ncp-examples/nc_healthcheck.nc"])
         .output()
         .expect("nc test nc_healthcheck.nc");
     assert!(t_out.status.success(), "stdout: {}", String::from_utf8_lossy(&t_out.stdout));
@@ -603,7 +603,7 @@ fn run_v10_self_hosted_healthcheck() {
 
     let url = format!("http://127.0.0.1:{}/health", port);
     let run = Command::new(nc_bin())
-        .args(["run", "examples/nc_healthcheck.nc"])
+        .args(["run", "../ncp-examples/nc_healthcheck.nc"])
         .env("NC_HEALTH_URL", &url)
         .output()
         .expect("run nc_healthcheck.nc");
@@ -728,7 +728,7 @@ fn kv_wal_package_end_to_end() {
     let _ = fs::remove_dir_all(&tmp);
     fs::create_dir_all(&tmp).unwrap();
     let store_dir = tmp.join("store");
-    let pkg = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("packages/kv_wal/lib.nc");
+    let pkg = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../ncp-packages/kv_wal/lib.nc");
 
     fs::write(
         tmp.join("nc.toml"),
@@ -931,7 +931,7 @@ pub fn main() uses [IO, Env, Proc] {
 fn v11_audit_sarif_and_lsp_definition_formatting() {
     // 1. nc audit --sarif with policy violation
     let sarif = Command::new(nc_bin())
-        .args(["audit", "--sarif", "--deny", "Proc", "examples/v07_proc_http.nc"])
+        .args(["audit", "--sarif", "--deny", "Proc", "../ncp-examples/v07_proc_http.nc"])
         .output()
         .expect("nc audit --sarif");
     let sarif_out = String::from_utf8_lossy(&sarif.stdout);

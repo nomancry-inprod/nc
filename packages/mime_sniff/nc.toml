@@ -1,7 +1,0 @@
-[package]
-name = "mime_sniff"
-version = "0.1.0"
-entry = "lib.nc"
-
-[policy]
-allow = []

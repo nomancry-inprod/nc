@@ -3956,6 +3956,71 @@ impl<'a> CGen<'a> {
 
 
 
+    fn openapi_validated_type_schema(&self, vt: &crate::ast::ValidatedTypeDecl) -> Option<String> {
+        let dom = crate::validated::analyze_validated_type(vt).ok()?;
+        let mut fields: Vec<String> = Vec::new();
+        match dom {
+            crate::validated::AnalyzedDomain::Int(d) => {
+                use crate::validated::IntBase;
+                fields.push("\"type\":\"integer\"".to_string());
+                match d.base {
+                    IntBase::I64 | IntBase::U64 => fields.push("\"format\":\"int64\"".to_string()),
+                    IntBase::U32 => fields.push("\"format\":\"int32\"".to_string()),
+                    IntBase::U8 => {}
+                }
+                if let Some((lo, hi)) = d.outer_intervals.global_bounds() {
+                    if lo > d.base.min() || d.base == IntBase::U8 {
+                        fields.push(format!("\"minimum\":{lo}"));
+                    }
+                    if hi < d.base.max() || d.base == IntBase::U8 {
+                        fields.push(format!("\"maximum\":{hi}"));
+                    }
+                }
+            }
+            crate::validated::AnalyzedDomain::Float(d) => {
+                fields.push("\"type\":\"number\"".to_string());
+                match vt.base_ty {
+                    Type::F32 => fields.push("\"format\":\"float\"".to_string()),
+                    Type::F64 => fields.push("\"format\":\"double\"".to_string()),
+                    _ => {}
+                }
+                if !d.ranges.is_empty() && d.ranges.iter().all(|r| r.lo.is_finite()) {
+                    let mut best_lo = d.ranges[0].lo;
+                    let mut best_lo_inc = d.ranges[0].lo_inc;
+                    for r in &d.ranges[1..] {
+                        if r.lo < best_lo || (r.lo == best_lo && r.lo_inc) {
+                            best_lo = r.lo;
+                            best_lo_inc = r.lo_inc;
+                        }
+                    }
+                    let key = if best_lo_inc {
+                        "minimum"
+                    } else {
+                        "exclusiveMinimum"
+                    };
+                    fields.push(format!("\"{key}\":{best_lo}"));
+                }
+                if !d.ranges.is_empty() && d.ranges.iter().all(|r| r.hi.is_finite()) {
+                    let mut best_hi = d.ranges[0].hi;
+                    let mut best_hi_inc = d.ranges[0].hi_inc;
+                    for r in &d.ranges[1..] {
+                        if r.hi > best_hi || (r.hi == best_hi && r.hi_inc) {
+                            best_hi = r.hi;
+                            best_hi_inc = r.hi_inc;
+                        }
+                    }
+                    let key = if best_hi_inc {
+                        "maximum"
+                    } else {
+                        "exclusiveMaximum"
+                    };
+                    fields.push(format!("\"{key}\":{best_hi}"));
+                }
+            }
+        }
+        Some(format!("{{{}}}", fields.join(",")))
+    }
+
     fn openapi_type_schema(&self, ty: &Type, depth: usize) -> String {
         if depth > 16 {
             return "{\"type\":\"object\"}".to_string();
@@ -3978,6 +4043,11 @@ impl<'a> CGen<'a> {
                 self.openapi_type_schema(val, depth + 1)
             ),
             Type::Named(n) => {
+                if let Some(vt) = self.module.validated_types.iter().find(|v| v.name == *n) {
+                    if let Some(schema) = self.openapi_validated_type_schema(vt) {
+                        return schema;
+                    }
+                }
                 if let Some(sub) = self.structs.get(n) {
                     if !sub.is_linear && sub.type_params.is_empty() && sub.derives.iter().any(|d| d == "OpenApi") {
                         return self.openapi_struct_schema(sub, depth + 1);
@@ -4184,9 +4254,23 @@ impl<'a> CGen<'a> {
                     let ps: Vec<String> = path_params
                         .iter()
                         .map(|p| {
+                            let schema = f
+                                .params
+                                .iter()
+                                .find(|fp| fp.name == *p)
+                                .and_then(|fp| match &fp.ty {
+                                    Type::Named(n) => self
+                                        .module
+                                        .validated_types
+                                        .iter()
+                                        .find(|v| v.name == *n)
+                                        .and_then(|vt| self.openapi_validated_type_schema(vt)),
+                                    _ => None,
+                                })
+                                .unwrap_or_else(|| "{\"type\":\"string\"}".to_string());
                             format!(
-                                "{{\"name\":\"{}\",\"in\":\"path\",\"required\":true,\"schema\":{{\"type\":\"string\"}}}}",
-                                p
+                                "{{\"name\":\"{}\",\"in\":\"path\",\"required\":true,\"schema\":{}}}",
+                                p, schema
                             )
                         })
                         .collect();
@@ -7497,6 +7581,9 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
         let pad = "    ".repeat(indent);
         let mut setup = String::new();
         let mut data = HashMap::new();
+        let any_written = guard.vecs.values().any(|v| v.written);
+        let use_restrict = any_written && guard.vecs.len() <= 4;
+        let restrict_kw = if use_restrict { "restrict " } else { "" };
         for (name, v) in &guard.vecs {
             tests.push(format!("{name} && {bound} <= {name}->len"));
             for form in &v.forms {
@@ -7518,13 +7605,28 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 "const "
             };
             let tmp = self.fresh_tmp("data");
-            setup.push_str(&format!("{pad}    {qualifier}{elem_c}* {tmp} = {name}->data;\n"));
+            setup.push_str(&format!(
+                "{pad}    {qualifier}{elem_c}* {restrict_kw}{tmp} = {name}->data;\n"
+            ));
             data.insert(name.clone(), tmp);
+        }
+        if use_restrict {
+            let names: Vec<&String> = guard.vecs.keys().collect();
+            for i in 0..names.len() {
+                for j in (i + 1)..names.len() {
+                    let (a, b) = (names[i], names[j]);
+                    if guard.vecs[a].written || guard.vecs[b].written {
+                        tests.push(format!("(const void*){a}->data != (const void*){b}->data"));
+                    }
+                }
+            }
         }
         debug_assert!(prelude.is_empty(), "loop tests only read variables");
 
-        self.out
-            .push_str(&format!("{pad}if ({}) {{\n{setup}", tests.join(" && ")));
+        self.out.push_str(&format!(
+            "{pad}if (!NC_UNLIKELY(!({}))) {{\n{setup}",
+            tests.join(" && ")
+        ));
         self.in_split_loop = true;
         self.fast_loop = Some(FastLoop { guard, data });
         self.emit_stmt(stmt, f, indent + 1);
@@ -9928,6 +10030,18 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 if matches!(lt.as_ref(), Some(Type::Str)) && matches!(op, BinOp::Eq | BinOp::Ne) {
                     let lc = self.maybe_materialize_temp(left, lc, indent, prelude);
                     let rc = self.maybe_materialize_temp(right, rc, indent, prelude);
+                    let is_c_ident = |s: &str| {
+                        let mut b = s.bytes();
+                        matches!(b.next(), Some(c) if c.is_ascii_alphabetic() || c == b'_')
+                            && b.all(|c| c.is_ascii_alphanumeric() || c == b'_')
+                    };
+                    if is_c_ident(&lc) && is_c_ident(&rc) {
+                        if *op == BinOp::Eq {
+                            return format!("(({lc}) == ({rc}) || strcmp({lc}, {rc}) == 0)");
+                        } else {
+                            return format!("(({lc}) != ({rc}) && strcmp({lc}, {rc}) != 0)");
+                        }
+                    }
                     if *op == BinOp::Eq {
                         return format!("(strcmp({}, {}) == 0)", lc, rc);
                     } else {

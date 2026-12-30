@@ -195,6 +195,8 @@ pub type RangeEnv = BTreeMap<String, Interval>;
 struct SymState {
     env: RangeEnv,
     len_lt: BTreeMap<String, HashSet<String>>,
+    /// Maps variable name `n` to collection name `v` when `n == len(v)` is proven.
+    len_alias: BTreeMap<String, String>,
     /// Names that shadow another binding somewhere in the function. Facts are
     /// keyed by name, so none are trusted for these.
     shadowed: std::rc::Rc<HashSet<String>>,
@@ -210,6 +212,7 @@ impl SymState {
 
     fn set_iv(&mut self, name: String, iv: Interval) {
         self.len_lt.remove(&name);
+        self.len_alias.remove(&name);
         self.env.insert(name, iv);
     }
 
@@ -218,6 +221,7 @@ impl SymState {
             set.remove(col);
         }
         self.len_lt.retain(|_, s| !s.is_empty());
+        self.len_alias.retain(|_, target| target != col);
     }
 
     fn add_len_lt(&mut self, idx_var: &str, col_name: &str) {
@@ -280,10 +284,24 @@ fn intersect_len_lt(
     out
 }
 
+fn intersect_len_alias(
+    a: &BTreeMap<String, String>,
+    b: &BTreeMap<String, String>,
+) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    for (k, va) in a {
+        if b.get(k) == Some(va) {
+            out.insert(k.clone(), va.clone());
+        }
+    }
+    out
+}
+
 fn join_states(a: &SymState, b: &SymState) -> SymState {
     SymState {
         env: join_envs(&a.env, &b.env),
         len_lt: intersect_len_lt(&a.len_lt, &b.len_lt),
+        len_alias: intersect_len_alias(&a.len_alias, &b.len_alias),
         shadowed: a.shadowed.clone(),
     }
 }
@@ -292,6 +310,7 @@ fn widen_states(old: &SymState, next: &SymState) -> SymState {
     SymState {
         env: widen_envs(&old.env, &next.env),
         len_lt: intersect_len_lt(&old.len_lt, &next.len_lt),
+        len_alias: intersect_len_alias(&old.len_alias, &next.len_alias),
         shadowed: old.shadowed.clone(),
     }
 }
@@ -426,7 +445,7 @@ pub fn analyze_fn(func: &FnDecl, plan: &mut RangePlan) {
     let _ = analyze_block(&func.body, state, plan, true);
 }
 
-fn extract_len_target(expr: &Expr) -> Option<&str> {
+fn extract_len_target<'a>(expr: &'a Expr, state: &'a SymState) -> Option<&'a str> {
     match &expr.kind {
         ExprKind::MethodCall {
             receiver,
@@ -446,6 +465,11 @@ fn extract_len_target(expr: &Expr) -> Option<&str> {
             }
             None
         }
+        ExprKind::Ident(name) => state
+            .len_alias
+            .get(name.as_str())
+            .filter(|col| !state.shadowed.contains(name) && !state.shadowed.contains(*col))
+            .map(String::as_str),
         _ => None,
     }
 }
@@ -751,7 +775,7 @@ fn refine_state(state: &SymState, cond: &Expr, truth: bool) -> Option<SymState> 
                 let refined = refine_interval(l_iv, effective_op, r_iv)?;
                 out.env.insert(name.clone(), refined);
                 if effective_op == BinOp::Lt {
-                    if let Some(col) = extract_len_target(right) {
+                    if let Some(col) = extract_len_target(right, state) {
                         out.add_len_lt(name, col);
                     }
                 }
@@ -761,7 +785,7 @@ fn refine_state(state: &SymState, cond: &Expr, truth: bool) -> Option<SymState> 
                 let refined = refine_interval(r_iv, flipped, l_iv)?;
                 out.env.insert(name.clone(), refined);
                 if flipped == BinOp::Lt {
-                    if let Some(col) = extract_len_target(left) {
+                    if let Some(col) = extract_len_target(left, state) {
                         out.add_len_lt(name, col);
                     }
                 }
@@ -1462,8 +1486,15 @@ fn analyze_stmt(
                 let mut p = None;
                 eval_expr(value, &state, &mut p)
             };
+            let len_target = extract_len_target(value, &state).map(str::to_string);
             state.invalidate_collection(name);
             state.set_iv(name.clone(), iv);
+            if let Some(col) = len_target {
+                if !state.shadowed.contains(name) && !state.shadowed.contains(&col) && name != &col
+                {
+                    state.len_alias.insert(name.clone(), col);
+                }
+            }
             Some(state)
         }
         Stmt::Assign { name, value, .. } => {
@@ -1474,8 +1505,15 @@ fn analyze_stmt(
                 let mut p = None;
                 eval_expr(value, &state, &mut p)
             };
+            let len_target = extract_len_target(value, &state).map(str::to_string);
             state.invalidate_collection(name);
             state.set_iv(name.clone(), iv);
+            if let Some(col) = len_target {
+                if !state.shadowed.contains(name) && !state.shadowed.contains(&col) && name != &col
+                {
+                    state.len_alias.insert(name.clone(), col);
+                }
+            }
             Some(state)
         }
         Stmt::FieldAssign { object, value, .. } => {
@@ -1576,7 +1614,7 @@ fn analyze_stmt(
                 let _ = eval_expr(iter, &state, &mut p);
             }
             let mut no_plan = None;
-            let mut range_len_col: Option<&str> = None;
+            let mut range_len_col: Option<String> = None;
             let elem_iv = match &iter.kind {
                 ExprKind::Range {
                     start,
@@ -1586,8 +1624,8 @@ fn analyze_stmt(
                     let s_iv = eval_expr(start, &state, &mut no_plan);
                     let e_iv = eval_expr(end, &state, &mut no_plan);
                     if !*inclusive {
-                        if let Some(col) = extract_len_target(end) {
-                            range_len_col = Some(col);
+                        if let Some(col) = extract_len_target(end, &state) {
+                            range_len_col = Some(col.to_string());
                         }
                     }
                     let hi = if *inclusive {
@@ -1620,7 +1658,7 @@ fn analyze_stmt(
             }
             state.invalidate_collection(var);
             state.set_iv(var.clone(), elem_iv);
-            if let Some(col) = range_len_col {
+            if let Some(col) = range_len_col.as_deref() {
                 if !mutated.contains(col) {
                     state.add_len_lt(var, col);
                 }
@@ -2256,5 +2294,55 @@ pub fn f() -> i64 {
         let plan2 = analyze_module(&m2);
         let stats2 = plan2.stats();
         assert!(stats2.checked_ops >= 1, "overflowing sum MUST remain checked: {:?}", stats2);
+    }
+
+    #[test]
+    fn len_alias_proves_bounds_and_invalidates_on_mutation() {
+        let safe_src = r#"mod t_alias_safe
+pub fn sum(xs: Vec[i64]) -> i64 {
+    let n = xs.len()
+    let mut acc = 0
+    for i in 0..n {
+        acc = acc + xs[i]
+    }
+    return acc
+}
+"#;
+        let toks = crate::lexer::tokenize("t_alias_safe.nc", safe_src).expect("lex safe");
+        let m = crate::parser::parse_module("t_alias_safe.nc", &toks).expect("parse safe");
+        let plan = analyze_module(&m);
+        assert_eq!(plan.bounds_stats(), (1, 0), "for i in 0..n after let n = xs.len() should elide xs[i]");
+
+        let mut_n_src = r#"mod t_alias_mut_n
+pub fn sum(xs: Vec[i64]) -> i64 {
+    let mut n = xs.len()
+    n = n + 1
+    let mut acc = 0
+    for i in 0..n {
+        acc = acc + xs[i]
+    }
+    return acc
+}
+"#;
+        let toks2 = crate::lexer::tokenize("t_alias_mut_n.nc", mut_n_src).expect("lex mut_n");
+        let m2 = crate::parser::parse_module("t_alias_mut_n.nc", &toks2).expect("parse mut_n");
+        let plan2 = analyze_module(&m2);
+        assert_eq!(plan2.bounds_stats(), (0, 1), "mutating alias n must invalidate len_alias");
+
+        let mut_v_src = r#"mod t_alias_mut_v
+pub fn sum(xs: Vec[i64]) -> i64 {
+    let n = xs.len()
+    xs.clear()
+    let mut acc = 0
+    for i in 0..n {
+        acc = acc + xs[i]
+    }
+    return acc
+}
+"#;
+        let toks3 = crate::lexer::tokenize("t_alias_mut_v.nc", mut_v_src).expect("lex mut_v");
+        let m3 = crate::parser::parse_module("t_alias_mut_v.nc", &toks3).expect("parse mut_v");
+        let plan3 = analyze_module(&m3);
+        assert_eq!(plan3.bounds_stats(), (0, 1), "mutating vector xs must invalidate len_alias");
     }
 }

@@ -1,7 +1,0 @@
-[package]
-name = "nc_stack_auth"
-version = "0.1.0"
-entry = "src/lib.nc"
-
-[policy]
-allow = []
