@@ -12198,7 +12198,9 @@ static inline bool nc_vt_parse_u32_strict(const char* s, uint32_t* out) {
     return true;
 }
 
-#include <math.h>
+static inline bool nc_vt_isfinite(double x) {
+    return x == x && (x - x) == 0.0;
+}
 
 static inline double nc_vt_pow10(int32_t exp10) {
     bool neg = exp10 < 0;
@@ -12263,7 +12265,7 @@ static inline bool nc_vt_parse_f64_strict(const char* s, double* out) {
         value *= nc_vt_pow10(exp10);
     }
     if (is_neg) value = -value;
-    if (!isfinite(value)) return false;
+    if (!nc_vt_isfinite(value)) return false;
     *out = value;
     return true;
 }
@@ -12272,7 +12274,7 @@ static inline bool nc_vt_parse_f32_strict(const char* s, float* out) {
     double v = 0.0;
     if (!nc_vt_parse_f64_strict(s, &v)) return false;
     float f = (float)v;
-    if (!isfinite(f)) return false;
+    if (!nc_vt_isfinite((double)f)) return false;
     *out = f;
     return true;
 }

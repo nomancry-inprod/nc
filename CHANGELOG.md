@@ -19,6 +19,7 @@ Commits on `main` after tag `v3.6.0` (`c594f18..HEAD`; `Cargo.toml` version is `
 - **Backend Notes API** (PRs #24, #25, `399c38b`, `2f5a3d9`, 2026-12-28): verified Notes API contract and database recovery, added idempotent note creation, and completed OpenAPI.
 
 ### Changed
+- **Faster counted loops** (`src/loop_guard.rs`): innermost loops over scalars, such as `while i < n` and `for i in 0..n`, test vector lengths and the size of loop constants once before the loop instead of checking every index and operation. When the test fails, the fully checked loop runs, so traps, their timing and copy-on-write behave as before. Debug builds keep one checked loop.
 - **Faster cold builds on Windows**: programs that make no OS call no longer include `<windows.h>`. The check that should have skipped it searched the runtime header instead of the program, so it always said yes.
 - **Package rename** (PR #32, `0693c7e`, 2026-12-29): renamed `nc_math_ops` to `nc_reflex`.
 
