@@ -2975,9 +2975,13 @@ impl<'a> Parser<'a> {
             TokenKind::LParen => {
                 self.advance();
                 let prev = self.no_struct_lit;
+                let prev_as = self.no_as_cast;
                 self.no_struct_lit = false;
-                let expr = self.parse_expr()?;
+                self.no_as_cast = false;
+                let expr = self.parse_expr();
                 self.no_struct_lit = prev;
+                self.no_as_cast = prev_as;
+                let expr = expr?;
                 self.expect(TokenKind::RParen, "')'");
                 Some(expr)
             }

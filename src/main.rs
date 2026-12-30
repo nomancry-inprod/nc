@@ -7572,7 +7572,7 @@ fn main() {
         "-c" | "--eval" => {
             exit(cmd_eval(&args[2..]));
         }
-        other if other.ends_with(".nc") => {
+        other if !is_unknown_flag(other) && other.to_ascii_lowercase().ends_with(".nc") => {
             let exe = match env::current_exe() {
                 Ok(p) => p,
                 Err(e) => {
@@ -7657,9 +7657,20 @@ fn split_eval_stmts(input: &str) -> Vec<&str> {
     let mut parts = Vec::new();
     let mut start = 0usize;
     let mut in_str = false;
+    let mut in_line_comment = false;
     let mut escape = false;
     let mut depth = 0i32;
-    for (idx, ch) in input.char_indices() {
+    // Stack of brace depths for active f-string `{ ... }` interpolations.
+    let mut fstr_braces: Vec<i32> = Vec::new();
+    let bytes = input.as_bytes();
+    let mut iter = input.char_indices().peekable();
+    while let Some((idx, ch)) = iter.next() {
+        if in_line_comment {
+            if ch == '\n' {
+                in_line_comment = false;
+            }
+            continue;
+        }
         if escape {
             escape = false;
             continue;
@@ -7669,13 +7680,53 @@ fn split_eval_stmts(input: &str) -> Vec<&str> {
                 escape = true;
             } else if ch == '"' {
                 in_str = false;
+            } else if !fstr_braces.is_empty() && ch == '{' {
+                if let Some(&(_, '{')) = iter.peek() {
+                    iter.next();
+                } else {
+                    in_str = false;
+                    fstr_braces.push(1);
+                }
+            }
+            continue;
+        }
+        // Inside an active f-string interpolation `{ ... }`.
+        if let Some(top) = fstr_braces.last_mut() {
+            match ch {
+                '"' => in_str = true,
+                '/' if idx + 1 < bytes.len() && bytes[idx + 1] == b'/' => {
+                    in_line_comment = true;
+                    iter.next();
+                }
+                '{' => *top += 1,
+                '}' => {
+                    *top -= 1;
+                    if *top == 0 {
+                        fstr_braces.pop();
+                        in_str = true;
+                    }
+                }
+                _ => {}
             }
             continue;
         }
         match ch {
+            '/' if idx + 1 < bytes.len() && bytes[idx + 1] == b'/' => {
+                in_line_comment = true;
+                iter.next();
+            }
+            'f' if idx + 1 < bytes.len() && bytes[idx + 1] == b'"' => {
+                let prev_is_ident = idx > 0
+                    && (bytes[idx - 1].is_ascii_alphanumeric() || bytes[idx - 1] == b'_');
+                if !prev_is_ident {
+                    in_str = true;
+                    fstr_braces.push(0);
+                    iter.next();
+                }
+            }
             '"' => in_str = true,
             '(' | '[' | '{' => depth += 1,
-            ')' | ']' | '}' => depth -= 1,
+            ')' | ']' | '}' => depth = (depth - 1).max(0),
             ';' if depth == 0 => {
                 parts.push(&input[start..idx]);
                 start = idx + 1;
@@ -7712,6 +7763,14 @@ fn cmd_eval(args: &[String]) -> i32 {
             "--jit" => {
                 backend = Backend::Cranelift;
                 i += 1;
+            }
+            "--" if i + 1 < args.len() && code.is_none() => {
+                code = Some(&args[i + 1]);
+                i += 2;
+            }
+            other if is_unknown_flag(other) => {
+                eprintln!("unknown eval option '{}'", other);
+                return 1;
             }
             other if code.is_none() => {
                 code = Some(other);

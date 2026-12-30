@@ -206,6 +206,22 @@ To teach an agent the language, give it the guides in [`ncp-skills`](https://git
 
 Without MCP, `nc check --ai` and `nc test --ai` print JSON, and `nc context <file> <function>` prints only the signatures and contracts needed to work on one function. `nc fix --safe` applies mechanical fixes. It refuses any fix that would add a capability or trust tainted data.
 
+### Run code directly
+
+Run a file without the `run` subcommand:
+
+```sh
+nc script.nc arg1 arg2
+```
+
+Evaluate an inline snippet (uses `IO` by default; pass a full `mod ...` declaration or semicolon-separated statements):
+
+```sh
+nc -c 'print("hello")'
+nc --eval 'let xs = [1, 2, 3]; let sq = [x * x for x in xs]; print(f"{sq[2]}")'
+nc -c 'print("ok")' --backend c99
+```
+
 ## Commands
 
 | Command | What it does |
