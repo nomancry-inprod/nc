@@ -5035,22 +5035,34 @@ static inline void nc_map_key_arena_free(nc_map_key_slab* head) {
     }
 
 
-/* Flat open-addressed map[i64, V] with 1-byte L1-resident ctrl tags, backward-shift deletion,
-   and an order[] array preserving exact swap-remove iteration order (never touched on get/update). */
+/* Flat open-addressed map[i64, V] using a single 16-byte-per-slot array (4 slots/cache line,
+   512KB at 32K slots -> L2-resident on Zen 3) with INT64_MIN empty sentinel and backward-shift
+   deletion. Separate slot_ord/order arrays preserve exact swap-remove iteration order without
+   ever being touched on get/has/update. */
+#if defined(__GNUC__) || defined(__clang__)
+#define NC_MAP_UNLIKELY(x) __builtin_expect(!!(x), 0)
+#else
+#define NC_MAP_UNLIKELY(x) (x)
+#endif
+#define NC_I64_EMPTY_KEY INT64_MIN
+#define NC_I64_MIN_SENTINEL_POS UINT32_MAX
+
 #define NC_DEFINE_I64_FLAT_MAP(NAME, V, OPT_V, VAL_INC, VAL_DEC) \
     typedef struct { \
         int64_t key; \
         V val; \
-        uint32_t ord; \
     } NAME##_slot; \
     typedef struct { \
         nc_rc_hdr hdr; \
         int64_t len; \
         int64_t cap; \
         int64_t icap; \
-        uint8_t* ctrl; \
         NAME##_slot* slots; \
+        uint32_t* slot_ord; \
         uint32_t* order; \
+        V min_val; \
+        uint32_t min_ord; \
+        uint8_t has_min; \
     } NAME##_buf; \
     typedef NAME##_buf* NAME; \
     static inline NAME NAME##_new(void) { \
@@ -5060,9 +5072,12 @@ static inline void nc_map_key_arena_free(nc_map_key_slab* head) {
         m->len = 0; \
         m->cap = 0; \
         m->icap = 0; \
-        m->ctrl = NULL; \
         m->slots = NULL; \
+        m->slot_ord = NULL; \
         m->order = NULL; \
+        memset(&m->min_val, 0, sizeof(V)); \
+        m->min_ord = 0; \
+        m->has_min = 0; \
         NC_COUNT_LIVE(1); \
         return m; \
     } \
@@ -5073,14 +5088,16 @@ static inline void nc_map_key_arena_free(nc_map_key_slab* head) {
     static inline void NAME##_dec(NAME m) { \
         if (!m) return; \
         if (nc_rc_add(&m->hdr.rc, -1) == 0) { \
-            if (m->ctrl) { \
+            if (m->has_min) { VAL_DEC(m->min_val); } \
+            if (m->slots) { \
                 for (int64_t i = 0; i < m->len; i++) { \
-                    VAL_DEC(m->slots[m->order[i]].val); \
+                    uint32_t p = m->order[i]; \
+                    if (p != NC_I64_MIN_SENTINEL_POS) { VAL_DEC(m->slots[p].val); } \
                 } \
-                free(m->ctrl); \
                 free(m->slots); \
-                free(m->order); \
+                free(m->slot_ord); \
             } \
+            free(m->order); \
             free(m); \
             NC_COUNT_LIVE(-1); \
         } \
@@ -5091,19 +5108,27 @@ static inline void nc_map_key_arena_free(nc_map_key_slab* head) {
             return m; \
         } \
         NAME copy = NAME##_new(); \
-        if (m->ctrl && m->icap > 0) { \
-            copy->icap = m->icap; \
-            copy->len = m->len; \
-            copy->cap = m->len > 0 ? m->len : 4; \
-            copy->ctrl = (uint8_t*)malloc((size_t)m->icap); \
-            copy->slots = (NAME##_slot*)malloc((size_t)m->icap * sizeof(NAME##_slot)); \
+        copy->len = m->len; \
+        copy->has_min = m->has_min; \
+        copy->min_val = m->min_val; \
+        copy->min_ord = m->min_ord; \
+        if (copy->has_min) { VAL_INC(copy->min_val); } \
+        if (m->len > 0) { \
+            copy->cap = m->len; \
             copy->order = (uint32_t*)malloc((size_t)copy->cap * sizeof(uint32_t)); \
-            if (!copy->ctrl || !copy->slots || !copy->order) nc_oom(); \
-            memcpy(copy->ctrl, m->ctrl, (size_t)m->icap); \
+            if (!copy->order) nc_oom(); \
+            memcpy(copy->order, m->order, (size_t)m->len * sizeof(uint32_t)); \
+        } \
+        if (m->slots && m->icap > 0) { \
+            copy->icap = m->icap; \
+            copy->slots = (NAME##_slot*)malloc((size_t)m->icap * sizeof(NAME##_slot)); \
+            copy->slot_ord = (uint32_t*)malloc((size_t)m->icap * sizeof(uint32_t)); \
+            if (!copy->slots || !copy->slot_ord) nc_oom(); \
             memcpy(copy->slots, m->slots, (size_t)m->icap * sizeof(NAME##_slot)); \
-            if (m->len > 0) memcpy(copy->order, m->order, (size_t)m->len * sizeof(uint32_t)); \
+            memcpy(copy->slot_ord, m->slot_ord, (size_t)m->icap * sizeof(uint32_t)); \
             for (int64_t i = 0; i < m->len; i++) { \
-                VAL_INC(copy->slots[copy->order[i]].val); \
+                uint32_t p = copy->order[i]; \
+                if (p != NC_I64_MIN_SENTINEL_POS) { VAL_INC(copy->slots[p].val); } \
             } \
         } \
         NAME##_dec(m); \
@@ -5111,65 +5136,101 @@ static inline void nc_map_key_arena_free(nc_map_key_slab* head) {
     } \
     static inline void NAME##_grow(NAME m, int64_t new_cap) { \
         nc_map_seed_once(); \
-        uint8_t* nctrl = (uint8_t*)calloc((size_t)new_cap, 1U); \
         NAME##_slot* nslots = (NAME##_slot*)malloc((size_t)new_cap * sizeof(NAME##_slot)); \
-        if (!nctrl || !nslots) nc_oom(); \
+        uint32_t* nslot_ord = (uint32_t*)malloc((size_t)new_cap * sizeof(uint32_t)); \
+        if (!nslots || !nslot_ord) nc_oom(); \
+        for (int64_t i = 0; i < new_cap; i++) nslots[i].key = NC_I64_EMPTY_KEY; \
         uint64_t mask = (uint64_t)new_cap - 1U; \
-        if (m->ctrl) { \
+        if (m->slots) { \
             for (int64_t ord = 0; ord < m->len; ord++) { \
                 uint32_t old_pos = m->order[ord]; \
-                uint8_t tag = m->ctrl[old_pos]; \
-                uint32_t h = nc_eq_i64_hash(m->slots[old_pos].key); \
+                if (old_pos == NC_I64_MIN_SENTINEL_POS) continue; \
+                int64_t k = m->slots[old_pos].key; \
+                uint32_t h = nc_eq_i64_hash(k); \
                 uint64_t pos = h & mask; \
-                while (nctrl[pos]) pos = (pos + 1U) & mask; \
-                nctrl[pos] = tag; \
+                while (nslots[pos].key != NC_I64_EMPTY_KEY) pos = (pos + 1U) & mask; \
                 nslots[pos] = m->slots[old_pos]; \
+                nslot_ord[pos] = (uint32_t)ord; \
                 m->order[ord] = (uint32_t)pos; \
             } \
-            free(m->ctrl); \
             free(m->slots); \
+            free(m->slot_ord); \
         } \
-        m->ctrl = nctrl; \
         m->slots = nslots; \
+        m->slot_ord = nslot_ord; \
         m->icap = new_cap; \
     } \
     static inline OPT_V NAME##_get(NAME m, int64_t key) { \
-        if (!m || !m->ctrl) return OPT_V##_none(); \
+        if (!m) return OPT_V##_none(); \
+        if (NC_MAP_UNLIKELY(key == NC_I64_EMPTY_KEY)) { \
+            return m->has_min ? OPT_V##_some(m->min_val) : OPT_V##_none(); \
+        } \
+        NAME##_slot* slots = m->slots; \
+        if (!slots) return OPT_V##_none(); \
         uint32_t h = nc_eq_i64_hash(key); \
-        uint8_t tag = (uint8_t)(0x80U | (h >> 25)); \
         uint64_t mask = (uint64_t)m->icap - 1U; \
         for (uint64_t pos = h & mask; ; pos = (pos + 1U) & mask) { \
-            uint8_t c = m->ctrl[pos]; \
-            if (c == 0) return OPT_V##_none(); \
-            if (c == tag && m->slots[pos].key == key) return OPT_V##_some(m->slots[pos].val); \
+            int64_t sk = slots[pos].key; \
+            if (sk == key) return OPT_V##_some(slots[pos].val); \
+            if (sk == NC_I64_EMPTY_KEY) return OPT_V##_none(); \
         } \
     } \
     static inline bool NAME##_has(NAME m, int64_t key) { \
-        if (!m || !m->ctrl) return false; \
+        if (!m) return false; \
+        if (NC_MAP_UNLIKELY(key == NC_I64_EMPTY_KEY)) return m->has_min != 0; \
+        NAME##_slot* slots = m->slots; \
+        if (!slots) return false; \
         uint32_t h = nc_eq_i64_hash(key); \
-        uint8_t tag = (uint8_t)(0x80U | (h >> 25)); \
         uint64_t mask = (uint64_t)m->icap - 1U; \
         for (uint64_t pos = h & mask; ; pos = (pos + 1U) & mask) { \
-            uint8_t c = m->ctrl[pos]; \
-            if (c == 0) return false; \
-            if (c == tag && m->slots[pos].key == key) return true; \
+            int64_t sk = slots[pos].key; \
+            if (sk == key) return true; \
+            if (sk == NC_I64_EMPTY_KEY) return false; \
         } \
     } \
     static inline NAME NAME##_set(NAME m, int64_t key, V val) { \
         VAL_INC(val); \
         m = NAME##_ensure_unique(m); \
-        if (!m->ctrl) { \
+        if (NC_MAP_UNLIKELY(key == NC_I64_EMPTY_KEY)) { \
+            if (m->has_min) { \
+                V old = m->min_val; \
+                m->min_val = val; \
+                VAL_DEC(old); \
+                return m; \
+            } \
+            if (m->len >= m->cap) { \
+                int64_t ncap = m->cap == 0 ? 16 : m->cap * 2; \
+                uint32_t* norder = (uint32_t*)realloc(m->order, (size_t)ncap * sizeof(uint32_t)); \
+                if (!norder) nc_oom(); \
+                m->order = norder; \
+                m->cap = ncap; \
+            } \
+            uint32_t ord = (uint32_t)m->len; \
+            m->has_min = 1; \
+            m->min_val = val; \
+            m->min_ord = ord; \
+            m->order[ord] = NC_I64_MIN_SENTINEL_POS; \
+            m->len++; \
+            return m; \
+        } \
+        if (!m->slots) { \
             NAME##_grow(m, 16); \
         } else if ((m->len + 1) * 4 > m->icap * 3) { \
             if (m->len >= NC_MAP_MAX_LEN) nc_oom(); \
             NAME##_grow(m, m->icap * 2); \
         } \
+        NAME##_slot* slots = m->slots; \
         uint32_t h = nc_eq_i64_hash(key); \
-        uint8_t tag = (uint8_t)(0x80U | (h >> 25)); \
         uint64_t mask = (uint64_t)m->icap - 1U; \
         for (uint64_t pos = h & mask; ; pos = (pos + 1U) & mask) { \
-            uint8_t c = m->ctrl[pos]; \
-            if (c == 0) { \
+            int64_t sk = slots[pos].key; \
+            if (sk == key) { \
+                V old = slots[pos].val; \
+                slots[pos].val = val; \
+                VAL_DEC(old); \
+                return m; \
+            } \
+            if (sk == NC_I64_EMPTY_KEY) { \
                 if (m->len >= m->cap) { \
                     int64_t ncap = m->cap == 0 ? 16 : m->cap * 2; \
                     uint32_t* norder = (uint32_t*)realloc(m->order, (size_t)ncap * sizeof(uint32_t)); \
@@ -5178,62 +5239,84 @@ static inline void nc_map_key_arena_free(nc_map_key_slab* head) {
                     m->cap = ncap; \
                 } \
                 uint32_t ord = (uint32_t)m->len; \
-                m->ctrl[pos] = tag; \
-                m->slots[pos].key = key; \
-                m->slots[pos].val = val; \
-                m->slots[pos].ord = ord; \
+                slots[pos].key = key; \
+                slots[pos].val = val; \
+                m->slot_ord[pos] = ord; \
                 m->order[ord] = (uint32_t)pos; \
                 m->len++; \
-                return m; \
-            } \
-            if (c == tag && m->slots[pos].key == key) { \
-                V old = m->slots[pos].val; \
-                m->slots[pos].val = val; \
-                VAL_DEC(old); \
                 return m; \
             } \
         } \
     } \
     static inline OPT_V NAME##_remove(NAME* mp, int64_t key) { \
         NAME m = *mp; \
-        if (!m || !m->ctrl) return OPT_V##_none(); \
+        if (!m) return OPT_V##_none(); \
+        if (NC_MAP_UNLIKELY(key == NC_I64_EMPTY_KEY)) { \
+            if (!m->has_min) return OPT_V##_none(); \
+            m = NAME##_ensure_unique(m); \
+            *mp = m; \
+            V old = m->min_val; \
+            uint32_t ord = m->min_ord; \
+            uint32_t last_ord = (uint32_t)(m->len - 1); \
+            if (ord != last_ord) { \
+                uint32_t last_pos = m->order[last_ord]; \
+                m->order[ord] = last_pos; \
+                m->slot_ord[last_pos] = ord; \
+            } \
+            m->has_min = 0; \
+            m->len--; \
+            return OPT_V##_some(old); \
+        } \
+        if (!m->slots) return OPT_V##_none(); \
         uint32_t h = nc_eq_i64_hash(key); \
-        uint8_t tag = (uint8_t)(0x80U | (h >> 25)); \
         uint64_t mask = (uint64_t)m->icap - 1U; \
         uint64_t pos = h & mask; \
         for (; ; pos = (pos + 1U) & mask) { \
-            uint8_t c = m->ctrl[pos]; \
-            if (c == 0) return OPT_V##_none(); \
-            if (c == tag && m->slots[pos].key == key) break; \
+            int64_t sk = m->slots[pos].key; \
+            if (sk == key) break; \
+            if (sk == NC_I64_EMPTY_KEY) return OPT_V##_none(); \
         } \
         m = NAME##_ensure_unique(m); \
         *mp = m; \
         V old = m->slots[pos].val; \
-        uint32_t ord = m->slots[pos].ord; \
+        uint32_t ord = m->slot_ord[pos]; \
         uint32_t last_ord = (uint32_t)(m->len - 1); \
         if (ord != last_ord) { \
             uint32_t last_pos = m->order[last_ord]; \
             m->order[ord] = last_pos; \
-            m->slots[last_pos].ord = ord; \
+            if (last_pos == NC_I64_MIN_SENTINEL_POS) { \
+                m->min_ord = ord; \
+            } else { \
+                m->slot_ord[last_pos] = ord; \
+            } \
         } \
         m->len--; \
         uint64_t hole = pos; \
         uint64_t cur = (pos + 1U) & mask; \
-        while (m->ctrl[cur] != 0) { \
+        while (m->slots[cur].key != NC_I64_EMPTY_KEY) { \
             uint64_t home = nc_eq_i64_hash(m->slots[cur].key) & mask; \
             if (((cur - home) & mask) >= ((cur - hole) & mask)) { \
-                m->ctrl[hole] = m->ctrl[cur]; \
                 m->slots[hole] = m->slots[cur]; \
-                m->order[m->slots[hole].ord] = (uint32_t)hole; \
+                uint32_t cord = m->slot_ord[cur]; \
+                m->slot_ord[hole] = cord; \
+                m->order[cord] = (uint32_t)hole; \
                 hole = cur; \
             } \
             cur = (cur + 1U) & mask; \
         } \
-        m->ctrl[hole] = 0; \
+        m->slots[hole].key = NC_I64_EMPTY_KEY; \
         return OPT_V##_some(old); \
     } \
     static inline int64_t NAME##_len(NAME m) { \
         return m ? m->len : 0; \
+    } \
+    static inline int64_t NAME##_ord_key(NAME m, int64_t ord) { \
+        uint32_t p = m->order[ord]; \
+        return p == NC_I64_MIN_SENTINEL_POS ? NC_I64_EMPTY_KEY : m->slots[p].key; \
+    } \
+    static inline V NAME##_ord_val(NAME m, int64_t ord) { \
+        uint32_t p = m->order[ord]; \
+        return p == NC_I64_MIN_SENTINEL_POS ? m->min_val : m->slots[p].val; \
     }
 
 /* === NC_RT_SEC:DECEPTION_BEGIN === */
@@ -12235,8 +12318,6 @@ typedef struct nc_strbuf {
     size_t len;
     size_t cap;
     uint32_t magic;
-    uint8_t on_heap;
-    char inline_buf[NC_STRBUF_INLINE_CAP];
 } nc_strbuf;
 
 static inline nc_strbuf nc_strbuf_new(void) {
@@ -12245,21 +12326,12 @@ static inline nc_strbuf nc_strbuf_new(void) {
     sb.len = 0u;
     sb.cap = 0u;
     sb.magic = NC_STRBUF_MAGIC;
-    sb.on_heap = 0u;
     return sb;
 }
 
 static inline int nc_strbuf_ensure_cap(nc_strbuf* sb, size_t req) {
-    if (!sb->on_heap && req <= NC_STRBUF_INLINE_CAP) {
-        if (!sb->data) {
-            sb->data = sb->inline_buf;
-            sb->cap = NC_STRBUF_INLINE_CAP;
-            sb->inline_buf[0] = '\0';
-        }
-        return 0;
-    }
-    if (sb->on_heap && req <= sb->cap) return 0;
-    size_t new_cap = (sb->cap < NC_STRBUF_INLINE_CAP) ? (NC_STRBUF_INLINE_CAP * 2u) : sb->cap;
+    if (req <= sb->cap && sb->data) return 0;
+    size_t new_cap = (sb->cap == 0u) ? 64u : sb->cap;
     while (new_cap < req) {
         if (new_cap > SIZE_MAX / 2u) {
             new_cap = req;
@@ -12268,17 +12340,9 @@ static inline int nc_strbuf_ensure_cap(nc_strbuf* sb, size_t req) {
         new_cap *= 2u;
     }
     if (new_cap < req) return -1;
-    char* next;
-    if (!sb->on_heap) {
-        next = (char*)malloc(new_cap);
-        if (!next) return -1;
-        if (sb->len > 0u) memcpy(next, sb->inline_buf, sb->len);
-        next[sb->len] = '\0';
-        sb->on_heap = 1u;
-    } else {
-        next = (char*)realloc(sb->data, new_cap);
-        if (!next) return -1;
-    }
+    char* next = (char*)realloc(sb->data, new_cap);
+    if (!next) return -1;
+    if (sb->data == NULL) next[0] = '\0';
     sb->data = next;
     sb->cap = new_cap;
     return 0;
@@ -12346,33 +12410,18 @@ static inline int nc_strbuf_reserve(nc_strbuf* sb, size_t extra) {
 }
 
 static inline int nc_strbuf_push_u64(nc_strbuf* sb, uint64_t v) {
-    static const char digits2[201] =
-        "0001020304050607080910111213141516171819"
-        "2021222324252627282930313233343536373839"
-        "4041424344454647484950515253545556575859"
-        "6061626364656667686970717273747576777879"
-        "8081828384858687888990919293949596979899";
     if (!sb || sb->magic != NC_STRBUF_MAGIC) return -1;
     if (nc_strbuf_reserve(sb, 21u) != 0) return -1;
     char tmp[24];
-    char* p = tmp + sizeof(tmp);
-    while (v >= 100ULL) {
-        unsigned q = (unsigned)(v % 100ULL) * 2u;
-        v /= 100ULL;
-        p -= 2;
-        p[0] = digits2[q];
-        p[1] = digits2[q + 1u];
+    size_t n = 0u;
+    do {
+        tmp[n++] = (char)('0' + (v % 10ULL));
+        v /= 10ULL;
+    } while (v != 0ULL);
+    char* dst = sb->data + sb->len;
+    for (size_t i = 0u; i < n; i++) {
+        dst[i] = tmp[n - 1u - i];
     }
-    if (v >= 10ULL) {
-        unsigned q = (unsigned)v * 2u;
-        p -= 2;
-        p[0] = digits2[q];
-        p[1] = digits2[q + 1u];
-    } else {
-        *--p = (char)('0' + v);
-    }
-    size_t n = (size_t)((tmp + sizeof(tmp)) - p);
-    memcpy(sb->data + sb->len, p, n);
     sb->len += n;
     sb->data[sb->len] = '\0';
     return 0;
@@ -12380,19 +12429,27 @@ static inline int nc_strbuf_push_u64(nc_strbuf* sb, uint64_t v) {
 
 static inline int nc_strbuf_push_i64(nc_strbuf* sb, int64_t n) {
     if (!sb || sb->magic != NC_STRBUF_MAGIC) return -1;
-    if (n >= 0 && n < 10) {
-        if (nc_strbuf_reserve(sb, 1u) != 0) return -1;
-        sb->data[sb->len++] = (char)('0' + n);
-        sb->data[sb->len] = '\0';
-        return 0;
-    }
+    if (nc_strbuf_reserve(sb, 21u) != 0) return -1;
+    uint64_t v;
     if (n < 0) {
-        if (nc_strbuf_reserve(sb, 1u) != 0) return -1;
         sb->data[sb->len++] = '-';
-        uint64_t u = (uint64_t)(-(n + 1)) + 1ULL;
-        return nc_strbuf_push_u64(sb, u);
+        v = (uint64_t)(-(n + 1)) + 1ULL;
+    } else {
+        v = (uint64_t)n;
     }
-    return nc_strbuf_push_u64(sb, (uint64_t)n);
+    char tmp[24];
+    size_t d = 0u;
+    do {
+        tmp[d++] = (char)('0' + (v % 10ULL));
+        v /= 10ULL;
+    } while (v != 0ULL);
+    char* dst = sb->data + sb->len;
+    for (size_t i = 0u; i < d; i++) {
+        dst[i] = tmp[d - 1u - i];
+    }
+    sb->len += d;
+    sb->data[sb->len] = '\0';
+    return 0;
 }
 
 static inline int nc_strbuf_push_json_str(nc_strbuf* sb, const char* s) {
@@ -12448,46 +12505,30 @@ static inline int nc_strbuf_push_cstr(nc_strbuf* sb, const char* s) {
 static inline char* nc_strbuf_finish_own(nc_strbuf* sb) {
     if (!sb || sb->magic != NC_STRBUF_MAGIC) return NULL;
     if (sb->len == SIZE_MAX) return NULL;
-    if (!sb->data || sb->len == 0u) {
-        if (sb->on_heap) free(sb->data);
-        sb->data = NULL;
-        sb->len = 0u;
-        sb->cap = 0u;
-        sb->on_heap = 0u;
+    if (!sb->data) {
         char* empty = (char*)malloc(1u);
         if (!empty) nc_oom();
         empty[0] = '\0';
-        return nc_str_own_cap(empty, 0u, 1u);
-    }
-    size_t len = sb->len;
-    if (!sb->on_heap) {
-        char* owned = (char*)malloc(len + 1u);
-        if (!owned) nc_oom();
-        memcpy(owned, sb->data, len);
-        owned[len] = '\0';
-        sb->data = NULL;
         sb->len = 0u;
         sb->cap = 0u;
-        sb->on_heap = 0u;
-        return nc_str_own_cap(owned, len, len + 1u);
+        return nc_str_own_cap(empty, 0u, 1u);
     }
     char* owned = sb->data;
+    size_t len = sb->len;
     size_t cap = sb->cap;
     owned[len] = '\0';
     sb->data = NULL;
     sb->len = 0u;
     sb->cap = 0u;
-    sb->on_heap = 0u;
     return nc_str_own_cap(owned, len, cap);
 }
 
 static inline void nc_strbuf_free(nc_strbuf* sb) {
     if (!sb || sb->magic != NC_STRBUF_MAGIC) return;
-    if (sb->on_heap) free(sb->data);
+    free(sb->data);
     sb->data = NULL;
     sb->len = 0u;
     sb->cap = 0u;
-    sb->on_heap = 0u;
     sb->magic = 0u;
 }
 

@@ -2940,19 +2940,16 @@ impl<'a> CGen<'a> {
                     let map_c = self.c_type(&Type::Map(k.clone(), v.clone()));
                     let opt_v = self.fresh_tmp("eq_ov");
                     self.out.push_str(&format!(
-                        "{indent}if (({a})->len != ({b})->len) {{ {ok_var} = false; }} else if (({a})->ctrl) {{\n"
+                        "{indent}if (({a})->len != ({b})->len) {{ {ok_var} = false; }} else {{\n"
                     ));
                     self.out.push_str(&format!(
-                        "{indent}    for (int64_t {idx_i} = 0; {idx_i} < ({a})->icap && {ok_var}; {idx_i}++) {{\n"
+                        "{indent}    for (int64_t {idx_i} = 0; {idx_i} < ({a})->len && {ok_var}; {idx_i}++) {{\n"
                     ));
                     self.out.push_str(&format!(
-                        "{indent}        if (!({a})->ctrl[{idx_i}]) continue;\n"
+                        "{indent}        nc_opt_i64 {opt_v} = {map_c}_get(({b}), {map_c}_ord_key(({a}), {idx_i}));\n"
                     ));
                     self.out.push_str(&format!(
-                        "{indent}        nc_opt_i64 {opt_v} = {map_c}_get(({b}), ({a})->slots[{idx_i}].key);\n"
-                    ));
-                    self.out.push_str(&format!(
-                        "{indent}        if (!{opt_v}.is_some || {opt_v}.value != ({a})->slots[{idx_i}].val) {{ {ok_var} = false; }}\n"
+                        "{indent}        if (!{opt_v}.is_some || {opt_v}.value != {map_c}_ord_val(({a}), {idx_i})) {{ {ok_var} = false; }}\n"
                     ));
                     self.out.push_str(&format!("{indent}    }}\n{indent}}}\n"));
                 } else {
@@ -3137,17 +3134,18 @@ impl<'a> CGen<'a> {
                     "    if (nc_strbuf_push(sb, \"{\", 1u) != 0) return -1;\n",
                 );
                 if matches!((k.as_ref(), v.as_ref()), (Type::I64, Type::I64)) {
+                    let map_c = self.c_type(&Type::Map(k.clone(), v.clone()));
                     self.out.push_str(&format!(
                         "    for (int64_t {idx} = 0; {idx} < ({expr})->len; {idx}++) {{\n"
                     ));
                     self.out.push_str(&format!(
                         "        if ({idx} > 0) {{ if (nc_strbuf_push(sb, \", \", 2u) != 0) return -1; }}\n"
                     ));
-                    self.emit_debug_write(k, &format!("({expr})->slots[({expr})->order[{idx}]].key"));
+                    self.emit_debug_write(k, &format!("{map_c}_ord_key(({expr}), {idx})"));
                     self.out.push_str(
                         "        if (nc_strbuf_push(sb, \": \", 2u) != 0) return -1;\n",
                     );
-                    self.emit_debug_write(v, &format!("({expr})->slots[({expr})->order[{idx}]].val"));
+                    self.emit_debug_write(v, &format!("{map_c}_ord_val(({expr}), {idx})"));
                     self.out.push_str("    }\n");
                 } else {
                     self.out.push_str(&format!(
@@ -3586,16 +3584,9 @@ impl<'a> CGen<'a> {
                 ));
                 self.out.push_str(&format!("{indent}uint64_t {acc} = 0ULL;\n"));
                 let is_flat_i64 = matches!((k.as_ref(), v.as_ref()), (Type::I64, Type::I64));
-                if is_flat_i64 {
-                    self.out.push_str(&format!(
-                        "{indent}if (({expr})->ctrl) for (int64_t {idx} = 0; {idx} < ({expr})->icap; {idx}++) {{\n"
-                    ));
-                    self.out.push_str(&format!("{indent}    if (!({expr})->ctrl[{idx}]) continue;\n"));
-                } else {
-                    self.out.push_str(&format!(
-                        "{indent}for (int64_t {idx} = 0; {idx} < ({expr})->len; {idx}++) {{\n"
-                    ));
-                }
+                self.out.push_str(&format!(
+                    "{indent}for (int64_t {idx} = 0; {idx} < ({expr})->len; {idx}++) {{\n"
+                ));
                 self.out.push_str(&format!(
                     "{indent}    uint64_t {kh} = UINT64_C(14695981039346656037);\n"
                 ));
@@ -3603,9 +3594,14 @@ impl<'a> CGen<'a> {
                     "{indent}    uint64_t {vh} = UINT64_C(14695981039346656037);\n"
                 ));
                 let inner_indent = format!("{indent}    ");
-                let arr = if is_flat_i64 { "slots" } else { "entries" };
-                self.emit_hash_into(k, &format!("({expr})->{arr}[{idx}].key"), &kh, &inner_indent);
-                self.emit_hash_into(v, &format!("({expr})->{arr}[{idx}].val"), &vh, &inner_indent);
+                if is_flat_i64 {
+                    let map_c = self.c_type(&Type::Map(k.clone(), v.clone()));
+                    self.emit_hash_into(k, &format!("{map_c}_ord_key(({expr}), {idx})"), &kh, &inner_indent);
+                    self.emit_hash_into(v, &format!("{map_c}_ord_val(({expr}), {idx})"), &vh, &inner_indent);
+                } else {
+                    self.emit_hash_into(k, &format!("({expr})->entries[{idx}].key"), &kh, &inner_indent);
+                    self.emit_hash_into(v, &format!("({expr})->entries[{idx}].val"), &vh, &inner_indent);
+                }
                 self.out.push_str(&format!(
                     "{indent}    {acc} ^= ({kh} ^ ({vh} * UINT64_C(11400714819323198485)));\n"
                 ));
@@ -9391,20 +9387,21 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                             ));
                             self.end_temp_drops(indent + 1);
                             let is_flat_i64 = matches!((k.as_ref(), v.as_ref()), (Type::I64, Type::I64));
-                            let arr = if is_flat_i64 { "slots" } else { "entries" };
                             self.out.push_str(&format!(
                                 "{}    for (int64_t {} = 0; {} < {}->len; {}++) {{\n",
                                 pad, idx_tmp, idx_tmp, mtmp, idx_tmp
                             ));
-                            let slot_idx = if is_flat_i64 {
-                                format!("{mtmp}->order[{idx_tmp}]")
+                            if is_flat_i64 {
+                                self.out.push_str(&format!(
+                                    "{}        {} {} = {}_ord_key({}, {});\n",
+                                    pad, key_c, var, map_c, mtmp, idx_tmp
+                                ));
                             } else {
-                                idx_tmp.clone()
-                            };
-                            self.out.push_str(&format!(
-                                "{}        {} {} = {}->{}[{}].key;\n",
-                                pad, key_c, var, mtmp, arr, slot_idx
-                            ));
+                                self.out.push_str(&format!(
+                                    "{}        {} {} = {}->entries[{}].key;\n",
+                                    pad, key_c, var, mtmp, idx_tmp
+                                ));
+                            }
                             if let Some(vv) = val_var {
                                 let val_ty = self
                                     .type_info
@@ -9413,10 +9410,17 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                                     .cloned()
                                     .unwrap_or_else(|| (**v).clone());
                                 let val_c = self.c_type(&val_ty);
-                                self.out.push_str(&format!(
-                                    "{}        {} {} = {}->{}[{}].val;\n",
-                                    pad, val_c, vv, mtmp, arr, slot_idx
-                                ));
+                                if is_flat_i64 {
+                                    self.out.push_str(&format!(
+                                        "{}        {} {} = {}_ord_val({}, {});\n",
+                                        pad, val_c, vv, map_c, mtmp, idx_tmp
+                                    ));
+                                } else {
+                                    self.out.push_str(&format!(
+                                        "{}        {} {} = {}->entries[{}].val;\n",
+                                        pad, val_c, vv, mtmp, idx_tmp
+                                    ));
+                                }
                             }
                             let iter_scope = vec![(mtmp.clone(), map_c.clone())];
                             self.rc_scopes.push(iter_scope);
