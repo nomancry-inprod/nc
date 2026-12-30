@@ -1207,8 +1207,9 @@ static inline void nc_str_slab_promote_all(void) {
     nc_str_slab_free_mask = 0U;
 }
 
-static inline char* nc_str_pool_alloc(size_t need, size_t* out_cap) {
-    if (!nc_str_rc_mt && need <= NC_STR_SLAB_CAP && nc_str_slab_free_mask != 0U) {
+static inline char* nc_str_pool_alloc_masked(size_t need, size_t* out_cap, uint32_t allow_mask) {
+    uint32_t m = nc_str_slab_free_mask & allow_mask;
+    if (!nc_str_rc_mt && need <= NC_STR_SLAB_CAP && m != 0U) {
         if (!nc_str_slab_base) {
             nc_str_slab_base = (char*)malloc(NC_STR_SLAB_SLOTS * NC_STR_SLAB_CAP);
             if (!nc_str_slab_base) nc_oom();
@@ -1217,14 +1218,13 @@ static inline char* nc_str_pool_alloc(size_t need, size_t* out_cap) {
                 atexit(nc_str_slab_cleanup);
             }
         }
-        uint32_t m = nc_str_slab_free_mask;
 #if defined(__GNUC__) || defined(__clang__)
         unsigned idx = (unsigned)__builtin_ctz(m);
 #else
         unsigned idx = 0U;
         while (((m >> idx) & 1U) == 0U) idx++;
 #endif
-        nc_str_slab_free_mask = m & (m - 1U);
+        nc_str_slab_free_mask &= ~(1U << idx);
         nc_str_slab_m[idx].rc = 0U;
         nc_str_slab_m[idx].len = 0U;
         nc_str_slab_m[idx].secret = 0U;
@@ -1252,6 +1252,10 @@ static inline char* nc_str_pool_alloc(size_t need, size_t* out_cap) {
     if (!p) nc_oom();
     *out_cap = alloc_cap;
     return p;
+}
+
+static inline char* nc_str_pool_alloc(size_t need, size_t* out_cap) {
+    return nc_str_pool_alloc_masked(need, out_cap, 0x00FFU);
 }
 
 static inline void nc_str_pool_free_t2(char* ptr, size_t cap) {
@@ -2603,7 +2607,7 @@ static inline size_t nc_fmt_i64_lit_stack(char* buf, size_t cap, int64_t val, co
 static inline nc_str nc_str_dup_len(const char* s, size_t len) {
     if (len >= SIZE_MAX) nc_oom();
     size_t cap = 0U;
-    char* p = nc_str_pool_alloc(len + 1U, &cap);
+    char* p = nc_str_pool_alloc_masked(len + 1U, &cap, 0xFF00U);
     if (len > 0U && s) memcpy(p, s, len);
     p[len] = '\0';
     return nc_str_own_cap(p, len, cap);
@@ -4600,39 +4604,37 @@ static uint64_t nc_siphash_aesni(const void* in, size_t inlen, uint64_t k0, uint
         n -= 16U;
     }
     if (n > 0U) {
-        uint64_t lo = 0U, hi = 0U, rem = 0U;
-        unsigned shift = 0U;
-        size_t r = n;
-        if (r >= 8U) {
-            memcpy(&lo, ni, 8);
-            ni += 8;
-            r -= 8U;
-        }
-        if (r >= 4U) {
-            uint32_t v4;
-            memcpy(&v4, ni, 4);
-            rem |= (uint64_t)v4;
-            ni += 4;
-            r -= 4U;
-            shift += 32U;
-        }
-        if (r >= 2U) {
-            uint16_t v2;
-            memcpy(&v2, ni, 2);
-            rem |= ((uint64_t)v2) << shift;
-            ni += 2;
-            r -= 2U;
-            shift += 16U;
-        }
-        if (r != 0U) {
-            rem |= ((uint64_t)ni[0]) << shift;
-        }
-        if (n >= 8U) {
-            hi = rem;
+        __m128i blk;
+        if (n <= 8U) {
+            uint64_t lo;
+            if (n >= 4U) {
+                uint32_t v0, v1;
+                memcpy(&v0, ni, 4U);
+                memcpy(&v1, ni + n - 4U, 4U);
+                lo = (uint64_t)v0 | ((uint64_t)v1 << ((n - 4U) * 8U));
+            } else {
+                lo = (uint64_t)ni[0]
+                   | ((uint64_t)ni[n >> 1] << ((n >> 1) * 8U))
+                   | ((uint64_t)ni[n - 1U] << ((n - 1U) * 8U));
+            }
+            blk = _mm_cvtsi64_si128((long long)lo);
         } else {
-            lo = rem;
+            uint64_t lo, hi;
+            memcpy(&lo, ni, 8U);
+            const unsigned char* tail = ni + 8;
+            size_t r = n - 8U;
+            if (r >= 4U) {
+                uint32_t v0, v1;
+                memcpy(&v0, tail, 4U);
+                memcpy(&v1, tail + r - 4U, 4U);
+                hi = (uint64_t)v0 | ((uint64_t)v1 << ((r - 4U) * 8U));
+            } else {
+                hi = (uint64_t)tail[0]
+                   | ((uint64_t)tail[r >> 1] << ((r >> 1) * 8U))
+                   | ((uint64_t)tail[r - 1U] << ((r - 1U) * 8U));
+            }
+            blk = _mm_set_epi64x((long long)hi, (long long)lo);
         }
-        __m128i blk = _mm_set_epi64x((long long)hi, (long long)lo);
         state = _mm_aesenc_si128(_mm_xor_si128(state, blk), key);
     }
     state = _mm_aesenc_si128(state, key);
@@ -4779,9 +4781,8 @@ static inline void nc_map_seed_once(void) {
 #endif
 
 static inline uint32_t nc_eq_i64_hash(int64_t key) {
-    uint64_t x = (uint64_t)key ^ nc_map_seed[0];
-    x *= UINT64_C(0xff51afd7ed558ccd);
-    return (uint32_t)(x ^ (x >> 32));
+    uint64_t x = ((uint64_t)key ^ nc_map_seed[0]) * UINT64_C(0xff51afd7ed558ccd);
+    return (uint32_t)(x >> 32);
 }
 static inline uint32_t nc_eq_bool_hash(bool key) { return nc_eq_i64_hash(key ? 1 : 0); }
 static inline uint64_t nc_eq_str_hash_len(const char* s, size_t len) {
@@ -4790,7 +4791,10 @@ static inline uint64_t nc_eq_str_hash_len(const char* s, size_t len) {
 }
 static inline uint32_t nc_eq_str_hash(nc_str key) {
     if (!key) return (uint32_t)nc_siphash("", 0, nc_map_seed[0], nc_map_seed[1]);
-    return (uint32_t)nc_siphash(key, strlen(key), nc_map_seed[0], nc_map_seed[1]);
+    size_t len = 0U;
+    while (len < 16U && key[len] != '\0') len++;
+    if (NC_RT_UNLIKELY(len == 16U)) len += strlen(key + 16U);
+    return (uint32_t)nc_siphash(key, len, nc_map_seed[0], nc_map_seed[1]);
 }
 
 /* 16-way SSE2 SwissTable group probing (with portable 16-byte SWAR fallback for ARM64/non-SSE2).
@@ -5054,20 +5058,23 @@ static inline void nc_map_key_arena_free(nc_map_key_slab* head) {
             } \
             return -1; \
         } \
-        uint8_t h2 = (uint8_t)((h >> 25) & 0x7FU); \
+        const uint8_t* ctrl = m->ctrl; \
+        const uint32_t* idx = m->idx; \
+        const NAME##_entry* entries = m->entries; \
+        uint8_t h2 = (uint8_t)(h >> 25); \
         uint64_t mask = (uint64_t)m->icap - 1U; \
         uint64_t pos = h & mask; \
         uint64_t step = 0U; \
         for (;;) { \
-            uint32_t matches = nc_swiss_match(m->ctrl + pos, h2); \
+            uint32_t matches = nc_swiss_match(ctrl + pos, h2); \
             while (matches) { \
                 uint32_t bit = nc_swiss_ctz16(matches); \
                 uint64_t slot = (pos + bit) & mask; \
-                int64_t i = (int64_t)m->idx[slot]; \
-                if (EQ_FN(m->entries[i].key, key)) return i; \
+                int64_t i = (int64_t)idx[slot]; \
+                if (NC_RT_LIKELY(EQ_FN(entries[i].key, key))) return i; \
                 matches &= matches - 1U; \
             } \
-            if (nc_swiss_match_empty(m->ctrl + pos)) return -1; \
+            if (nc_swiss_match_empty(ctrl + pos)) return -1; \
             step += 16U; \
             pos = (pos + step) & mask; \
         } \
@@ -5104,31 +5111,34 @@ static inline void nc_map_key_arena_free(nc_map_key_slab* head) {
         VAL_INC(val); \
         m = NAME##_ensure_unique(m); \
         if (m->ctrl) { \
+            const uint8_t* ctrl = m->ctrl; \
+            const uint32_t* idx = m->idx; \
+            NAME##_entry* entries = m->entries; \
             uint32_t h = EQ_FN##_hash(key); \
-            uint8_t h2 = (uint8_t)((h >> 25) & 0x7FU); \
+            uint8_t h2 = (uint8_t)(h >> 25); \
             uint64_t mask = (uint64_t)m->icap - 1U; \
             uint64_t pos = h & mask; \
             uint64_t step = 0U; \
             uint64_t first_avail = UINT64_MAX; \
             for (;;) { \
-                uint32_t matches = nc_swiss_match(m->ctrl + pos, h2); \
+                uint32_t matches = nc_swiss_match(ctrl + pos, h2); \
                 while (matches) { \
                     uint32_t bit = nc_swiss_ctz16(matches); \
                     uint64_t slot = (pos + bit) & mask; \
-                    int64_t i = (int64_t)m->idx[slot]; \
-                    if (EQ_FN(m->entries[i].key, key)) { \
-                        V old = m->entries[i].val; \
-                        m->entries[i].val = val; \
+                    int64_t i = (int64_t)idx[slot]; \
+                    if (NC_RT_LIKELY(EQ_FN(entries[i].key, key))) { \
+                        V old = entries[i].val; \
+                        entries[i].val = val; \
                         VAL_DEC(old); \
                         return m; \
                     } \
                     matches &= matches - 1U; \
                 } \
                 if (first_avail == UINT64_MAX) { \
-                    uint32_t avail = nc_swiss_match_empty_or_deleted(m->ctrl + pos); \
+                    uint32_t avail = nc_swiss_match_empty_or_deleted(ctrl + pos); \
                     if (avail) first_avail = (pos + nc_swiss_ctz16(avail)) & mask; \
                 } \
-                if (nc_swiss_match_empty(m->ctrl + pos)) break; \
+                if (nc_swiss_match_empty(ctrl + pos)) break; \
                 step += 16U; \
                 pos = (pos + step) & mask; \
             } \
@@ -5725,7 +5735,7 @@ static inline void nc_map_key_arena_free(nc_map_key_slab* head) {
         const uint8_t* ctrl = m->ctrl; \
         const NAME##_slot* slots = m->slots; \
         uint32_t h = nc_eq_i64_hash(key); \
-        uint8_t h2 = (uint8_t)((h >> 25) & 0x7FU); \
+        uint8_t h2 = (uint8_t)(h >> 25); \
         uint64_t mask = (uint64_t)m->icap - 1U; \
         uint64_t pos = h & mask; \
         uint64_t step = 0U; \
@@ -5734,7 +5744,7 @@ static inline void nc_map_key_arena_free(nc_map_key_slab* head) {
             while (matches) { \
                 uint32_t bit = nc_swiss_ctz16(matches); \
                 uint64_t slot = (pos + bit) & mask; \
-                if (slots[slot].key == key) return OPT_V##_some(slots[slot].val); \
+                if (NC_RT_LIKELY(slots[slot].key == key)) return OPT_V##_some(slots[slot].val); \
                 matches &= matches - 1U; \
             } \
             if (nc_swiss_match_empty(ctrl + pos)) return OPT_V##_none(); \
@@ -5768,7 +5778,7 @@ static inline void nc_map_key_arena_free(nc_map_key_slab* head) {
     static inline NAME NAME##_set_slot(NAME m, int64_t key, V val, uint32_t h, int hv, int64_t slot_hint) { \
         VAL_INC(val); \
         m = NAME##_ensure_unique(m); \
-        if (NC_RT_LIKELY(slot_hint >= 0 && m->ctrl && slot_hint < m->icap && (m->ctrl[slot_hint] & 0x80U) == 0U && m->slots[slot_hint].key == key)) { \
+        if (NC_RT_LIKELY((uint64_t)slot_hint < (uint64_t)m->icap && (m->ctrl[slot_hint] & 0x80U) == 0U && m->slots[slot_hint].key == key)) { \
             V old = m->slots[slot_hint].val; \
             m->slots[slot_hint].val = val; \
             VAL_DEC(old); \
@@ -5778,30 +5788,32 @@ static inline void nc_map_key_arena_free(nc_map_key_slab* head) {
             NAME##_grow(m, 16); \
             hv = 0; \
         } \
+        const uint8_t* ctrl = m->ctrl; \
+        NAME##_slot* slots = m->slots; \
         uint32_t hh = hv ? h : nc_eq_i64_hash(key); \
-        uint8_t h2 = (uint8_t)((hh >> 25) & 0x7FU); \
+        uint8_t h2 = (uint8_t)(hh >> 25); \
         uint64_t mask = (uint64_t)m->icap - 1U; \
         uint64_t pos = hh & mask; \
         uint64_t step = 0U; \
         uint64_t first_avail = UINT64_MAX; \
         for (;;) { \
-            uint32_t matches = nc_swiss_match(m->ctrl + pos, h2); \
+            uint32_t matches = nc_swiss_match(ctrl + pos, h2); \
             while (matches) { \
                 uint32_t bit = nc_swiss_ctz16(matches); \
                 uint64_t slot = (pos + bit) & mask; \
-                if (m->slots[slot].key == key) { \
-                    V old = m->slots[slot].val; \
-                    m->slots[slot].val = val; \
+                if (NC_RT_LIKELY(slots[slot].key == key)) { \
+                    V old = slots[slot].val; \
+                    slots[slot].val = val; \
                     VAL_DEC(old); \
                     return m; \
                 } \
                 matches &= matches - 1U; \
             } \
             if (first_avail == UINT64_MAX) { \
-                uint32_t avail = nc_swiss_match_empty_or_deleted(m->ctrl + pos); \
+                uint32_t avail = nc_swiss_match_empty_or_deleted(ctrl + pos); \
                 if (avail) first_avail = (pos + nc_swiss_ctz16(avail)) & mask; \
             } \
-            if (nc_swiss_match_empty(m->ctrl + pos)) break; \
+            if (nc_swiss_match_empty(ctrl + pos)) break; \
             step += 16U; \
             pos = (pos + step) & mask; \
         } \
