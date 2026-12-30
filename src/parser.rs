@@ -2527,14 +2527,90 @@ impl<'a> Parser<'a> {
             TokenKind::LBracket => {
                 self.advance();
                 let mut elems = Vec::new();
-                while !matches!(self.peek().kind, TokenKind::RBracket | TokenKind::Eof) {
-                    if let Some(e) = self.parse_expr() {
-                        elems.push(e);
-                    }
-                    if self.peek().kind == TokenKind::Comma {
-                        self.advance();
-                    } else {
-                        break;
+                if !matches!(self.peek().kind, TokenKind::RBracket | TokenKind::Eof) {
+                    let first = self.parse_expr();
+                    if let Some(body_expr) = first {
+                        if self.peek().kind == TokenKind::For {
+                            self.advance();
+                            let (var, var_sp) = self.expect_ident("loop variable")?;
+                            self.expect(TokenKind::In, "'in'");
+                            let iter = self.parse_expr_no_struct()?;
+                            let cond = if self.peek().kind == TokenKind::If {
+                                self.advance();
+                                Some(self.parse_expr()?)
+                            } else {
+                                None
+                            };
+                            self.expect(TokenKind::RBracket, "']'");
+                            let receiver = if let Some(cond_expr) = cond {
+                                let cond_span = cond_expr.span;
+                                let filter_fn = Expr {
+                                    kind: ExprKind::Closure {
+                                        params: vec![Param {
+                                            name: var.clone(),
+                                            ty: Type::infer(),
+                                            span: var_sp,
+                                        }],
+                                        ret_ty: Type::infer(),
+                                        uses: Vec::new(),
+                                        body: vec![Stmt::Return {
+                                            value: Some(cond_expr),
+                                            span: cond_span,
+                                        }],
+                                    },
+                                    span: cond_span,
+                                };
+                                Expr {
+                                    kind: ExprKind::MethodCall {
+                                        receiver: Box::new(iter),
+                                        method: "filter".to_string(),
+                                        args: vec![filter_fn],
+                                    },
+                                    span: tok.span,
+                                }
+                            } else {
+                                iter
+                            };
+                            let body_span = body_expr.span;
+                            let map_fn = Expr {
+                                kind: ExprKind::Closure {
+                                    params: vec![Param {
+                                        name: var,
+                                        ty: Type::infer(),
+                                        span: var_sp,
+                                    }],
+                                    ret_ty: Type::infer(),
+                                    uses: Vec::new(),
+                                    body: vec![Stmt::Return {
+                                        value: Some(body_expr),
+                                        span: body_span,
+                                    }],
+                                },
+                                span: body_span,
+                            };
+                            return Some(Expr {
+                                kind: ExprKind::MethodCall {
+                                    receiver: Box::new(receiver),
+                                    method: "map".to_string(),
+                                    args: vec![map_fn],
+                                },
+                                span: tok.span,
+                            });
+                        }
+                        elems.push(body_expr);
+                        if self.peek().kind == TokenKind::Comma {
+                            self.advance();
+                            while !matches!(self.peek().kind, TokenKind::RBracket | TokenKind::Eof) {
+                                if let Some(e) = self.parse_expr() {
+                                    elems.push(e);
+                                }
+                                if self.peek().kind == TokenKind::Comma {
+                                    self.advance();
+                                } else {
+                                    break;
+                                }
+                            }
+                        }
                     }
                 }
                 self.expect(TokenKind::RBracket, "']'");
