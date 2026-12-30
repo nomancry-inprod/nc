@@ -43,6 +43,7 @@ mod policy;
 mod prove;
 mod publish;
 mod registry;
+mod repair;
 mod resolver;
 mod sbom_spdx;
 mod semver;
@@ -77,6 +78,8 @@ fn print_usage() {
     eprintln!();
     term::eprint_section("Verification & Security:");
     term::eprint_usage_cmd("check", "[--ai] [--workspace] [--manifest <nc.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [<file.nc>]");
+    term::eprint_usage_cmd("fix", "[--preview | --safe] [--ai] [--manifest <nc.toml>] [--no-manifest] <file.nc>");
+    term::eprint_usage_cmd("explain", "<CODE|--list> [--ai]");
     term::eprint_usage_cmd("test", "[--ai] [--workspace] [--manifest <nc.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [--link-lib <lib>] [--seeds N] [--seed <u64|0xhex|isr1_token>] [<file.nc>]");
     term::eprint_usage_cmd("fuzz", "[--ai] [--manifest <nc.toml>] [--no-manifest] [--iters N] [--seed <u64|0xhex|isr1_token>] [<file.nc>]");
     term::eprint_usage_cmd("prove", "[--emit-smt2] [--ai] [--fn <name>] [--manifest <nc.toml>] [--no-manifest] <file.nc>");
@@ -5469,6 +5472,201 @@ fn main() {
                     exit(1);
                 }
             }
+        }
+        "explain" => {
+            let mut ai_mode = false;
+            let mut list_mode = false;
+            let mut code_arg: Option<String> = None;
+            for arg in &args[2..] {
+                match arg.as_str() {
+                    "--ai" | "--json" => ai_mode = true,
+                    "--list" | "-l" => list_mode = true,
+                    other if !other.starts_with('-') && code_arg.is_none() => {
+                        code_arg = Some(other.to_string());
+                    }
+                    _ => {}
+                }
+            }
+            if list_mode || code_arg.is_none() {
+                if ai_mode {
+                    println!("{}", repair::format_explain_list_json());
+                } else {
+                    print!("{}", repair::format_explain_list_human());
+                }
+                return;
+            }
+            let query = code_arg.unwrap();
+            match repair::lookup_explain(&query) {
+                Some(entry) => {
+                    if ai_mode {
+                        println!("{}", repair::format_explain_json(entry));
+                    } else {
+                        print!("{}", repair::format_explain_human(entry));
+                    }
+                }
+                None => {
+                    if ai_mode {
+                        println!(
+                            r#"{{"ok":false,"error":"unknown diagnostic code '{}'"}}"#,
+                            diag::json_escape(&query)
+                        );
+                    } else {
+                        eprintln!(
+                            "unknown diagnostic code '{}'; run `nc explain --list` to see all codes",
+                            query
+                        );
+                    }
+                    exit(1);
+                }
+            }
+        }
+        "fix" => {
+            let mut safe_apply = false;
+            let mut ai_mode = false;
+            let mut rest = Vec::new();
+            for arg in &args[2..] {
+                match arg.as_str() {
+                    "--safe" => safe_apply = true,
+                    "--preview" => safe_apply = false,
+                    "--ai" | "--json" => ai_mode = true,
+                    _ => rest.push(arg.clone()),
+                }
+            }
+            let parsed = parse_common_args(&rest);
+            let ai = ai_mode || parsed.ai_mode;
+            let (path, pol, manifest_opt) = match resolve_target_and_policy(&parsed) {
+                Ok(v) => v,
+                Err(diags) => {
+                    print_diags(&diags, ai);
+                    exit(1);
+                }
+            };
+            let mut load_ctx = loader::LoadContext::default();
+            if let (Some(mp), Some(m)) = (resolve_manifest_path(&parsed), manifest_opt.as_ref()) {
+                check_pinned_toolchain(m);
+                if let Ok(ctx) = verify_lock_preflight_mode(&mp, m, parsed.locked) {
+                    load_ctx = ctx;
+                }
+            }
+            let src = match fs::read_to_string(&path) {
+                Ok(text) => text,
+                Err(e) => {
+                    let d = diag::Diagnostic::new(
+                        "E001_IO_ERROR",
+                        &path,
+                        0,
+                        0,
+                        format!("failed to read '{}': {}", path, e),
+                    );
+                    print_diags(&[d], ai);
+                    exit(1);
+                }
+            };
+            let mode_label = if safe_apply { "safe" } else { "preview" };
+            let before_diags = match load_and_check_with_policy_ctx(&path, &pol, Some(&load_ctx)) {
+                Ok(_) => Vec::new(),
+                Err(ds) => ds,
+            };
+            if before_diags.is_empty() {
+                let empty_plan = repair::RepairPlan {
+                    edits: Vec::new(),
+                    skipped: Vec::new(),
+                    patched_source: src.clone(),
+                };
+                if ai {
+                    println!(
+                        "{}",
+                        repair::format_repair_json(mode_label, &path, &empty_plan, 0, 0, true, false, "")
+                    );
+                } else {
+                    println!("ok: {} (0 errors, nothing to fix)", path);
+                }
+                return;
+            }
+
+            let file_path = PathBuf::from(&path);
+            let plan = repair::plan_repairs(&src, &file_path, &before_diags);
+            let diff = repair::format_unified_diff(&path, &src, &plan.patched_source);
+
+            let (after_diags, verified) = if plan.edits.is_empty() {
+                (before_diags.clone(), false)
+            } else {
+                let parent = file_path.parent().unwrap_or_else(|| Path::new("."));
+                let tmp_path = parent.join(format!(".nc_fix_verify_{}.nc", std::process::id()));
+                let tmp_str = tmp_path.to_string_lossy().to_string();
+                let check_res = if fs::write(&tmp_path, &plan.patched_source).is_ok() {
+                    let r = load_and_check_with_policy_ctx(&tmp_str, &pol, Some(&load_ctx));
+                    let _ = fs::remove_file(&tmp_path);
+                    r
+                } else {
+                    Err(before_diags.clone())
+                };
+                let after = match check_res {
+                    Ok(_) => Vec::new(),
+                    Err(ds) => ds,
+                };
+                let before_codes: std::collections::HashSet<&str> =
+                    before_diags.iter().map(|d| d.code).collect();
+                let no_new_error_codes = after.iter().all(|d| before_codes.contains(d.code));
+                let improved = after.len() < before_diags.len() && no_new_error_codes;
+                (after, improved)
+            };
+
+            let mut written = false;
+            if safe_apply && verified && !plan.edits.is_empty() {
+                if let Err(e) = fs::write(&path, &plan.patched_source) {
+                    let d = diag::Diagnostic::new(
+                        "E001_IO_ERROR",
+                        &path,
+                        0,
+                        0,
+                        format!("failed to write '{}': {}", path, e),
+                    );
+                    print_diags(&[d], ai);
+                    exit(1);
+                }
+                written = true;
+            }
+
+            if ai {
+                println!(
+                    "{}",
+                    repair::format_repair_json(
+                        mode_label,
+                        &path,
+                        &plan,
+                        before_diags.len(),
+                        after_diags.len(),
+                        verified,
+                        written,
+                        &diff,
+                    )
+                );
+            } else {
+                if !diff.is_empty() {
+                    print!("{}", diff);
+                }
+                for e in &plan.edits {
+                    let verb = if written { "applied" } else { "preview" };
+                    println!("  [{}] {}: line {}: {}", verb, e.code, e.line, e.description);
+                }
+                for sk in &plan.skipped {
+                    println!("  [skipped] {}: line {}: {}", sk.code, sk.line, sk.reason);
+                }
+                println!(
+                    "nc fix --{}: {} -> {} error(s) (verified={}, written={})",
+                    mode_label,
+                    before_diags.len(),
+                    after_diags.len(),
+                    verified,
+                    written
+                );
+            }
+
+            if after_diags.is_empty() && (written || !safe_apply) {
+                return;
+            }
+            exit(1);
         }
         "audit" => {
             let mut diff_mode = false;
