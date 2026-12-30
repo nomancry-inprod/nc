@@ -5,6 +5,8 @@ All notable changes to `nc` (Nomancry) are documented here.
 ## [Unreleased]
 
 ### Added
+- **Tuple return types, literals, and `let` destructuring** (PR #86, `b0611ce`): added `(T0, T1, ...)` tuple types synthesized as deduplicated structural structs in `src/parser.rs`, tuple literals in `return` and typed `let` bindings, and `let (a, b) = expr` destructuring with `mut` and `_` wildcards while keeping `for (k, v) in m` unchanged.
+- **Default parameters and compile-time keyword arguments** (PR #84, `8699c99`): added pure-const default parameter values and `name = expr` keyword arguments in `src/parser.rs` with forward/backward call resolution, f-string interpolation support, and rejection of mutable/dynamic defaults, required-after-default, positional-after-keyword, unknown, duplicate, and missing arguments.
 - **List comprehensions** (PR #71, `32b1f71`): added `[expr for x in xs]` and `[expr for x in xs if cond]` syntax in `src/parser.rs`, desugaring to `xs.map(...)` and `xs.filter(...).map(...)` with inferred closure types.
 - **Direct CLI execution and inline eval** (PR #72, `3d70ec8`): added `nc -c "<code>"` / `nc --eval "<code>"` in `src/main.rs` with quote-, comment-, and f-string-aware semicolon splitting, support for full `mod ...` inputs or bare statements wrapped in `mod eval` with `uses [IO]`, `--backend <auto|cranelift|c99>`, and `--jit`. Arguments ending in `.nc` (case-insensitive, non-flag) now forward directly to `nc run <file.nc> [args...]`.
 - **Vector negative indexing** (PR #76, `0c4addc`): added UB-free `nc_resolve_vec_idx` in `runtime/nc_rt.h` so `vec[T]` indexing (`get`, `at`, `slot`) accepts negative indices relative to `len` and traps cleanly on out-of-bounds values including `INT64_MIN` without affecting `at_unchecked` or `map[i64, V]`.
@@ -13,6 +15,7 @@ All notable changes to `nc` (Nomancry) are documented here.
 - **Contextual `with` statements** (PR #73, `c80d5e4`): added `with expr as [mut] name (, expr as [mut] name)* { body }` in `src/parser.rs`, lowering to nested `Stmt::Scope` + `Stmt::Defer` (`defer name.close()`) with strict LIFO close order. `with` stays contextual (`let with = 42` remains valid), and `no_as_cast` prevents `as` in the header from parsing as a cast.
 
 ### Fixed
+- **Policy and sandbox flag forwarding in `nc -c`/`--eval`** (PR #83, `0913d03`): forwarded `--allow`, `--deny`, `--os-sandbox`, `--os-sandbox-strict`, `--sandbox-ro`, and `--sandbox-rw` in `cmd_eval` via `nc run` on a temporary `.nc` file while preserving the fast in-process path when no policy flags are passed.
 - **Deferred close checking for `with` on linear structs** (PR #77, `5528740`): updated `src/checker.rs` to check `Stmt::Defer` bodies at `Stmt::Scope` exit in LIFO order instead of immediately at declaration, fixing false `E219_USE_AFTER_MOVE` errors inside `with` blocks while rejecting moves before close.
 - **Pythonic CLI and parser hardening**: handled `//` comments and nested f-string quotes inside `split_eval_stmts`, clamped bracket depth to zero, rejected unknown flags passed before inline code in `cmd_eval`, guarded direct `.nc` forwarding with `!is_unknown_flag`, and reset `no_as_cast` inside parenthesized expressions in `src/parser.rs`.
 

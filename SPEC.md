@@ -528,6 +528,27 @@ Syntax on the right-hand side of `let`:
 
 For `vec[T]`, negative indices resolve relative to `len` via `nc_resolve_vec_idx(idx, len, &out)` in `runtime/nc_rt.h` (for example, `xs[-1]` reads the last element). Out-of-bounds indices including `INT64_MIN` trap cleanly without signed integer overflow. `at_unchecked` and `map[i64, V]` keys are unchanged.
 
+## Default Parameters and Keyword Arguments
+
+Function signatures support pure literal constant defaults (`int`, `uint`, `float`, `bool`, `str`, and negated numeric literals):
+`fn greet(name: str, greeting: str = "hello", loud: bool = false) -> str`
+
+- Mutable or dynamic defaults (such as `[]`, `{}`, calls, or identifiers) are rejected at parse time.
+- Required parameters cannot follow a parameter with a default value.
+- Call sites accept compile-time keyword arguments (`name = expr`), including reordered arguments and calls inside f-string interpolations.
+- Positional arguments cannot follow keyword arguments. Unknown keyword names, duplicate parameter assignments, and missing required arguments are rejected.
+- Both forward and backward calls are resolved in `src/parser.rs` after `parse_mod()` by cloning default expressions with fresh synthetic spans.
+
+## Tuple Types, Literals, and Destructuring
+
+Tuple types require at least 2 element types: `(T0, T1, ...)`.
+
+- In `src/parser.rs`, each unique tuple shape synthesizes and deduplicates a structural struct (`__nc_tup_<arity>_<types>`) in `module.structs`, working in return types, parameters, `let` annotations, and generic containers.
+- Tuple literals `(e0, e1, ...)` are valid in `return` of tuple-returning functions, typed `let name: (T0, T1) = (...)` bindings, and direct destructuring `let (a, b) = (e0, e1)`.
+- Destructuring `let (a, b) = expr` supports leading or per-binding `mut` and wildcard `_` bindings; `for (k, v) in m` is unchanged.
+- Direct tuple-literal destructuring evaluates all RHS elements into temporaries before binding LHS names.
+- Single-element tuple types `(T)`, single-binding destructuring `let (a) = ...`, and arity mismatches are rejected.
+
 ## Contextual `with` Statements
 
 Syntax:

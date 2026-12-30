@@ -221,6 +221,7 @@ nc -c 'print("hello")'
 nc --eval 'let sq = [x * x for x in 0..4]; print(f"{sq[-1]}")'
 nc --eval 'let m = {"a": 1, "b": 2}; let v = m.get("b").unwrap_or(0); print(f"{v}")'
 nc -c 'print("ok")' --backend c99
+nc -c 'print("allowed")' --allow IO
 ```
 
 ## Commands
