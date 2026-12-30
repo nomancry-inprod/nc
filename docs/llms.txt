@@ -4,7 +4,7 @@
 
 ## Primary Links
 - [Compiler & Runtime (`nomancry`)](https://github.com/nomancry-inprod/nomancry): Main repository (`v4.4.0`), built-in zero-import stdlib modules, MCP server (`nc mcp`).
-- [Signed Package Registry (`registry`)](https://github.com/nomancry-inprod/registry): ML-DSA-65 signed immutable Git package index (52 records / 41 packages).
+- [Signed Package Registry (`registry`)](https://github.com/nomancry-inprod/registry): ML-DSA-65 signed immutable Git package index (58 records / 47 packages).
 - [Installer & GitHub Action (`setup-nc`)](https://github.com/nomancry-inprod/setup-nc): `install.sh`, `install.ps1`, and `audit-pr` capability escalation gate.
 - [AI Agent Skills (`ncp-skills`)](https://github.com/nomancry-inprod/ncp-skills): Installable `SKILL.md` guides for AI coding agents.
 
