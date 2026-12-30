@@ -24,6 +24,7 @@ Commits on `main` after tag `v3.6.0` (`c594f18..HEAD`; `Cargo.toml` version is `
 - **Package rename** (PR #32, `0693c7e`, 2026-12-29): renamed `nc_math_ops` to `nc_reflex`.
 
 ### Fixed
+- **Cross-module string corruption** (`runtime/nc_rt.h`): the append cache added in `f446650` (shipped in `v4.0.0`) was private to each module object, so a string appended to in one module could be read with a stale length, or truncated, in another. All modules now share one cache. Rebuild multi-module programs built with `v4.0.0`.
 - **Cache GC sidecar extension** (`src/cache.rs`): updated protected sidecar check from legacy `*.isr_hash` to `*.nc_hash` (matching `src/main.rs`).
 - **MCP bindgen preview prefix** (`src/mcp.rs`): renamed legacy `isr_` FFI symbol prefix to `nc_` in C/Rust/Python emitters and tests.
 - **Registry default URL** (PR #36, `d70aa77`, 2026-12-29): updated `DEFAULT_REGISTRY_URL` to `https://github.com/nomancry-inprod/registry.git` and cleared legacy `benthica` URL fixtures in `src/`.
