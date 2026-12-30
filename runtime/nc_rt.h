@@ -1726,6 +1726,15 @@ static inline int nc_strbuf_append(nc_strbuf_t* sb, const char* src) {
     return nc_strbuf_append_len(sb, src, strlen(src));
 }
 
+static inline void nc_strbuf_t_append_lit(nc_strbuf_t* sb, const char* lit, size_t n) {
+    if (!sb || n == 0U) return;
+    if (sb->cap - sb->len <= n) {
+        if (nc_strbuf_t_reserve(sb, n) != 0) return;
+    }
+    memcpy(sb->data + sb->len, lit, n + 1U);
+    sb->len += n;
+}
+
 /* Transfers ownership of sb->data directly into the nc_str RC table (zero-copy)
  * via nc_str_own_cap, resetting sb to empty. Returns "" if sb is NULL or empty
  * (freeing any reserved empty buffer). */

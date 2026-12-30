@@ -3,9 +3,10 @@ fn main() {
     for _ in 0..20000 {
         s.push_str("abcdefgh");
     }
+    let needles = ["ghz", "ghx", "ghy", "ghw"];
     let mut hits = 0;
-    for _ in 0..10000 {
-        if s.contains("ghz") {
+    for j in 0..10000 {
+        if s.contains(needles[j & 3]) {
             hits += 1;
         }
     }

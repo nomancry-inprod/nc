@@ -11,9 +11,10 @@ func main() {
 		b.WriteString("abcdefgh")
 	}
 	s := b.String()
+	needles := [4]string{"ghz", "ghx", "ghy", "ghw"}
 	hits := 0
 	for j := 0; j < 10000; j++ {
-		if strings.Contains(s, "ghz") {
+		if strings.Contains(s, needles[j&3]) {
 			hits++
 		}
 	}

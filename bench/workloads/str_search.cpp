@@ -7,9 +7,10 @@ int main() {
     for (int i = 0; i < 20000; i++) {
         s += "abcdefgh";
     }
+    const char *needles[4] = {"ghz", "ghx", "ghy", "ghw"};
     std::size_t hits = 0;
     for (int j = 0; j < 10000; j++) {
-        if (s.find("ghz") != std::string::npos) {
+        if (s.find(needles[j & 3]) != std::string::npos) {
             hits++;
         }
     }

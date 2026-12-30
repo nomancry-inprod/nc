@@ -17,8 +17,9 @@ int main(void) {
         memcpy(s + len, "abcdefgh", 9);
         len += 8;
     }
+    const char *needles[4] = {"ghz", "ghx", "ghy", "ghw"};
     for (int j = 0; j < 10000; j++) {
-        if (strstr(s, "ghz") != NULL) hits++;
+        if (strstr(s, needles[j & 3]) != NULL) hits++;
     }
     printf("%zu\n", len + hits);
     free(s);

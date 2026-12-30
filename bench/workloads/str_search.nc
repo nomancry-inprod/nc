@@ -12,7 +12,16 @@ pub fn main() -> i64
     let mut hits = 0
     let mut j = 0
     while j < 10000 {
-        if str_contains(s, "ghz") {
+        let mut needle = "ghz"
+        let m = j % 4
+        if m == 1 {
+            needle = "ghx"
+        } else if m == 2 {
+            needle = "ghy"
+        } else if m == 3 {
+            needle = "ghw"
+        }
+        if str_contains(s, needle) {
             hits = hits + 1
         }
         j = j + 1

@@ -155,6 +155,7 @@ pub fn emit_c_modular(
         defer_scopes: Vec::new(),
         loop_rc_depths: Vec::new(),
         hoisted_str_lens: Vec::new(),
+        loop_strbufs: Vec::new(),
         temp_drops: Vec::new(),
         returned_payloads: HashSet::new(),
         moved_locals: HashSet::new(),
@@ -257,6 +258,7 @@ pub fn emit_with_hook_all_options_ex(
         defer_scopes: Vec::new(),
         loop_rc_depths: Vec::new(),
         hoisted_str_lens: Vec::new(),
+        loop_strbufs: Vec::new(),
         temp_drops: Vec::new(),
         returned_payloads: HashSet::new(),
         moved_locals: HashSet::new(),
@@ -806,6 +808,7 @@ struct CGen<'a> {
     loop_rc_depths: Vec<usize>,
     /// Loop-hoisted immutable `str_len(var)` cache: stack of maps `var -> tmp_name`.
     hoisted_str_lens: Vec<HashMap<String, String>>,
+    loop_strbufs: Vec<HashMap<String, String>>,
     /// Owned temporaries, with their C type, to release after the statement.
     temp_drops: Vec<Vec<(String, String)>>,
     /// Payload expressions that leave the function inside a returned value. They
@@ -1086,6 +1089,122 @@ impl<'a> CGen<'a> {
         let then_c = self.emit_pure_i64_select_expr(then_val)?;
         let else_c = self.emit_pure_i64_select_expr(else_val)?;
         Some((then_name.as_str(), then_c, else_c))
+    }
+
+    fn lookup_loop_strbuf(&self, name: &str) -> Option<&str> {
+        for scope in self.loop_strbufs.iter().rev() {
+            if let Some(sb) = scope.get(name) {
+                return Some(sb.as_str());
+            }
+        }
+        None
+    }
+
+    fn stmt_has_return(stmts: &[Stmt]) -> bool {
+        for s in stmts {
+            match s {
+                Stmt::Return { .. } => return true,
+                Stmt::If { then_body, else_body, .. } => {
+                    if Self::stmt_has_return(then_body) || Self::stmt_has_return(else_body) {
+                        return true;
+                    }
+                }
+                Stmt::While { body, .. } | Stmt::For { body, .. } | Stmt::Scope { body, .. } => {
+                    if Self::stmt_has_return(body) {
+                        return true;
+                    }
+                }
+                _ => {}
+            }
+        }
+        false
+    }
+
+    fn expr_mentions_ident(expr: &Expr, target: &str) -> bool {
+        match &expr.kind {
+            ExprKind::Ident(n) => n == target,
+            ExprKind::Binary { left, right, .. } => {
+                Self::expr_mentions_ident(left, target) || Self::expr_mentions_ident(right, target)
+            }
+            ExprKind::Unary { expr: e, .. }
+            | ExprKind::Try(e)
+            | ExprKind::FieldAccess { object: e, .. }
+            | ExprKind::Cast { expr: e, .. } => Self::expr_mentions_ident(e, target),
+            ExprKind::Call { callee, args } => {
+                callee == target || args.iter().any(|a| Self::expr_mentions_ident(a, target))
+            }
+            ExprKind::MethodCall { receiver, args, .. } => {
+                Self::expr_mentions_ident(receiver, target)
+                    || args.iter().any(|a| Self::expr_mentions_ident(a, target))
+            }
+            ExprKind::Index { object: t, index } => {
+                Self::expr_mentions_ident(t, target) || Self::expr_mentions_ident(index, target)
+            }
+            ExprKind::VecLit { elems, .. } => elems.iter().any(|a| Self::expr_mentions_ident(a, target)),
+            ExprKind::StructLit { fields, .. } => {
+                fields.iter().any(|(_, e)| Self::expr_mentions_ident(e, target))
+            }
+            ExprKind::FStr(parts) => parts.iter().any(|p| match p {
+                crate::ast::FStrPart::Expr(e) => Self::expr_mentions_ident(e, target),
+                _ => false,
+            }),
+            ExprKind::Int(_)
+            | ExprKind::UInt(_)
+            | ExprKind::Float(_)
+            | ExprKind::Bool(_)
+            | ExprKind::Str(_) => false,
+            _ => true,
+        }
+    }
+
+    fn stmt_only_self_concat(stmts: &[Stmt], target: &str) -> (usize, bool) {
+        let mut count = 0usize;
+        for s in stmts {
+            match s {
+                Stmt::Assign { name, value, .. } if name == target => {
+                    if let ExprKind::Call { callee, args } = &value.kind {
+                        if callee == "str_concat"
+                            && args.len() == 2
+                            && matches!(&args[0].kind, ExprKind::Ident(n) if n == target)
+                            && !Self::expr_mentions_ident(&args[1], target)
+                        {
+                            count += 1;
+                            continue;
+                        }
+                    }
+                    return (0, false);
+                }
+                Stmt::Assign { value, .. } => {
+                    if Self::expr_mentions_ident(value, target) {
+                        return (0, false);
+                    }
+                }
+                Stmt::Let { name, value, .. } => {
+                    if name == target || Self::expr_mentions_ident(value, target) {
+                        return (0, false);
+                    }
+                }
+                Stmt::Expr { expr: e, .. } => {
+                    if Self::expr_mentions_ident(e, target) {
+                        return (0, false);
+                    }
+                }
+                Stmt::If { cond, then_body, else_body, .. } => {
+                    if Self::expr_mentions_ident(cond, target) {
+                        return (0, false);
+                    }
+                    let (c1, ok1) = Self::stmt_only_self_concat(then_body, target);
+                    let (c2, ok2) = Self::stmt_only_self_concat(else_body, target);
+                    if !ok1 || !ok2 {
+                        return (0, false);
+                    }
+                    count += c1 + c2;
+                }
+                Stmt::Break { .. } | Stmt::Continue { .. } => {}
+                _ => return (0, false),
+            }
+        }
+        (count, true)
     }
 
     fn lookup_hoisted_str_len(&self, name: &str) -> Option<&str> {
@@ -5652,6 +5771,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
         self.defer_scopes.clear();
         self.loop_rc_depths.clear();
         self.hoisted_str_lens.clear();
+        self.loop_strbufs.clear();
         self.fn_locals.clear();
         self.zeroize_scopes.push(Vec::new());
         self.defer_scopes.push(Vec::new());
@@ -6170,6 +6290,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 self.defer_scopes.clear();
                 self.loop_rc_depths.clear();
                 self.hoisted_str_lens.clear();
+        self.loop_strbufs.clear();
             self.fn_locals.clear();
                 self.zeroize_scopes.push(Vec::new());
                 self.defer_scopes.push(Vec::new());
@@ -6225,6 +6346,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
             self.defer_scopes.clear();
             self.loop_rc_depths.clear();
             self.hoisted_str_lens.clear();
+        self.loop_strbufs.clear();
             self.fn_locals.clear();
             self.zeroize_scopes.push(Vec::new());
             self.defer_scopes.push(Vec::new());
@@ -7637,6 +7759,29 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 }
             }
             Stmt::Assign { name, value, .. } => {
+                if let Some(sb_var) = self.lookup_loop_strbuf(name).map(|s| s.to_string()) {
+                    if let ExprKind::Call { callee, args } = &value.kind {
+                        if callee == "str_concat" && args.len() == 2 {
+                            let mut rhs_prelude = String::new();
+                            self.begin_temp_drops();
+                            let rhs_c = self.emit_expr(&args[1], f, indent, &mut rhs_prelude);
+                            self.out.push_str(&rhs_prelude);
+                            if let ExprKind::Str(lit) = &args[1].kind {
+                                self.out.push_str(&format!(
+                                    "{}nc_strbuf_t_append_lit(&{}, {}, {}U);\n",
+                                    pad, sb_var, rhs_c, lit.len()
+                                ));
+                            } else {
+                                self.out.push_str(&format!(
+                                    "{}nc_strbuf_append_len(&{}, {}, nc_str_len_fast({}));\n",
+                                    pad, sb_var, rhs_c, rhs_c
+                                ));
+                            }
+                            self.end_temp_drops(indent);
+                            return;
+                        }
+                    }
+                }
                 let mut prelude = String::new();
                 self.begin_temp_drops();
                 let val_c = self.emit_expr(value, f, indent, &mut prelude);
@@ -7917,6 +8062,45 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     self.hoisted_str_lens.push(hoisted_map);
                 }
 
+                // Auto-lower pure `s = str_concat(s, rhs)` loops to zero-hash-lookup `nc_strbuf_t`.
+                let mut loop_sb_map: HashMap<String, String> = HashMap::new();
+                if !Self::stmt_has_return(body) {
+                    let mut sb_candidates: Vec<String> = Vec::new();
+                    for s in body {
+                        if let Stmt::Assign { name, value, .. } = s {
+                            if Self::is_self_str_concat(name, &value.kind)
+                                && !sb_candidates.contains(name)
+                                && self.lookup_loop_strbuf(name).is_none()
+                                && self
+                                    .rc_scopes
+                                    .iter()
+                                    .rev()
+                                    .flat_map(|sc| sc.iter())
+                                    .any(|(vn, ct)| vn == name && ct == "nc_str")
+                            {
+                                sb_candidates.push(name.clone());
+                            }
+                        }
+                    }
+                    for name in sb_candidates {
+                        if !Self::expr_mentions_ident(cond, &name) {
+                            let (cnt, ok) = Self::stmt_only_self_concat(body, &name);
+                            if ok && cnt > 0 {
+                                let sb_tmp = self.fresh_tmp(&format!("sb_{}", name));
+                                self.out.push_str(&format!(
+                                    "{}nc_strbuf_t {}; nc_strbuf_init(&{}); nc_strbuf_append_len(&{}, {}, nc_str_len_fast({}));\n",
+                                    pad, sb_tmp, sb_tmp, sb_tmp, name, name
+                                ));
+                                loop_sb_map.insert(name, sb_tmp);
+                            }
+                        }
+                    }
+                }
+                let has_loop_sbs = !loop_sb_map.is_empty();
+                if has_loop_sbs {
+                    self.loop_strbufs.push(loop_sb_map.clone());
+                }
+
                 let mut prelude = String::new();
                 self.begin_temp_drops();
                 let cond_c = self.emit_expr(cond, f, indent + 1, &mut prelude);
@@ -7973,6 +8157,16 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     self.hoisted_str_lens.pop();
                 }
                 self.out.push_str(&format!("{}}}\n", pad));
+                if has_loop_sbs {
+                    self.loop_strbufs.pop();
+                    for (name, sb_tmp) in &loop_sb_map {
+                        let out_tmp = self.fresh_tmp("sb_out");
+                        self.out.push_str(&format!(
+                            "{}{{ nc_str {} = nc_strbuf_finish(&{}); nc_str_dec({}); {} = {}; }}\n",
+                            pad, out_tmp, sb_tmp, name, name, out_tmp
+                        ));
+                    }
+                }
             }
             Stmt::For {
                 var,
@@ -9459,6 +9653,18 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         if let Some(h) = helper {
                             if tag == "i64" && self.range_plan.can_elide_overflow(expr.span) {
                                 return format!("({} {} {})", lc, op.symbol(), rc);
+                            }
+                            if matches!(op, BinOp::Div | BinOp::Mod) {
+                                if let ExprKind::Int(k) = right.kind {
+                                    let safe_const = if tag == "i64" {
+                                        k != 0 && k != -1
+                                    } else {
+                                        k != 0
+                                    };
+                                    if safe_const {
+                                        return format!("({} {} {})", lc, op.symbol(), rc);
+                                    }
+                                }
                             }
                             return format!("nc_{}_{}({}, {})", tag, h, lc, rc);
                         }
