@@ -4534,7 +4534,7 @@ impl<'a> CGen<'a> {
                             && !field.name.contains('\\')
                     });
                 if can_speculative_fast {
-                    self.out.push_str("    {\n        const char* __fp = p + 1;\n");
+                    self.out.push_str("    {\n        const char* __fp = p + 1;\n        const char* __fp_end = end ? end : (raw + nc_str_len_fast(raw));\n        if (__fp > __fp_end) goto __nc_fp_fail;\n");
                     for (fi, field) in s.fields.iter().enumerate() {
                         let fname = &field.name;
                         let key_lit_len = fname.len() + 3;
@@ -4542,7 +4542,7 @@ impl<'a> CGen<'a> {
                             self.out.push_str("        if (*__fp != ',') goto __nc_fp_fail;\n        __fp++;\n");
                         }
                         self.out.push_str(&format!(
-                            "        if (strncmp(__fp, \"\\\"{fname}\\\":\", {key_lit_len}u) != 0) goto __nc_fp_fail;\n        __fp += {key_lit_len}u;\n"
+                            "        if ((size_t)(__fp_end - __fp) < {key_lit_len}u || memcmp(__fp, \"\\\"{fname}\\\":\", {key_lit_len}u) != 0) goto __nc_fp_fail;\n        __fp += {key_lit_len}u;\n"
                         ));
                         match field.ty {
                             Type::I64 => {
@@ -4552,7 +4552,7 @@ impl<'a> CGen<'a> {
                             }
                             Type::Bool => {
                                 self.out.push_str(&format!(
-                                    "        if (strncmp(__fp, \"true\", 4u) == 0) {{ out.{fname} = true; __fp += 4u; }} else if (strncmp(__fp, \"false\", 5u) == 0) {{ out.{fname} = false; __fp += 5u; }} else goto __nc_fp_fail;\n"
+                                    "        if ((size_t)(__fp_end - __fp) >= 4u && memcmp(__fp, \"true\", 4u) == 0) {{ out.{fname} = true; __fp += 4u; }} else if ((size_t)(__fp_end - __fp) >= 5u && memcmp(__fp, \"false\", 5u) == 0) {{ out.{fname} = false; __fp += 5u; }} else goto __nc_fp_fail;\n"
                                 ));
                             }
                             Type::Str => {

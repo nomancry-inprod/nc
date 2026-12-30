@@ -4284,10 +4284,17 @@ static inline bool nc_eq_str_len(nc_str a, const char* b, size_t b_len) {
    adapted from the SipHash reference implementation by Jean-Philippe Aumasson
    and Daniel J. Bernstein (CC0 / MIT, https://github.com/veorq/SipHash, commit
    32d067603b93b47828700880649198e0bfbbcffa). See runtime/vendor/README.md. */
-#if defined(__AES__) && defined(__x86_64__) && !defined(NC_SIP_C_ROUNDS)
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__)) && !defined(NC_SIP_C_ROUNDS)
 #include <wmmintrin.h>
-
-static inline uint64_t nc_siphash(const void* in, size_t inlen, uint64_t k0, uint64_t k1) {
+#if defined(__AES__)
+#define NC_SIPHASH_RUNTIME_AESNI 0
+static inline uint64_t nc_siphash_aesni(const void* in, size_t inlen, uint64_t k0, uint64_t k1) {
+#else
+#include <cpuid.h>
+#define NC_SIPHASH_RUNTIME_AESNI 1
+__attribute__((target("aes,sse2"), noinline))
+static uint64_t nc_siphash_aesni(const void* in, size_t inlen, uint64_t k0, uint64_t k1) {
+#endif
     const unsigned char* ni = (const unsigned char*)in;
     __m128i key = _mm_set_epi64x((long long)k1, (long long)k0);
     __m128i state = _mm_xor_si128(
@@ -4314,6 +4321,14 @@ static inline uint64_t nc_siphash(const void* in, size_t inlen, uint64_t k0, uin
            (uint64_t)_mm_cvtsi128_si64(_mm_srli_si128(state, 8));
 }
 #else
+#define NC_SIPHASH_RUNTIME_AESNI 0
+#endif
+
+#if defined(__AES__) && defined(__x86_64__) && !defined(NC_SIP_C_ROUNDS)
+static inline uint64_t nc_siphash(const void* in, size_t inlen, uint64_t k0, uint64_t k1) {
+    return nc_siphash_aesni(in, inlen, k0, k1);
+}
+#else
 #ifndef NC_SIP_C_ROUNDS
 #define NC_SIP_C_ROUNDS 1
 #define NC_SIP_D_ROUNDS 3
@@ -4327,7 +4342,7 @@ static inline uint64_t nc_siphash(const void* in, size_t inlen, uint64_t k0, uin
         v2 += v1; v1 = NC_SIP_ROTL(v1, 17); v1 ^= v2; v2 = NC_SIP_ROTL(v2, 32); \
     } while (0)
 
-static inline uint64_t nc_siphash(const void* in, size_t inlen, uint64_t k0, uint64_t k1) {
+static inline uint64_t nc_siphash_ref(const void* in, size_t inlen, uint64_t k0, uint64_t k1) {
     const unsigned char* ni = (const unsigned char*)in;
     uint64_t v0 = UINT64_C(0x736f6d6570736575) ^ k0;
     uint64_t v1 = UINT64_C(0x646f72616e646f6d) ^ k1;
@@ -4365,6 +4380,33 @@ static inline uint64_t nc_siphash(const void* in, size_t inlen, uint64_t k0, uin
     for (i = 0; i < NC_SIP_D_ROUNDS; i++) NC_SIP_ROUND;
     return v0 ^ v1 ^ v2 ^ v3;
 }
+#if NC_SIPHASH_RUNTIME_AESNI
+static int nc_siphash_aesni_enabled = -1;
+
+static inline int nc_siphash_detect_aesni(void) {
+    unsigned int eax = 0, ebx = 0, ecx = 0, edx = 0;
+    if (__get_cpuid(1, &eax, &ebx, &ecx, &edx)) {
+        return (ecx & (1U << 25)) != 0U ? 1 : 0;
+    }
+    return 0;
+}
+
+static inline uint64_t nc_siphash(const void* in, size_t inlen, uint64_t k0, uint64_t k1) {
+    int use_aes = nc_siphash_aesni_enabled;
+    if (__builtin_expect(use_aes < 0, 0)) {
+        use_aes = nc_siphash_detect_aesni();
+        nc_siphash_aesni_enabled = use_aes;
+    }
+    if (__builtin_expect(use_aes > 0, 1)) {
+        return nc_siphash_aesni(in, inlen, k0, k1);
+    }
+    return nc_siphash_ref(in, inlen, k0, k1);
+}
+#else
+static inline uint64_t nc_siphash(const void* in, size_t inlen, uint64_t k0, uint64_t k1) {
+    return nc_siphash_ref(in, inlen, k0, k1);
+}
+#endif
 #endif
 
 /* Hash index of map[K, V]. Entries stay in insertion order in one array; a map
@@ -4381,6 +4423,9 @@ static uint64_t nc_map_seed[2];
 
 static inline void nc_map_seed_init(void) {
     nc_csprng_fill((uint8_t*)nc_map_seed, sizeof(nc_map_seed));
+#if NC_SIPHASH_RUNTIME_AESNI
+    nc_siphash_aesni_enabled = nc_siphash_detect_aesni();
+#endif
 }
 
 #if !NC_RT_HAS_OS
