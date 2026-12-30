@@ -42,6 +42,9 @@ pub fn parse_surface(file: &str, tokens: &[Token]) -> Result<Module, Vec<Diagnos
         allow_pending_stmts: true,
         fn_defaults: std::collections::HashMap::new(),
         pending_kw_calls: std::collections::HashMap::new(),
+        synth_structs: Vec::new(),
+        synth_tuple_arities: std::collections::HashMap::new(),
+        current_fn_ret_ty: None,
     };
     let mut module = p.parse_mod();
     p.resolve_default_and_kw_calls(&mut module);
@@ -66,6 +69,9 @@ struct Parser<'a> {
     allow_pending_stmts: bool,
     fn_defaults: std::collections::HashMap<String, Vec<(String, Option<Expr>)>>,
     pending_kw_calls: std::collections::HashMap<Span, Vec<(Option<String>, Expr, Span)>>,
+    synth_structs: Vec<StructDecl>,
+    synth_tuple_arities: std::collections::HashMap<String, usize>,
+    current_fn_ret_ty: Option<Type>,
 }
 
 impl<'a> Parser<'a> {
@@ -399,6 +405,7 @@ impl<'a> Parser<'a> {
             }
         }
 
+        structs.append(&mut self.synth_structs);
         Module {
             name,
             consts,
@@ -815,6 +822,28 @@ impl<'a> Parser<'a> {
 
     fn parse_type(&mut self) -> Option<Type> {
         let tok = self.peek().clone();
+        if tok.kind == TokenKind::LParen {
+            let lp_sp = tok.span;
+            self.advance();
+            let mut tys = Vec::new();
+            while !matches!(self.peek().kind, TokenKind::RParen | TokenKind::Eof) {
+                if let Some(t) = self.parse_type() {
+                    tys.push(t);
+                }
+                if self.peek().kind == TokenKind::Comma {
+                    self.advance();
+                } else {
+                    break;
+                }
+            }
+            self.expect(TokenKind::RParen, "')'");
+            if tys.len() < 2 {
+                self.err(lp_sp, "tuple type requires at least 2 element types");
+                return None;
+            }
+            let sname = self.ensure_tuple_struct(&tys, lp_sp);
+            return Some(Type::Named(sname));
+        }
         if tok.kind == TokenKind::Dyn {
             self.advance();
             let (trait_name, _) = self.expect_ident("trait name after 'dyn'")?;
@@ -1284,6 +1313,7 @@ impl<'a> Parser<'a> {
         }
 
         let prev_fn_uses = std::mem::replace(&mut self.current_fn_uses, uses.clone());
+        let prev_ret_ty = self.current_fn_ret_ty.replace(ret_ty.clone());
         let body_res = if is_extern && allow_default_body && self.peek().kind == TokenKind::LBrace {
             self.parse_block().map(|b| (false, b))
         } else if is_extern {
@@ -1304,6 +1334,7 @@ impl<'a> Parser<'a> {
             self.parse_block().map(|b| (false, b))
         };
         self.current_fn_uses = prev_fn_uses;
+        self.current_fn_ret_ty = prev_ret_ty;
         let (is_extern, body) = body_res?;
 
         if !routes.is_empty() && !type_params.is_empty() {
@@ -1568,6 +1599,115 @@ impl<'a> Parser<'a> {
             }
         }
         Some(invs)
+    }
+
+    fn tuple_type_key(ty: &Type) -> String {
+        match ty {
+            Type::I64 => "i64".to_string(),
+            Type::U8 => "u8".to_string(),
+            Type::U32 => "u32".to_string(),
+            Type::U64 => "u64".to_string(),
+            Type::F64 => "f64".to_string(),
+            Type::Bool => "bool".to_string(),
+            Type::Str => "str".to_string(),
+            Type::Unit => "unit".to_string(),
+            Type::Vec(inner) => format!("vec_{}", Self::tuple_type_key(inner)),
+            Type::Opt(inner) => format!("opt_{}", Self::tuple_type_key(inner)),
+            Type::Map(k, v) => format!("map_{}_{}", Self::tuple_type_key(k), Self::tuple_type_key(v)),
+            Type::Res(ok, err) => format!("res_{}_{}", Self::tuple_type_key(ok), Self::tuple_type_key(err)),
+            Type::Named(n) => format!("n_{}", n.replace('.', "_")),
+            other => format!("t_{}", other.display().replace(|c: char| !c.is_ascii_alphanumeric(), "_")),
+        }
+    }
+
+    fn ensure_tuple_struct(&mut self, tys: &[Type], span: Span) -> String {
+        let parts: Vec<String> = tys.iter().map(Self::tuple_type_key).collect();
+        let name = format!("__nc_tup_{}_{}", tys.len(), parts.join("_"));
+        if !self.synth_tuple_arities.contains_key(&name) {
+            let fields = tys
+                .iter()
+                .enumerate()
+                .map(|(i, t)| FieldDecl {
+                    name: format!("_{}", i),
+                    ty: t.clone(),
+                    span,
+                })
+                .collect();
+            self.synth_tuple_arities.insert(name.clone(), tys.len());
+            self.synth_structs.push(StructDecl {
+                is_pub: true,
+                is_linear: false,
+                is_repr_c: false,
+                name: name.clone(),
+                type_params: Vec::new(),
+                type_param_bounds: Vec::new(),
+                derives: Vec::new(),
+                fields,
+                span,
+            });
+        }
+        name
+    }
+
+    fn parse_paren_or_tuple_expr(&mut self, target_tuple_name: Option<&str>) -> Option<Expr> {
+        let lp_sp = self.peek().span;
+        self.advance(); // consume '('
+        let prev = self.no_struct_lit;
+        let prev_as = self.no_as_cast;
+        self.no_struct_lit = false;
+        self.no_as_cast = false;
+        let first = self.parse_expr();
+        if self.peek().kind != TokenKind::Comma {
+            self.no_struct_lit = prev;
+            self.no_as_cast = prev_as;
+            let expr = first?;
+            self.expect(TokenKind::RParen, "')'");
+            return Some(expr);
+        }
+        let mut elems = vec![first?];
+        while self.peek().kind == TokenKind::Comma {
+            self.advance();
+            if self.peek().kind == TokenKind::RParen {
+                break;
+            }
+            if let Some(e) = self.parse_expr() {
+                elems.push(e);
+            }
+        }
+        self.no_struct_lit = prev;
+        self.no_as_cast = prev_as;
+        self.expect(TokenKind::RParen, "')'");
+        let Some(sname) = target_tuple_name else {
+            self.err(
+                lp_sp,
+                "tuple literal requires a tuple return type, ': (T0, T1, ...)' annotation, or 'let (a, b) = ...'",
+            );
+            return None;
+        };
+        let expected_arity = self.synth_tuple_arities.get(sname).copied().unwrap_or(elems.len());
+        if elems.len() != expected_arity {
+            self.err(
+                lp_sp,
+                format!(
+                    "tuple literal has {} element(s), expected {}",
+                    elems.len(),
+                    expected_arity
+                ),
+            );
+            return None;
+        }
+        Some(Expr {
+            kind: ExprKind::StructLit {
+                name: sname.to_string(),
+                type_args: Vec::new(),
+                fields: elems
+                    .into_iter()
+                    .enumerate()
+                    .map(|(i, e)| (format!("_{}", i), e))
+                    .collect(),
+            },
+            span: lp_sp,
+        })
     }
 
     fn next_synth_span(&mut self, base: Span) -> Span {
@@ -1904,6 +2044,174 @@ impl<'a> Parser<'a> {
                 } else {
                     false
                 };
+                if self.peek().kind == TokenKind::LParen {
+                    let lp_sp = self.peek().span;
+                    self.advance();
+                    let mut bindings: Vec<(bool, String, Span)> = Vec::new();
+                    while !matches!(self.peek().kind, TokenKind::RParen | TokenKind::Eof) {
+                        let b_mut = if self.peek().kind == TokenKind::Mut {
+                            self.advance();
+                            true
+                        } else {
+                            mutable
+                        };
+                        let (bname, bsp) = self.expect_ident("tuple binding variable")?;
+                        bindings.push((b_mut, bname, bsp));
+                        if self.peek().kind == TokenKind::Comma {
+                            self.advance();
+                        } else {
+                            break;
+                        }
+                    }
+                    self.expect(TokenKind::RParen, "')'");
+                    if bindings.len() < 2 {
+                        self.err(lp_sp, "tuple destructuring requires at least 2 bindings");
+                        return None;
+                    }
+                    self.expect(TokenKind::Eq, "'='");
+                    // Direct tuple-literal destructuring (supports swap: let (x, y) = (y, x))
+                    if self.peek().kind == TokenKind::LParen {
+                        let rhs_lp_sp = self.peek().span;
+                        self.advance();
+                        let first = self.parse_expr()?;
+                        if self.peek().kind == TokenKind::Comma {
+                            let mut elems = vec![first];
+                            while self.peek().kind == TokenKind::Comma {
+                                self.advance();
+                                if self.peek().kind == TokenKind::RParen {
+                                    break;
+                                }
+                                if let Some(e) = self.parse_expr() {
+                                    elems.push(e);
+                                }
+                            }
+                            self.expect(TokenKind::RParen, "')'");
+                            if elems.len() != bindings.len() {
+                                self.err(
+                                    rhs_lp_sp,
+                                    format!(
+                                        "tuple destructuring has {} binding(s), got {} value(s)",
+                                        bindings.len(),
+                                        elems.len()
+                                    ),
+                                );
+                                return None;
+                            }
+                            let mut tmps = Vec::with_capacity(elems.len());
+                            for e in elems {
+                                let tname = format!("__nc_te_{}", self.synth_counter);
+                                self.synth_counter += 1;
+                                let tsp = self.next_synth_span(rhs_lp_sp);
+                                self.pending_before.push(Stmt::Let {
+                                    mutable: false,
+                                    name: tname.clone(),
+                                    ty: None,
+                                    value: e,
+                                    span: tsp,
+                                });
+                                tmps.push(tname);
+                            }
+                            let mut out_lets = Vec::new();
+                            for ((b_mut, bname, bsp), tname) in bindings.into_iter().zip(tmps) {
+                                if bname == "_" {
+                                    continue;
+                                }
+                                let ref_sp = self.next_synth_span(bsp);
+                                out_lets.push(Stmt::Let {
+                                    mutable: b_mut,
+                                    name: bname,
+                                    ty: None,
+                                    value: Expr {
+                                        kind: ExprKind::Ident(tname),
+                                        span: ref_sp,
+                                    },
+                                    span: bsp,
+                                });
+                            }
+                            if out_lets.is_empty() {
+                                return Some(Stmt::Scope {
+                                    body: Vec::new(),
+                                    span: sp,
+                                });
+                            }
+                            let first_let = out_lets.remove(0);
+                            self.pending_after.extend(out_lets);
+                            return Some(first_let);
+                        }
+                        self.expect(TokenKind::RParen, "')'");
+                        let tmp = format!("__nc_td_{}", self.synth_counter);
+                        self.synth_counter += 1;
+                        let tmp_sp = self.next_synth_span(lp_sp);
+                        let mut out_lets = Vec::new();
+                        for (i, (b_mut, bname, bsp)) in bindings.into_iter().enumerate() {
+                            if bname == "_" {
+                                continue;
+                            }
+                            let recv_sp = self.next_synth_span(bsp);
+                            let fa_sp = self.next_synth_span(bsp);
+                            out_lets.push(Stmt::Let {
+                                mutable: b_mut,
+                                name: bname,
+                                ty: None,
+                                value: Expr {
+                                    kind: ExprKind::FieldAccess {
+                                        object: Box::new(Expr {
+                                            kind: ExprKind::Ident(tmp.clone()),
+                                            span: recv_sp,
+                                        }),
+                                        field: format!("_{}", i),
+                                    },
+                                    span: fa_sp,
+                                },
+                                span: bsp,
+                            });
+                        }
+                        self.pending_after.extend(out_lets);
+                        return Some(Stmt::Let {
+                            mutable: false,
+                            name: tmp,
+                            ty: None,
+                            value: first,
+                            span: tmp_sp,
+                        });
+                    }
+                    let rhs = self.parse_expr()?;
+                    let tmp = format!("__nc_td_{}", self.synth_counter);
+                    self.synth_counter += 1;
+                    let tmp_sp = self.next_synth_span(lp_sp);
+                    let mut out_lets = Vec::new();
+                    for (i, (b_mut, bname, bsp)) in bindings.into_iter().enumerate() {
+                        if bname == "_" {
+                            continue;
+                        }
+                        let recv_sp = self.next_synth_span(bsp);
+                        let fa_sp = self.next_synth_span(bsp);
+                        out_lets.push(Stmt::Let {
+                            mutable: b_mut,
+                            name: bname,
+                            ty: None,
+                            value: Expr {
+                                kind: ExprKind::FieldAccess {
+                                    object: Box::new(Expr {
+                                        kind: ExprKind::Ident(tmp.clone()),
+                                        span: recv_sp,
+                                    }),
+                                    field: format!("_{}", i),
+                                },
+                                span: fa_sp,
+                            },
+                            span: bsp,
+                        });
+                    }
+                    self.pending_after.extend(out_lets);
+                    return Some(Stmt::Let {
+                        mutable: false,
+                        name: tmp,
+                        ty: None,
+                        value: rhs,
+                        span: tmp_sp,
+                    });
+                }
                 let (name, _) = self.expect_ident("variable name")?;
                 let ty = if self.peek().kind == TokenKind::Colon {
                     self.advance();
@@ -1918,6 +2226,21 @@ impl<'a> Parser<'a> {
                 if self.peek().kind == TokenKind::LBracket {
                     if let Some(Type::Vec(ref elem_ty)) = ty {
                         return self.parse_let_vec_or_comp(mutable, name, elem_ty.clone(), ty, sp);
+                    }
+                }
+                if self.peek().kind == TokenKind::LParen {
+                    if let Some(Type::Named(ref sname)) = ty {
+                        if self.synth_tuple_arities.contains_key(sname) {
+                            let sname_owned = sname.clone();
+                            let value = self.parse_paren_or_tuple_expr(Some(&sname_owned))?;
+                            return Some(Stmt::Let {
+                                mutable,
+                                name,
+                                ty,
+                                value,
+                                span: sp,
+                            });
+                        }
                     }
                 }
                 let value = self.parse_expr()?;
@@ -2225,6 +2548,18 @@ impl<'a> Parser<'a> {
                     TokenKind::RBrace | TokenKind::Semi | TokenKind::Comma | TokenKind::Eof
                 ) {
                     None
+                } else if self.peek().kind == TokenKind::LParen {
+                    let target = match &self.current_fn_ret_ty {
+                        Some(Type::Named(sname)) if self.synth_tuple_arities.contains_key(sname) => {
+                            Some(sname.clone())
+                        }
+                        _ => None,
+                    };
+                    if let Some(sname) = target {
+                        self.parse_paren_or_tuple_expr(Some(&sname))
+                    } else {
+                        self.parse_expr()
+                    }
                 } else {
                     self.parse_expr()
                 };
@@ -3109,6 +3444,9 @@ impl<'a> Parser<'a> {
                             allow_pending_stmts: false,
                             fn_defaults: std::collections::HashMap::new(),
                             pending_kw_calls: std::collections::HashMap::new(),
+                            synth_structs: Vec::new(),
+                            synth_tuple_arities: std::collections::HashMap::new(),
+                            current_fn_ret_ty: None,
                         };
                         let expr = sub_parser.parse_expr();
                         self.synth_counter = sub_parser.synth_counter;
