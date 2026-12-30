@@ -190,3 +190,28 @@ fn flag_ending_in_dot_nc_not_forwarded_as_script() {
         "expected unknown flag error, got:\n{stderr}"
     );
 }
+
+#[test]
+fn eval_forwards_allow_and_deny_policy_flags() {
+    let ok = Command::new(nc_bin())
+        .args(["-c", r#"print("allowed")"#, "--allow", "IO"])
+        .output()
+        .expect("run nc -c with --allow IO");
+    assert!(
+        ok.status.success(),
+        "expected --allow IO to succeed:\nstdout: {}\nstderr: {}",
+        String::from_utf8_lossy(&ok.stdout),
+        String::from_utf8_lossy(&ok.stderr)
+    );
+    assert_eq!(String::from_utf8_lossy(&ok.stdout).trim(), "allowed");
+
+    let denied = Command::new(nc_bin())
+        .args(["-c", r#"print("blocked")"#, "--deny", "IO"])
+        .output()
+        .expect("run nc -c with --deny IO");
+    assert!(
+        !denied.status.success(),
+        "expected --deny IO to fail, got stdout: {}",
+        String::from_utf8_lossy(&denied.stdout)
+    );
+}
