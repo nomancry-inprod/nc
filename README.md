@@ -218,7 +218,8 @@ Evaluate an inline snippet (uses `IO` by default; pass a full `mod ...` declarat
 
 ```sh
 nc -c 'print("hello")'
-nc --eval 'let xs = [1, 2, 3]; let sq = [x * x for x in xs]; print(f"{sq[2]}")'
+nc --eval 'let sq = [x * x for x in 0..4]; print(f"{sq[-1]}")'
+nc --eval 'let m = {"a": 1, "b": 2}; let v = m.get("b").unwrap_or(0); print(f"{v}")'
 nc -c 'print("ok")' --backend c99
 ```
 

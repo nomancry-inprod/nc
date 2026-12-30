@@ -508,10 +508,25 @@ Syntax:
 - `[expr for x in xs if cond]`
 
 Lowered in `src/parser.rs` onto vector method calls with inferred closure parameter and return types:
-- `[expr for x in xs]` -> `xs.map(fn(x) { return expr })`
-- `[expr for x in xs if cond]` -> `xs.filter(fn(x) { return cond }).map(fn(x) { return expr })`
+- `[expr for x in xs]` -> `xs.map(fn(x) uses [<enclosing>] { return expr })`
+- `[expr for x in xs if cond]` -> `xs.filter(fn(x) uses [<enclosing>] { return cond }).map(fn(x) uses [<enclosing>] { return expr })`
+- Annotated `let [mut] name: vec[T] = [expr for x in xs (if cond)]` lowers directly to a `Stmt::For` loop pushing into a temporary `vec[T]`, allowing mutable and linear outer variables with no closures.
 
-The iterable expression is parsed with `parse_expr_no_struct()`. Range literals (`0..5`) are not yet supported as comprehension iterables. Standard list literals `[a, b]` are unchanged when `for` does not follow the first expression.
+The iterable expression is parsed with `parse_expr_no_struct()`. Range literals (`0..5` and inclusive `0..=5`) materialize an overflow-safe `vec[i64]` loop before the comprehension outside f-string interpolation. Empty untyped literals (`[x for x in []]`) are rejected with a hint to use `vec[T]()`. Standard list literals `[a, b]` are unchanged when `for` does not follow the first expression.
+
+## Map/Dict Literals
+
+Syntax on the right-hand side of `let`:
+`let [mut] name [: map[K, V]] = { k: v, ... }`
+
+- Key and value types are inferred from literal entries (`str`, `i64`, `u64`, `f64`, `bool`, and negated numeric literals) when no `: map[K, V]` annotation is given.
+- Empty `{}` requires an explicit `: map[K, V]` annotation.
+- Duplicate literal keys are rejected at parse time; heterogeneous entry values are rejected during type checking.
+- Immutable bindings populate a temporary `__nc_map_<n>` via `.set(k, v)` before assigning `name`; mutable bindings populate `name` directly.
+
+## Vector Negative Indexing
+
+For `vec[T]`, negative indices resolve relative to `len` via `nc_resolve_vec_idx(idx, len, &out)` in `runtime/nc_rt.h` (for example, `xs[-1]` reads the last element). Out-of-bounds indices including `INT64_MIN` trap cleanly without signed integer overflow. `at_unchecked` and `map[i64, V]` keys are unchanged.
 
 ## Contextual `with` Statements
 
@@ -522,6 +537,7 @@ Lowering in `src/parser.rs`:
 - Desugars bindings in reverse order into nested `Stmt::Scope` blocks.
 - Each scope emits `let [mut] name = expr`, `defer name.close()`, and the inner body or next nested scope.
 - Multiple bindings close in strict LIFO order (last acquired closes first).
+- `Stmt::Defer` bodies are type- and move-checked at `Stmt::Scope` exit in LIFO order, so `linear struct` handles remain valid inside the `with` body and moving them before close is rejected.
 
 Parsing rules:
 - `with` is contextual, not a reserved keyword. Identifiers such as `let with = 42` remain valid.
