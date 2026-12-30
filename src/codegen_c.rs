@@ -1614,7 +1614,7 @@ impl<'a> CGen<'a> {
         self.out.push_str(&format!(
             "{}{{\n\
              {pad}    bool {odd_tmp} = ((({var}) & ((int64_t)1LL)) != ((int64_t)0LL));\n\
-             {pad}    if (NC_UNLIKELY({odd_tmp} && (({var}) > ((int64_t)3074457345618258602LL)))) nc_arith_fail(\"+\");\n\
+             {pad}    if (NC_UNLIKELY((({var}) > ((int64_t)3074457345618258602LL)) && {odd_tmp})) nc_arith_fail(\"+\");\n\
              {pad}    int64_t {even_tmp} = (int64_t)((uint64_t)({var}) >> 1);\n\
              {pad}    int64_t {next_odd_tmp} = (int64_t)(((uint64_t)({var}) * 3ULL) + 1ULL);\n\
              {pad}    {var} = nc_i64_select_fast({odd_tmp}, {next_odd_tmp}, {even_tmp});\n\
@@ -4420,14 +4420,32 @@ impl<'a> CGen<'a> {
             self.out.push_str(&format!("    {ct} out;\n"));
             self.out.push_str("    memset(&out, 0, sizeof(out));\n");
             if !s.fields.is_empty() {
+                let nf = s.fields.len();
                 self.out.push_str("    const char* err_msg = \"invalid json\";\n");
                 self.out.push_str("    const char* vs = NULL;\n");
                 self.out.push_str("    const char* ve = NULL;\n");
+                self.out.push_str(&format!(
+                    "    const char* __nc_fvs[{nf}] = {{0}};\n    const char* __nc_fve[{nf}] = {{0}};\n    size_t __nc_found = 0u;\n"
+                ));
+                self.out.push_str(
+                    "    { nc_jx_cur __nc_c; __nc_c.p = p + 1; __nc_c.depth = 0; __nc_c.err = 0; nc_jx_skip_ws(&__nc_c); if (*__nc_c.p != '}') { for (;;) { const char* __nc_ks; const char* __nc_ke; const char* __nc_vs; const char* __nc_ve; nc_jx_skip_ws(&__nc_c); if (*__nc_c.p != '\"') break; __nc_ks = __nc_c.p; if (!nc_jx_string(&__nc_c)) break; __nc_ke = __nc_c.p; nc_jx_skip_ws(&__nc_c); if (*__nc_c.p != ':') break; __nc_c.p++; nc_jx_skip_ws(&__nc_c); __nc_vs = __nc_c.p; if (!nc_jx_value(&__nc_c)) break; __nc_ve = __nc_c.p;\n"
+                );
+                for (fi, field) in s.fields.iter().enumerate() {
+                    let fname = &field.name;
+                    let flen = fname.len();
+                    let kw = if fi == 0 { "if" } else { "else if" };
+                    self.out.push_str(&format!(
+                        "        {kw} (!__nc_fvs[{fi}] && nc_jx_key_eq(__nc_ks, __nc_ke, \"{fname}\", {flen}u)) {{ __nc_fvs[{fi}] = __nc_vs; __nc_fve[{fi}] = __nc_ve; if (++__nc_found == {nf}u) break; }}\n"
+                    ));
+                }
+                self.out.push_str(
+                    "        nc_jx_skip_ws(&__nc_c); if (*__nc_c.p == ',') { __nc_c.p++; continue; } break; } } }\n"
+                );
             }
-            for field in &s.fields {
+            for (fi, field) in s.fields.iter().enumerate() {
                 let fname = &field.name;
                 self.out.push_str(&format!(
-                    "    if (!nc_jx_obj_find(raw, \"{fname}\", &vs, &ve)) {{ err_msg = \"missing field: {fname}\"; goto fail; }}\n"
+                    "    if (!__nc_fvs[{fi}]) {{ err_msg = \"missing field: {fname}\"; goto fail; }}\n    vs = __nc_fvs[{fi}]; ve = __nc_fve[{fi}];\n"
                 ));
                 self.emit_json_decode_slot(
                     &s.name,
@@ -6706,7 +6724,10 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                      pthread_mutex_lock(&__nc_global_rt_mu);\n\
                      if (!__nc_global_rt_inited) {\n\
                          if (!nc_str_rc_mt) nc_str_rc_mt = 1;\n\
-                         if (nc_async_runtime_init(&__nc_global_rt, 8U, 64U) == NC_ASYNC_OK) {\n\
+                         size_t __nc_nw = 4U;\n\
+                         long __nc_ncpu = sysconf(_SC_NPROCESSORS_ONLN);\n\
+                         if (__nc_ncpu >= 1L) __nc_nw = (__nc_ncpu > 16L) ? 16U : (size_t)__nc_ncpu;\n\
+                         if (nc_async_runtime_init(&__nc_global_rt, __nc_nw, 64U) == NC_ASYNC_OK) {\n\
                              __nc_global_rt_inited = 1;\n\
                          }\n\
                      }\n\
@@ -6722,7 +6743,11 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                  static inline nc_async_runtime_t* __nc_get_global_rt(void) {\n\
                      if (!__nc_global_rt_inited) {\n\
                          if (!nc_str_rc_mt) nc_str_rc_mt = 1;\n\
-                         if (nc_async_runtime_init(&__nc_global_rt, 8U, 64U) == NC_ASYNC_OK) {\n\
+                         size_t __nc_nw = 4U;\n\
+                         SYSTEM_INFO __nc_si;\n\
+                         GetSystemInfo(&__nc_si);\n\
+                         if (__nc_si.dwNumberOfProcessors >= 1U) __nc_nw = (__nc_si.dwNumberOfProcessors > 16U) ? 16U : (size_t)__nc_si.dwNumberOfProcessors;\n\
+                         if (nc_async_runtime_init(&__nc_global_rt, __nc_nw, 64U) == NC_ASYNC_OK) {\n\
                              __nc_global_rt_inited = 1;\n\
                              (void)atexit(__nc_global_rt_atexit);\n\
                          }\n\
@@ -9925,6 +9950,50 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     "cstr_from_str" if args.len() == 1 => {
                         let a0 = self.emit_expr(&args[0], f, indent, prelude);
                         return format!("((const char*)({}))", a0);
+                    }
+                    "str_concat"
+                        if args.len() == 2
+                            && matches!(
+                                (&args[0].kind, &args[1].kind),
+                                (ExprKind::Str(_), ExprKind::Call { callee, args: ia }) if callee == "i64_to_str" && ia.len() == 1
+                            ) =>
+                    {
+                        if let (
+                            ExprKind::Str(lit),
+                            ExprKind::Call { args: inner_a, .. },
+                        ) = (&args[0].kind, &args[1].kind)
+                        {
+                            let nv = self.emit_expr(&inner_a[0], f, indent, prelude);
+                            return format!(
+                                "nc_str_concat_lit_i64(\"{}\", {}U, ({}))",
+                                c_escape(lit),
+                                lit.len(),
+                                nv
+                            );
+                        }
+                        unreachable!()
+                    }
+                    "str_concat"
+                        if args.len() == 2
+                            && matches!(
+                                (&args[0].kind, &args[1].kind),
+                                (ExprKind::Call { callee, args: ia }, ExprKind::Str(_)) if callee == "i64_to_str" && ia.len() == 1
+                            ) =>
+                    {
+                        if let (
+                            ExprKind::Call { args: inner_a, .. },
+                            ExprKind::Str(lit),
+                        ) = (&args[0].kind, &args[1].kind)
+                        {
+                            let nv = self.emit_expr(&inner_a[0], f, indent, prelude);
+                            return format!(
+                                "nc_str_concat_i64_lit(({}), \"{}\", {}U)",
+                                nv,
+                                c_escape(lit),
+                                lit.len()
+                            );
+                        }
+                        unreachable!()
                     }
                     "str_from_cstr" if args.len() == 1 => {
                         let a0 = self.emit_expr(&args[0], f, indent, prelude);
