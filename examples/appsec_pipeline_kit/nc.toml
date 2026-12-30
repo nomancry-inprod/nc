@@ -58,6 +58,7 @@ sse = "../../packages/sse/lib.nc"
 tenant_isolation = "../../packages/tenant_isolation/lib.nc"
 web_health = "../../packages/web_health/lib.nc"
 webhook_hmac_policy = "../../packages/webhook_hmac_policy/lib.nc"
+nc_backend_kit = "../../packages/nc_backend_kit/src/lifecycle.nc"
 worker_scheduler = "../../packages/worker_scheduler/lib.nc"
 
 [policy]

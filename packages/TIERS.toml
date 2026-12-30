@@ -360,7 +360,11 @@ defects = "none-known"
 
 [[package]]
 name = "nc_backend_kit"
-tier = "experimental"
+tier = "stable"
+test = "packages/nc_backend_kit/src/main.nc"
+docs = "packages/nc_backend_kit/README.md"
+used_by = "examples/appsec_pipeline_kit/nc.toml"
+defects = "none-known"
 
 [[package]]
 name = "nc_concurrency"

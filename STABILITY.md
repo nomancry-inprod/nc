@@ -1,6 +1,6 @@
 # Nomancry Stability & Compatibility Policy (`STABILITY.md`)
 
-> **Repository baseline:** `nc` crate version `4.0.0` (`Cargo.toml`, `114 stable, 4 experimental; 18 runtime/product surfaces`).
+> **Repository baseline:** `nc` crate version `4.0.0` (`Cargo.toml`, `115 stable, 3 experimental; 18 runtime/product surfaces`).
 
 This document defines Nomancry's stability tiers, Semantic Versioning (SemVer 2.0.0) rules, breaking-change boundaries, error-code compatibility, and deprecation policy.
 
@@ -33,7 +33,7 @@ The index also records selected non-package surfaces. Raft, Kafka, and QUIC/HTTP
 
 This list is generated from [`packages/TIERS.toml`](packages/TIERS.toml).
 
-### Stable (114)
+### Stable (115)
 
 - `api_key_policy` — test `packages/api_key_policy/test_api_key_policy.nc`; documented in `packages/api_key_policy/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
 - `audit_event` — test `packages/audit_event/test_audit_event.nc`; documented in `packages/audit_event/README.md`; used by `examples/defense_in_depth_kit/nc.toml`; defects: none-known.
@@ -80,6 +80,7 @@ This list is generated from [`packages/TIERS.toml`](packages/TIERS.toml).
 - `ip_cidr` — test `packages/ip_cidr/test_ip_cidr.nc`; documented in `packages/ip_cidr/README.md`; used by `examples/defense_in_depth_kit/nc.toml`; defects: none-known.
 - `nc_async_std` — test `packages/nc_async_std/tests/async_std_test.nc`; documented in `packages/nc_async_std/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
 - `nc_async_structured` — test `packages/nc_async_structured/src/test_nc_async_structured.nc`; documented in `packages/nc_async_structured/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
+- `nc_backend_kit` — test `packages/nc_backend_kit/src/main.nc`; documented in `packages/nc_backend_kit/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
 - `nc_concurrency` — test `packages/nc_concurrency/src/test_nc_concurrency.nc`; documented in `packages/nc_concurrency/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
 - `nc_config_12factor` — test `packages/nc_config_12factor/src/test_nc_config_12factor.nc`; documented in `packages/nc_config_12factor/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
 - `nc_errors` — test `packages/nc_errors/src/test_nc_errors.nc`; documented in `packages/nc_errors/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
@@ -150,10 +151,9 @@ This list is generated from [`packages/TIERS.toml`](packages/TIERS.toml).
 - `nc_connectors` — test `packages/nc_connectors/test_nc_connectors.nc`; documented in `packages/nc_connectors/README.md`; used by `examples/defense_in_depth_kit/nc.toml`; defects: none-known.
 - `nc_reflex` — test `packages/nc_reflex/test_nc_reflex.nc`; documented in `packages/nc_reflex/README.md`; used by `examples/defense_in_depth_kit/nc.toml`; defects: none-known.
 
-### Experimental (4)
+### Experimental (3)
 
 - `ffi_zstd` — experimental; promotion evidence is incomplete.
-- `nc_backend_kit` — experimental; promotion evidence is incomplete.
 - `nc_libsodium` — experimental; promotion evidence is incomplete.
 - `nc_sqlite3` — experimental; promotion evidence is incomplete.
 <!-- package-tiers:end -->

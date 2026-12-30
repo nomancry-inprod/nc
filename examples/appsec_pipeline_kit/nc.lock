@@ -142,6 +142,13 @@ hash = "fnv1a64:35a937799c15d708"
 capabilities = []
 
 [[dependency]]
+name = "nc_backend_kit"
+path = "../../packages/nc_backend_kit/src/lifecycle.nc"
+checksum = "sha256:d8f2747ca39036f67960cdb60a3e269167a773560b6f695f8b409622cde3439d"
+hash = "fnv1a64:6df86d797a591e5b"
+capabilities = []
+
+[[dependency]]
 name = "nc_concurrency"
 path = "../../packages/nc_concurrency/src/lib.nc"
 checksum = "sha256:d336c85249cbdc05483b3fa9522d6b2e4408b95b99814c7f1748e3ec13943d7a"

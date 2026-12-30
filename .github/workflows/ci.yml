@@ -284,6 +284,7 @@ jobs:
           "$NC_BIN" test --manifest "packages/daemon_lifecycle/nc.toml" # packages/daemon_lifecycle/src/main.nc
           "$NC_BIN" test --manifest "packages/ops_telemetry/nc.toml" # packages/ops_telemetry/src/main.nc
           "$NC_BIN" test --manifest "packages/stream_guard/nc.toml" # packages/stream_guard/src/main.nc
+          "$NC_BIN" test --manifest "packages/nc_backend_kit/nc.toml" # packages/nc_backend_kit/src/main.nc
           "$NC_BIN" test --link-lib z "packages/nc_zlib/src/test_nc_zlib.nc"
           "$NC_BIN" test --manifest "packages/ffi_tls/nc.toml" "packages/ffi_tls/test_ffi_tls.nc"
           "$NC_BIN" test --manifest "packages/nc_ffi/nc.toml" "packages/nc_ffi/src/test_nc_ffi.nc"
