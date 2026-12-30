@@ -7241,10 +7241,12 @@ fn main() {
         }
         "dev" => exit(cmd_dev(&args[2..])),
         "gen" => {
-            if args.len() < 4 || args[2] != "client-ts" {
-                eprintln!("usage: nc gen client-ts <file.nc> [-o <out.ts>]");
+            if args.len() < 4 || (args[2] != "client-ts" && args[2] != "tests") {
+                eprintln!("usage: nc gen <client-ts|tests> <file.nc> [-o <out>] [--ai]");
                 exit(1);
             }
+            let sub = args[2].as_str();
+            let ai_mode = args.iter().skip(3).any(|a| a == "--ai");
             let mut src_path_opt: Option<String> = None;
             let mut out_path_opt: Option<PathBuf> = None;
             let mut gi = 3;
@@ -7253,6 +7255,9 @@ fn main() {
                     "-o" | "--out" if gi + 1 < args.len() => {
                         out_path_opt = Some(PathBuf::from(&args[gi + 1]));
                         gi += 2;
+                    }
+                    "--ai" => {
+                        gi += 1;
                     }
                     other if other.starts_with("--out=") => {
                         out_path_opt = Some(PathBuf::from(&other["--out=".len()..]));
@@ -7265,7 +7270,7 @@ fn main() {
                 }
             }
             let Some(src_path) = src_path_opt else {
-                eprintln!("usage: nc gen client-ts <file.nc> [-o <out.ts>]");
+                eprintln!("usage: nc gen <client-ts|tests> <file.nc> [-o <out>] [--ai]");
                 exit(1);
             };
             let (module, _ti) = match load_and_check_ctx(&src_path, None) {
@@ -7277,20 +7282,173 @@ fn main() {
                     exit(1);
                 }
             };
-            let ts = ts_bindgen::emit_ts_client(&module);
+            let (content, label) = if sub == "client-ts" {
+                (ts_bindgen::emit_ts_client(&module), "TS client")
+            } else {
+                let generated = test_gen::generate_tests_for_module(&module);
+                if ai_mode {
+                    (test_gen::render_generated_tests_json(&generated), "generated tests JSON")
+                } else {
+                    (
+                        test_gen::render_generated_tests_nc(&module.name, &generated),
+                        "generated tests",
+                    )
+                }
+            };
             if let Some(out_path) = out_path_opt {
                 if let Some(parent) = out_path.parent() {
                     if !parent.as_os_str().is_empty() {
                         let _ = fs::create_dir_all(parent);
                     }
                 }
-                if let Err(e) = fs::write(&out_path, &ts) {
+                if let Err(e) = fs::write(&out_path, &content) {
                     eprintln!("failed to write {}: {}", out_path.display(), e);
                     exit(1);
                 }
-                println!("wrote TS client: {}", out_path.display());
+                println!("wrote {}: {}", label, out_path.display());
             } else {
-                print!("{}", ts);
+                print!("{}", content);
+            }
+        }
+        "replay-diff" => {
+            let ai_mode = args.iter().skip(2).any(|a| a == "--ai");
+            let paths: Vec<&str> = args
+                .iter()
+                .skip(2)
+                .filter(|a| !a.starts_with('-'))
+                .map(String::as_str)
+                .collect();
+            if paths.len() < 2 {
+                eprintln!("usage: nc replay-diff <expected.jsonl> <actual.jsonl> [--ai]");
+                exit(1);
+            }
+            let exp_raw = fs::read_to_string(paths[0]).unwrap_or_else(|e| {
+                eprintln!("failed to read {}: {}", paths[0], e);
+                exit(1);
+            });
+            let act_raw = fs::read_to_string(paths[1]).unwrap_or_else(|e| {
+                eprintln!("failed to read {}: {}", paths[1], e);
+                exit(1);
+            });
+            let exp_tr = replay_record::ReplayTranscript::from_jsonl(&exp_raw).unwrap_or_else(|e| {
+                eprintln!("invalid expected transcript {}: {}", paths[0], e);
+                exit(1);
+            });
+            let act_tr = replay_record::ReplayTranscript::from_jsonl(&act_raw).unwrap_or_else(|e| {
+                eprintln!("invalid actual transcript {}: {}", paths[1], e);
+                exit(1);
+            });
+            let to_steps = |tr: &replay_record::ReplayTranscript| -> Vec<replay_diff::TraceStep> {
+                tr.events
+                    .iter()
+                    .map(|ev| replay_diff::TraceStep {
+                        seq: ev.seq,
+                        kind: ev.kind.as_str().to_string(),
+                        key: ev.key.clone(),
+                        payload: ev.payload.clone(),
+                    })
+                    .collect()
+            };
+            let div = replay_diff::diff_traces(&to_steps(&exp_tr), &to_steps(&act_tr));
+            if ai_mode {
+                print!("{}", replay_diff::render_divergence_json(&div));
+            } else {
+                print!("{}", replay_diff::render_divergence_text(&div));
+            }
+            if !matches!(div, replay_diff::TraceDivergence::Matching) {
+                exit(1);
+            }
+        }
+        "ir" => {
+            let Some(path) = args.iter().skip(2).find(|a| !a.starts_with('-')) else {
+                eprintln!("usage: nc ir <file.nc>");
+                exit(1);
+            };
+            let (module, _) = match load_and_check_ctx(path, None) {
+                Ok(res) => res,
+                Err(diags) => {
+                    for d in &diags {
+                        term::eprint_diag(&d);
+                    }
+                    exit(1);
+                }
+            };
+            let mut ir_fns = Vec::new();
+            for f in &module.functions {
+                match native_ir::lower_fn_to_native(f) {
+                    Ok(nf) => {
+                        if let Err(e) = native_ir::verify_native_fn(&nf) {
+                            eprintln!("; ir verify failed for '{}': {}", f.name, e);
+                        } else {
+                            ir_fns.push(nf);
+                        }
+                    }
+                    Err(e) => {
+                        eprintln!("; skipped '{}': {}", f.name, e);
+                    }
+                }
+            }
+            let nm = native_ir::NativeModule {
+                name: module.name.clone(),
+                functions: ir_fns,
+            };
+            print!("{}", native_ir::render_native_ir(&nm));
+        }
+        "plan" => {
+            let ai_mode = args.iter().skip(2).any(|a| a == "--ai");
+            let paths: Vec<&str> = args
+                .iter()
+                .skip(2)
+                .filter(|a| !a.starts_with('-'))
+                .map(String::as_str)
+                .collect();
+            if paths.len() < 2 {
+                eprintln!("usage: nc plan <old.nc> <new.nc> [--ai]");
+                exit(1);
+            }
+            let (old_m, _) = match load_and_check_ctx(paths[0], None) {
+                Ok(res) => res,
+                Err(diags) => {
+                    print_diags(&diags, ai_mode);
+                    exit(1);
+                }
+            };
+            let (new_m, _) = match load_and_check_ctx(paths[1], None) {
+                Ok(res) => res,
+                Err(diags) => {
+                    print_diags(&diags, ai_mode);
+                    exit(1);
+                }
+            };
+            let prev_mf = fn_cache::build_fn_manifest(&old_m);
+            let next_mf = fn_cache::build_fn_manifest(&new_m);
+            let status_map = fn_cache::diff_fn_manifest(&prev_mf, &next_mf);
+            let mut all_fns = Vec::new();
+            let mut body_dirty = Vec::new();
+            let mut sig_dirty = Vec::new();
+            for (name, st) in &status_map {
+                all_fns.push(name.clone());
+                match st {
+                    fn_cache::FnCacheStatus::Hit => {}
+                    fn_cache::FnCacheStatus::BodyOnlyDirty => body_dirty.push(name.clone()),
+                    fn_cache::FnCacheStatus::SigDirty | fn_cache::FnCacheStatus::New => {
+                        sig_dirty.push(name.clone())
+                    }
+                }
+            }
+            let graph = fn_dep_graph::build_fn_dep_graph(&new_m);
+            let prop_set = fn_dep_graph::dirty_closure(&graph, &sig_dirty);
+            let propagated_dirty: Vec<String> = prop_set.into_iter().collect();
+            let plan = fn_emit_plan::compute_rebuild_plan(
+                &all_fns,
+                &body_dirty,
+                &sig_dirty,
+                &propagated_dirty,
+            );
+            if ai_mode {
+                print!("{}", fn_emit_plan::render_plan_json(&plan));
+            } else {
+                print!("{}", fn_emit_plan::render_plan_text(&plan));
             }
         }
         "task" => {
