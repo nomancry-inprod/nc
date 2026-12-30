@@ -2,11 +2,15 @@
 
 All notable changes to `nc` (Nomancry) are documented here.
 
-## [Unreleased]
-
-Commits on `main` after tag `v3.6.0` (`c594f18..HEAD`; `Cargo.toml` version is `3.6.0`):
+## [Unreleased] (`4.3.0` prep)
 
 ### Added
+- **Validated Types (`v4.1.0`)** (PR #52, `16e3466`): nominal numeric newtypes (`type T = i64 where ...`) with compile-time literal/widening checks (`E4101`–`E4106`), interval solver (`src/validated.rs`), and taint-discharging `T.parse()` / `T.new()` without `trust(...)`.
+- **AI Self-Repair (`v4.2.0`)** (PR #53, `4967e03`): deterministic zero-escalation `nc fix --preview/--safe [--ai]` (`src/repair.rs`) and `nc explain <CODE|--list> [--ai]`, refusing capability or taint escalations (`E204`, `E223`, `E216`).
+- **O(1) HTTP server reactor & zero-hop direct `await` (`v4.3.0`)** (PR #55, `5af3ee2`): upgraded `runtime/nc_http_serve.h` to `epoll` (Linux) / `kqueue` (macOS/BSD) with lazy-disarm (0 `epoll_ctl` per keep-alive request, 3.38x throughput & -62.2% p95 at 2,000 idle connections) and `poll()`/`WSAPoll()` fallback; batched 64-event `epoll_wait` in `runtime/nc_rt.h`; zero-hop direct `await foo(args)` in `src/codegen_c.rs` (530x faster direct `await`).
+- **Compiler & loop performance (`v4.3.0`)** (PR #54, `04042bb`): bounded-trip-count accumulator range analysis (`src/range_opt.rs`), branchless `nc_i64_select_fast` (`cmovne`/`csel`), default `-O0` dev builds (2.7x–5.4x faster), and `NC_CACHE_DIR` support in `rt_cache_dir()`.
+
+### Previous `main` highlights (since `v3.6.0`)
 - **Typed routing attributes** (`700bbdc`, 2026-12-29): added typed routing attributes with OpenAPI schema generation.
 - **CLI scaffold generators** (`3a594cf`, 2026-12-29): added `nc make model|controller|migration` generators.
 - **Built-in `nc_reflex` module** (PR #34, `a24252d`, 2026-12-29): embedded `nc_reflex` into `BUILTIN_MODULES` in `src/loader.rs` alongside `http_server`.
