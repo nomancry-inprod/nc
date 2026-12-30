@@ -470,13 +470,7 @@ fn word_at(text: &str, line_zero: usize, char_zero: usize) -> Option<String> {
     Some(line[start..end].to_string())
 }
 
-fn definition_line_col(
-    uri: &str,
-    text: &str,
-    line_zero: usize,
-    char_zero: usize,
-) -> Option<(usize, usize, usize)> {
-    let ident = word_at(text, line_zero, char_zero)?;
+fn find_symbol_in_module(uri: &str, text: &str, ident: &str) -> Option<(usize, usize, usize)> {
     let tokens = lexer::tokenize(uri, text).ok()?;
     let module = parser::parse_module(uri, &tokens).ok()?;
     for f in &module.functions {
@@ -553,6 +547,112 @@ fn definition_line_col(
                     ident.len(),
                 ));
             }
+        }
+    }
+    None
+}
+
+fn uri_to_fs_path(uri: &str) -> Option<std::path::PathBuf> {
+    let raw = uri.strip_prefix("file://")?;
+    let decoded = raw.replace("%20", " ").replace("%3A", ":").replace("%3a", ":");
+    #[cfg(windows)]
+    let path_str = if decoded.starts_with('/') && decoded.len() >= 3 && decoded.as_bytes()[2] == b':' {
+        &decoded[1..]
+    } else {
+        decoded.as_str()
+    };
+    #[cfg(not(windows))]
+    let path_str = decoded.as_str();
+    Some(std::path::PathBuf::from(path_str))
+}
+
+fn fs_path_to_uri(path: &std::path::Path) -> String {
+    let norm = path.to_string_lossy().replace('\\', "/");
+    if norm.starts_with('/') {
+        format!("file://{}", norm)
+    } else {
+        format!("file:///{}", norm)
+    }
+}
+
+fn definition_location(
+    uri: &str,
+    text: &str,
+    line_zero: usize,
+    char_zero: usize,
+    docs: &HashMap<String, String>,
+) -> Option<(String, usize, usize, usize)> {
+    let ident = word_at(text, line_zero, char_zero)?;
+    if let Some((dl, dc, len)) = find_symbol_in_module(uri, text, &ident) {
+        return Some((uri.to_string(), dl, dc, len));
+    }
+    // Cross-module resolution: inspect `import <mod>` statements and resolve sibling/dependency files.
+    let tokens = lexer::tokenize(uri, text).ok()?;
+    let module = parser::parse_module(uri, &tokens).ok()?;
+    let base_dir = uri_to_fs_path(uri).and_then(|p| p.parent().map(|d| d.to_path_buf()));
+
+    let mut candidate_uris: Vec<String> = Vec::new();
+    for imp in &module.imports {
+        let mod_name = &imp.name;
+        let suffix = format!("/{}.nc", mod_name);
+        let lib_suffix = format!("/{}/lib.nc", mod_name);
+        for open_uri in docs.keys() {
+            if open_uri != uri && (open_uri.ends_with(&suffix) || open_uri.ends_with(&lib_suffix)) {
+                candidate_uris.push(open_uri.clone());
+            }
+        }
+        if let Some(dir) = &base_dir {
+            for rel in [
+                format!("{}.nc", mod_name),
+                format!("{}/lib.nc", mod_name),
+                format!("src/{}.nc", mod_name),
+            ] {
+                let p = dir.join(&rel);
+                if p.is_file() {
+                    let u = fs_path_to_uri(&p);
+                    if !candidate_uris.contains(&u) {
+                        candidate_uris.push(u);
+                    }
+                }
+            }
+            // Also check nearest nc.toml `[dependencies]` for `mod_name = "<path>"`
+            let mut cur = Some(dir.as_path());
+            while let Some(d) = cur {
+                let manifest_path = d.join("nc.toml");
+                if manifest_path.is_file() {
+                    if let Ok(m) = crate::manifest::Manifest::load(&manifest_path) {
+                        if let Some(crate::manifest::DependencySpec::Path { path: dep_path }) =
+                            m.dependencies.get(mod_name)
+                        {
+                            let resolved = d.join(dep_path);
+                            if resolved.is_file() {
+                                let u = fs_path_to_uri(&resolved);
+                                if !candidate_uris.contains(&u) {
+                                    candidate_uris.push(u);
+                                }
+                            }
+                        }
+                    }
+                    break;
+                }
+                cur = d.parent();
+            }
+        }
+    }
+
+    for cand_uri in candidate_uris {
+        let cand_text = if let Some(buf) = docs.get(&cand_uri) {
+            buf.clone()
+        } else if let Some(p) = uri_to_fs_path(&cand_uri) {
+            match std::fs::read_to_string(&p) {
+                Ok(s) => s,
+                Err(_) => continue,
+            }
+        } else {
+            continue;
+        };
+        if let Some((dl, dc, len)) = find_symbol_in_module(&cand_uri, &cand_text, &ident) {
+            return Some((cand_uri, dl, dc, len));
         }
     }
     None
@@ -1736,13 +1836,13 @@ fn handle_lsp_message(msg: &str, docs: &mut HashMap<String, String>) -> (Vec<Str
                 let line = extract_json_u64(msg, "line").unwrap_or(0) as usize;
                 let character = extract_json_u64(msg, "character").unwrap_or(0) as usize;
                 let text = docs.get(&uri).cloned().unwrap_or_default();
-                let resp = if let Some((dl, dc, len)) =
-                    definition_line_col(&uri, &text, line, character)
+                let resp = if let Some((target_uri, dl, dc, len)) =
+                    definition_location(&uri, &text, line, character, docs)
                 {
                     format!(
                         "{{\"jsonrpc\":\"2.0\",\"id\":{},\"result\":{{\"uri\":\"{}\",\"range\":{{\"start\":{{\"line\":{},\"character\":{}}},\"end\":{{\"line\":{},\"character\":{}}}}}}}}}",
                         id_str,
-                        json_escape(&uri),
+                        json_escape(&target_uri),
                         dl,
                         dc,
                         dl,
@@ -2310,5 +2410,27 @@ pub fn main() -> i64 {
         );
         let (comp_resp, _) = handle_lsp_message(&comp_req, &mut docs);
         assert!(comp_resp[0].contains("Net.Http"), "{}", comp_resp[0]);
+    }
+
+    #[test]
+    fn test_cross_module_definition() {
+        let mut docs = HashMap::new();
+        let helper_uri = "file:///proj/math_helper.nc";
+        let helper_src = "mod math_helper\n\npub fn double_it(x: i64) -> i64 {\n    return x * 2\n}\n";
+        let main_uri = "file:///proj/main.nc";
+        let main_src = "mod main\nimport math_helper\n\npub fn run() -> i64 {\n    return double_it(21)\n}\n";
+        docs.insert(helper_uri.to_string(), helper_src.to_string());
+        docs.insert(main_uri.to_string(), main_src.to_string());
+
+        let def_req = format!(
+            r#"{{"jsonrpc":"2.0","id":42,"method":"textDocument/definition","params":{{"textDocument":{{"uri":"{}"}},"position":{{"line":4,"character":14}}}}}}"#,
+            main_uri
+        );
+        let (resp, _) = handle_lsp_message(&def_req, &mut docs);
+        assert!(
+            resp[0].contains(helper_uri) && resp[0].contains("\"line\":2"),
+            "expected cross-module definition in math_helper.nc line 2, got: {}",
+            resp[0]
+        );
     }
 }
