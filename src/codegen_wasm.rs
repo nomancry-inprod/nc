@@ -111,6 +111,8 @@ struct LocalInfo {
     index: u32,
     ty: ValType,
     is_float: bool,
+    is_str: bool,
+    is_vec: bool,
     struct_name: Option<String>,
     validated_name: Option<String>,
     res_ok_validated: Option<String>,
@@ -274,6 +276,14 @@ impl BodyBuilder {
         self.code.push(0x04);
         self.code.push(0x40);
         self.w("if");
+        self.indent += 1;
+        self.block_depth += 1;
+    }
+
+    fn if_result(&mut self, ty: ValType) {
+        self.code.push(0x04);
+        self.code.push(ty.byte());
+        self.w(format!("if (result {})", ty.wat()));
         self.indent += 1;
         self.block_depth += 1;
     }
@@ -777,12 +787,16 @@ impl WasmCompiler {
                     },
                     _ => None,
                 };
+                let is_str = matches!(p.ty, Type::Str);
+                let is_vec = matches!(p.ty, Type::Vec(_));
                 env.insert(
                     p.name.clone(),
                     LocalInfo {
                         index: i as u32,
                         ty: val_ty,
                         is_float,
+                        is_str,
+                        is_vec,
                         struct_name,
                         validated_name,
                         res_ok_validated,
@@ -889,12 +903,16 @@ impl WasmCompiler {
                 self.emit_expr(value, b, env)?;
                 self.coerce(b, val_ty, declared_ty);
                 b.local_set(idx);
+                let is_str = matches!(ty, Some(Type::Str)) || self.is_str_expr(value, env);
+                let is_vec = matches!(ty, Some(Type::Vec(_))) || self.is_vec_expr(value, env);
                 env.insert(
                     name.clone(),
                     LocalInfo {
                         index: idx,
                         ty: declared_ty,
                         is_float,
+                        is_str,
+                        is_vec,
                         struct_name: sname,
                         validated_name: vname,
                         res_ok_validated: res_ok_vname,
@@ -911,8 +929,50 @@ impl WasmCompiler {
                 self.coerce(b, val_ty, info.ty);
                 b.local_set(info.index);
             }
-            Stmt::IndexAssign { .. } => {
-                return Err("wasm codegen: assigning to a vec element is not supported".to_string());
+            Stmt::IndexAssign { target, value, .. } => {
+                let (object, index) = match &target.kind {
+                    ExprKind::Index { object, index } => (object.as_ref(), index.as_ref()),
+                    _ => {
+                        return Err(
+                            "wasm codegen: index assignment target must be an index expression"
+                                .to_string(),
+                        );
+                    }
+                };
+                if self.is_str_expr(object, env) {
+                    return Err("wasm codegen: cannot mutate immutable str by index".to_string());
+                }
+                self.emit_expr(object, b, env)?;
+                let l_hdr = b.alloc_local(ValType::I32);
+                b.op(0xA7, "i32.wrap_i64");
+                b.local_set(l_hdr);
+
+                let l_len = b.alloc_local(ValType::I64);
+                b.local_get(l_hdr);
+                b.i64_load(0);
+                b.local_set(l_len);
+
+                let l_idx = b.alloc_local(ValType::I64);
+                self.emit_expr(index, b, env)?;
+                b.local_set(l_idx);
+                self.emit_norm_index_or_trap(b, l_idx, l_len);
+
+                // addr = data_ptr + i32(l_idx) * 8
+                b.local_get(l_hdr);
+                b.i64_load(16);
+                b.op(0xA7, "i32.wrap_i64");
+                b.local_get(l_idx);
+                b.op(0xA7, "i32.wrap_i64");
+                b.i32_const(8);
+                b.op(0x6C, "i32.mul");
+                b.op(0x6A, "i32.add");
+
+                let (val_ty, _) = self.infer_expr_kind(value, env);
+                self.emit_expr(value, b, env)?;
+                if val_ty == ValType::F64 {
+                    b.op(0xBD, "i64.reinterpret_f64");
+                }
+                b.i64_store(0);
             }
             Stmt::FieldAssign {
                 object,
@@ -994,13 +1054,97 @@ impl WasmCompiler {
             Stmt::For {
                 var, iter, body, ..
             } => {
+                if !matches!(iter.kind, ExprKind::Range { .. }) && self.is_vec_expr(iter, env) {
+                    self.emit_expr(iter, b, env)?;
+                    let l_hdr = b.alloc_local(ValType::I32);
+                    b.op(0xA7, "i32.wrap_i64");
+                    b.local_set(l_hdr);
+
+                    let l_len = b.alloc_local(ValType::I64);
+                    b.local_get(l_hdr);
+                    b.i64_load(0);
+                    b.local_set(l_len);
+
+                    let l_data = b.alloc_local(ValType::I32);
+                    b.local_get(l_hdr);
+                    b.i64_load(16);
+                    b.op(0xA7, "i32.wrap_i64");
+                    b.local_set(l_data);
+
+                    let l_idx = b.alloc_local(ValType::I64);
+                    b.i64_const(0);
+                    b.local_set(l_idx);
+
+                    let l_var = b.alloc_local(ValType::I64);
+                    let prev = env.insert(
+                        var.clone(),
+                        LocalInfo {
+                            index: l_var,
+                            ty: ValType::I64,
+                            is_float: false,
+                            is_str: false,
+                            is_vec: false,
+                            struct_name: None,
+                            validated_name: None,
+                            res_ok_validated: None,
+                        },
+                    );
+
+                    b.block_void();
+                    let break_depth = b.block_depth;
+                    b.loop_void();
+
+                    b.local_get(l_idx);
+                    b.local_get(l_len);
+                    b.op(0x59, "i64.ge_s");
+                    b.br_if(1);
+
+                    // l_var = data[l_idx * 8]
+                    b.local_get(l_data);
+                    b.local_get(l_idx);
+                    b.op(0xA7, "i32.wrap_i64");
+                    b.i32_const(8);
+                    b.op(0x6C, "i32.mul");
+                    b.op(0x6A, "i32.add");
+                    b.i64_load(0);
+                    b.local_set(l_var);
+
+                    b.block_void();
+                    let continue_depth = b.block_depth;
+                    b.loops.push(LoopFrame {
+                        break_depth,
+                        continue_depth,
+                    });
+                    for s in body {
+                        self.emit_stmt(s, b, env, fn_ret)?;
+                    }
+                    b.loops.pop();
+                    b.end_block();
+
+                    b.local_get(l_idx);
+                    b.i64_const(1);
+                    b.op(0x7C, "i64.add");
+                    b.local_set(l_idx);
+                    b.br(0);
+
+                    b.end_block();
+                    b.end_block();
+
+                    if let Some(old) = prev {
+                        env.insert(var.clone(), old);
+                    } else {
+                        env.remove(var);
+                    }
+                    return Ok(());
+                }
+
                 let (start_e, end_e, inclusive) = match &iter.kind {
                     ExprKind::Range {
                         start,
                         end,
                         inclusive,
                     } => (start.as_ref(), end.as_ref(), *inclusive),
-                    _ => return Err("wasm codegen: only range 'for' loops are supported".to_string()),
+                    _ => return Err("wasm codegen: only range and vec 'for' loops are supported".to_string()),
                 };
                 let l_var = b.alloc_local(ValType::I64);
                 let l_end = b.alloc_local(ValType::I64);
@@ -1015,6 +1159,8 @@ impl WasmCompiler {
                         index: l_var,
                         ty: ValType::I64,
                         is_float: false,
+                        is_str: false,
+                        is_vec: false,
                         struct_name: None,
                         validated_name: None,
                         res_ok_validated: None,
@@ -1126,19 +1272,107 @@ impl WasmCompiler {
         env: &HashMap<String, LocalInfo>,
         fn_ret: &Type,
     ) -> Result<(), String> {
+        let mut is_result_match = false;
         for arm in arms {
             if arm.guard.is_some() {
                 return Err("wasm codegen: match arm guards are not yet lowered".to_string());
             }
-            if !matches!(
-                arm.pattern,
-                Pattern::ResOk(_) | Pattern::ResErr(_) | Pattern::Wildcard
-            ) {
-                return Err(format!(
-                    "wasm codegen: unsupported match pattern {:?}; only Ok(v), Err(e), and _ are supported",
-                    arm.pattern
-                ));
+            match &arm.pattern {
+                Pattern::ResOk(_) | Pattern::ResErr(_) => {
+                    is_result_match = true;
+                }
+                Pattern::Wildcard | Pattern::Int(_) | Pattern::Bind(_) => {}
+                Pattern::Or(pats)
+                    if !pats.is_empty() && pats.iter().all(|p| matches!(p, Pattern::Int(_))) => {}
+                _ => {
+                    return Err(format!(
+                        "wasm codegen: unsupported match pattern {:?}; only Ok(v), Err(e), integer literals, bindings, and _ are supported",
+                        arm.pattern
+                    ));
+                }
             }
+        }
+
+        if !is_result_match {
+            // Direct scalar i64 match (integer literals, OR-int patterns, bindings, wildcard).
+            let (scrut_ty, _) = self.infer_expr_kind(scrutinee, env);
+            self.emit_expr(scrutinee, b, env)?;
+            self.coerce(b, scrut_ty, ValType::I64);
+            let l_scrut = b.alloc_local(ValType::I64);
+            b.local_set(l_scrut);
+
+            let mut open_blocks = 0usize;
+            for (i, arm) in arms.iter().enumerate() {
+                let mut arm_env = env.clone();
+                match &arm.pattern {
+                    Pattern::Wildcard => {
+                        for s in &arm.body {
+                            self.emit_stmt(s, b, &mut arm_env, fn_ret)?;
+                        }
+                        break;
+                    }
+                    Pattern::Bind(bind_name) => {
+                        let l_bind = b.alloc_local(ValType::I64);
+                        b.local_get(l_scrut);
+                        b.local_set(l_bind);
+                        arm_env.insert(
+                            bind_name.clone(),
+                            LocalInfo {
+                                index: l_bind,
+                                ty: ValType::I64,
+                                is_float: false,
+                                is_str: false,
+                                is_vec: false,
+                                struct_name: None,
+                                validated_name: None,
+                                res_ok_validated: None,
+                            },
+                        );
+                        for s in &arm.body {
+                            self.emit_stmt(s, b, &mut arm_env, fn_ret)?;
+                        }
+                        break;
+                    }
+                    Pattern::Int(v) => {
+                        b.local_get(l_scrut);
+                        b.i64_const(*v);
+                        b.op(0x51, "i64.eq");
+                        b.if_void();
+                        open_blocks += 1;
+                        for s in &arm.body {
+                            self.emit_stmt(s, b, &mut arm_env, fn_ret)?;
+                        }
+                        if i + 1 < arms.len() {
+                            b.else_();
+                        }
+                    }
+                    Pattern::Or(pats) => {
+                        for (j, p) in pats.iter().enumerate() {
+                            if let Pattern::Int(v) = p {
+                                b.local_get(l_scrut);
+                                b.i64_const(*v);
+                                b.op(0x51, "i64.eq");
+                                if j > 0 {
+                                    b.op(0x72, "i32.or");
+                                }
+                            }
+                        }
+                        b.if_void();
+                        open_blocks += 1;
+                        for s in &arm.body {
+                            self.emit_stmt(s, b, &mut arm_env, fn_ret)?;
+                        }
+                        if i + 1 < arms.len() {
+                            b.else_();
+                        }
+                    }
+                    _ => unreachable!(),
+                }
+            }
+            for _ in 0..open_blocks {
+                b.end_block();
+            }
+            return Ok(());
         }
 
         let ok_validated = self.infer_res_ok_validated(scrutinee, env);
@@ -1187,6 +1421,8 @@ impl WasmCompiler {
                                 index: l_val,
                                 ty: ok_vt,
                                 is_float: ok_vt == ValType::F64,
+                                is_str: false,
+                                is_vec: false,
                                 struct_name: None,
                                 validated_name: ok_validated.clone(),
                                 res_ok_validated: None,
@@ -1217,6 +1453,8 @@ impl WasmCompiler {
                                 index: l_err,
                                 ty: ValType::I64,
                                 is_float: false,
+                                is_str: true,
+                                is_vec: false,
                                 struct_name: None,
                                 validated_name: None,
                                 res_ok_validated: None,
@@ -1335,6 +1573,297 @@ impl WasmCompiler {
         }
     }
 
+    fn is_str_expr(&self, expr: &Expr, env: &HashMap<String, LocalInfo>) -> bool {
+        match &expr.kind {
+            ExprKind::Str(_) => true,
+            ExprKind::Ident(n) => env.get(n).map(|i| i.is_str).unwrap_or(false),
+            ExprKind::Index { object, index } => {
+                matches!(index.kind, ExprKind::Range { .. }) && self.is_str_expr(object, env)
+            }
+            ExprKind::MethodCall {
+                receiver, method, ..
+            } => (method == "slice" || method == SLICE_METHOD || method == PY_SLICE_METHOD)
+                && self.is_str_expr(receiver, env),
+            ExprKind::Call { callee, .. } => callee == "str_slice",
+            ExprKind::If {
+                then_expr,
+                else_expr,
+                ..
+            } => self.is_str_expr(then_expr, env) || self.is_str_expr(else_expr, env),
+            _ => false,
+        }
+    }
+
+    fn is_vec_expr(&self, expr: &Expr, env: &HashMap<String, LocalInfo>) -> bool {
+        match &expr.kind {
+            ExprKind::VecLit { .. } => true,
+            ExprKind::Ident(n) => env.get(n).map(|i| i.is_vec).unwrap_or(false),
+            ExprKind::Index { object, index } => {
+                matches!(index.kind, ExprKind::Range { .. }) && self.is_vec_expr(object, env)
+            }
+            ExprKind::MethodCall {
+                receiver, method, ..
+            } => (method == "slice" || method == SLICE_METHOD || method == PY_SLICE_METHOD)
+                && self.is_vec_expr(receiver, env),
+            ExprKind::If {
+                then_expr,
+                else_expr,
+                ..
+            } => self.is_vec_expr(then_expr, env) || self.is_vec_expr(else_expr, env),
+            _ => false,
+        }
+    }
+
+    /// Normalize Pythonic negative index `l_idx` against `l_len`, trapping if out of bounds.
+    fn emit_norm_index_or_trap(&self, b: &mut BodyBuilder, l_idx: u32, l_len: u32) {
+        // if l_idx < 0 { l_idx = l_idx + l_len }
+        b.local_get(l_idx);
+        b.i64_const(0);
+        b.op(0x53, "i64.lt_s");
+        b.if_void();
+        b.local_get(l_idx);
+        b.local_get(l_len);
+        b.op(0x7C, "i64.add");
+        b.local_set(l_idx);
+        b.end_block();
+
+        // if l_idx < 0 || l_idx >= l_len { unreachable }
+        b.local_get(l_idx);
+        b.i64_const(0);
+        b.op(0x53, "i64.lt_s");
+        b.local_get(l_idx);
+        b.local_get(l_len);
+        b.op(0x59, "i64.ge_s");
+        b.op(0x72, "i32.or");
+        b.if_void();
+        b.op(0x00, "unreachable");
+        b.end_block();
+    }
+
+    /// Clamp Pythonic slice bounds `[l_start, l_end)` against `l_len`.
+    fn emit_clamp_slice(&self, b: &mut BodyBuilder, l_start: u32, l_end: u32, l_len: u32) {
+        for &l_bound in &[l_start, l_end] {
+            // if bound < 0 { bound += len }
+            b.local_get(l_bound);
+            b.i64_const(0);
+            b.op(0x53, "i64.lt_s");
+            b.if_void();
+            b.local_get(l_bound);
+            b.local_get(l_len);
+            b.op(0x7C, "i64.add");
+            b.local_set(l_bound);
+            b.end_block();
+            // if bound < 0 { bound = 0 }
+            b.local_get(l_bound);
+            b.i64_const(0);
+            b.op(0x53, "i64.lt_s");
+            b.if_void();
+            b.i64_const(0);
+            b.local_set(l_bound);
+            b.end_block();
+            // if bound > len { bound = len }
+            b.local_get(l_bound);
+            b.local_get(l_len);
+            b.op(0x55, "i64.gt_s");
+            b.if_void();
+            b.local_get(l_len);
+            b.local_set(l_bound);
+            b.end_block();
+        }
+        // if l_end < l_start { l_end = l_start }
+        b.local_get(l_end);
+        b.local_get(l_start);
+        b.op(0x53, "i64.lt_s");
+        b.if_void();
+        b.local_get(l_start);
+        b.local_set(l_end);
+        b.end_block();
+    }
+
+    fn emit_str_slice_packed(
+        &mut self,
+        str_expr: &Expr,
+        start_e: &Expr,
+        end_e: &Expr,
+        inclusive: bool,
+        b: &mut BodyBuilder,
+        env: &HashMap<String, LocalInfo>,
+    ) -> Result<Option<ValType>, String> {
+        self.emit_expr(str_expr, b, env)?;
+        let l_packed = b.alloc_local(ValType::I64);
+        b.local_set(l_packed);
+
+        let l_ptr = b.alloc_local(ValType::I64);
+        b.local_get(l_packed);
+        b.i64_const(32);
+        b.op(0x88, "i64.shr_u");
+        b.local_set(l_ptr);
+
+        let l_len = b.alloc_local(ValType::I64);
+        b.local_get(l_packed);
+        b.i64_const(0xFFFF_FFFF);
+        b.op(0x83, "i64.and");
+        b.local_set(l_len);
+
+        let l_start = b.alloc_local(ValType::I64);
+        self.emit_expr(start_e, b, env)?;
+        b.local_set(l_start);
+
+        let l_end = b.alloc_local(ValType::I64);
+        self.emit_expr(end_e, b, env)?;
+        if inclusive {
+            b.i64_const(1);
+            b.op(0x7C, "i64.add");
+        }
+        b.local_set(l_end);
+
+        self.emit_clamp_slice(b, l_start, l_end, l_len);
+
+        // ((ptr + start) << 32) | (end - start)
+        b.local_get(l_ptr);
+        b.local_get(l_start);
+        b.op(0x7C, "i64.add");
+        b.i64_const(32);
+        b.op(0x86, "i64.shl");
+        b.local_get(l_end);
+        b.local_get(l_start);
+        b.op(0x7D, "i64.sub");
+        b.op(0x84, "i64.or");
+        Ok(Some(ValType::I64))
+    }
+
+    fn emit_vec_slice(
+        &mut self,
+        vec_expr: &Expr,
+        start_e: &Expr,
+        end_e: &Expr,
+        inclusive: bool,
+        b: &mut BodyBuilder,
+        env: &HashMap<String, LocalInfo>,
+    ) -> Result<Option<ValType>, String> {
+        self.emit_expr(vec_expr, b, env)?;
+        let l_src_hdr = b.alloc_local(ValType::I32);
+        b.op(0xA7, "i32.wrap_i64");
+        b.local_set(l_src_hdr);
+
+        let l_len = b.alloc_local(ValType::I64);
+        b.local_get(l_src_hdr);
+        b.i64_load(0);
+        b.local_set(l_len);
+
+        let l_src_data = b.alloc_local(ValType::I32);
+        b.local_get(l_src_hdr);
+        b.i64_load(16);
+        b.op(0xA7, "i32.wrap_i64");
+        b.local_set(l_src_data);
+
+        let l_start = b.alloc_local(ValType::I64);
+        self.emit_expr(start_e, b, env)?;
+        b.local_set(l_start);
+
+        let l_end = b.alloc_local(ValType::I64);
+        self.emit_expr(end_e, b, env)?;
+        if inclusive {
+            b.i64_const(1);
+            b.op(0x7C, "i64.add");
+        }
+        b.local_set(l_end);
+
+        self.emit_clamp_slice(b, l_start, l_end, l_len);
+
+        let l_new_len = b.alloc_local(ValType::I64);
+        b.local_get(l_end);
+        b.local_get(l_start);
+        b.op(0x7D, "i64.sub");
+        b.local_set(l_new_len);
+
+        let l_new_cap = b.alloc_local(ValType::I64);
+        b.local_get(l_new_len);
+        b.i64_const(8);
+        b.op(0x53, "i64.lt_s");
+        b.if_result(ValType::I64);
+        b.i64_const(8);
+        b.else_();
+        b.local_get(l_new_len);
+        b.end_block();
+        b.local_set(l_new_cap);
+
+        // Allocate 24-byte header
+        let l_dst_hdr = b.alloc_local(ValType::I32);
+        b.global_get(0);
+        b.local_set(l_dst_hdr);
+        b.global_get(0);
+        b.i32_const(24);
+        b.op(0x6A, "i32.add");
+        b.global_set(0);
+
+        // Allocate data buffer: new_cap * 8
+        let l_dst_data = b.alloc_local(ValType::I32);
+        b.global_get(0);
+        b.local_set(l_dst_data);
+        b.global_get(0);
+        b.local_get(l_new_cap);
+        b.op(0xA7, "i32.wrap_i64");
+        b.i32_const(8);
+        b.op(0x6C, "i32.mul");
+        b.op(0x6A, "i32.add");
+        b.global_set(0);
+
+        // Populate header
+        b.local_get(l_dst_hdr);
+        b.local_get(l_new_len);
+        b.i64_store(0);
+        b.local_get(l_dst_hdr);
+        b.local_get(l_new_cap);
+        b.i64_store(8);
+        b.local_get(l_dst_hdr);
+        b.local_get(l_dst_data);
+        b.op(0xAD, "i64.extend_i32_u");
+        b.i64_store(16);
+
+        // Copy loop: k = 0..new_len
+        let l_k = b.alloc_local(ValType::I64);
+        b.i64_const(0);
+        b.local_set(l_k);
+        b.block_void();
+        b.loop_void();
+        b.local_get(l_k);
+        b.local_get(l_new_len);
+        b.op(0x59, "i64.ge_s");
+        b.br_if(1);
+
+        // dst_data[k*8] = src_data[(start + k)*8]
+        b.local_get(l_dst_data);
+        b.local_get(l_k);
+        b.op(0xA7, "i32.wrap_i64");
+        b.i32_const(8);
+        b.op(0x6C, "i32.mul");
+        b.op(0x6A, "i32.add");
+
+        b.local_get(l_src_data);
+        b.local_get(l_start);
+        b.local_get(l_k);
+        b.op(0x7C, "i64.add");
+        b.op(0xA7, "i32.wrap_i64");
+        b.i32_const(8);
+        b.op(0x6C, "i32.mul");
+        b.op(0x6A, "i32.add");
+        b.i64_load(0);
+        b.i64_store(0);
+
+        b.local_get(l_k);
+        b.i64_const(1);
+        b.op(0x7C, "i64.add");
+        b.local_set(l_k);
+        b.br(0);
+        b.end_block();
+        b.end_block();
+
+        b.local_get(l_dst_hdr);
+        b.op(0xAD, "i64.extend_i32_u");
+        Ok(Some(ValType::I64))
+    }
+
     fn infer_expr_kind(
         &self,
         expr: &Expr,
@@ -1347,6 +1876,19 @@ impl WasmCompiler {
                 None => (ValType::I64, None),
             },
             ExprKind::StructLit { name, .. } => (ValType::I64, Some(name.clone())),
+            ExprKind::If {
+                then_expr,
+                else_expr,
+                ..
+            } => {
+                let (tt, ts) = self.infer_expr_kind(then_expr, env);
+                let (et, _) = self.infer_expr_kind(else_expr, env);
+                if tt == ValType::F64 || et == ValType::F64 {
+                    (ValType::F64, None)
+                } else {
+                    (tt, ts)
+                }
+            }
             ExprKind::Unary { expr: inner, op } => match op {
                 UnaryOp::Neg => self.infer_expr_kind(inner, env),
                 UnaryOp::Not | UnaryOp::BitNot => (ValType::I64, None),
@@ -1609,6 +2151,27 @@ impl WasmCompiler {
                     }
                     return Ok(None);
                 }
+                if callee == "str_len" && args.len() == 1 {
+                    self.emit_expr(&args[0], b, env)?;
+                    b.i64_const(0xFFFF_FFFF);
+                    b.op(0x83, "i64.and");
+                    return Ok(Some(ValType::I64));
+                }
+                if callee == "str_slice" && args.len() == 3 {
+                    return self.emit_str_slice_packed(&args[0], &args[1], &args[2], false, b, env);
+                }
+                if callee == "len" && args.len() == 1 {
+                    if self.is_str_expr(&args[0], env) {
+                        self.emit_expr(&args[0], b, env)?;
+                        b.i64_const(0xFFFF_FFFF);
+                        b.op(0x83, "i64.and");
+                    } else {
+                        self.emit_expr(&args[0], b, env)?;
+                        b.op(0xA7, "i32.wrap_i64");
+                        b.i64_load(0);
+                    }
+                    return Ok(Some(ValType::I64));
+                }
 
                 if let Some((base_ty, dom)) = self.validated_types.get(callee).cloned() {
                     let target_vt = wasm_valtype(&base_ty);
@@ -1760,10 +2323,327 @@ impl WasmCompiler {
                         return self.emit_expr_opt(receiver, b, env);
                     }
                 }
+                if method == "len" && args.is_empty() {
+                    if self.is_str_expr(receiver, env) {
+                        self.emit_expr(receiver, b, env)?;
+                        b.i64_const(0xFFFF_FFFF);
+                        b.op(0x83, "i64.and");
+                    } else {
+                        self.emit_expr(receiver, b, env)?;
+                        b.op(0xA7, "i32.wrap_i64");
+                        b.i64_load(0);
+                    }
+                    return Ok(Some(ValType::I64));
+                }
+                if (method == "slice" || method == SLICE_METHOD) && args.len() == 2 {
+                    if self.is_str_expr(receiver, env) {
+                        return self.emit_str_slice_packed(
+                            receiver, &args[0], &args[1], false, b, env,
+                        );
+                    } else {
+                        return self.emit_vec_slice(receiver, &args[0], &args[1], false, b, env);
+                    }
+                }
+                if method == PY_SLICE_METHOD && args.len() == 5 {
+                    // args = [has_start, start, has_end, end, step]
+                    let hs = matches!(args[0].kind, ExprKind::Int(1));
+                    let he = matches!(args[2].kind, ExprKind::Int(1));
+                    let step_is_one = matches!(args[4].kind, ExprKind::Int(1));
+                    if !step_is_one {
+                        return Err("wasm codegen: Pythonic slice with step != 1 is not yet lowered".to_string());
+                    }
+                    let zero_expr = Expr { kind: ExprKind::Int(0), span: receiver.span };
+                    let len_expr = Expr {
+                        kind: ExprKind::MethodCall {
+                            receiver: receiver.clone(),
+                            method: "len".to_string(),
+                            args: vec![],
+                        },
+                        span: receiver.span,
+                    };
+                    let start_e = if hs { &args[1] } else { &zero_expr };
+                    let end_e = if he { &args[3] } else { &len_expr };
+                    if self.is_str_expr(receiver, env) {
+                        return self.emit_str_slice_packed(receiver, start_e, end_e, false, b, env);
+                    } else {
+                        return self.emit_vec_slice(receiver, start_e, end_e, false, b, env);
+                    }
+                }
+                if method == "push" && args.len() == 1 {
+                    self.emit_expr(receiver, b, env)?;
+                    let l_hdr = b.alloc_local(ValType::I32);
+                    b.op(0xA7, "i32.wrap_i64");
+                    b.local_set(l_hdr);
+
+                    let l_len = b.alloc_local(ValType::I64);
+                    b.local_get(l_hdr);
+                    b.i64_load(0);
+                    b.local_set(l_len);
+
+                    let l_cap = b.alloc_local(ValType::I64);
+                    b.local_get(l_hdr);
+                    b.i64_load(8);
+                    b.local_set(l_cap);
+
+                    let l_data = b.alloc_local(ValType::I32);
+                    b.local_get(l_hdr);
+                    b.i64_load(16);
+                    b.op(0xA7, "i32.wrap_i64");
+                    b.local_set(l_data);
+
+                    // Grow if len >= cap
+                    b.local_get(l_len);
+                    b.local_get(l_cap);
+                    b.op(0x59, "i64.ge_s");
+                    b.if_void();
+
+                    let l_new_cap = b.alloc_local(ValType::I64);
+                    b.local_get(l_cap);
+                    b.i64_const(0);
+                    b.op(0x57, "i64.le_s");
+                    b.if_result(ValType::I64);
+                    b.i64_const(8);
+                    b.else_();
+                    b.local_get(l_cap);
+                    b.i64_const(2);
+                    b.op(0x7E, "i64.mul");
+                    b.end_block();
+                    b.local_set(l_new_cap);
+
+                    let l_new_data = b.alloc_local(ValType::I32);
+                    b.global_get(0);
+                    b.local_set(l_new_data);
+                    b.global_get(0);
+                    b.local_get(l_new_cap);
+                    b.op(0xA7, "i32.wrap_i64");
+                    b.i32_const(8);
+                    b.op(0x6C, "i32.mul");
+                    b.op(0x6A, "i32.add");
+                    b.global_set(0);
+
+                    // Copy old elements [0..len)
+                    let l_k = b.alloc_local(ValType::I64);
+                    b.i64_const(0);
+                    b.local_set(l_k);
+                    b.block_void();
+                    b.loop_void();
+                    b.local_get(l_k);
+                    b.local_get(l_len);
+                    b.op(0x59, "i64.ge_s");
+                    b.br_if(1);
+
+                    b.local_get(l_new_data);
+                    b.local_get(l_k);
+                    b.op(0xA7, "i32.wrap_i64");
+                    b.i32_const(8);
+                    b.op(0x6C, "i32.mul");
+                    b.op(0x6A, "i32.add");
+
+                    b.local_get(l_data);
+                    b.local_get(l_k);
+                    b.op(0xA7, "i32.wrap_i64");
+                    b.i32_const(8);
+                    b.op(0x6C, "i32.mul");
+                    b.op(0x6A, "i32.add");
+                    b.i64_load(0);
+                    b.i64_store(0);
+
+                    b.local_get(l_k);
+                    b.i64_const(1);
+                    b.op(0x7C, "i64.add");
+                    b.local_set(l_k);
+                    b.br(0);
+                    b.end_block();
+                    b.end_block();
+
+                    b.local_get(l_hdr);
+                    b.local_get(l_new_cap);
+                    b.i64_store(8);
+                    b.local_get(l_hdr);
+                    b.local_get(l_new_data);
+                    b.op(0xAD, "i64.extend_i32_u");
+                    b.i64_store(16);
+                    b.local_get(l_new_data);
+                    b.local_set(l_data);
+
+                    b.end_block(); // end if len >= cap
+
+                    // data[len * 8] = val
+                    b.local_get(l_data);
+                    b.local_get(l_len);
+                    b.op(0xA7, "i32.wrap_i64");
+                    b.i32_const(8);
+                    b.op(0x6C, "i32.mul");
+                    b.op(0x6A, "i32.add");
+                    let (vt, _) = self.infer_expr_kind(&args[0], env);
+                    self.emit_expr(&args[0], b, env)?;
+                    if vt == ValType::F64 {
+                        b.op(0xBD, "i64.reinterpret_f64");
+                    }
+                    b.i64_store(0);
+
+                    // hdr.len = len + 1
+                    b.local_get(l_hdr);
+                    b.local_get(l_len);
+                    b.i64_const(1);
+                    b.op(0x7C, "i64.add");
+                    b.i64_store(0);
+                    return Ok(None);
+                }
+                if method == "pop" && args.is_empty() {
+                    self.emit_expr(receiver, b, env)?;
+                    let l_hdr = b.alloc_local(ValType::I32);
+                    b.op(0xA7, "i32.wrap_i64");
+                    b.local_set(l_hdr);
+
+                    let l_len = b.alloc_local(ValType::I64);
+                    b.local_get(l_hdr);
+                    b.i64_load(0);
+                    b.local_set(l_len);
+
+                    // Trap on pop from empty vec
+                    b.local_get(l_len);
+                    b.i64_const(0);
+                    b.op(0x57, "i64.le_s");
+                    b.if_void();
+                    b.op(0x00, "unreachable");
+                    b.end_block();
+
+                    let l_new_len = b.alloc_local(ValType::I64);
+                    b.local_get(l_len);
+                    b.i64_const(1);
+                    b.op(0x7D, "i64.sub");
+                    b.local_set(l_new_len);
+
+                    b.local_get(l_hdr);
+                    b.local_get(l_new_len);
+                    b.i64_store(0);
+
+                    b.local_get(l_hdr);
+                    b.i64_load(16);
+                    b.op(0xA7, "i32.wrap_i64");
+                    b.local_get(l_new_len);
+                    b.op(0xA7, "i32.wrap_i64");
+                    b.i32_const(8);
+                    b.op(0x6C, "i32.mul");
+                    b.op(0x6A, "i32.add");
+                    b.i64_load(0);
+                    return Ok(Some(ValType::I64));
+                }
                 Err(format!(
                     "wasm codegen: method call '.{}()' is not yet lowered",
                     method
                 ))
+            }
+            ExprKind::VecLit { elems, .. } => {
+                let len = elems.len() as i64;
+                let cap = if len < 8 { 8 } else { len };
+                let l_hdr = b.alloc_local(ValType::I32);
+                b.global_get(0);
+                b.local_set(l_hdr);
+                b.global_get(0);
+                b.i32_const(24);
+                b.op(0x6A, "i32.add");
+                b.global_set(0);
+
+                let l_data = b.alloc_local(ValType::I32);
+                b.global_get(0);
+                b.local_set(l_data);
+                b.global_get(0);
+                b.i32_const((cap * 8) as i32);
+                b.op(0x6A, "i32.add");
+                b.global_set(0);
+
+                b.local_get(l_hdr);
+                b.i64_const(len);
+                b.i64_store(0);
+                b.local_get(l_hdr);
+                b.i64_const(cap);
+                b.i64_store(8);
+                b.local_get(l_hdr);
+                b.local_get(l_data);
+                b.op(0xAD, "i64.extend_i32_u");
+                b.i64_store(16);
+
+                for (i, elem) in elems.iter().enumerate() {
+                    b.local_get(l_data);
+                    let (et, _) = self.infer_expr_kind(elem, env);
+                    self.emit_expr(elem, b, env)?;
+                    if et == ValType::F64 {
+                        b.op(0xBD, "i64.reinterpret_f64");
+                    }
+                    b.i64_store((i * 8) as u32);
+                }
+
+                b.local_get(l_hdr);
+                b.op(0xAD, "i64.extend_i32_u");
+                Ok(Some(ValType::I64))
+            }
+            ExprKind::Index { object, index } => {
+                if let ExprKind::Range {
+                    start,
+                    end,
+                    inclusive,
+                } = &index.kind
+                {
+                    if self.is_str_expr(object, env) {
+                        return self.emit_str_slice_packed(
+                            object, start, end, *inclusive, b, env,
+                        );
+                    } else {
+                        return self.emit_vec_slice(object, start, end, *inclusive, b, env);
+                    }
+                }
+                if self.is_str_expr(object, env) {
+                    return Err("wasm codegen: single-byte str indexing is not yet lowered; use str slicing s[a..b]".to_string());
+                }
+                self.emit_expr(object, b, env)?;
+                let l_hdr = b.alloc_local(ValType::I32);
+                b.op(0xA7, "i32.wrap_i64");
+                b.local_set(l_hdr);
+
+                let l_len = b.alloc_local(ValType::I64);
+                b.local_get(l_hdr);
+                b.i64_load(0);
+                b.local_set(l_len);
+
+                let l_idx = b.alloc_local(ValType::I64);
+                self.emit_expr(index, b, env)?;
+                b.local_set(l_idx);
+                self.emit_norm_index_or_trap(b, l_idx, l_len);
+
+                b.local_get(l_hdr);
+                b.i64_load(16);
+                b.op(0xA7, "i32.wrap_i64");
+                b.local_get(l_idx);
+                b.op(0xA7, "i32.wrap_i64");
+                b.i32_const(8);
+                b.op(0x6C, "i32.mul");
+                b.op(0x6A, "i32.add");
+                b.i64_load(0);
+                Ok(Some(ValType::I64))
+            }
+            ExprKind::If {
+                cond,
+                then_expr,
+                else_expr,
+            } => {
+                let (tt, _) = self.infer_expr_kind(then_expr, env);
+                let (et, _) = self.infer_expr_kind(else_expr, env);
+                let res_ty = if tt == ValType::F64 || et == ValType::F64 {
+                    ValType::F64
+                } else {
+                    tt
+                };
+                self.emit_cond_i32(cond, b, env)?;
+                b.if_result(res_ty);
+                self.emit_expr(then_expr, b, env)?;
+                self.coerce(b, tt, res_ty);
+                b.else_();
+                self.emit_expr(else_expr, b, env)?;
+                self.coerce(b, et, res_ty);
+                b.end_block();
+                Ok(Some(res_ty))
             }
             _ => Err("wasm codegen: unsupported expression kind".to_string()),
         }
@@ -2094,6 +2974,21 @@ impl WasmCompiler {
                 }
             },
             _ => {
+                if self.is_str_expr(arg, env) {
+                    let l_s = b.alloc_local(ValType::I64);
+                    self.emit_expr(arg, b, env)?;
+                    b.local_set(l_s);
+                    b.local_get(l_s);
+                    b.i64_const(32);
+                    b.op(0x88, "i64.shr_u");
+                    b.op(0xA7, "i32.wrap_i64");
+                    b.local_get(l_s);
+                    b.i64_const(0xFFFF_FFFF);
+                    b.op(0x83, "i64.and");
+                    b.op(0xA7, "i32.wrap_i64");
+                    b.call(self.fn_write_str, "__write_str");
+                    return Ok(());
+                }
                 let (ty, _) = self.infer_expr_kind(arg, env);
                 self.emit_expr(arg, b, env)?;
                 if ty == ValType::F64 {
@@ -2557,9 +3452,9 @@ pub fn check_ratio(x: f64) -> f64 {
     fn rejects_unsupported_match_pattern_honestly() {
         let src = r#"mod bad
 
-pub fn f(x: i64) -> i64 {
-    match x {
-        1 => { return 1 }
+pub fn f(s: str) -> i64 {
+    match s {
+        "hello" => { return 1 }
         _ => { return 0 }
     }
     return 0
@@ -2568,5 +3463,46 @@ pub fn f(x: i64) -> i64 {
         let m = parse(src);
         let err = compile_to_wasm(&m, WasmTarget::Browser).unwrap_err();
         assert!(err.contains("unsupported match pattern"), "{}", err);
+    }
+
+    #[test]
+    fn lowers_pythonic_vec_str_slice_if_expr_and_int_match() {
+        let src = r#"mod pywasm
+
+pub fn test_vec_ops() -> i64 {
+    let v = [10, 20, 30]
+    v.push(40)
+    v.push(50)
+    v[1] = 25
+    let last = v[-1]
+    let popped = v.pop()
+    let sub = v[1..3]
+    let sum = 0
+    for x in sub {
+        sum = sum + x
+    }
+    return last + popped + sum + v.len()
+}
+
+pub fn test_str_and_control(n: i64) -> i64 {
+    let s = "nomancry-wasm"
+    let sl = s[0..8]
+    let bonus = if n > 5 { 100 } else { 10 }
+    let tag = 0
+    match n {
+        1 => { tag = 1 }
+        2 | 3 => { tag = 23 }
+        _ => { tag = 99 }
+    }
+    return sl.len() + bonus + tag
+}
+"#;
+        let m = parse(src);
+        let bin = compile_to_wasm(&m, WasmTarget::Browser).expect("compile pythonic wasm");
+        assert_eq!(&bin[0..8], &[0x00, 0x61, 0x73, 0x6D, 0x01, 0x00, 0x00, 0x00]);
+        let wat = emit_wat(&m, WasmTarget::Browser).expect("emit pythonic wat");
+        assert!(wat.contains("if (result i64)"), "{}", wat);
+        assert!(wat.contains("(export \"test_vec_ops\")"), "{}", wat);
+        assert!(wat.contains("(export \"test_str_and_control\")"), "{}", wat);
     }
 }
