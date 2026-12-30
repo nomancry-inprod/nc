@@ -4,7 +4,10 @@ All notable changes to `nc` (Nomancry) are documented here.
 
 ## [Unreleased]
 
+## [4.5.0] - 2026-12-31
+
 ### Added
+- **Escaped f-string quotes and dict comprehensions** (PR #88, `9b68ac0`): added support for escaped quotes inside f-strings and dict comprehension syntax `{ k: v for ... }`.
 - **Tuple return types, literals, and `let` destructuring** (PR #86, `b0611ce`): added `(T0, T1, ...)` tuple types synthesized as deduplicated structural structs in `src/parser.rs`, tuple literals in `return` and typed `let` bindings, and `let (a, b) = expr` destructuring with `mut` and `_` wildcards while keeping `for (k, v) in m` unchanged.
 - **Default parameters and compile-time keyword arguments** (PR #84, `8699c99`): added pure-const default parameter values and `name = expr` keyword arguments in `src/parser.rs` with forward/backward call resolution, f-string interpolation support, and rejection of mutable/dynamic defaults, required-after-default, positional-after-keyword, unknown, duplicate, and missing arguments.
 - **List comprehensions** (PR #71, `32b1f71`): added `[expr for x in xs]` and `[expr for x in xs if cond]` syntax in `src/parser.rs`, desugaring to `xs.map(...)` and `xs.filter(...).map(...)` with inferred closure types.
@@ -18,6 +21,15 @@ All notable changes to `nc` (Nomancry) are documented here.
 - **Policy and sandbox flag forwarding in `nc -c`/`--eval`** (PR #83, `0913d03`): forwarded `--allow`, `--deny`, `--os-sandbox`, `--os-sandbox-strict`, `--sandbox-ro`, and `--sandbox-rw` in `cmd_eval` via `nc run` on a temporary `.nc` file while preserving the fast in-process path when no policy flags are passed.
 - **Deferred close checking for `with` on linear structs** (PR #77, `5528740`): updated `src/checker.rs` to check `Stmt::Defer` bodies at `Stmt::Scope` exit in LIFO order instead of immediately at declaration, fixing false `E219_USE_AFTER_MOVE` errors inside `with` blocks while rejecting moves before close.
 - **Pythonic CLI and parser hardening**: handled `//` comments and nested f-string quotes inside `split_eval_stmts`, clamped bracket depth to zero, rejected unknown flags passed before inline code in `cmd_eval`, guarded direct `.nc` forwarding with `!is_unknown_flag`, and reset `no_as_cast` inside parenthesized expressions in `src/parser.rs`.
+
+### Performance (Waves 3–9)
+- **Runtime CPUID AES-NI dispatch & overlapping tail loader** (PR #63, #81): hardware-accelerated keyed map hashing with SipHash-1-3 fallback and OOB-safe overlapping `n <= 8` tail loader (`nc_siphash_aesni` **-27.3%** `Ir` in Wave 7, `Bcm` **-81.8%** in Wave 9).
+- **16-way SSE2 SwissTable & single-load group probing** (PR #69, #85): replaced hash-index probing with 16-way SSE2 SwissTable (`nc_swiss_group_t` single-load reuse) and portable `NC_SWISS_USE_SSE2=0` fallback across `NC_MAP_OPS`, `NC_DEFINE_STR_MAP_FAST_OPS`, and `NC_DEFINE_I64_FLAT_MAP`.
+- **Per-map bump key arena, stack keys & `str_len` folding** (PR #68, #70, #81): bump-allocated short map keys with `all_keys_arena` fast-drop, 1-byte length prefix + branchless `nc_eq_bytes_exact`, `nc_fmt_lit_i64_stack` including `str_len(k)` (`keys.format_len` **0.117x** Blood), and O(1) slab length check before inline short-key scan in `nc_eq_str_hash` (PR #89).
+- **Partitioned inline-metadata small-string slab & JSON fast paths** (PR #70, #74, #81): 16-slot inline-metadata slab (`0x00FFU` general / `0xFF00U` reserved for `nc_str_dup_len`) + Tier-2 freelist, single pre-reserve + unchecked `nc_strbuf_push_*_fast`, and peeled `nc_fmt_u64_rev` (`hashmap-nc` `Bcm` **-33.3%** to `19,719` = **0.811x** Blood; `main` `Bcm` **-58.7%**).
+- **Outlined cold paths & high-32 `i64` hash** (PR #74, #81, #85, #89): `NC_RT_NOINLINE` outlined COW/insert/miss paths in `NC_MAP_OPS`, `NC_DEFINE_STR_MAP_FAST_OPS`, and `NC_DEFINE_I64_FLAT_MAP`, fused `get_slot`/`set_slot` upsert with miss-only hash stores, and high-32 multiplicative `nc_eq_i64_hash`.
+- **Verified live profiler results vs `Blood 0.0.27`** (`ncp-benchmark` Run `52807492617`, Clang 18.1.3, 36 runs, 0 leaks, 100% checksums): `keys.format_len` **0.117x**, `json.decode_hot` **0.579x**, `json_rt` **0.654x** (`Ir` **0.550x**, `Bcm` **0.487x**), `secure` **0.689x** (upsert **0.670x**), `json.roundtrip` **0.703x**, `long` **0.725x**, `json.decode_vec`/`decode_index` **0.729x/0.736x**, `json.encode_len` **0.835x**, `map` **0.842x**, `hashmap` **0.873x** (`Ir` **0.525x**, `Bcm` **0.811x**), `keys.direct_read`/`cached_read` **0.964x/0.974x**.
+- **Test fix** (PR #89): updated stale `tests/derive_json.rs::checker_rejects_map_field_derive` diagnostic assertion to include `, validated types` (48/48 targeted Cargo tests pass).
 
 ## [4.4.0] - 2026-12-30
 
