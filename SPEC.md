@@ -524,6 +524,26 @@ Syntax on the right-hand side of `let`:
 - Duplicate literal keys are rejected at parse time; heterogeneous entry values are rejected during type checking.
 - Immutable bindings populate a temporary `__nc_map_<n>` via `.set(k, v)` before assigning `name`; mutable bindings populate `name` directly.
 
+## Dict Comprehensions
+
+Syntax on the right-hand side of `let`:
+`let [mut] name [: map[K, V]] = { k_expr: v_expr for x in iter (if cond) }`
+
+- Lowers directly to a `Stmt::For` loop calling `.set(k_expr, v_expr)` on a temporary map binding with no closures, supporting enclosing capabilities, mutable outer variables, and range iterables.
+- Key and value types are inferred when both expressions are literal types; otherwise an explicit `: map[K, V]` annotation is required.
+- Empty untyped `[]` iterables are rejected with a hint to use `vec[T]()`.
+
+## Vector Slicing
+
+Pythonic slice syntax for `vec[T]`:
+`xs[start:end]`, `xs[:end]`, `xs[start:]`, `xs[start:end:step]`, `xs[-3:]`, `xs[::-1]`
+
+- Lowers to `PY_SLICE_METHOD` (`[:]`) and calls UB-free `NAME##_py_slice` / `nc_py_slice_bounds` in `runtime/nc_rt.h`.
+- Negative bounds resolve relative to `len` and clamp safely across `INT64_MIN`..`INT64_MAX`. Negative steps use unsigned magnitude arithmetic to avoid overflow when `step == INT64_MIN`.
+- `step == 0` traps cleanly at runtime.
+- Slicing `vec[T]` where `T` is linear or slicing a non-vec value is rejected at compile time.
+- Existing strict range slicing `xs[start..end]` (`SLICE_METHOD`) is unchanged.
+
 ## Vector Negative Indexing
 
 For `vec[T]`, negative indices resolve relative to `len` via `nc_resolve_vec_idx(idx, len, &out)` in `runtime/nc_rt.h` (for example, `xs[-1]` reads the last element). Out-of-bounds indices including `INT64_MIN` trap cleanly without signed integer overflow. `at_unchecked` and `map[i64, V]` keys are unchanged.
