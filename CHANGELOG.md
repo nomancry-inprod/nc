@@ -4,6 +4,13 @@ All notable changes to `nc` (Nomancry) are documented here.
 
 ## [Unreleased]
 
+## [0.0.43] - 2026-12-31
+
+### Fixed
+- **Release binaries (`release.yml`)**: replaced missing `examples/hello.nc` copy with an inline smoke-test fixture so all 5 platform builds (Linux x86_64/arm64, macOS arm64/x86_64, Windows x86_64) succeed, and switched Linux x86_64 runner to `ubuntu-22.04` (`glibc 2.35`) to eliminate `GLIBC_2.39 not found` warnings on Debian 12 / Ubuntu 22.04+.
+- **`nc init --template backend`**: removed extra blank line so freshly generated projects pass `nc fmt --check`.
+- **`nc fmt --diff`**: stripped leading `/` from absolute paths so headers no longer print `--- a//...`.
+
 ### Added
 - **UB-free Pythonic `vec[T]` slicing** (PR #91, `d1dfb86`): added `xs[start:end:step]` (including `xs[:3]`, `xs[2:]`, `xs[-3:]`, `xs[:-1]`, `xs[::2]`, `xs[::-1]`) backed by `nc_py_slice_bounds` and `NAME##_py_slice` in `runtime/nc_rt.h`, trapping on `step == 0` and preserving strict `xs[start..end]` slices.
 
