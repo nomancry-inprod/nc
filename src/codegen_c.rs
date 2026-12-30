@@ -161,6 +161,7 @@ pub fn emit_c_modular(
         loop_strbufs: Vec::new(),
         ephemeral_stack_keys: Vec::new(),
         eligible_stack_key_lets: HashSet::new(),
+        eligible_borrowed_uwo_lets: HashSet::new(),
         temp_drops: Vec::new(),
         returned_payloads: HashSet::new(),
         moved_locals: HashSet::new(),
@@ -268,6 +269,7 @@ pub fn emit_with_hook_all_options_ex(
         loop_strbufs: Vec::new(),
         ephemeral_stack_keys: Vec::new(),
         eligible_stack_key_lets: HashSet::new(),
+        eligible_borrowed_uwo_lets: HashSet::new(),
         temp_drops: Vec::new(),
         returned_payloads: HashSet::new(),
         moved_locals: HashSet::new(),
@@ -877,6 +879,8 @@ struct CGen<'a> {
     ephemeral_stack_keys: Vec<HashMap<String, Option<(String, String, String, String)>>>,
     /// Spans of `Stmt::Let` in active blocks that passed conservative stack-key escape analysis.
     eligible_stack_key_lets: HashSet<Span>,
+    /// Spans of `Stmt::Let` initialized from `vec.get(idx).unwrap_or("lit")` where `vec` is not mutated in the block.
+    eligible_borrowed_uwo_lets: HashSet<Span>,
     /// Owned temporaries, with their C type, to release after the statement.
     temp_drops: Vec<Vec<(String, String)>>,
     /// Payload expressions that leave the function inside a returned value. They
@@ -2932,6 +2936,26 @@ impl<'a> CGen<'a> {
                 let idx_j = self.fresh_tmp("eq_mj");
                 let found = self.fresh_tmp("eq_found");
                 let keq = self.fresh_tmp("eq_keq");
+                if matches!((k.as_ref(), v.as_ref()), (Type::I64, Type::I64)) {
+                    let map_c = self.c_type(&Type::Map(k.clone(), v.clone()));
+                    let opt_v = self.fresh_tmp("eq_ov");
+                    self.out.push_str(&format!(
+                        "{indent}if (({a})->len != ({b})->len) {{ {ok_var} = false; }} else if (({a})->ctrl) {{\n"
+                    ));
+                    self.out.push_str(&format!(
+                        "{indent}    for (int64_t {idx_i} = 0; {idx_i} < ({a})->icap && {ok_var}; {idx_i}++) {{\n"
+                    ));
+                    self.out.push_str(&format!(
+                        "{indent}        if (!({a})->ctrl[{idx_i}]) continue;\n"
+                    ));
+                    self.out.push_str(&format!(
+                        "{indent}        nc_opt_i64 {opt_v} = {map_c}_get(({b}), ({a})->slots[{idx_i}].key);\n"
+                    ));
+                    self.out.push_str(&format!(
+                        "{indent}        if (!{opt_v}.is_some || {opt_v}.value != ({a})->slots[{idx_i}].val) {{ {ok_var} = false; }}\n"
+                    ));
+                    self.out.push_str(&format!("{indent}    }}\n{indent}}}\n"));
+                } else {
                 self.out.push_str(&format!(
                     "{indent}if (({a})->len != ({b})->len) {{ {ok_var} = false; }} else {{\n"
                 ));
@@ -2971,6 +2995,7 @@ impl<'a> CGen<'a> {
                     "{indent}        if (!{found}) {{ {ok_var} = false; }}\n"
                 ));
                 self.out.push_str(&format!("{indent}    }}\n{indent}}}\n"));
+                }
             }
             _ => unreachable!("filtered by is_trait_derive_supported_ty"),
         }
@@ -3111,19 +3136,35 @@ impl<'a> CGen<'a> {
                 self.out.push_str(
                     "    if (nc_strbuf_push(sb, \"{\", 1u) != 0) return -1;\n",
                 );
-                self.out.push_str(&format!(
-                    "    for (int64_t {idx} = 0; {idx} < ({expr})->len; {idx}++) {{\n"
-                ));
-                self.out.push_str(&format!(
-                    "        if ({idx} > 0) {{ if (nc_strbuf_push(sb, \", \", 2u) != 0) return -1; }}\n"
-                ));
-                self.emit_debug_write(k, &format!("({expr})->entries[{idx}].key"));
+                if matches!((k.as_ref(), v.as_ref()), (Type::I64, Type::I64)) {
+                    self.out.push_str(&format!(
+                        "    for (int64_t {idx} = 0; {idx} < ({expr})->len; {idx}++) {{\n"
+                    ));
+                    self.out.push_str(&format!(
+                        "        if ({idx} > 0) {{ if (nc_strbuf_push(sb, \", \", 2u) != 0) return -1; }}\n"
+                    ));
+                    self.emit_debug_write(k, &format!("({expr})->slots[({expr})->order[{idx}]].key"));
+                    self.out.push_str(
+                        "        if (nc_strbuf_push(sb, \": \", 2u) != 0) return -1;\n",
+                    );
+                    self.emit_debug_write(v, &format!("({expr})->slots[({expr})->order[{idx}]].val"));
+                    self.out.push_str("    }\n");
+                } else {
+                    self.out.push_str(&format!(
+                        "    for (int64_t {idx} = 0; {idx} < ({expr})->len; {idx}++) {{\n"
+                    ));
+                    self.out.push_str(&format!(
+                        "        if ({idx} > 0) {{ if (nc_strbuf_push(sb, \", \", 2u) != 0) return -1; }}\n"
+                    ));
+                    self.emit_debug_write(k, &format!("({expr})->entries[{idx}].key"));
+                    self.out.push_str(
+                        "        if (nc_strbuf_push(sb, \": \", 2u) != 0) return -1;\n",
+                    );
+                    self.emit_debug_write(v, &format!("({expr})->entries[{idx}].val"));
+                    self.out.push_str("    }\n");
+                }
                 self.out.push_str(
-                    "        if (nc_strbuf_push(sb, \": \", 2u) != 0) return -1;\n",
-                );
-                self.emit_debug_write(v, &format!("({expr})->entries[{idx}].val"));
-                self.out.push_str(
-                    "    }\n    if (nc_strbuf_push(sb, \"}\", 1u) != 0) return -1;\n",
+                    "    if (nc_strbuf_push(sb, \"}\", 1u) != 0) return -1;\n",
                 );
             }
             _ => unreachable!("filtered by is_trait_derive_supported_ty"),
@@ -3544,9 +3585,17 @@ impl<'a> CGen<'a> {
                     "{indent}{h_var} = nc_hash_mix_u64({h_var}, (uint64_t)({expr})->len);\n"
                 ));
                 self.out.push_str(&format!("{indent}uint64_t {acc} = 0ULL;\n"));
-                self.out.push_str(&format!(
-                    "{indent}for (int64_t {idx} = 0; {idx} < ({expr})->len; {idx}++) {{\n"
-                ));
+                let is_flat_i64 = matches!((k.as_ref(), v.as_ref()), (Type::I64, Type::I64));
+                if is_flat_i64 {
+                    self.out.push_str(&format!(
+                        "{indent}if (({expr})->ctrl) for (int64_t {idx} = 0; {idx} < ({expr})->icap; {idx}++) {{\n"
+                    ));
+                    self.out.push_str(&format!("{indent}    if (!({expr})->ctrl[{idx}]) continue;\n"));
+                } else {
+                    self.out.push_str(&format!(
+                        "{indent}for (int64_t {idx} = 0; {idx} < ({expr})->len; {idx}++) {{\n"
+                    ));
+                }
                 self.out.push_str(&format!(
                     "{indent}    uint64_t {kh} = UINT64_C(14695981039346656037);\n"
                 ));
@@ -3554,8 +3603,9 @@ impl<'a> CGen<'a> {
                     "{indent}    uint64_t {vh} = UINT64_C(14695981039346656037);\n"
                 ));
                 let inner_indent = format!("{indent}    ");
-                self.emit_hash_into(k, &format!("({expr})->entries[{idx}].key"), &kh, &inner_indent);
-                self.emit_hash_into(v, &format!("({expr})->entries[{idx}].val"), &vh, &inner_indent);
+                let arr = if is_flat_i64 { "slots" } else { "entries" };
+                self.emit_hash_into(k, &format!("({expr})->{arr}[{idx}].key"), &kh, &inner_indent);
+                self.emit_hash_into(v, &format!("({expr})->{arr}[{idx}].val"), &vh, &inner_indent);
                 self.out.push_str(&format!(
                     "{indent}    {acc} ^= ({kh} ^ ({vh} * UINT64_C(11400714819323198485)));\n"
                 ));
@@ -4534,37 +4584,54 @@ impl<'a> CGen<'a> {
                             && !field.name.contains('\\')
                     });
                 if can_speculative_fast {
-                    self.out.push_str("    {\n        const char* __fp = p + 1;\n        const char* __fp_end = end ? end : (raw + nc_str_len_fast(raw));\n        if (__fp > __fp_end) goto __nc_fp_fail;\n");
+                    let emit_lit_match = |ptr: &str, bytes: &[u8]| -> String {
+                        bytes
+                            .iter()
+                            .enumerate()
+                            .map(|(i, &b)| match b {
+                                b'\'' => format!("{ptr}[{i}] == '\\''"),
+                                b'\\' => format!("{ptr}[{i}] == '\\\\'"),
+                                0x20..=0x7e => format!("{ptr}[{i}] == '{}'", b as char),
+                                _ => format!("(unsigned char){ptr}[{i}] == 0x{b:02x}u"),
+                            })
+                            .collect::<Vec<_>>()
+                            .join(" && ")
+                    };
+                    self.out.push_str("    {\n        const char* __fp = p + 1;\n        if (end && __fp >= end) goto __nc_fp_fail;\n");
                     for (fi, field) in s.fields.iter().enumerate() {
                         let fname = &field.name;
-                        let key_lit_len = fname.len() + 3;
+                        let key_bytes = format!("\"{fname}\":");
+                        let key_lit_len = key_bytes.len();
+                        let key_cond = emit_lit_match("__fp", key_bytes.as_bytes());
                         if fi > 0 {
-                            self.out.push_str("        if (*__fp != ',') goto __nc_fp_fail;\n        __fp++;\n");
+                            self.out.push_str("        if ((end && __fp >= end) || *__fp != ',') goto __nc_fp_fail;\n        __fp++;\n");
                         }
                         self.out.push_str(&format!(
-                            "        if ((size_t)(__fp_end - __fp) < {key_lit_len}u || memcmp(__fp, \"\\\"{fname}\\\":\", {key_lit_len}u) != 0) goto __nc_fp_fail;\n        __fp += {key_lit_len}u;\n"
+                            "        if ((end && (size_t)(end - __fp) < {key_lit_len}u) || !({key_cond})) goto __nc_fp_fail;\n        __fp += {key_lit_len}u;\n"
                         ));
                         match field.ty {
                             Type::I64 => {
                                 self.out.push_str(&format!(
-                                    "        {{ int __fp_neg = 0; if (*__fp == '-') {{ __fp_neg = 1; __fp++; }} if (*__fp == '0') {{ __fp++; if (*__fp == '.' || *__fp == 'e' || *__fp == 'E' || (*__fp >= '0' && *__fp <= '9')) goto __nc_fp_fail; out.{fname} = 0; }} else if (*__fp >= '1' && *__fp <= '9') {{ uint64_t __fp_acc = (uint64_t)(*__fp - '0'); uint64_t __fp_lim = __fp_neg ? ((uint64_t)INT64_MAX + 1u) : (uint64_t)INT64_MAX; __fp++; while (*__fp >= '0' && *__fp <= '9') {{ uint64_t __fp_d = (uint64_t)(*__fp - '0'); if (__fp_acc > (__fp_lim - __fp_d) / 10u) goto __nc_fp_fail; __fp_acc = __fp_acc * 10u + __fp_d; __fp++; }} if (*__fp == '.' || *__fp == 'e' || *__fp == 'E') goto __nc_fp_fail; out.{fname} = __fp_neg ? (__fp_acc == (uint64_t)INT64_MAX + 1u ? INT64_MIN : -(int64_t)__fp_acc) : (int64_t)__fp_acc; }} else goto __nc_fp_fail; }}\n"
+                                    "        {{ int __fp_neg = 0; if (end && __fp >= end) goto __nc_fp_fail; if (*__fp == '-') {{ __fp_neg = 1; __fp++; if (end && __fp >= end) goto __nc_fp_fail; }} if (*__fp == '0') {{ __fp++; if ((!end || __fp < end) && (*__fp == '.' || *__fp == 'e' || *__fp == 'E' || (*__fp >= '0' && *__fp <= '9'))) goto __nc_fp_fail; out.{fname} = 0; }} else if (*__fp >= '1' && *__fp <= '9') {{ uint64_t __fp_acc = (uint64_t)(*__fp - '0'); uint64_t __fp_lim = __fp_neg ? ((uint64_t)INT64_MAX + 1u) : (uint64_t)INT64_MAX; __fp++; while ((!end || __fp < end) && *__fp >= '0' && *__fp <= '9') {{ uint64_t __fp_d = (uint64_t)(*__fp - '0'); if (__fp_acc > (__fp_lim - __fp_d) / 10u) goto __nc_fp_fail; __fp_acc = __fp_acc * 10u + __fp_d; __fp++; }} if ((!end || __fp < end) && (*__fp == '.' || *__fp == 'e' || *__fp == 'E')) goto __nc_fp_fail; out.{fname} = __fp_neg ? (__fp_acc == (uint64_t)INT64_MAX + 1u ? INT64_MIN : -(int64_t)__fp_acc) : (int64_t)__fp_acc; }} else goto __nc_fp_fail; }}\n"
                                 ));
                             }
                             Type::Bool => {
+                                let true_cond = emit_lit_match("__fp", b"true");
+                                let false_cond = emit_lit_match("__fp", b"false");
                                 self.out.push_str(&format!(
-                                    "        if ((size_t)(__fp_end - __fp) >= 4u && memcmp(__fp, \"true\", 4u) == 0) {{ out.{fname} = true; __fp += 4u; }} else if ((size_t)(__fp_end - __fp) >= 5u && memcmp(__fp, \"false\", 5u) == 0) {{ out.{fname} = false; __fp += 5u; }} else goto __nc_fp_fail;\n"
+                                    "        if ((!end || (size_t)(end - __fp) >= 4u) && ({true_cond})) {{ out.{fname} = true; __fp += 4u; }} else if ((!end || (size_t)(end - __fp) >= 5u) && ({false_cond})) {{ out.{fname} = false; __fp += 5u; }} else goto __nc_fp_fail;\n"
                                 ));
                             }
                             Type::Str => {
                                 self.out.push_str(&format!(
-                                    "        {{ if (*__fp != '\"') goto __nc_fp_fail; __fp++; const char* __fp_ss = __fp; for (;;) {{ unsigned char __fp_ch = (unsigned char)*__fp; if (__fp_ch == '\"') break; if (__fp_ch < 0x20u || __fp_ch >= 0x80u || __fp_ch == '\\\\') goto __nc_fp_fail; __fp++; }} size_t __fp_slen = (size_t)(__fp - __fp_ss); __fp++; char* __fp_buf = (char*)malloc(__fp_slen + 1u); if (!__fp_buf) nc_oom(); if (__fp_slen) memcpy(__fp_buf, __fp_ss, __fp_slen); __fp_buf[__fp_slen] = '\\0'; out.{fname} = nc_str_own_cap(__fp_buf, __fp_slen, __fp_slen + 1u); }}\n"
+                                    "        {{ if ((end && __fp >= end) || *__fp != '\"') goto __nc_fp_fail; __fp++; const char* __fp_ss = __fp; const unsigned char* __fp_u = (const unsigned char*)__fp; if (end) {{ const unsigned char* __fp_e = (const unsigned char*)end; while ((size_t)(__fp_e - __fp_u) >= 8u) {{ uint64_t __w; memcpy(&__w, __fp_u, 8u); uint64_t __bad = ((__w - 0x2020202020202020ULL) | __w); uint64_t __xq = __w ^ 0x2222222222222222ULL; uint64_t __xs = __w ^ 0x5c5c5c5c5c5c5c5cULL; uint64_t __hq = (__xq - 0x0101010101010101ULL) & ~__xq; uint64_t __hs = (__xs - 0x0101010101010101ULL) & ~__xs; if (((__bad | __hq | __hs) & 0x8080808080808080ULL) != 0ULL) break; __fp_u += 8u; }} while (__fp_u < __fp_e) {{ unsigned int __c = *__fp_u; if (__c - 0x20u >= 0x60u || __c == '\"' || __c == '\\\\') break; __fp_u++; }} if (__fp_u >= __fp_e || *__fp_u != '\"') goto __nc_fp_fail; }} else {{ for (;;) {{ unsigned int __c0 = __fp_u[0]; if (__c0 - 0x20u >= 0x60u || __c0 == '\"' || __c0 == '\\\\') break; unsigned int __c1 = __fp_u[1]; if (__c1 - 0x20u >= 0x60u || __c1 == '\"' || __c1 == '\\\\') {{ __fp_u += 1u; break; }} unsigned int __c2 = __fp_u[2]; if (__c2 - 0x20u >= 0x60u || __c2 == '\"' || __c2 == '\\\\') {{ __fp_u += 2u; break; }} unsigned int __c3 = __fp_u[3]; if (__c3 - 0x20u >= 0x60u || __c3 == '\"' || __c3 == '\\\\') {{ __fp_u += 3u; break; }} __fp_u += 4u; }} if (*__fp_u != '\"') goto __nc_fp_fail; }} __fp = (const char*)__fp_u; size_t __fp_slen = (size_t)(__fp - __fp_ss); __fp++; char* __fp_buf = (char*)malloc(__fp_slen + 1u); if (!__fp_buf) nc_oom(); if (__fp_slen) memcpy(__fp_buf, __fp_ss, __fp_slen); __fp_buf[__fp_slen] = '\\0'; out.{fname} = nc_str_own_cap(__fp_buf, __fp_slen, __fp_slen + 1u); }}\n"
                                 ));
                             }
                             _ => unreachable!(),
                         }
                     }
                     self.out.push_str(&format!(
-                        "        if (*__fp != '}}') goto __nc_fp_fail;\n        __fp++;\n        if (!end) {{ while (*__fp == ' ' || *__fp == '\\t' || *__fp == '\\r' || *__fp == '\\n') __fp++; if (*__fp != '\\0' || (size_t)(__fp - raw) > (size_t)NC_MAX_PARSE_BYTES) goto __nc_fp_fail; }}\n        return {res_ct}_ok(out);\n    __nc_fp_fail:;\n"
+                        "        if ((end && __fp >= end) || *__fp != '}}') goto __nc_fp_fail;\n        __fp++;\n        if (!end) {{ while (*__fp == ' ' || *__fp == '\\t' || *__fp == '\\r' || *__fp == '\\n') __fp++; if (*__fp != '\\0' || (size_t)(__fp - raw) > (size_t)NC_MAX_PARSE_BYTES) goto __nc_fp_fail; }} else if (__fp != end) goto __nc_fp_fail;\n        return {res_ct}_ok(out);\n    __nc_fp_fail:;\n"
                     ));
                     for field in &s.fields {
                         if matches!(field.ty, Type::Str) {
@@ -5476,6 +5543,10 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     self.out.push_str(&format!(
                         "NC_DEFINE_MAP_REC({name}, {kc}, {vc}, {opt_c}, {eq_fn}, {k_inc}, {k_dec}, {v_inc}, {v_dec}, {vc}_release)\n"
                     ));
+                } else if matches!((k.as_ref(), v.as_ref()), (Type::I64, Type::I64)) {
+                    self.out.push_str(&format!(
+                        "NC_DEFINE_I64_FLAT_MAP({name}, {vc}, {opt_c}, {v_inc}, {v_dec})\n"
+                    ));
                 } else {
                     self.out.push_str(&format!(
                         "NC_DEFINE_MAP({}, {}, {}, {}, {}, {}, {}, {}, {})\n",
@@ -6132,6 +6203,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
         self.loop_strbufs.clear();
         self.ephemeral_stack_keys.clear();
         self.eligible_stack_key_lets.clear();
+        self.eligible_borrowed_uwo_lets.clear();
         self.fn_locals.clear();
         self.zeroize_scopes.push(Vec::new());
         self.defer_scopes.push(Vec::new());
@@ -6651,6 +6723,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
         self.loop_strbufs.clear();
                 self.ephemeral_stack_keys.clear();
                 self.eligible_stack_key_lets.clear();
+        self.eligible_borrowed_uwo_lets.clear();
             self.fn_locals.clear();
                 self.zeroize_scopes.push(Vec::new());
                 self.defer_scopes.push(Vec::new());
@@ -6707,6 +6780,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
         self.loop_strbufs.clear();
             self.ephemeral_stack_keys.clear();
             self.eligible_stack_key_lets.clear();
+        self.eligible_borrowed_uwo_lets.clear();
             self.fn_locals.clear();
             self.zeroize_scopes.push(Vec::new());
             self.defer_scopes.push(Vec::new());
@@ -7845,7 +7919,145 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
 
     /// True when the value of `kind` is read out of something that still owns it,
     /// so whoever keeps it must take a reference of its own.
+    fn is_borrowed_str_uwo<'b>(&self, kind: &'b ExprKind) -> Option<&'b str> {
+        if let ExprKind::MethodCall { receiver, method, args } = kind {
+            if method == "unwrap_or" && args.len() == 1 && self.is_immortal_str_expr(&args[0].kind) {
+                if let ExprKind::MethodCall { receiver: cont, method: gm, .. } = &receiver.kind {
+                    if matches!(gm.as_str(), "get" | "first" | "last") {
+                        if let ExprKind::Ident(vec_name) = &cont.kind {
+                            if matches!(
+                                self.type_info.expr_types.get(&cont.span),
+                                Some(Type::Vec(elem)) if **elem == Type::Str
+                            ) {
+                                return Some(vec_name.as_str());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        None
+    }
+
+    fn expr_mutates_ident(e: &Expr, target: &str) -> bool {
+        match &e.kind {
+            ExprKind::MethodCall { receiver, method, args } => {
+                if let ExprKind::Ident(r) = &receiver.kind {
+                    if r == target
+                        && !matches!(method.as_str(), "get" | "len" | "is_empty" | "first" | "last")
+                    {
+                        return true;
+                    }
+                }
+                Self::expr_mutates_ident(receiver, target)
+                    || args.iter().any(|a| Self::expr_mutates_ident(a, target))
+            }
+            ExprKind::Call { args, .. } => args.iter().any(|a| Self::expr_mutates_ident(a, target)),
+            ExprKind::Binary { left, right, .. } => {
+                Self::expr_mutates_ident(left, target) || Self::expr_mutates_ident(right, target)
+            }
+            ExprKind::Unary { expr: inner, .. } => Self::expr_mutates_ident(inner, target),
+            ExprKind::Index { object, index } => {
+                Self::expr_mutates_ident(object, target) || Self::expr_mutates_ident(index, target)
+            }
+            ExprKind::FieldAccess { object, .. } => Self::expr_mutates_ident(object, target),
+            ExprKind::Try(inner) => Self::expr_mutates_ident(inner, target),
+            ExprKind::MatchExpr { scrutinee, arms } => {
+                Self::expr_mutates_ident(scrutinee, target)
+                    || arms.iter().any(|a| Self::expr_mutates_ident(&a.expr, target))
+            }
+            ExprKind::If { cond, then_expr, else_expr } => {
+                Self::expr_mutates_ident(cond, target)
+                    || Self::expr_mutates_ident(then_expr, target)
+                    || Self::expr_mutates_ident(else_expr, target)
+            }
+            ExprKind::StructLit { fields, .. } => {
+                fields.iter().any(|(_, v)| Self::expr_mutates_ident(v, target))
+            }
+            ExprKind::VecLit { elems, .. } => {
+                elems.iter().any(|v| Self::expr_mutates_ident(v, target))
+            }
+            ExprKind::Int(_) | ExprKind::Float(_) | ExprKind::Bool(_) | ExprKind::Str(_) | ExprKind::Ident(_) => false,
+            _ => true,
+        }
+    }
+
+    fn stmts_mutate_ident(stmts: &[Stmt], target: &str) -> bool {
+        for s in stmts {
+            match s {
+                Stmt::Assign { name, value, .. } => {
+                    if name == target || Self::expr_mutates_ident(value, target) {
+                        return true;
+                    }
+                }
+                Stmt::IndexAssign { target: tgt, value, .. } => {
+                    if Self::expr_mentions_ident(tgt, target)
+                        || Self::expr_mutates_ident(value, target)
+                    {
+                        return true;
+                    }
+                }
+                Stmt::FieldAssign { object, value, .. } => {
+                    if object == target || Self::expr_mutates_ident(value, target) {
+                        return true;
+                    }
+                }
+                Stmt::Let { value, .. } => {
+                    if Self::expr_mutates_ident(value, target) {
+                        return true;
+                    }
+                }
+                Stmt::Expr { expr, .. } => {
+                    if Self::expr_mutates_ident(expr, target) {
+                        return true;
+                    }
+                }
+                Stmt::Return { value: Some(v), .. } => {
+                    if Self::expr_mutates_ident(v, target) {
+                        return true;
+                    }
+                }
+                Stmt::Return { value: None, .. } | Stmt::Break { .. } | Stmt::Continue { .. } => {}
+                Stmt::While { cond, body, .. } => {
+                    if Self::expr_mutates_ident(cond, target) || Self::stmts_mutate_ident(body, target) {
+                        return true;
+                    }
+                }
+                Stmt::For { iter, body, .. } => {
+                    if Self::expr_mutates_ident(iter, target) || Self::stmts_mutate_ident(body, target) {
+                        return true;
+                    }
+                }
+                Stmt::If { cond, then_body, else_body, .. } => {
+                    if Self::expr_mutates_ident(cond, target)
+                        || Self::stmts_mutate_ident(then_body, target)
+                        || Self::stmts_mutate_ident(else_body, target)
+                    {
+                        return true;
+                    }
+                }
+                Stmt::Match { scrutinee, arms, .. } => {
+                    if Self::expr_mutates_ident(scrutinee, target)
+                        || arms.iter().any(|a| Self::stmts_mutate_ident(&a.body, target))
+                    {
+                        return true;
+                    }
+                }
+                Stmt::Defer { body, .. } => {
+                    if Self::stmts_mutate_ident(std::slice::from_ref(body.as_ref()), target) {
+                        return true;
+                    }
+                }
+                _ => return true,
+            }
+        }
+        false
+    }
+
     fn borrows(&self, kind: &ExprKind) -> bool {
+        if self.is_borrowed_str_uwo(kind).is_some() {
+            return true;
+        }
         match kind {
             // `vec.first()` and `vec.last()` hand out the element itself, like `get`.
             ExprKind::MethodCall { receiver, method, .. }
@@ -8497,6 +8709,12 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                             added.push(*span);
                         }
                     }
+                } else if let Some(vec_name) = self.is_borrowed_str_uwo(&value.kind) {
+                    if name != vec_name && !Self::stmts_mutate_ident(&stmts[i + 1..], vec_name) {
+                        if self.eligible_borrowed_uwo_lets.insert(*span) {
+                            added.push(*span);
+                        }
+                    }
                 }
             }
         }
@@ -8507,6 +8725,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
         self.ephemeral_stack_keys.pop();
         for sp in added {
             self.eligible_stack_key_lets.remove(sp);
+            self.eligible_borrowed_uwo_lets.remove(sp);
         }
     }
 
@@ -8597,10 +8816,14 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     }
                     _ => None,
                 };
-                let skip_for_borrow = dyn_coerce.is_none()
+                let skip_for_uwo_borrow = dyn_coerce.is_none()
                     && !*mutable
-                    && matches!(&value.kind, ExprKind::Ident(_))
-                    && self.perceus.can_skip_rc_inc(&f.name, &val_c);
+                    && self.eligible_borrowed_uwo_lets.contains(span);
+                let skip_for_borrow = skip_for_uwo_borrow
+                    || (dyn_coerce.is_none()
+                        && !*mutable
+                        && matches!(&value.kind, ExprKind::Ident(_))
+                        && self.perceus.can_skip_rc_inc(&f.name, &val_c));
                 let needs_inc = dyn_coerce.is_none()
                     && is_managed
                     && self.borrows(&value.kind)
@@ -9157,18 +9380,30 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                             } else {
                                 iter_c
                             };
+                            let iter_c = if **k == Type::Str {
+                                format!("{map_c}_promote_arena_for_iter({iter_c})")
+                            } else {
+                                iter_c
+                            };
                             self.out.push_str(&format!(
                                 "{}    {} {} = {};\n",
                                 pad, map_c, mtmp, iter_c
                             ));
                             self.end_temp_drops(indent + 1);
+                            let is_flat_i64 = matches!((k.as_ref(), v.as_ref()), (Type::I64, Type::I64));
+                            let arr = if is_flat_i64 { "slots" } else { "entries" };
                             self.out.push_str(&format!(
                                 "{}    for (int64_t {} = 0; {} < {}->len; {}++) {{\n",
                                 pad, idx_tmp, idx_tmp, mtmp, idx_tmp
                             ));
+                            let slot_idx = if is_flat_i64 {
+                                format!("{mtmp}->order[{idx_tmp}]")
+                            } else {
+                                idx_tmp.clone()
+                            };
                             self.out.push_str(&format!(
-                                "{}        {} {} = {}->entries[{}].key;\n",
-                                pad, key_c, var, mtmp, idx_tmp
+                                "{}        {} {} = {}->{}[{}].key;\n",
+                                pad, key_c, var, mtmp, arr, slot_idx
                             ));
                             if let Some(vv) = val_var {
                                 let val_ty = self
@@ -9179,8 +9414,8 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                                     .unwrap_or_else(|| (**v).clone());
                                 let val_c = self.c_type(&val_ty);
                                 self.out.push_str(&format!(
-                                    "{}        {} {} = {}->entries[{}].val;\n",
-                                    pad, val_c, vv, mtmp, idx_tmp
+                                    "{}        {} {} = {}->{}[{}].val;\n",
+                                    pad, val_c, vv, mtmp, arr, slot_idx
                                 ));
                             }
                             let iter_scope = vec![(mtmp.clone(), map_c.clone())];
@@ -12559,7 +12794,8 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         let rtmp = self.fresh_tmp("opt_val");
                         prelude.push_str(&format!("{pad}{recv_c} {ttmp} = {rc};\n"));
                         prelude.push_str(&format!("{pad}{elem_c} {rtmp};\n"));
-                        let ok_val = if elem_managed {
+                        let borrowed_str_uwo = self.is_borrowed_str_uwo(&expr.kind).is_some();
+                        let ok_val = if elem_managed && !borrowed_str_uwo {
                             format!("{elem_c}_inc({ttmp}.value)")
                         } else {
                             format!("{ttmp}.value")
@@ -12569,7 +12805,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         self.temp_drops.push(Vec::new());
                         let mut def_c = self.emit_expr(&args[0], f, indent + 1, &mut def_prelude);
                         let else_drops = self.temp_drops.pop().unwrap_or_default();
-                        if elem_managed && self.borrows(&args[0].kind) {
+                        if elem_managed && !borrowed_str_uwo && self.borrows(&args[0].kind) {
                             def_c = format!("{elem_c}_inc({def_c})");
                         }
                         prelude.push_str(&def_prelude);
@@ -13494,6 +13730,8 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 let saved_ephemeral_stack_keys = std::mem::take(&mut self.ephemeral_stack_keys);
                 let saved_eligible_stack_key_lets =
                     std::mem::take(&mut self.eligible_stack_key_lets);
+                let saved_eligible_borrowed_uwo_lets =
+                    std::mem::take(&mut self.eligible_borrowed_uwo_lets);
                 let saved_scopes = std::mem::take(&mut self.scope_stack);
                 let saved_mocks = std::mem::take(&mut self.mock_stack);
                 let saved_temps = std::mem::take(&mut self.temp_drops);
@@ -13587,6 +13825,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 self.hoisted_str_lens = saved_hoisted_str_lens;
                 self.ephemeral_stack_keys = saved_ephemeral_stack_keys;
                 self.eligible_stack_key_lets = saved_eligible_stack_key_lets;
+                self.eligible_borrowed_uwo_lets = saved_eligible_borrowed_uwo_lets;
                 self.scope_stack = saved_scopes;
                 self.mock_stack = saved_mocks;
                 self.temp_drops = saved_temps;
