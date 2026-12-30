@@ -1,6 +1,8 @@
 <p align="center">
-  <img src="docs/assets/logo.jpg" width="140" alt="Nomancry logo" style="border-radius: 18px;">
+  <img src="docs/assets/logo.jpg" width="140" alt="Nomancry logo">
 </p>
+
+<h1 align="center">Nomancry (<code>nc</code>)</h1>
 
 <p align="center">
   <b>A systems language where every function declares what it can touch.</b>
@@ -8,47 +10,56 @@
 
 <p align="center">
   <a href="https://nomancry-inprod.github.io/nomancry/playground">Try it in your browser</a> ·
-  <a href="#get-started">Get started</a> ·
+  <a href="#install">Install</a> ·
   <a href="https://nomancry-inprod.github.io/nomancry/">Docs</a> ·
   <a href="https://nomancry-inprod.github.io/nomancry/th/">ภาษาไทย</a> ·
   <a href="https://nomancry-inprod.github.io/nomancry/zh/">中文</a>
 </p>
 
-> [!WARNING]
-> **NC's cryptography has not been independently audited.** Read [Known limits](#known-limits) before you use it for anything sensitive.
+NC is built for code that AI agents write and people review. If a function reads files, uses the network or starts a process, its signature says so, and the compiler rejects it otherwise.
 
-NC is built for code that AI agents write and people review. It compiles to C99 and runs on Linux, macOS and Windows. The compiler is written in Rust with no external crates.
+```nc
+pub fn save(path: str, text: str) -> res[i64, str]
+    uses [FS.Write]
+{
+    return fs_write(path, text)
+}
+```
 
-- **Visible side effects.** A function that reads files, uses the network or starts a process must say so in its signature. The compiler rejects it otherwise.
-- **Tainted AI output.** Model replies have the type `untrusted[str]`. They can't reach a shell command or a file path until your code explicitly trusts them.
+- **Visible side effects.** Capabilities can be as narrow as `FS.Read("./public/*")` or `Net.Https("api.example.com")`.
+- **Tainted AI output.** Model replies have the type `untrusted[str]` and can't reach a shell command until your code validates or explicitly trusts them.
 - **Contracts that find bugs.** Write `pre` and `post` conditions, and `nc fuzz` searches for inputs that break them.
 - **Short reviews.** `nc audit --diff` lists the permissions a change adds, and can stop CI until a person approves them.
-- **Made for agents.** Errors are available as JSON with a suggested fix, and an MCP server is built in.
 
-> [!TIP]
-> **Using an AI coding agent?** Point it to [`nomancry-inprod/ncp-skills`](https://github.com/nomancry-inprod/ncp-skills) (`SKILL.md` guides and [`llms.txt`](https://github.com/nomancry-inprod/ncp-skills/blob/main/llms.txt)) for writing, auditing, and shipping NC code. For working on the compiler itself, read [AGENTS.md](AGENTS.md).
+NC compiles to C99 and runs on Linux, macOS and Windows. It can also target WebAssembly. The compiler is written in Rust with no external crates.
 
-## Get started
+> [!WARNING]
+> NC's cryptography has not been independently audited. Read [Known limits](#known-limits) before you use it for anything sensitive.
 
-**1. Install NC.**
+## Install
 
-Linux and macOS:
+| Platform | Command |
+|---|---|
+| Linux (x86-64, arm64) | `curl -fsSL https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.sh \| bash` |
+| Windows (x86-64, PowerShell) | `irm https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.ps1 \| iex` |
+| macOS | `brew install nomancry-inprod/tap/nc` |
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.sh | sh
-```
+The Linux and Windows scripts check the download against its published SHA-256 checksum. On Linux, NC goes in `~/.local/bin`; add that to your `PATH` if it isn't there. Release 4.4.0 has no prebuilt macOS binary, so Homebrew builds it from source.
 
-Windows (PowerShell):
+You also need a C compiler for `run`, `build`, `test` and `fuzz`: Clang, GCC, MSVC or [Zig](https://ziglang.org/download/). Set `CC` to choose one, and run `nc doctor` to check your setup. `check`, `audit` and `fmt` work without one.
 
-```powershell
-irm https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.ps1 | iex
-```
+<details>
+<summary>Other ways to install</summary>
 
-Both scripts check the download against its published SHA-256 checksum. On Linux and macOS, NC goes in `~/.local/bin`; add that to your `PATH` if it isn't there.
+- **Scoop, on Windows:** `scoop bucket add nomancry-inprod https://github.com/nomancry-inprod/scoop-bucket`, then `scoop install nc`
+- **Cargo, on any platform:** `cargo install --locked --git https://github.com/nomancry-inprod/nomancry --tag v4.4.0 nc`
+- **Direct download:** [GitHub Releases](https://github.com/nomancry-inprod/nomancry/releases/latest)
+- **GitHub Actions:** `uses: nomancry-inprod/setup-nc@v1` on Linux or Windows runners. See the [action's options](https://github.com/nomancry-inprod/setup-nc).
+- **VS Code:** download the `.vsix` from [Releases](https://github.com/nomancry-inprod/nomancry/releases/latest). See the [extension guide](editors/vscode/README.md).
 
-**2. Have a C compiler.** `run`, `build`, `test` and `fuzz` need one: Clang, GCC, MSVC or [Zig](https://ziglang.org/download/). Set `CC` to choose. `check`, `audit` and `fmt` work without one.
+</details>
 
-**3. Create and run a project.**
+## Start a project
 
 ```sh
 nc init my_app
@@ -56,25 +67,13 @@ cd my_app
 nc run
 ```
 
-It prints `hello from my_app`.
+It prints `hello from my_app`. From here, follow the [tutorial](https://nomancry-inprod.github.io/nomancry/tutorial), or start a web service with `nc new --template backend my_api`.
 
-<details>
-<summary>Other ways to install</summary>
+## See what it catches
 
-- **Homebrew, on macOS and Linux:** `brew install nomancry-inprod/tap/nc`
-- **Scoop, on Windows:** `scoop bucket add nomancry-inprod https://github.com/nomancry-inprod/scoop-bucket`, then `scoop install nc`
-- **Prebuilt binaries:** [GitHub Releases](https://github.com/nomancry-inprod/nomancry/releases/latest) has Linux and macOS builds for x86-64 and arm64, and Windows for x86-64.
-- **From source, with Cargo:** `cargo install --locked --git https://github.com/nomancry-inprod/nomancry --tag v4.4.0 nc`
-- **GitHub Actions:** `uses: nomancry-inprod/setup-nc@2e74ff0d5298aa0c33d4b4d3bab0555cb6389bef`. The [action's](https://github.com/nomancry-inprod/setup-nc) `v1` tag is out of date and can't install NC 3.6.0.
-- **VS Code:** download the `.vsix` from [Releases](https://github.com/nomancry-inprod/nomancry/releases/latest). See the [extension guide](editors/vscode/README.md).
+The first three programs are wrong on purpose. Save each one under the file name shown and run the command yourself.
 
-</details>
-
-## Examples
-
-Save each example in an empty folder under the file name shown. The first three are wrong on purpose, to show what NC catches.
-
-### Catch a hidden side effect
+### A hidden side effect
 
 `load_config` reads a file but doesn't declare it. Save this as `config.nc`:
 
@@ -101,9 +100,9 @@ $ nc check config.nc
   hint: add 'FS.Read' to caller signature: uses [FS.Read]
 ```
 
-Capabilities can be narrower, such as `FS.Read("./public/*")` or `Net.Https("api.example.com")`.
+`nc explain E204` describes the error in more detail.
 
-### Find a bug the test missed
+### A bug the test missed
 
 The test passes, but `page_count` rounds down when the last page is partly full. Save this as `pages.nc`:
 
@@ -128,13 +127,14 @@ $ nc test pages.nc
 TEST: total=1, passed=1, failed=0
 
 $ nc fuzz pages.nc
-FUZZ: targets=1, passed=1, skipped_pre=0, failed=1
-  [FAIL] page_count(rows=1) violated post-contract 'pages * 25 >= rows' (line 5)
+FUZZ: targets=1, passed=1, skipped_pre=0, failed=1, seed=isr1_9e3779b97f4a7c15
+  [FAIL] page_count(rows=1) violated post-contract 'pages * 25 >= rows' (line 5, iteration 1)
+  replay: nc fuzz --seed isr1_9e3779b97f4a7c15 <file.nc>
 ```
 
 Change the body to `return (rows + 24) / 25` and `nc fuzz` passes.
 
-### Keep model output away from the shell
+### Model output reaching the shell
 
 This function runs whatever the model replies. Save it as `agent.nc`. Checking it doesn't call a model.
 
@@ -157,7 +157,7 @@ $ nc check agent.nc
   hint: add 'Human.Approve' to uses [...] and gate the mutation with human_approve(...), or isolate the side effect in a pure/approved boundary
 ```
 
-### Review what a change is allowed to do
+### A change that asks for more access
 
 Save this as `old.nc`:
 
@@ -182,11 +182,17 @@ AUDIT DIFF report -> report (risks: 2, total changes: 2)
 
 In CI, add `--autonomy-gate`. It exits with 0 if the change adds no capabilities and weakens no contracts, and 2 if a person should look.
 
-More programs are in [`ncp-examples`](https://github.com/nomancry-inprod/ncp-examples), including [agent tools that stay harmless when the agent is fooled](https://github.com/nomancry-inprod/ncp-examples/blob/main/agent_tools/README.md), an [MCP firewall](https://github.com/nomancry-inprod/ncp-examples/blob/main/mcp_firewall/README.md), an [API service](https://github.com/nomancry-inprod/ncp-examples/blob/main/api_service_kit/README.md), a [production service template](https://github.com/nomancry-inprod/ncp-examples/blob/main/production_service/README.md), and a [backend with login, PostgreSQL, and OpenAPI contract verification](https://github.com/nomancry-inprod/ncp-examples/tree/main/backend_api), [measured against Go and Rust](https://github.com/nomancry-inprod/ncp-benchmark/blob/main/legacy-from-nc/backend_api/README.md). For a React + TypeScript + WASM starter, see [`nc-tasks-app`](https://github.com/nomancry-inprod/nc-tasks-app).
+### Larger programs
+
+- [Agent tools that stay harmless when the agent is fooled](https://github.com/nomancry-inprod/ncp-examples/tree/main/agent_tools)
+- [MCP firewall](https://github.com/nomancry-inprod/ncp-examples/tree/main/mcp_firewall)
+- [Backend with login, PostgreSQL and OpenAPI checks](https://github.com/nomancry-inprod/ncp-examples/tree/main/backend_api)
+- [React, TypeScript and WebAssembly starter app](https://github.com/nomancry-inprod/nc-tasks-app)
+- [All examples](https://github.com/nomancry-inprod/ncp-examples)
 
 ## Use it with an AI agent
 
-Give your agent the [NC skill](.agents/skills/nc/SKILL.md), or connect the MCP server:
+Connect the built-in MCP server, which gives the agent 17 tools for checking, testing and auditing NC code:
 
 ```json
 {
@@ -196,117 +202,91 @@ Give your agent the [NC skill](.agents/skills/nc/SKILL.md), or connect the MCP s
 }
 ```
 
-`nc check --ai` and `nc test --ai` print JSON. `nc context <file> <function>` prints only the signatures and contracts an agent needs to work on one function. `nc attest <file.nc>` records the source SHA-256, capability surface, contracts, properties and secret-boundary metrics in a deterministic `nc.attest/v1` document; pass `--key <file>` to sign it with ML-DSA-65 and `nc attest --verify <file.attest> <file.nc>` to verify both the signature and the source digest.
+To teach an agent the language, give it the guides in [`ncp-skills`](https://github.com/nomancry-inprod/ncp-skills).
+
+Without MCP, `nc check --ai` and `nc test --ai` print JSON, and `nc context <file> <function>` prints only the signatures and contracts needed to work on one function. `nc fix --safe` applies mechanical fixes. It refuses any fix that would add a capability or trust tainted data.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `nc init` | Create a project |
-| `nc make` | Generate a model, typed-route controller, or SQL migration |
-| `nc dev`, `nc db` | Rebuild and rerun a project on changes, or manage SQL migrations |
-| `nc check` | Check types, capabilities, taint and policy |
+| `nc init`, `nc new` | Create a project |
 | `nc run`, `nc build` | Run a program, or build a native binary |
-| `nc test`, `nc fuzz` | Run `test_*` unit tests and seeded `prop_*` property tests, or search for inputs that break contracts; failures shrink and report an `isr1_` replay seed (`--seed`) |
+| `nc dev` | Rebuild and rerun when files change |
+| `nc check` | Check types, capabilities, taint and policy |
+| `nc fix`, `nc explain` | Fix simple errors, or explain an error code |
+| `nc fmt` | Format code |
+| `nc test` | Run `test_*` unit tests and `prop_*` property tests |
+| `nc fuzz` | Search for inputs that break contracts |
 | `nc prove` | Try to prove contracts for all inputs (needs [Z3](https://github.com/Z3Prover/z3)) |
 | `nc audit` | Summarize capabilities and contracts, compare versions or export SARIF |
-| `nc attest` | Emit a deterministic, optionally ML-DSA-65-signed attestation of source digest, capabilities, contracts and secret boundaries (`--verify` checks it) |
-| `nc fmt` | Format code, keeping comments, closures, traits, impls and attributes |
-| `nc lock`, `nc fetch` | Pin dependencies, or restore them |
+| `nc attest` | Record a file's hash, capabilities and contracts, optionally signed |
+| `nc add`, `nc lock`, `nc fetch` | Add, pin or restore dependencies |
 | `nc run --record`, `nc replay` | Record a run, then replay it offline |
-| `nc emit-c` | Print the generated C |
-| `nc mcp`, `nc lsp` | Start the MCP server or the language server |
+| `nc mcp`, `nc lsp`, `nc dap` | Start the MCP, language or debug server |
 
-Run `nc --help` for all commands and options.
-
-On a terminal, errors also show the source line:
-
-```text
-[E203_IMMUTABLE_ASSIGN] main.nc:7:6: cannot assign to an element of immutable variable 'v'
-   |
- 7 |     v[0] = 9
-   |      ^
-  hint: declare with 'let mut v = ...'
-```
-
-Piped output leaves the excerpt out. Set `NC_DISPLAY=rich` or `plain` to choose yourself, and `NO_COLOR=1` to turn colour off.
+Run `nc --help` for every command and option.
 
 ## Libraries
 
-The 15 embedded built-in stdlib modules live in [`packages/`](packages/) (`cli_args`, `cors_policy`, `env_config`, `health_probe`, `http_problem`, `http_router`, `http_security_headers`, `http_server`, `idempotency_store`, `json_codec`, `nc_reflex`, `obs_log`, `openapi`, `pagination`, `rate_limit`). The other **103 standalone ecosystem packages** live in [`nomancry-inprod/ncp-packages`](https://github.com/nomancry-inprod/ncp-packages). Most need no capabilities: they parse, check or build values, and your program does the I/O.
+Fifteen modules are built in, so you can `import` them without adding a dependency:
 
-| Area | Packages |
+| Area | Modules |
 |---|---|
-| HTTP | [`http_router`](packages/http_router/), [`http_client`](packages/http_client/), [`http_guard`](packages/http_guard/), [`http_problem`](packages/http_problem/), [`content_negotiation`](packages/content_negotiation/), [`cookie_policy`](packages/cookie_policy/), [`url_query`](packages/url_query/), [`openapi`](packages/openapi/), [`sse`](packages/sse/), [`multipart`](packages/multipart/), [`session_manage`](packages/session_manage/) |
-| Databases | [`ffi_sqlite`](packages/ffi_sqlite/), [`ffi_postgres`](packages/ffi_postgres/), [`sql_builder`](packages/sql_builder/), [`db_pool`](packages/db_pool/), [`db_tx`](packages/db_tx/), [`db_migrate`](packages/db_migrate/), [`redis_client`](packages/redis_client/), [`redis_cache`](packages/redis_cache/) |
-| Agent tools and text | [`jsonrpc`](packages/jsonrpc/), [`yaml`](packages/yaml/), [`md`](packages/md/), [`diff`](packages/diff/) |
-| Data and configuration | [`json_codec`](packages/json_codec/), [`json_snapshot`](packages/json_snapshot/), [`env_config`](packages/env_config/), [`pagination`](packages/pagination/), [`feature_flags`](packages/feature_flags/) |
-| Sign-in and access | [`jwt_policy`](packages/jwt_policy/), [`auth_claims`](packages/auth_claims/), [`oauth_scope`](packages/oauth_scope/), [`api_key_policy`](packages/api_key_policy/), [`password_policy`](packages/password_policy/), [`csrf_policy`](packages/csrf_policy/), [`tenant_isolation`](packages/tenant_isolation/) |
-| Safety checks | [`url_ssrf_guard`](packages/url_ssrf_guard/), [`path_traversal_guard`](packages/path_traversal_guard/), [`sql_guard`](packages/sql_guard/), [`graphql_guard`](packages/graphql_guard/), [`cors_policy`](packages/cors_policy/), [`csp_headers`](packages/csp_headers/), [`log_redaction`](packages/log_redaction/) |
-| Reliability | [`rate_limit`](packages/rate_limit/), [`circuit_breaker`](packages/circuit_breaker/), [`retry_budget`](packages/retry_budget/), [`idempotency_store`](packages/idempotency_store/), [`health_probe`](packages/health_probe/) |
-| Logs and tracing | [`structured_log`](packages/structured_log/), [`obs_log`](packages/obs_log/), [`audit_event`](packages/audit_event/), [`otel_trace`](packages/otel_trace/) |
-| C FFI & Native | [`nc_ffi`](packages/nc_ffi/), [`nc_zlib`](packages/nc_zlib/), [`nc_sqlite3`](packages/nc_sqlite3/), [`nc_libsodium`](packages/nc_libsodium/) |
-| Networking & RPC | [`nc_net_server`](packages/nc_net_server/), [`nc_h2_tls`](packages/nc_h2_tls/), [`nc_protobuf`](packages/nc_protobuf/), [`nc_grpc`](packages/nc_grpc/) |
-| Cloud & SQL | [`nc_sql_migrate`](packages/nc_sql_migrate/), [`nc_sql_query`](packages/nc_sql_query/), [`nc_oauth2_oidc`](packages/nc_oauth2_oidc/), [`nc_otel_otlp`](packages/nc_otel_otlp/) |
+| HTTP | [`http_server`](packages/http_server/), [`http_router`](packages/http_router/), [`http_problem`](packages/http_problem/), [`http_security_headers`](packages/http_security_headers/), [`cors_policy`](packages/cors_policy/), [`openapi`](packages/openapi/), [`pagination`](packages/pagination/) |
+| Running a service | [`env_config`](packages/env_config/), [`health_probe`](packages/health_probe/), [`obs_log`](packages/obs_log/), [`rate_limit`](packages/rate_limit/), [`idempotency_store`](packages/idempotency_store/) |
+| Data and tools | [`json_codec`](packages/json_codec/), [`cli_args`](packages/cli_args/), [`nc_reflex`](packages/nc_reflex/) |
 
-The SQLite and PostgreSQL packages call the native C libraries. To publish your own package, see the [registry guide](registry/README.md).
+Another 103 packages are in [`ncp-packages`](https://github.com/nomancry-inprod/ncp-packages), covering databases, sign-in, input checks, tracing and more. To use one, clone that repository next to your project and add the package by path:
+
+```sh
+git clone https://github.com/nomancry-inprod/ncp-packages ../ncp-packages
+nc add diff --path ../ncp-packages/diff
+```
+
+To publish your own package, see the [registry guide](registry/README.md).
 
 ## Known limits
 
-- **Cryptography:** no independent third-party audit covers NC's cryptography yet and NC is not FIPS validated. `runtime/nc_crypto_audited.h` routes BLAKE2b (RFC 7693), XChaCha20-Poly1305 AEAD, and Argon2id (RFC 9106) through pinned [Monocypher 4.0.2](runtime/vendor/README.md) (with optional libsodium Argon2id); ML-KEM-768, ML-DSA-65, and X25519 come from pinned upstream sources. Use `crypto_argon2id` for passwords (`crypto_kdf` is for non-password key derivation only). See the [Cryptography Audit Package](docs/CRYPTO_AUDIT_PACKAGE.md).
-- **Compile-time capabilities vs OS sandbox:** capability checks apply to NC code; C code called through `FFI` and child processes started through `Proc` inherit process privileges unless you build with `--os-sandbox` / `--os-sandbox-strict` (Linux `seccomp-bpf` + Landlock, macOS Seatbelt, Windows Job Object). See [OS Sandbox](docs/OS_SANDBOX.md).
-- **`trust(...)` vs Validated Types:** `trust(...)` still bypasses taint checking on arbitrary values without compiler verification, so prefer validated numeric types (`type UserId = i64 where self > 0` with `UserId.parse(raw_id)?` or `UserId.new(x)?`) to discharge `untrusted[T]` at parse/check time without calling `trust(...)`.
-- **Fuzzing vs formal verification:** a clean `nc fuzz` finds no counterexample within its budget rather than proving absence of bugs; use `nc prove` (interval / Z3 SMT prover) for `pre`/`post` proofs and `nc verify` for bounded state-space checking.
-- **Package & backend stability:** 115 of 118 packages (100% of pure-`.nc` packages) are `stable` in [STABILITY.md](STABILITY.md); the 3 external C-FFI wrappers (`ffi_zstd`, `nc_libsodium`, `nc_sqlite3`), protocol surfaces, and the WGSL/Cranelift backends remain `experimental`.
+- **Cryptography is unaudited.** No independent audit covers it, and NC is not FIPS validated. The primitives come from pinned upstream sources, listed in the [cryptography audit package](docs/CRYPTO_AUDIT_PACKAGE.md). For passwords, use `crypto_argon2id`, not `crypto_kdf`.
+- **Capabilities cover NC code only.** C code called through `FFI` and processes started through `Proc` get the full rights of your program. Building with `--os-sandbox` or `--os-sandbox-strict` adds operating system limits, which differ by platform. See [OS sandbox](docs/OS_SANDBOX.md).
+- **`trust(...)` is not checked.** It removes the taint from any value. For numbers, prefer a validated type such as `type UserId = i64 where self > 0`, and parse input with `UserId.parse(raw)?`.
+- **A clean `nc fuzz` is not a proof.** It means no failing input was found within its budget. Use `nc prove` where you need more.
+- **Some parts are experimental.** That includes three packages that wrap C libraries (`ffi_zstd`, `nc_libsodium`, `nc_sqlite3`), and the WGSL and Cranelift backends. [STABILITY.md](STABILITY.md) lists the status of every package and what "stable" promises.
 
 ## Performance
 
-The [cross-language benchmark](https://github.com/nomancry-inprod/ncp-benchmark/blob/main/legacy-from-nc/CROSS_LANG.md) compares version 4.0.0 with C, C++, Go and Rust on one Windows laptop at `-O2`. NC always checks integer overflow, so Rust appears with and without that check. The numbers are NC time divided by the other language's time; below 1.00x, NC was faster.
+NC checks integer overflow even in release builds, so the fairest comparison is Rust with overflow checks on. These are median times in milliseconds for NC 4.4.0 on a 2-vCPU Linux x86-64 machine, five runs each. Lower is better.
 
-| Workload | C99 | Rust | Rust, overflow checks | Go | C++ |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Integer loop (`collatz`) | 1.31x | 1.29x | 0.71x | 0.85x | 1.33x |
-| Nested loop (`dot2d`) | 1.18x | 1.16x | 1.02x | 1.20x | 1.17x |
-| String append (`str_concat`) | 1.47x | 1.13x | 1.08x | 0.34x | 0.27x |
-| Search, first byte every 8 bytes (`str_search`) | 0.11x | 1.07x | 1.03x | 0.03x | 0.06x |
-| Search, first byte absent (`str_search_absent`) | 0.93x | 1.46x | 1.48x | 1.67x | 1.55x |
-| Search, first byte twice every 8 bytes (`str_search_dense`) | 0.11x | 1.41x | 1.34x | 0.37x | 0.03x |
+| Workload | NC | C (`gcc -O2`) | Rust | Rust, overflow checks |
+|---|---:|---:|---:|---:|
+| JSON round trips (`json_rt`) | 6.29 | 4.96 | 7.52 | 7.37 |
+| Hash map (`hashmap`) | 21.36 | 18.29 | 19.94 | 19.75 |
+| Four threads (`mt_collatz`) | 97.88 | 118.92 | 85.64 | 142.47 |
+| Recursive calls (`fib`) | 22.09 | 64.77 | 124.37 | 201.18 |
 
-On `collatz`, NC is slower than C and default Rust, and faster than overflow-checked Rust and Go. On `dot2d` it matches overflow-checked Rust and is slower than the rest. String append is slower than C, close to Rust, and faster than Go and C++.
+These are small programs, so expect different results from your own code. Don't read the `fib` row as a general lead over C: in a [separate run with Clang on another machine](https://github.com/nomancry-inprod/ncp-benchmark/actions/runs/52722680300), NC took 148 ms on it.
 
-Substring search depends on the data. NC took 70 to 85 ms on all three patterns, while Go ranged from 51 to 2242 ms and C++ from 55 to 2956 ms. NC is far faster than Go and C++ when the needle's first byte is common in the text, slower than both when it is absent, and behind Rust on two of the three patterns. These builds target the baseline CPU, so NC's search uses SSE2 here, not its AVX2 path.
-
-Timings on this laptop vary between runs, so check the spread in the report before relying on small differences. For a whole backend with PostgreSQL, see the [comparison with Go and Rust](https://github.com/nomancry-inprod/ncp-benchmark/blob/main/legacy-from-nc/backend_api/README.md).
-
-First-class `extern "C"` FFI runs at **0.92x-0.97x native C99** ([report](https://github.com/nomancry-inprod/ncp-benchmark/blob/main/legacy-from-nc/WAVE16_FFI_BENCHMARK.md)), and the C10K `epoll` server sustains **219,555.8 req/s** while holding 10,000 idle sockets and **81,603.3 req/s** over live TLS 1.3 ([C10K report](https://github.com/nomancry-inprod/ncp-benchmark/blob/main/legacy-from-nc/WAVE16_C10K_BENCHMARK.md), [soak report](https://github.com/nomancry-inprod/ncp-benchmark/blob/main/legacy-from-nc/PRODUCTION_SOAK_REPORT.md)).
-
-### Incremental C99 builds and simulation benchmark
-
-Multi-module builds emit per-module `<module>.h` / `<module>.c` units, hash signatures (`sig_hash`) and bodies (`body_hash`) with SHA-256, cache `.o` files under `.nc-cache/obj/<profile>/`, compile dirty modules in parallel, and auto-detect fast linkers (`mold`, `lld`). Release builds emit `static inline` for small pure leaf helpers, `restrict` on provably non-aliasing parameters, cold trap/clone slow paths, and `-O3 -fno-semantic-interposition` (plus optional Clang `-flto=thin` via `NC_LTO=thin`).
-
-On the deterministic 2D physics + offscreen framebuffer suite ([`bench/run_bench.sh`](bench/run_bench.sh), 5 campaigns, verified checksum `1338917343`, median of 5 runs on Linux x86_64; full tables in [RESULTS.md](bench/RESULTS.md) and [BASELINE.md](bench/BASELINE.md)):
-
-| Metric | NC Before | NC After | Rust | C99 |
-| --- | ---: | ---: | ---: | ---: |
-| Fresh dev build (ms) | 367.6 | 346.5 | 205.7 | 119.2 |
-| Incremental dev, 1-line body edit (ms) | 370.0 | **121.4** (3.05x) | 112.9 | 40.9 |
-| Fresh release build (ms) | 555.6 | 407.1 (1.36x) | 282.6 | 194.1 |
-| Incremental release, 1-line body edit (ms) | 558.4 | **133.9** (4.17x) | 246.1 | 52.0 |
-| Five campaigns, release (ms) | 211.71 | 212.13 | 113.67 | 119.56 |
-| Uncapped offscreen FPS, release | 5,668.0 | 5,656.9 | 10,556.7 | 10,036.7 |
-| Peak RAM (MiB) | 6.62 | 6.62 | 6.62 | 6.62 |
+[`ncp-benchmark`](https://github.com/nomancry-inprod/ncp-benchmark) has the method, raw data and older comparisons with Go, Node.js and Python.
 
 ## Learn more
 
 - [Getting started](https://nomancry-inprod.github.io/nomancry/getting-started) and [tutorial](https://nomancry-inprod.github.io/nomancry/tutorial)
+- [Coming from Go, Rust, Python or PHP](docs/MIGRATION_FROM_GO_RUST_PYTHON_PHP.md)
 - [Language specification](SPEC.md)
-- Current release: `v4.4.0` ([release notes](https://github.com/nomancry-inprod/nomancry/releases/tag/v4.4.0)) and [Changelog](CHANGELOG.md)
-- Deployment and integration guides: [Cross-Compilation](docs/CROSS_COMPILATION.md) · [Crypto Audit Package](docs/CRYPTO_AUDIT_PACKAGE.md)
-- [Guide for agents working on the compiler](AGENTS.md)
-- [AI agent skills (`ncp-skills`)](https://github.com/nomancry-inprod/ncp-skills): `SKILL.md` guides and [`llms.txt`](https://github.com/nomancry-inprod/ncp-skills/blob/main/llms.txt) for AI coding agents writing, auditing, and shipping NC code
-- [Other nomancry-inprod projects](https://github.com/nomancry-inprod), including apps written in NC
+- [Changelog](CHANGELOG.md)
+- [Security policy](SECURITY.md)
 
-To work on the compiler, run `cargo build --release` and `cargo test --release`.
+## Contributing
+
+You need Rust and a C compiler.
+
+```sh
+cargo build --release
+cargo test --release
+```
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before you open a pull request. AI agents working on the compiler should start with [AGENTS.md](AGENTS.md).
 
 ## License
 
