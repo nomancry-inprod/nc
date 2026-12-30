@@ -9,14 +9,20 @@ use crate::lexer::{self, Token, TokenKind};
 use crate::loader::{self, LoadContext};
 use crate::manifest::Manifest;
 use crate::{lockfile, parser};
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::path::{Path, PathBuf};
+use std::io::Read;
+use std::path::{Component, Path, PathBuf, Prefix};
+use std::rc::Rc;
 
 /// Open documents: URI to text. They win over the file on disk.
 pub type Docs = HashMap<String, String>;
 
-/// Upper bound on files read for one request.
+/// Upper bounds on what one request reads from disk. A project is untrusted input: opening
+/// it must not make the editor read without limit.
 const MAX_PROJECT_FILES: usize = 4000;
+const MAX_FILE_BYTES: u64 = 4 << 20;
+const MAX_REQUEST_BYTES: u64 = 128 << 20;
 
 #[derive(Debug, Clone)]
 pub struct SourceFile {
@@ -24,8 +30,10 @@ pub struct SourceFile {
     pub import_name: String,
     /// `None` for a module built into the compiler, which has no file to open.
     pub uri: Option<String>,
-    pub text: String,
+    pub text: Rc<str>,
     path: PathBuf,
+    /// Identity of the file, from `path_key`.
+    key: String,
 }
 
 impl SourceFile {
@@ -36,7 +44,7 @@ impl SourceFile {
     }
 
     pub fn same_file(&self, other: &SourceFile) -> bool {
-        path_key(&self.path) == path_key(&other.path)
+        self.key == other.key
     }
 }
 
@@ -80,9 +88,44 @@ fn path_key(path: &Path) -> String {
     if cfg!(windows) { key.to_ascii_lowercase() } else { key }
 }
 
-/// Everything one request needs to resolve files; build it once per request.
+/// Whether opening `path` would contact another host, or a device, that `root` is not on.
+/// On Windows that alone sends the user's credentials to the host, so a dependency path
+/// must pass this before anything touches it.
+fn leaves_host(path: &Path, root: &Path) -> bool {
+    let prefix = |p: &Path| match p.components().next() {
+        Some(Component::Prefix(prefix)) => Some(prefix.as_os_str().to_ascii_lowercase()),
+        _ => None,
+    };
+    match path.components().next() {
+        Some(Component::Prefix(p)) if matches!(p.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_)) => false,
+        Some(Component::Prefix(_)) => prefix(path) != prefix(root),
+        _ => false,
+    }
+}
+
+/// The text of a regular file of at most `limit` bytes.
+fn read_text(path: &Path, limit: u64) -> Option<String> {
+    // Checked before opening: opening a FIFO would block.
+    let meta = std::fs::metadata(path).ok()?;
+    if !meta.is_file() || meta.len() > limit {
+        return None;
+    }
+    let mut text = String::new();
+    // The file may have grown since, so the read is bounded too.
+    let read = std::fs::File::open(path).ok()?.take(limit + 1).read_to_string(&mut text).ok()?;
+    (read as u64 <= limit).then_some(text)
+}
+
+/// Everything one request needs to resolve files; build it once per request. Caches what it
+/// reads, and finds nothing more once the request's read budget is spent.
 pub struct Workspace<'a> {
     open: HashMap<String, (&'a str, &'a str)>,
+    files: RefCell<HashMap<PathBuf, Option<SourceFile>>>,
+    projects: RefCell<HashMap<Option<PathBuf>, Rc<Project>>>,
+    /// Resolved imports, by project root and file.
+    imports: RefCell<HashMap<(Option<PathBuf>, String), Rc<[SourceFile]>>>,
+    files_left: Cell<usize>,
+    bytes_left: Cell<u64>,
 }
 
 impl<'a> Workspace<'a> {
@@ -91,7 +134,14 @@ impl<'a> Workspace<'a> {
             .iter()
             .filter_map(|(uri, text)| Some((path_key(&uri_to_fs_path(uri)?), (uri.as_str(), text.as_str()))))
             .collect();
-        Self { open }
+        Self {
+            open,
+            files: RefCell::default(),
+            projects: RefCell::default(),
+            imports: RefCell::default(),
+            files_left: Cell::new(MAX_PROJECT_FILES),
+            bytes_left: Cell::new(MAX_REQUEST_BYTES),
+        }
     }
 
     /// The open document `uri` as a source file.
@@ -100,23 +150,60 @@ impl<'a> Workspace<'a> {
         Some(SourceFile {
             import_name: path.file_stem()?.to_string_lossy().into_owned(),
             uri: Some(uri.to_string()),
-            text: text.to_string(),
+            text: text.into(),
+            key: path_key(&path),
             path,
         })
     }
 
     fn read(&self, import_name: &str, path: PathBuf) -> Option<SourceFile> {
-        let (uri, text) = match self.open.get(&path_key(&path)) {
-            Some((uri, text)) => (uri.to_string(), text.to_string()),
-            None => (fs_path_to_uri(&path), std::fs::read_to_string(&path).ok()?),
+        let cached = self.files.borrow().get(&path).cloned();
+        let file = cached.unwrap_or_else(|| {
+            let file = self.load(&path);
+            self.files.borrow_mut().insert(path, file.clone());
+            file
+        })?;
+        Some(SourceFile { import_name: import_name.to_string(), ..file })
+    }
+
+    fn load(&self, path: &Path) -> Option<SourceFile> {
+        let key = path_key(path);
+        let (uri, text) = match self.open.get(&key) {
+            Some((uri, text)) => (uri.to_string(), Rc::from(*text)),
+            None => {
+                let files_left = self.files_left.get().checked_sub(1)?;
+                let text = read_text(path, MAX_FILE_BYTES.min(self.bytes_left.get()))?;
+                self.files_left.set(files_left);
+                self.bytes_left.set(self.bytes_left.get() - text.len() as u64);
+                (fs_path_to_uri(path), Rc::from(text))
+            }
         };
-        Some(SourceFile { import_name: import_name.to_string(), uri: Some(uri), text, path })
+        Some(SourceFile { import_name: String::new(), uri: Some(uri), text, path: path.to_path_buf(), key })
+    }
+
+    fn project_of(&self, file: &Path) -> Rc<Project> {
+        let root = file.ancestors().skip(1).find(|d| d.join("nc.toml").is_file()).map(Path::to_path_buf);
+        let mut projects = self.projects.borrow_mut();
+        projects.entry(root.clone()).or_insert_with(|| Rc::new(Project::load(root))).clone()
+    }
+
+    fn imports_of(&self, file: &SourceFile, project: &Project) -> Rc<[SourceFile]> {
+        let id = (project.root.clone(), file.key.clone());
+        if let Some(found) = self.imports.borrow().get(&id) {
+            return found.clone();
+        }
+        let found: Rc<[SourceFile]> = import_names(&file.text)
+            .iter()
+            .filter_map(|name| self.resolve(&file.path, name, project))
+            .collect();
+        self.imports.borrow_mut().insert(id, found.clone());
+        found
     }
 
     fn resolve(&self, importer: &Path, name: &str, project: &Project) -> Option<SourceFile> {
         let dir = importer.parent()?;
         self.read(name, dir.join(format!("{name}.nc")))
-            .or_else(|| self.read(name, project.context.resolve_alias(dir, name)?))
+            .or_else(|| self.read(name, project.dependency(dir, name)?))
             .or_else(|| builtin(name))
             // Layouts the loader does not accept, kept for go-to-definition.
             .or_else(|| self.read(name, dir.join(name).join("lib.nc")))
@@ -126,18 +213,15 @@ impl<'a> Workspace<'a> {
     /// Modules whose public symbols `file` can use: its imports and what they import,
     /// nearest first.
     pub fn visible_modules(&self, file: &SourceFile) -> Vec<SourceFile> {
-        let project = Project::of(&file.path);
-        let mut seen = HashSet::from([path_key(&file.path)]);
+        let project = self.project_of(&file.path);
+        let mut seen = HashSet::from([file.key.clone()]);
         let mut found: Vec<SourceFile> = Vec::new();
         let mut queue = VecDeque::from([file.clone()]);
         while let Some(current) = queue.pop_front() {
-            for name in import_names(&current.text) {
-                let Some(module) = self.resolve(&current.path, &name, &project) else {
-                    continue;
-                };
-                if seen.insert(path_key(&module.path)) {
+            for module in self.imports_of(&current, &project).iter() {
+                if seen.insert(module.key.clone()) {
                     queue.push_back(module.clone());
-                    found.push(module);
+                    found.push(module.clone());
                 }
             }
         }
@@ -146,7 +230,7 @@ impl<'a> Workspace<'a> {
 
     /// Modules that `file` could name in a new `import` without creating a cycle.
     pub fn importable_modules(&self, file: &SourceFile) -> Vec<SourceFile> {
-        let project = Project::of(&file.path);
+        let project = self.project_of(&file.path);
         let imported: HashSet<String> = import_names(&file.text).into_iter().collect();
         let mut names: Vec<String> = file
             .path
@@ -171,7 +255,7 @@ impl<'a> Workspace<'a> {
     /// Source files of the project that holds `file`: everything under the nearest
     /// `nc.toml`, or only the file's own directory when there is none.
     pub fn project_files(&self, file: &SourceFile) -> Vec<SourceFile> {
-        let project = Project::of(&file.path);
+        let project = self.project_of(&file.path);
         let paths = match (&project.root, file.path.parent()) {
             (Some(root), _) => self.nc_files(root, true),
             (None, Some(dir)) => self.nc_files(dir, false),
@@ -234,34 +318,43 @@ struct Project {
 }
 
 impl Project {
-    fn of(file: &Path) -> Self {
-        let Some(root) = file.ancestors().skip(1).find(|d| d.join("nc.toml").is_file()) else {
+    fn load(root: Option<PathBuf>) -> Self {
+        let Some(root) = root else {
             return Self::default();
         };
-        let Ok(manifest) = Manifest::load(&root.join("nc.toml")) else {
-            return Self { root: Some(root.to_path_buf()), ..Self::default() };
+        let manifest_path = root.join("nc.toml");
+        let small = std::fs::metadata(&manifest_path).is_ok_and(|m| m.len() <= MAX_FILE_BYTES);
+        let Some(manifest) = small.then(|| Manifest::load(&manifest_path).ok()).flatten() else {
+            return Self { root: Some(root), ..Self::default() };
         };
         // `nc check` verifies the locked checksums; an editor only needs to find the files.
         let lock_path = root.join("nc.lock");
-        let locked = std::fs::read_to_string(&lock_path)
-            .ok()
+        let locked = read_text(&lock_path, MAX_FILE_BYTES)
             .and_then(|content| lockfile::parse_lockfile(&lock_path, &content).ok())
             .unwrap_or_default();
         Self {
-            root: Some(root.to_path_buf()),
-            context: LoadContext::from_locked(root, &manifest, &locked),
+            context: LoadContext::from_locked(&root, &manifest, &locked),
             dependencies: manifest.dependencies.keys().cloned().collect(),
+            root: Some(root),
         }
+    }
+
+    /// Entry file of the dependency that code in `dir` calls `name`.
+    fn dependency(&self, dir: &Path, name: &str) -> Option<PathBuf> {
+        let path = self.context.resolve_alias(dir, name)?;
+        (!leaves_host(&path, self.root.as_deref()?)).then_some(path)
     }
 }
 
 fn builtin(name: &str) -> Option<SourceFile> {
     let (_, text) = loader::builtin_modules().find(|(n, _)| *n == name)?;
+    let key = format!("<builtin>/{name}.nc");
     Some(SourceFile {
         import_name: name.to_string(),
         uri: None,
-        text: text.to_string(),
-        path: PathBuf::from(format!("<builtin>/{name}.nc")),
+        text: text.into(),
+        path: PathBuf::from(&key),
+        key,
     })
 }
 
@@ -394,4 +487,62 @@ pub fn symbol_uses(text: &str, ident: &str, kind: SymbolKind) -> Vec<(usize, usi
         }
     }
     uses
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_project(label: &str, files: &[(&str, &str)]) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("nc_lsp_modules_{label}_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        for (name, text) in files {
+            std::fs::write(dir.join(name), text).unwrap();
+        }
+        dir
+    }
+
+    #[test]
+    fn imports_stop_when_the_read_budget_is_spent() {
+        let files = [("b.nc", "mod b\nimport c\n"), ("c.nc", "mod c\nimport d\n"), ("d.nc", "mod d\n")];
+        let dir = temp_project("budget", &files);
+        let docs = Docs::new();
+        let visible = |files: usize, bytes: u64| {
+            let workspace = Workspace::new(&docs);
+            workspace.files_left.set(files);
+            workspace.bytes_left.set(bytes);
+            let uri = fs_path_to_uri(&dir.join("a.nc"));
+            let main = workspace.document(&uri, "mod a\nimport b\n").unwrap();
+            workspace.visible_modules(&main).len()
+        };
+        assert_eq!(visible(100, 1000), 3);
+        assert_eq!(visible(2, 1000), 2);
+        assert_eq!(visible(100, 20), 1);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn only_regular_files_within_the_limit_are_read() {
+        let dir = temp_project("limit", &[("a.nc", "12345")]);
+        assert_eq!(read_text(&dir.join("a.nc"), 5).as_deref(), Some("12345"));
+        assert_eq!(read_text(&dir.join("a.nc"), 4), None);
+        assert_eq!(read_text(&dir, 1 << 20), None);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn dependency_paths_cannot_reach_another_host() {
+        let root = Path::new(r"C:\work\app");
+        for path in [r"\\evil\share\lib.nc", "//evil/share/lib.nc", r"\\?\UNC\evil\share\lib.nc", r"\\.\pipe\x"] {
+            assert!(leaves_host(&root.join(path), root), "{path}");
+        }
+        for path in ["../lib/lib.nc", r"D:\lib\lib.nc", r"\\?\D:\lib\lib.nc"] {
+            assert!(!leaves_host(&root.join(path), root), "{path}");
+        }
+        let share = Path::new(r"\\Files\code\app");
+        assert!(!leaves_host(&share.join("lib.nc"), share));
+        assert!(leaves_host(Path::new(r"\\evil\code\lib.nc"), share));
+    }
 }
