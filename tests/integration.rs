@@ -4313,7 +4313,7 @@ fn v27_registry_cycle_conflict_and_cap_budget() {
     )
     .unwrap();
     let cap = Command::new(nc_bin())
-        .args(["lock", "--manifest", cap_manifest.to_str().unwrap()])
+        .args(["lock", "--allow-unsigned-dev", "--manifest", cap_manifest.to_str().unwrap()])
         .output()
         .unwrap();
     assert!(!cap.status.success());
