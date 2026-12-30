@@ -2210,7 +2210,7 @@ fn cmd_init(args: &[String]) -> i32 {
             )
         } else {
             format!(
-                "mod {}\n\npub fn main() uses [IO] {{\n  print(\"hello from {}\")\n}}\n",
+                "mod {}\n\npub fn main()\n    uses [IO]\n{{\n    print(\"hello from {}\")\n}}\n",
                 mod_name, name
             )
         };
@@ -3610,17 +3610,14 @@ fn cmd_add(args: &[String]) -> i32 {
                 );
             }
             Err(diags) => {
-                if matches!(spec, manifest::DependencySpec::Path { .. }) {
-                    for d in &diags {
-                        term::eprint_diag(&d);
-                    }
-                    return 1;
+                for d in &diags {
+                    term::eprint_diag(&d);
                 }
                 eprintln!(
-                    "warning: updated {} but could not refresh nc.lock ({})",
-                    mp.display(),
-                    diags.first().map(|d| d.message.as_str()).unwrap_or("lock failed")
+                    "error: updated {} but failed to refresh nc.lock",
+                    mp.display()
                 );
+                return 1;
             }
         }
     }

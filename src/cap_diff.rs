@@ -154,29 +154,31 @@ pub fn is_escalated_capability(cap: &str) -> bool {
     if c.is_empty() {
         return false;
     }
-    c == "*"
-        || c == "Net"
-        || c.starts_with("Net.")
-        || c.starts_with("Net(")
-        || c == "FS.*"
-        || c == "FS.Write"
-        || c.starts_with("FS.Write.")
-        || c.starts_with("FS.Write(")
-        || c == "FFI"
-        || c.starts_with("FFI(")
-        || c.starts_with("FFI.")
-        || c == "Proc"
-        || c.starts_with("Proc.")
-        || c.starts_with("Proc(")
-        || c == "Crypto"
-        || c.starts_with("Crypto.")
-        || c.starts_with("Crypto(")
-        || c == "Deception"
-        || c.starts_with("Deception.")
-        || c.starts_with("Deception(")
-        || c == "AI"
-        || c.starts_with("AI.")
-        || c.starts_with("AI(")
+    let lc = c.to_ascii_lowercase();
+    lc == "*"
+        || lc == "net"
+        || lc.starts_with("net.")
+        || lc.starts_with("net(")
+        || lc == "fs"
+        || lc == "fs.*"
+        || lc == "fs.write"
+        || lc.starts_with("fs.write.")
+        || lc.starts_with("fs.write(")
+        || lc == "ffi"
+        || lc.starts_with("ffi(")
+        || lc.starts_with("ffi.")
+        || lc == "proc"
+        || lc.starts_with("proc.")
+        || lc.starts_with("proc(")
+        || lc == "crypto"
+        || lc.starts_with("crypto.")
+        || lc.starts_with("crypto(")
+        || lc == "deception"
+        || lc.starts_with("deception.")
+        || lc.starts_with("deception(")
+        || lc == "ai"
+        || lc.starts_with("ai.")
+        || lc.starts_with("ai(")
 }
 
 /// Computes the deterministic capability diff between `old_caps` and `new_caps`.
