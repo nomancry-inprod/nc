@@ -1,23 +1,26 @@
-# Nomancry (`nc`)
+# Nomancry (`nc` v4.4.0)
 
-> Systems programming language where every function declares what it can touch. Compiles to ISO C99. Zero-dependency Rust compiler. Built for code that AI agents write and humans audit in seconds.
+> Systems programming language where every function declares what it can touch. Compiles to strict ISO C99. Zero-dependency Rust compiler with `pre`/`post` contracts, `defer`, `provide { FakeClock }`, and built-in `nc_reflex`.
 
 ## Primary Links
-- [Compiler & Runtime (`nomancry`)](https://github.com/nomancry-inprod/nomancry): Main repository (`v3.6.0+`), 15 built-in zero-import stdlib modules, 17-tool MCP server (`nc mcp`).
-- [Signed Package Registry (`registry`)](https://github.com/nomancry-inprod/registry): ML-DSA-65 signed Git package index (`nc lock` verifies signatures by default).
+- [Compiler & Runtime (`nomancry`)](https://github.com/nomancry-inprod/nomancry): Main repository (`v4.4.0`), built-in zero-import stdlib modules, MCP server (`nc mcp`).
+- [Signed Package Registry (`registry`)](https://github.com/nomancry-inprod/registry): ML-DSA-65 signed immutable Git package index (52 records / 41 packages).
 - [Installer & GitHub Action (`setup-nc`)](https://github.com/nomancry-inprod/setup-nc): `install.sh`, `install.ps1`, and `audit-pr` capability escalation gate.
 - [AI Agent Skills (`ncp-skills`)](https://github.com/nomancry-inprod/ncp-skills): Installable `SKILL.md` guides for AI coding agents.
 
 ## Core Documentation
-- [Language Spec (`SPEC.md`)](https://github.com/nomancry-inprod/nomancry/blob/main/SPEC.md): Syntax, capabilities, diagnostic codes (`E1xx–E270`).
-- [Stability Policy (`STABILITY.md`)](https://github.com/nomancry-inprod/nomancry/blob/main/STABILITY.md): Package tiers (`115 stable, 3 experimental`).
+- [Language Spec (`SPEC.md`)](https://github.com/nomancry-inprod/nomancry/blob/main/SPEC.md): Syntax, capabilities, contracts, diagnostic codes.
+- [Domain Glossary (`GLOSSARY.md`)](https://github.com/nomancry-inprod/nomancry/blob/main/GLOSSARY.md): Pure domain terms and invariants.
+- [Architecture Decisions (`docs/decisions/`)](https://github.com/nomancry-inprod/nomancry/tree/main/docs/decisions): Repo-local ADRs.
+- [Stability Policy (`STABILITY.md`)](https://github.com/nomancry-inprod/nomancry/blob/main/STABILITY.md): `MAJOR.FEATURE.HOTFIX` guarantees and package tiers.
+- [Agent Guide (`AGENTS.md`)](https://github.com/nomancry-inprod/nomancry/blob/main/AGENTS.md): Build, test, and verification rules for coding agents.
 - [Download & Install](https://nomancry-inprod.github.io/nomancry/download.html): Linux, macOS, Windows, Homebrew, Scoop, Cargo.
 
 ## Reference Infrastructure Stack (`ncp-*`)
-Pure-`.nc` daemons (zero `FFI`, zero `Proc`):
-- `ncp-db` (`:7432`): Multi-model verifiable DB + PostgreSQL v3 wire protocol
-- `ncp-broker` (`:7433`): Durable message broker, WAL, pub/sub & DAG engine
-- `ncp-vault` (`:7434`): Secrets vault with linear `SecretLease`
-- `ncp-gateway` (`:7435`): API gateway & WAF with linear `ConnLease`
-- `ncp-metrics` (`:7436`): Metrics, logs & alert collector
-- `ncp-storage` (`:7437`): Content-addressed encrypted object store
+Pure-`.nc` daemons verified on `nc v4.4.0` (zero `FFI`, zero `Proc`):
+- `ncp-db` (`:7432`, `v0.9.0`): Multi-model verifiable DB + native PostgreSQL v3 wire server
+- `ncp-broker` (`:7433`, `v1.0.0`): Durable message broker, WAL, pub/sub & DAG engine
+- `ncp-vault` (`:7434`, `v0.2.0`): Secrets & KMS vault with VeilQL and atomic `/compact`
+- `ncp-gateway` (`:7435`, `v0.2.0`): API gateway & policy engine with append-only audit WAL
+- `ncp-metrics` (`:7436`, `v0.2.0`): Metrics & alert collector with append-only audit WAL
+- `ncp-storage` (`:7437`, `v0.2.0`): Content-addressed encrypted object store with atomic `/compact`

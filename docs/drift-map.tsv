@@ -1,0 +1,8 @@
+# Code-to-Doc Drift Map (code_path<TAB>doc_path)
+# Checked via nomancry-inprod/.github/scripts/check-doc-drift.sh
+src/main.rs	README.md
+src/checker.rs	SPEC.md
+src/codegen_c.rs	docs/decisions/ADR-001-zero-dep-rust-and-c99-backend.md
+runtime/nc_rt.h	SPEC.md
+packages/TIERS.toml	STABILITY.md
+src/doc.rs	docs/llms.txt
