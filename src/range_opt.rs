@@ -987,6 +987,419 @@ fn collect_assigned_vars(stmts: &[Stmt], out: &mut HashSet<String>) {
 }
 
 /// Whether a `break` or `continue` can leave the loop body part way through.
+
+fn expr_mentions_var(expr: &Expr, var: &str) -> bool {
+    match &expr.kind {
+        ExprKind::Ident(n) => n == var,
+        ExprKind::Unary { expr: e, .. }
+        | ExprKind::Cast { expr: e, .. }
+        | ExprKind::Spawn(e)
+        | ExprKind::Try(e)
+        | ExprKind::Await(e)
+        | ExprKind::OptSome(e)
+        | ExprKind::ResOk(e)
+        | ExprKind::ResErr(e)
+        | ExprKind::FieldAccess { object: e, .. } => expr_mentions_var(e, var),
+        ExprKind::Binary { left, right, .. } => {
+            expr_mentions_var(left, var) || expr_mentions_var(right, var)
+        }
+        ExprKind::Range { start, end, .. } => {
+            expr_mentions_var(start, var) || expr_mentions_var(end, var)
+        }
+        ExprKind::Call { args, .. } => {
+            args.iter().any(|a| expr_mentions_var(a, var))
+        }
+        ExprKind::MethodCall { receiver, args, .. } => {
+            expr_mentions_var(receiver, var) || args.iter().any(|a| expr_mentions_var(a, var))
+        }
+        ExprKind::Index { object, index } => {
+            expr_mentions_var(object, var) || expr_mentions_var(index, var)
+        }
+        ExprKind::StructLit { fields, .. } => fields.iter().any(|(_, e)| expr_mentions_var(e, var)),
+        ExprKind::EnumLit { payload, .. } => {
+            payload.as_ref().is_some_and(|e| expr_mentions_var(e, var))
+        }
+        ExprKind::VecLit { elems, .. } => elems.iter().any(|e| expr_mentions_var(e, var)),
+        ExprKind::MapLit { .. } => false,
+        ExprKind::FStr(parts) => parts.iter().any(|p| match p {
+            crate::ast::FStrPart::Expr(e) => expr_mentions_var(e, var),
+            crate::ast::FStrPart::Literal(_) => false,
+        }),
+        ExprKind::If {
+            cond,
+            then_expr,
+            else_expr,
+        } => {
+            expr_mentions_var(cond, var)
+                || expr_mentions_var(then_expr, var)
+                || expr_mentions_var(else_expr, var)
+        }
+        ExprKind::MatchExpr { scrutinee, arms } => {
+            expr_mentions_var(scrutinee, var) || arms.iter().any(|a| expr_mentions_var(&a.expr, var))
+        }
+        ExprKind::Closure { body, .. } => stmts_mention_var(body, var),
+        ExprKind::Int(_)
+        | ExprKind::UInt(_)
+        | ExprKind::Float(_)
+        | ExprKind::Bool(_)
+        | ExprKind::Str(_)
+        | ExprKind::OptNone => false,
+    }
+}
+
+fn stmts_mention_var(stmts: &[Stmt], var: &str) -> bool {
+    for stmt in stmts {
+        match stmt {
+            Stmt::Let { value, .. }
+            | Stmt::Expr { expr: value, .. }
+            | Stmt::FieldAssign { value, .. } => {
+                if expr_mentions_var(value, var) {
+                    return true;
+                }
+            }
+            Stmt::Assign { name, value, .. } => {
+                if name == var || expr_mentions_var(value, var) {
+                    return true;
+                }
+            }
+            Stmt::IndexAssign { target, value, .. } => {
+                if expr_mentions_var(target, var) || expr_mentions_var(value, var) {
+                    return true;
+                }
+            }
+            Stmt::Return { value, .. } => {
+                if value.as_ref().is_some_and(|e| expr_mentions_var(e, var)) {
+                    return true;
+                }
+            }
+            Stmt::If {
+                cond,
+                then_body,
+                else_body,
+                ..
+            } => {
+                if expr_mentions_var(cond, var)
+                    || stmts_mention_var(then_body, var)
+                    || stmts_mention_var(else_body, var)
+                {
+                    return true;
+                }
+            }
+            Stmt::While { cond, body, .. } => {
+                if expr_mentions_var(cond, var) || stmts_mention_var(body, var) {
+                    return true;
+                }
+            }
+            Stmt::For { iter, body, .. } => {
+                if expr_mentions_var(iter, var) || stmts_mention_var(body, var) {
+                    return true;
+                }
+            }
+            Stmt::Match { scrutinee, arms, .. } => {
+                if expr_mentions_var(scrutinee, var)
+                    || arms.iter().any(|a| stmts_mention_var(&a.body, var))
+                {
+                    return true;
+                }
+            }
+            Stmt::Scope { body, .. } | Stmt::Mock { body, .. } => {
+                if stmts_mention_var(body, var) {
+                    return true;
+                }
+            }
+            Stmt::Defer { body: inner, .. } => {
+                if stmts_mention_var(std::slice::from_ref(inner), var) {
+                    return true;
+                }
+            }
+            Stmt::Spawn { args, .. } => {
+                if args.iter().any(|a| expr_mentions_var(a, var)) {
+                    return true;
+                }
+            }
+            Stmt::Break { .. } | Stmt::Continue { .. } => {}
+        }
+    }
+    false
+}
+
+/// Returns true iff `var` is ONLY ever read/written inside `stmts` via pure additive updates
+/// (`var = var + rhs`, `var = rhs + var`, `var = var - rhs` where `rhs` does not mention `var`).
+fn is_pure_additive_in_stmts(stmts: &[Stmt], var: &str) -> bool {
+    for stmt in stmts {
+        match stmt {
+            Stmt::Assign { name, value, .. } if name == var => {
+                let ok = match &value.kind {
+                    ExprKind::Binary {
+                        op: BinOp::Add,
+                        left,
+                        right,
+                    } => {
+                        (matches!(&left.kind, ExprKind::Ident(n) if n == var)
+                            && !expr_mentions_var(right, var))
+                            || (matches!(&right.kind, ExprKind::Ident(n) if n == var)
+                                && !expr_mentions_var(left, var))
+                    }
+                    ExprKind::Binary {
+                        op: BinOp::Sub,
+                        left,
+                        right,
+                    } => {
+                        matches!(&left.kind, ExprKind::Ident(n) if n == var)
+                            && !expr_mentions_var(right, var)
+                    }
+                    _ => false,
+                };
+                if !ok {
+                    return false;
+                }
+            }
+            Stmt::Let { name, value, .. } => {
+                if name == var || expr_mentions_var(value, var) {
+                    return false;
+                }
+            }
+            Stmt::Assign { value, .. }
+            | Stmt::Expr { expr: value, .. }
+            | Stmt::FieldAssign { value, .. } => {
+                if expr_mentions_var(value, var) {
+                    return false;
+                }
+            }
+            Stmt::IndexAssign { target, value, .. } => {
+                if expr_mentions_var(target, var) || expr_mentions_var(value, var) {
+                    return false;
+                }
+            }
+            Stmt::Return { value, .. } => {
+                if value.as_ref().is_some_and(|e| expr_mentions_var(e, var)) {
+                    return false;
+                }
+            }
+            Stmt::If {
+                cond,
+                then_body,
+                else_body,
+                ..
+            } => {
+                if expr_mentions_var(cond, var)
+                    || !is_pure_additive_in_stmts(then_body, var)
+                    || !is_pure_additive_in_stmts(else_body, var)
+                {
+                    return false;
+                }
+            }
+            Stmt::While { cond, body, .. } => {
+                if expr_mentions_var(cond, var) || !is_pure_additive_in_stmts(body, var) {
+                    return false;
+                }
+            }
+            Stmt::For { var: fv, val_var, iter, body, .. } => {
+                if fv == var
+                    || val_var.as_deref() == Some(var)
+                    || expr_mentions_var(iter, var)
+                    || !is_pure_additive_in_stmts(body, var)
+                {
+                    return false;
+                }
+            }
+            Stmt::Match { scrutinee, arms, .. } => {
+                if expr_mentions_var(scrutinee, var)
+                    || arms.iter().any(|a| !is_pure_additive_in_stmts(&a.body, var))
+                {
+                    return false;
+                }
+            }
+            Stmt::Scope { body, .. } | Stmt::Mock { body, .. } => {
+                if !is_pure_additive_in_stmts(body, var) {
+                    return false;
+                }
+            }
+            Stmt::Defer { body: inner, .. } => {
+                if !is_pure_additive_in_stmts(std::slice::from_ref(inner), var) {
+                    return false;
+                }
+            }
+            Stmt::Spawn { args, .. } => {
+                if args.iter().any(|a| expr_mentions_var(a, var)) {
+                    return false;
+                }
+            }
+            Stmt::Break { .. } | Stmt::Continue { .. } => {}
+        }
+    }
+    true
+}
+
+/// Checks if `body` updates `iv_name` exclusively via a single top-level unconditional
+/// `iv_name = iv_name + step` (with constant `step > 0`), and returns `Some(step)`.
+fn extract_unconditional_positive_step(body: &[Stmt], iv_name: &str) -> Option<i64> {
+    let mut step_found: Option<i64> = None;
+    for stmt in body {
+        match stmt {
+            Stmt::Assign { name, value, .. } if name == iv_name => {
+                if step_found.is_some() {
+                    return None;
+                }
+                let step = match &value.kind {
+                    ExprKind::Binary {
+                        op: BinOp::Add,
+                        left,
+                        right,
+                    } => match (&left.kind, &right.kind) {
+                        (ExprKind::Ident(n), ExprKind::Int(k)) if n == iv_name && *k > 0 => *k,
+                        (ExprKind::Int(k), ExprKind::Ident(n)) if n == iv_name && *k > 0 => *k,
+                        _ => return None,
+                    },
+                    _ => return None,
+                };
+                step_found = Some(step);
+            }
+            other => {
+                let mut nested_mut = HashSet::new();
+                collect_assigned_vars(std::slice::from_ref(other), &mut nested_mut);
+                if nested_mut.contains(iv_name) {
+                    return None;
+                }
+            }
+        }
+    }
+    step_found
+}
+
+/// Attempts bounded-trip-count interval analysis for simple counting `while iv < hi` / `iv <= hi` loops.
+/// Returns `Some(header_state)` with tight, overflow-proven intervals for `iv` and any pure additive
+/// accumulators (including across nested bounded loops), or `None` to fall back to standard widening.
+fn try_bounded_while_header(
+    cond: &Expr,
+    body: &[Stmt],
+    entry_state: &SymState,
+    plan: &mut RangePlan,
+) -> Option<SymState> {
+    if has_loop_exit(body) {
+        return None;
+    }
+    let (iv_name, op, hi_expr) = match &cond.kind {
+        ExprKind::Binary { op, left, right } => match (&left.kind, op) {
+            (ExprKind::Ident(name), BinOp::Lt | BinOp::Le) => (name.as_str(), *op, right.as_ref()),
+            _ => return None,
+        },
+        _ => return None,
+    };
+
+    let step = extract_unconditional_positive_step(body, iv_name)?;
+    let mut mutated = HashSet::new();
+    collect_assigned_vars(body, &mut mutated);
+    // `hi_expr` must be loop-invariant.
+    for m in &mutated {
+        if expr_mentions_var(hi_expr, m) {
+            return None;
+        }
+    }
+
+    let iv_entry = entry_state.get_iv(iv_name);
+    if iv_entry.lo == i64::MIN {
+        return None;
+    }
+    let mut no_plan = None;
+    let hi_iv = eval_expr(hi_expr, entry_state, &mut no_plan);
+    if hi_iv.hi == i64::MAX {
+        return None;
+    }
+
+    let max_iv: i128 = match op {
+        BinOp::Lt => (hi_iv.hi as i128) - 1,
+        BinOp::Le => hi_iv.hi as i128,
+        _ => return None,
+    };
+    let iv_lo: i128 = iv_entry.lo as i128;
+    let step_128: i128 = step as i128;
+    let trip_count: i128 = if max_iv < iv_lo {
+        0
+    } else {
+        ((max_iv - iv_lo) / step_128) + 1
+    };
+
+    let iv_exit_hi: i128 = if trip_count == 0 {
+        iv_entry.hi as i128
+    } else {
+        (max_iv + step_128).max(iv_entry.hi as i128)
+    };
+    if iv_exit_hi > i64::MAX as i128 || iv_lo < i64::MIN as i128 {
+        return None;
+    }
+
+    // Identify pure additive accumulators among other mutated variables.
+    let mut additive_accs: Vec<(String, Interval)> = Vec::new();
+    let mut non_additive: Vec<String> = Vec::new();
+    for m in &mutated {
+        if m == iv_name {
+            continue;
+        }
+        let init_iv = entry_state.get_iv(m);
+        if !init_iv.is_top()
+            && !expr_mentions_var(cond, m)
+            && is_pure_additive_in_stmts(body, m)
+        {
+            additive_accs.push((m.clone(), init_iv));
+        } else {
+            non_additive.push(m.clone());
+        }
+    }
+
+    if additive_accs.is_empty() {
+        return None;
+    }
+
+    // Probe a single iteration with `iv` in `[iv_lo, max_iv]`, non-additive vars TOP,
+    // and each pure additive accumulator initialized to `0` to measure exact per-iteration delta.
+    let mut probe = entry_state.clone();
+    for v in &non_additive {
+        probe.invalidate_collection(v);
+        probe.set_iv(v.clone(), Interval::TOP);
+    }
+    if trip_count > 0 {
+        let body_iv_hi = max_iv.clamp(i64::MIN as i128, i64::MAX as i128) as i64;
+        probe.set_iv(iv_name.to_string(), Interval::try_new(iv_entry.lo, body_iv_hi)?);
+    }
+    for (acc, _) in &additive_accs {
+        probe.set_iv(acc.clone(), Interval::constant(0));
+    }
+
+    let probe_exit = analyze_block(body, probe, plan, false)?;
+
+    let mut header_state = entry_state.clone();
+    header_state.set_iv(iv_name.to_string(), Interval::try_new(iv_entry.lo, iv_exit_hi as i64)?);
+    for v in &non_additive {
+        header_state.invalidate_collection(v);
+        header_state.set_iv(v.clone(), Interval::TOP);
+    }
+
+    for (acc, init_iv) in additive_accs {
+        let delta = probe_exit.get_iv(&acc);
+        if delta.is_top() {
+            header_state.set_iv(acc, Interval::TOP);
+            continue;
+        }
+        let d_lo = (delta.lo as i128).min(0);
+        let d_hi = (delta.hi as i128).max(0);
+        let bound_lo = (init_iv.lo as i128).checked_add(trip_count.checked_mul(d_lo)?);
+        let bound_hi = (init_iv.hi as i128).checked_add(trip_count.checked_mul(d_hi)?);
+        match (bound_lo, bound_hi) {
+            (Some(lo), Some(hi))
+                if lo >= i64::MIN as i128 && hi <= i64::MAX as i128 =>
+            {
+                header_state.set_iv(acc, Interval::try_new(lo as i64, hi as i64)?);
+            }
+            _ => {
+                header_state.set_iv(acc, Interval::TOP);
+            }
+        }
+    }
+
+    Some(header_state)
+}
+
 fn has_loop_exit(stmts: &[Stmt]) -> bool {
     stmts.iter().any(|s| match s {
         Stmt::Break { .. } | Stmt::Continue { .. } => true,
@@ -1108,6 +1521,16 @@ fn analyze_stmt(
             }
         }
         Stmt::While { cond, body, .. } => {
+            if let Some(bounded_header) = try_bounded_while_header(cond, body, &state, plan) {
+                if record {
+                    let mut p = Some(&mut *plan);
+                    let _ = eval_expr(cond, &bounded_header, &mut p);
+                }
+                if let Some(body_entry) = refine_after(&bounded_header, cond, true) {
+                    let _ = analyze_block(body, body_entry, plan, record);
+                }
+                return refine_after(&bounded_header, cond, false);
+            }
             let mut header_state = state;
             const MAX_ITERS: usize = 8;
             let mut converged = false;
@@ -1792,5 +2215,46 @@ mod tests {
         assert!(plan.can_elide_bounds(safe_idx_span));
         assert!(!plan.can_elide_bounds(unsafe_idx_span));
         assert!(plan.can_elide_overflow(neg_span));
+    }
+
+    #[test]
+    fn bounded_accumulator_elides_safe_nested_sum_and_keeps_overflowing_sum_checked() {
+        let safe_src = r#"mod t_safe
+pub fn f() -> i64 {
+    let mut sum = 0
+    let mut i = 0
+    while i < 1000 {
+        let mut j = 0
+        while j < 1000 {
+            sum = sum + 100
+            j = j + 1
+        }
+        i = i + 1
+    }
+    return sum
+}
+"#;
+        let toks = crate::lexer::tokenize("t_safe.nc", safe_src).expect("lex safe");
+        let m = crate::parser::parse_module("t_safe.nc", &toks).expect("parse safe");
+        let plan = analyze_module(&m);
+        let stats = plan.stats();
+        assert!(stats.elided_ops >= 3 && stats.checked_ops == 0, "all ops in safe nested sum should be elided: {:?}", stats);
+
+        let ov_src = r#"mod t_ov
+pub fn f() -> i64 {
+    let mut sum = 0
+    let mut i = 0
+    while i < 100 {
+        sum = sum + 922337203685477580
+        i = i + 1
+    }
+    return sum
+}
+"#;
+        let toks2 = crate::lexer::tokenize("t_ov.nc", ov_src).expect("lex ov");
+        let m2 = crate::parser::parse_module("t_ov.nc", &toks2).expect("parse ov");
+        let plan2 = analyze_module(&m2);
+        let stats2 = plan2.stats();
+        assert!(stats2.checked_ops >= 1, "overflowing sum MUST remain checked: {:?}", stats2);
     }
 }

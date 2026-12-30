@@ -336,7 +336,7 @@ fn compile_to_bin_with_links(
         cache::record_mod_cache_tree(&project_root, Path::new(src_path));
     }
 
-    let opt = if debug { cc::OptLevel::Debug } else if hardened { cc::OptLevel::Hardened } else if release { cc::OptLevel::Release } else { cc::OptLevel::O1 };
+    let opt = if debug { cc::OptLevel::Debug } else if hardened { cc::OptLevel::Hardened } else if release { cc::OptLevel::Release } else { cc::OptLevel::O0 };
     let force_unity = keep_c
         || stack_trace
         || matches!(std::env::var("NC_UNITY_BUILD"), Ok(v) if !v.is_empty() && v != "0");
