@@ -2582,7 +2582,10 @@ pub fn prove_module_with_options(
                                 }
                                 Ok((st, det)) => {
                                     final_status = st;
-                                    final_detail = format!("{}: {}", label, det);
+                                    final_detail = format!(
+                                        "{}: {} (hint: try `nc prove --suggest-invariants`)",
+                                        label, det
+                                    );
                                     break;
                                 }
                                 Err(msg) => {
@@ -2659,6 +2662,16 @@ pub fn prove_module_with_options(
         }
     }
     results
+}
+
+pub fn prove_suggest_text(module: &Module) -> String {
+    let suggestions = crate::prove_suggest::suggest_invariants_for_module(module);
+    crate::prove_suggest::render_suggestions_text(&suggestions)
+}
+
+pub fn prove_suggest_json(module: &Module) -> String {
+    let suggestions = crate::prove_suggest::suggest_invariants_for_module(module);
+    crate::prove_suggest::render_suggestions_json(&suggestions)
 }
 
 pub fn render_prove_json(results: &[ProveResult]) -> String {
@@ -3950,6 +3963,35 @@ pub fn scale(u: UnitF64) -> f64
             "{}",
             fsmt
         );
+    }
+
+    #[test]
+    fn prove_suggest_returns_invariants_for_while_loop() {
+        let src = r#"
+mod suggest_test
+pub fn count_to(n: i64) -> i64
+    uses []
+    pre n >= 0
+    post (r) => r >= 0
+{
+    let mut i: i64 = 0
+    while i < n {
+        i = i + 1
+    }
+    return i
+}
+"#;
+        let m = parse_src(src);
+        let text = prove_suggest_text(&m);
+        assert!(text.contains("count_to"), "expected fn name in text:\n{}", text);
+        assert!(text.contains("invariant i >= 0"), "expected lower bound in text:\n{}", text);
+        assert!(text.contains("invariant i <= n"), "expected upper bound in text:\n{}", text);
+
+        let json = prove_suggest_json(&m);
+        assert!(json.starts_with('[') && json.ends_with(']'), "expected JSON array:\n{}", json);
+        assert!(json.contains("\"fn_name\":\"count_to\""), "expected fn_name in json:\n{}", json);
+        assert!(json.contains("\"expr\":\"i >= 0\""), "expected lower bound in json:\n{}", json);
+        assert!(json.contains("\"expr\":\"i <= n\""), "expected upper bound in json:\n{}", json);
     }
 
 }

@@ -2981,6 +2981,7 @@ fn is_json_field_type(
     ty: &Type,
     structs: &HashMap<String, &StructDecl>,
     enums: &HashMap<String, &EnumDecl>,
+    validated_types: &[ValidatedTypeDecl],
 ) -> bool {
     match ty {
         Type::I64
@@ -2998,14 +2999,17 @@ fn is_json_field_type(
                 || enums
                     .get(n)
                     .is_some_and(|en| en.derives.iter().any(|d| d == "Json"))
+                || validated_types.iter().any(|vt| vt.name == *n)
         }
         // opt[opt[T]] is ambiguous in JSON (null cannot distinguish None from Some(None)).
         Type::Opt(inner) => {
-            !matches!(inner.as_ref(), Type::Opt(_)) && is_json_field_type(inner, structs, enums)
+            !matches!(inner.as_ref(), Type::Opt(_))
+                && is_json_field_type(inner, structs, enums, validated_types)
         }
-        Type::Vec(inner) => is_json_field_type(inner, structs, enums),
+        Type::Vec(inner) => is_json_field_type(inner, structs, enums, validated_types),
         Type::Map(key, val) => {
-            matches!(key.as_ref(), Type::Str) && is_json_field_type(val, structs, enums)
+            matches!(key.as_ref(), Type::Str)
+                && is_json_field_type(val, structs, enums, validated_types)
         }
         _ => false,
     }
@@ -3229,6 +3233,14 @@ fn route_input_ty(ty: &Type, structs: &HashMap<String, &StructDecl>) -> Result<(
     }
 }
 
+fn is_route_path_param_ty(ty: &Type, validated_types: &[ValidatedTypeDecl]) -> bool {
+    match ty {
+        Type::I64 | Type::U32 | Type::U64 | Type::Str | Type::Bool => true,
+        Type::Named(name) => validated_types.iter().any(|vt| vt.name == *name),
+        _ => false,
+    }
+}
+
 fn route_output_ty(ty: &Type, structs: &HashMap<String, &StructDecl>) -> Result<(), String> {
     match ty {
         Type::Str => Ok(()),
@@ -3249,6 +3261,27 @@ fn route_output_ty(ty: &Type, structs: &HashMap<String, &StructDecl>) -> Result<
             "unsupported typed route response type '{}' (expected a struct deriving Json and OpenApi, vec of one, str, or res[_, str])",
             other.display()
         )),
+    }
+}
+
+fn route_output_ty_for_method(
+    ty: &Type,
+    method: &str,
+    structs: &HashMap<String, &StructDecl>,
+) -> Result<(), String> {
+    match ty {
+        Type::Bool if method == "DELETE" => Ok(()),
+        Type::Res(ok, err) if method == "DELETE" && matches!(ok.as_ref(), Type::Bool) => {
+            if matches!(**err, Type::Str) {
+                Ok(())
+            } else {
+                Err(format!(
+                    "typed route result error type must be str, found '{}'",
+                    err.display()
+                ))
+            }
+        }
+        _ => route_output_ty(ty, structs),
     }
 }
 
@@ -3352,33 +3385,43 @@ fn check_typed_routes(
                         format!("{} {} handler '{}': {}", method, r.path, f.name, msg),
                     ));
                 }
-            } else if f.params.len() > 1 {
-                diags.push(Diagnostic::new(
-                    "E268_INVALID_ROUTE",
-                    file,
-                    r.span.line,
-                    r.span.col,
-                    format!(
-                        "{} {} handler '{}' accepts at most one typed query parameter (found {})",
-                        method,
-                        r.path,
-                        f.name,
-                        f.params.len()
-                    ),
-                ));
-            } else if f.params.len() == 1 {
-                if let Err(msg) = route_input_ty(&f.params[0].ty, structs) {
-                    diags.push(Diagnostic::new(
-                        "E268_INVALID_ROUTE",
-                        file,
-                        f.params[0].span.line,
-                        f.params[0].span.col,
-                        format!("{} {} handler '{}': {}", method, r.path, f.name, msg),
-                    ));
+            } else {
+                let is_get_or_delete_path_params = matches!(method, "GET" | "DELETE")
+                    && !params.is_empty()
+                    && f.params.len() == params.len()
+                    && f.params
+                        .iter()
+                        .all(|p| is_route_path_param_ty(&p.ty, &module.validated_types));
+                if !is_get_or_delete_path_params {
+                    if f.params.len() > 1 {
+                        diags.push(Diagnostic::new(
+                            "E268_INVALID_ROUTE",
+                            file,
+                            r.span.line,
+                            r.span.col,
+                            format!(
+                                "{} {} handler '{}' accepts at most one typed query parameter (found {})",
+                                method,
+                                r.path,
+                                f.name,
+                                f.params.len()
+                            ),
+                        ));
+                    } else if f.params.len() == 1 {
+                        if let Err(msg) = route_input_ty(&f.params[0].ty, structs) {
+                            diags.push(Diagnostic::new(
+                                "E268_INVALID_ROUTE",
+                                file,
+                                f.params[0].span.line,
+                                f.params[0].span.col,
+                                format!("{} {} handler '{}': {}", method, r.path, f.name, msg),
+                            ));
+                        }
+                    }
                 }
             }
 
-            if let Err(msg) = route_output_ty(&f.ret_ty, structs) {
+            if let Err(msg) = route_output_ty_for_method(&f.ret_ty, method, structs) {
                 diags.push(Diagnostic::new(
                     "E268_INVALID_ROUTE",
                     file,
@@ -3389,24 +3432,21 @@ fn check_typed_routes(
             }
 
             // When a handler takes a typed struct and the path has placeholders,
-            // every placeholder must have a matching scalar field in that struct.
+            // every placeholder must have a matching scalar or validated field in that struct.
             if !params.is_empty() && f.params.len() == 1 {
                 if let Type::Named(sname) = &f.params[0].ty {
                     if let Some(sd) = structs.get(sname) {
                         for p in &params {
                             match sd.fields.iter().find(|fld| &fld.name == p) {
                                 Some(fld)
-                                    if matches!(
-                                        fld.ty,
-                                        Type::I64 | Type::U32 | Type::U64 | Type::Str
-                                    ) => {}
+                                    if is_route_path_param_ty(&fld.ty, &module.validated_types) => {}
                                 Some(fld) => diags.push(Diagnostic::new(
                                     "E268_INVALID_ROUTE",
                                     file,
                                     r.span.line,
                                     r.span.col,
                                     format!(
-                                        "{} {} path parameter '{{{}}}' maps to field '{}.{}' of unsupported type '{}' (expected i64, u32, u64 or str)",
+                                        "{} {} path parameter '{{{}}}' maps to field '{}.{}' of unsupported type '{}' (expected i64, u32, u64, str, bool, or a validated type)",
                                         method, r.path, p, sname, fld.name, fld.ty.display()
                                     ),
                                 )),
@@ -3559,7 +3599,7 @@ fn check_and_register_derives(
                 ));
             }
             for f in &s.fields {
-                if !is_json_field_type(&f.ty, structs, enums) {
+                if !is_json_field_type(&f.ty, structs, enums, &module.validated_types) {
                     valid = false;
                     let msg = if contains_secret_deep(&f.ty) {
                         format!(
@@ -3570,7 +3610,7 @@ fn check_and_register_derives(
                         )
                     } else {
                         format!(
-                            "#[derive(Json)] field '{}.{}' has unsupported type '{}' (supported: i64, u8, u32, u64, f32, f64, bool, str, opt[T], vec[T], map[str, V], and nested #[derive(Json)] structs/enums)",
+                            "#[derive(Json)] field '{}.{}' has unsupported type '{}' (supported: i64, u8, u32, u64, f32, f64, bool, str, opt[T], vec[T], map[str, V], validated types, and nested #[derive(Json)] structs/enums)",
                             s.name,
                             f.name,
                             f.ty.display()
@@ -4094,7 +4134,7 @@ fn check_and_register_derives(
             }
             for v in &e.variants {
                 if let Some(pty) = &v.payload {
-                    if !is_json_field_type(pty, structs, enums) {
+                    if !is_json_field_type(pty, structs, enums, &module.validated_types) {
                         valid = false;
                         let msg = if contains_secret_deep(pty) {
                             format!(
@@ -4105,7 +4145,7 @@ fn check_and_register_derives(
                             )
                         } else {
                             format!(
-                                "#[derive(Json)] variant '{}.{}' has unsupported type '{}' (supported: i64, u8, u32, u64, f32, f64, bool, str, opt[T], vec[T], map[str, V], and nested #[derive(Json)] structs/enums)",
+                                "#[derive(Json)] variant '{}.{}' has unsupported type '{}' (supported: i64, u8, u32, u64, f32, f64, bool, str, opt[T], vec[T], map[str, V], validated types, and nested #[derive(Json)] structs/enums)",
                                 e.name,
                                 v.name,
                                 pty.display()

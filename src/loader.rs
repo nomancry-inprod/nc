@@ -671,15 +671,29 @@ fn dfs_load(
         }
     };
 
-    let tokens = match lexer::tokenize(&path_str, &src) {
-        Ok(t) => t,
-        Err(mut d) => {
-            diags.append(&mut d);
-            return;
-        }
+    let src_hash = crate::cache::compute_module_source_hash(&path_str, &src);
+    // Only reuse AST_MEM_CACHE for modules that cannot define `pub macro`s;
+    // macro-defining modules must parse to repopulate `exported_macros`.
+    let may_have_macros = src.contains("macro");
+    let cached_ast = if !may_have_macros {
+        crate::cache::get_cached_ast(&src_hash).map(|(m, _)| m)
+    } else {
+        None
     };
 
-    let raw_imports = scan_imports(&tokens);
+    let (tokens_opt, raw_imports) = if let Some(ref m) = cached_ast {
+        (None, m.imports.clone())
+    } else {
+        let tokens = match lexer::tokenize(&path_str, &src) {
+            Ok(t) => t,
+            Err(mut d) => {
+                diags.append(&mut d);
+                return;
+            }
+        };
+        let raw_imports = scan_imports(&tokens);
+        (Some(tokens), raw_imports)
+    };
 
     visiting.push(key.clone());
     let mut dep_keys: Vec<PathBuf> = Vec::new();
@@ -817,15 +831,48 @@ fn dfs_load(
         }
     }
 
-    let (mut module, pub_macros) = match parser::parse_module_with_macros(&path_str, &tokens, &imported_macros) {
-        Ok(res) => res,
-        Err(mut d) => {
-            visiting.pop();
-            diags.append(&mut d);
-            return;
+    let mut module = match (cached_ast, tokens_opt) {
+        (Some(m), _) if imported_macros.is_empty() => {
+            exported_macros.insert(key.clone(), Vec::new());
+            m
         }
+        (_, Some(tokens)) => {
+            let (m, pub_macros) = match parser::parse_module_with_macros(&path_str, &tokens, &imported_macros) {
+                Ok(res) => res,
+                Err(mut d) => {
+                    visiting.pop();
+                    diags.append(&mut d);
+                    return;
+                }
+            };
+            if imported_macros.is_empty() && pub_macros.is_empty() {
+                crate::cache::put_cached_ast(None, &src_hash, &m);
+            }
+            exported_macros.insert(key.clone(), pub_macros);
+            m
+        }
+        (Some(_), None) => {
+            let tokens = match lexer::tokenize(&path_str, &src) {
+                Ok(t) => t,
+                Err(mut d) => {
+                    visiting.pop();
+                    diags.append(&mut d);
+                    return;
+                }
+            };
+            let (m, pub_macros) = match parser::parse_module_with_macros(&path_str, &tokens, &imported_macros) {
+                Ok(res) => res,
+                Err(mut d) => {
+                    visiting.pop();
+                    diags.append(&mut d);
+                    return;
+                }
+            };
+            exported_macros.insert(key.clone(), pub_macros);
+            m
+        }
+        (None, None) => unreachable!(),
     };
-    exported_macros.insert(key.clone(), pub_macros);
 
     // Constants are substituted per module, against what that module imports.
     let mut imported = BTreeMap::new();

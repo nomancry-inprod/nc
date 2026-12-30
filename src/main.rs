@@ -1,3 +1,4 @@
+mod ai_task;
 #[allow(dead_code)]
 mod arena_durable;
 mod ast;
@@ -25,6 +26,7 @@ mod diag;
 mod doc;
 mod fmt;
 mod fuzz;
+mod fuzz_evil;
 mod lexer;
 mod line_map;
 mod loader;
@@ -4240,6 +4242,7 @@ fn main() {
         }
         "prove" => {
             let mut emit_smt2 = false;
+            let mut suggest_invariants = false;
             let mut ieee754 = false;
             let mut assume_finite = false;
             let mut ai_mode = false;
@@ -4251,6 +4254,7 @@ fn main() {
             while i < args.len() {
                 match args[i].as_str() {
                     "--emit-smt2" => emit_smt2 = true,
+                    "--suggest-invariants" => suggest_invariants = true,
                     "--ieee754" | "--fp" => ieee754 = true,
                     "--assume-finite" => assume_finite = true,
                     "--ai" => ai_mode = true,
@@ -4320,6 +4324,14 @@ fn main() {
                     exit(1);
                 }
             };
+            if suggest_invariants {
+                if ai_mode {
+                    print!("{}", prove::prove_suggest_json(&m));
+                } else {
+                    print!("{}", prove::prove_suggest_text(&m));
+                }
+                exit(0);
+            }
             let opts = prove::ProveOptions {
                 ieee754,
                 assume_finite,
@@ -6199,6 +6211,27 @@ fn main() {
             }
         }
         "fuzz" => {
+            if args.iter().skip(2).any(|a| a == "--evil") {
+                let ai_mode = args.iter().skip(2).any(|a| a == "--ai");
+                let Some(path) = args.iter().skip(2).find(|a| !a.starts_with('-')) else {
+                    eprintln!("usage: nc fuzz --evil [--ai] <file.nc>");
+                    exit(1);
+                };
+                let (m, _ti) = match load_and_check_ctx(path, None) {
+                    Ok(res) => res,
+                    Err(diags) => {
+                        print_diags(&diags, ai_mode);
+                        exit(1);
+                    }
+                };
+                let targets = fuzz_evil::find_evil_targets(&m);
+                if ai_mode {
+                    print!("{}", fuzz_evil::render_evil_plan_json(&targets));
+                } else {
+                    print!("{}", fuzz_evil::render_evil_plan_text(&targets));
+                }
+                exit(0);
+            }
             let parsed = parse_common_args(&args[2..]);
             let (path, pol, manifest_opt) = match resolve_target_and_policy(&parsed) {
                 Ok(v) => v,
@@ -7237,6 +7270,70 @@ fn main() {
                 println!("wrote TS client: {}", out_path.display());
             } else {
                 print!("{}", ts);
+            }
+        }
+        "task" => {
+            if args.len() < 4 {
+                eprintln!("usage: nc task export <file.nc> <fn_name> | nc task check <base.nc> <candidate.nc> <fn_name>");
+                exit(1);
+            }
+            match args[2].as_str() {
+                "export" if args.len() >= 5 => {
+                    let (m, _ti) = match load_and_check_ctx(&args[3], None) {
+                        Ok(res) => res,
+                        Err(diags) => {
+                            for d in &diags {
+                                term::eprint_diag(&d);
+                            }
+                            exit(1);
+                        }
+                    };
+                    match ai_task::export_task_lock(&m, &args[4]) {
+                        Ok(lock) => print!("{}", ai_task::render_task_lock_json(&lock)),
+                        Err(e) => {
+                            eprintln!("task export error: {}", e);
+                            exit(1);
+                        }
+                    }
+                }
+                "check" if args.len() >= 6 => {
+                    let (base_m, _ti1) = match load_and_check_ctx(&args[3], None) {
+                        Ok(res) => res,
+                        Err(diags) => {
+                            for d in &diags {
+                                term::eprint_diag(&d);
+                            }
+                            exit(1);
+                        }
+                    };
+                    let (cand_m, _ti2) = match load_and_check_ctx(&args[4], None) {
+                        Ok(res) => res,
+                        Err(diags) => {
+                            for d in &diags {
+                                term::eprint_diag(&d);
+                            }
+                            exit(1);
+                        }
+                    };
+                    let lock = match ai_task::export_task_lock(&base_m, &args[5]) {
+                        Ok(l) => l,
+                        Err(e) => {
+                            eprintln!("task check error: {}", e);
+                            exit(1);
+                        }
+                    };
+                    match ai_task::verify_task_lock(&lock, &cand_m) {
+                        Ok(()) => println!("ok: task lock verified for '{}'", args[5]),
+                        Err(violations) => {
+                            eprint!("{}", ai_task::render_violations_text(&violations));
+                            exit(1);
+                        }
+                    }
+                }
+                _ => {
+                    eprintln!("usage: nc task export <file.nc> <fn_name> | nc task check <base.nc> <candidate.nc> <fn_name>");
+                    exit(1);
+                }
             }
         }
         "watch" => exit(cmd_watch(&args[2..])),

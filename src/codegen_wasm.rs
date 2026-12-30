@@ -105,13 +105,6 @@ fn wasm_valtype(ty: &Type) -> ValType {
     }
 }
 
-fn wasm_ret(ty: &Type) -> Vec<ValType> {
-    match ty {
-        Type::Unit => Vec::new(),
-        other => vec![wasm_valtype(other)],
-    }
-}
-
 #[derive(Debug, Clone)]
 #[allow(dead_code)]
 struct LocalInfo {
@@ -120,6 +113,7 @@ struct LocalInfo {
     is_float: bool,
     struct_name: Option<String>,
     validated_name: Option<String>,
+    res_ok_validated: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -776,6 +770,13 @@ impl WasmCompiler {
                     Type::Named(n) if self.validated_types.contains_key(n) => Some(n.clone()),
                     _ => None,
                 };
+                let res_ok_validated = match &p.ty {
+                    Type::Res(ok, _) => match ok.as_ref() {
+                        Type::Named(n) if self.validated_types.contains_key(n) => Some(n.clone()),
+                        _ => None,
+                    },
+                    _ => None,
+                };
                 env.insert(
                     p.name.clone(),
                     LocalInfo {
@@ -784,6 +785,7 @@ impl WasmCompiler {
                         is_float,
                         struct_name,
                         validated_name,
+                        res_ok_validated,
                     },
                 );
             }
@@ -876,6 +878,13 @@ impl WasmCompiler {
                     Some(Type::Named(n)) if self.validated_types.contains_key(n) => Some(n.clone()),
                     _ => self.infer_validated_name(value, env),
                 };
+                let res_ok_vname = match ty {
+                    Some(Type::Res(ok, _)) => match ok.as_ref() {
+                        Type::Named(n) if self.validated_types.contains_key(n) => Some(n.clone()),
+                        _ => None,
+                    },
+                    _ => self.infer_res_ok_validated(value, env),
+                };
                 let idx = b.alloc_local(declared_ty);
                 self.emit_expr(value, b, env)?;
                 self.coerce(b, val_ty, declared_ty);
@@ -888,6 +897,7 @@ impl WasmCompiler {
                         is_float,
                         struct_name: sname,
                         validated_name: vname,
+                        res_ok_validated: res_ok_vname,
                     },
                 );
             }
@@ -1007,6 +1017,7 @@ impl WasmCompiler {
                         is_float: false,
                         struct_name: None,
                         validated_name: None,
+                        res_ok_validated: None,
                     },
                 );
 
@@ -1095,9 +1106,135 @@ impl WasmCompiler {
                     b.op(0x1A, "drop");
                 }
             }
-            Stmt::Match { .. } | Stmt::Spawn { .. } | Stmt::Defer { .. } => {
-                return Err("wasm codegen: match/spawn/defer statements are not yet lowered".to_string());
+            Stmt::Match {
+                scrutinee, arms, ..
+            } => {
+                self.emit_match_stmt(scrutinee, arms, b, env, fn_ret)?;
             }
+            Stmt::Spawn { .. } | Stmt::Defer { .. } => {
+                return Err("wasm codegen: spawn/defer statements are not yet lowered".to_string());
+            }
+        }
+        Ok(())
+    }
+
+    fn emit_match_stmt(
+        &mut self,
+        scrutinee: &Expr,
+        arms: &[MatchArm],
+        b: &mut BodyBuilder,
+        env: &HashMap<String, LocalInfo>,
+        fn_ret: &Type,
+    ) -> Result<(), String> {
+        for arm in arms {
+            if arm.guard.is_some() {
+                return Err("wasm codegen: match arm guards are not yet lowered".to_string());
+            }
+            if !matches!(
+                arm.pattern,
+                Pattern::ResOk(_) | Pattern::ResErr(_) | Pattern::Wildcard
+            ) {
+                return Err(format!(
+                    "wasm codegen: unsupported match pattern {:?}; only Ok(v), Err(e), and _ are supported",
+                    arm.pattern
+                ));
+            }
+        }
+
+        let ok_validated = self.infer_res_ok_validated(scrutinee, env);
+        let ok_vt = ok_validated
+            .as_deref()
+            .and_then(|n| self.validated_types.get(n))
+            .map(|(base_ty, _)| wasm_valtype(base_ty))
+            .unwrap_or(ValType::I64);
+
+        // Scrutinee is a 16-byte Result cell pointer (offset 0 = tag: 0=Ok, 1=Err; offset 8 = payload).
+        self.emit_expr(scrutinee, b, env)?;
+        let l_ptr = b.alloc_local(ValType::I32);
+        b.op(0xA7, "i32.wrap_i64");
+        b.local_set(l_ptr);
+        let l_tag = b.alloc_local(ValType::I64);
+        b.local_get(l_ptr);
+        b.i64_load(0);
+        b.local_set(l_tag);
+
+        let mut open_blocks = 0usize;
+        for (i, arm) in arms.iter().enumerate() {
+            let mut arm_env = env.clone();
+            match &arm.pattern {
+                Pattern::Wildcard => {
+                    for s in &arm.body {
+                        self.emit_stmt(s, b, &mut arm_env, fn_ret)?;
+                    }
+                    break;
+                }
+                Pattern::ResOk(opt_bind) => {
+                    b.local_get(l_tag);
+                    b.op(0x50, "i64.eqz");
+                    b.if_void();
+                    open_blocks += 1;
+                    if let Some(bind) = opt_bind {
+                        let l_val = b.alloc_local(ok_vt);
+                        b.local_get(l_ptr);
+                        b.i64_load(8);
+                        if ok_vt == ValType::F64 {
+                            b.op(0xBF, "f64.reinterpret_i64");
+                        }
+                        b.local_set(l_val);
+                        arm_env.insert(
+                            bind.clone(),
+                            LocalInfo {
+                                index: l_val,
+                                ty: ok_vt,
+                                is_float: ok_vt == ValType::F64,
+                                struct_name: None,
+                                validated_name: ok_validated.clone(),
+                                res_ok_validated: None,
+                            },
+                        );
+                    }
+                    for s in &arm.body {
+                        self.emit_stmt(s, b, &mut arm_env, fn_ret)?;
+                    }
+                    if i + 1 < arms.len() {
+                        b.else_();
+                    }
+                }
+                Pattern::ResErr(opt_bind) => {
+                    b.local_get(l_tag);
+                    b.i64_const(1);
+                    b.op(0x51, "i64.eq");
+                    b.if_void();
+                    open_blocks += 1;
+                    if let Some(bind) = opt_bind {
+                        let l_err = b.alloc_local(ValType::I64);
+                        b.local_get(l_ptr);
+                        b.i64_load(8);
+                        b.local_set(l_err);
+                        arm_env.insert(
+                            bind.clone(),
+                            LocalInfo {
+                                index: l_err,
+                                ty: ValType::I64,
+                                is_float: false,
+                                struct_name: None,
+                                validated_name: None,
+                                res_ok_validated: None,
+                            },
+                        );
+                    }
+                    for s in &arm.body {
+                        self.emit_stmt(s, b, &mut arm_env, fn_ret)?;
+                    }
+                    if i + 1 < arms.len() {
+                        b.else_();
+                    }
+                }
+                _ => unreachable!(),
+            }
+        }
+        for _ in 0..open_blocks {
+            b.end_block();
         }
         Ok(())
     }
@@ -1134,6 +1271,35 @@ impl WasmCompiler {
             (ValType::I64, ValType::F64) => b.op(0xB9, "f64.convert_i64_s"),
             (ValType::F64, ValType::I64) => b.op(0xAA, "i64.trunc_f64_s"),
             _ => {}
+        }
+    }
+
+    fn infer_res_ok_validated(
+        &self,
+        expr: &Expr,
+        env: &HashMap<String, LocalInfo>,
+    ) -> Option<String> {
+        match &expr.kind {
+            ExprKind::Ident(n) => env.get(n).and_then(|info| info.res_ok_validated.clone()),
+            ExprKind::EnumLit {
+                enum_name, variant, ..
+            } if self.validated_types.contains_key(enum_name) && variant == "new" => {
+                Some(enum_name.clone())
+            }
+            ExprKind::MethodCall {
+                receiver, method, ..
+            } => {
+                if let ExprKind::Ident(tname) = &receiver.kind {
+                    if !env.contains_key(tname)
+                        && self.validated_types.contains_key(tname)
+                        && method == "new"
+                    {
+                        return Some(tname.clone());
+                    }
+                }
+                None
+            }
+            _ => None,
         }
     }
 
@@ -2352,5 +2518,55 @@ pub fn pure_add(a: i64, b: i64) -> i64 {
         assert!(wit.contains("import wasi:cli/stdout@0.2.0;"), "{}", wit);
         assert!(wit.contains("export fetch-time: func(label: string) -> s64;"), "{}", wit);
         assert!(wit.contains("export pure-add: func(a: s64, b: s64) -> s64;"), "{}", wit);
+    }
+
+    #[test]
+    fn lowers_result_match_stmt_for_validated_new() {
+        let src = r#"mod net
+
+type Port = u32 where self >= 1 && self <= 65535
+type Ratio = f64 where self >= 0.0 && self <= 1.0
+
+pub fn check_port(p: i64) -> i64 {
+    match Port.new(p) {
+        Ok(port) => { return port.raw() }
+        Err(e) => { return -1 }
+    }
+    return 0
+}
+
+pub fn check_ratio(x: f64) -> f64 {
+    let r = Ratio.new(x)
+    match r {
+        Ok(v) => { return v.raw() }
+        _ => { return -1.0 }
+    }
+    return 0.0
+}
+"#;
+        let m = parse(src);
+        let bin = compile_to_wasm(&m, WasmTarget::Browser).expect("compile match");
+        assert_eq!(&bin[0..8], &[0x00, 0x61, 0x73, 0x6D, 0x01, 0x00, 0x00, 0x00]);
+        let wat = emit_wat(&m, WasmTarget::Browser).expect("emit match wat");
+        assert!(wat.contains("i64.load offset=0"), "{}", wat);
+        assert!(wat.contains("i64.load offset=8"), "{}", wat);
+        assert!(wat.contains("f64.reinterpret_i64"), "{}", wat);
+    }
+
+    #[test]
+    fn rejects_unsupported_match_pattern_honestly() {
+        let src = r#"mod bad
+
+pub fn f(x: i64) -> i64 {
+    match x {
+        1 => { return 1 }
+        _ => { return 0 }
+    }
+    return 0
+}
+"#;
+        let m = parse(src);
+        let err = compile_to_wasm(&m, WasmTarget::Browser).unwrap_err();
+        assert!(err.contains("unsupported match pattern"), "{}", err);
     }
 }
