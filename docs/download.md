@@ -85,7 +85,7 @@ Nomancry is not in the WinGet catalog yet, so `winget install` does not find it.
 
 ## Visual Studio Code
 
-Download the [Nomancry extension](https://github.com/nomancry-inprod/nomancry/releases/download/v3.6.0/nc-lang-3.6.0.vsix) and compare its digest with the [VSIX checksum](https://github.com/nomancry-inprod/nomancry/releases/download/v3.6.0/nc-lang-3.6.0.vsix.sha256). From the download directory, run the following command or select **Extensions â†’ Install from VSIX** in VS Code.
+Download the [Nomancry extension](https://github.com/nomancry-inprod/nomancry/releases/download/v3.6.0/nc-lang-3.6.0.vsix) and compare its digest with the [VSIX checksum](https://github.com/nomancry-inprod/nomancry/releases/download/v3.6.0/nc-lang-3.6.0.vsix.sha256). From the download directory, run the following command or select **Extensions → Install from VSIX** in VS Code.
 
 ```sh
 code --install-extension nc-lang-3.6.0.vsix
