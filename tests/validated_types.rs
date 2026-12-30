@@ -220,3 +220,105 @@ fn validated_types_fmt_roundtrip() {
         String::from_utf8_lossy(&out.stderr)
     );
 }
+
+
+#[test]
+fn validated_types_work_across_imported_modules() {
+    let dir = std::env::temp_dir().join(format!(
+        "nc_validated_multimod_{}",
+        std::process::id()
+    ));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+
+    fs::write(
+        dir.join("types.nc"),
+        r#"
+mod types
+
+pub type ListenPort = i64 where self >= 0 && self <= 65535
+
+pub fn parse_port(raw: str) -> res[ListenPort, str] {
+    return ListenPort.parse(untrusted(raw))
+}
+"#,
+    )
+    .unwrap();
+
+    let main_ok = dir.join("main.nc");
+    fs::write(
+        &main_ok,
+        r#"
+mod main
+
+import types
+
+fn main() -> i64 {
+    let p0: ListenPort = ListenPort(7436)
+    if p0.raw() != 7436 {
+        return 1
+    }
+    match parse_port("8080") {
+        Ok(p) => {
+            if p.raw() != 8080 {
+                return 2
+            }
+        }
+        Err(_) => return 3,
+    }
+    match parse_port("65536") {
+        Ok(_) => return 4,
+        Err(_) => {}
+    }
+    return 0
+}
+"#,
+    )
+    .unwrap();
+
+    let out = Command::new(nc_bin())
+        .args(["run", main_ok.to_str().unwrap()])
+        .output()
+        .expect("run multi-module validated type program");
+    assert!(
+        out.status.success(),
+        "expected exit 0, got {:?}\nstdout:\n{}\nstderr:\n{}",
+        out.status,
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+
+    // Negative test: out-of-range literal on imported Validated Type must fail with E4101
+    let main_bad = dir.join("bad_main.nc");
+    fs::write(
+        &main_bad,
+        r#"
+mod bad_main
+
+import types
+
+fn main() -> i64 {
+    let p = ListenPort(70000)
+    return p.raw()
+}
+"#,
+    )
+    .unwrap();
+    let bad = Command::new(nc_bin())
+        .args(["check", main_bad.to_str().unwrap()])
+        .output()
+        .expect("check invalid literal on imported validated type");
+    assert!(!bad.status.success(), "expected nc check to fail on ListenPort(70000)");
+    let combined = format!(
+        "{}{}",
+        String::from_utf8_lossy(&bad.stdout),
+        String::from_utf8_lossy(&bad.stderr)
+    );
+    assert!(
+        combined.contains("E4101"),
+        "expected E4101 for out-of-range imported validated literal, got:\n{}",
+        combined
+    );
+
+    let _ = fs::remove_dir_all(&dir);
+}
