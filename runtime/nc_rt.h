@@ -957,12 +957,22 @@ static inline void nc_str_rc_bump_len_gen(nc_str_rc_shard* sh) {
 
 /* Single-threaded 1-slot cache for in-place nc_str_concat_take appends.
  * Avoids shard lookup, open-addressing probe, and len_gen bump on repeated appends.
- * Always flushed before any mutation/alias/drop/len read or transition to MT mode. */
-static uintptr_t nc_str_cc_ptr = 0U;
-static size_t nc_str_cc_len = 0U;
-static size_t nc_str_cc_cap = 0U;
-static nc_str_rc_shard* nc_str_cc_sh = NULL;
-static size_t nc_str_cc_idx = 0U;
+ * Always flushed before any mutation/alias/drop/len read or transition to MT mode.
+ * One instance per program, like the refcount table it shadows: with a copy per module
+ * object, a string grown in one module and read or freed in another keeps a stale length. */
+#ifndef NC_RT_USE_OBJ
+NC_RT_GLOBAL uintptr_t nc_str_cc_ptr = 0U;
+NC_RT_GLOBAL size_t nc_str_cc_len = 0U;
+NC_RT_GLOBAL size_t nc_str_cc_cap = 0U;
+NC_RT_GLOBAL nc_str_rc_shard* nc_str_cc_sh = NULL;
+NC_RT_GLOBAL size_t nc_str_cc_idx = 0U;
+#else
+NC_RT_GLOBAL uintptr_t nc_str_cc_ptr;
+NC_RT_GLOBAL size_t nc_str_cc_len;
+NC_RT_GLOBAL size_t nc_str_cc_cap;
+NC_RT_GLOBAL nc_str_rc_shard* nc_str_cc_sh;
+NC_RT_GLOBAL size_t nc_str_cc_idx;
+#endif
 
 static inline void nc_str_cc_flush(void) {
     if (nc_str_cc_ptr != 0U) {
