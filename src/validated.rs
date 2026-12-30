@@ -935,7 +935,7 @@ impl AnalyzedFloatDomain {
 
     pub fn to_c99_check_expr(&self, var: &str) -> String {
         if self.is_tautology {
-            return format!("isfinite((double){})", var);
+            return format!("nc_vt_isfinite((double){})", var);
         }
         let parts: Vec<String> = self.ranges.iter().map(|r| r.to_c99_expr(var)).collect();
         let inner = if parts.len() == 1 {
@@ -943,7 +943,7 @@ impl AnalyzedFloatDomain {
         } else {
             format!("({})", parts.join(" || "))
         };
-        format!("(isfinite((double){}) && {})", var, inner)
+        format!("(nc_vt_isfinite((double){}) && {})", var, inner)
     }
 }
 
