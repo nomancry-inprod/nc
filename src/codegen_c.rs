@@ -336,7 +336,12 @@ pub fn emit_with_hook_all_options_ex(
     } else {
         ""
     };
-    let rt = filter_runtime_header(include_str!("../runtime/nc_rt.h"), &gen.out, hook);
+    // C headers named by the program, and extern declarations, may rely on the OS headers.
+    let with_os_headers = os_sandbox.is_active()
+        || gen.emits_ffi_runtime
+        || !link_includes.is_empty()
+        || module.functions.iter().any(|f| f.is_extern);
+    let rt = filter_runtime_header(include_str!("../runtime/nc_rt.h"), &gen.out, hook, with_os_headers);
     format!(
         "{}{}\n{}\n{}\n{}\n{}\n{}\n{}",
         gnu_prefix, rt, sandbox_hdr, link_includes, ffi_rt, CLANG_WARNINGS_PUSH, hook, gen.out
@@ -610,7 +615,43 @@ fn rt_section_used(name: &str, body: &str, hook: &str) -> bool {
     }
 }
 
-fn filter_runtime_header(rt: &str, body: &str, hook: &str) -> String {
+/// Optional sections whose helpers call the OS throughout, so they need its headers whole.
+const OS_SECTIONS: &[&str] = &["AI_ML", "TCP_V22", "ASYNC_REACTOR_V24", "HTTP_WS_T2", "CONCURRENCY_V1"];
+
+/// Names that `nc_rt.h` defines only when the OS headers are included: the functions and
+/// types between its `NC_RT_OS_BEGIN` and `NC_RT_OS_END` markers.
+fn os_only_names(rt: &str) -> HashSet<&str> {
+    let mut names = HashSet::new();
+    let mut inside = false;
+    for line in rt.lines() {
+        if line.ends_with("/* NC_RT_OS_BEGIN */") {
+            inside = true;
+        } else if line.ends_with("/* NC_RT_OS_END */") {
+            inside = false;
+        } else if inside {
+            let name = if line.starts_with("static ") {
+                line.split('(').next().and_then(|head| head.rsplit([' ', '*']).next())
+            } else {
+                line.strip_prefix("} ").and_then(|rest| rest.strip_suffix(';'))
+            };
+            names.extend(name.filter(|n| n.starts_with("nc_")));
+        }
+    }
+    names
+}
+
+/// Whether the program needs `<windows.h>` and friends when it links the precompiled
+/// runtime object. Other platforms always include their system headers.
+fn needs_os_headers(rt: &str, needed: &HashSet<&str>, body: &str, hook: &str) -> bool {
+    OS_SECTIONS.iter().any(|sec| needed.contains(sec))
+        // Pasted runtime headers (sockets, process, sandbox) branch on the platform.
+        || body.contains("_WIN32")
+        || hook.contains("_WIN32")
+        || os_only_names(rt).iter().any(|n| body.contains(n) || hook.contains(n))
+}
+
+/// `with_os_headers` keeps the OS headers for code this function does not see.
+fn filter_runtime_header(rt: &str, body: &str, hook: &str, with_os_headers: bool) -> String {
     const ALL_SECS: &[&str] = &[
         "DECEPTION",
         "CRYPTO",
@@ -683,6 +724,12 @@ fn filter_runtime_header(rt: &str, body: &str, hook: &str) -> String {
         out.push_str("#define NC_STACK_TRACE 1\n");
     }
     out.push_str("#define NC_RT_SLIM 1\n");
+    let uses_processes = ["nc_stdlib_proc_exec", "nc_stdlib_proc_spawn", "nc_proc_stop"]
+        .iter()
+        .any(|sym| body.contains(sym) || hook.contains(sym));
+    if with_os_headers || uses_processes || needs_os_headers(rt, &needed, body, hook) {
+        out.push_str("#define NC_NEEDS_OS_HEADERS 1\n");
+    }
     if !body.contains("nc_rc_reuses") && !hook.contains("nc_rc_reuses") {
         out.push_str("#define NC_NO_REUSE_COUNT 1\n");
     }
@@ -716,10 +763,7 @@ fn filter_runtime_header(rt: &str, body: &str, hook: &str) -> String {
         out.push('\n');
     }
     // Only native process users need the platform spawn headers and child table.
-    if ["nc_stdlib_proc_exec", "nc_stdlib_proc_spawn", "nc_proc_stop"]
-        .iter()
-        .any(|sym| body.contains(sym) || hook.contains(sym))
-    {
+    if uses_processes {
         out.insert_str(0, "#if defined(__linux__) && !defined(_GNU_SOURCE)\n#define _GNU_SOURCE\n#endif\n");
         out.push_str(include_str!("../runtime/nc_process.h"));
     }
@@ -6019,7 +6063,8 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
             wrappers_c.push_str(&w);
         }
         let combined_for_rt = format!("{}\n{}\n{}", shared_types_c, wrappers_c, all_bodies_concat);
-        let rt = filter_runtime_header(include_str!("../runtime/nc_rt.h"), &combined_for_rt, "");
+        let with_os_headers = !link_includes.is_empty() || self.module.functions.iter().any(|f| f.is_extern);
+        let rt = filter_runtime_header(include_str!("../runtime/nc_rt.h"), &combined_for_rt, "", with_os_headers);
 
         let mut shared_header = String::from("#ifndef NC_SHARED_H\n#define NC_SHARED_H\n");
         if rt.contains("NC_PROCESS_OWNER") { shared_header.push_str("#define NC_PROCESS_SHARED 1\n"); }
@@ -6028,7 +6073,6 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
         }
         if use_rt_obj {
             shared_header.push_str("#define NC_RT_USE_OBJ 1\n");
-            shared_header.push_str("#define NC_NEEDS_OS_HEADERS 1\n");
         }
         shared_header.push_str(&rt);
         shared_header.push('\n');
@@ -13669,7 +13713,36 @@ fn c_escape(s: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::c_escape;
+    use super::{c_escape, emit_c_with_options, os_only_names};
+
+    fn asks_for_os_headers(body: &str) -> bool {
+        let src = format!("mod t\n\npub fn main() -> i64 uses [IO, Clock, FS.Read, FS.Write] {{\n{body}\n    return 0\n}}\n");
+        let tokens = crate::lexer::tokenize("t.nc", &src).expect("lex");
+        let module = crate::parser::parse_module("t.nc", &tokens).expect("parse");
+        let checked = crate::checker::check_module("t.nc", &module);
+        assert!(checked.diags.is_empty(), "{:?}", checked.diags);
+        emit_c_with_options(&module, &checked.type_info, false, false).contains("#define NC_NEEDS_OS_HEADERS 1")
+    }
+
+    #[test]
+    fn only_programs_that_call_the_os_ask_for_its_headers() {
+        // Every program pays for these headers on Windows if this check says yes too often.
+        assert!(!asks_for_os_headers("    let mut m: map[str, i64] = map[str, i64]()\n    m.set(\"a\", 1)\n    print(\"hi\")"));
+        assert!(asks_for_os_headers("    print(f\"{clock_now_ms()}\")"));
+        assert!(asks_for_os_headers("    let ok = fs_rename(\"a\", \"b\")"));
+    }
+
+    #[test]
+    fn os_only_names_come_from_the_markers_in_the_runtime() {
+        let rt = include_str!("../runtime/nc_rt.h");
+        let count = |marker: &str| rt.lines().filter(|l| l.ends_with(marker)).count();
+        assert_eq!(count("/* NC_RT_OS_BEGIN */"), count("/* NC_RT_OS_END */"));
+        let names = os_only_names(rt);
+        for name in ["nc_clock_now_ms", "nc_scope", "nc_scope_spawn", "nc_cancel_token", "nc_raw_fs_list_dir", "nc_signal_interrupted"] {
+            assert!(names.contains(name), "{name} is missing from {names:?}");
+        }
+        assert!(!names.contains("nc_raw_fs_read"));
+    }
 
     #[test]
     fn c_escape_escapes_ascii_control_bytes_as_octal() {

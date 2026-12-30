@@ -1,7 +1,10 @@
+use crate::ast::Module;
 use crate::checker;
 use crate::diag::json_escape;
 use crate::fmt;
 use crate::lexer;
+use crate::loader;
+use crate::lsp_modules::{self, SourceFile, SymbolKind, Workspace};
 use crate::lsp_v31_hints;
 use crate::parser;
 use std::collections::HashMap;
@@ -212,12 +215,29 @@ fn format_lsp_diagnostic(text: &str, d: &crate::diag::Diagnostic) -> String {
     )
 }
 
-fn diagnostics_notification(uri: &str, text: &str) -> String {
+/// The name in an "unknown function 'x'" style message.
+fn unknown_symbol<'a>(code: &str, message: &'a str) -> Option<&'a str> {
+    if code != "E201_UNKNOWN_SYMBOL" {
+        return None;
+    }
+    let (what, rest) = message.strip_prefix("unknown ")?.split_once(" '")?;
+    let name = rest.split('\'').next()?;
+    matches!(what, "function" | "variable" | "type" | "struct" | "enum" | "trait" | "trait bound")
+        .then_some(name)
+}
+
+fn diagnostics_notification(uri: &str, text: &str, docs: &HashMap<String, String>) -> String {
     let mut lsp_diags = Vec::new();
     match lexer::tokenize(uri, text).and_then(|t| parser::parse_module(uri, &t)) {
         Ok(m) => {
             let res = checker::check_module(uri, &m);
-            for d in &res.diags {
+            let workspace = Workspace::new(docs);
+            // The checker sees this file alone, so it cannot know the names it imports.
+            let is_imported = |d: &crate::diag::Diagnostic| {
+                unknown_symbol(d.code, &d.message)
+                    .is_some_and(|name| imported_symbol(&workspace, uri, text, name, false).is_some())
+            };
+            for d in res.diags.iter().filter(|d| !is_imported(d)) {
                 lsp_diags.push(format_lsp_diagnostic(text, d));
             }
         }
@@ -315,10 +335,8 @@ fn format_fn_hover_with_v31(f: &crate::ast::FnDecl, text: &str) -> String {
     }
 }
 
-fn hover_info(uri: &str, text: &str, line_zero: usize, char_zero: usize) -> Option<String> {
-    let tokens = lexer::tokenize(uri, text).ok()?;
-    let module = parser::parse_module(uri, &tokens).ok()?;
-    if let Some(ident) = word_at(text, line_zero, char_zero) {
+/// Describes the symbol `ident` that `module` declares.
+fn symbol_hover(module: &Module, text: &str, ident: &str) -> Option<String> {
         for f in &module.functions {
             if f.name == ident {
                 return Some(format_fn_hover_with_v31(f, text));
@@ -336,7 +354,7 @@ fn hover_info(uri: &str, text: &str, line_zero: usize, char_zero: usize) -> Opti
                 }
             }
         }
-        match ident.as_str() {
+        match ident {
         "ptr_null" => return Some("```nc\nfn ptr_null[T]() -> Ptr[T]\n```\nReturns a typed NULL pointer.".to_string()),
         "ptr_is_null" => return Some("```nc\nfn ptr_is_null[T](p: Ptr[T]) -> bool\n```\nReturns `true` if the C pointer is NULL.".to_string()),
         "cstr_from_str" => return Some("```nc\nfn cstr_from_str(s: str) -> c_str\n```\nZero-copy conversion from `str` to `const char*`.".to_string()),
@@ -392,6 +410,12 @@ fn hover_info(uri: &str, text: &str, line_zero: usize, char_zero: usize) -> Opti
                 return Some(format!("enum {}{} {{ {} }}", e.name, tparams, vars.join(", ")));
             }
         }
+        for c in &module.consts {
+            if c.name == ident {
+                let vis = if c.is_pub { "pub " } else { "" };
+                return Some(format!("{}const {}: {}", vis, c.name, c.ty.display()));
+            }
+        }
         for t in &module.traits {
             if t.name == ident {
                 let meths: Vec<String> = t.methods.iter().map(|m| m.name.clone()).collect();
@@ -415,6 +439,56 @@ fn hover_info(uri: &str, text: &str, line_zero: usize, char_zero: usize) -> Opti
                         Some(format!("variant {}::{}", e.name, v.name))
                     };
                 }
+            }
+        }
+    None
+}
+
+/// The module visible from `uri` that exports `ident`. A name after a `.` only matches a
+/// method or an enum variant.
+fn imported_symbol(
+    workspace: &Workspace,
+    uri: &str,
+    text: &str,
+    ident: &str,
+    after_dot: bool,
+) -> Option<(SourceFile, Module, SymbolKind)> {
+    let file = workspace.document(uri, text)?;
+    workspace.visible_modules(&file).into_iter().find_map(|source| {
+        let module = source.parse()?;
+        let (kind, exported) = lsp_modules::declared_symbol(&module, ident)?;
+        (exported && (!after_dot || kind == SymbolKind::Member)).then_some((source, module, kind))
+    })
+}
+
+/// Whether the word at this position follows a `.`.
+fn follows_dot(text: &str, line_zero: usize, char_zero: usize) -> bool {
+    text.lines().nth(line_zero).is_some_and(|line| {
+        line[..utf16_col_to_byte_idx(line, char_zero)]
+            .trim_end_matches(|c: char| c.is_ascii_alphanumeric() || c == '_')
+            .ends_with('.')
+    })
+}
+
+fn hover_info(
+    uri: &str,
+    text: &str,
+    line_zero: usize,
+    char_zero: usize,
+    docs: &HashMap<String, String>,
+) -> Option<String> {
+    let tokens = lexer::tokenize(uri, text).ok()?;
+    let module = parser::parse_module(uri, &tokens).ok()?;
+    if let Some(ident) = word_at(text, line_zero, char_zero) {
+        if let Some(info) = symbol_hover(&module, text, &ident) {
+            return Some(info);
+        }
+        let after_dot = follows_dot(text, line_zero, char_zero);
+        if let Some((source, imported, _)) =
+            imported_symbol(&Workspace::new(docs), uri, text, &ident, after_dot)
+        {
+            if let Some(info) = symbol_hover(&imported, &source.text, &ident) {
+                return Some(format!("{}\n\nFrom module `{}`", info, source.import_name));
             }
         }
         if let Some(doc) = wave15_hover_doc(&ident) {
@@ -552,29 +626,6 @@ fn find_symbol_in_module(uri: &str, text: &str, ident: &str) -> Option<(usize, u
     None
 }
 
-fn uri_to_fs_path(uri: &str) -> Option<std::path::PathBuf> {
-    let raw = uri.strip_prefix("file://")?;
-    let decoded = raw.replace("%20", " ").replace("%3A", ":").replace("%3a", ":");
-    #[cfg(windows)]
-    let path_str = if decoded.starts_with('/') && decoded.len() >= 3 && decoded.as_bytes()[2] == b':' {
-        &decoded[1..]
-    } else {
-        decoded.as_str()
-    };
-    #[cfg(not(windows))]
-    let path_str = decoded.as_str();
-    Some(std::path::PathBuf::from(path_str))
-}
-
-fn fs_path_to_uri(path: &std::path::Path) -> String {
-    let norm = path.to_string_lossy().replace('\\', "/");
-    if norm.starts_with('/') {
-        format!("file://{}", norm)
-    } else {
-        format!("file:///{}", norm)
-    }
-}
-
 fn definition_location(
     uri: &str,
     text: &str,
@@ -586,76 +637,14 @@ fn definition_location(
     if let Some((dl, dc, len)) = find_symbol_in_module(uri, text, &ident) {
         return Some((uri.to_string(), dl, dc, len));
     }
-    // Cross-module resolution: inspect `import <mod>` statements and resolve sibling/dependency files.
-    let tokens = lexer::tokenize(uri, text).ok()?;
-    let module = parser::parse_module(uri, &tokens).ok()?;
-    let base_dir = uri_to_fs_path(uri).and_then(|p| p.parent().map(|d| d.to_path_buf()));
-
-    let mut candidate_uris: Vec<String> = Vec::new();
-    for imp in &module.imports {
-        let mod_name = &imp.name;
-        let suffix = format!("/{}.nc", mod_name);
-        let lib_suffix = format!("/{}/lib.nc", mod_name);
-        for open_uri in docs.keys() {
-            if open_uri != uri && (open_uri.ends_with(&suffix) || open_uri.ends_with(&lib_suffix)) {
-                candidate_uris.push(open_uri.clone());
-            }
-        }
-        if let Some(dir) = &base_dir {
-            for rel in [
-                format!("{}.nc", mod_name),
-                format!("{}/lib.nc", mod_name),
-                format!("src/{}.nc", mod_name),
-            ] {
-                let p = dir.join(&rel);
-                if p.is_file() {
-                    let u = fs_path_to_uri(&p);
-                    if !candidate_uris.contains(&u) {
-                        candidate_uris.push(u);
-                    }
-                }
-            }
-            // Also check nearest nc.toml `[dependencies]` for `mod_name = "<path>"`
-            let mut cur = Some(dir.as_path());
-            while let Some(d) = cur {
-                let manifest_path = d.join("nc.toml");
-                if manifest_path.is_file() {
-                    if let Ok(m) = crate::manifest::Manifest::load(&manifest_path) {
-                        if let Some(crate::manifest::DependencySpec::Path { path: dep_path }) =
-                            m.dependencies.get(mod_name)
-                        {
-                            let resolved = d.join(dep_path);
-                            if resolved.is_file() {
-                                let u = fs_path_to_uri(&resolved);
-                                if !candidate_uris.contains(&u) {
-                                    candidate_uris.push(u);
-                                }
-                            }
-                        }
-                    }
-                    break;
-                }
-                cur = d.parent();
-            }
-        }
-    }
-
-    for cand_uri in candidate_uris {
-        let cand_text = if let Some(buf) = docs.get(&cand_uri) {
-            buf.clone()
-        } else if let Some(p) = uri_to_fs_path(&cand_uri) {
-            match std::fs::read_to_string(&p) {
-                Ok(s) => s,
-                Err(_) => continue,
-            }
-        } else {
-            continue;
-        };
-        if let Some((dl, dc, len)) = find_symbol_in_module(&cand_uri, &cand_text, &ident) {
-            return Some((cand_uri, dl, dc, len));
-        }
-    }
-    None
+    let workspace = Workspace::new(docs);
+    let file = workspace.document(uri, text)?;
+    workspace.visible_modules(&file).into_iter().find_map(|source| {
+        // A built-in module has no file to open.
+        let target = source.uri?;
+        let (dl, dc, len) = find_symbol_in_module(&target, &source.text, &ident)?;
+        Some((target, dl, dc, len))
+    })
 }
 
 fn document_symbols_json(uri: &str, text: &str) -> String {
@@ -1403,7 +1392,48 @@ fn suggested_patch_action(title: &str, patch: &str, preferred: bool) -> String {
     )
 }
 
-fn code_actions_json(uri: &str, text: &str, msg: &str) -> String {
+/// Names of the modules to import for a diagnostic about an unknown symbol.
+fn missing_imports(d: &SimpleDiag, uri: &str, text: &str, docs: &HashMap<String, String>) -> Vec<String> {
+    if d.code != "E201_UNKNOWN_SYMBOL" {
+        return Vec::new();
+    }
+    // Some diagnostics name the module themselves.
+    let named = d.suggested_patch.as_deref().and_then(|p| p.strip_prefix("add 'import ")?.strip_suffix('\''));
+    if let Some(module) = named {
+        return vec![module.to_string()];
+    }
+    let workspace = Workspace::new(docs);
+    let (Some(name), Some(file)) = (unknown_symbol(&d.code, &d.message), workspace.document(uri, text)) else {
+        return Vec::new();
+    };
+    if imported_symbol(&workspace, uri, text, name, false).is_some() {
+        return Vec::new();
+    }
+    workspace
+        .importable_modules(&file)
+        .into_iter()
+        .filter(|source| {
+            source.parse().is_some_and(|m| {
+                lsp_modules::declared_symbol(&m, name) == Some((SymbolKind::Item, true))
+            })
+        })
+        .map(|source| source.import_name)
+        .collect()
+}
+
+/// Where a new `import` goes: on its own line after the last one, or after `mod`.
+fn import_edit(uri: &str, text: &str, module: &str) -> Option<(usize, usize, String)> {
+    let tokens = lexer::tokenize(uri, text).ok()?;
+    let line = match loader::scan_imports(&tokens).last() {
+        Some(import) => import.span.line,
+        None => tokens.first().filter(|t| t.kind == lexer::TokenKind::Mod)?.span.line,
+    };
+    let current = text.lines().nth(line - 1)?;
+    let eol = if text.contains("\r\n") { "\r\n" } else { "\n" };
+    Some((line - 1, current.encode_utf16().count(), format!("{eol}import {module}")))
+}
+
+fn code_actions_json(uri: &str, text: &str, msg: &str, docs: &HashMap<String, String>) -> String {
     let (start_line, end_line) = extract_range_lines(msg, text);
     let mut diags = extract_context_diagnostics(msg);
 
@@ -1440,6 +1470,16 @@ fn code_actions_json(uri: &str, text: &str, msg: &str) -> String {
                         Some(insert_text_edit(el, ec, el, ec, &new_text)),
                         true,
                     ));
+                }
+            }
+        }
+        let modules = missing_imports(d, uri, text, docs);
+        for module in &modules {
+            if let Some((line, col, new_text)) = import_edit(uri, text, module) {
+                let title = format!("Add 'import {}'", module);
+                if seen.insert((title.clone(), line, col, new_text.clone())) {
+                    let edit = insert_text_edit(line, col, line, col, &new_text);
+                    actions.push(quickfix_action(uri, &title, Some(edit), modules.len() == 1));
                 }
             }
         }
@@ -1578,16 +1618,81 @@ fn find_ident_ranges(uri: &str, text: &str, ident: &str) -> Vec<(usize, usize, u
     out
 }
 
-fn references_json(uri: &str, text: &str, line_zero: usize, char_zero: usize) -> String {
+/// Uses of the module-level symbol under the cursor in every file of the project that can
+/// see it. `None` when the cursor is on a local name or a symbol private to this file.
+fn project_references(
+    uri: &str,
+    text: &str,
+    ident: &str,
+    (line, col): (usize, usize),
+    docs: &HashMap<String, String>,
+) -> Option<Vec<(String, (usize, usize, usize))>> {
+    let workspace = Workspace::new(docs);
+    let file = workspace.document(uri, text)?;
+    let (home, kind) = match file.parse().and_then(|m| lsp_modules::declared_symbol(&m, ident)) {
+        Some((kind, true)) => (file.clone(), kind),
+        Some((_, false)) => return None,
+        None => {
+            let after_dot = follows_dot(text, line, col);
+            let (home, _, kind) = imported_symbol(&workspace, uri, text, ident, after_dot)?;
+            (home, kind)
+        }
+    };
+    let on_symbol = lsp_modules::symbol_uses(text, ident, kind)
+        .iter()
+        .any(|&(l, c, len)| l == line && (c..=c + len).contains(&col));
+    if !on_symbol {
+        return None;
+    }
+
+    let candidates = [
+        vec![file.clone()],
+        workspace.project_files(&file),
+        workspace.project_files(&home),
+    ];
+    let mut files = vec![home.clone()];
+    for candidate in candidates.into_iter().flatten() {
+        if !candidate.text.contains(ident) || files.iter().any(|f| f.same_file(&candidate)) {
+            continue;
+        }
+        let sees_home = workspace.visible_modules(&candidate).iter().any(|m| m.same_file(&home));
+        let redeclares = candidate
+            .parse()
+            .is_some_and(|m| lsp_modules::declared_symbol(&m, ident).is_some());
+        if sees_home && !redeclares {
+            files.push(candidate);
+        }
+    }
+    let uses = files.iter().filter_map(|f| Some((f.uri.as_ref()?, f))).flat_map(|(target, f)| {
+        lsp_modules::symbol_uses(&f.text, ident, kind)
+            .into_iter()
+            .map(move |range| (target.clone(), range))
+    });
+    Some(uses.collect())
+}
+
+fn references_json(
+    uri: &str,
+    text: &str,
+    line_zero: usize,
+    char_zero: usize,
+    docs: &HashMap<String, String>,
+) -> String {
     let Some(ident) = word_at(text, line_zero, char_zero) else {
         return "[]".to_string();
     };
-    let locs: Vec<String> = find_ident_ranges(uri, text, &ident)
+    let uses = project_references(uri, text, &ident, (line_zero, char_zero), docs).unwrap_or_else(|| {
+        find_ident_ranges(uri, text, &ident)
+            .into_iter()
+            .map(|range| (uri.to_string(), range))
+            .collect()
+    });
+    let locs: Vec<String> = uses
         .into_iter()
-        .map(|(l, c, len)| {
+        .map(|(target, (l, c, len))| {
             format!(
                 "{{\"uri\":\"{}\",\"range\":{{\"start\":{{\"line\":{},\"character\":{}}},\"end\":{{\"line\":{},\"character\":{}}}}}}}",
-                json_escape(uri),
+                json_escape(&target),
                 l,
                 c,
                 l,
@@ -1800,7 +1905,7 @@ fn handle_lsp_message(msg: &str, docs: &mut HashMap<String, String>) -> (Vec<Str
                 (extract_json_str(msg, "uri"), extract_json_str(msg, "text"))
             {
                 docs.insert(uri.clone(), text.clone());
-                out.push(diagnostics_notification(&uri, &text));
+                out.push(diagnostics_notification(&uri, &text, docs));
             }
         }
         "textDocument/didClose" => {
@@ -1818,7 +1923,7 @@ fn handle_lsp_message(msg: &str, docs: &mut HashMap<String, String>) -> (Vec<Str
                 let line = extract_json_u64(msg, "line").unwrap_or(0) as usize;
                 let character = extract_json_u64(msg, "character").unwrap_or(0) as usize;
                 let text = docs.get(&uri).cloned().unwrap_or_default();
-                let resp = if let Some(info) = hover_info(&uri, &text, line, character) {
+                let resp = if let Some(info) = hover_info(&uri, &text, line, character, docs) {
                     format!(
                         "{{\"jsonrpc\":\"2.0\",\"id\":{},\"result\":{{\"contents\":{{\"kind\":\"markdown\",\"value\":\"{}\"}}}}}}",
                         id_str,
@@ -1931,7 +2036,7 @@ fn handle_lsp_message(msg: &str, docs: &mut HashMap<String, String>) -> (Vec<Str
             if let Some(id_str) = id {
                 let uri = extract_json_str(msg, "uri").unwrap_or_default();
                 let text = docs.get(&uri).cloned().unwrap_or_default();
-                let actions = code_actions_json(&uri, &text, msg);
+                let actions = code_actions_json(&uri, &text, msg, docs);
                 out.push(format!(
                     "{{\"jsonrpc\":\"2.0\",\"id\":{},\"result\":{}}}",
                     id_str, actions
@@ -1958,7 +2063,7 @@ fn handle_lsp_message(msg: &str, docs: &mut HashMap<String, String>) -> (Vec<Str
                 let line = extract_json_u64(msg, "line").unwrap_or(0) as usize;
                 let character = extract_json_u64(msg, "character").unwrap_or(0) as usize;
                 let text = docs.get(&uri).cloned().unwrap_or_default();
-                let refs = references_json(&uri, &text, line, character);
+                let refs = references_json(&uri, &text, line, character, docs);
                 out.push(format!("{{\"jsonrpc\":\"2.0\",\"id\":{},\"result\":{}}}", id_str, refs));
             }
         }
@@ -2432,5 +2537,163 @@ pub fn main() -> i64 {
             "expected cross-module definition in math_helper.nc line 2, got: {}",
             resp[0]
         );
+    }
+
+    /// A project on disk, under a path that needs percent-encoding in a URI.
+    struct TestProject {
+        dir: std::path::PathBuf,
+        docs: HashMap<String, String>,
+    }
+
+    impl TestProject {
+        fn new(label: &str, files: &[(&str, &str)]) -> Self {
+            let dir = std::env::temp_dir().join(format!("nc lsp โปรเจกต์ {} {}", label, std::process::id()));
+            let _ = std::fs::remove_dir_all(&dir);
+            for (name, text) in files {
+                let path = dir.join(name);
+                std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+                std::fs::write(path, text).unwrap();
+            }
+            Self { dir, docs: HashMap::new() }
+        }
+
+        fn uri(&self, name: &str) -> String {
+            lsp_modules::fs_path_to_uri(&self.dir.join(name))
+        }
+
+        fn open(&mut self, name: &str, text: &str) -> String {
+            let uri = self.uri(name);
+            let msg = format!(
+                r#"{{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{{"textDocument":{{"uri":"{}","text":"{}"}}}}}}"#,
+                uri,
+                json_escape(text)
+            );
+            handle_lsp_message(&msg, &mut self.docs).0.remove(0)
+        }
+
+        fn request(&mut self, method: &str, name: &str, line: usize, character: usize) -> String {
+            let msg = format!(
+                r#"{{"jsonrpc":"2.0","id":1,"method":"textDocument/{}","params":{{"textDocument":{{"uri":"{}"}},"position":{{"line":{},"character":{}}},"range":{{"start":{{"line":{},"character":0}},"end":{{"line":{},"character":0}}}},"context":{{"diagnostics":[]}}}}}}"#,
+                method, self.uri(name), line, character, line, line
+            );
+            handle_lsp_message(&msg, &mut self.docs).0.remove(0)
+        }
+
+        /// `file:line:column` of each reference, sorted.
+        fn references(&mut self, name: &str, line: usize, character: usize) -> Vec<String> {
+            let resp = self.request("references", name, line, character);
+            let base = self.uri("");
+            let mut out: Vec<String> = resp
+                .split("{\"uri\":\"")
+                .skip(1)
+                .map(|loc| {
+                    let file = loc.split('"').next().unwrap().strip_prefix(&base).unwrap();
+                    let l = extract_json_u64(loc, "line").unwrap();
+                    let c = extract_json_u64(loc, "character").unwrap();
+                    format!("{file}:{l}:{c}")
+                })
+                .collect();
+            out.sort();
+            out
+        }
+    }
+
+    impl Drop for TestProject {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.dir);
+        }
+    }
+
+    const HELPER: &str = "mod helper\n\npub const LIMIT: i64 = 10\n\npub struct Pair {\n    left: i64,\n}\n\npub fn load(path: str) -> i64 uses [FS.Read]\n    pre LIMIT > 0\n{\n    return hidden()\n}\n\nfn hidden() -> i64 {\n    return 1\n}\n";
+
+    #[test]
+    fn hover_describes_imported_symbols() {
+        let mut p = TestProject::new("hover", &[("helper.nc", HELPER)]);
+        p.open("main.nc", "mod main\nimport helper\nimport http_server\n\npub fn run() -> i64 uses [FS.Read] {\n    let p = Pair { left: LIMIT }\n    let r = text_response(200, \"x\")\n    return load(\"a\") + hidden()\n}\n");
+        let call = p.request("hover", "main.nc", 7, 13);
+        assert!(call.contains("fn load(path: str) -> i64 uses [FS.Read]"), "{call}");
+        assert!(call.contains("`pre`: `LIMIT > 0`") && call.contains("From module `helper`"), "{call}");
+        let ty = p.request("hover", "main.nc", 5, 13);
+        assert!(ty.contains("struct Pair { left: i64 }"), "{ty}");
+        let constant = p.request("hover", "main.nc", 5, 27);
+        assert!(constant.contains("pub const LIMIT: i64"), "{constant}");
+        let builtin = p.request("hover", "main.nc", 6, 14);
+        assert!(builtin.contains("From module `http_server`"), "{builtin}");
+        let private = p.request("hover", "main.nc", 7, 26);
+        assert!(!private.contains("From module"), "a private function is not importable: {private}");
+    }
+
+    #[test]
+    fn unsaved_edits_of_an_imported_file_win_over_the_disk() {
+        let mut p = TestProject::new("unsaved", &[("helper.nc", HELPER)]);
+        p.open("helper.nc", "mod helper\n\npub fn load(fresh: bool) -> i64 {\n    return 1\n}\n");
+        p.open("main.nc", "mod main\nimport helper\n\npub fn run() -> i64 {\n    return load(true)\n}\n");
+        let hover = p.request("hover", "main.nc", 4, 13);
+        assert!(hover.contains("fresh: bool"), "{hover}");
+    }
+
+    #[test]
+    fn references_cover_every_file_that_sees_the_symbol() {
+        let user = "mod user\nimport helper\n\npub fn a() -> i64 uses [FS.Read, IO] {\n    print(f\"ผล {load(\"\")} {{load}}\")\n    return load(\"b\")\n}\n\nfn shadow(load: i64) -> i64 {\n    return load\n}\n";
+        let mut p = TestProject::new(
+            "refs",
+            &[
+                ("nc.toml", "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nentry = \"main.nc\"\n"),
+                ("helper.nc", HELPER),
+                ("user.nc", &user.replace("load(\"\")", "load(x)")),
+                // Its own `load`, and no import of helper: neither is a reference.
+                ("own.nc", "mod own\nimport helper\n\nfn load(x: i64) -> i64 {\n    return x\n}\n"),
+                ("stranger.nc", "mod stranger\n\npub fn b() -> i64 {\n    return load(1)\n}\n"),
+            ],
+        );
+        p.open("main.nc", "mod main\nimport helper\n\npub fn run() -> i64 uses [FS.Read] {\n    return load(\"a\")\n}\n");
+        let expected = vec!["helper.nc:8:7", "main.nc:4:11", "user.nc:4:16", "user.nc:5:11"];
+        assert_eq!(p.references("main.nc", 4, 13), expected, "from a call");
+        p.open("helper.nc", HELPER);
+        assert_eq!(p.references("helper.nc", 8, 8), expected, "from the declaration");
+        assert_eq!(p.references("helper.nc", 14, 4), ["helper.nc:11:11", "helper.nc:14:3"], "private");
+        assert_eq!(p.references("helper.nc", 2, 11), ["helper.nc:2:10", "helper.nc:9:8"], "constant");
+    }
+
+    #[test]
+    fn quick_fix_imports_the_module_and_clears_the_error() {
+        let mut p = TestProject::new(
+            "import",
+            &[
+                ("helper.nc", HELPER),
+                // Importing this one from main.nc would be a cycle.
+                ("cyclic.nc", "mod cyclic\nimport main\n\npub fn load(path: str) -> i64 {\n    return 2\n}\n"),
+            ],
+        );
+        let body = "\npub fn run() -> i64 uses [FS.Read] {\n    return load(\"a\")\n}\n";
+        let before = p.open("main.nc", &format!("mod main\n{body}"));
+        assert!(before.contains("unknown function 'load'"), "{before}");
+        let actions = p.request("codeAction", "main.nc", 3, 0);
+        assert!(actions.contains("Add 'import helper'") && actions.contains("\"isPreferred\":true"), "{actions}");
+        assert!(actions.contains(r#""start":{"line":0,"character":8}"#), "{actions}");
+        assert!(actions.contains(r#""newText":"\nimport helper""#), "{actions}");
+        assert!(!actions.contains("cyclic"), "{actions}");
+
+        let after = p.open("main.nc", &format!("mod main\nimport helper\n{body}"));
+        assert!(after.contains("\"diagnostics\":[]"), "{after}");
+        let actions = p.request("codeAction", "main.nc", 4, 0);
+        assert!(!actions.contains("import"), "{actions}");
+    }
+
+    #[test]
+    fn quick_fix_offers_builtin_modules_and_dependencies() {
+        let mut p = TestProject::new(
+            "deps",
+            &[
+                ("nc.toml", "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nentry = \"main.nc\"\n\n[dependencies]\nmathx = \"vendor/mathx/lib.nc\"\n"),
+                ("vendor/mathx/lib.nc", "mod mathx\n\npub fn cube(x: i64) -> i64 {\n    return x * x * x\n}\n"),
+            ],
+        );
+        p.open("main.nc", "mod main\r\nimport env_config\r\n\r\npub fn run() -> i64 {\r\n    return cube(2)\r\n}\r\n\r\npub fn page() -> Response {\r\n    return text_response(200, \"x\")\r\n}\r\n");
+        let dep = p.request("codeAction", "main.nc", 4, 0);
+        assert!(dep.contains("Add 'import mathx'"), "{dep}");
+        assert!(dep.contains(r#""newText":"\r\nimport mathx""#) && dep.contains(r#""line":1,"character":17"#), "{dep}");
+        let builtin = p.request("codeAction", "main.nc", 8, 0);
+        assert!(builtin.contains("Add 'import http_server'"), "{builtin}");
     }
 }
