@@ -43,7 +43,18 @@ extern void* nc_no_heap_forbidden_alloc(void);
 #define NC_RT_API static inline
 #endif
 
-#if !defined(NC_RT_USE_OBJ) || defined(NC_NEEDS_OS_HEADERS)
+/* <windows.h> takes longer to compile than a small program. When the precompiled runtime
+ * object is linked, codegen defines NC_NEEDS_OS_HEADERS only for programs that use one of
+ * the helpers between the NC_RT_OS_BEGIN and NC_RT_OS_END markers below, or an optional
+ * section built on them. System headers are cheap elsewhere, so they are always included. */
+#if !defined(NC_RT_USE_OBJ) || defined(NC_NEEDS_OS_HEADERS) || !defined(_WIN32) \
+    || (defined(_MSC_VER) && !defined(__clang__))
+#define NC_RT_HAS_OS 1
+#else
+#define NC_RT_HAS_OS 0
+#endif
+
+#if NC_RT_HAS_OS
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -101,17 +112,6 @@ NC_RT_API void nc_net_init(void) {}
 NC_RT_API void nc_net_init(void);
 #endif
 #endif
-#else
-#ifdef _WIN32
-typedef uintptr_t nc_sock_t;
-typedef int nc_io_len_t;
-#define NC_INVALID_SOCK ((nc_sock_t)(~((uintptr_t)0)))
-#else
-typedef int nc_sock_t;
-typedef size_t nc_io_len_t;
-#define NC_INVALID_SOCK (-1)
-#endif
-NC_RT_API void nc_net_init(void);
 #endif
 
 /* The runtime is a header of static inline helpers and most translation units
@@ -762,7 +762,7 @@ typedef struct {
     int64_t live;
     uint64_t len_gen; /* goes up when a cached length may be stale; used once threads exist */
 #ifdef _WIN32
-    volatile LONG lock;
+    volatile long lock; /* LONG, spelled so that <windows.h> is not needed here */
 #else
     pthread_mutex_t lock;
 #endif
@@ -828,11 +828,16 @@ static inline bool nc_str_is_static(const void* p) {
     return (uintptr_t)p >= (uintptr_t)nc_cstring_start && (uintptr_t)p < (uintptr_t)nc_cstring_end;
 }
 #elif defined(_WIN32)
-extern IMAGE_DOS_HEADER __ImageBase;
+/* The linker defines __ImageBase at the PE header of this module. The two fields are read
+ * at their fixed PE/COFF offsets so that programs that make no OS call can skip
+ * <windows.h>, which costs more to parse than the rest of this header. */
+extern const char __ImageBase[];
 static inline bool nc_str_is_static(const void* p) {
-    const char* base = (const char*)&__ImageBase;
-    const IMAGE_NT_HEADERS* nt = (const IMAGE_NT_HEADERS*)(const void*)(base + __ImageBase.e_lfanew);
-    return (uintptr_t)p - (uintptr_t)base < (uintptr_t)nt->OptionalHeader.SizeOfImage;
+    int32_t pe_offset;   /* IMAGE_DOS_HEADER.e_lfanew */
+    uint32_t image_size; /* IMAGE_NT_HEADERS.OptionalHeader.SizeOfImage */
+    memcpy(&pe_offset, __ImageBase + 0x3C, sizeof(pe_offset));
+    memcpy(&image_size, __ImageBase + pe_offset + 0x50, sizeof(image_size));
+    return (uintptr_t)p - (uintptr_t)__ImageBase < (uintptr_t)image_size;
 }
 #else
 static inline bool nc_str_is_static(const void* p) {
@@ -1280,6 +1285,7 @@ static inline void nc_fakeclock_advance(int64_t delta_ms) {
     nc_fakeclock_ms += delta_ms;
 }
 
+#if NC_RT_HAS_OS /* NC_RT_OS_BEGIN */
 static inline int64_t nc_clock_now_ms(void) {
     if (nc_fakeclock_active > 0) {
         return nc_fakeclock_ms;
@@ -1327,6 +1333,7 @@ static inline void nc_sleep_ms(int64_t ms) {
     nanosleep(&ts, NULL);
 #endif
 }
+#endif /* NC_RT_OS_END */
 
 static inline void nc_contract_fail(const char* kind, const char* fn_name, const char* expr, int line) {
 #ifdef NC_HARDENED
@@ -2355,6 +2362,7 @@ static inline nc_str nc_raw_json_get(nc_str json, nc_str key) {
 }
 
 /* Net.Listen stdlib helper: accept one HTTP request on 127.0.0.1:port and respond 200 OK */
+#if NC_RT_HAS_OS /* NC_RT_OS_BEGIN */
 static inline char* nc_raw_http_serve_once(int64_t port, nc_str body) {
     if (port <= 0 || port > 65535) return NULL;
     nc_net_init();
@@ -2470,6 +2478,7 @@ static inline int64_t nc_raw_http_serve_n(int64_t port, int64_t max_reqs, nc_str
     nc_close_sock(sfd);
     return served;
 }
+#endif /* NC_RT_OS_END */
 
 static NC_COLD_NORETURN void nc_bounds_fail(int64_t idx, int64_t len) {
     fprintf(stderr, "NC BOUNDS FAILURE: index %lld out of bounds for vec of len %lld\n",
@@ -2551,7 +2560,7 @@ static inline bool nc_ct_eq_str(nc_str a, nc_str b) {
 
 static inline void nc_zeroize(void* ptr, size_t len) {
     if (!ptr || len == 0) return;
-#ifdef _WIN32
+#if defined(_WIN32) && NC_RT_HAS_OS
     SecureZeroMemory(ptr, len);
 #else
     volatile unsigned char* p = (volatile unsigned char*)ptr;
@@ -3098,7 +3107,7 @@ static inline void nc_depth_fail(const char* what, int limit) {
     }
 
 /* Structured Concurrency Scope (Cross-platform: Win32 threads / POSIX pthreads) */
-#if !defined(NC_RT_USE_OBJ) || defined(NC_NEEDS_OS_HEADERS)
+#if NC_RT_HAS_OS /* NC_RT_OS_BEGIN */
 #ifdef _WIN32
 typedef struct {
     void* (*fn)(void*);
@@ -3201,7 +3210,7 @@ static inline void nc_scope_join(nc_scope* s) {
     s->cap = 0;
 }
 #endif
-#endif
+#endif /* NC_RT_OS_END */
 
 /* Monotonic timer helpers (Phase D #11 Step 1): unaffected by NTP wall-clock jumps. */
 #ifndef NC_RT_USE_OBJ
@@ -3226,6 +3235,7 @@ static inline int nc_deadline_expired(int64_t deadline_ms) {
 }
 
 /* Cooperative cancellation token (Phase D #11 Step 1B): strict C99, lock-free, cross-OS. */
+#if NC_RT_HAS_OS /* NC_RT_OS_BEGIN */
 typedef struct {
 #if defined(_WIN32)
     volatile LONG cancelled;
@@ -3280,6 +3290,7 @@ static inline int nc_cancel_is_cancelled(const nc_cancel_token* tok) {
     if (flag) return 1;
     return nc_deadline_expired(tok->deadline_ms);
 }
+#endif /* NC_RT_OS_END */
 
 /* Raw stdlib helpers used by capability-gated builtins (fs_read, fs_write, env_get) */
 
@@ -3547,6 +3558,7 @@ static inline int64_t nc_raw_fs_remove(nc_str path) {
 }
 
 /* Remove an empty directory only. Opening a directory with fopen fails on Windows. */
+#if NC_RT_HAS_OS /* NC_RT_OS_BEGIN */
 static inline bool nc_fs_rmdir(nc_str path) {
     if (!path || !*path || !nc_policy_path_allowed(path) || nc_memfs_active) return false;
 #ifdef _WIN32
@@ -3691,6 +3703,7 @@ static inline int64_t nc_raw_fs_write_atomic(nc_str path, nc_str content) {
     return rc == 0 ? (int64_t)len : -1;
 #endif
 }
+#endif /* NC_RT_OS_END */
 
 typedef struct {
     char* key;
@@ -3864,6 +3877,7 @@ static inline size_t nc_win_append_quoted(char* dst, size_t pos, size_t cap, con
 }
 #endif
 
+#if NC_RT_HAS_OS /* NC_RT_OS_BEGIN */
 static inline char* nc_raw_https_curl(nc_str method, nc_str url, nc_str body) {
     const char* rest = url + 8;
     const char* slash = strchr(rest, '/');
@@ -4093,6 +4107,7 @@ static inline char* nc_raw_http_get(nc_str url) {
 static inline char* nc_raw_http_post(nc_str url, nc_str body) {
     return nc_raw_http_request("POST", url, body ? body : "");
 }
+#endif /* NC_RT_OS_END */
 
 
 /* Key equality helpers for map[K, V] */
@@ -4163,7 +4178,19 @@ static inline void nc_map_seed_init(void) {
     nc_csprng_fill((uint8_t*)nc_map_seed, sizeof(nc_map_seed));
 }
 
-#ifdef _WIN32
+#if !NC_RT_HAS_OS
+static inline void nc_map_seed_once(void) {
+    static int state = 0;
+    int unseeded = 0;
+    if (__atomic_load_n(&state, __ATOMIC_ACQUIRE) == 2) return;
+    if (__atomic_compare_exchange_n(&state, &unseeded, 1, false, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
+        nc_map_seed_init();
+        __atomic_store_n(&state, 2, __ATOMIC_RELEASE);
+    } else {
+        while (__atomic_load_n(&state, __ATOMIC_ACQUIRE) != 2) {}
+    }
+}
+#elif defined(_WIN32)
 static inline void nc_map_seed_once(void) {
     static volatile LONG state = 0;
     if (InterlockedCompareExchange(&state, 0, 0) == 2) return;
@@ -6092,7 +6119,7 @@ static inline void nc_arena_reset(uint64_t mark) {
         freed = 1;
     }
     if (freed) {
-#if defined(_WIN32)
+#if defined(_WIN32) && NC_RT_HAS_OS
         InterlockedIncrement64((volatile LONG64*)&nc_str_rc_len_gen);
 #elif defined(__GNUC__) || defined(__clang__)
         __atomic_fetch_add(&nc_str_rc_len_gen, 1U, __ATOMIC_RELEASE);
@@ -6106,6 +6133,7 @@ static inline void nc_arena_reset(uint64_t mark) {
 /* === NC_RT_SEC:SIGNALS_V21_BEGIN === */
 #if !defined(NC_RT_SLIM) || defined(NC_RT_NEED_SIGNALS_V21)
 /* === Cross-OS Signals & Practical Text/JSON Stdlib (v2.1) === */
+#if NC_RT_HAS_OS /* NC_RT_OS_BEGIN */
 #if defined(_WIN32)
 static volatile LONG nc_sig_interrupted = 0;
 static BOOL WINAPI nc_console_ctrl_handler(DWORD ctrl_type) {
@@ -6141,6 +6169,7 @@ static inline bool nc_signal_interrupted(void) {
     return nc_sig_interrupted != 0;
 }
 #endif
+#endif /* NC_RT_OS_END */
 
 static inline bool nc_str_ends_with(const char* s, const char* suffix) {
     if (!s || !suffix) return false;
@@ -9437,6 +9466,7 @@ static inline bool nc_raw_time_parse_utc(const char* s, int64_t* out_ms) {
 }
 #endif /* NC_RT_NEED_REGEX_TIME_V24 */
 
+#if NC_RT_HAS_OS /* NC_RT_OS_BEGIN */
 static inline int64_t nc_clock_now_s(void) {
     int64_t ms = nc_clock_now_ms();
     int64_t q = ms / 1000LL;
@@ -9478,6 +9508,7 @@ static inline int64_t nc_clock_now_ns(void) {
         return now_ns;
     }
 }
+#endif /* NC_RT_OS_END */
 
 /* ---- Remaining Practical Stdlib Helpers (fs_list_dir, CSV/TOML encoders, TZ, HTTP router, WebSocket) ---- */
 
@@ -9487,6 +9518,7 @@ static int nc_cstr_ptr_cmp(const void* a, const void* b) {
     return strcmp(sa, sb);
 }
 
+#if NC_RT_HAS_OS /* NC_RT_OS_BEGIN */
 static inline char* nc_raw_fs_list_dir(nc_str path) {
     if (!path || path[0] == '\0' || !nc_policy_path_allowed(path)) return NULL;
     char** names = NULL;
@@ -9562,6 +9594,7 @@ static inline char* nc_raw_fs_list_dir(nc_str path) {
     free(names);
     return out;
 }
+#endif /* NC_RT_OS_END */
 
 static inline nc_str nc_csv_escape_field(nc_str field) {
     const char* s = field ? field : "";

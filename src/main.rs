@@ -25,6 +25,7 @@ mod loader;
 mod lower;
 mod lockfile;
 mod lsp;
+mod lsp_modules;
 mod lsp_v31_hints;
 mod macro_expand;
 mod manifest;
@@ -555,25 +556,7 @@ fn compile_to_bin_with_links(
     }
 
     if rt_obj.is_some() {
-        let user_code = c_code
-            .split("#pragma clang diagnostic push")
-            .nth(1)
-            .unwrap_or(&c_code);
-        let needs_os = user_code.contains("nc_scope")
-            || user_code.contains("nc_tcp_")
-            || user_code.contains("nc_reactor_")
-            || user_code.contains("nc_raw_fs_")
-            || user_code.contains("nc_raw_proc_")
-            || user_code.contains("nc_signal_")
-            || user_code.contains("nc_chan_")
-            || user_code.contains("nc_cancel_")
-            || user_code.contains("nc_timer_")
-            || user_code.contains("nc_tarpit_");
-        let mut hdr = String::from("#define NC_RT_USE_OBJ 1\n");
-        if needs_os {
-            hdr.push_str("#define NC_NEEDS_OS_HEADERS 1\n");
-        }
-        let _ = fs::write(&tmp_c, format!("{}{}", hdr, c_code));
+        let _ = fs::write(&tmp_c, format!("#define NC_RT_USE_OBJ 1\n{}", c_code));
     }
 
     let res = if link_opts.is_empty() {
@@ -7086,25 +7069,7 @@ fn repl_eval_module(
     let opt = cc::OptLevel::O1;
     let rt_obj = cc::ensure_precompiled_rt(include_str!("../runtime/nc_rt.h"), opt, None);
     let final_c = if rt_obj.is_some() {
-        let user_code = c_code
-            .split("#pragma clang diagnostic push")
-            .nth(1)
-            .unwrap_or(&c_code);
-        let needs_os = user_code.contains("nc_scope")
-            || user_code.contains("nc_tcp_")
-            || user_code.contains("nc_reactor_")
-            || user_code.contains("nc_raw_fs_")
-            || user_code.contains("nc_raw_proc_")
-            || user_code.contains("nc_signal_")
-            || user_code.contains("nc_chan_")
-            || user_code.contains("nc_cancel_")
-            || user_code.contains("nc_timer_")
-            || user_code.contains("nc_tarpit_");
-        let mut hdr = String::from("#define NC_RT_USE_OBJ 1\n");
-        if needs_os {
-            hdr.push_str("#define NC_NEEDS_OS_HEADERS 1\n");
-        }
-        format!("{}{}", hdr, c_code)
+        format!("#define NC_RT_USE_OBJ 1\n{}", c_code)
     } else {
         c_code
     };
