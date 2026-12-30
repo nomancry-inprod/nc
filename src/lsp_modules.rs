@@ -103,6 +103,31 @@ fn leaves_host(path: &Path, root: &Path) -> bool {
     }
 }
 
+/// Whether following the links in `path` would leave this host. Links are read, never
+/// followed, so the answer itself contacts nobody. Directories in `trusted` are not checked:
+/// the user opened a file there, whatever links lead to it.
+fn links_leave_host(path: &Path, trusted: &HashSet<PathBuf>) -> bool {
+    fn walk(path: &Path, trusted: &HashSet<PathBuf>, links_left: usize) -> bool {
+        let mut current = PathBuf::new();
+        for component in path.components() {
+            current.push(component);
+            if trusted.contains(&current) {
+                continue;
+            }
+            let Ok(target) = std::fs::read_link(&current) else {
+                continue;
+            };
+            let target = current.parent().unwrap_or(Path::new("")).join(target);
+            if links_left == 0 || leaves_host(&target, path) || walk(&target, trusted, links_left - 1) {
+                return true;
+            }
+            current = target;
+        }
+        false
+    }
+    cfg!(windows) && walk(path, trusted, 16)
+}
+
 /// The text of a regular file of at most `limit` bytes.
 fn read_text(path: &Path, limit: u64) -> Option<String> {
     // Checked before opening: opening a FIFO would block.
@@ -120,6 +145,8 @@ fn read_text(path: &Path, limit: u64) -> Option<String> {
 /// reads, and finds nothing more once the request's read budget is spent.
 pub struct Workspace<'a> {
     open: HashMap<String, (&'a str, &'a str)>,
+    /// Directories that hold an open document, and their ancestors.
+    trusted: HashSet<PathBuf>,
     files: RefCell<HashMap<PathBuf, Option<SourceFile>>>,
     projects: RefCell<HashMap<Option<PathBuf>, Rc<Project>>>,
     /// Resolved imports, by project root and file.
@@ -134,8 +161,11 @@ impl<'a> Workspace<'a> {
             .iter()
             .filter_map(|(uri, text)| Some((path_key(&uri_to_fs_path(uri)?), (uri.as_str(), text.as_str()))))
             .collect();
+        let paths = docs.keys().filter_map(|uri| uri_to_fs_path(uri));
+        let trusted = paths.flat_map(|p| p.ancestors().skip(1).map(Path::to_path_buf).collect::<Vec<_>>()).collect();
         Self {
             open,
+            trusted,
             files: RefCell::default(),
             projects: RefCell::default(),
             imports: RefCell::default(),
@@ -167,6 +197,9 @@ impl<'a> Workspace<'a> {
     }
 
     fn load(&self, path: &Path) -> Option<SourceFile> {
+        if links_leave_host(path, &self.trusted) {
+            return None;
+        }
         let key = path_key(path);
         let (uri, text) = match self.open.get(&key) {
             Some((uri, text)) => (uri.to_string(), Rc::from(*text)),
@@ -182,9 +215,13 @@ impl<'a> Workspace<'a> {
     }
 
     fn project_of(&self, file: &Path) -> Rc<Project> {
-        let root = file.ancestors().skip(1).find(|d| d.join("nc.toml").is_file()).map(Path::to_path_buf);
+        let has_manifest = |dir: &&Path| {
+            let manifest = dir.join("nc.toml");
+            !links_leave_host(&manifest, &self.trusted) && manifest.is_file()
+        };
+        let root = file.ancestors().skip(1).find(has_manifest).map(Path::to_path_buf);
         let mut projects = self.projects.borrow_mut();
-        projects.entry(root.clone()).or_insert_with(|| Rc::new(Project::load(root))).clone()
+        projects.entry(root.clone()).or_insert_with(|| Rc::new(Project::load(root, &self.trusted))).clone()
     }
 
     fn imports_of(&self, file: &SourceFile, project: &Project) -> Rc<[SourceFile]> {
@@ -290,7 +327,7 @@ impl<'a> Workspace<'a> {
                     if recursive && !name.starts_with('.') && name != "target" && name != "node_modules" {
                         pending.push(entry.path());
                     }
-                } else if name.ends_with(".nc") {
+                } else if name.ends_with(".nc") && !links_leave_host(&entry.path(), &self.trusted) {
                     files.push(entry.path());
                 }
             }
@@ -318,7 +355,7 @@ struct Project {
 }
 
 impl Project {
-    fn load(root: Option<PathBuf>) -> Self {
+    fn load(root: Option<PathBuf>, trusted: &HashSet<PathBuf>) -> Self {
         let Some(root) = root else {
             return Self::default();
         };
@@ -329,9 +366,18 @@ impl Project {
         };
         // `nc check` verifies the locked checksums; an editor only needs to find the files.
         let lock_path = root.join("nc.lock");
-        let locked = read_text(&lock_path, MAX_FILE_BYTES)
+        let mut locked = Some(&lock_path)
+            .filter(|path| !links_leave_host(path, trusted))
+            .and_then(|path| read_text(path, MAX_FILE_BYTES))
             .and_then(|content| lockfile::parse_lockfile(&lock_path, &content).ok())
             .unwrap_or_default();
+        // `from_locked` canonicalizes these directories.
+        locked.retain(|dep| {
+            let version = crate::pkg::sanitize_dep_name(dep.version.as_deref().unwrap_or_default());
+            let packages = root.join(".nc").join("packages");
+            let dir = packages.join(crate::pkg::sanitize_dep_name(&dep.name)).join(version);
+            !links_leave_host(&dir, trusted)
+        });
         Self {
             context: LoadContext::from_locked(&root, &manifest, &locked),
             dependencies: manifest.dependencies.keys().cloned().collect(),
@@ -544,5 +590,32 @@ mod tests {
         let share = Path::new(r"\\Files\code\app");
         assert!(!leaves_host(&share.join("lib.nc"), share));
         assert!(leaves_host(Path::new(r"\\evil\code\lib.nc"), share));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn links_cannot_reach_another_host() {
+        use std::os::windows::fs::{symlink_dir, symlink_file};
+        let dir = temp_project("links", &[("real.nc", "mod real\n")]);
+        // Creating links needs developer mode or an administrator; CI runs as one.
+        if symlink_file("real.nc", dir.join("local.nc")).is_err() {
+            assert!(std::env::var_os("CI").is_none(), "CI must be able to create links");
+            return;
+        }
+        symlink_file(r"\\nc-test.invalid\share\x.nc", dir.join("remote.nc")).unwrap();
+        symlink_file("remote.nc", dir.join("chain.nc")).unwrap();
+        symlink_dir(r"\\nc-test.invalid\share", dir.join("vendor")).unwrap();
+        let leaves = |name: &str| links_leave_host(&dir.join(name), &HashSet::new());
+        assert!(!leaves("real.nc") && !leaves("local.nc"));
+        assert!(leaves("remote.nc") && leaves("chain.nc") && leaves(r"vendor\lib.nc"));
+        assert!(!links_leave_host(&dir.join(r"vendor\lib.nc"), &HashSet::from([dir.join("vendor")])));
+
+        let docs = Docs::new();
+        let workspace = Workspace::new(&docs);
+        let text = "mod a\nimport remote\nimport chain\nimport local\n";
+        let main = workspace.document(&fs_path_to_uri(&dir.join("a.nc")), text).unwrap();
+        let names: Vec<String> = workspace.visible_modules(&main).into_iter().map(|m| m.import_name).collect();
+        assert_eq!(names, ["local"]);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }
