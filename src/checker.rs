@@ -566,6 +566,12 @@ pub fn check_module(file: &str, module: &Module) -> CheckResult {
     for ot in &module.opaque_types {
         opaque_types.insert(ot.name.clone());
     }
+    let mut validated_types: HashMap<String, (&ValidatedTypeDecl, crate::validated::AnalyzedDomain)> = HashMap::new();
+    for vt in &module.validated_types {
+        if let Ok(dom) = crate::validated::analyze_validated_type(vt) {
+            validated_types.insert(vt.name.clone(), (vt, dom));
+        }
+    }
     for s in &module.structs {
         structs.insert(s.name.clone(), s);
     }
@@ -2836,6 +2842,7 @@ pub fn check_module(file: &str, module: &Module) -> CheckResult {
             structs: &structs,
             enums: &enums,
             opaque_types: &opaque_types,
+            validated_types: &validated_types,
             variadic_fns: &variadic_fns,
             diags: &mut diags,
             type_info: &mut type_info,
@@ -2923,6 +2930,7 @@ pub fn check_module(file: &str, module: &Module) -> CheckResult {
                 structs: &structs,
                 enums: &enums,
                 opaque_types: &opaque_types,
+            validated_types: &validated_types,
                 variadic_fns: &variadic_fns,
                 diags: &mut diags,
                 type_info: &mut type_info,
@@ -4625,6 +4633,7 @@ struct FnChecker<'a> {
     structs: &'a HashMap<String, &'a StructDecl>,
     enums: &'a HashMap<String, &'a EnumDecl>,
     opaque_types: &'a HashSet<String>,
+    validated_types: &'a HashMap<String, (&'a ValidatedTypeDecl, crate::validated::AnalyzedDomain)>,
     variadic_fns: &'a HashSet<String>,
     diags: &'a mut Vec<Diagnostic>,
     type_info: &'a mut TypeInfo,
@@ -7405,6 +7414,53 @@ impl<'a> FnChecker<'a> {
                         }
                     };
                 }
+                if let Some((_vt, dom)) = self.validated_types.get(callee) {
+                    if args.len() != 1 {
+                        self.err(
+                            expr.span,
+                            "E205_ARITY_MISMATCH",
+                            format!("{}() compile-time literal constructor expects 1 argument", callee),
+                        );
+                        return Some(Type::Named(callee.to_string()));
+                    }
+                    match dom {
+                        crate::validated::AnalyzedDomain::Int(int_dom) => {
+                            if let Some(val) = crate::validated::extract_const_int(&args[0]) {
+                                if let Err(ve) = int_dom.check_literal(val) {
+                                    self.err(args[0].span, ve.code, ve.message);
+                                }
+                            } else {
+                                self.err_patch(
+                                    args[0].span,
+                                    "E4101_VALIDATED_LITERAL",
+                                    format!(
+                                        "{}(...) requires a compile-time constant literal; use {}.new(...) or {}.parse(...) for runtime values",
+                                        callee, callee, callee
+                                    ),
+                                    format!("{}.new(...)", callee),
+                                );
+                            }
+                        }
+                        crate::validated::AnalyzedDomain::Float(flt_dom) => {
+                            if let Some(val) = crate::validated::extract_const_float(&args[0]) {
+                                if let Err(ve) = flt_dom.check_literal(val) {
+                                    self.err(args[0].span, ve.code, ve.message);
+                                }
+                            } else {
+                                self.err_patch(
+                                    args[0].span,
+                                    "E4101_VALIDATED_LITERAL",
+                                    format!(
+                                        "{}(...) requires a compile-time constant float literal; use {}.new(...) or {}.parse(...) for runtime values",
+                                        callee, callee, callee
+                                    ),
+                                    format!("{}.new(...)", callee),
+                                );
+                            }
+                        }
+                    }
+                    return Some(Type::Named(callee.to_string()));
+                }
                 if callee == "untrusted" && !self.fns.contains_key(callee) {
                     if args.len() != 1 {
                         self.err(expr.span, "E205_ARITY_MISMATCH", "untrusted() expects 1 argument");
@@ -8003,6 +8059,18 @@ impl<'a> FnChecker<'a> {
                     );
                     return None;
                 }
+                if self.validated_types.contains_key(name) {
+                    self.err_patch(
+                        expr.span,
+                        "E4104_VALIDATED_BYPASS",
+                        format!(
+                            "cannot construct validated type '{}' directly; use {}.new(...), {}.parse(...), or compile-time literal {}(...)",
+                            name, name, name, name
+                        ),
+                        format!("{}.new(...)", name),
+                    );
+                    return None;
+                }
                 let Some(sdecl) = self.structs.get(name).copied() else {
                     self.err(
                         expr.span,
@@ -8055,6 +8123,102 @@ impl<'a> FnChecker<'a> {
                 payload,
                 ..
             } => {
+                if let Some((vt, dom)) = self.validated_types.get(enum_name) {
+                    let tname = enum_name;
+                    match variant.as_str() {
+                        "parse" => {
+                            let Some(arg0) = payload.as_deref() else {
+                                self.err(expr.span, "E205_ARITY_MISMATCH", format!("{}.parse() expects 1 argument", tname));
+                                return Some(Type::Res(Box::new(Type::Named(tname.clone())), Box::new(Type::Str)));
+                            };
+                            if let ExprKind::Call { callee: c, .. } = &arg0.kind {
+                                if c == "trust" {
+                                    self.err_patch(
+                                        arg0.span,
+                                        "E4104_VALIDATED_BYPASS",
+                                        format!("do not wrap argument in trust() when calling {}.parse(); {}.parse() validates and discharges untrusted[str] directly", tname, tname),
+                                        format!("remove trust(...) and pass raw value directly to {}.parse(...)", tname),
+                                    );
+                                }
+                            }
+                            if let Some(arg_ty) = self.check_expr(arg0, None) {
+                                let ok_str = matches!(&arg_ty, Type::Str)
+                                    || matches!(&arg_ty, Type::Untrusted(inner) if matches!(inner.as_ref(), Type::Str));
+                                if !ok_str {
+                                    self.err(
+                                        arg0.span,
+                                        "E202_TYPE_MISMATCH",
+                                        format!("{}.parse() expects str or untrusted[str], got {}", tname, arg_ty.display()),
+                                    );
+                                }
+                            }
+                            return Some(Type::Res(Box::new(Type::Named(tname.clone())), Box::new(Type::Str)));
+                        }
+                        "new" => {
+                            let Some(arg0) = payload.as_deref() else {
+                                self.err(expr.span, "E205_ARITY_MISMATCH", format!("{}.new() expects 1 argument", tname));
+                                return Some(Type::Res(Box::new(Type::Named(tname.clone())), Box::new(Type::Str)));
+                            };
+                            if let ExprKind::Call { callee: c, .. } = &arg0.kind {
+                                if c == "trust" {
+                                    self.err_patch(
+                                        arg0.span,
+                                        "E4104_VALIDATED_BYPASS",
+                                        format!("do not wrap argument in trust() when calling {}.new(); {}.new() validates and discharges untrusted[{}] directly", tname, tname, vt.base_ty.display()),
+                                        format!("remove trust(...) and pass value directly to {}.new(...)", tname),
+                                    );
+                                }
+                            }
+                            if let Some(arg_ty) = self.check_expr(arg0, Some(&vt.base_ty)) {
+                                let unwrapped = match &arg_ty {
+                                    Type::Untrusted(inner) => inner.as_ref(),
+                                    other => other,
+                                };
+                                if !self.can_assign(&vt.base_ty, unwrapped) {
+                                    self.err(
+                                        arg0.span,
+                                        "E202_TYPE_MISMATCH",
+                                        format!("{}.new() expects {} or untrusted[{}], got {}", tname, vt.base_ty.display(), vt.base_ty.display(), arg_ty.display()),
+                                    );
+                                }
+                            }
+                            return Some(Type::Res(Box::new(Type::Named(tname.clone())), Box::new(Type::Str)));
+                        }
+                        "from" => {
+                            let Some(arg0) = payload.as_deref() else {
+                                self.err(expr.span, "E205_ARITY_MISMATCH", format!("{}.from() expects 1 argument", tname));
+                                return Some(Type::Named(tname.clone()));
+                            };
+                            if let Some(arg_ty) = self.check_expr(arg0, None) {
+                                let mut widened_ok = false;
+                                if let Type::Named(src_name) = &arg_ty {
+                                    if let Some((_, src_dom)) = self.validated_types.get(src_name) {
+                                        if src_dom.is_subset_of(dom) {
+                                            widened_ok = true;
+                                        }
+                                    }
+                                }
+                                if !widened_ok {
+                                    self.err_patch(
+                                        arg0.span,
+                                        "E4105_VALIDATED_MISMATCH",
+                                        format!("cannot statically widen {} to {}: source domain is not a proven subset of {}", arg_ty.display(), tname, tname),
+                                        format!("use {}.new(val.raw())?", tname),
+                                    );
+                                }
+                            }
+                            return Some(Type::Named(tname.clone()));
+                        }
+                        _ => {
+                            self.err(
+                                expr.span,
+                                "E201_UNKNOWN_SYMBOL",
+                                format!("validated type '{}' has no static method '{}'; available: parse, new, from", tname, variant),
+                            );
+                            return None;
+                        }
+                    }
+                }
                 let Some(edecl) = self.enums.get(enum_name).copied() else {
                     self.err(
                         expr.span,
@@ -8184,7 +8348,114 @@ impl<'a> FnChecker<'a> {
                 method,
                 args,
             } => {
+                if let ExprKind::Ident(tname) = &receiver.kind {
+                    if let Some((vt, dom)) = self.validated_types.get(tname) {
+                        if self.lookup_var(tname).is_none() {
+                            match method.as_str() {
+                                "parse" => {
+                                    if args.len() != 1 {
+                                        self.err(expr.span, "E205_ARITY_MISMATCH", format!("{}.parse() expects 1 argument", tname));
+                                    } else {
+                                        if let ExprKind::Call { callee: c, .. } = &args[0].kind {
+                                            if c == "trust" {
+                                                self.err_patch(
+                                                    args[0].span,
+                                                    "E4104_VALIDATED_BYPASS",
+                                                    format!("do not wrap argument in trust() when calling {}.parse(); {}.parse() validates and discharges untrusted[str] directly", tname, tname),
+                                                    format!("remove trust(...) and pass raw value directly to {}.parse(...)", tname),
+                                                );
+                                            }
+                                        }
+                                        if let Some(arg_ty) = self.check_expr(&args[0], None) {
+                                            let ok_str = matches!(&arg_ty, Type::Str)
+                                                || matches!(&arg_ty, Type::Untrusted(inner) if matches!(inner.as_ref(), Type::Str));
+                                            if !ok_str {
+                                                self.err(
+                                                    args[0].span,
+                                                    "E202_TYPE_MISMATCH",
+                                                    format!("{}.parse() expects str or untrusted[str], got {}", tname, arg_ty.display()),
+                                                );
+                                            }
+                                        }
+                                    }
+                                    return Some(Type::Res(Box::new(Type::Named(tname.clone())), Box::new(Type::Str)));
+                                }
+                                "new" => {
+                                    if args.len() != 1 {
+                                        self.err(expr.span, "E205_ARITY_MISMATCH", format!("{}.new() expects 1 argument", tname));
+                                    } else {
+                                        if let ExprKind::Call { callee: c, .. } = &args[0].kind {
+                                            if c == "trust" {
+                                                self.err_patch(
+                                                    args[0].span,
+                                                    "E4104_VALIDATED_BYPASS",
+                                                    format!("do not wrap argument in trust() when calling {}.new(); {}.new() validates and discharges untrusted[{}] directly", tname, tname, vt.base_ty.display()),
+                                                    format!("remove trust(...) and pass value directly to {}.new(...)", tname),
+                                                );
+                                            }
+                                        }
+                                        if let Some(arg_ty) = self.check_expr(&args[0], Some(&vt.base_ty)) {
+                                            let unwrapped = match &arg_ty {
+                                                Type::Untrusted(inner) => inner.as_ref(),
+                                                other => other,
+                                            };
+                                            if !self.can_assign(&vt.base_ty, unwrapped) {
+                                                self.err(
+                                                    args[0].span,
+                                                    "E202_TYPE_MISMATCH",
+                                                    format!("{}.new() expects {} or untrusted[{}], got {}", tname, vt.base_ty.display(), vt.base_ty.display(), arg_ty.display()),
+                                                );
+                                            }
+                                        }
+                                    }
+                                    return Some(Type::Res(Box::new(Type::Named(tname.clone())), Box::new(Type::Str)));
+                                }
+                                "from" => {
+                                    if args.len() != 1 {
+                                        self.err(expr.span, "E205_ARITY_MISMATCH", format!("{}.from() expects 1 argument", tname));
+                                    } else if let Some(arg_ty) = self.check_expr(&args[0], None) {
+                                        let mut widened_ok = false;
+                                        if let Type::Named(src_name) = &arg_ty {
+                                            if let Some((_, src_dom)) = self.validated_types.get(src_name) {
+                                                if src_dom.is_subset_of(dom) {
+                                                    widened_ok = true;
+                                                }
+                                            }
+                                        }
+                                        if !widened_ok {
+                                            self.err_patch(
+                                                args[0].span,
+                                                "E4105_VALIDATED_MISMATCH",
+                                                format!("cannot statically widen {} to {}: source domain is not a proven subset of {}", arg_ty.display(), tname, tname),
+                                                format!("use {}.new(val.raw())?", tname),
+                                            );
+                                        }
+                                    }
+                                    return Some(Type::Named(tname.clone()));
+                                }
+                                _ => {
+                                    self.err(
+                                        expr.span,
+                                        "E201_UNKNOWN_SYMBOL",
+                                        format!("validated type '{}' has no static method '{}'; available: parse, new, from", tname, method),
+                                    );
+                                    return None;
+                                }
+                            }
+                        }
+                    }
+                }
                 let recv_ty = self.check_expr(receiver, None)?;
+                if let Type::Named(tname) = &recv_ty {
+                    if let Some((vt, _)) = self.validated_types.get(tname) {
+                        if method == "raw" {
+                            if !args.is_empty() {
+                                self.err(expr.span, "E205_ARITY_MISMATCH", format!("{}.raw() takes 0 arguments", tname));
+                            }
+                            return Some(vt.base_ty.clone());
+                        }
+                    }
+                }
                 match (&recv_ty, method.as_str()) {
                     (Type::Bytes(_), "len") => {
                         if !args.is_empty() {
