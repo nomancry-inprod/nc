@@ -397,7 +397,7 @@ fn checker_rejects_map_field_derive() {
     let stderr = stderr_norm(&out);
     assert!(stderr.contains("E202_TYPE_MISMATCH"), "stderr:\n{stderr}");
     assert!(
-        stderr.contains("#[derive(Json)] field 'V.items' has unsupported type 'map[i64, i64]' (supported: i64, u8, u32, u64, f32, f64, bool, str, opt[T], vec[T], map[str, V], and nested #[derive(Json)] structs/enums)"),
+        stderr.contains("#[derive(Json)] field 'V.items' has unsupported type 'map[i64, i64]' (supported: i64, u8, u32, u64, f32, f64, bool, str, opt[T], vec[T], map[str, V], validated types, and nested #[derive(Json)] structs/enums)"),
         "stderr:\n{stderr}"
     );
 }
