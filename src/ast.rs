@@ -276,6 +276,15 @@ pub struct OpaqueTypeDecl {
     pub span: Span,
 }
 
+#[derive(Debug, Clone)]
+pub struct ValidatedTypeDecl {
+    pub is_pub: bool,
+    pub name: String,
+    pub base_ty: Type,
+    pub predicate: Expr,
+    pub span: Span,
+}
+
 /// `[pub] const NAME: T = expr`.
 #[derive(Debug, Clone)]
 pub struct ConstDecl {
@@ -312,6 +321,7 @@ pub struct Module {
     pub const_pins: std::collections::HashMap<Span, Type>,
     pub imports: Vec<ImportDecl>,
     pub opaque_types: Vec<OpaqueTypeDecl>,
+    pub validated_types: Vec<ValidatedTypeDecl>,
     pub links: Vec<LinkSpec>,
     pub structs: Vec<StructDecl>,
     pub enums: Vec<EnumDecl>,

@@ -12136,6 +12136,147 @@ static inline int nc_chan_cv_wait_ms(pthread_cond_t* cv, pthread_mutex_t* mu, in
     NC_DEFINE_CHAN_EX(NAME, T, NAME##_opt, INC_FN, DEC_FN)
 /* === NC_RT_SEC:CONCURRENCY_V1_END === */
 
+/* === Validated Types: Strict ISO C99 Numeric Parsers (No UB, No Locale) === */
+static inline bool nc_vt_parse_u64_strict(const char* s, uint64_t* out) {
+    if (!s || !out || s[0] == '\0') return false;
+    uint64_t acc = 0ULL;
+    for (size_t i = 0U; s[i] != '\0'; i++) {
+        unsigned char c = (unsigned char)s[i];
+        if (c < (unsigned char)'0' || c > (unsigned char)'9') return false;
+        uint64_t digit = (uint64_t)(c - (unsigned char)'0');
+        if (acc > (UINT64_MAX - digit) / 10ULL) return false;
+        acc = acc * 10ULL + digit;
+    }
+    *out = acc;
+    return true;
+}
+
+static inline bool nc_vt_parse_i64_strict(const char* s, int64_t* out) {
+    if (!s || !out || s[0] == '\0') return false;
+    size_t start = 0U;
+    bool is_neg = false;
+    if (s[0] == '-') {
+        is_neg = true;
+        start = 1U;
+        if (s[1] == '\0') return false;
+    }
+    const uint64_t max_pos = (uint64_t)INT64_MAX;
+    const uint64_t max_neg_mag = (uint64_t)INT64_MAX + 1ULL;
+    const uint64_t limit = is_neg ? max_neg_mag : max_pos;
+    uint64_t acc = 0ULL;
+    for (size_t i = start; s[i] != '\0'; i++) {
+        unsigned char c = (unsigned char)s[i];
+        if (c < (unsigned char)'0' || c > (unsigned char)'9') return false;
+        uint64_t digit = (uint64_t)(c - (unsigned char)'0');
+        if (acc > (limit - digit) / 10ULL) return false;
+        acc = acc * 10ULL + digit;
+    }
+    if (is_neg) {
+        if (acc == 0ULL) return false;
+        if (acc == max_neg_mag) {
+            *out = INT64_MIN;
+            return true;
+        }
+        *out = -(int64_t)acc;
+        return true;
+    }
+    *out = (int64_t)acc;
+    return true;
+}
+
+static inline bool nc_vt_parse_u8_strict(const char* s, uint8_t* out) {
+    uint64_t v = 0ULL;
+    if (!nc_vt_parse_u64_strict(s, &v) || v > UINT8_MAX) return false;
+    *out = (uint8_t)v;
+    return true;
+}
+
+static inline bool nc_vt_parse_u32_strict(const char* s, uint32_t* out) {
+    uint64_t v = 0ULL;
+    if (!nc_vt_parse_u64_strict(s, &v) || v > UINT32_MAX) return false;
+    *out = (uint32_t)v;
+    return true;
+}
+
+#include <math.h>
+
+static inline double nc_vt_pow10(int32_t exp10) {
+    bool neg = exp10 < 0;
+    uint32_t e = neg ? (uint32_t)(-exp10) : (uint32_t)exp10;
+    double res = 1.0;
+    double base = 10.0;
+    while (e > 0U) {
+        if ((e & 1U) != 0U) res *= base;
+        base *= base;
+        e >>= 1U;
+    }
+    return neg ? (1.0 / res) : res;
+}
+
+static inline bool nc_vt_parse_f64_strict(const char* s, double* out) {
+    if (!s || !out || s[0] == '\0') return false;
+    size_t i = 0U;
+    bool is_neg = false;
+    if (s[i] == '-') {
+        is_neg = true;
+        i++;
+        if (s[i] == '\0') return false;
+    }
+    size_t int_start = i;
+    double value = 0.0;
+    while (s[i] >= '0' && s[i] <= '9') {
+        value = value * 10.0 + (double)(s[i] - '0');
+        i++;
+    }
+    if (i == int_start) return false;
+    if (s[i] == '.') {
+        i++;
+        size_t frac_start = i;
+        double scale = 0.1;
+        while (s[i] >= '0' && s[i] <= '9') {
+            value += (double)(s[i] - '0') * scale;
+            scale *= 0.1;
+            i++;
+        }
+        if (i == frac_start) return false;
+    }
+    int32_t exp10 = 0;
+    if (s[i] == 'e' || s[i] == 'E') {
+        i++;
+        if (s[i] == '\0') return false;
+        bool exp_neg = false;
+        if (s[i] == '+' || s[i] == '-') {
+            exp_neg = (s[i] == '-');
+            i++;
+        }
+        size_t exp_start = i;
+        int32_t exp_mag = 0;
+        while (s[i] >= '0' && s[i] <= '9') {
+            if (exp_mag < 10000) exp_mag = exp_mag * 10 + (int32_t)(s[i] - '0');
+            i++;
+        }
+        if (i == exp_start) return false;
+        exp10 = exp_neg ? -exp_mag : exp_mag;
+    }
+    if (s[i] != '\0') return false;
+    if (exp10 != 0 && value != 0.0) {
+        value *= nc_vt_pow10(exp10);
+    }
+    if (is_neg) value = -value;
+    if (!isfinite(value)) return false;
+    *out = value;
+    return true;
+}
+
+static inline bool nc_vt_parse_f32_strict(const char* s, float* out) {
+    double v = 0.0;
+    if (!nc_vt_parse_f64_strict(s, &v)) return false;
+    float f = (float)v;
+    if (!isfinite(f)) return false;
+    *out = f;
+    return true;
+}
+
 #if defined(__clang__)
 #pragma clang diagnostic pop
 #elif defined(__GNUC__)

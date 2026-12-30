@@ -1,8 +1,8 @@
 //! Rewrites surface syntax into the core forms the rest of the compiler knows.
 
 use crate::ast::{
-    BinOp, ConstData, ConstDecl, ConstValue, Expr, ExprKind, FStrPart, FnDecl, Module, Pattern,
-    Span, Stmt, Type, UnaryOp,
+    BinOp, ConstData, ConstDecl, ConstValue, Expr, ExprKind, FStrPart, FieldDecl, FnDecl, Module,
+    Pattern, Span, Stmt, StructDecl, Type, UnaryOp,
 };
 use crate::diag::Diagnostic;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -168,7 +168,8 @@ pub fn lower_module(
     imported: &BTreeMap<String, ConstValue>,
     complete: bool,
 ) -> Vec<Diagnostic> {
-    let diags = lower_consts(file, module, imported, complete);
+    let mut diags = lower_consts(file, module, imported, complete);
+    lower_validated_types(file, module, &mut diags);
     for f in functions_mut(module) {
         lower_block(&mut f.body);
     }
@@ -858,4 +859,48 @@ fn lower_consts(
     module.const_pins = pins;
     module.consts = consts;
     diags
+}
+
+
+fn lower_validated_types(file: &str, module: &mut Module, diags: &mut Vec<Diagnostic>) {
+    let existing: HashSet<String> = module.structs.iter().map(|s| s.name.clone()).collect();
+    for vt in &module.validated_types {
+        if let Err(err) = crate::validated::analyze_validated_type(vt) {
+            diags.push(Diagnostic::new(
+                err.code,
+                file.to_string(),
+                vt.span.line,
+                vt.span.col,
+                err.message,
+            ));
+        }
+        if !existing.contains(&vt.name) {
+            let derives = if matches!(vt.base_ty, Type::I64 | Type::U8 | Type::U32 | Type::U64) {
+                vec![
+                    "Eq".to_string(),
+                    "Ord".to_string(),
+                    "Hash".to_string(),
+                    "Clone".to_string(),
+                    "Debug".to_string(),
+                ]
+            } else {
+                vec!["Clone".to_string(), "Debug".to_string()]
+            };
+            module.structs.push(StructDecl {
+                is_pub: vt.is_pub,
+                is_linear: false,
+                is_repr_c: false,
+                name: vt.name.clone(),
+                type_params: Vec::new(),
+                type_param_bounds: Vec::new(),
+                derives,
+                fields: vec![FieldDecl {
+                    name: "_v".to_string(),
+                    ty: vt.base_ty.clone(),
+                    span: vt.span,
+                }],
+                span: vt.span,
+            });
+        }
+    }
 }

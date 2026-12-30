@@ -147,6 +147,7 @@ impl<'a> Parser<'a> {
         }
 
         let mut opaque_types = Vec::new();
+        let mut validated_types = Vec::new();
         let mut links: Vec<LinkSpec> = Vec::new();
         let mut structs = Vec::new();
         let mut enums = Vec::new();
@@ -180,6 +181,15 @@ impl<'a> Parser<'a> {
                     self.advance();
                     if let Some(c) = self.parse_const(is_pub, span) {
                         consts.push(c);
+                    }
+                }
+                TokenKind::Ident(ref s) if s == "type" => {
+                    if !attrs.derives.is_empty() {
+                        self.err(span, "#[derive(...)] is not supported on validated type declarations");
+                    }
+                    self.advance();
+                    if let Some(vt) = self.parse_validated_type(is_pub, span) {
+                        validated_types.push(vt);
                     }
                 }
                 TokenKind::Ident(ref s) if s == "opaque" => {
@@ -379,6 +389,7 @@ impl<'a> Parser<'a> {
             const_pins: Default::default(),
             imports,
             opaque_types,
+            validated_types,
             links,
             structs,
             enums,
@@ -389,6 +400,34 @@ impl<'a> Parser<'a> {
             fn_origins: Default::default(),
             module_imports: Default::default(),
         }
+    }
+
+    fn parse_validated_type(&mut self, is_pub: bool, span: Span) -> Option<ValidatedTypeDecl> {
+        let (name, _) = self.expect_ident("validated type name")?;
+        self.expect(TokenKind::Eq, "'=' after validated type name");
+        let base_ty = self.parse_type()?;
+        if let TokenKind::Ident(ref kw) = self.peek().kind {
+            if kw == "where" {
+                self.advance();
+            } else {
+                self.err(self.peek().span, "expected 'where' after base type in validated type declaration");
+                return None;
+            }
+        } else {
+            self.err(self.peek().span, "expected 'where' after base type in validated type declaration");
+            return None;
+        }
+        let predicate = self.parse_expr()?;
+        if self.peek().kind == TokenKind::Semi {
+            self.advance();
+        }
+        Some(ValidatedTypeDecl {
+            is_pub,
+            name,
+            base_ty,
+            predicate,
+            span,
+        })
     }
 
     fn parse_const(&mut self, is_pub: bool, span: Span) -> Option<ConstDecl> {

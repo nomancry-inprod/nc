@@ -1788,6 +1788,7 @@ mod tests {
             const_exports: Default::default(),
             const_pins: Default::default(),
             opaque_types: vec![],
+            validated_types: vec![],
             links: vec![],
             name: "test".to_string(),
             imports: Vec::new(),

@@ -1156,6 +1156,7 @@ mod tests {
             name: "shoal_gpu".to_string(),
             imports: vec![],
             opaque_types: vec![],
+            validated_types: vec![],
             links: vec![],
             structs: vec![StructDecl {
                 is_pub: true,
