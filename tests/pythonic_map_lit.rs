@@ -1,0 +1,142 @@
+//! Integration tests for Pythonic map literal syntax:
+//! `let [mut] m [: map[K, V]] = { k1: v1, k2: v2, ... }`
+
+use std::env;
+use std::fs;
+use std::path::PathBuf;
+use std::process::{Command, Output};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static COUNTER: AtomicU64 = AtomicU64::new(0);
+
+fn nc_bin() -> PathBuf {
+    PathBuf::from(env!("CARGO_BIN_EXE_nc"))
+}
+
+fn temp_nc_file(name: &str, src: &str) -> PathBuf {
+    let id = COUNTER.fetch_add(1, Ordering::Relaxed);
+    let dir = env::temp_dir().join(format!(
+        "nc_map_lit_{}_{}_{}",
+        name,
+        std::process::id(),
+        id
+    ));
+    let _ = fs::create_dir_all(&dir);
+    let file = dir.join(format!("{name}.nc"));
+    fs::write(&file, src).expect("write temp .nc file");
+    file
+}
+
+fn run_nc(name: &str, src: &str) -> Output {
+    let file = temp_nc_file(name, src);
+    let out = Command::new(nc_bin())
+        .args(["run", "--backend", "c99"])
+        .arg(&file)
+        .output()
+        .expect("execute nc run");
+    let _ = fs::remove_dir_all(file.parent().unwrap());
+    out
+}
+
+fn check_nc(name: &str, src: &str) -> Output {
+    let file = temp_nc_file(name, src);
+    let out = Command::new(nc_bin())
+        .args(["check"])
+        .arg(&file)
+        .output()
+        .expect("execute nc check");
+    let _ = fs::remove_dir_all(file.parent().unwrap());
+    out
+}
+
+fn stdout_norm(out: &Output) -> String {
+    String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n")
+}
+
+#[test]
+fn map_lit_inferred_mutable_empty_and_negative_keys() {
+    let src = r#"mod map_lit_ok
+
+pub fn main() -> i64 uses [IO] {
+    let scores = {"alice": 10, "bob": 20,}
+    match scores.get("bob") {
+        Some(v) => print(f"bob={v}"),
+        None => print("bob=none"),
+    }
+
+    let mut counts = {"x": 1}
+    counts.set("y", 2)
+    print(f"counts_len={counts.len()}")
+
+    let empty: map[str, i64] = {}
+    print(f"empty_len={empty.len()}")
+
+    let neg: map[i64, str] = {-1: "neg", 1: "pos"}
+    match neg.get(-1) {
+        Some(s) => print(f"neg={s}"),
+        None => print("neg=none"),
+    }
+    return 0
+}
+"#;
+    let out = run_nc("ok", src);
+    assert!(
+        out.status.success(),
+        "nc run failed:\nstdout: {}\nstderr: {}",
+        stdout_norm(&out),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(
+        stdout_norm(&out),
+        "bob=20\ncounts_len=2\nempty_len=0\nneg=neg\n"
+    );
+}
+
+#[test]
+fn map_lit_empty_without_annotation_rejected() {
+    let src = r#"mod map_lit_empty_bad
+
+pub fn main() -> i64 {
+    let bad = {}
+    return bad.len()
+}
+"#;
+    let out = check_nc("empty_bad", src);
+    assert!(!out.status.success(), "expected error for unannotated empty map");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        stderr.contains("map[K, V]"),
+        "expected diagnostic mentioning map[K, V], got:\n{stderr}"
+    );
+}
+
+#[test]
+fn map_lit_duplicate_literal_key_rejected() {
+    let src = r#"mod map_lit_dup_key
+
+pub fn main() -> i64 {
+    let bad = {"a": 1, "a": 2}
+    return bad.len()
+}
+"#;
+    let out = check_nc("dup_key", src);
+    assert!(!out.status.success(), "expected error for duplicate key");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        stderr.contains("duplicate key"),
+        "expected duplicate key error, got:\n{stderr}"
+    );
+}
+
+#[test]
+fn map_lit_heterogeneous_values_rejected() {
+    let src = r#"mod map_lit_hetero
+
+pub fn main() -> i64 {
+    let bad = {"a": 1, "b": "two"}
+    return bad.len()
+}
+"#;
+    let out = check_nc("hetero", src);
+    assert!(!out.status.success(), "expected type error for heterogeneous values");
+}
