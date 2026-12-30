@@ -17,6 +17,7 @@ pub struct WatchConfig {
 }
 
 impl WatchConfig {
+    #[allow(dead_code)]
     pub fn new(entry: PathBuf) -> Self {
         Self {
             entry,
