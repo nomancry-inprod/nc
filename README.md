@@ -222,6 +222,7 @@ nc --eval 'let sq = [x * x for x in 0..4]; print(f"{sq[-1]}")'
 nc --eval 'let m = {"a": 1, "b": 2}; let v = m.get("b").unwrap_or(0); print(f"{v}")'
 nc -c 'print("ok")' --backend c99
 nc -c 'print("allowed")' --allow IO
+nc --eval 'let xs = [10, 20, 30, 40]; let rev = xs[::-1]; print(f"{rev[0]}")'
 ```
 
 ## Commands

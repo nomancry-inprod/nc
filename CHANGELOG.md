@@ -4,6 +4,9 @@ All notable changes to `nc` (Nomancry) are documented here.
 
 ## [Unreleased]
 
+### Added
+- **UB-free Pythonic `vec[T]` slicing** (PR #91, `d1dfb86`): added `xs[start:end:step]` (including `xs[:3]`, `xs[2:]`, `xs[-3:]`, `xs[:-1]`, `xs[::2]`, `xs[::-1]`) backed by `nc_py_slice_bounds` and `NAME##_py_slice` in `runtime/nc_rt.h`, trapping on `step == 0` and preserving strict `xs[start..end]` slices.
+
 ## [4.5.0] - 2026-12-31
 
 ### Added
