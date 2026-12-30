@@ -7711,8 +7711,19 @@ static inline void nc_reactor_close(int64_t rx) {
 }
 #elif defined(__linux__)
 #include <sys/epoll.h>
+#define NC_REACTOR_BATCH 64
+static __thread int64_t nc_reactor_ep_rx_tls = -1;
+static __thread struct epoll_event nc_reactor_ep_buf_tls[NC_REACTOR_BATCH];
+static __thread int nc_reactor_ep_idx_tls = 0;
+static __thread int nc_reactor_ep_cnt_tls = 0;
+static inline void nc_reactor_ep_flush_tls(int64_t rx) {
+    if (nc_reactor_ep_rx_tls == rx) {
+        nc_reactor_ep_idx_tls = 0;
+        nc_reactor_ep_cnt_tls = 0;
+    }
+}
 static inline int64_t nc_reactor_new(void) {
-    int fd = epoll_create(16);
+    int fd = epoll_create1(EPOLL_CLOEXEC);
     return fd < 0 ? -1 : (int64_t)fd;
 }
 static inline int64_t nc_reactor_add(int64_t rx, int64_t fd, int64_t events) {
@@ -7726,6 +7737,7 @@ static inline int64_t nc_reactor_add(int64_t rx, int64_t fd, int64_t events) {
 }
 static inline int64_t nc_reactor_mod(int64_t rx, int64_t fd, int64_t events) {
     if (rx < 0 || fd < 0) return -1;
+    nc_reactor_ep_flush_tls(rx);
     struct epoll_event ev;
     memset(&ev, 0, sizeof(ev));
     if (events & NC_IO_READ) ev.events |= EPOLLIN;
@@ -7735,12 +7747,30 @@ static inline int64_t nc_reactor_mod(int64_t rx, int64_t fd, int64_t events) {
 }
 static inline int64_t nc_reactor_del(int64_t rx, int64_t fd) {
     if (rx < 0 || fd < 0) return -1;
+    nc_reactor_ep_flush_tls(rx);
     return epoll_ctl((int)rx, EPOLL_CTL_DEL, (int)fd, NULL) == 0 ? 0 : -1;
+}
+static inline int nc_reactor_ep_next(int64_t rx, int64_t timeout_ms, struct epoll_event* out) {
+    if (nc_reactor_ep_rx_tls == rx && nc_reactor_ep_idx_tls < nc_reactor_ep_cnt_tls) {
+        *out = nc_reactor_ep_buf_tls[nc_reactor_ep_idx_tls++];
+        return 1;
+    }
+    int n = epoll_wait((int)rx, nc_reactor_ep_buf_tls, NC_REACTOR_BATCH, (int)timeout_ms);
+    if (n <= 0) {
+        nc_reactor_ep_idx_tls = 0;
+        nc_reactor_ep_cnt_tls = 0;
+        return n;
+    }
+    nc_reactor_ep_rx_tls = rx;
+    nc_reactor_ep_cnt_tls = n;
+    nc_reactor_ep_idx_tls = 1;
+    *out = nc_reactor_ep_buf_tls[0];
+    return 1;
 }
 static inline int64_t nc_reactor_poll(int64_t rx, int64_t timeout_ms) {
     if (rx < 0) return -1;
     struct epoll_event ev;
-    int n = epoll_wait((int)rx, &ev, 1, (int)timeout_ms);
+    int n = nc_reactor_ep_next(rx, timeout_ms, &ev);
     if (n == 0) return 0;
     if (n < 0) return -1;
     return (int64_t)ev.data.fd;
@@ -7749,7 +7779,7 @@ static inline int64_t nc_reactor_poll_events(int64_t rx, int64_t timeout_ms) {
     nc_reactor_last_events_tls = 0;
     if (rx < 0) return -1;
     struct epoll_event ev;
-    int n = epoll_wait((int)rx, &ev, 1, (int)timeout_ms);
+    int n = nc_reactor_ep_next(rx, timeout_ms, &ev);
     if (n == 0) return 0;
     if (n < 0) return -1;
     int64_t mask = 0;
@@ -7761,7 +7791,10 @@ static inline int64_t nc_reactor_poll_events(int64_t rx, int64_t timeout_ms) {
     return (int64_t)ev.data.fd;
 }
 static inline void nc_reactor_close(int64_t rx) {
-    if (rx >= 0) close((int)rx);
+    if (rx >= 0) {
+        nc_reactor_ep_flush_tls(rx);
+        close((int)rx);
+    }
 }
 #elif defined(__APPLE__) || defined(__FreeBSD__)
 #include <sys/event.h>
