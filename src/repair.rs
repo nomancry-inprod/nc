@@ -741,8 +741,9 @@ pub fn format_unified_diff(file_label: &str, before: &str, after: &str) -> Strin
     let old_lines: Vec<&str> = before.lines().collect();
     let new_lines: Vec<&str> = after.lines().collect();
     let mut out = String::new();
-    out.push_str(&format!("--- a/{}\n", file_label));
-    out.push_str(&format!("+++ b/{}\n", file_label));
+    let clean_label = file_label.trim_start_matches('/');
+    out.push_str(&format!("--- a/{}\n", clean_label));
+    out.push_str(&format!("+++ b/{}\n", clean_label));
     let max_len = old_lines.len().max(new_lines.len());
     let mut i = 0usize;
     while i < max_len {

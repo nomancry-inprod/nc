@@ -27,7 +27,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          - os: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
             asset: nc-linux-x86_64
             archive: tar.gz
@@ -66,11 +66,20 @@ jobs:
           mkdir dist
           exe=nc
           if [[ "$RUNNER_OS" == Windows ]]; then exe=nc.exe; fi
-          cp "target/${{ matrix.target }}/release/$exe" LICENSE examples/hello.nc dist/
+          cp "target/${{ matrix.target }}/release/$exe" LICENSE dist/
+          cat > dist/hello.nc << 'NC_EOF'
+mod hello
+
+pub fn main() -> unit
+    uses [IO]
+{
+    print("hello from Nomancry")
+}
+NC_EOF
           cd dist
           "./$exe" --version
           "./$exe" check hello.nc
-          test "$("./$exe" run hello.nc | tr -d '\r')" = "hello from Nomancry v0.1"
+          test "$("./$exe" run hello.nc | tr -d '\r')" = "hello from Nomancry"
       - name: Archive Unix distribution
         if: matrix.archive == 'tar.gz'
         run: tar -czf "${{ matrix.asset }}.tar.gz" -C dist nc LICENSE hello.nc
@@ -104,10 +113,20 @@ jobs:
           cargo build --locked --release --target x86_64-apple-darwin
 
           mkdir -p dist-arm64 dist-x64
-          cp target/aarch64-apple-darwin/release/nc LICENSE examples/hello.nc dist-arm64/
-          cp target/x86_64-apple-darwin/release/nc LICENSE examples/hello.nc dist-x64/
+          cp target/aarch64-apple-darwin/release/nc LICENSE dist-arm64/
+          cp target/x86_64-apple-darwin/release/nc LICENSE dist-x64/
+          cat > dist-arm64/hello.nc << 'NC_EOF'
+mod hello
 
-          (cd dist-arm64 && ./nc --version && ./nc check hello.nc && test "$(./nc run hello.nc | tr -d '\r')" = "hello from Nomancry v0.1")
+pub fn main() -> unit
+    uses [IO]
+{
+    print("hello from Nomancry")
+}
+NC_EOF
+          cp dist-arm64/hello.nc dist-x64/hello.nc
+
+          (cd dist-arm64 && ./nc --version && ./nc check hello.nc && test "$(./nc run hello.nc | tr -d '\r')" = "hello from Nomancry")
           file dist-x64/nc | grep -qi "x86_64"
 
           tar -czf nc-macos-arm64.tar.gz -C dist-arm64 nc LICENSE hello.nc
