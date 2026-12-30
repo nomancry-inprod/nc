@@ -2946,6 +2946,45 @@ impl<'a> Parser<'a> {
     fn parse_cmp(&mut self) -> Option<Expr> {
         let mut left = self.parse_shift()?;
         loop {
+            if self.peek().kind == TokenKind::In {
+                let sp = self.peek().span;
+                self.advance();
+                let right = self.parse_shift()?;
+                left = Expr {
+                    kind: ExprKind::MethodCall {
+                        receiver: Box::new(right),
+                        method: "contains".to_string(),
+                        args: vec![left],
+                    },
+                    span: sp,
+                };
+                continue;
+            }
+            if matches!(&self.peek().kind, TokenKind::Ident(s) if s == "not")
+                && self.peek_next().kind == TokenKind::In
+            {
+                let sp = self.peek().span;
+                self.advance();
+                self.advance();
+                let right = self.parse_shift()?;
+                let contains_sp = self.next_synth_span(sp);
+                let contains_call = Expr {
+                    kind: ExprKind::MethodCall {
+                        receiver: Box::new(right),
+                        method: "contains".to_string(),
+                        args: vec![left],
+                    },
+                    span: contains_sp,
+                };
+                left = Expr {
+                    kind: ExprKind::Unary {
+                        op: UnaryOp::Not,
+                        expr: Box::new(contains_call),
+                    },
+                    span: sp,
+                };
+                continue;
+            }
             let op = match self.peek().kind {
                 TokenKind::Lt => BinOp::Lt,
                 TokenKind::LtEq => BinOp::Le,

@@ -3455,6 +3455,74 @@ static inline void nc_py_slice_bounds(int64_t len, int64_t has_start, int64_t st
     }
 }
 
+static inline nc_str nc_str_slice_range(nc_str s, int64_t start, int64_t end) {
+    if (!s) return "";
+    int64_t slen = (int64_t)nc_str_len_fast(s);
+    if (start < 0) start = (start < -slen) ? 0 : (slen + start);
+    if (end < 0) end = (end < -slen) ? 0 : (slen + end);
+    if (start < 0) start = 0;
+    if (end > slen) end = slen;
+    if (start >= end) return "";
+    size_t n = (size_t)(end - start);
+    char* out = (char*)malloc(n + 1);
+    if (!out) nc_oom();
+    memcpy(out, s + start, n);
+    out[n] = '\0';
+    return nc_str_own(out);
+}
+
+static inline nc_str nc_str_py_slice(nc_str str_in, int64_t has_start, int64_t start,
+                                     int64_t has_end, int64_t end, int64_t step) {
+    if (NC_UNLIKELY(step == 0)) nc_slice_step_fail();
+    if (!str_in) return "";
+    int64_t len = (int64_t)nc_str_len_fast(str_in);
+    int64_t s = 0, e = 0;
+    nc_py_slice_bounds(len, has_start, start, has_end, end, step, &s, &e);
+    if (step == 1) {
+        if (s >= e) return "";
+        size_t n = (size_t)(e - s);
+        char* out = (char*)malloc(n + 1);
+        if (!out) nc_oom();
+        memcpy(out, str_in + s, n);
+        out[n] = '\0';
+        return nc_str_own(out);
+    }
+    size_t count = 0;
+    if (step > 0) {
+        if (s < e) {
+            uint64_t span = (uint64_t)e - (uint64_t)s;
+            count = (size_t)(((span - 1U) / (uint64_t)step) + 1U);
+        }
+    } else {
+        if (s > e) {
+            uint64_t mag = 0U - (uint64_t)step;
+            uint64_t span = (uint64_t)s - (uint64_t)e;
+            count = (size_t)(((span - 1U) / mag) + 1U);
+        }
+    }
+    if (count == 0) return "";
+    char* out = (char*)malloc(count + 1);
+    if (!out) nc_oom();
+    size_t pos = 0;
+    if (step > 0) {
+        for (int64_t i = s; i < e; ) {
+            out[pos++] = str_in[i];
+            if (e - i <= step) break;
+            i += step;
+        }
+    } else {
+        uint64_t mag = 0U - (uint64_t)step;
+        for (int64_t i = s; i > e; ) {
+            out[pos++] = str_in[i];
+            uint64_t rem = (uint64_t)i - (uint64_t)e;
+            if (rem <= mag) break;
+            i = (int64_t)((uint64_t)i - mag);
+        }
+    }
+    out[pos] = '\0';
+    return nc_str_own(out);
+}
+
 /* Resolves a possibly-negative vector index against len in [0, INT64_MAX].
  * Returns 1 and writes [0, len - 1] to *out on success; returns 0 on OOB.
  * Strictly UB-free in ISO C99 for all int64_t idx (including INT64_MIN). */

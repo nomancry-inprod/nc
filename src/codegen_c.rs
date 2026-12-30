@@ -8628,7 +8628,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 );
                 let is_valid_key_op = is_str_map
                     && match method.as_str() {
-                        "get" | "has" => args.len() == 1,
+                        "get" | "has" | "contains" => args.len() == 1,
                         "set" => args.len() == 2 && !self.writes_through_index(receiver),
                         _ => false,
                     };
@@ -10819,6 +10819,112 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
         }
     }
 
+    fn emit_strbuf_append_val(
+        &mut self,
+        sb: &str,
+        val_c: &str,
+        ty: Option<&Type>,
+        quote_str: bool,
+        indent: usize,
+        prelude: &mut String,
+    ) {
+        let pad = "    ".repeat(indent);
+        match ty {
+            Some(Type::Str) => {
+                if quote_str {
+                    prelude.push_str(&format!(
+                        "{pad}if (nc_strbuf_push_json_str(&{sb}, {val_c}) != 0) nc_oom();\n"
+                    ));
+                } else {
+                    prelude.push_str(&format!(
+                        "{pad}if (nc_strbuf_push_cstr(&{sb}, {val_c}) != 0) nc_oom();\n"
+                    ));
+                }
+            }
+            Some(Type::I64) => {
+                prelude.push_str(&format!(
+                    "{pad}if (nc_strbuf_push_i64(&{sb}, {val_c}) != 0) nc_oom();\n"
+                ));
+            }
+            Some(Type::U8) | Some(Type::U32) | Some(Type::U64) => {
+                let tmp = self.fresh_tmp("fstr_u");
+                prelude.push_str(&format!(
+                    "{pad}{{ char {tmp}[32]; int {tmp}_n = snprintf({tmp}, sizeof({tmp}), \"%llu\", (unsigned long long)({val_c})); if ({tmp}_n > 0 && nc_strbuf_push(&{sb}, {tmp}, (size_t){tmp}_n) != 0) nc_oom(); }}\n"
+                ));
+            }
+            Some(Type::F32) | Some(Type::F64) => {
+                let tmp = self.fresh_tmp("fstr_f");
+                prelude.push_str(&format!(
+                    "{pad}{{ char {tmp}[64]; int {tmp}_n = snprintf({tmp}, sizeof({tmp}), \"%.17g\", (double)({val_c})); if ({tmp}_n > 0 && nc_strbuf_push(&{sb}, {tmp}, (size_t){tmp}_n) != 0) nc_oom(); }}\n"
+                ));
+            }
+            Some(Type::Bool) => {
+                prelude.push_str(&format!(
+                    "{pad}if (nc_strbuf_push_cstr(&{sb}, ({val_c}) ? \"true\" : \"false\") != 0) nc_oom();\n"
+                ));
+            }
+            Some(Type::Vec(elem)) => {
+                let vt = self.c_type(&Type::Vec(elem.clone()));
+                let vtmp = self.fresh_tmp("fmt_v");
+                let idx = self.fresh_tmp("fmt_i");
+                prelude.push_str(&format!(
+                    "{pad}{{ {vt} {vtmp} = {val_c}; if (nc_strbuf_push(&{sb}, \"[\", 1u) != 0) nc_oom();\n"
+                ));
+                prelude.push_str(&format!(
+                    "{pad}  for (int64_t {idx} = 0; {vtmp} && {idx} < {vtmp}->len; {idx}++) {{\n"
+                ));
+                prelude.push_str(&format!(
+                    "{pad}    if ({idx} > 0 && nc_strbuf_push(&{sb}, \", \", 2u) != 0) nc_oom();\n"
+                ));
+                let elem_expr = format!("{vtmp}->data[{idx}]");
+                self.emit_strbuf_append_val(sb, &elem_expr, Some(elem.as_ref()), true, indent + 1, prelude);
+                prelude.push_str(&format!(
+                    "{pad}  }}\n{pad}  if (nc_strbuf_push(&{sb}, \"]\", 1u) != 0) nc_oom(); }}\n"
+                ));
+            }
+            Some(map_ty @ Type::Map(kt, vt)) => {
+                let mt = self.c_type(map_ty);
+                let mtmp = self.fresh_tmp("fmt_m");
+                let idx = self.fresh_tmp("fmt_i");
+                let is_i64_flat = !self.type_graph.is_deep(map_ty)
+                    && matches!((kt.as_ref(), vt.as_ref()), (Type::I64, Type::I64));
+                prelude.push_str(&format!(
+                    "{pad}{{ {mt} {mtmp} = {val_c}; if (nc_strbuf_push(&{sb}, \"{{\", 1u) != 0) nc_oom();\n"
+                ));
+                prelude.push_str(&format!(
+                    "{pad}  for (int64_t {idx} = 0; {mtmp} && {idx} < {mtmp}->len; {idx}++) {{\n"
+                ));
+                prelude.push_str(&format!(
+                    "{pad}    if ({idx} > 0 && nc_strbuf_push(&{sb}, \", \", 2u) != 0) nc_oom();\n"
+                ));
+                let (k_expr, v_expr) = if is_i64_flat {
+                    (
+                        format!("{mtmp}->slots[{mtmp}->order[{idx}]].key"),
+                        format!("{mtmp}->slots[{mtmp}->order[{idx}]].val"),
+                    )
+                } else {
+                    (
+                        format!("{mtmp}->entries[{idx}].key"),
+                        format!("{mtmp}->entries[{idx}].val"),
+                    )
+                };
+                self.emit_strbuf_append_val(sb, &k_expr, Some(kt.as_ref()), true, indent + 1, prelude);
+                prelude.push_str(&format!(
+                    "{pad}    if (nc_strbuf_push(&{sb}, \": \", 2u) != 0) nc_oom();\n"
+                ));
+                self.emit_strbuf_append_val(sb, &v_expr, Some(vt.as_ref()), true, indent + 1, prelude);
+                prelude.push_str(&format!(
+                    "{pad}  }}\n{pad}  if (nc_strbuf_push(&{sb}, \"}}\", 1u) != 0) nc_oom(); }}\n"
+                ));
+            }
+            _ => {
+                prelude.push_str(&format!(
+                    "{pad}if (nc_strbuf_push_i64(&{sb}, (int64_t)({val_c})) != 0) nc_oom();\n"
+                ));
+            }
+        }
+    }
+
     fn emit_fstr(
         &mut self,
         parts: &[FStrPart],
@@ -10844,40 +10950,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     let raw_c = self.emit_expr(e, f, indent, prelude);
                     let val_c = self.maybe_materialize_temp(e, raw_c, indent, prelude);
                     let ty = self.type_info.expr_types.get(&e.span).cloned();
-                    match ty {
-                        Some(Type::Str) => {
-                            prelude.push_str(&format!(
-                                "{pad}if (nc_strbuf_push_cstr(&{sb}, {val_c}) != 0) nc_oom();\n"
-                            ));
-                        }
-                        Some(Type::I64) => {
-                            prelude.push_str(&format!(
-                                "{pad}if (nc_strbuf_push_i64(&{sb}, {val_c}) != 0) nc_oom();\n"
-                            ));
-                        }
-                        Some(Type::U8) | Some(Type::U32) | Some(Type::U64) => {
-                            let tmp = self.fresh_tmp("fstr_u");
-                            prelude.push_str(&format!(
-                                "{pad}{{ char {tmp}[32]; int {tmp}_n = snprintf({tmp}, sizeof({tmp}), \"%llu\", (unsigned long long)({val_c})); if ({tmp}_n > 0 && nc_strbuf_push(&{sb}, {tmp}, (size_t){tmp}_n) != 0) nc_oom(); }}\n"
-                            ));
-                        }
-                        Some(Type::F32) | Some(Type::F64) => {
-                            let tmp = self.fresh_tmp("fstr_f");
-                            prelude.push_str(&format!(
-                                "{pad}{{ char {tmp}[64]; int {tmp}_n = snprintf({tmp}, sizeof({tmp}), \"%.17g\", (double)({val_c})); if ({tmp}_n > 0 && nc_strbuf_push(&{sb}, {tmp}, (size_t){tmp}_n) != 0) nc_oom(); }}\n"
-                            ));
-                        }
-                        Some(Type::Bool) => {
-                            prelude.push_str(&format!(
-                                "{pad}if (nc_strbuf_push_cstr(&{sb}, ({val_c}) ? \"true\" : \"false\") != 0) nc_oom();\n"
-                            ));
-                        }
-                        _ => {
-                            prelude.push_str(&format!(
-                                "{pad}if (nc_strbuf_push_i64(&{sb}, (int64_t)({val_c})) != 0) nc_oom();\n"
-                            ));
-                        }
-                    }
+                    self.emit_strbuf_append_val(&sb, &val_c, ty.as_ref(), false, indent, prelude);
                 }
             }
         }
@@ -11940,6 +12013,37 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         return format!("nc_sb_append_lit({sb_c}, {lit_c}, {}U)", s.len());
                     }
                 }
+                if callee == "print"
+                    && (args.len() != 1
+                        || self.type_info.expr_types.get(&args[0].span) != Some(&Type::Str))
+                {
+                    let pfn = if self.mocked_ops.contains("print") {
+                        "__nc_call_print"
+                    } else {
+                        "nc_print"
+                    };
+                    if args.is_empty() {
+                        return format!("{pfn}(\"\")");
+                    }
+                    let sb = self.fresh_tmp("psb");
+                    let out = self.fresh_tmp("pout");
+                    prelude.push_str(&format!("{pad}nc_strbuf {sb} = nc_strbuf_new();\n"));
+                    for (i, a) in args.iter().enumerate() {
+                        if i > 0 {
+                            prelude.push_str(&format!(
+                                "{pad}if (nc_strbuf_push(&{sb}, \" \", 1u) != 0) nc_oom();\n"
+                            ));
+                        }
+                        let raw_c = self.emit_expr(a, f, indent, prelude);
+                        let val_c = self.maybe_materialize_temp(a, raw_c, indent, prelude);
+                        let ty = self.type_info.expr_types.get(&a.span).cloned();
+                        self.emit_strbuf_append_val(&sb, &val_c, ty.as_ref(), false, indent, prelude);
+                    }
+                    prelude.push_str(&format!(
+                        "{pad}{{ nc_str {out} = nc_strbuf_finish_own(&{sb}); nc_strbuf_free(&{sb}); {pfn}({out}); nc_str_dec({out}); }}\n"
+                    ));
+                    return "((void)0)".to_string();
+                }
                 let c_name = if self.mocked_ops.contains(callee.as_str()) {
                     format!("__nc_call_{}", callee)
                 } else {
@@ -12521,6 +12625,25 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     prelude.push_str(&format!("{pad}{ct} {tmp} = {ct}_py_slice({rc}, {hs}, {start}, {he}, {end}, {step});\n"));
                     return tmp;
                 }
+                if matches!(recv_ty, Type::Str) && method == SLICE_METHOD {
+                    let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                    let start = self.emit_expr(&args[0], f, indent, prelude);
+                    let end = self.emit_expr(&args[1], f, indent, prelude);
+                    let tmp = self.fresh_tmp("sslice");
+                    prelude.push_str(&format!("{pad}nc_str {tmp} = nc_str_slice_range({rc}, {start}, {end});\n"));
+                    return tmp;
+                }
+                if matches!(recv_ty, Type::Str) && method == PY_SLICE_METHOD {
+                    let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                    let hs = self.emit_expr(&args[0], f, indent, prelude);
+                    let start = self.emit_expr(&args[1], f, indent, prelude);
+                    let he = self.emit_expr(&args[2], f, indent, prelude);
+                    let end = self.emit_expr(&args[3], f, indent, prelude);
+                    let step = self.emit_expr(&args[4], f, indent, prelude);
+                    let tmp = self.fresh_tmp("sslice");
+                    prelude.push_str(&format!("{pad}nc_str {tmp} = nc_str_py_slice({rc}, {hs}, {start}, {he}, {end}, {step});\n"));
+                    return tmp;
+                }
                 match (&recv_ty, method.as_str()) {
                     (Type::Tensor(_, dims), "rank") => format!("((void)({rc}), (int64_t){})", dims.len()),
                     (Type::Tensor(_, dims), "len") => {
@@ -12731,6 +12854,26 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     (Type::Vec(_), "pop") => {
                         format!("{}_pop(&{})", self.c_type(&recv_ty), rc)
                     }
+                    (Type::Vec(elem), "contains") => {
+                        let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        let raw_needle = self.emit_expr(&args[0], f, indent, prelude);
+                        let needle = self.maybe_materialize_temp(&args[0], raw_needle, indent, prelude);
+                        let vt = self.c_type(&recv_ty);
+                        let ec = self.c_type(elem);
+                        let vtmp = self.fresh_tmp("vc_v");
+                        let ntmp = self.fresh_tmp("vc_n");
+                        let idx = self.fresh_tmp("vc_i");
+                        let res = self.fresh_tmp("vc_ok");
+                        let cmp_expr = if matches!(elem.as_ref(), Type::Str) {
+                            format!("nc_str_eq({vtmp}->data[{idx}], {ntmp})")
+                        } else {
+                            format!("({vtmp}->data[{idx}] == {ntmp})")
+                        };
+                        prelude.push_str(&format!(
+                            "{pad}bool {res} = false; {{ {vt} {vtmp} = {rc}; {ec} {ntmp} = {needle}; for (int64_t {idx} = 0; {vtmp} && {idx} < {vtmp}->len; {idx}++) {{ if ({cmp_expr}) {{ {res} = true; break; }} }} }}\n"
+                        ));
+                        res
+                    }
                     (Type::Map(_, _), "len") => {
                         let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
                         format!("{}_len({})", self.c_type(&recv_ty), rc)
@@ -12806,7 +12949,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         }
                         format!("{}_get({}, {})", mc, rc, kc)
                     }
-                    (Type::Map(k_ty, _), "has") => {
+                    (Type::Map(k_ty, _), "has" | "contains") => {
                         let mc = self.c_type(&recv_ty);
                         let rc_orig = rc.clone();
                         let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);

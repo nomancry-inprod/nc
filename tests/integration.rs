@@ -8811,3 +8811,80 @@ fn per_module_cache_early_cutoff_and_stats() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+
+#[test]
+fn pythonic_ergonomics_in_str_slice_and_pretty_print() {
+    let dir = std::env::temp_dir().join(format!("nc_py_erg_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+
+    let src = r#"mod py_erg
+
+fn main() uses [IO] {
+    let nums = [1, 2, 3, 4, 5]
+    let words = ["alpha", "beta", "gamma"]
+    let scores: map[str, i64] = {"alice": 95, "bob": 88}
+    let im: map[i64, i64] = {1: 10, 2: 20}
+    let s = "nomancry"
+
+    let c1 = 3 in nums
+    let c2 = 9 not in nums
+    let c3 = "beta" in words
+    let c4 = "delta" not in words
+    let c5 = "alice" in scores
+    let c6 = "zoe" not in scores
+    let c7 = "man" in s
+    let c8 = "xyz" not in s
+    let filtered = [x for x in nums if x in [2, 4, 6]]
+
+    print("checks:", c1, c2, c3, c4, c5, c6, c7, c8)
+    print("filtered:", filtered)
+    print("slices:", s[0:5], s[-3:], s[::-1], s[::2], s[2..5])
+    print(nums)
+    print(words)
+    print(scores)
+    print(im)
+    print(f"fstr={nums} {scores}")
+}
+"#;
+    let file = dir.join("main.nc");
+    std::fs::write(&file, src).unwrap();
+
+    let out = Command::new(nc_bin())
+        .args(["run", file.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "nc run failed:\nstdout: {}\nstderr: {}",
+        stdout_norm(&out),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = stdout_norm(&out);
+    assert!(stdout.contains("checks: true true true true true true true true\n"), "{stdout}");
+    assert!(stdout.contains("filtered: [2, 4]\n"), "{stdout}");
+    assert!(stdout.contains("slices: noman cry yrcnamon nmnr man\n"), "{stdout}");
+    assert!(stdout.contains("[1, 2, 3, 4, 5]\n"), "{stdout}");
+    assert!(stdout.contains("[\"alpha\", \"beta\", \"gamma\"]\n"), "{stdout}");
+    assert!(stdout.contains("{\"alice\": 95, \"bob\": 88}\n"), "{stdout}");
+    assert!(stdout.contains("{1: 10, 2: 20}\n"), "{stdout}");
+    assert!(stdout.contains("fstr=[1, 2, 3, 4, 5] {\"alice\": 95, \"bob\": 88}\n"), "{stdout}");
+
+    // Security invariant: secret values inside print(...) or f-string must still trigger E216_SECRET_LEAK.
+    let bad_src = r#"mod bad_sec
+fn leak(tok: secret[str]) uses [IO] {
+    print("token:", tok)
+}
+"#;
+    let bad_file = dir.join("bad.nc");
+    std::fs::write(&bad_file, bad_src).unwrap();
+    let bad_out = Command::new(nc_bin())
+        .args(["check", bad_file.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(!bad_out.status.success());
+    let stderr = String::from_utf8_lossy(&bad_out.stderr);
+    assert!(stderr.contains("E216_SECRET_LEAK"), "stderr: {stderr}");
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
