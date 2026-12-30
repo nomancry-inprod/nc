@@ -1824,6 +1824,59 @@ impl Iv {
 #[derive(Debug, Clone)]
 struct ProvEnv {
     vars: HashMap<String, Iv>,
+    bounds: HashMap<String, Iv>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum IvEvalErr {
+    Unsupported,
+    PossibleOverflow,
+}
+
+fn machine_bounds_for_type(
+    ty: &Type,
+    vts: &HashMap<String, (&ValidatedTypeDecl, crate::validated::AnalyzedDomain)>,
+) -> Option<Iv> {
+    if let Type::Named(name) = ty {
+        if let Some((decl, crate::validated::AnalyzedDomain::Int(_))) = vts.get(name) {
+            return Iv::for_type(&decl.base_ty);
+        }
+    }
+    Iv::for_type(ty)
+}
+
+fn infer_expr_bounds(expr: &Expr, bounds: &HashMap<String, Iv>) -> Option<Iv> {
+    match &expr.kind {
+        ExprKind::Int(_) => Iv::for_type(&Type::I64),
+        ExprKind::UInt(_) => Iv::for_type(&Type::U64),
+        ExprKind::Ident(name) => bounds.get(name).copied(),
+        ExprKind::MethodCall {
+            receiver,
+            method,
+            args,
+        } if method == "raw" && args.is_empty() => infer_expr_bounds(receiver, bounds),
+        ExprKind::Unary {
+            op: UnaryOp::Neg,
+            expr: inner,
+        } => infer_expr_bounds(inner, bounds),
+        ExprKind::Binary { op, left, right }
+            if matches!(op, BinOp::Add | BinOp::Sub | BinOp::Mul) =>
+        {
+            // Prefer typed variable bounds over untyped integer literals (e.g. `0 - u` for u: u8).
+            let lb = match &left.kind {
+                ExprKind::Int(_) => None,
+                _ => infer_expr_bounds(left, bounds),
+            };
+            let rb = match &right.kind {
+                ExprKind::Int(_) => None,
+                _ => infer_expr_bounds(right, bounds),
+            };
+            lb.or(rb)
+                .or_else(|| infer_expr_bounds(left, bounds))
+                .or_else(|| infer_expr_bounds(right, bounds))
+        }
+        _ => None,
+    }
 }
 
 enum NarrowStatus {
@@ -1855,52 +1908,94 @@ fn negate_cmp(op: BinOp) -> Option<BinOp> {
     }
 }
 
-fn eval_iv(expr: &Expr, env: &ProvEnv) -> Option<Iv> {
+fn check_iv_fits(iv: Iv, dom: Option<Iv>, check_overflow: bool) -> Result<Iv, IvEvalErr> {
+    if check_overflow {
+        let dom = dom.unwrap_or(Iv {
+            min: i64::MIN as i128,
+            max: i64::MAX as i128,
+        });
+        if iv.min < dom.min || iv.max > dom.max {
+            return Err(IvEvalErr::PossibleOverflow);
+        }
+    }
+    Ok(iv)
+}
+
+fn eval_iv_checked(expr: &Expr, env: &ProvEnv, check_overflow: bool) -> Result<Iv, IvEvalErr> {
     match &expr.kind {
-        ExprKind::Int(n) => Some(Iv::exact(*n as i128)),
-        ExprKind::UInt(n) => Some(Iv::exact(*n as i128)),
-        ExprKind::Ident(name) => env.vars.get(name).copied(),
+        ExprKind::Int(n) => Ok(Iv::exact(*n as i128)),
+        ExprKind::UInt(n) => Ok(Iv::exact(*n as i128)),
+        ExprKind::Ident(name) => env.vars.get(name).copied().ok_or(IvEvalErr::Unsupported),
         ExprKind::MethodCall {
             receiver,
             method,
             args,
-        } if method == "raw" && args.is_empty() => eval_iv(receiver, env),
+        } if method == "raw" && args.is_empty() => eval_iv_checked(receiver, env, check_overflow),
         ExprKind::Unary {
             op: UnaryOp::Neg,
             expr: inner,
         } => {
-            let iv = eval_iv(inner, env)?;
-            Some(Iv {
-                min: iv.max.checked_neg()?,
-                max: iv.min.checked_neg()?,
-            })
+            let iv = eval_iv_checked(inner, env, check_overflow)?;
+            let res = Iv {
+                min: iv.max.checked_neg().ok_or(IvEvalErr::PossibleOverflow)?,
+                max: iv.min.checked_neg().ok_or(IvEvalErr::PossibleOverflow)?,
+            };
+            check_iv_fits(res, infer_expr_bounds(expr, &env.bounds), check_overflow)
         }
         ExprKind::Binary { op, left, right } => {
-            let l = eval_iv(left, env)?;
-            let r = eval_iv(right, env)?;
-            match op {
-                BinOp::Add => Some(Iv {
-                    min: l.min.checked_add(r.min)?,
-                    max: l.max.checked_add(r.max)?,
-                }),
-                BinOp::Sub => Some(Iv {
-                    min: l.min.checked_sub(r.max)?,
-                    max: l.max.checked_sub(r.min)?,
-                }),
+            let l = eval_iv_checked(left, env, check_overflow)?;
+            let r = eval_iv_checked(right, env, check_overflow)?;
+            let res = match op {
+                BinOp::Add => Iv {
+                    min: l.min.checked_add(r.min).ok_or(IvEvalErr::PossibleOverflow)?,
+                    max: l.max.checked_add(r.max).ok_or(IvEvalErr::PossibleOverflow)?,
+                },
+                BinOp::Sub => Iv {
+                    min: l.min.checked_sub(r.max).ok_or(IvEvalErr::PossibleOverflow)?,
+                    max: l.max.checked_sub(r.min).ok_or(IvEvalErr::PossibleOverflow)?,
+                },
                 BinOp::Mul => {
-                    let p1 = l.min.checked_mul(r.min)?;
-                    let p2 = l.min.checked_mul(r.max)?;
-                    let p3 = l.max.checked_mul(r.min)?;
-                    let p4 = l.max.checked_mul(r.max)?;
-                    Some(Iv {
+                    let p1 = l.min.checked_mul(r.min).ok_or(IvEvalErr::PossibleOverflow)?;
+                    let p2 = l.min.checked_mul(r.max).ok_or(IvEvalErr::PossibleOverflow)?;
+                    let p3 = l.max.checked_mul(r.min).ok_or(IvEvalErr::PossibleOverflow)?;
+                    let p4 = l.max.checked_mul(r.max).ok_or(IvEvalErr::PossibleOverflow)?;
+                    Iv {
                         min: p1.min(p2).min(p3).min(p4),
                         max: p1.max(p2).max(p3).max(p4),
-                    })
+                    }
                 }
-                _ => None,
-            }
+                _ => return Err(IvEvalErr::Unsupported),
+            };
+            check_iv_fits(res, infer_expr_bounds(expr, &env.bounds), check_overflow)
         }
-        _ => None,
+        _ => Err(IvEvalErr::Unsupported),
+    }
+}
+
+fn eval_iv(expr: &Expr, env: &ProvEnv) -> Option<Iv> {
+    eval_iv_checked(expr, env, false).ok()
+}
+
+fn cond_has_possible_overflow(expr: &Expr, env: &ProvEnv) -> bool {
+    match &expr.kind {
+        ExprKind::Unary {
+            op: UnaryOp::Not,
+            expr: inner,
+        } => cond_has_possible_overflow(inner, env),
+        ExprKind::Binary {
+            op: BinOp::And | BinOp::Or,
+            left,
+            right,
+        } => cond_has_possible_overflow(left, env) || cond_has_possible_overflow(right, env),
+        ExprKind::Binary {
+            op: BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge,
+            left,
+            right,
+        } => {
+            matches!(eval_iv_checked(left, env, true), Err(IvEvalErr::PossibleOverflow))
+                || matches!(eval_iv_checked(right, env, true), Err(IvEvalErr::PossibleOverflow))
+        }
+        _ => false,
     }
 }
 
@@ -2130,8 +2225,10 @@ fn collect_paths(
     stmts: &[Stmt],
     env: ProvEnv,
     param_names: &[&str],
+    vts: &HashMap<String, (&ValidatedTypeDecl, crate::validated::AnalyzedDomain)>,
     returns: &mut Vec<(ProvEnv, Iv)>,
     fallthroughs: &mut Vec<ProvEnv>,
+    overflow_paths: &mut Vec<ProvEnv>,
     depth: usize,
 ) -> Result<(), String> {
     if depth > MAX_INTERVAL_DEPTH || returns.len() + fallthroughs.len() >= MAX_INTERVAL_PATHS {
@@ -2142,14 +2239,65 @@ fn collect_paths(
         let mut next_active = Vec::new();
         for mut cur in active {
             match stmt {
-                Stmt::Let { name, value, .. } | Stmt::Assign { name, value, .. } => {
+                Stmt::Let { name, ty, value, .. } => {
                     if param_names.contains(&name.as_str()) {
                         return Err("parameter shadowing/mutation not supported in interval prover".to_string());
                     }
-                    let iv = eval_iv(value, &cur)
-                        .ok_or_else(|| "unsupported expression in interval prover".to_string())?;
-                    cur.vars.insert(name.clone(), iv);
-                    next_active.push(cur);
+                    let dom = ty
+                        .as_ref()
+                        .and_then(|t| machine_bounds_for_type(t, vts))
+                        .or_else(|| infer_expr_bounds(value, &cur.bounds))
+                        .unwrap_or(Iv {
+                            min: i64::MIN as i128,
+                            max: i64::MAX as i128,
+                        });
+                    match eval_iv_checked(value, &cur, true) {
+                        Ok(iv) => {
+                            if iv.min < dom.min || iv.max > dom.max {
+                                overflow_paths.push(cur);
+                                continue;
+                            }
+                            cur.vars.insert(name.clone(), iv);
+                            cur.bounds.insert(name.clone(), dom);
+                            next_active.push(cur);
+                        }
+                        Err(IvEvalErr::PossibleOverflow) => {
+                            overflow_paths.push(cur);
+                        }
+                        Err(IvEvalErr::Unsupported) => {
+                            return Err("unsupported expression in interval prover".to_string());
+                        }
+                    }
+                }
+                Stmt::Assign { name, value, .. } => {
+                    if param_names.contains(&name.as_str()) {
+                        return Err("parameter shadowing/mutation not supported in interval prover".to_string());
+                    }
+                    let dom = cur
+                        .bounds
+                        .get(name)
+                        .copied()
+                        .or_else(|| infer_expr_bounds(value, &cur.bounds))
+                        .unwrap_or(Iv {
+                            min: i64::MIN as i128,
+                            max: i64::MAX as i128,
+                        });
+                    match eval_iv_checked(value, &cur, true) {
+                        Ok(iv) => {
+                            if iv.min < dom.min || iv.max > dom.max {
+                                overflow_paths.push(cur);
+                                continue;
+                            }
+                            cur.vars.insert(name.clone(), iv);
+                            next_active.push(cur);
+                        }
+                        Err(IvEvalErr::PossibleOverflow) => {
+                            overflow_paths.push(cur);
+                        }
+                        Err(IvEvalErr::Unsupported) => {
+                            return Err("unsupported expression in interval prover".to_string());
+                        }
+                    }
                 }
                 Stmt::IndexAssign { .. } => {
                     return Err("vec element mutation not supported in prover".to_string());
@@ -2158,12 +2306,20 @@ fn collect_paths(
                     return Err("struct field mutation not supported in interval prover".to_string());
                 }
                 Stmt::Return { value: Some(e), .. } => {
-                    let ret_iv = eval_iv(e, &cur)
-                        .ok_or_else(|| "unsupported return expression in interval prover".to_string())?;
-                    if returns.len() >= MAX_INTERVAL_PATHS {
-                        return Err("path limit exceeded in interval prover".to_string());
+                    match eval_iv_checked(e, &cur, true) {
+                        Ok(ret_iv) => {
+                            if returns.len() >= MAX_INTERVAL_PATHS {
+                                return Err("path limit exceeded in interval prover".to_string());
+                            }
+                            returns.push((cur, ret_iv));
+                        }
+                        Err(IvEvalErr::PossibleOverflow) => {
+                            overflow_paths.push(cur);
+                        }
+                        Err(IvEvalErr::Unsupported) => {
+                            return Err("unsupported return expression in interval prover".to_string());
+                        }
                     }
-                    returns.push((cur, ret_iv));
                 }
                 Stmt::If {
                     cond,
@@ -2171,16 +2327,19 @@ fn collect_paths(
                     else_body,
                     ..
                 } => {
+                    if cond_has_possible_overflow(cond, &cur) {
+                        overflow_paths.push(cur.clone());
+                    }
                     let mut then_env = cur.clone();
                     if matches!(narrow_expr_iv(&mut then_env, cond, true), NarrowStatus::Possible) {
-                        collect_paths(then_body, then_env, param_names, returns, &mut next_active, depth + 1)?;
+                        collect_paths(then_body, then_env, param_names, vts, returns, &mut next_active, overflow_paths, depth + 1)?;
                     }
                     let mut else_env = cur;
                     if matches!(narrow_expr_iv(&mut else_env, cond, false), NarrowStatus::Possible) {
                         if else_body.is_empty() {
                             next_active.push(else_env);
                         } else {
-                            collect_paths(else_body, else_env, param_names, returns, &mut next_active, depth + 1)?;
+                            collect_paths(else_body, else_env, param_names, vts, returns, &mut next_active, overflow_paths, depth + 1)?;
                         }
                     }
                 }
@@ -2206,95 +2365,247 @@ fn collect_paths(
 
 /* ---- Concrete witness verification (zero false counterexamples) ---- */
 
-fn eval_concrete_int(expr: &Expr, env: &HashMap<String, i128>) -> Option<i128> {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ConcreteInt {
+    Val(i128),
+    Overflow,
+    Unsupported,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ConcreteBool {
+    Val(bool),
+    Overflow,
+    Unsupported,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ConcreteBlock {
+    Returned(i128),
+    Fallthrough,
+    Overflow,
+    Unsupported,
+}
+
+fn check_concrete_fits(v: i128, dom: Option<Iv>, check_overflow: bool) -> ConcreteInt {
+    if check_overflow {
+        let dom = dom.unwrap_or(Iv {
+            min: i64::MIN as i128,
+            max: i64::MAX as i128,
+        });
+        if v < dom.min || v > dom.max {
+            return ConcreteInt::Overflow;
+        }
+    }
+    ConcreteInt::Val(v)
+}
+
+fn eval_concrete_int_checked(
+    expr: &Expr,
+    env: &HashMap<String, i128>,
+    bounds: &HashMap<String, Iv>,
+    check_overflow: bool,
+) -> ConcreteInt {
     match &expr.kind {
-        ExprKind::Int(n) => Some(*n as i128),
-        ExprKind::UInt(n) => Some(*n as i128),
-        ExprKind::Ident(name) => env.get(name).copied(),
+        ExprKind::Int(n) => ConcreteInt::Val(*n as i128),
+        ExprKind::UInt(n) => ConcreteInt::Val(*n as i128),
+        ExprKind::Ident(name) => env
+            .get(name)
+            .copied()
+            .map(ConcreteInt::Val)
+            .unwrap_or(ConcreteInt::Unsupported),
         ExprKind::MethodCall {
             receiver,
             method,
             args,
-        } if method == "raw" && args.is_empty() => eval_concrete_int(receiver, env),
+        } if method == "raw" && args.is_empty() => {
+            eval_concrete_int_checked(receiver, env, bounds, check_overflow)
+        }
         ExprKind::Unary {
             op: UnaryOp::Neg,
             expr: inner,
-        } => eval_concrete_int(inner, env)?.checked_neg(),
+        } => match eval_concrete_int_checked(inner, env, bounds, check_overflow) {
+            ConcreteInt::Val(v) => match v.checked_neg() {
+                Some(n) => check_concrete_fits(n, infer_expr_bounds(expr, bounds), check_overflow),
+                None => ConcreteInt::Overflow,
+            },
+            other => other,
+        },
         ExprKind::Binary { op, left, right } => {
-            let l = eval_concrete_int(left, env)?;
-            let r = eval_concrete_int(right, env)?;
-            match op {
-                BinOp::Add => l.checked_add(r),
-                BinOp::Sub => l.checked_sub(r),
-                BinOp::Mul => l.checked_mul(r),
-                _ => None,
-            }
+            let l = match eval_concrete_int_checked(left, env, bounds, check_overflow) {
+                ConcreteInt::Val(v) => v,
+                other => return other,
+            };
+            let r = match eval_concrete_int_checked(right, env, bounds, check_overflow) {
+                ConcreteInt::Val(v) => v,
+                other => return other,
+            };
+            let v = match op {
+                BinOp::Add => match l.checked_add(r) {
+                    Some(x) => x,
+                    None => return ConcreteInt::Overflow,
+                },
+                BinOp::Sub => match l.checked_sub(r) {
+                    Some(x) => x,
+                    None => return ConcreteInt::Overflow,
+                },
+                BinOp::Mul => match l.checked_mul(r) {
+                    Some(x) => x,
+                    None => return ConcreteInt::Overflow,
+                },
+                _ => return ConcreteInt::Unsupported,
+            };
+            check_concrete_fits(v, infer_expr_bounds(expr, bounds), check_overflow)
         }
-        _ => None,
+        _ => ConcreteInt::Unsupported,
     }
 }
 
-fn eval_concrete_bool(expr: &Expr, env: &HashMap<String, i128>) -> Option<bool> {
+fn eval_concrete_bool_checked(
+    expr: &Expr,
+    env: &HashMap<String, i128>,
+    bounds: &HashMap<String, Iv>,
+    check_overflow: bool,
+) -> ConcreteBool {
     match &expr.kind {
-        ExprKind::Bool(b) => Some(*b),
+        ExprKind::Bool(b) => ConcreteBool::Val(*b),
         ExprKind::Unary {
             op: UnaryOp::Not,
             expr: inner,
-        } => Some(!eval_concrete_bool(inner, env)?),
+        } => match eval_concrete_bool_checked(inner, env, bounds, check_overflow) {
+            ConcreteBool::Val(b) => ConcreteBool::Val(!b),
+            other => other,
+        },
         ExprKind::Binary {
             op: BinOp::And,
             left,
             right,
-        } => Some(eval_concrete_bool(left, env)? && eval_concrete_bool(right, env)?),
+        } => match eval_concrete_bool_checked(left, env, bounds, check_overflow) {
+            ConcreteBool::Val(false) => ConcreteBool::Val(false),
+            ConcreteBool::Val(true) => eval_concrete_bool_checked(right, env, bounds, check_overflow),
+            other => other,
+        },
         ExprKind::Binary {
             op: BinOp::Or,
             left,
             right,
-        } => Some(eval_concrete_bool(left, env)? || eval_concrete_bool(right, env)?),
+        } => match eval_concrete_bool_checked(left, env, bounds, check_overflow) {
+            ConcreteBool::Val(true) => ConcreteBool::Val(true),
+            ConcreteBool::Val(false) => eval_concrete_bool_checked(right, env, bounds, check_overflow),
+            other => other,
+        },
         ExprKind::Binary { op, left, right } => {
-            let l = eval_concrete_int(left, env)?;
-            let r = eval_concrete_int(right, env)?;
-            Some(match op {
+            let l = match eval_concrete_int_checked(left, env, bounds, check_overflow) {
+                ConcreteInt::Val(v) => v,
+                ConcreteInt::Overflow => return ConcreteBool::Overflow,
+                ConcreteInt::Unsupported => return ConcreteBool::Unsupported,
+            };
+            let r = match eval_concrete_int_checked(right, env, bounds, check_overflow) {
+                ConcreteInt::Val(v) => v,
+                ConcreteInt::Overflow => return ConcreteBool::Overflow,
+                ConcreteInt::Unsupported => return ConcreteBool::Unsupported,
+            };
+            ConcreteBool::Val(match op {
                 BinOp::Eq => l == r,
                 BinOp::Ne => l != r,
                 BinOp::Lt => l < r,
                 BinOp::Le => l <= r,
                 BinOp::Gt => l > r,
                 BinOp::Ge => l >= r,
-                _ => return None,
+                _ => return ConcreteBool::Unsupported,
             })
         }
+        _ => ConcreteBool::Unsupported,
+    }
+}
+
+fn eval_concrete_bool(expr: &Expr, env: &HashMap<String, i128>) -> Option<bool> {
+    let empty = HashMap::new();
+    match eval_concrete_bool_checked(expr, env, &empty, false) {
+        ConcreteBool::Val(b) => Some(b),
         _ => None,
     }
 }
 
-fn eval_block_concrete(stmts: &[Stmt], env: &mut HashMap<String, i128>) -> Option<Option<i128>> {
+fn eval_block_concrete_checked(
+    stmts: &[Stmt],
+    env: &mut HashMap<String, i128>,
+    bounds: &mut HashMap<String, Iv>,
+    vts: &HashMap<String, (&ValidatedTypeDecl, crate::validated::AnalyzedDomain)>,
+) -> ConcreteBlock {
     for stmt in stmts {
         match stmt {
-            Stmt::Let { name, value, .. } | Stmt::Assign { name, value, .. } => {
-                let v = eval_concrete_int(value, env)?;
-                env.insert(name.clone(), v);
+            Stmt::Let { name, ty, value, .. } => {
+                let dom = ty
+                    .as_ref()
+                    .and_then(|t| machine_bounds_for_type(t, vts))
+                    .or_else(|| infer_expr_bounds(value, bounds))
+                    .unwrap_or(Iv {
+                        min: i64::MIN as i128,
+                        max: i64::MAX as i128,
+                    });
+                match eval_concrete_int_checked(value, env, bounds, true) {
+                    ConcreteInt::Val(v) => {
+                        if v < dom.min || v > dom.max {
+                            return ConcreteBlock::Overflow;
+                        }
+                        env.insert(name.clone(), v);
+                        bounds.insert(name.clone(), dom);
+                    }
+                    ConcreteInt::Overflow => return ConcreteBlock::Overflow,
+                    ConcreteInt::Unsupported => return ConcreteBlock::Unsupported,
+                }
             }
-            Stmt::FieldAssign { .. } | Stmt::IndexAssign { .. } => return None,
+            Stmt::Assign { name, value, .. } => {
+                let dom = bounds
+                    .get(name)
+                    .copied()
+                    .or_else(|| infer_expr_bounds(value, bounds))
+                    .unwrap_or(Iv {
+                        min: i64::MIN as i128,
+                        max: i64::MAX as i128,
+                    });
+                match eval_concrete_int_checked(value, env, bounds, true) {
+                    ConcreteInt::Val(v) => {
+                        if v < dom.min || v > dom.max {
+                            return ConcreteBlock::Overflow;
+                        }
+                        env.insert(name.clone(), v);
+                    }
+                    ConcreteInt::Overflow => return ConcreteBlock::Overflow,
+                    ConcreteInt::Unsupported => return ConcreteBlock::Unsupported,
+                }
+            }
+            Stmt::FieldAssign { .. } | Stmt::IndexAssign { .. } => {
+                return ConcreteBlock::Unsupported;
+            }
             Stmt::Return { value: Some(e), .. } => {
-                return Some(Some(eval_concrete_int(e, env)?));
+                return match eval_concrete_int_checked(e, env, bounds, true) {
+                    ConcreteInt::Val(v) => ConcreteBlock::Returned(v),
+                    ConcreteInt::Overflow => ConcreteBlock::Overflow,
+                    ConcreteInt::Unsupported => ConcreteBlock::Unsupported,
+                };
             }
             Stmt::If {
                 cond,
                 then_body,
                 else_body,
                 ..
-            } => {
-                let c = eval_concrete_bool(cond, env)?;
-                let branch = if c { then_body } else { else_body };
-                if let Some(ret) = eval_block_concrete(branch, env)? {
-                    return Some(Some(ret));
+            } => match eval_concrete_bool_checked(cond, env, bounds, true) {
+                ConcreteBool::Val(c) => {
+                    let branch = if c { then_body } else { else_body };
+                    match eval_block_concrete_checked(branch, env, bounds, vts) {
+                        ConcreteBlock::Fallthrough => {}
+                        other => return other,
+                    }
                 }
-            }
-            _ => return None,
+                ConcreteBool::Overflow => return ConcreteBlock::Overflow,
+                ConcreteBool::Unsupported => return ConcreteBlock::Unsupported,
+            },
+            _ => return ConcreteBlock::Unsupported,
         }
     }
-    Some(None)
+    ConcreteBlock::Fallthrough
 }
 
 fn witness_candidates(iv: Iv) -> Vec<i128> {
@@ -2373,9 +2684,29 @@ fn find_verified_counterexample(
                     return None;
                 }
             }
-            // 2. Execute body concretely
+            // 2. Execute body concretely (with machine-integer overflow checks)
             let mut body_env = assignment.clone();
-            let ret = eval_block_concrete(&f.body, &mut body_env)??;
+            let mut body_bounds: HashMap<String, Iv> = HashMap::new();
+            for p in &f.params {
+                if let Some(b) = machine_bounds_for_type(&p.ty, vts) {
+                    body_bounds.insert(p.name.clone(), b);
+                }
+            }
+            let ret = match eval_block_concrete_checked(&f.body, &mut body_env, &mut body_bounds, vts) {
+                ConcreteBlock::Returned(v) => v,
+                ConcreteBlock::Overflow => {
+                    let bindings: Vec<String> = f
+                        .params
+                        .iter()
+                        .map(|p| format!("{}={}", p.name, assignment[&p.name]))
+                        .collect();
+                    return Some(format!(
+                        "counterexample found by interval prover: ({}) triggers integer arithmetic overflow at runtime",
+                        bindings.join(", "),
+                    ));
+                }
+                ConcreteBlock::Fallthrough | ConcreteBlock::Unsupported => return None,
+            };
             // 3. Check if any post-contract evaluates to false
             for post in &f.post {
                 let mut post_env = assignment.clone();
@@ -2412,10 +2743,13 @@ fn try_interval_prove(f: &FnDecl, module: Option<&Module>) -> Option<(String, St
     let vts = collect_validated_domains(module);
     let mut env = ProvEnv {
         vars: HashMap::new(),
+        bounds: HashMap::new(),
     };
     for p in &f.params {
         let iv = iv_for_type_with_validated(&p.ty, &vts)?;
+        let dom = machine_bounds_for_type(&p.ty, &vts)?;
         env.vars.insert(p.name.clone(), iv);
+        env.bounds.insert(p.name.clone(), dom);
     }
     for pre in &f.pre {
         if matches!(narrow_expr_iv(&mut env, &pre.expr, true), NarrowStatus::Impossible) {
@@ -2428,7 +2762,27 @@ fn try_interval_prove(f: &FnDecl, module: Option<&Module>) -> Option<(String, St
     let param_names: Vec<&str> = f.params.iter().map(|p| p.name.as_str()).collect();
     let mut returns = Vec::new();
     let mut fallthroughs = Vec::new();
-    if collect_paths(&f.body, env, &param_names, &mut returns, &mut fallthroughs, 0).is_err() {
+    let mut overflow_paths = Vec::new();
+    if collect_paths(
+        &f.body,
+        env,
+        &param_names,
+        &vts,
+        &mut returns,
+        &mut fallthroughs,
+        &mut overflow_paths,
+        0,
+    )
+    .is_err()
+    {
+        return None;
+    }
+    if !overflow_paths.is_empty() {
+        for path_env in &overflow_paths {
+            if let Some(msg) = find_verified_counterexample(f, path_env, &vts) {
+                return Some(("counterexample".to_string(), msg));
+            }
+        }
         return None;
     }
     if !fallthroughs.is_empty() {
@@ -3875,6 +4229,94 @@ pub fn __inv_stub(ghost: i64) -> i64
         )
         .expect_err("unbound variable in loop invariant must fail instead of synthesizing v_ghost");
         assert!(err.contains("unbound variable 'ghost'"), "{}", err);
+    }
+
+    #[test]
+    fn interval_prover_catches_i64_min_negation_overflow() {
+        let src = r#"mod m
+pub fn abs_sub(x: i64) -> i64
+    post (r) => r >= 0
+{
+    if x < 0 {
+        return 0 - x
+    }
+    return x
+}
+pub fn abs_neg(x: i64) -> i64
+    post (r) => r >= 0
+{
+    if x < 0 {
+        return -x
+    }
+    return x
+}
+"#;
+        let m = parse_src(src);
+        for f in &m.functions {
+            let (st, det) = try_interval_prove(f, Some(&m))
+                .expect("expected concrete overflow counterexample");
+            assert_eq!(st, "counterexample", "fn {}: {}", f.name, det);
+            assert!(det.contains("-9223372036854775808"), "fn {}: {}", f.name, det);
+            assert!(det.contains("overflow"), "fn {}: {}", f.name, det);
+        }
+    }
+
+    #[test]
+    fn interval_prover_proves_guarded_abs_val() {
+        let src = r#"mod m
+pub fn abs_safe(x: i64) -> i64
+    pre x > -9223372036854775808
+    post (r) => r >= 0
+{
+    if x < 0 {
+        return 0 - x
+    }
+    return x
+}
+"#;
+        let m = parse_src(src);
+        let (st, det) = try_interval_prove(&m.functions[0], Some(&m))
+            .expect("guarded abs should prove");
+        assert_eq!(st, "proved", "det: {}", det);
+    }
+
+    #[test]
+    fn interval_prover_catches_u8_underflow_and_i64_add_overflow() {
+        let src = r#"mod m
+pub fn sub_u8(a: u8, b: u8) -> u8
+    post (r) => r >= 0
+{
+    return a - b
+}
+pub fn add_i64(a: i64, b: i64) -> i64
+    pre a >= 0 && b >= 0
+    post (r) => r >= 0
+{
+    return a + b
+}
+"#;
+        let m = parse_src(src);
+        for f in &m.functions {
+            let (st, det) = try_interval_prove(f, Some(&m))
+                .expect("expected overflow/underflow counterexample");
+            assert_eq!(st, "counterexample", "fn {}: {}", f.name, det);
+            assert!(det.contains("overflow"), "fn {}: {}", f.name, det);
+        }
+    }
+
+    #[test]
+    fn interval_prover_no_false_proof_or_false_ce_on_correlated_sub() {
+        let src = r#"mod m
+pub fn zero_me(x: i64) -> i64
+    post (r) => r == 0
+{
+    return x - x
+}
+"#;
+        let m = parse_src(src);
+        // x - x over-approximates to [2*MIN, 2*MAX] which may overflow in interval domain,
+        // but no concrete witness overflows -> must return None (neither false proved nor false CE).
+        assert_eq!(try_interval_prove(&m.functions[0], Some(&m)), None);
     }
 
     #[test]
