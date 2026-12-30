@@ -159,6 +159,8 @@ pub fn emit_c_modular(
         loop_rc_depths: Vec::new(),
         hoisted_str_lens: Vec::new(),
         loop_strbufs: Vec::new(),
+        ephemeral_stack_keys: Vec::new(),
+        eligible_stack_key_lets: HashSet::new(),
         temp_drops: Vec::new(),
         returned_payloads: HashSet::new(),
         moved_locals: HashSet::new(),
@@ -264,6 +266,8 @@ pub fn emit_with_hook_all_options_ex(
         loop_rc_depths: Vec::new(),
         hoisted_str_lens: Vec::new(),
         loop_strbufs: Vec::new(),
+        ephemeral_stack_keys: Vec::new(),
+        eligible_stack_key_lets: HashSet::new(),
         temp_drops: Vec::new(),
         returned_payloads: HashSet::new(),
         moved_locals: HashSet::new(),
@@ -868,6 +872,11 @@ struct CGen<'a> {
     /// Loop-hoisted immutable `str_len(var)` cache: stack of maps `var -> tmp_name`.
     hoisted_str_lens: Vec<HashMap<String, String>>,
     loop_strbufs: Vec<HashMap<String, String>>,
+    /// Block-local ephemeral stack keys (`let k = lit + i64_to_str(x)`):
+    /// `var -> Some((kb_var, kl_var, kh_var, kh_set_var))`, or `None` when shadowed.
+    ephemeral_stack_keys: Vec<HashMap<String, Option<(String, String, String, String)>>>,
+    /// Spans of `Stmt::Let` in active blocks that passed conservative stack-key escape analysis.
+    eligible_stack_key_lets: HashSet<Span>,
     /// Owned temporaries, with their C type, to release after the statement.
     temp_drops: Vec<Vec<(String, String)>>,
     /// Payload expressions that leave the function inside a returned value. They
@@ -4516,6 +4525,57 @@ impl<'a> CGen<'a> {
             self.out.push_str(&format!("    {ct} out;\n"));
             self.out.push_str("    memset(&out, 0, sizeof(out));\n");
             if !s.fields.is_empty() {
+                // Speculative field-order + fixed-key strncmp fast path for flat structs (1..=16 fields of i64/bool/str).
+                let can_speculative_fast = s.fields.len() <= 16
+                    && s.fields.iter().all(|field| {
+                        matches!(field.ty, Type::I64 | Type::Bool | Type::Str)
+                            && self.slot_box(&s.name, true, &field.ty).is_none()
+                            && !field.name.contains('"')
+                            && !field.name.contains('\\')
+                    });
+                if can_speculative_fast {
+                    self.out.push_str("    {\n        const char* __fp = p + 1;\n");
+                    for (fi, field) in s.fields.iter().enumerate() {
+                        let fname = &field.name;
+                        let key_lit_len = fname.len() + 3;
+                        if fi > 0 {
+                            self.out.push_str("        if (*__fp != ',') goto __nc_fp_fail;\n        __fp++;\n");
+                        }
+                        self.out.push_str(&format!(
+                            "        if (strncmp(__fp, \"\\\"{fname}\\\":\", {key_lit_len}u) != 0) goto __nc_fp_fail;\n        __fp += {key_lit_len}u;\n"
+                        ));
+                        match field.ty {
+                            Type::I64 => {
+                                self.out.push_str(&format!(
+                                    "        {{ int __fp_neg = 0; if (*__fp == '-') {{ __fp_neg = 1; __fp++; }} if (*__fp == '0') {{ __fp++; if (*__fp == '.' || *__fp == 'e' || *__fp == 'E' || (*__fp >= '0' && *__fp <= '9')) goto __nc_fp_fail; out.{fname} = 0; }} else if (*__fp >= '1' && *__fp <= '9') {{ uint64_t __fp_acc = (uint64_t)(*__fp - '0'); uint64_t __fp_lim = __fp_neg ? ((uint64_t)INT64_MAX + 1u) : (uint64_t)INT64_MAX; __fp++; while (*__fp >= '0' && *__fp <= '9') {{ uint64_t __fp_d = (uint64_t)(*__fp - '0'); if (__fp_acc > (__fp_lim - __fp_d) / 10u) goto __nc_fp_fail; __fp_acc = __fp_acc * 10u + __fp_d; __fp++; }} if (*__fp == '.' || *__fp == 'e' || *__fp == 'E') goto __nc_fp_fail; out.{fname} = __fp_neg ? (__fp_acc == (uint64_t)INT64_MAX + 1u ? INT64_MIN : -(int64_t)__fp_acc) : (int64_t)__fp_acc; }} else goto __nc_fp_fail; }}\n"
+                                ));
+                            }
+                            Type::Bool => {
+                                self.out.push_str(&format!(
+                                    "        if (strncmp(__fp, \"true\", 4u) == 0) {{ out.{fname} = true; __fp += 4u; }} else if (strncmp(__fp, \"false\", 5u) == 0) {{ out.{fname} = false; __fp += 5u; }} else goto __nc_fp_fail;\n"
+                                ));
+                            }
+                            Type::Str => {
+                                self.out.push_str(&format!(
+                                    "        {{ if (*__fp != '\"') goto __nc_fp_fail; __fp++; const char* __fp_ss = __fp; for (;;) {{ unsigned char __fp_ch = (unsigned char)*__fp; if (__fp_ch == '\"') break; if (__fp_ch < 0x20u || __fp_ch >= 0x80u || __fp_ch == '\\\\') goto __nc_fp_fail; __fp++; }} size_t __fp_slen = (size_t)(__fp - __fp_ss); __fp++; char* __fp_buf = (char*)malloc(__fp_slen + 1u); if (!__fp_buf) nc_oom(); if (__fp_slen) memcpy(__fp_buf, __fp_ss, __fp_slen); __fp_buf[__fp_slen] = '\\0'; out.{fname} = nc_str_own_cap(__fp_buf, __fp_slen, __fp_slen + 1u); }}\n"
+                                ));
+                            }
+                            _ => unreachable!(),
+                        }
+                    }
+                    self.out.push_str(&format!(
+                        "        if (*__fp != '}}') goto __nc_fp_fail;\n        __fp++;\n        if (!end) {{ while (*__fp == ' ' || *__fp == '\\t' || *__fp == '\\r' || *__fp == '\\n') __fp++; if (*__fp != '\\0' || (size_t)(__fp - raw) > (size_t)NC_MAX_PARSE_BYTES) goto __nc_fp_fail; }}\n        return {res_ct}_ok(out);\n    __nc_fp_fail:;\n"
+                    ));
+                    for field in &s.fields {
+                        if matches!(field.ty, Type::Str) {
+                            let fname = &field.name;
+                            self.out.push_str(&format!(
+                                "        if (out.{fname}) nc_str_dec(out.{fname});\n"
+                            ));
+                        }
+                    }
+                    self.out.push_str("        memset(&out, 0, sizeof(out));\n    }\n");
+                }
                 let nf = s.fields.len();
                 let fast_scalar: Vec<bool> = s
                     .fields
@@ -5422,6 +5482,11 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         name, kc, vc, opt_c, eq_fn, k_inc, k_dec, v_inc, v_dec
                     ));
                 }
+                if matches!(k.as_ref(), Type::Str) {
+                    self.out.push_str(&format!(
+                        "NC_DEFINE_STR_MAP_FAST_OPS({name}, {vc}, {opt_c}, {v_inc}, {v_dec})\n"
+                    ));
+                }
             }
             _ => {}
         }
@@ -6065,6 +6130,8 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
         self.loop_rc_depths.clear();
         self.hoisted_str_lens.clear();
         self.loop_strbufs.clear();
+        self.ephemeral_stack_keys.clear();
+        self.eligible_stack_key_lets.clear();
         self.fn_locals.clear();
         self.zeroize_scopes.push(Vec::new());
         self.defer_scopes.push(Vec::new());
@@ -6164,9 +6231,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
 
         self.emit_preconditions(f, &f.name);
 
-        for stmt in &f.body {
-            self.emit_stmt(stmt, f, 1);
-        }
+        self.emit_stmts_with_stack_keys(&f.body, f, 1);
 
         self.emit_top_defers(f, 1);
         let top_rc = self.rc_scopes.pop().unwrap_or_default();
@@ -6584,6 +6649,8 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 self.loop_rc_depths.clear();
                 self.hoisted_str_lens.clear();
         self.loop_strbufs.clear();
+                self.ephemeral_stack_keys.clear();
+                self.eligible_stack_key_lets.clear();
             self.fn_locals.clear();
                 self.zeroize_scopes.push(Vec::new());
                 self.defer_scopes.push(Vec::new());
@@ -6605,9 +6672,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     self.out.push_str(" {\n");
                 }
                 self.emit_preconditions(&fclone, &f.name);
-                for s in &f.body {
-                    self.emit_stmt(s, &fclone, 1);
-                }
+                self.emit_stmts_with_stack_keys(&f.body, &fclone, 1);
                 self.emit_top_defers(&fclone, 1);
                 let top_rc = self.rc_scopes.pop().unwrap_or_default();
                 for (vname, cty) in top_rc.into_iter().rev() {
@@ -6640,6 +6705,8 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
             self.loop_rc_depths.clear();
             self.hoisted_str_lens.clear();
         self.loop_strbufs.clear();
+            self.ephemeral_stack_keys.clear();
+            self.eligible_stack_key_lets.clear();
             self.fn_locals.clear();
             self.zeroize_scopes.push(Vec::new());
             self.defer_scopes.push(Vec::new());
@@ -8090,6 +8157,367 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
         }
     }
 
+    fn match_stack_key_pattern(expr: &Expr) -> Option<(bool, &str, &Expr)> {
+        // Returns Some((lit_first, lit, i64_expr))
+        if let ExprKind::Call { callee, args } = &expr.kind {
+            if callee == "str_concat" && args.len() == 2 {
+                match (&args[0].kind, &args[1].kind) {
+                    (
+                        ExprKind::Str(lit),
+                        ExprKind::Call {
+                            callee: c2,
+                            args: ia,
+                        },
+                    ) if c2 == "i64_to_str"
+                        && ia.len() == 1
+                        && lit.len() <= 200
+                        && !lit.contains('\0') =>
+                    {
+                        return Some((true, lit.as_str(), &ia[0]));
+                    }
+                    (
+                        ExprKind::Call {
+                            callee: c2,
+                            args: ia,
+                        },
+                        ExprKind::Str(lit),
+                    ) if c2 == "i64_to_str"
+                        && ia.len() == 1
+                        && lit.len() <= 200
+                        && !lit.contains('\0') =>
+                    {
+                        return Some((false, lit.as_str(), &ia[0]));
+                    }
+                    _ => {}
+                }
+            }
+        }
+        None
+    }
+
+    fn lookup_stack_key(&self, name: &str) -> Option<(String, String, String, String)> {
+        for scope in self.ephemeral_stack_keys.iter().rev() {
+            if let Some(entry) = scope.get(name) {
+                return entry.clone();
+            }
+        }
+        None
+    }
+
+    fn emit_stack_key_buf(
+        &mut self,
+        lit_first: bool,
+        lit: &str,
+        i64_expr: &Expr,
+        prefix: &str,
+        f: &FnDecl,
+        indent: usize,
+        prelude: &mut String,
+    ) -> (String, String) {
+        let pad = "    ".repeat(indent);
+        let nv = self.emit_expr(i64_expr, f, indent, prelude);
+        let kb = self.fresh_tmp(&format!("kb_{prefix}"));
+        let kl = self.fresh_tmp(&format!("kl_{prefix}"));
+        let cap = if lit.len() <= 40 { 64 } else { lit.len() + 24 };
+        let esc = c_escape(lit);
+        prelude.push_str(&format!("{pad}char {kb}[{cap}];\n"));
+        if lit_first {
+            prelude.push_str(&format!(
+                "{pad}size_t {kl} = nc_fmt_lit_i64_stack({kb}, sizeof({kb}), \"{esc}\", {}U, ({nv}));\n",
+                lit.len()
+            ));
+        } else {
+            prelude.push_str(&format!(
+                "{pad}size_t {kl} = nc_fmt_i64_lit_stack({kb}, sizeof({kb}), ({nv}), \"{esc}\", {}U);\n",
+                lit.len()
+            ));
+        }
+        (kb, kl)
+    }
+
+    fn is_safe_ephemeral_map_key_expr(&self, name: &str, expr: &Expr, uses: &mut usize) -> bool {
+        match &expr.kind {
+            ExprKind::Int(_)
+            | ExprKind::UInt(_)
+            | ExprKind::Float(_)
+            | ExprKind::Bool(_)
+            | ExprKind::Str(_)
+            | ExprKind::MapLit { .. }
+            | ExprKind::OptNone => true,
+            ExprKind::Ident(id) => id != name,
+            ExprKind::FStr(parts) => parts.iter().all(|p| match p {
+                FStrPart::Literal(_) => true,
+                FStrPart::Expr(e) => self.is_safe_ephemeral_map_key_expr(name, e, uses),
+            }),
+            ExprKind::Unary { expr: e, .. }
+            | ExprKind::Cast { expr: e, .. }
+            | ExprKind::FieldAccess { object: e, .. }
+            | ExprKind::OptSome(e)
+            | ExprKind::ResOk(e)
+            | ExprKind::ResErr(e)
+            | ExprKind::Try(e)
+            | ExprKind::Spawn(e)
+            | ExprKind::Await(e) => self.is_safe_ephemeral_map_key_expr(name, e, uses),
+            ExprKind::Binary { left, right, .. }
+            | ExprKind::Index {
+                object: left,
+                index: right,
+            }
+            | ExprKind::Range {
+                start: left,
+                end: right,
+                ..
+            } => {
+                self.is_safe_ephemeral_map_key_expr(name, left, uses)
+                    && self.is_safe_ephemeral_map_key_expr(name, right, uses)
+            }
+            ExprKind::Call { args, .. } | ExprKind::VecLit { elems: args, .. } => args
+                .iter()
+                .all(|a| self.is_safe_ephemeral_map_key_expr(name, a, uses)),
+            ExprKind::StructLit { fields, .. } => fields
+                .iter()
+                .all(|(_, e)| self.is_safe_ephemeral_map_key_expr(name, e, uses)),
+            ExprKind::EnumLit { payload, .. } => payload
+                .as_ref()
+                .map_or(true, |e| self.is_safe_ephemeral_map_key_expr(name, e, uses)),
+            ExprKind::If {
+                cond,
+                then_expr,
+                else_expr,
+            } => {
+                self.is_safe_ephemeral_map_key_expr(name, cond, uses)
+                    && self.is_safe_ephemeral_map_key_expr(name, then_expr, uses)
+                    && self.is_safe_ephemeral_map_key_expr(name, else_expr, uses)
+            }
+            ExprKind::MatchExpr { scrutinee, arms } => {
+                if !self.is_safe_ephemeral_map_key_expr(name, scrutinee, uses) {
+                    return false;
+                }
+                for arm in arms {
+                    let mut binds = Vec::new();
+                    arm.pattern.collect_bindings(&mut binds);
+                    if binds.iter().any(|b| b == name) {
+                        return false;
+                    }
+                    if let Some(g) = &arm.guard {
+                        if !self.is_safe_ephemeral_map_key_expr(name, g, uses) {
+                            return false;
+                        }
+                    }
+                    if !self.is_safe_ephemeral_map_key_expr(name, &arm.expr, uses) {
+                        return false;
+                    }
+                }
+                true
+            }
+            ExprKind::MethodCall {
+                receiver,
+                method,
+                args,
+            } => {
+                let is_str_map = matches!(
+                    self.type_info.expr_types.get(&receiver.span),
+                    Some(Type::Map(k, _)) if matches!(k.as_ref(), Type::Str)
+                );
+                let is_valid_key_op = is_str_map
+                    && match method.as_str() {
+                        "get" | "has" => args.len() == 1,
+                        "set" => args.len() == 2 && !self.writes_through_index(receiver),
+                        _ => false,
+                    };
+                if is_valid_key_op
+                    && matches!(&args[0].kind, ExprKind::Ident(id) if id == name)
+                {
+                    *uses += 1;
+                    self.is_safe_ephemeral_map_key_expr(name, receiver, uses)
+                        && args[1..]
+                            .iter()
+                            .all(|a| self.is_safe_ephemeral_map_key_expr(name, a, uses))
+                } else {
+                    self.is_safe_ephemeral_map_key_expr(name, receiver, uses)
+                        && args
+                            .iter()
+                            .all(|a| self.is_safe_ephemeral_map_key_expr(name, a, uses))
+                }
+            }
+            // Conservatively bail out if any closure exists in the remaining statements.
+            ExprKind::Closure { .. } => false,
+        }
+    }
+
+    fn is_safe_ephemeral_map_key_stmts(
+        &self,
+        name: &str,
+        stmts: &[Stmt],
+        uses: &mut usize,
+    ) -> bool {
+        for stmt in stmts {
+            let ok = match stmt {
+                Stmt::Let {
+                    name: n, value, ..
+                } => n != name && self.is_safe_ephemeral_map_key_expr(name, value, uses),
+                Stmt::Assign {
+                    name: n, value, ..
+                } => n != name && self.is_safe_ephemeral_map_key_expr(name, value, uses),
+                Stmt::FieldAssign { object, value, .. } => {
+                    object != name && self.is_safe_ephemeral_map_key_expr(name, value, uses)
+                }
+                Stmt::IndexAssign { target, value, .. } => {
+                    self.is_safe_ephemeral_map_key_expr(name, target, uses)
+                        && self.is_safe_ephemeral_map_key_expr(name, value, uses)
+                }
+                Stmt::If {
+                    cond,
+                    then_body,
+                    else_body,
+                    ..
+                } => {
+                    self.is_safe_ephemeral_map_key_expr(name, cond, uses)
+                        && self.is_safe_ephemeral_map_key_stmts(name, then_body, uses)
+                        && self.is_safe_ephemeral_map_key_stmts(name, else_body, uses)
+                }
+                Stmt::While {
+                    cond,
+                    invariants,
+                    body,
+                    ..
+                } => {
+                    self.is_safe_ephemeral_map_key_expr(name, cond, uses)
+                        && invariants
+                            .iter()
+                            .all(|e| self.is_safe_ephemeral_map_key_expr(name, e, uses))
+                        && self.is_safe_ephemeral_map_key_stmts(name, body, uses)
+                }
+                Stmt::For {
+                    var,
+                    val_var,
+                    iter,
+                    invariants,
+                    body,
+                    ..
+                } => {
+                    var != name
+                        && val_var.as_deref() != Some(name)
+                        && self.is_safe_ephemeral_map_key_expr(name, iter, uses)
+                        && invariants
+                            .iter()
+                            .all(|e| self.is_safe_ephemeral_map_key_expr(name, e, uses))
+                        && self.is_safe_ephemeral_map_key_stmts(name, body, uses)
+                }
+                Stmt::Match {
+                    scrutinee, arms, ..
+                } => {
+                    if !self.is_safe_ephemeral_map_key_expr(name, scrutinee, uses) {
+                        false
+                    } else {
+                        let mut all_ok = true;
+                        for arm in arms {
+                            let mut binds = Vec::new();
+                            arm.pattern.collect_bindings(&mut binds);
+                            if binds.iter().any(|b| b == name) {
+                                all_ok = false;
+                                break;
+                            }
+                            if let Some(g) = &arm.guard {
+                                if !self.is_safe_ephemeral_map_key_expr(name, g, uses) {
+                                    all_ok = false;
+                                    break;
+                                }
+                            }
+                            if !self.is_safe_ephemeral_map_key_stmts(name, &arm.body, uses) {
+                                all_ok = false;
+                                break;
+                            }
+                        }
+                        all_ok
+                    }
+                }
+                Stmt::Scope { body, .. } => {
+                    self.is_safe_ephemeral_map_key_stmts(name, body, uses)
+                }
+                Stmt::Defer { body, .. } => {
+                    let before = *uses;
+                    self.is_safe_ephemeral_map_key_stmts(
+                        name,
+                        std::slice::from_ref(body.as_ref()),
+                        uses,
+                    ) && *uses == before
+                }
+                Stmt::Mock { handlers, body, .. } => {
+                    handlers
+                        .iter()
+                        .all(|h| self.is_safe_ephemeral_map_key_expr(name, &h.handler, uses))
+                        && self.is_safe_ephemeral_map_key_stmts(name, body, uses)
+                }
+                Stmt::Spawn { args, .. } => args
+                    .iter()
+                    .all(|a| self.is_safe_ephemeral_map_key_expr(name, a, uses)),
+                Stmt::Return { value, .. } => value
+                    .as_ref()
+                    .map_or(true, |e| self.is_safe_ephemeral_map_key_expr(name, e, uses)),
+                Stmt::Continue { .. } | Stmt::Break { .. } => true,
+                Stmt::Expr { expr, .. } => {
+                    self.is_safe_ephemeral_map_key_expr(name, expr, uses)
+                }
+            };
+            if !ok {
+                return false;
+            }
+        }
+        true
+    }
+
+    fn enter_stack_key_block(&mut self, stmts: &[Stmt]) -> Vec<Span> {
+        self.ephemeral_stack_keys.push(HashMap::new());
+        let mut added = Vec::new();
+        for (i, stmt) in stmts.iter().enumerate() {
+            if let Stmt::Let {
+                mutable: false,
+                name,
+                ty,
+                value,
+                span,
+            } = stmt
+            {
+                if Self::match_stack_key_pattern(value).is_some() {
+                    let resolved_ty = self
+                        .type_info
+                        .let_types
+                        .get(span)
+                        .cloned()
+                        .or_else(|| ty.clone())
+                        .or_else(|| self.type_info.expr_types.get(&value.span).cloned())
+                        .unwrap_or(Type::I64);
+                    if resolved_ty == Type::Str {
+                        let mut uses = 0usize;
+                        if self.is_safe_ephemeral_map_key_stmts(name, &stmts[i + 1..], &mut uses)
+                            && uses > 0
+                            && self.eligible_stack_key_lets.insert(*span)
+                        {
+                            added.push(*span);
+                        }
+                    }
+                }
+            }
+        }
+        added
+    }
+
+    fn exit_stack_key_block(&mut self, added: &[Span]) {
+        self.ephemeral_stack_keys.pop();
+        for sp in added {
+            self.eligible_stack_key_lets.remove(sp);
+        }
+    }
+
+    fn emit_stmts_with_stack_keys(&mut self, stmts: &[Stmt], f: &FnDecl, indent: usize) {
+        let added = self.enter_stack_key_block(stmts);
+        for s in stmts {
+            self.emit_stmt(s, f, indent);
+        }
+        self.exit_stack_key_block(&added);
+    }
+
     fn emit_stmt(&mut self, stmt: &Stmt, f: &FnDecl, indent: usize) {
         self.emit_line_directive(Self::stmt_span(stmt));
         if matches!(stmt, Stmt::While { .. } | Stmt::For { .. })
@@ -8107,6 +8535,34 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 span,
                 ..
             } => {
+                if !*mutable && self.eligible_stack_key_lets.contains(span) {
+                    if let Some((lit_first, lit, i64_expr)) = Self::match_stack_key_pattern(value) {
+                        let mut prelude = String::new();
+                        self.begin_temp_drops();
+                        let (kb, kl) = self.emit_stack_key_buf(
+                            lit_first,
+                            lit,
+                            i64_expr,
+                            name,
+                            f,
+                            indent,
+                            &mut prelude,
+                        );
+                        let kh = self.fresh_tmp(&format!("kh_{name}"));
+                        let kh_set = self.fresh_tmp(&format!("khs_{name}"));
+                        self.out.push_str(&prelude);
+                        self.out.push_str(&format!("{pad}uint64_t {kh} = 0;\n"));
+                        self.out.push_str(&format!("{pad}int {kh_set} = 0;\n"));
+                        self.end_temp_drops(indent);
+                        if let Some(scope) = self.ephemeral_stack_keys.last_mut() {
+                            scope.insert(name.clone(), Some((kb, kl, kh, kh_set)));
+                        }
+                        return;
+                    }
+                }
+                if let Some(scope) = self.ephemeral_stack_keys.last_mut() {
+                    scope.insert(name.clone(), None);
+                }
                 let resolved_ty = self
                     .type_info
                     .let_types
@@ -8440,9 +8896,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 self.rc_scopes.push(Vec::new());
                 self.zeroize_scopes.push(Vec::new());
                 self.defer_scopes.push(Vec::new());
-                for s in then_body {
-                    self.emit_stmt(s, f, indent + 1);
-                }
+                self.emit_stmts_with_stack_keys(then_body, f, indent + 1);
                 self.emit_dec_top_scope(f, indent + 1);
                 self.out.push_str(&format!("{}}}", pad));
                 if !else_body.is_empty() {
@@ -8450,9 +8904,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     self.rc_scopes.push(Vec::new());
                     self.zeroize_scopes.push(Vec::new());
                     self.defer_scopes.push(Vec::new());
-                    for s in else_body {
-                        self.emit_stmt(s, f, indent + 1);
-                    }
+                    self.emit_stmts_with_stack_keys(else_body, f, indent + 1);
                     self.emit_dec_top_scope(f, indent + 1);
                     self.out.push_str(&format!("{}}}", pad));
                 }
@@ -8551,6 +9003,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 self.zeroize_scopes.push(Vec::new());
                 self.defer_scopes.push(Vec::new());
                 let mut collatz_var = Self::match_while_gt_one(cond).map(|s| s.to_string());
+                let added_while_keys = self.enter_stack_key_block(body);
                 for s in body {
                     if let Some(cv) = collatz_var.as_deref() {
                         if let Stmt::If {
@@ -8574,6 +9027,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     }
                     self.emit_stmt(s, f, indent + 1);
                 }
+                self.exit_stack_key_block(&added_while_keys);
                 self.emit_dec_top_scope(f, indent + 1);
                 self.loop_rc_depths.pop();
                 if has_hoisted {
@@ -8631,9 +9085,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         self.rc_scopes.push(Vec::new());
                         self.zeroize_scopes.push(Vec::new());
                         self.defer_scopes.push(Vec::new());
-                        for s in body {
-                            self.emit_stmt(s, f, indent + 3);
-                        }
+                        self.emit_stmts_with_stack_keys(body, f, indent + 3);
                         self.emit_dec_top_scope(f, indent + 3);
                         self.loop_rc_depths.pop();
                         self.out.push_str(&format!("{}        }}\n", pad));
@@ -8647,9 +9099,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         self.rc_scopes.push(Vec::new());
                         self.zeroize_scopes.push(Vec::new());
                         self.defer_scopes.push(Vec::new());
-                        for s in body {
-                            self.emit_stmt(s, f, indent + 2);
-                        }
+                        self.emit_stmts_with_stack_keys(body, f, indent + 2);
                         self.emit_dec_top_scope(f, indent + 2);
                         self.loop_rc_depths.pop();
                         self.out.push_str(&format!("{}    }}\n", pad));
@@ -8689,9 +9139,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                             self.rc_scopes.push(Vec::new());
                             self.zeroize_scopes.push(Vec::new());
                             self.defer_scopes.push(Vec::new());
-                            for s in body {
-                                self.emit_stmt(s, f, indent + 2);
-                            }
+                            self.emit_stmts_with_stack_keys(body, f, indent + 2);
                             self.emit_dec_top_scope(f, indent + 2);
                             self.loop_rc_depths.pop();
                             self.out.push_str(&format!("{}    }}\n", pad));
@@ -8749,9 +9197,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                             self.rc_scopes.push(Vec::new());
                             self.zeroize_scopes.push(Vec::new());
                             self.defer_scopes.push(Vec::new());
-                            for s in body {
-                                self.emit_stmt(s, f, indent + 2);
-                            }
+                            self.emit_stmts_with_stack_keys(body, f, indent + 2);
                             self.emit_dec_top_scope(f, indent + 2);
                             if val_var.is_some() {
                                 self.borrowed_bindings.pop();
@@ -8815,9 +9261,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                             self.rc_scopes.push(Vec::new());
                             self.zeroize_scopes.push(Vec::new());
                             self.defer_scopes.push(Vec::new());
-                            for s in body {
-                                self.emit_stmt(s, f, indent + 2);
-                            }
+                            self.emit_stmts_with_stack_keys(body, f, indent + 2);
                             self.emit_dec_top_scope(f, indent + 2);
                             self.borrowed_bindings.pop();
                             self.loop_rc_depths.pop();
@@ -8941,9 +9385,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     } else {
                         indent + 2
                     };
-                    for s in &arm.body {
-                        self.emit_stmt(s, f, body_indent);
-                    }
+                    self.emit_stmts_with_stack_keys(&arm.body, f, body_indent);
                     self.borrowed_bindings.truncate(bindings);
                     self.emit_dec_top_scope(f, body_indent);
                     if arm.guard.is_some() {
@@ -8979,9 +9421,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 self.rc_scopes.push(Vec::new());
                 self.zeroize_scopes.push(Vec::new());
                 self.defer_scopes.push(Vec::new());
-                for s in body {
-                    self.emit_stmt(s, f, indent + 1);
-                }
+                self.emit_stmts_with_stack_keys(body, f, indent + 1);
                 // Threads may still read locals of the block.
                 self.out.push_str(&format!("{}    nc_scope_join(&{});\n", pad, sname));
                 self.emit_dec_top_scope(f, indent + 1);
@@ -9020,9 +9460,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                             for (en, _) in &pairs {
                                 self.out.push_str(&format!("{}{}\n", inner_pad, en));
                             }
-                            for s in body {
-                                self.emit_stmt(s, f, indent + 1);
-                            }
+                            self.emit_stmts_with_stack_keys(body, f, indent + 1);
                             for (_, dis) in pairs.iter().rev() {
                                 self.out.push_str(&format!("{}{}\n", inner_pad, dis));
                             }
@@ -9125,9 +9563,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     });
                 }
                 self.mock_stack.push(restore_entries);
-                for s in body {
-                    self.emit_stmt(s, f, indent + 1);
-                }
+                self.emit_stmts_with_stack_keys(body, f, indent + 1);
                 if let Some(entries) = self.mock_stack.pop() {
                     let rstr = Self::mock_restore_str(&entries, &inner_pad);
                     self.out.push_str(&rstr);
@@ -9461,10 +9897,84 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                                 }
                                 _ => unreachable!(),
                             };
-                            let k_c = self.emit_expr(&args[0], f, indent, &mut prelude);
-                            let v_c = self.emit_expr(&args[1], f, indent, &mut prelude);
                             let k_ty = self.type_info.expr_types.get(&args[0].span).cloned();
                             let v_ty = self.type_info.expr_types.get(&args[1].span).cloned();
+                            let is_str_map = matches!(
+                                &map_ty,
+                                Type::Map(k, _) if matches!(k.as_ref(), Type::Str)
+                            );
+                            if is_str_map {
+                                let eph_key = if let ExprKind::Ident(kname) = &args[0].kind {
+                                    self.lookup_stack_key(kname)
+                                } else {
+                                    None
+                                };
+                                if let Some((kb, kl, kh, kh_set)) = eph_key {
+                                    let v_c = self.emit_expr(&args[1], f, indent, &mut prelude);
+                                    let v_dec = v_ty
+                                        .filter(|t| {
+                                            self.is_managed_ty(t)
+                                                && !self.borrows(&args[1].kind)
+                                                && !self.is_immortal_str_expr(&args[1].kind)
+                                        })
+                                        .map(|t| (self.fresh_tmp("mval"), self.c_type(&t)));
+                                    let v_arg = if let Some((ref tmp, ref ct)) = v_dec {
+                                        prelude
+                                            .push_str(&format!("{}{} {} = {};\n", pad, ct, tmp, v_c));
+                                        tmp.clone()
+                                    } else {
+                                        v_c
+                                    };
+                                    self.out.push_str(&prelude);
+                                    self.out.push_str(&format!(
+                                        "{pad}if ({kh_set}) {{ {lhs} = {mc}_set_stack_h({lhs}, {kb}, {kl}, {kh}, {v_arg}); }} else {{ {lhs} = {mc}_set_stack({lhs}, {kb}, {kl}, {v_arg}); }}\n"
+                                    ));
+                                    if let Some((tmp, ct)) = v_dec {
+                                        self.out.push_str(&format!("{}{}_dec({});\n", pad, ct, tmp));
+                                    }
+                                    self.end_temp_drops(indent);
+                                    return;
+                                }
+                                if let Some((lit_first, lit, i64_expr)) =
+                                    Self::match_stack_key_pattern(&args[0])
+                                {
+                                    let (kb, kl) = self.emit_stack_key_buf(
+                                        lit_first,
+                                        lit,
+                                        i64_expr,
+                                        "set",
+                                        f,
+                                        indent,
+                                        &mut prelude,
+                                    );
+                                    let v_c = self.emit_expr(&args[1], f, indent, &mut prelude);
+                                    let v_dec = v_ty
+                                        .filter(|t| {
+                                            self.is_managed_ty(t)
+                                                && !self.borrows(&args[1].kind)
+                                                && !self.is_immortal_str_expr(&args[1].kind)
+                                        })
+                                        .map(|t| (self.fresh_tmp("mval"), self.c_type(&t)));
+                                    let v_arg = if let Some((ref tmp, ref ct)) = v_dec {
+                                        prelude
+                                            .push_str(&format!("{}{} {} = {};\n", pad, ct, tmp, v_c));
+                                        tmp.clone()
+                                    } else {
+                                        v_c
+                                    };
+                                    self.out.push_str(&prelude);
+                                    self.out.push_str(&format!(
+                                        "{pad}{lhs} = {mc}_set_stack({lhs}, {kb}, {kl}, {v_arg});\n"
+                                    ));
+                                    if let Some((tmp, ct)) = v_dec {
+                                        self.out.push_str(&format!("{}{}_dec({});\n", pad, ct, tmp));
+                                    }
+                                    self.end_temp_drops(indent);
+                                    return;
+                                }
+                            }
+                            let k_c = self.emit_expr(&args[0], f, indent, &mut prelude);
+                            let v_c = self.emit_expr(&args[1], f, indent, &mut prelude);
                             let k_dec = k_ty
                                 .filter(|t| {
                                     self.is_managed_ty(t)
@@ -11724,8 +12234,58 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
                         format!("{}_len({})", self.c_type(&recv_ty), rc)
                     }
-                    (Type::Map(_, _), "get") => {
+                    (Type::Map(k_ty, v_ty), "get") => {
+                        let mc = self.c_type(&recv_ty);
+                        let rc_orig = rc.clone();
                         let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        let rc_was_mat = rc != rc_orig;
+                        if matches!(k_ty.as_ref(), Type::Str) {
+                            let eph_key = if let ExprKind::Ident(kname) = &args[0].kind {
+                                self.lookup_stack_key(kname)
+                            } else {
+                                None
+                            };
+                            if let Some((kb, kl, kh, kh_set)) = eph_key {
+                                let rc_lval = if matches!(receiver.kind, ExprKind::Ident(_))
+                                    || rc_was_mat
+                                {
+                                    rc
+                                } else {
+                                    let mtmp = self.fresh_tmp("mapr");
+                                    prelude.push_str(&format!("{pad}{mc} {mtmp} = {rc};\n"));
+                                    mtmp
+                                };
+                                let opt_c = self.c_type(&Type::Opt(v_ty.clone()));
+                                let rtmp = self.fresh_tmp("mget");
+                                prelude.push_str(&format!(
+                                    "{pad}{opt_c} {rtmp} = {mc}_get_h({rc_lval}, {kb}, {kl}, &{kh});\n{pad}{kh_set} = 1;\n"
+                                ));
+                                return rtmp;
+                            }
+                            if let Some((lit_first, lit, i64_expr)) =
+                                Self::match_stack_key_pattern(&args[0])
+                            {
+                                let rc_lval = if matches!(receiver.kind, ExprKind::Ident(_))
+                                    || rc_was_mat
+                                {
+                                    rc
+                                } else {
+                                    let mtmp = self.fresh_tmp("mapr");
+                                    prelude.push_str(&format!("{pad}{mc} {mtmp} = {rc};\n"));
+                                    mtmp
+                                };
+                                let (kb, kl) = self.emit_stack_key_buf(
+                                    lit_first,
+                                    lit,
+                                    i64_expr,
+                                    "get",
+                                    f,
+                                    indent,
+                                    prelude,
+                                );
+                                return format!("{mc}_get_len({rc_lval}, {kb}, {kl})");
+                            }
+                        }
                         let kc = self.emit_expr(&args[0], f, indent, prelude);
                         // Borrow key when already a live local `Ident` (lookup never retains it).
                         let kc = if matches!(&args[0].kind, ExprKind::Ident(_)) {
@@ -11733,10 +12293,55 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         } else {
                             self.maybe_materialize_temp(&args[0], kc, indent, prelude)
                         };
-                        format!("{}_get({}, {})", self.c_type(&recv_ty), rc, kc)
+                        format!("{}_get({}, {})", mc, rc, kc)
                     }
-                    (Type::Map(_, _), "has") => {
+                    (Type::Map(k_ty, _), "has") => {
+                        let mc = self.c_type(&recv_ty);
+                        let rc_orig = rc.clone();
                         let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        let rc_was_mat = rc != rc_orig;
+                        if matches!(k_ty.as_ref(), Type::Str) {
+                            let eph_key = if let ExprKind::Ident(kname) = &args[0].kind {
+                                self.lookup_stack_key(kname)
+                            } else {
+                                None
+                            };
+                            if let Some((kb, kl, _, _)) = eph_key {
+                                let rc_lval = if matches!(receiver.kind, ExprKind::Ident(_))
+                                    || rc_was_mat
+                                {
+                                    rc
+                                } else {
+                                    let mtmp = self.fresh_tmp("mapr");
+                                    prelude.push_str(&format!("{pad}{mc} {mtmp} = {rc};\n"));
+                                    mtmp
+                                };
+                                return format!("{mc}_has_len({rc_lval}, {kb}, {kl})");
+                            }
+                            if let Some((lit_first, lit, i64_expr)) =
+                                Self::match_stack_key_pattern(&args[0])
+                            {
+                                let rc_lval = if matches!(receiver.kind, ExprKind::Ident(_))
+                                    || rc_was_mat
+                                {
+                                    rc
+                                } else {
+                                    let mtmp = self.fresh_tmp("mapr");
+                                    prelude.push_str(&format!("{pad}{mc} {mtmp} = {rc};\n"));
+                                    mtmp
+                                };
+                                let (kb, kl) = self.emit_stack_key_buf(
+                                    lit_first,
+                                    lit,
+                                    i64_expr,
+                                    "has",
+                                    f,
+                                    indent,
+                                    prelude,
+                                );
+                                return format!("{mc}_has_len({rc_lval}, {kb}, {kl})");
+                            }
+                        }
                         let kc = self.emit_expr(&args[0], f, indent, prelude);
                         // Borrow key when already a live local `Ident` (lookup never retains it).
                         let kc = if matches!(&args[0].kind, ExprKind::Ident(_)) {
@@ -11744,15 +12349,91 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         } else {
                             self.maybe_materialize_temp(&args[0], kc, indent, prelude)
                         };
-                        format!("{}_has({}, {})", self.c_type(&recv_ty), rc, kc)
+                        format!("{}_has({}, {})", mc, rc, kc)
                     }
                     (Type::Map(_, _), "remove") => {
                         let kc = self.emit_expr(&args[0], f, indent, prelude);
                         let kc = self.maybe_materialize_temp(&args[0], kc, indent, prelude);
                         format!("{}_remove(&{}, {})", self.c_type(&recv_ty), rc, kc)
                     }
-                    (Type::Map(_, _), "set") => {
+                    (Type::Map(k_ty, _), "set") => {
                         let mc = self.c_type(&recv_ty);
+                        if matches!(k_ty.as_ref(), Type::Str) {
+                            let eph_key = if let ExprKind::Ident(kname) = &args[0].kind {
+                                self.lookup_stack_key(kname)
+                            } else {
+                                None
+                            };
+                            if let Some((kb, kl, kh, kh_set)) = eph_key {
+                                let vc = self.emit_expr(&args[1], f, indent, prelude);
+                                let v_dec = self
+                                    .type_info
+                                    .expr_types
+                                    .get(&args[1].span)
+                                    .cloned()
+                                    .filter(|t| {
+                                        (t.is_rc() || *t == Type::Str)
+                                            && !self.borrows(&args[1].kind)
+                                            && !self.is_immortal_str_expr(&args[1].kind)
+                                    })
+                                    .map(|t| (self.fresh_tmp("mval"), self.c_type(&t)));
+                                let v_arg = if let Some((ref tmp, ref ct)) = v_dec {
+                                    prelude.push_str(&format!("{}{} {} = {};\n", pad, ct, tmp, vc));
+                                    tmp.clone()
+                                } else {
+                                    vc
+                                };
+                                let rtmp = self.fresh_tmp("mset");
+                                prelude.push_str(&format!("{pad}{mc} {rtmp} = {rc};\n"));
+                                prelude.push_str(&format!(
+                                    "{pad}if ({kh_set}) {{ {rtmp} = {mc}_set_stack_h({rtmp}, {kb}, {kl}, {kh}, {v_arg}); }} else {{ {rtmp} = {mc}_set_stack({rtmp}, {kb}, {kl}, {v_arg}); }}\n"
+                                ));
+                                if let Some((tmp, ct)) = v_dec {
+                                    prelude.push_str(&format!("{}{}_dec({});\n", pad, ct, tmp));
+                                }
+                                return rtmp;
+                            }
+                            if let Some((lit_first, lit, i64_expr)) =
+                                Self::match_stack_key_pattern(&args[0])
+                            {
+                                let (kb, kl) = self.emit_stack_key_buf(
+                                    lit_first,
+                                    lit,
+                                    i64_expr,
+                                    "set",
+                                    f,
+                                    indent,
+                                    prelude,
+                                );
+                                let vc = self.emit_expr(&args[1], f, indent, prelude);
+                                let v_dec = self
+                                    .type_info
+                                    .expr_types
+                                    .get(&args[1].span)
+                                    .cloned()
+                                    .filter(|t| {
+                                        (t.is_rc() || *t == Type::Str)
+                                            && !self.borrows(&args[1].kind)
+                                            && !self.is_immortal_str_expr(&args[1].kind)
+                                    })
+                                    .map(|t| (self.fresh_tmp("mval"), self.c_type(&t)));
+                                let v_arg = if let Some((ref tmp, ref ct)) = v_dec {
+                                    prelude.push_str(&format!("{}{} {} = {};\n", pad, ct, tmp, vc));
+                                    tmp.clone()
+                                } else {
+                                    vc
+                                };
+                                let rtmp = self.fresh_tmp("mset");
+                                prelude.push_str(&format!("{pad}{mc} {rtmp} = {rc};\n"));
+                                prelude.push_str(&format!(
+                                    "{pad}{rtmp} = {mc}_set_stack({rtmp}, {kb}, {kl}, {v_arg});\n"
+                                ));
+                                if let Some((tmp, ct)) = v_dec {
+                                    prelude.push_str(&format!("{}{}_dec({});\n", pad, ct, tmp));
+                                }
+                                return rtmp;
+                            }
+                        }
                         let kc = self.emit_expr(&args[0], f, indent, prelude);
                         let vc = self.emit_expr(&args[1], f, indent, prelude);
                         let k_dec = self
@@ -12810,6 +13491,9 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 let saved_defer = std::mem::take(&mut self.defer_scopes);
                 let saved_loop_rc = std::mem::take(&mut self.loop_rc_depths);
                 let saved_hoisted_str_lens = std::mem::take(&mut self.hoisted_str_lens);
+                let saved_ephemeral_stack_keys = std::mem::take(&mut self.ephemeral_stack_keys);
+                let saved_eligible_stack_key_lets =
+                    std::mem::take(&mut self.eligible_stack_key_lets);
                 let saved_scopes = std::mem::take(&mut self.scope_stack);
                 let saved_mocks = std::mem::take(&mut self.mock_stack);
                 let saved_temps = std::mem::take(&mut self.temp_drops);
@@ -12878,9 +13562,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 for p in params {
                     self.out.push_str(&format!("    (void){};\n", p.name));
                 }
-                for st in body {
-                    self.emit_stmt(st, &closure_fn, 1);
-                }
+                self.emit_stmts_with_stack_keys(body, &closure_fn, 1);
                 self.emit_top_defers(&closure_fn, 1);
                 let top_rc = self.rc_scopes.pop().unwrap_or_default();
                 for (vname, cty) in top_rc.into_iter().rev() {
@@ -12903,6 +13585,8 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 self.defer_scopes = saved_defer;
                 self.loop_rc_depths = saved_loop_rc;
                 self.hoisted_str_lens = saved_hoisted_str_lens;
+                self.ephemeral_stack_keys = saved_ephemeral_stack_keys;
+                self.eligible_stack_key_lets = saved_eligible_stack_key_lets;
                 self.scope_stack = saved_scopes;
                 self.mock_stack = saved_mocks;
                 self.temp_drops = saved_temps;

@@ -2312,6 +2312,36 @@ static inline nc_str nc_str_concat_i64_lit(int64_t n, const char* lit, size_t li
     return nc_str_own_cap(buf, total, total + 1U);
 }
 
+static inline size_t nc_fmt_lit_i64_stack(char* buf, size_t cap, const char* lit, size_t lit_len, int64_t val) {
+    char tmp[24];
+    size_t nlen = nc_fmt_i64_rev(tmp + sizeof(tmp), val);
+    size_t total = lit_len + nlen;
+    if (!buf || total < lit_len || total + 1U > cap) return 0U;
+    if (lit_len) memcpy(buf, lit, lit_len);
+    memcpy(buf + lit_len, tmp + sizeof(tmp) - nlen, nlen);
+    buf[total] = '\0';
+    return total;
+}
+
+static inline size_t nc_fmt_i64_lit_stack(char* buf, size_t cap, int64_t val, const char* lit, size_t lit_len) {
+    char tmp[24];
+    size_t nlen = nc_fmt_i64_rev(tmp + sizeof(tmp), val);
+    size_t total = nlen + lit_len;
+    if (!buf || total < nlen || total + 1U > cap) return 0U;
+    memcpy(buf, tmp + sizeof(tmp) - nlen, nlen);
+    if (lit_len) memcpy(buf + nlen, lit, lit_len);
+    buf[total] = '\0';
+    return total;
+}
+
+static inline nc_str nc_str_dup_len(const char* s, size_t len) {
+    char* p = (char*)malloc(len + 1U);
+    if (!p) nc_oom();
+    if (len > 0U && s) memcpy(p, s, len);
+    p[len] = '\0';
+    return nc_str_own_cap(p, len, len + 1U);
+}
+
 static inline nc_str nc_f64_to_str(double x) {
     char* buf = (char*)malloc(48);
     if (!buf) nc_oom();
@@ -4239,10 +4269,51 @@ static inline bool nc_eq_str(nc_str a, nc_str b) {
     return strcmp(a, b) == 0;
 }
 
-/* SipHash-1-3 of a byte string, as 64 bits. Adapted from the SipHash reference
-   implementation by Jean-Philippe Aumasson and Daniel J. Bernstein (CC0 / MIT,
-   https://github.com/veorq/SipHash, commit 32d067603b93b47828700880649198e0bfbbcffa).
-   See runtime/vendor/README.md for the changes. */
+static inline bool nc_eq_str_len(nc_str a, const char* b, size_t b_len) {
+    if (!a || !b) return false;
+    for (size_t i = 0; i < b_len; i++) {
+        if (a[i] != b[i] || a[i] == '\0') return false;
+    }
+    return a[b_len] == '\0';
+}
+
+/* Keyed hash of a byte string, as 64 bits.
+   When AES-NI is enabled on x86_64 (and exact SipHash rounds were not explicitly
+   requested), uses a hardware AES-NI keyed hash (2 finalization rounds) keyed by
+   the 128-bit per-process secret (k0, k1). Otherwise falls back to SipHash-1-3
+   adapted from the SipHash reference implementation by Jean-Philippe Aumasson
+   and Daniel J. Bernstein (CC0 / MIT, https://github.com/veorq/SipHash, commit
+   32d067603b93b47828700880649198e0bfbbcffa). See runtime/vendor/README.md. */
+#if defined(__AES__) && defined(__x86_64__) && !defined(NC_SIP_C_ROUNDS)
+#include <wmmintrin.h>
+
+static inline uint64_t nc_siphash(const void* in, size_t inlen, uint64_t k0, uint64_t k1) {
+    const unsigned char* ni = (const unsigned char*)in;
+    __m128i key = _mm_set_epi64x((long long)k1, (long long)k0);
+    __m128i state = _mm_xor_si128(
+        key,
+        _mm_set_epi64x((long long)UINT64_C(0x646f72616e646f6d),
+                       (long long)(UINT64_C(0x736f6d6570736575) ^ (uint64_t)inlen)));
+    size_t n = inlen;
+    while (n >= 16U) {
+        __m128i blk = _mm_loadu_si128((const __m128i*)(const void*)ni);
+        state = _mm_aesenc_si128(_mm_xor_si128(state, blk), key);
+        ni += 16;
+        n -= 16U;
+    }
+    if (n > 0U) {
+        unsigned char tail[16];
+        memset(tail, 0, sizeof(tail));
+        memcpy(tail, ni, n);
+        __m128i blk = _mm_loadu_si128((const __m128i*)(const void*)tail);
+        state = _mm_aesenc_si128(_mm_xor_si128(state, blk), key);
+    }
+    state = _mm_aesenc_si128(state, key);
+    state = _mm_aesenc_si128(state, key);
+    return (uint64_t)_mm_cvtsi128_si64(state) ^
+           (uint64_t)_mm_cvtsi128_si64(_mm_srli_si128(state, 8));
+}
+#else
 #ifndef NC_SIP_C_ROUNDS
 #define NC_SIP_C_ROUNDS 1
 #define NC_SIP_D_ROUNDS 3
@@ -4294,6 +4365,7 @@ static inline uint64_t nc_siphash(const void* in, size_t inlen, uint64_t k0, uin
     for (i = 0; i < NC_SIP_D_ROUNDS; i++) NC_SIP_ROUND;
     return v0 ^ v1 ^ v2 ^ v3;
 }
+#endif
 
 /* Hash index of map[K, V]. Entries stay in insertion order in one array; a map
    with more than NC_MAP_LINEAR_MAX entries also has an open-addressing index.
@@ -4660,6 +4732,114 @@ static inline void nc_map_index_del(uint64_t* index, int64_t icap, uint64_t pos)
         nc_drop_drain(&list); \
     } \
     NC_MAP_OPS(NAME, K, V, OPT_V, EQ_FN, KEY_INC, KEY_DEC, VAL_INC, VAL_DEC)
+
+/* Stack-key & prehashed fast paths for map[str, V_T] (zero strlen, zero heap key on hit/lookup). */
+#define NC_DEFINE_STR_MAP_FAST_OPS(NAME, V_T, OPT_T, VAL_INC, VAL_DEC) \
+    static inline int64_t NAME##_find_len_h(NAME m, const char* key, size_t key_len, uint32_t h32) { \
+        if (!m->index) { \
+            for (int64_t i = 0; i < m->len; i++) { \
+                if (nc_eq_str_len(m->entries[i].key, key, key_len)) return i; \
+            } \
+            return -1; \
+        } \
+        uint64_t mask = (uint64_t)m->icap - 1; \
+        for (uint64_t pos = h32 & mask; m->index[pos]; pos = (pos + 1) & mask) { \
+            uint64_t slot = m->index[pos]; \
+            int64_t i = (int64_t)(uint32_t)slot - 1; \
+            if ((uint32_t)(slot >> 32) == h32 && nc_eq_str_len(m->entries[i].key, key, key_len)) return i; \
+        } \
+        return -1; \
+    } \
+    static inline OPT_T NAME##_get_len(NAME m, const char* key, size_t key_len) { \
+        if (!m) return OPT_T##_none(); \
+        int64_t at = !m->index \
+            ? NAME##_find_len_h(m, key, key_len, 0u) \
+            : NAME##_find_len_h(m, key, key_len, (uint32_t)nc_eq_str_hash_len(key, key_len)); \
+        if (at < 0) return OPT_T##_none(); \
+        return OPT_T##_some(m->entries[at].val); \
+    } \
+    static inline bool NAME##_has_len(NAME m, const char* key, size_t key_len) { \
+        if (!m) return false; \
+        if (!m->index) return NAME##_find_len_h(m, key, key_len, 0u) >= 0; \
+        return NAME##_find_len_h(m, key, key_len, (uint32_t)nc_eq_str_hash_len(key, key_len)) >= 0; \
+    } \
+    static inline OPT_T NAME##_get_h(NAME m, const char* key, size_t key_len, uint64_t* out_h) { \
+        uint64_t h = (m && m->index) ? nc_eq_str_hash_len(key, key_len) : 0ULL; \
+        if (out_h) *out_h = h; \
+        if (!m) return OPT_T##_none(); \
+        int64_t at = NAME##_find_len_h(m, key, key_len, (uint32_t)h); \
+        if (at < 0) return OPT_T##_none(); \
+        return OPT_T##_some(m->entries[at].val); \
+    } \
+    static inline NAME NAME##_set_stack_h(NAME m, const char* key, size_t key_len, uint64_t h, V_T val) { \
+        VAL_INC(val); \
+        m = NAME##_ensure_unique(m); \
+        if (m->index) { \
+            uint32_t h32 = (uint32_t)h; \
+            uint64_t mask = (uint64_t)m->icap - 1; \
+            uint64_t pos = h32 & mask; \
+            for (; m->index[pos]; pos = (pos + 1) & mask) { \
+                uint64_t slot = m->index[pos]; \
+                int64_t i = (int64_t)(uint32_t)slot - 1; \
+                if ((uint32_t)(slot >> 32) == h32 && nc_eq_str_len(m->entries[i].key, key, key_len)) { \
+                    V_T old = m->entries[i].val; \
+                    m->entries[i].val = val; \
+                    VAL_DEC(old); \
+                    return m; \
+                } \
+            } \
+            if (m->len >= m->cap) { \
+                int64_t ncap = m->cap == 0 ? 4 : m->cap * 2; \
+                NAME##_entry* nentries = (NAME##_entry*)realloc(m->entries, (size_t)ncap * sizeof(NAME##_entry)); \
+                if (!nentries) nc_oom(); \
+                m->entries = nentries; \
+                m->cap = ncap; \
+            } \
+            nc_str owned_k = nc_str_dup_len(key, key_len); \
+            m->entries[m->len].key = owned_k; \
+            m->entries[m->len].val = val; \
+            m->len++; \
+            if (m->len > NC_MAP_MAX_LEN) nc_oom(); \
+            if (m->len * 4 > m->icap * 3) { \
+                uint64_t* bigger = nc_map_index_alloc(m->icap * 2); \
+                for (int64_t i = 0; i < m->icap; i++) { \
+                    if (m->index[i]) nc_map_index_put(bigger, m->icap * 2, m->index[i]); \
+                } \
+                free(m->index); \
+                m->index = bigger; \
+                m->icap *= 2; \
+                nc_map_index_put(m->index, m->icap, ((uint64_t)h32 << 32) | (uint64_t)m->len); \
+            } else { \
+                m->index[pos] = ((uint64_t)h32 << 32) | (uint64_t)m->len; \
+            } \
+            return m; \
+        } \
+        for (int64_t i = 0; i < m->len; i++) { \
+            if (nc_eq_str_len(m->entries[i].key, key, key_len)) { \
+                V_T old = m->entries[i].val; \
+                m->entries[i].val = val; \
+                VAL_DEC(old); \
+                return m; \
+            } \
+        } \
+        if (m->len >= m->cap) { \
+            int64_t ncap = m->cap == 0 ? 4 : m->cap * 2; \
+            NAME##_entry* nentries = (NAME##_entry*)realloc(m->entries, (size_t)ncap * sizeof(NAME##_entry)); \
+            if (!nentries) nc_oom(); \
+            m->entries = nentries; \
+            m->cap = ncap; \
+        } \
+        nc_str owned_k = nc_str_dup_len(key, key_len); \
+        m->entries[m->len].key = owned_k; \
+        m->entries[m->len].val = val; \
+        m->len++; \
+        NAME##_index_last_h(m, 0u); \
+        return m; \
+    } \
+    static inline NAME NAME##_set_stack(NAME m, const char* key, size_t key_len, V_T val) { \
+        uint64_t h = (m && m->index) ? nc_eq_str_hash_len(key, key_len) : 0ULL; \
+        return NAME##_set_stack_h(m, key, key_len, h, val); \
+    }
 
 /* === NC_RT_SEC:DECEPTION_BEGIN === */
 #if !defined(NC_RT_SLIM) || defined(NC_RT_NEED_DECEPTION)

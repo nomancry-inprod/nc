@@ -20,6 +20,10 @@ fn main() {
     println!("cargo:rustc-env=NC_GIT_SHA={}", sha);
     println!("cargo:rustc-env=NC_BUILD_DATE={}", date);
 
+    if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+        println!("cargo:rustc-link-arg=/STACK:16777216");
+    }
+
     if Path::new(".git/HEAD").exists() {
         println!("cargo:rerun-if-changed=.git/HEAD");
     }
