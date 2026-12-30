@@ -8783,7 +8783,7 @@ impl<'a> FnChecker<'a> {
                         }
                         Some((**elem).clone())
                     }
-                    (Type::Vec(elem), SLICE_METHOD) => {
+                    (Type::Vec(elem), SLICE_METHOD | PY_SLICE_METHOD) => {
                         for a in args {
                             self.check_position(a);
                         }
@@ -8799,7 +8799,7 @@ impl<'a> FnChecker<'a> {
                         }
                         Some(recv_ty.clone())
                     }
-                    (_, SLICE_METHOD) => {
+                    (_, SLICE_METHOD | PY_SLICE_METHOD) => {
                         for a in args {
                             self.check_position(a);
                         }

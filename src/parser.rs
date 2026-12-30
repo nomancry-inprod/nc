@@ -3143,25 +3143,94 @@ impl<'a> Parser<'a> {
                 TokenKind::LBracket => {
                     let sp = self.peek().span;
                     self.advance();
-                    let index = self.parse_expr()?;
-                    self.expect(TokenKind::RBracket, "']'");
-                    let object = Box::new(expr);
-                    let kind = match index.kind {
-                        ExprKind::Range {
-                            start,
-                            end,
-                            inclusive: false,
-                        } => ExprKind::MethodCall {
-                            receiver: object,
-                            method: SLICE_METHOD.to_string(),
-                            args: vec![*start, *end],
-                        },
-                        kind => ExprKind::Index {
-                            object,
-                            index: Box::new(Expr { kind, ..index }),
-                        },
-                    };
-                    expr = Expr { kind, span: sp };
+                    if self.peek().kind == TokenKind::Colon {
+                        self.advance();
+                        let end_opt = if matches!(self.peek().kind, TokenKind::Colon | TokenKind::RBracket | TokenKind::Eof) {
+                            None
+                        } else {
+                            Some(self.parse_expr()?)
+                        };
+                        let step_opt = if self.peek().kind == TokenKind::Colon {
+                            self.advance();
+                            if matches!(self.peek().kind, TokenKind::RBracket | TokenKind::Eof) {
+                                None
+                            } else {
+                                Some(self.parse_expr()?)
+                            }
+                        } else {
+                            None
+                        };
+                        self.expect(TokenKind::RBracket, "']'");
+                        let hs = Expr { kind: ExprKind::Int(0), span: self.next_synth_span(sp) };
+                        let s = Expr { kind: ExprKind::Int(0), span: self.next_synth_span(sp) };
+                        let (he, e) = match end_opt {
+                            Some(ee) => (Expr { kind: ExprKind::Int(1), span: self.next_synth_span(sp) }, ee),
+                            None => (Expr { kind: ExprKind::Int(0), span: self.next_synth_span(sp) }, Expr { kind: ExprKind::Int(0), span: self.next_synth_span(sp) }),
+                        };
+                        let step = step_opt.unwrap_or_else(|| Expr { kind: ExprKind::Int(1), span: self.next_synth_span(sp) });
+                        expr = Expr {
+                            kind: ExprKind::MethodCall {
+                                receiver: Box::new(expr),
+                                method: PY_SLICE_METHOD.to_string(),
+                                args: vec![hs, s, he, e, step],
+                            },
+                            span: sp,
+                        };
+                    } else {
+                        let index = self.parse_expr()?;
+                        if self.peek().kind == TokenKind::Colon {
+                            self.advance();
+                            let end_opt = if matches!(self.peek().kind, TokenKind::Colon | TokenKind::RBracket | TokenKind::Eof) {
+                                None
+                            } else {
+                                Some(self.parse_expr()?)
+                            };
+                            let step_opt = if self.peek().kind == TokenKind::Colon {
+                                self.advance();
+                                if matches!(self.peek().kind, TokenKind::RBracket | TokenKind::Eof) {
+                                    None
+                                } else {
+                                    Some(self.parse_expr()?)
+                                }
+                            } else {
+                                None
+                            };
+                            self.expect(TokenKind::RBracket, "']'");
+                            let hs = Expr { kind: ExprKind::Int(1), span: self.next_synth_span(sp) };
+                            let (he, e) = match end_opt {
+                                Some(ee) => (Expr { kind: ExprKind::Int(1), span: self.next_synth_span(sp) }, ee),
+                                None => (Expr { kind: ExprKind::Int(0), span: self.next_synth_span(sp) }, Expr { kind: ExprKind::Int(0), span: self.next_synth_span(sp) }),
+                            };
+                            let step = step_opt.unwrap_or_else(|| Expr { kind: ExprKind::Int(1), span: self.next_synth_span(sp) });
+                            expr = Expr {
+                                kind: ExprKind::MethodCall {
+                                    receiver: Box::new(expr),
+                                    method: PY_SLICE_METHOD.to_string(),
+                                    args: vec![hs, index, he, e, step],
+                                },
+                                span: sp,
+                            };
+                        } else {
+                            self.expect(TokenKind::RBracket, "']'");
+                            let object = Box::new(expr);
+                            let kind = match index.kind {
+                                ExprKind::Range {
+                                    start,
+                                    end,
+                                    inclusive: false,
+                                } => ExprKind::MethodCall {
+                                    receiver: object,
+                                    method: SLICE_METHOD.to_string(),
+                                    args: vec![*start, *end],
+                                },
+                                kind => ExprKind::Index {
+                                    object,
+                                    index: Box::new(Expr { kind, ..index }),
+                                },
+                            };
+                            expr = Expr { kind, span: sp };
+                        }
+                    }
                 }
                 TokenKind::Question => {
                     let sp = self.peek().span;
