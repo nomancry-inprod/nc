@@ -11,7 +11,7 @@ description: Cross-language wall-clock benchmarks comparing Nomancry (nc) v4.0.0
     <a href="https://github.com/nomancry-inprod/ncp-benchmark" style="font-size:11px;font-weight:normal;">[Source &amp; JSON]</a>
   </div>
   <div class="box-body">
-    <p>Lower is better. All 7 targets were compiled and verified with identical stdout on Windows x86_64. <code>nc</code> checks integer overflow by default.</p>
+    <p>Lower is better. All 7 targets were compiled and verified with identical stdout on a GitHub-hosted Linux x86_64 runner (<a href="https://github.com/nomancry-inprod/ncp-benchmark/actions/runs/52673525351">run log</a>). <code>nc</code> checks integer overflow by default.</p>
     <div class="table-scroll">
       <table class="data-table">
         <thead>
@@ -31,74 +31,74 @@ description: Cross-language wall-clock benchmarks comparing Nomancry (nc) v4.0.0
           <tr>
             <td><strong>fib(38)</strong></td>
             <td><code>39088169</code></td>
-            <td class="num nc-col">127.72</td>
-            <td class="num">101.06</td>
-            <td class="num">84.49</td>
-            <td class="num">126.53</td>
-            <td class="num">159.57</td>
-            <td class="num">307.21</td>
-            <td class="num">4488.43</td>
+            <td class="num nc-col">186.53</td>
+            <td class="num">100.12</td>
+            <td class="num">103.44</td>
+            <td class="num">166.30</td>
+            <td class="num">192.04</td>
+            <td class="num">345.27</td>
+            <td class="num">3283.40</td>
           </tr>
           <tr>
             <td><strong>primes (2..200k)</strong></td>
             <td><code>17984</code></td>
-            <td class="num nc-col">20.22</td>
-            <td class="num">18.08</td>
-            <td class="num">16.24</td>
-            <td class="num">16.46</td>
-            <td class="num">26.99</td>
-            <td class="num">49.13</td>
-            <td class="num">406.87</td>
+            <td class="num nc-col">13.58</td>
+            <td class="num">13.32</td>
+            <td class="num">13.47</td>
+            <td class="num">13.39</td>
+            <td class="num">22.30</td>
+            <td class="num">39.07</td>
+            <td class="num">268.74</td>
           </tr>
           <tr>
             <td><strong>collatz (1..200k)</strong></td>
             <td><code>22938602</code></td>
-            <td class="num nc-col">39.05</td>
-            <td class="num">33.96</td>
-            <td class="num">31.18</td>
-            <td class="num">78.47</td>
-            <td class="num">53.71</td>
-            <td class="num">191.36</td>
-            <td class="num">3265.16</td>
+            <td class="num nc-col">33.72</td>
+            <td class="num">27.21</td>
+            <td class="num">27.40</td>
+            <td class="num">47.30</td>
+            <td class="num">46.30</td>
+            <td class="num">165.04</td>
+            <td class="num">1059.70</td>
           </tr>
           <tr>
             <td><strong>hashmap (200k ops)</strong></td>
             <td><code>24498425</code></td>
-            <td class="num nc-col">55.57</td>
-            <td class="num">26.11</td>
-            <td class="num">63.13</td>
-            <td class="num">63.03</td>
-            <td class="num">30.22</td>
-            <td class="num">70.64</td>
-            <td class="num">171.08</td>
+            <td class="num nc-col">21.56</td>
+            <td class="num">14.28</td>
+            <td class="num">16.81</td>
+            <td class="num">16.61</td>
+            <td class="num">16.56</td>
+            <td class="num">44.60</td>
+            <td class="num">52.11</td>
           </tr>
           <tr>
             <td><strong>json_rt (20k roundtrips)</strong></td>
             <td><code>300070000</code></td>
-            <td class="num nc-col">37.54</td>
-            <td class="num">20.75</td>
-            <td class="num">13.14</td>
-            <td class="num">15.38</td>
-            <td class="num">34.33</td>
-            <td class="num">62.60</td>
-            <td class="num">183.66</td>
+            <td class="num nc-col">10.76</td>
+            <td class="num">3.46</td>
+            <td class="num">6.28</td>
+            <td class="num">5.90</td>
+            <td class="num">27.70</td>
+            <td class="num">37.59</td>
+            <td class="num">81.24</td>
           </tr>
           <tr>
             <td><strong>mt_collatz (4 threads, 1M)</strong></td>
             <td><code>131434424</code></td>
-            <td class="num nc-col">120.77</td>
-            <td class="num">65.87</td>
-            <td class="num">66.52</td>
-            <td class="num">122.11</td>
-            <td class="num">84.67</td>
-            <td class="num">1482.20</td>
-            <td class="num">16103.98</td>
+            <td class="num nc-col">133.37</td>
+            <td class="num">43.45</td>
+            <td class="num">44.62</td>
+            <td class="num">95.98</td>
+            <td class="num">84.25</td>
+            <td class="num">601.44</td>
+            <td class="num">6008.53</td>
           </tr>
         </tbody>
       </table>
     </div>
     <div class="info-box">
-      <strong>Highlights:</strong> On <code>hashmap</code>, <code>nc</code> beats Rust <code>HashMap</code> (55.6 vs 63.1 ms) and Node.js. On <code>json_rt</code>, <code>#[derive(Json)]</code> nearly matches Go <code>encoding/json</code> and is 1.7x faster than Node.js. On 4-thread <code>mt_collatz</code>, <code>nc</code> matches checked Rust (120.8 vs 122.1 ms) and is 12.3x faster than Node.js / 133x faster than Python.
+      <strong>Highlights:</strong> <code>nc</code> beats overflow-checked Rust on <code>collatz</code> (33.7 vs 47.3 ms) and Go's <code>encoding/json</code> on <code>json_rt</code> (10.8 vs 27.7 ms). It beats Node.js and Python on all six workloads. It is slower than Go and Rust on <code>hashmap</code> and on 4-thread <code>mt_collatz</code> (133.4 vs 84.2 ms for Go). C99 and Rust use hand-written parsers for <code>json_rt</code>.
     </div>
   </div>
 </div>

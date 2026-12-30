@@ -68,7 +68,7 @@ impl LoadContext {
         Self { bindings }
     }
 
-    fn resolve_alias(&self, importer: &Path, alias: &str) -> Option<PathBuf> {
+    pub fn resolve_alias(&self, importer: &Path, alias: &str) -> Option<PathBuf> {
         let canon = fs::canonicalize(importer).unwrap_or_else(|_| importer.to_path_buf());
         for binding in &self.bindings {
             if canon.starts_with(&binding.canonical_root) {
@@ -170,6 +170,11 @@ const BUILTIN_MODULES: &[(&str, &str, &str)] = &[
         include_str!("../packages/cli_args/lib.nc"),
     ),
 ];
+
+/// Name and source of each built-in module.
+pub fn builtin_modules() -> impl Iterator<Item = (&'static str, &'static str)> {
+    BUILTIN_MODULES.iter().map(|m| (m.0, m.2))
+}
 
 fn builtin_module_path(name: &str) -> Option<PathBuf> {
     BUILTIN_MODULES.iter().find(|m| m.0 == name).map(|m| PathBuf::from(m.1))

@@ -12,6 +12,7 @@ Commits on `main` after tag `v3.6.0` (`c594f18..HEAD`; `Cargo.toml` version is `
 - **Built-in `nc_reflex` module** (PR #34, `a24252d`, 2026-12-29): embedded `nc_reflex` into `BUILTIN_MODULES` in `src/loader.rs` alongside `http_server`.
 - **Built-in backend stdlib & hardened template** (PR #35, `af2a3fd`, 2026-12-29): embedded 5 zero-import modules (`env_config`, `http_security_headers`, `health_probe`, `idempotency_store`, `json_codec`) and hardened `nc new/init --template backend` with `/readyz` and security headers.
 - **Built-in stdlib batch 2**: embedded 8 more zero-import pure modules (`http_router`, `cors_policy`, `http_problem`, `obs_log`, `openapi`, `pagination`, `rate_limit`, `cli_args`; 15 total built-ins).
+- **Cross-module language server** (`src/lsp_modules.rs`): hover shows the signature, capabilities and contracts of imported symbols, Find All References covers every project file that can see the symbol, and a quick fix adds the missing `import` for project files, `nc.toml` dependencies and built-in modules. Imported names no longer show as `E201_UNKNOWN_SYMBOL` in the editor.
 - **Full backend stack** (PR #29, `bf67042`, 2026-12-29): `derive(OpenApi, Validate)`, Web Framework, live HTTP client, `nc db` CLI, and `nc_connectors`.
 - **Binary-safe TCP hex primitives** (PR #27, `b70e4ea`, 2026-12-29): added `tcp_read_exact_hex` and `tcp_write_hex` runtime primitives.
 - **Pure applied-math package** (PR #31, `19eec56`, 2026-12-29): added `nc_math_ops` (subsequently renamed to `nc_reflex` in PR #32).
@@ -19,6 +20,7 @@ Commits on `main` after tag `v3.6.0` (`c594f18..HEAD`; `Cargo.toml` version is `
 
 ### Changed
 - **Faster counted loops** (`src/loop_guard.rs`): innermost loops over scalars, such as `while i < n` and `for i in 0..n`, test vector lengths and the size of loop constants once before the loop instead of checking every index and operation. When the test fails, the fully checked loop runs, so traps, their timing and copy-on-write behave as before. Debug builds keep one checked loop.
+- **Faster cold builds on Windows**: programs that make no OS call no longer include `<windows.h>`. The check that should have skipped it searched the runtime header instead of the program, so it always said yes.
 - **Package rename** (PR #32, `0693c7e`, 2026-12-29): renamed `nc_math_ops` to `nc_reflex`.
 
 ### Fixed
