@@ -2,7 +2,7 @@
 
 All notable changes to `nc` (Nomancry) are documented here.
 
-## [Unreleased] (`4.3.0` prep)
+## [4.3.0] - 2026-12-30
 
 ### Added
 - **Validated Types (`v4.1.0`)** (PR #52, `16e3466`): nominal numeric newtypes (`type T = i64 where ...`) with compile-time literal/widening checks (`E4101`–`E4106`), interval solver (`src/validated.rs`), and taint-discharging `T.parse()` / `T.new()` without `trust(...)`.
