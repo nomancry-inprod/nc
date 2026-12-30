@@ -445,6 +445,11 @@ pub fn load_module_dag_with_context(
             opaque_types.push(op);
         }
     }
+    for vt in merged.validated_types {
+        if seen_validated.insert(vt.name.clone()) {
+            validated_types.push(vt);
+        }
+    }
     for lk in merged.links {
         if !links.contains(&lk) {
             links.push(lk);
@@ -491,6 +496,7 @@ pub fn load_module_dag_with_context(
         if functions.iter().any(|f: &FnDecl| &f.name == name)
             || structs.iter().any(|s: &StructDecl| &s.name == name)
             || enums.iter().any(|e: &EnumDecl| &e.name == name)
+            || validated_types.iter().any(|v| &v.name == name)
         {
             return Err(vec![Diagnostic::new(
                 "E263_SYMBOL_CONFLICT",
@@ -509,6 +515,7 @@ pub fn load_module_dag_with_context(
     merged.impls = impls;
     merged.functions = functions;
     merged.opaque_types = opaque_types;
+    merged.validated_types = validated_types;
     merged.links = links;
     merged.module_order = module_order;
     merged.fn_origins = fn_origins;
