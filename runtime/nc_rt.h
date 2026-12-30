@@ -198,7 +198,7 @@ static inline int64_t nc_rc_add(int64_t* count, int64_t delta) {
     int64_t now = *count += delta;
     pthread_mutex_unlock(&nc_rc_mu);
     return now;
-#elif defined(_MSC_VER)
+#elif defined(_MSC_VER) && !defined(__clang__)
     return InterlockedExchangeAdd64((volatile LONG64*)count, delta) + delta;
 #else
     return __atomic_add_fetch(count, delta, __ATOMIC_ACQ_REL);
@@ -212,7 +212,7 @@ static inline int64_t nc_rc_load(int64_t* count) {
     int64_t now = *count;
     pthread_mutex_unlock(&nc_rc_mu);
     return now;
-#elif defined(_MSC_VER)
+#elif defined(_MSC_VER) && !defined(__clang__)
     return InterlockedCompareExchange64((volatile LONG64*)count, 0, 0);
 #else
     return __atomic_load_n(count, __ATOMIC_ACQUIRE);
@@ -2575,7 +2575,7 @@ static inline void nc_zeroize(void* ptr, size_t len) {
 
 static inline void nc_secret_barrier(void* ptr, size_t len) {
     if (!ptr || len == 0) return;
-#ifdef _MSC_VER
+#if defined(_MSC_VER) && !defined(__clang__)
     volatile unsigned char* p = (volatile unsigned char*)ptr;
     (void)p;
     _ReadWriteBarrier();
