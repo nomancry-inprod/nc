@@ -1602,7 +1602,7 @@ impl<'a> CGen<'a> {
              {pad}    if (NC_UNLIKELY({odd_tmp} && (({var}) > ((int64_t)3074457345618258602LL)))) nc_arith_fail(\"+\");\n\
              {pad}    int64_t {even_tmp} = (int64_t)((uint64_t)({var}) >> 1);\n\
              {pad}    int64_t {next_odd_tmp} = (int64_t)(((uint64_t)({var}) * 3ULL) + 1ULL);\n\
-             {pad}    {var} = nc_i64_select({odd_tmp}, {next_odd_tmp}, {even_tmp});\n\
+             {pad}    {var} = nc_i64_select_fast({odd_tmp}, {next_odd_tmp}, {even_tmp});\n\
              {pad}}}\n",
             pad
         ));

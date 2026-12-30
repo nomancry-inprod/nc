@@ -539,6 +539,21 @@ static inline int64_t nc_i64_select(bool cond, int64_t a, int64_t b) {
     return (int64_t)(((uint64_t)a & mask) | ((uint64_t)b & ~mask));
 }
 
+/* Hardware branchless i64 select for non-secret hot loops (falls back to nc_i64_select). */
+static inline int64_t nc_i64_select_fast(bool cond, int64_t a, int64_t b) {
+#if (defined(__GNUC__) || defined(__clang__)) && defined(__x86_64__)
+    int64_t res = b;
+    __asm__ ("testb %1, %1; cmovneq %2, %0" : "+r" (res) : "q" (cond), "r" (a) : "cc");
+    return res;
+#elif (defined(__GNUC__) || defined(__clang__)) && defined(__aarch64__)
+    int64_t res;
+    __asm__ ("cmp %w1, #0; csel %0, %2, %3, ne" : "=r" (res) : "r" ((uint32_t)cond), "r" (a), "r" (b) : "cc");
+    return res;
+#else
+    return nc_i64_select(cond, a, b);
+#endif
+}
+
 static NC_COLD_NORETURN void nc_arith_fail_ty(const char* ty, const char* op) {
     fprintf(stderr, "NC ARITHMETIC FAILURE: %s overflow or division by zero in '%s'\n", ty, op);
     exit(106);

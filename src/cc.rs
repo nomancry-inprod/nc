@@ -5,6 +5,7 @@ use std::process::Command;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OptLevel {
+    O0,
     O1,
     O2,
     Release,
@@ -662,6 +663,11 @@ pub fn compile_c_target(
 }
 
 pub(crate) fn rt_cache_dir() -> PathBuf {
+    if let Ok(nc_cache) = env::var("NC_CACHE_DIR") {
+        if !nc_cache.trim().is_empty() {
+            return PathBuf::from(nc_cache).join("rt_cache");
+        }
+    }
     #[cfg(windows)]
     {
         if let Ok(local) = env::var("LOCALAPPDATA") {
@@ -709,6 +715,7 @@ pub fn ensure_precompiled_rt(
     }
 
     let opt_str = match opt {
+        OptLevel::O0 => "O0",
         OptLevel::O1 => "O1",
         OptLevel::O2 => "O2",
         OptLevel::Release => "Release",
@@ -774,6 +781,7 @@ pub fn ensure_precompiled_rt(
             }
             cmd.arg("-std=c99").arg("-c");
             match opt {
+                OptLevel::O0 => { cmd.arg("-O0"); }
                 OptLevel::O1 => { cmd.arg("-O1"); }
                 OptLevel::O2 => { cmd.arg("-O2"); }
                 OptLevel::Release => { cmd.arg("-O3").arg("-DNDEBUG"); }
@@ -791,6 +799,7 @@ pub fn ensure_precompiled_rt(
         CompilerKind::Msvc => {
             cmd.arg("/nologo").arg("/TC").arg("/c");
             match opt {
+                OptLevel::O0 => { cmd.arg("/Od"); }
                 OptLevel::O1 => { cmd.arg("/O1"); }
                 OptLevel::O2 => { cmd.arg("/O2"); }
                 OptLevel::Release => { cmd.arg("/O2").arg("/DNDEBUG"); }
@@ -898,6 +907,9 @@ pub fn compile_c_target_with_rt_and_links(
             cmd.arg("-std=c99");
             let mut post_link_flags: Vec<String> = Vec::new();
             match opt {
+                OptLevel::O0 => {
+                    cmd.arg("-O0");
+                }
                 OptLevel::O1 => {
                     cmd.arg("-O1");
                 }
@@ -996,6 +1008,9 @@ pub fn compile_c_target_with_rt_and_links(
                 ));
             }
             match opt {
+                OptLevel::O0 => {
+                    cmd.arg("-O0");
+                }
                 OptLevel::O1 => {
                     cmd.arg("-O1");
                 }
@@ -1042,6 +1057,9 @@ pub fn compile_c_target_with_rt_and_links(
             let obj = src_c.with_extension("obj");
             cmd.arg("/nologo").arg("/TC");
             match opt {
+                OptLevel::O0 => {
+                    cmd.arg("/Od");
+                }
                 OptLevel::O1 => {
                     cmd.arg("/O1");
                 }
@@ -1113,7 +1131,8 @@ pub fn compile_c_target_with_rt_and_links(
 pub fn profile_name(opt: OptLevel) -> &'static str {
     match opt {
         OptLevel::Debug => "debug",
-        OptLevel::O1 => "dev",
+        OptLevel::O0 => "dev",
+        OptLevel::O1 => "dev-o1",
         OptLevel::O2 => "o2",
         OptLevel::Release => "release",
         OptLevel::Hardened => "hardened",
@@ -1277,6 +1296,9 @@ pub fn compile_c_to_obj(
             }
             cmd.arg("-std=c99").arg("-c");
             match opt {
+                OptLevel::O0 => {
+                    cmd.arg("-O0");
+                }
                 OptLevel::O1 => {
                     cmd.arg("-O1");
                 }
@@ -1329,6 +1351,7 @@ pub fn compile_c_to_obj(
         CompilerKind::Tcc => {
             cmd.arg("-c");
             match opt {
+                OptLevel::O0 => { cmd.arg("-O0"); }
                 OptLevel::O1 => { cmd.arg("-O1"); }
                 OptLevel::O2 => { cmd.arg("-O2"); }
                 OptLevel::Release => { cmd.arg("-O2").arg("-DNDEBUG"); }
@@ -1423,7 +1446,7 @@ pub fn link_objs(
                 OptLevel::Debug => {
                     cmd.arg("-g");
                 }
-                OptLevel::O1 | OptLevel::O2 => {}
+                OptLevel::O0 | OptLevel::O1 | OptLevel::O2 => {}
             }
             if !target_is_windows && !target_is_wasm {
                 cmd.arg("-pthread");
@@ -1804,7 +1827,7 @@ mod tests {
             flavor: CompilerFlavor::Gcc,
             major_version: Some(12),
         };
-        for opt in [OptLevel::O1, OptLevel::O2, OptLevel::Release, OptLevel::Debug] {
+        for opt in [OptLevel::O0, OptLevel::O1, OptLevel::O2, OptLevel::Release, OptLevel::Debug] {
             assert_eq!(hardening_flags(gcc12, linux_x64, opt), HardeningFlags::default());
         }
     }
