@@ -182,7 +182,7 @@ AUDIT DIFF report -> report (risks: 2, total changes: 2)
 
 In CI, add `--autonomy-gate`. It exits with 0 if the change adds no capabilities and weakens no contracts, and 2 if a person should look.
 
-More programs are in [`examples/`](examples/), including [agent tools that stay harmless when the agent is fooled](examples/agent_tools/README.md), an [MCP firewall](examples/mcp_firewall/README.md), an [API service](examples/api_service_kit/README.md), a [production service template with PostgreSQL, `--os-sandbox-strict`, `#[derive(Json, Row, Default, Ord)]`, declarative macros and a 24h soak harness](examples/production_service/README.md), and a [backend with login, PostgreSQL, idempotent note creation, OpenAPI contract verification and concurrent requests](examples/backend_api/), [measured against Go and Rust](bench/backend_api/README.md).
+More programs are in [`ncp-examples`](https://github.com/nomancry-inprod/ncp-examples), including [agent tools that stay harmless when the agent is fooled](https://github.com/nomancry-inprod/ncp-examples/blob/main/agent_tools/README.md), an [MCP firewall](https://github.com/nomancry-inprod/ncp-examples/blob/main/mcp_firewall/README.md), an [API service](https://github.com/nomancry-inprod/ncp-examples/blob/main/api_service_kit/README.md), a [production service template](https://github.com/nomancry-inprod/ncp-examples/blob/main/production_service/README.md), and a [backend with login, PostgreSQL, and OpenAPI contract verification](https://github.com/nomancry-inprod/ncp-examples/tree/main/backend_api), [measured against Go and Rust](https://github.com/nomancry-inprod/ncp-benchmark/blob/main/legacy-from-nc/backend_api/README.md). For a React + TypeScript + WASM starter, see [`nc-tasks-app`](https://github.com/nomancry-inprod/nc-tasks-app).
 
 ## Use it with an AI agent
 
@@ -233,7 +233,7 @@ Piped output leaves the excerpt out. Set `NC_DISPLAY=rich` or `plain` to choose 
 
 ## Libraries
 
-The [`packages/`](packages/) folder has 118 libraries. Most need no capabilities: they parse, check or build values, and your program does the I/O.
+The 15 embedded built-in stdlib modules live in [`packages/`](packages/) (`cli_args`, `cors_policy`, `env_config`, `health_probe`, `http_problem`, `http_router`, `http_security_headers`, `http_server`, `idempotency_store`, `json_codec`, `nc_reflex`, `obs_log`, `openapi`, `pagination`, `rate_limit`). The other **103 standalone ecosystem packages** live in [`nomancry-inprod/ncp-packages`](https://github.com/nomancry-inprod/ncp-packages). Most need no capabilities: they parse, check or build values, and your program does the I/O.
 
 | Area | Packages |
 |---|---|
@@ -261,7 +261,7 @@ The SQLite and PostgreSQL packages call the native C libraries. To publish your 
 
 ## Performance
 
-The [cross-language benchmark](bench/CROSS_LANG.md) compares version 4.0.0 with C, C++, Go and Rust on one Windows laptop at `-O2`. NC always checks integer overflow, so Rust appears with and without that check. The numbers are NC time divided by the other language's time; below 1.00x, NC was faster.
+The [cross-language benchmark](https://github.com/nomancry-inprod/ncp-benchmark/blob/main/legacy-from-nc/CROSS_LANG.md) compares version 4.0.0 with C, C++, Go and Rust on one Windows laptop at `-O2`. NC always checks integer overflow, so Rust appears with and without that check. The numbers are NC time divided by the other language's time; below 1.00x, NC was faster.
 
 | Workload | C99 | Rust | Rust, overflow checks | Go | C++ |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -276,9 +276,9 @@ On `collatz`, NC is slower than C and default Rust, and faster than overflow-che
 
 Substring search depends on the data. NC took 70 to 85 ms on all three patterns, while Go ranged from 51 to 2242 ms and C++ from 55 to 2956 ms. NC is far faster than Go and C++ when the needle's first byte is common in the text, slower than both when it is absent, and behind Rust on two of the three patterns. These builds target the baseline CPU, so NC's search uses SSE2 here, not its AVX2 path.
 
-Timings on this laptop vary between runs, so check the spread in the report before relying on small differences. For a whole backend with PostgreSQL, see the [comparison with Go and Rust](bench/backend_api/README.md).
+Timings on this laptop vary between runs, so check the spread in the report before relying on small differences. For a whole backend with PostgreSQL, see the [comparison with Go and Rust](https://github.com/nomancry-inprod/ncp-benchmark/blob/main/legacy-from-nc/backend_api/README.md).
 
-First-class `extern "C"` FFI runs at **0.92x-0.97x native C99** ([report](bench/WAVE16_FFI_BENCHMARK.md)), and the C10K `epoll` server sustains **219,555.8 req/s** while holding 10,000 idle sockets and **81,603.3 req/s** over live TLS 1.3 ([C10K report](bench/WAVE16_C10K_BENCHMARK.md), [soak report](bench/PRODUCTION_SOAK_REPORT.md)).
+First-class `extern "C"` FFI runs at **0.92x-0.97x native C99** ([report](https://github.com/nomancry-inprod/ncp-benchmark/blob/main/legacy-from-nc/WAVE16_FFI_BENCHMARK.md)), and the C10K `epoll` server sustains **219,555.8 req/s** while holding 10,000 idle sockets and **81,603.3 req/s** over live TLS 1.3 ([C10K report](https://github.com/nomancry-inprod/ncp-benchmark/blob/main/legacy-from-nc/WAVE16_C10K_BENCHMARK.md), [soak report](https://github.com/nomancry-inprod/ncp-benchmark/blob/main/legacy-from-nc/PRODUCTION_SOAK_REPORT.md)).
 
 ### Incremental C99 builds and simulation benchmark
 
