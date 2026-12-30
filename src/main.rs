@@ -7569,6 +7569,29 @@ fn main() {
                 }
             }
         }
+        "-c" | "--eval" => {
+            exit(cmd_eval(&args[2..]));
+        }
+        other if other.ends_with(".nc") => {
+            let exe = match env::current_exe() {
+                Ok(p) => p,
+                Err(e) => {
+                    eprintln!("failed to locate nc executable: {}", e);
+                    exit(1);
+                }
+            };
+            let status = Command::new(exe)
+                .arg("run")
+                .args(&args[1..])
+                .status();
+            match status {
+                Ok(s) => exit(s.code().unwrap_or(1)),
+                Err(e) => {
+                    eprintln!("failed to run '{}': {}", other, e);
+                    exit(1);
+                }
+            }
+        }
         other if is_unknown_flag(other) => {
             eprintln!(
                 "{}",
@@ -7626,6 +7649,115 @@ impl ReplSession {
         }
         src.push_str("}\n");
         src
+    }
+}
+
+
+fn split_eval_stmts(input: &str) -> Vec<&str> {
+    let mut parts = Vec::new();
+    let mut start = 0usize;
+    let mut in_str = false;
+    let mut escape = false;
+    let mut depth = 0i32;
+    for (idx, ch) in input.char_indices() {
+        if escape {
+            escape = false;
+            continue;
+        }
+        if in_str {
+            if ch == '\\' {
+                escape = true;
+            } else if ch == '"' {
+                in_str = false;
+            }
+            continue;
+        }
+        match ch {
+            '"' => in_str = true,
+            '(' | '[' | '{' => depth += 1,
+            ')' | ']' | '}' => depth -= 1,
+            ';' if depth == 0 => {
+                parts.push(&input[start..idx]);
+                start = idx + 1;
+            }
+            _ => {}
+        }
+    }
+    if start < input.len() {
+        parts.push(&input[start..]);
+    }
+    parts
+}
+
+fn cmd_eval(args: &[String]) -> i32 {
+    if args.is_empty() {
+        eprintln!("usage: nc -c \"<code>\" [--backend <auto|cranelift|c99>]");
+        return 1;
+    }
+    let mut code: Option<&str> = None;
+    let mut backend = Backend::Auto;
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--backend" if i + 1 < args.len() => {
+                match parse_backend(&args[i + 1]) {
+                    Ok(b) => backend = b,
+                    Err(msg) => {
+                        eprintln!("{}", msg);
+                        return 1;
+                    }
+                }
+                i += 2;
+            }
+            "--jit" => {
+                backend = Backend::Cranelift;
+                i += 1;
+            }
+            other if code.is_none() => {
+                code = Some(other);
+                i += 1;
+            }
+            other => {
+                eprintln!("unknown eval option '{}'", other);
+                return 1;
+            }
+        }
+    }
+    let Some(raw) = code else {
+        eprintln!("usage: nc -c \"<code>\" [--backend <auto|cranelift|c99>]");
+        return 1;
+    };
+    let trimmed = raw.trim();
+    let wrapped = if trimmed.starts_with("mod ") {
+        trimmed.to_string()
+    } else {
+        let mut s = String::from("mod eval\npub fn main() uses [IO] {\n");
+        for part in split_eval_stmts(trimmed) {
+            let line = part.trim();
+            if !line.is_empty() {
+                s.push_str("    ");
+                s.push_str(line);
+                s.push('\n');
+            }
+        }
+        s.push_str("}\n");
+        s
+    };
+    match repl_check_source(&wrapped) {
+        Ok((module, type_info)) => match repl_eval_module(&module, &type_info, backend) {
+            Ok(out) => {
+                print!("{}", out);
+                0
+            }
+            Err(err) => {
+                eprintln!("{}", err);
+                1
+            }
+        },
+        Err(diags) => {
+            print_diags(&diags, false);
+            1
+        }
     }
 }
 
