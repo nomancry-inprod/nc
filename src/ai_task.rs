@@ -2,9 +2,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::ast::Module;
+use crate::ast::{FnDecl, Module};
 use crate::content_hash::hash_module_ast;
 use crate::diag::json_escape;
+use crate::parser::expr_to_string;
 
 const FNV_PRIME_64: u64 = 0x0000_0100_0000_01b3;
 const FNV_OFFSET_64_LO: u64 = 0xcbf2_9ce4_8422_2325;
@@ -19,6 +20,8 @@ const FNV_OFFSET_64_HI: u64 = 0x8422_2325_cbf2_9ce4;
 pub struct TaskLock {
     pub target_fn: String,
     pub external_digest: String,
+    pub signature_hash: String,
+    pub contracts_hash: String,
     pub declared_caps: Vec<String>,
     pub has_pre: bool,
     pub has_post: bool,
@@ -30,8 +33,10 @@ pub struct TaskLock {
 pub enum TaskViolation {
     MissingTarget,
     ExternalModified(Vec<String>),
+    SignatureModified,
     CapabilityEscalation(Vec<String>),
     ContractRemoved,
+    ContractModified,
 }
 
 fn collect_external_hashes(module: &Module, target_fn: &str) -> (BTreeMap<String, String>, String) {
@@ -89,6 +94,61 @@ fn compute_map_digest(map: &BTreeMap<String, String>) -> String {
     format!("{:016x}{:016x}", hi, lo)
 }
 
+fn hash_str_pair(domain: &str, parts: &[String]) -> String {
+    let mut lo = FNV_OFFSET_64_LO;
+    let mut hi = FNV_OFFSET_64_HI;
+    let write_byte = |lo: &mut u64, hi: &mut u64, b: u8| {
+        *lo ^= b as u64;
+        *lo = lo.wrapping_mul(FNV_PRIME_64);
+        *hi ^= (b ^ 0x9e) as u64;
+        *hi = hi.wrapping_mul(FNV_PRIME_64);
+    };
+    let write_str = |lo: &mut u64, hi: &mut u64, s: &str| {
+        for b in (s.len() as u64).to_le_bytes() {
+            write_byte(lo, hi, b);
+        }
+        for &b in s.as_bytes() {
+            write_byte(lo, hi, b);
+        }
+    };
+    write_str(&mut lo, &mut hi, domain);
+    for b in (parts.len() as u64).to_le_bytes() {
+        write_byte(&mut lo, &mut hi, b);
+    }
+    for p in parts {
+        write_str(&mut lo, &mut hi, p);
+    }
+    format!("{:016x}{:016x}", hi, lo)
+}
+
+fn compute_signature_hash(f: &FnDecl) -> String {
+    let mut parts = Vec::new();
+    parts.push(format!("pub:{}", f.is_pub));
+    parts.push(format!("tparams:{:?}", f.type_params));
+    parts.push(format!("params_len:{}", f.params.len()));
+    for p in &f.params {
+        parts.push(format!("param:{}:{:?}", p.name, p.ty));
+    }
+    parts.push(format!("ret:{:?}", f.ret_ty));
+    for r in &f.routes {
+        parts.push(format!("route:{}:{}", r.method, r.path));
+    }
+    hash_str_pair("task_lock_signature", &parts)
+}
+
+fn compute_contracts_hash(f: &FnDecl) -> String {
+    let mut parts = Vec::new();
+    parts.push(format!("pre_len:{}", f.pre.len()));
+    for c in &f.pre {
+        parts.push(format!("pre:{}", expr_to_string(&c.expr)));
+    }
+    parts.push(format!("post_len:{}", f.post.len()));
+    for c in &f.post {
+        parts.push(format!("post:{:?}:{}", c.result_name, expr_to_string(&c.expr)));
+    }
+    hash_str_pair("task_lock_contracts", &parts)
+}
+
 pub fn export_task_lock(module: &Module, target_fn: &str) -> Result<TaskLock, String> {
     let target = module
         .functions
@@ -110,6 +170,8 @@ pub fn export_task_lock(module: &Module, target_fn: &str) -> Result<TaskLock, St
     Ok(TaskLock {
         target_fn: target_fn.to_string(),
         external_digest,
+        signature_hash: compute_signature_hash(target),
+        contracts_hash: compute_contracts_hash(target),
         declared_caps,
         has_pre: !target.pre.is_empty(),
         has_post: !target.post.is_empty(),
@@ -157,9 +219,15 @@ pub fn verify_task_lock(lock: &TaskLock, candidate: &Module) -> Result<(), Vec<T
                 violations.push(TaskViolation::CapabilityEscalation(escalated));
             }
 
+            if compute_signature_hash(target) != lock.signature_hash {
+                violations.push(TaskViolation::SignatureModified);
+            }
+
             if (lock.has_pre && target.pre.is_empty()) || (lock.has_post && target.post.is_empty())
             {
                 violations.push(TaskViolation::ContractRemoved);
+            } else if compute_contracts_hash(target) != lock.contracts_hash {
+                violations.push(TaskViolation::ContractModified);
             }
         }
     }
@@ -185,9 +253,11 @@ pub fn render_task_lock_json(lock: &TaskLock) -> String {
         .collect();
 
     format!(
-        "{{\"target_fn\":\"{}\",\"external_digest\":\"{}\",\"declared_caps\":[{}],\"has_pre\":{},\"has_post\":{},\"fn_hashes_outside\":{{{}}}}}\n",
+        "{{\"target_fn\":\"{}\",\"external_digest\":\"{}\",\"signature_hash\":\"{}\",\"contracts_hash\":\"{}\",\"declared_caps\":[{}],\"has_pre\":{},\"has_post\":{},\"fn_hashes_outside\":{{{}}}}}\n",
         json_escape(&lock.target_fn),
         json_escape(&lock.external_digest),
+        json_escape(&lock.signature_hash),
+        json_escape(&lock.contracts_hash),
         caps_json.join(","),
         lock.has_pre,
         lock.has_post,
@@ -212,6 +282,9 @@ pub fn render_violations_text(violations: &[TaskViolation]) -> String {
                     items.join(", ")
                 ));
             }
+            TaskViolation::SignatureModified => {
+                out.push_str("VIOLATION [signature_modified]: target function signature (params, return type, visibility, or routes) changed\n");
+            }
             TaskViolation::CapabilityEscalation(caps) => {
                 out.push_str(&format!(
                     "VIOLATION [capability_escalation]: target escalated uses capabilities: {}\n",
@@ -220,6 +293,9 @@ pub fn render_violations_text(violations: &[TaskViolation]) -> String {
             }
             TaskViolation::ContractRemoved => {
                 out.push_str("VIOLATION [contract_removed]: required pre/post contract was removed from target function\n");
+            }
+            TaskViolation::ContractModified => {
+                out.push_str("VIOLATION [contract_modified]: target function pre/post contract expression was modified\n");
             }
         }
     }
@@ -383,11 +459,67 @@ fn compute(x: i64) -> i64 uses [fs] pre x >= 0 {
 
         assert!(json.contains("\"target_fn\":\"compute\""));
         assert!(json.contains(&format!("\"external_digest\":\"{}\"", lock.external_digest)));
+        assert!(json.contains(&format!("\"signature_hash\":\"{}\"", lock.signature_hash)));
+        assert!(json.contains(&format!("\"contracts_hash\":\"{}\"", lock.contracts_hash)));
         assert!(json.contains("\"declared_caps\":[\"fs\"]"));
         assert!(json.contains("\"has_pre\":true"));
         assert!(json.contains("\"has_post\":true"));
         assert!(json.contains("\"fn:helper\":"));
         assert!(json.contains("\"struct:Config\":"));
         assert!(!json.contains("\"fn:compute\":"));
+    }
+
+    #[test]
+    fn weakening_postcondition_fails() {
+        let base = parse_src(BASE_SRC);
+        let lock = export_task_lock(&base, "compute").expect("export failed");
+
+        let candidate_src = r#"
+mod sandbox
+
+struct Config {
+    limit: i64,
+}
+
+fn helper(v: i64) -> i64 {
+    return v + 1
+}
+
+fn compute(x: i64) -> i64 uses [fs] pre x >= 0 post(r) => r >= -1 {
+    return helper(x)
+}
+"#;
+        let candidate = parse_src(candidate_src);
+        let err = verify_task_lock(&lock, &candidate).expect_err("expected contract_modified");
+        assert_eq!(err, vec![TaskViolation::ContractModified]);
+        let text = render_violations_text(&err);
+        assert!(text.contains("contract_modified"));
+    }
+
+    #[test]
+    fn adding_parameter_to_signature_fails() {
+        let base = parse_src(BASE_SRC);
+        let lock = export_task_lock(&base, "compute").expect("export failed");
+
+        let candidate_src = r#"
+mod sandbox
+
+struct Config {
+    limit: i64,
+}
+
+fn helper(v: i64) -> i64 {
+    return v + 1
+}
+
+fn compute(x: i64, extra: i64) -> i64 uses [fs] pre x >= 0 post(r) => r >= 0 {
+    return helper(x) + extra
+}
+"#;
+        let candidate = parse_src(candidate_src);
+        let err = verify_task_lock(&lock, &candidate).expect_err("expected signature_modified");
+        assert_eq!(err, vec![TaskViolation::SignatureModified]);
+        let text = render_violations_text(&err);
+        assert!(text.contains("signature_modified"));
     }
 }
