@@ -111,6 +111,8 @@ fn print_usage() {
     term::eprint_usage_cmd("new", "[--template <default|backend>] [dir]");
     term::eprint_usage_cmd("build", "[--release [--stack-trace] | --hardened | --debug | -g] [--os-sandbox | --os-sandbox-strict] [--sandbox-ro <path>] [--sandbox-rw <path>] [--manifest <nc.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [--target <triple|wasm32-wasi|wasm32-browser|wgsl> | --targets <a,b,c>] [--emit wat] [--no-cache] [<file.nc>] [-o <out>]");
     term::eprint_usage_cmd("run", "[--release [--stack-trace] | --hardened | --debug | -g] [--os-sandbox | --os-sandbox-strict] [--sandbox-ro <path>] [--sandbox-rw <path>] [--jit | --backend <auto|cranelift|c99>] [--record <trace.ytrace>] [--manifest <nc.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [<file.nc>]");
+    term::eprint_usage_cmd("<file.nc>", "[args...]");
+    term::eprint_usage_cmd("-c | --eval", "\"<code>\" [--backend <auto|cranelift|c99>] [--allow <caps>] [--deny <caps>] [--os-sandbox]");
     term::eprint_usage_cmd("dev", "[--watch | --no-watch | --once] [--no-run] [--interval-ms <N>] [--manifest <nc.toml>] [--no-manifest] [--allow <caps>] [--deny <caps>] [--debounce-ms <N>] [--max-reloads <N>] [<file.nc>] [-- <args...>]");
     term::eprint_usage_cmd("watch", "[--no-run] [--interval-ms <N>] [--max-cycles <N>] [<file.nc>] [-- <args...>]");
     term::eprint_usage_cmd("emit-c", "[--debug | -g] [--hardened] [--os-sandbox | --os-sandbox-strict] [--sandbox-ro <path>] [--sandbox-rw <path>] <file.nc>");
