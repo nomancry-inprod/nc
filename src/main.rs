@@ -53,6 +53,7 @@ mod prove;
 #[allow(dead_code)]
 mod prove_suggest;
 mod publish;
+mod semantic_diff;
 #[allow(dead_code)]
 mod snapshot;
 mod registry;
@@ -7334,6 +7335,39 @@ fn main() {
                     eprintln!("usage: nc task export <file.nc> <fn_name> | nc task check <base.nc> <candidate.nc> <fn_name>");
                     exit(1);
                 }
+            }
+        }
+        "diff" => {
+            let ai_mode = args.iter().skip(2).any(|a| a == "--ai");
+            let paths: Vec<&str> = args
+                .iter()
+                .skip(2)
+                .filter(|a| !a.starts_with('-'))
+                .map(String::as_str)
+                .collect();
+            if paths.len() < 2 {
+                eprintln!("usage: nc diff <old.nc> <new.nc> [--ai]");
+                exit(1);
+            }
+            let (old_m, _) = match load_and_check_ctx(paths[0], None) {
+                Ok(res) => res,
+                Err(diags) => {
+                    print_diags(&diags, ai_mode);
+                    exit(1);
+                }
+            };
+            let (new_m, _) = match load_and_check_ctx(paths[1], None) {
+                Ok(res) => res,
+                Err(diags) => {
+                    print_diags(&diags, ai_mode);
+                    exit(1);
+                }
+            };
+            let report = semantic_diff::compute_semantic_diff(&old_m, &new_m);
+            if ai_mode {
+                print!("{}", semantic_diff::render_semantic_diff_json(&report));
+            } else {
+                print!("{}", semantic_diff::render_semantic_diff_text(&report));
             }
         }
         "watch" => exit(cmd_watch(&args[2..])),
