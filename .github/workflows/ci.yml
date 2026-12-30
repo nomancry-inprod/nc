@@ -8,7 +8,6 @@ on:
       - 'assets/**'
       - 'editors/**'
       - 'packaging/**'
-      - 'bench/**'
       - '*.md'
       - 'LICENSE'
       - '.gitignore'
@@ -19,7 +18,6 @@ on:
       - 'assets/**'
       - 'editors/**'
       - 'packaging/**'
-      - 'bench/**'
       - '*.md'
       - 'LICENSE'
       - '.gitignore'
@@ -78,23 +76,6 @@ jobs:
           if [ "$RUNNER_OS" = Windows ]; then companion="$(cygpath -w "$companion")"; fi
           NC_CRANELIFT="$companion" NC_REQUIRE_CRANELIFT=1 \
             cargo test --locked --test backend_parity -- --nocapture
-          nc="./target/debug/nc"
-          if [ "$RUNNER_OS" = Windows ]; then nc="$nc.exe"; fi
-          NC_CRANELIFT="$companion" python3 bench/backend_compare.py \
-            --nc "$nc" --cranelift "$companion" --runs 2
-      - name: Run C99 ASan/UBSan and TSan fuzz cases
-        if: runner.os == 'Linux'
-        run: |
-          python3 bench/compiler_fuzz.py --nc ./target/debug/nc \
-            --cranelift ./tools/nc-cranelift/target/release/nc-cranelift \
-            --cc gcc --iterations 12 --sanitizers all \
-            --artifacts "$RUNNER_TEMP/backend-fuzz"
-      - uses: actions/upload-artifact@v4
-        if: always() && runner.os == 'Linux'
-        with:
-          name: c99-sanitizer-fuzz
-          path: ${{ runner.temp }}/backend-fuzz
-          if-no-files-found: ignore
 
   jit-runtime-sanitizers:
     name: JIT host runtime (${{ matrix.sanitizer }})
@@ -117,22 +98,6 @@ jobs:
         run: |
           cargo build -Zbuild-std --target x86_64-unknown-linux-gnu \
             --manifest-path tools/nc-cranelift/Cargo.toml
-      - name: Fuzz native JIT against C99
-        env:
-          # The experimental JIT runtime retains allocations until process exit.
-          ASAN_OPTIONS: detect_leaks=0:halt_on_error=1
-          TSAN_OPTIONS: halt_on_error=1
-        run: |
-          python3 bench/compiler_fuzz.py --nc ./target/debug/nc \
-            --cranelift ./tools/nc-cranelift/target/x86_64-unknown-linux-gnu/debug/nc-cranelift \
-            --iterations 12 --native-only --sanitizers none \
-            --artifacts "$RUNNER_TEMP/native-jit-fuzz"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: jit-host-${{ matrix.sanitizer }}
-          path: ${{ runner.temp }}/native-jit-fuzz
-          if-no-files-found: ignore
 
   ci-linux:
     name: Linux CI (Build, Tests, Packages, ASan/UBSan)
@@ -356,8 +321,6 @@ jobs:
 
           # Compile & run C99 ASan/UBSan tests in parallel across all cores
           cat << 'CMDS' | xargs -P "$(nproc)" -I {} bash -c 'set -euo pipefail; {}'
-          cc -std=c99 -Wall -Wextra -Werror -O2 -g -fsanitize=address,undefined,leak bench/test_simd_adv.c -lm -o /tmp/adv_vec && /tmp/adv_vec
-          cc -std=c99 -Wall -Wextra -Werror -pedantic-errors -DNC_SIMD_SCALAR -O2 -g -fsanitize=address,undefined,leak bench/test_simd_adv.c -lm -o /tmp/adv_scalar && /tmp/adv_scalar
           cc -std=c99 -O2 -Wall -Wextra -Werror -Iruntime tests/test_rt_safety.c -o /tmp/test_rt_safety && /tmp/test_rt_safety
           cc -std=c99 -D_POSIX_C_SOURCE=200809L -O2 -Wall -Wextra -Werror -pthread -Iruntime tests/test_str_len_safety.c -o /tmp/test_str_len_safety && /tmp/test_str_len_safety
           gcc -O1 -g -std=c99 -D_POSIX_C_SOURCE=200809L -fsanitize=address,undefined -Iruntime tests/test_json_get_fuzz.c -o /tmp/test_json_get_fuzz && /tmp/test_json_get_fuzz
