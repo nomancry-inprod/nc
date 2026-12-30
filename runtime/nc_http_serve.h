@@ -28,6 +28,13 @@ typedef HANDLE nc_hsv_thread;
 #include <poll.h>
 #include <pthread.h>
 #include <signal.h>
+#if defined(__linux__)
+#include <sys/epoll.h>
+#define NC_HSV_USE_EPOLL 1
+#elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
+#include <sys/event.h>
+#define NC_HSV_USE_KQUEUE 1
+#endif
 typedef struct pollfd nc_hsv_pollfd;
 typedef pthread_mutex_t nc_hsv_mutex;
 typedef pthread_cond_t nc_hsv_cond;
@@ -552,6 +559,7 @@ enum { NC_HSV_HEAD, NC_HSV_BODY, NC_HSV_CHUNK_SIZE, NC_HSV_CHUNK_DATA,
 typedef struct nc_hsv_conn {
     nc_hs_sock_t fd;
     int state;
+    int poll_state;    /* 0=none, 1=read/linger, 2=write (epoll/kqueue) */
     int phase;
     int started;       /* some byte of the current request has arrived */
     int peer_eof;
@@ -882,6 +890,7 @@ typedef struct {
     /* I/O thread only */
     nc_hsv_conn** conns;
     int nconns;
+    int evfd;          /* epoll/kqueue fd (-1 when using poll fallback) */
     int64_t handled;
 } nc_hsv_server;
 
@@ -1085,7 +1094,105 @@ static inline void nc_hsv_advance(nc_hsv_server* s, nc_hsv_conn* c, int64_t now,
     }
 }
 
-static inline void nc_hsv_accept(nc_hsv_server* s, nc_hs_sock_t lfd, int64_t now, int64_t* pause_until) {
+#if defined(NC_HSV_USE_EPOLL)
+static inline int nc_hsv_ev_want(const nc_hsv_conn* c) {
+    if (c->state == NC_HSV_READ || c->state == NC_HSV_LINGER) return 1;
+    if (c->state == NC_HSV_WRITE) return 2;
+    if (c->state == NC_HSV_BUSY) return c->poll_state; /* keep registered; disarm lazily if pipelined */
+    return 0;
+}
+
+static inline void nc_hsv_ev_del(nc_hsv_server* s, nc_hsv_conn* c) {
+    if (s->evfd < 0 || c->poll_state == 0) return;
+    (void)epoll_ctl(s->evfd, EPOLL_CTL_DEL, c->fd, NULL);
+    c->poll_state = 0;
+}
+
+static inline void nc_hsv_ev_sync(nc_hsv_server* s, nc_hsv_conn* c) {
+    int want;
+    struct epoll_event ev;
+    if (s->evfd < 0) return;
+    want = nc_hsv_ev_want(c);
+    if (want == c->poll_state) return;
+    if (want == 0) {
+        (void)epoll_ctl(s->evfd, EPOLL_CTL_DEL, c->fd, NULL);
+        c->poll_state = 0;
+        return;
+    }
+    memset(&ev, 0, sizeof(ev));
+    ev.events = (want == 2) ? EPOLLOUT : EPOLLIN;
+    ev.data.ptr = c;
+    if (c->poll_state == 0) {
+        if (epoll_ctl(s->evfd, EPOLL_CTL_ADD, c->fd, &ev) == 0) c->poll_state = want;
+    } else {
+        if (epoll_ctl(s->evfd, EPOLL_CTL_MOD, c->fd, &ev) == 0) c->poll_state = want;
+    }
+}
+
+static inline void nc_hsv_ev_set_lfd(nc_hsv_server* s, nc_hs_sock_t lfd, void* tag, int* armed, int want) {
+    if (s->evfd < 0 || *armed == want) return;
+    if (want) {
+        struct epoll_event ev;
+        memset(&ev, 0, sizeof(ev));
+        ev.events = EPOLLIN;
+        ev.data.ptr = tag;
+        if (epoll_ctl(s->evfd, EPOLL_CTL_ADD, lfd, &ev) == 0) *armed = 1;
+    } else {
+        (void)epoll_ctl(s->evfd, EPOLL_CTL_DEL, lfd, NULL);
+        *armed = 0;
+    }
+}
+#elif defined(NC_HSV_USE_KQUEUE)
+static inline int nc_hsv_ev_want(const nc_hsv_conn* c) {
+    if (c->state == NC_HSV_READ || c->state == NC_HSV_LINGER) return 1;
+    if (c->state == NC_HSV_WRITE) return 2;
+    if (c->state == NC_HSV_BUSY) return c->poll_state; /* keep registered; disarm lazily if pipelined */
+    return 0;
+}
+
+static inline void nc_hsv_ev_del(nc_hsv_server* s, nc_hsv_conn* c) {
+    struct kevent ch;
+    if (s->evfd < 0 || c->poll_state == 0) return;
+    EV_SET(&ch, (uintptr_t)c->fd, c->poll_state == 2 ? EVFILT_WRITE : EVFILT_READ, EV_DELETE, 0, 0, NULL);
+    (void)kevent(s->evfd, &ch, 1, NULL, 0, NULL);
+    c->poll_state = 0;
+}
+
+static inline void nc_hsv_ev_sync(nc_hsv_server* s, nc_hsv_conn* c) {
+    int want;
+    struct kevent ch[2];
+    int n = 0;
+    if (s->evfd < 0) return;
+    want = nc_hsv_ev_want(c);
+    if (want == c->poll_state) return;
+    if (c->poll_state != 0) {
+        EV_SET(&ch[n++], (uintptr_t)c->fd, c->poll_state == 2 ? EVFILT_WRITE : EVFILT_READ, EV_DELETE, 0, 0, NULL);
+    }
+    if (want != 0) {
+        EV_SET(&ch[n++], (uintptr_t)c->fd, want == 2 ? EVFILT_WRITE : EVFILT_READ, EV_ADD | EV_ENABLE, 0, 0, c);
+    }
+    if (n > 0) (void)kevent(s->evfd, ch, n, NULL, 0, NULL);
+    c->poll_state = want;
+}
+
+static inline void nc_hsv_ev_set_lfd(nc_hsv_server* s, nc_hs_sock_t lfd, void* tag, int* armed, int want) {
+    struct kevent ch;
+    if (s->evfd < 0 || *armed == want) return;
+    if (want) {
+        EV_SET(&ch, (uintptr_t)lfd, EVFILT_READ, EV_ADD | EV_ENABLE, 0, 0, tag);
+        if (kevent(s->evfd, &ch, 1, NULL, 0, NULL) == 0) *armed = 1;
+    } else {
+        EV_SET(&ch, (uintptr_t)lfd, EVFILT_READ, EV_DELETE, 0, 0, NULL);
+        (void)kevent(s->evfd, &ch, 1, NULL, 0, NULL);
+        *armed = 0;
+    }
+}
+#else
+static inline void nc_hsv_ev_del(nc_hsv_server* s, nc_hsv_conn* c) { (void)s; (void)c; }
+static inline void nc_hsv_ev_sync(nc_hsv_server* s, nc_hsv_conn* c) { (void)s; (void)c; }
+#endif
+
+static inline void nc_hsv_accept(nc_hsv_server* s, nc_hs_sock_t lfd, int64_t now, int64_t* pause_until, int64_t* next_deadline) {
     int k;
     for (k = 0; k < 64; k++) {
         nc_hsv_conn* c;
@@ -1122,19 +1229,23 @@ static inline void nc_hsv_accept(nc_hsv_server* s, nc_hs_sock_t lfd, int64_t now
         c->phase = NC_HSV_HEAD;
         c->deadline = now + nc_hsv_head_timeout(&s->cfg);
         if (victim >= 0) {
+            nc_hsv_ev_del(s, s->conns[victim]);
             nc_hsv_conn_free(s->conns[victim]);
             s->conns[victim] = c;
         } else {
             s->conns[s->nconns++] = c;
         }
+        nc_hsv_ev_sync(s, c);
+        if (next_deadline && c->deadline < *next_deadline) *next_deadline = c->deadline;
     }
 }
 
-/* The I/O loop: runs until a stop or signal has been drained. */
-static inline void nc_hsv_loop(nc_hsv_server* s, nc_hsv_slot* slot, nc_hsv_pollfd* fds, long seen) {
+/* Portable poll()/WSAPoll() I/O loop (Windows / fallback). */
+static inline void nc_hsv_loop_poll(nc_hsv_server* s, nc_hsv_slot* slot, nc_hsv_pollfd* fds, long seen) {
     nc_hs_sock_t lfd = slot->fd;
     int draining = 0, listening = 1, forced = 0, i;
     int64_t drain_deadline = 0, pause_until = 0;
+    s->evfd = -1;
     for (;;) {
         int64_t now = nc_hsv_now_ms();
         int64_t wait = 100;
@@ -1246,9 +1357,219 @@ static inline void nc_hsv_loop(nc_hsv_server* s, nc_hsv_slot* slot, nc_hsv_pollf
                 nc_hsv_advance(s, c, now, draining);
             }
         }
-        if (accept_at >= 0 && fds[accept_at].revents) nc_hsv_accept(s, lfd, now, &pause_until);
+        if (accept_at >= 0 && fds[accept_at].revents) nc_hsv_accept(s, lfd, now, &pause_until, NULL);
     }
     if (listening) nc_hs_close_sock(lfd);
+}
+
+/* The I/O loop: O(1) epoll (Linux) / kqueue (macOS/BSD) with poll() fallback. */
+static inline void nc_hsv_loop(nc_hsv_server* s, nc_hsv_slot* slot, nc_hsv_pollfd* fds, long seen) {
+#if defined(NC_HSV_USE_EPOLL) || defined(NC_HSV_USE_KQUEUE)
+    nc_hs_sock_t lfd = slot->fd;
+    void* const wake_tag = (void*)&s->wake[0];
+    void* const lfd_tag = (void*)&slot->fd;
+    int draining = 0, listening = 1, forced = 0, lfd_armed = 0, dead_count = 0, i;
+    int64_t drain_deadline = 0, pause_until = 0, next_deadline = INT64_MAX;
+#if defined(NC_HSV_USE_EPOLL)
+    struct epoll_event evs[64];
+    s->evfd = epoll_create1(EPOLL_CLOEXEC);
+#else
+    struct kevent evs[64];
+    s->evfd = kqueue();
+#endif
+    if (s->evfd < 0) {
+        nc_hsv_loop_poll(s, slot, fds, seen);
+        return;
+    }
+#if defined(NC_HSV_USE_KQUEUE)
+    (void)fcntl(s->evfd, F_SETFD, FD_CLOEXEC);
+    {
+        struct kevent ch;
+        EV_SET(&ch, (uintptr_t)s->wake[0], EVFILT_READ, EV_ADD | EV_ENABLE, 0, 0, wake_tag);
+        if (kevent(s->evfd, &ch, 1, NULL, 0, NULL) != 0) {
+            close(s->evfd);
+            s->evfd = -1;
+            nc_hsv_loop_poll(s, slot, fds, seen);
+            return;
+        }
+    }
+#else
+    {
+        struct epoll_event wev;
+        memset(&wev, 0, sizeof(wev));
+        wev.events = EPOLLIN;
+        wev.data.ptr = wake_tag;
+        if (epoll_ctl(s->evfd, EPOLL_CTL_ADD, s->wake[0], &wev) != 0) {
+            close(s->evfd);
+            s->evfd = -1;
+            nc_hsv_loop_poll(s, slot, fds, seen);
+            return;
+        }
+    }
+#endif
+
+    for (;;) {
+        int64_t now = nc_hsv_now_ms();
+        int64_t wait = 100;
+        long signals = nc_hsv_signal_count() - seen;
+        nc_hsv_conn* done;
+        int stop, nready, wake_ready = 0, lfd_ready = 0;
+
+        nc_hsv_global_lock();
+        stop = slot->stop;
+        nc_hsv_global_unlock();
+        if (!draining && (stop || signals > 0)) {
+            draining = 1;
+            drain_deadline = now + s->cfg.drain_timeout_ms;
+            nc_hsv_lock(&s->mu);
+            s->draining = 1;
+            nc_hsv_unlock(&s->mu);
+            nc_hsv_ev_set_lfd(s, lfd, lfd_tag, &lfd_armed, 0);
+            nc_hs_close_sock(lfd);
+            listening = 0;
+            for (i = 0; i < s->nconns; i++) {
+                if (s->conns[i]->state == NC_HSV_READ && !s->conns[i]->started) {
+                    s->conns[i]->state = NC_HSV_DEAD;
+                    dead_count++;
+                }
+            }
+        }
+        /* A second signal stops waiting. */
+        if (draining && signals > 1) forced = 1;
+
+        /* Only scan all connections when a deadline expired, a connection died, or draining. */
+        if (dead_count > 0 || now >= next_deadline || draining) {
+            int kept = 0;
+            next_deadline = INT64_MAX;
+            dead_count = 0;
+            for (i = 0; i < s->nconns; i++) {
+                nc_hsv_conn* c = s->conns[i];
+                if (c->state != NC_HSV_BUSY && c->state != NC_HSV_DEAD && now >= c->deadline) {
+                    if (c->state == NC_HSV_READ && c->started) {
+                        nc_hsv_reject(c, 408, &s->cfg, now);
+                        nc_hsv_advance(s, c, now, draining);
+                        nc_hsv_ev_sync(s, c);
+                    } else {
+                        c->state = NC_HSV_DEAD;
+                    }
+                }
+                if (c->state == NC_HSV_DEAD) {
+                    nc_hsv_ev_del(s, c);
+                    nc_hsv_conn_free(c);
+                    continue;
+                }
+                if (c->state != NC_HSV_BUSY && c->deadline < next_deadline) {
+                    next_deadline = c->deadline;
+                }
+                s->conns[kept++] = c;
+            }
+            s->nconns = kept;
+        }
+        if (draining && (s->nconns == 0 || forced || now >= drain_deadline)) break;
+
+        if (listening && now >= pause_until) {
+            int room = s->nconns < s->cfg.max_connections;
+            for (i = 0; !room && i < s->nconns; i++) {
+                room = s->conns[i]->state == NC_HSV_READ && !s->conns[i]->started;
+            }
+            nc_hsv_ev_set_lfd(s, lfd, lfd_tag, &lfd_armed, room ? 1 : 0);
+        } else if (listening) {
+            nc_hsv_ev_set_lfd(s, lfd, lfd_tag, &lfd_armed, 0);
+            if (pause_until - now < wait) wait = pause_until - now;
+        }
+
+        if (next_deadline != INT64_MAX && next_deadline - now < wait) wait = next_deadline - now;
+        if (draining && drain_deadline - now < wait) wait = drain_deadline - now;
+        if (wait < 0) wait = 0;
+
+#if defined(NC_HSV_USE_EPOLL)
+        nready = epoll_wait(s->evfd, evs, 64, (int)wait);
+#else
+        {
+            struct timespec ts;
+            ts.tv_sec = (time_t)(wait / 1000);
+            ts.tv_nsec = (long)((wait % 1000) * 1000000L);
+            nready = kevent(s->evfd, NULL, 0, evs, 64, &ts);
+        }
+#endif
+        if (nready <= 0) continue;
+        now = nc_hsv_now_ms();
+
+        /* Connection events first so accept eviction never invalidates a pointer in this batch. */
+        for (i = 0; i < nready; i++) {
+#if defined(NC_HSV_USE_EPOLL)
+            void* ptr = evs[i].data.ptr;
+#else
+            void* ptr = evs[i].udata;
+#endif
+            if (ptr == wake_tag) {
+                wake_ready = 1;
+                continue;
+            }
+            if (ptr == lfd_tag) {
+                lfd_ready = 1;
+                continue;
+            }
+            {
+                nc_hsv_conn* c = (nc_hsv_conn*)ptr;
+                if (c->state == NC_HSV_BUSY) {
+                    /* Pipelined input arrived while worker owns c: disarm until worker finishes. */
+                    nc_hsv_ev_del(s, c);
+                    continue;
+                }
+                if (c->state == NC_HSV_DEAD) continue;
+                if (c->state == NC_HSV_LINGER) {
+                    char tmp[4096];
+                    long got = nc_hsv_recv(c->fd, tmp, sizeof(tmp));
+                    if (got < 0) c->state = NC_HSV_DEAD;
+                } else {
+                    nc_hsv_advance(s, c, now, draining);
+                }
+                nc_hsv_ev_sync(s, c);
+                if (c->state == NC_HSV_DEAD) {
+                    dead_count++;
+                } else if (c->state != NC_HSV_BUSY && c->deadline < next_deadline) {
+                    next_deadline = c->deadline;
+                }
+            }
+        }
+        if (wake_ready) {
+            nc_hsv_wake_drain(s->wake[0]);
+            nc_hsv_lock(&s->mu);
+            done = s->done_head;
+            s->done_head = NULL;
+            s->wake_pending = 0;
+            nc_hsv_unlock(&s->mu);
+            while (done) {
+                nc_hsv_conn* c = done;
+                done = c->next;
+                c->served++;
+                s->handled++;
+                c->state = NC_HSV_WRITE;
+                c->deadline = now + s->cfg.write_timeout_ms;
+                if (draining) c->close_after = 1;
+                nc_hsv_advance(s, c, now, draining);
+                nc_hsv_ev_sync(s, c);
+                if (c->state == NC_HSV_DEAD) {
+                    dead_count++;
+                } else if (c->state != NC_HSV_BUSY && c->deadline < next_deadline) {
+                    next_deadline = c->deadline;
+                }
+            }
+        }
+        if (lfd_ready && listening) {
+            nc_hsv_accept(s, lfd, now, &pause_until, &next_deadline);
+        }
+    }
+    if (listening) {
+        nc_hsv_ev_set_lfd(s, lfd, lfd_tag, &lfd_armed, 0);
+        nc_hs_close_sock(lfd);
+    }
+    close(s->evfd);
+    s->evfd = -1;
+#else
+    nc_hsv_loop_poll(s, slot, fds, seen);
+#endif
 }
 
 static inline int nc_hsv_config_ok(const nc_hsv_config* c) {

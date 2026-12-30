@@ -12345,38 +12345,29 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 th
             }
             ExprKind::Await(inner) => {
+                let inner_ty = self
+                    .type_info
+                    .expr_types
+                    .get(&inner.span)
+                    .cloned()
+                    .unwrap_or_else(|| Type::Task(Box::new(Type::Unit)));
+                if matches!(&inner.kind, ExprKind::Call { .. }) && !matches!(inner_ty, Type::Task(_))
+                {
+                    // Zero-hop fast path for direct `await foo(args)` when `foo` does not
+                    // return a `Task[T]` handle: the task is never detached or polled
+                    // concurrently, so invoke `foo(args)` directly on the current thread
+                    // without heap-allocating an arg struct, spawning onto the thread pool,
+                    // or blocking on a condvar.
+                    return self.emit_expr(inner, f, indent, prelude);
+                }
                 self.emits_async_runtime = true;
-                let (h_var, ret_ty) = if let ExprKind::Call { .. } = &inner.kind {
-                    // Direct `await foo(args)` — spawn on the work-stealing pool and join immediately.
-                    let spawned = Expr {
-                        kind: ExprKind::Spawn(inner.clone()),
-                        span: inner.span,
-                    };
-                    let hv = self.emit_expr(&spawned, f, indent, prelude);
-                    let rt = self
-                        .type_info
-                        .expr_types
-                        .get(&inner.span)
-                        .cloned()
-                        .unwrap_or(Type::Unit);
-                    (hv, rt)
-                } else {
-                    let inner_ty = self
-                        .type_info
-                        .expr_types
-                        .get(&inner.span)
-                        .cloned()
-                        .unwrap_or_else(|| Type::Task(Box::new(Type::Unit)));
-                    let rt = match inner_ty {
-                        Type::Task(t) => *t,
-                        other => other,
-                    };
-                    let v = self.emit_expr(inner, f, indent, prelude);
-                    let ht = self.fresh_tmp("ath");
-                    prelude.push_str(&format!("{}nc_task_handle_t {} = {};\n", pad, ht, v));
-                    let hv = ht;
-                    (hv, rt)
+                let ret_ty = match inner_ty {
+                    Type::Task(t) => *t,
+                    other => other,
                 };
+                let v = self.emit_expr(inner, f, indent, prelude);
+                let h_var = self.fresh_tmp("ath");
+                prelude.push_str(&format!("{}nc_task_handle_t {} = {};\n", pad, h_var, v));
                 let raw = self.fresh_tmp("araw");
                 let rc = self.fresh_tmp("arc");
                 prelude.push_str(&format!(
