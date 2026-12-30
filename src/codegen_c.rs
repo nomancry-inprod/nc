@@ -10244,6 +10244,13 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         }
                     }
                 }
+                if callee == "sb_append" && args.len() == 2 {
+                    if let ExprKind::Str(s) = &args[1].kind {
+                        let sb_c = self.emit_expr(&args[0], f, indent, prelude);
+                        let lit_c = self.emit_expr(&args[1], f, indent, prelude);
+                        return format!("nc_sb_append_lit({sb_c}, {lit_c}, {}U)", s.len());
+                    }
+                }
                 let c_name = if self.mocked_ops.contains(callee.as_str()) {
                     format!("__nc_call_{}", callee)
                 } else {
@@ -10515,6 +10522,15 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     "strbuf_push_i64" => "nc_strbuf_push_i64".to_string(),
                     "strbuf_push_json_str" => "nc_strbuf_push_json_str".to_string(),
                     "strbuf_finish_own" => "nc_strbuf_finish_own".to_string(),
+                    "sb_new" => "nc_sb_new".to_string(),
+                    "sb_with_cap" => "nc_sb_with_cap".to_string(),
+                    "sb_reserve" => "nc_sb_reserve".to_string(),
+                    "sb_append" => "nc_sb_append".to_string(),
+                    "sb_append_i64" => "nc_sb_append_i64".to_string(),
+                    "sb_len" => "nc_sb_len".to_string(),
+                    "sb_reset" => "nc_sb_reset".to_string(),
+                    "sb_finish" => "nc_sb_finish".to_string(),
+                    "sb_free" => "nc_sb_free".to_string(),
                     "cli_flag" => "nc_stdlib_cli_flag".to_string(),
                     "cli_has_flag" => "nc_raw_cli_has_flag".to_string(),
                     "time_format_utc" => "nc_raw_time_format_utc".to_string(),

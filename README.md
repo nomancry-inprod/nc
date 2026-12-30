@@ -270,10 +270,10 @@ The [cross-language benchmark](bench/CROSS_LANG.md) compares version 4.0.0 with 
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Integer loop (`collatz`) | 1.22x | 1.02x | 0.68x | 0.74x | 1.22x |
 | Nested loop (`dot2d`) | 1.07x | 1.03x | 0.80x | 0.97x | 0.87x |
-| String append (`str_concat`) | 3.79x | 3.23x | 3.01x | 0.91x | 0.66x |
+| String append (`str_concat`) | 1.56x | 1.58x | 1.58x | 0.41x | 0.30x |
 | Substring search (`str_search`) | 10.17x | 1.47x | 1.35x | 0.04x | 0.08x |
 
-On integer loops NC is faster than overflow-checked Rust and Go. Substring search (`str_search`) is 6.8x faster than v3.3.1 (1.47x vs Rust, 25x faster than Go, 12.6x faster than C++), while repeated string append (`str_concat`) beats Go and C++ but remains ~3.8x slower than C99. For a whole backend with PostgreSQL, see the [comparison with Go and Rust](bench/backend_api/README.md).
+On integer loops NC is faster than overflow-checked Rust and Go. With `StrBuf` (`sb_new`/`sb_append`/`sb_finish`), `str_concat` dropped from 4.08x to **1.56x vs C99** (**2.4x faster than Go**, **3.3x faster than C++**). Substring search (`str_search`) is 6.8x faster than v3.3.1 (1.47x vs Rust, 25x faster than Go, 12.6x faster than C++). For a whole backend with PostgreSQL, see the [comparison with Go and Rust](bench/backend_api/README.md).
 
 First-class `extern "C"` FFI runs at **0.92x-0.97x native C99** ([report](bench/WAVE16_FFI_BENCHMARK.md)), and the C10K `epoll` server sustains **219,555.8 req/s** while holding 10,000 idle sockets and **81,603.3 req/s** over live TLS 1.3 ([C10K report](bench/WAVE16_C10K_BENCHMARK.md), [soak report](bench/PRODUCTION_SOAK_REPORT.md)).
 

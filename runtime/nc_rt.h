@@ -1756,6 +1756,88 @@ static inline void nc_strbuf_t_free(nc_strbuf_t* sb) {
     sb->cap = 0U;
 }
 
+/* Safe opaque-handle wrappers for language-level StrBuf (nc_strbuf_t). */
+static inline int64_t nc_sb_new(void) {
+    nc_strbuf_t* sb = (nc_strbuf_t*)malloc(sizeof(nc_strbuf_t));
+    if (!sb) return 0;
+    nc_strbuf_init(sb);
+    return (int64_t)(uintptr_t)sb;
+}
+
+static inline int64_t nc_sb_with_cap(int64_t cap) {
+    nc_strbuf_t* sb = (nc_strbuf_t*)malloc(sizeof(nc_strbuf_t));
+    if (!sb) return 0;
+    nc_strbuf_init(sb);
+    if (cap > 0) {
+        (void)nc_strbuf_t_reserve(sb, (size_t)cap);
+    }
+    return (int64_t)(uintptr_t)sb;
+}
+
+static inline void nc_sb_reserve(int64_t h, int64_t extra) {
+    if (h == 0 || extra <= 0) return;
+    nc_strbuf_t* sb = (nc_strbuf_t*)(uintptr_t)h;
+    (void)nc_strbuf_t_reserve(sb, (size_t)extra);
+}
+
+static inline void nc_sb_append(int64_t h, nc_str s) {
+    if (h == 0 || !s) return;
+    nc_strbuf_t* sb = (nc_strbuf_t*)(uintptr_t)h;
+    size_t n = nc_str_len_fast(s);
+    if (n == 0U) return;
+    (void)nc_strbuf_append_len(sb, s, n);
+}
+
+static inline void nc_sb_append_lit(int64_t h, const char* lit, size_t n) {
+    if (h == 0 || n == 0U) return;
+    nc_strbuf_t* sb = (nc_strbuf_t*)(uintptr_t)h;
+    if (sb->cap - sb->len <= n) {
+        if (nc_strbuf_t_reserve(sb, n) != 0) return;
+    }
+    memcpy(sb->data + sb->len, lit, n + 1U);
+    sb->len += n;
+}
+
+static inline void nc_sb_append_i64(int64_t h, int64_t v) {
+    if (h == 0) return;
+    nc_strbuf_t* sb = (nc_strbuf_t*)(uintptr_t)h;
+    char tmp[32];
+    size_t pos = sizeof(tmp);
+    uint64_t u = (v < 0) ? (0U - (uint64_t)v) : (uint64_t)v;
+    do {
+        tmp[--pos] = (char)('0' + (u % 10U));
+        u /= 10U;
+    } while (u != 0U);
+    if (v < 0) tmp[--pos] = '-';
+    (void)nc_strbuf_append_len(sb, tmp + pos, sizeof(tmp) - pos);
+}
+
+static inline int64_t nc_sb_len(int64_t h) {
+    if (h == 0) return 0;
+    const nc_strbuf_t* sb = (const nc_strbuf_t*)(uintptr_t)h;
+    return (int64_t)sb->len;
+}
+
+static inline void nc_sb_reset(int64_t h) {
+    if (h == 0) return;
+    nc_strbuf_t* sb = (nc_strbuf_t*)(uintptr_t)h;
+    sb->len = 0U;
+    if (sb->data) sb->data[0] = '\0';
+}
+
+static inline nc_str nc_sb_finish(int64_t h) {
+    if (h == 0) return "";
+    nc_strbuf_t* sb = (nc_strbuf_t*)(uintptr_t)h;
+    return nc_strbuf_finish(sb);
+}
+
+static inline void nc_sb_free(int64_t h) {
+    if (h == 0) return;
+    nc_strbuf_t* sb = (nc_strbuf_t*)(uintptr_t)h;
+    nc_strbuf_t_free(sb);
+    free(sb);
+}
+
 static inline const char* nc_str_find_needle(const char* p, const char* end,
                                                  const char* needle, size_t nlen);
 

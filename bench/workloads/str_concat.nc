@@ -1,13 +1,14 @@
 mod str_concat
 
 fn build(appends: i64) -> str {
-    let mut s = ""
+    let sb = sb_new()
+    defer sb_free(sb)
     let mut i = 0
     while i < appends {
-        s = str_concat(s, "abcdef")
+        sb_append(sb, "abcdef")
         i = i + 1
     }
-    return s
+    return sb_finish(sb)
 }
 
 pub fn main() -> i64
