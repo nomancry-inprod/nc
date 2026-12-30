@@ -1,6 +1,6 @@
 # GLOSSARY.md — Domain Vocabulary for Nomancry (`nc`)
 
-Pure domain definitions for the `nc` language and toolchain (`v4.4.0`). Definitions describe concepts in problem-space terms rather than internal compiler structs or C99 symbols.
+Pure domain definitions for the `nc` language and toolchain (`v0.0.41`). Definitions describe concepts in problem-space terms rather than internal compiler structs or C99 symbols.
 
 | Term | Domain Definition | Invariants & Edge Cases | Not to Be Confused With |
 | :--- | :--- | :--- | :--- |

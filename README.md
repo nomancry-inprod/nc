@@ -44,7 +44,7 @@ NC compiles to C99 and runs on Linux, macOS and Windows. It can also target WebA
 | Windows (x86-64, PowerShell) | `irm https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.ps1 \| iex` |
 | macOS | `brew install nomancry-inprod/tap/nc` |
 
-The Linux and Windows scripts check the download against its published SHA-256 checksum. On Linux, NC goes in `~/.local/bin`; add that to your `PATH` if it isn't there. Release 4.4.0 has no prebuilt macOS binary, so Homebrew builds it from source.
+The Linux and Windows scripts check the download against its published SHA-256 checksum. On Linux, NC goes in `~/.local/bin`; add that to your `PATH` if it isn't there. Release 0.0.41 has no prebuilt macOS binary, so Homebrew builds it from source.
 
 You also need a C compiler for `run`, `build`, `test` and `fuzz`: Clang, GCC, MSVC or [Zig](https://ziglang.org/download/). Set `CC` to choose one, and run `nc doctor` to check your setup. `check`, `audit` and `fmt` work without one.
 
@@ -52,7 +52,7 @@ You also need a C compiler for `run`, `build`, `test` and `fuzz`: Clang, GCC, MS
 <summary>Other ways to install</summary>
 
 - **Scoop, on Windows:** `scoop bucket add nomancry-inprod https://github.com/nomancry-inprod/scoop-bucket`, then `scoop install nc`
-- **Cargo, on any platform:** `cargo install --locked --git https://github.com/nomancry-inprod/nomancry --tag v4.4.0 nc`
+- **Cargo, on any platform:** `cargo install --locked --git https://github.com/nomancry-inprod/nomancry --tag v0.0.41 nc`
 - **Direct download:** [GitHub Releases](https://github.com/nomancry-inprod/nomancry/releases/latest)
 - **GitHub Actions:** `uses: nomancry-inprod/setup-nc@v1` on Linux or Windows runners. See the [action's options](https://github.com/nomancry-inprod/setup-nc).
 - **VS Code:** download the `.vsix` from [Releases](https://github.com/nomancry-inprod/nomancry/releases/latest). See the [extension guide](editors/vscode/README.md).
@@ -275,7 +275,7 @@ To publish your own package, see the [registry guide](registry/README.md).
 
 ## Performance
 
-NC checks integer overflow even in release builds, so the fairest comparison is Rust with overflow checks on. These are median times in milliseconds for NC 4.4.0 on a 2-vCPU Linux x86-64 machine, five runs each. Lower is better.
+NC checks integer overflow even in release builds, so the fairest comparison is Rust with overflow checks on. These are median times in milliseconds for NC 0.0.41 on a 2-vCPU Linux x86-64 machine, five runs each. Lower is better.
 
 | Workload | NC | C (`gcc -O2`) | Rust | Rust, overflow checks |
 |---|---:|---:|---:|---:|

@@ -7,7 +7,7 @@ All notable changes to `nc` (Nomancry) are documented here.
 ### Added
 - **UB-free Pythonic `vec[T]` slicing** (PR #91, `d1dfb86`): added `xs[start:end:step]` (including `xs[:3]`, `xs[2:]`, `xs[-3:]`, `xs[:-1]`, `xs[::2]`, `xs[::-1]`) backed by `nc_py_slice_bounds` and `NAME##_py_slice` in `runtime/nc_rt.h`, trapping on `step == 0` and preserving strict `xs[start..end]` slices.
 
-## [4.5.0] - 2026-12-31
+## [0.0.42] - 2026-12-31 *(renumbered from 4.5.0)*
 
 ### Added
 - **Escaped f-string quotes and dict comprehensions** (PR #88, `9b68ac0`): added support for escaped quotes inside f-strings and dict comprehension syntax `{ k: v for ... }`.
@@ -34,7 +34,7 @@ All notable changes to `nc` (Nomancry) are documented here.
 - **Verified live profiler results vs `Blood 0.0.27`** (`ncp-benchmark` Run `52807492617`, Clang 18.1.3, 36 runs, 0 leaks, 100% checksums): `keys.format_len` **0.117x**, `json.decode_hot` **0.579x**, `json_rt` **0.654x** (`Ir` **0.550x**, `Bcm` **0.487x**), `secure` **0.689x** (upsert **0.670x**), `json.roundtrip` **0.703x**, `long` **0.725x**, `json.decode_vec`/`decode_index` **0.729x/0.736x**, `json.encode_len` **0.835x**, `map` **0.842x**, `hashmap` **0.873x** (`Ir` **0.525x**, `Bcm` **0.811x**), `keys.direct_read`/`cached_read` **0.964x/0.974x**.
 - **Test fix** (PR #89): updated stale `tests/derive_json.rs::checker_rejects_map_field_derive` diagnostic assertion to include `, validated types` (48/48 targeted Cargo tests pass).
 
-## [4.4.0] - 2026-12-30
+## [0.0.41] - 2026-12-30 *(renumbered from 4.4.0)*
 
 ### Performance (Wave 2)
 - **Single-pass zero-alloc-key `#[derive(Json)]` struct decoder** (PR #58, `ca97a18`): added `nc_jx_key_eq` in `runtime/nc_rt.h` and replaced O(N × fields) repeated rescans in `src/codegen_c.rs` with a single-pass O(N) member scan using zero-initialized `__nc_fvs`/`__nc_fve` while preserving `nc_raw_json_is_valid` and escaped-key fallback (`json_rt` **2.01x faster**, `-50.3%`, `1.22x` of C99).
