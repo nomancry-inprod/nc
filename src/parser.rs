@@ -35,6 +35,9 @@ pub fn parse_surface(file: &str, tokens: &[Token]) -> Result<Module, Vec<Diagnos
         diags: Vec::new(),
         no_struct_lit: false,
         no_as_cast: false,
+        pending_before: Vec::new(),
+        pending_after: Vec::new(),
+        synth_counter: 0,
     };
     let module = p.parse_mod();
     if p.diags.is_empty() {
@@ -51,6 +54,9 @@ struct Parser<'a> {
     diags: Vec<Diagnostic>,
     no_struct_lit: bool,
     no_as_cast: bool,
+    pending_before: Vec<Stmt>,
+    pending_after: Vec<Stmt>,
+    synth_counter: usize,
 }
 
 impl<'a> Parser<'a> {
@@ -1300,8 +1306,12 @@ impl<'a> Parser<'a> {
         let mut stmts = Vec::new();
         while !matches!(self.peek().kind, TokenKind::RBrace | TokenKind::Eof) {
             if let Some(stmt) = self.parse_stmt() {
+                stmts.append(&mut self.pending_before);
                 stmts.push(stmt);
+                stmts.append(&mut self.pending_after);
             } else {
+                self.pending_before.clear();
+                self.pending_after.clear();
                 self.advance();
             }
             if self.peek().kind == TokenKind::Semi {
@@ -1522,6 +1532,184 @@ impl<'a> Parser<'a> {
         Some(invs)
     }
 
+    fn next_synth_span(&mut self, base: Span) -> Span {
+        self.synth_counter += 1;
+        Span {
+            file_id: base.file_id,
+            line: base.line,
+            col: 1_000_000 + self.synth_counter,
+        }
+    }
+
+    fn infer_literal_type(expr: &Expr) -> Option<Type> {
+        match &expr.kind {
+            ExprKind::Int(_) => Some(Type::I64),
+            ExprKind::UInt(_) => Some(Type::U64),
+            ExprKind::Float(_) => Some(Type::F64),
+            ExprKind::Bool(_) => Some(Type::Bool),
+            ExprKind::Str(_) | ExprKind::FStr(_) => Some(Type::Str),
+            ExprKind::Unary {
+                op: UnaryOp::Neg,
+                expr: inner,
+            } => match &inner.kind {
+                ExprKind::Int(_) => Some(Type::I64),
+                ExprKind::Float(_) => Some(Type::F64),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    fn literal_map_key_fingerprint(expr: &Expr) -> Option<String> {
+        match &expr.kind {
+            ExprKind::Str(s) => Some(format!("s:{s}")),
+            ExprKind::Int(n) => Some(format!("i:{n}")),
+            ExprKind::UInt(n) => Some(format!("u:{n}")),
+            ExprKind::Bool(b) => Some(format!("b:{b}")),
+            ExprKind::Unary {
+                op: UnaryOp::Neg,
+                expr: inner,
+            } => match &inner.kind {
+                ExprKind::Int(n) => Some(format!("i:{}", n.wrapping_neg())),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    fn parse_let_map_lit(
+        &mut self,
+        mutable: bool,
+        name: String,
+        ty: Option<Type>,
+        sp: Span,
+    ) -> Option<Stmt> {
+        let brace_sp = self.peek().span;
+        self.advance(); // consume '{'
+        let mut entries: Vec<(Expr, Expr, Span)> = Vec::new();
+        let mut seen_keys = std::collections::HashSet::new();
+        while !matches!(self.peek().kind, TokenKind::RBrace | TokenKind::Eof) {
+            let entry_sp = self.peek().span;
+            let k = self.parse_expr()?;
+            if !self.expect(TokenKind::Colon, "':' in map literal") {
+                return None;
+            }
+            let v = self.parse_expr()?;
+            if let Some(fp) = Self::literal_map_key_fingerprint(&k) {
+                if !seen_keys.insert(fp) {
+                    self.err(k.span, "duplicate key in map literal");
+                    return None;
+                }
+            }
+            entries.push((k, v, entry_sp));
+            if self.peek().kind == TokenKind::Comma {
+                self.advance();
+            } else {
+                break;
+            }
+        }
+        if !self.expect(TokenKind::RBrace, "'}'") {
+            return None;
+        }
+        let (key_ty, val_ty) = match ty.as_ref() {
+            Some(Type::Map(k, v)) => ((**k).clone(), (**v).clone()),
+            Some(_) => {
+                self.err(brace_sp, "map literal requires type 'map[K, V]'");
+                return None;
+            }
+            None => {
+                let Some((k0, v0, _)) = entries.first() else {
+                    self.err(
+                        brace_sp,
+                        "cannot infer key and value types for empty map literal; add ': map[K, V]'",
+                    );
+                    return None;
+                };
+                let (Some(kt), Some(vt)) = (
+                    Self::infer_literal_type(k0),
+                    Self::infer_literal_type(v0),
+                ) else {
+                    self.err(
+                        brace_sp,
+                        "cannot infer map literal types from non-literal entry; add ': map[K, V]'",
+                    );
+                    return None;
+                };
+                (kt, vt)
+            }
+        };
+        let map_lit = Expr {
+            kind: ExprKind::MapLit { key_ty, val_ty },
+            span: brace_sp,
+        };
+        if mutable || entries.is_empty() {
+            for (k, v, entry_sp) in entries {
+                let recv_sp = self.next_synth_span(entry_sp);
+                let call_sp = self.next_synth_span(entry_sp);
+                self.pending_after.push(Stmt::Expr {
+                    expr: Expr {
+                        kind: ExprKind::MethodCall {
+                            receiver: Box::new(Expr {
+                                kind: ExprKind::Ident(name.clone()),
+                                span: recv_sp,
+                            }),
+                            method: "set".to_string(),
+                            args: vec![k, v],
+                        },
+                        span: call_sp,
+                    },
+                    span: entry_sp,
+                });
+            }
+            Some(Stmt::Let {
+                mutable,
+                name,
+                ty,
+                value: map_lit,
+                span: sp,
+            })
+        } else {
+            let tmp = format!("__nc_map_{}", self.synth_counter);
+            self.synth_counter += 1;
+            let tmp_ref_sp = self.next_synth_span(brace_sp);
+            self.pending_before.push(Stmt::Let {
+                mutable: true,
+                name: tmp.clone(),
+                ty: ty.clone(),
+                value: map_lit,
+                span: brace_sp,
+            });
+            for (k, v, entry_sp) in entries {
+                let recv_sp = self.next_synth_span(entry_sp);
+                let call_sp = self.next_synth_span(entry_sp);
+                self.pending_before.push(Stmt::Expr {
+                    expr: Expr {
+                        kind: ExprKind::MethodCall {
+                            receiver: Box::new(Expr {
+                                kind: ExprKind::Ident(tmp.clone()),
+                                span: recv_sp,
+                            }),
+                            method: "set".to_string(),
+                            args: vec![k, v],
+                        },
+                        span: call_sp,
+                    },
+                    span: entry_sp,
+                });
+            }
+            Some(Stmt::Let {
+                mutable: false,
+                name,
+                ty,
+                value: Expr {
+                    kind: ExprKind::Ident(tmp),
+                    span: tmp_ref_sp,
+                },
+                span: sp,
+            })
+        }
+    }
+
     fn parse_stmt(&mut self) -> Option<Stmt> {
         let sp = self.peek().span;
         match self.peek().kind.clone() {
@@ -1541,6 +1729,9 @@ impl<'a> Parser<'a> {
                     None
                 };
                 self.expect(TokenKind::Eq, "'='");
+                if self.peek().kind == TokenKind::LBrace {
+                    return self.parse_let_map_lit(mutable, name, ty, sp);
+                }
                 let value = self.parse_expr()?;
                 Some(Stmt::Let {
                     mutable,
@@ -2542,6 +2733,9 @@ impl<'a> Parser<'a> {
                             diags: Vec::new(),
                             no_struct_lit: false,
         no_as_cast: false,
+        pending_before: Vec::new(),
+        pending_after: Vec::new(),
+        synth_counter: 0,
                         };
                         let expr = sub_parser.parse_expr();
                         if !sub_parser.diags.is_empty() {
