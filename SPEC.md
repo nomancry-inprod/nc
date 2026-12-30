@@ -500,3 +500,29 @@ Implemented `E2xx_*` diagnostic codes present in `src/` that were not yet named 
 
 ### Multi-Package Workspaces
 - A root `nc.toml` containing `[workspace]` with `members = [...]` (supporting glob patterns and `exclude`) enables `nc check --workspace`, `nc test --workspace`, and `nc build --workspace`.
+
+## List Comprehensions
+
+Syntax:
+- `[expr for x in xs]`
+- `[expr for x in xs if cond]`
+
+Lowered in `src/parser.rs` onto vector method calls with inferred closure parameter and return types:
+- `[expr for x in xs]` -> `xs.map(fn(x) { return expr })`
+- `[expr for x in xs if cond]` -> `xs.filter(fn(x) { return cond }).map(fn(x) { return expr })`
+
+The iterable expression is parsed with `parse_expr_no_struct()`. Range literals (`0..5`) are not yet supported as comprehension iterables. Standard list literals `[a, b]` are unchanged when `for` does not follow the first expression.
+
+## Contextual `with` Statements
+
+Syntax:
+`with expr as [mut] name (, expr as [mut] name)* { body }`
+
+Lowering in `src/parser.rs`:
+- Desugars bindings in reverse order into nested `Stmt::Scope` blocks.
+- Each scope emits `let [mut] name = expr`, `defer name.close()`, and the inner body or next nested scope.
+- Multiple bindings close in strict LIFO order (last acquired closes first).
+
+Parsing rules:
+- `with` is contextual, not a reserved keyword. Identifiers such as `let with = 42` remain valid.
+- Each header resource expression is parsed with `no_as_cast = true` and `parse_expr_no_struct()` so `as` in the header binds the resource variable instead of parsing as a type cast. Parenthesized expressions reset `no_as_cast` so casts like `with (x as i64) as y { ... }` parse cleanly.

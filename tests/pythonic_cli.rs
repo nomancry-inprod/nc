@@ -122,3 +122,71 @@ fn direct_missing_script_rejected() {
         .expect("execute nc missing.nc");
     assert!(!out.status.success(), "expected non-zero exit on missing script");
 }
+
+#[test]
+fn eval_ignores_semicolon_inside_line_comment() {
+    let out = Command::new(nc_bin())
+        .args([
+            "-c",
+            "// comment; print(\"BAD\")\nprint(\"ok\")",
+            "--backend",
+            "c99",
+        ])
+        .output()
+        .expect("execute nc -c with comment containing semicolon");
+    assert!(
+        out.status.success(),
+        "nc -c failed:\nstdout: {}\nstderr: {}",
+        stdout_norm(&out),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(stdout_norm(&out), "ok\n");
+}
+
+#[test]
+fn eval_preserves_semicolon_inside_nested_fstring_quotes() {
+    let out = Command::new(nc_bin())
+        .args([
+            "-c",
+            r#"let s = f"x={"a;b"}"; print(s)"#,
+            "--backend",
+            "c99",
+        ])
+        .output()
+        .expect("execute nc -c with nested f-string quotes");
+    assert!(
+        out.status.success(),
+        "nc -c failed:\nstdout: {}\nstderr: {}",
+        stdout_norm(&out),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(stdout_norm(&out), "x=a;b\n");
+}
+
+#[test]
+fn eval_unknown_flag_before_code_rejected() {
+    let out = Command::new(nc_bin())
+        .args(["-c", "--no-such-flag", r#"print("hi")"#])
+        .output()
+        .expect("execute nc -c with unknown flag before code");
+    assert!(!out.status.success(), "expected non-zero exit for unknown flag");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        stderr.contains("unknown eval option"),
+        "expected unknown eval option error, got:\n{stderr}"
+    );
+}
+
+#[test]
+fn flag_ending_in_dot_nc_not_forwarded_as_script() {
+    let out = Command::new(nc_bin())
+        .arg("--bad.nc")
+        .output()
+        .expect("execute nc --bad.nc");
+    assert!(!out.status.success(), "expected non-zero exit for --bad.nc");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        stderr.contains("unknown flag"),
+        "expected unknown flag error, got:\n{stderr}"
+    );
+}
