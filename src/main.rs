@@ -25,6 +25,12 @@ mod dap;
 mod diag;
 mod doc;
 mod fmt;
+#[allow(dead_code)]
+mod fn_cache;
+#[allow(dead_code)]
+mod fn_dep_graph;
+#[allow(dead_code)]
+mod fn_emit_plan;
 mod fuzz;
 mod fuzz_evil;
 mod lexer;
@@ -41,12 +47,22 @@ mod mcp;
 mod mldsa_host;
 mod model_check;
 mod mono;
+#[allow(dead_code)]
+mod native_ir;
 mod native_spec;
+#[allow(dead_code)]
+mod native_x64;
 mod no_heap;
 mod parser;
 mod perceus_opt;
 mod loop_guard;
 mod range_opt;
+#[allow(dead_code)]
+mod replay_diff;
+#[allow(dead_code)]
+mod replay_record;
+#[allow(dead_code)]
+mod replay_scrub;
 mod pkg;
 mod policy;
 mod prove;
@@ -56,6 +72,10 @@ mod publish;
 mod semantic_diff;
 #[allow(dead_code)]
 mod snapshot;
+#[allow(dead_code)]
+mod test_gen;
+#[allow(dead_code)]
+mod test_gen_prop;
 mod registry;
 mod repair;
 mod resolver;
