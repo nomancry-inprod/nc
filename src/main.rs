@@ -53,6 +53,7 @@ mod tiers;
 mod simd;
 mod tester;
 mod typegraph;
+mod validated;
 mod workspace;
 
 use std::env;
@@ -5573,6 +5574,7 @@ fn main() {
                                     name: String::new(),
                                     imports: Vec::new(),
                                     opaque_types: Vec::new(),
+            validated_types: Vec::new(),
                                     links: Vec::new(),
                                     structs: Vec::new(),
                                     enums: Vec::new(),
@@ -5605,6 +5607,7 @@ fn main() {
                                     name: String::new(),
                                     imports: Vec::new(),
                                     opaque_types: Vec::new(),
+            validated_types: Vec::new(),
                                     links: Vec::new(),
                                     structs: Vec::new(),
                                     enums: Vec::new(),

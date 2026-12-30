@@ -47,6 +47,8 @@ macro route_table!($($entry),*) {
 
 // ---- Domain Models ----
 
+type TaskId = i64 where self > 0
+
 #[derive(Json, Default)]
 pub struct ErrorEnvelope {
     code: str,
@@ -148,21 +150,6 @@ fn hash_task_list(tasks: vec[WorkItem]) -> str {
         i = i + 1
     }
     return f"{acc}"
-}
-
-fn parse_positive_id(raw: str) -> opt[i64] {
-    if str_len(raw) == 0 || str_len(raw) > 18 {
-        return None
-    }
-    match json_parse_i64(raw) {
-        Ok(id) => {
-            if id > 0 {
-                return Some(id)
-            }
-            return None
-        }
-        Err(_) => return None,
-    }
 }
 
 // ---- In-Memory Fallback Store (thread-safe via 1-slot channel) ----
@@ -574,17 +561,17 @@ fn dispatch(app: App, req: Request) -> Response
     if hit.index == 4 || hit.index == 5 || hit.index == 6 {
         match path_param(hit, "id") {
             Some(raw_id) => {
-                match parse_positive_id(trust(raw_id)) {
-                    Some(id) => {
+                match TaskId.parse(raw_id) {
+                    Ok(id) => {
                         if hit.index == 4 {
-                            return handle_get_task(app, id)
+                            return handle_get_task(app, id.raw())
                         }
                         if hit.index == 5 {
-                            return handle_patch_task(app, id, req.body)
+                            return handle_patch_task(app, id.raw(), req.body)
                         }
-                        return handle_delete_task(app, id)
+                        return handle_delete_task(app, id.raw())
                     }
-                    None => return err_bad_request("id must be a positive integer"),
+                    Err(_) => return err_bad_request("id must be a positive integer"),
                 }
             }
             None => return route_error(hit),
