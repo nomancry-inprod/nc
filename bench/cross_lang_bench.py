@@ -2,9 +2,9 @@
 """Cross-language benchmark harness: Nomancry vs configurable peer languages.
 
 Compiles and runs matched workloads (by default `hello`, `collatz`, `dot2d`,
-`str_concat`, `str_search`), verifies identical stdout across every enabled
-language, measures peak RSS per run, and writes both a JSON results file and a
-concise Markdown report.
+`str_concat`, `str_search`, `str_search_absent`, `str_search_dense`), verifies
+identical stdout across every enabled language, measures peak RSS per run, and
+writes both a JSON results file and a concise Markdown report.
 
 Peer languages are configured via LANGUAGE_SPECS below and selected at runtime
 with `--langs` (default: every language in LANGUAGE_SPECS). A language is only enabled when its
@@ -37,7 +37,16 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_WORKLOADS = ["hello", "collatz", "dot2d", "str_concat", "str_search"]
+DEFAULT_WORKLOADS = [
+    "hello",
+    "collatz",
+    "dot2d",
+    "str_concat",
+    # Search speed depends heavily on the data, so one pattern alone misleads.
+    "str_search",
+    "str_search_absent",
+    "str_search_dense",
+]
 DEFAULT_NC = str(
     REPO_ROOT / "target" / "release" / ("nc.exe" if os.name == "nt" else "nc")
 )
@@ -512,7 +521,8 @@ def render_markdown(data: dict[str, Any]) -> str:
         "",
         "- Below 1.00x means Nomancry was faster. Differences smaller than the spread below are noise.",
         "- Nomancry traps on integer overflow. C, C++, Go and default Rust do not check it, so `Rust (overflow checks)` is the like-for-like Rust column for integer loops.",
-        "- Every language uses its own idiomatic growable string for `str_concat` (`strings.Builder` in Go, `std::string` in C++, a doubling buffer in C) and its standard substring search for `str_search`; `str_search` builds its haystack once before timing only repeated searches.",
+        "- Every language uses its own idiomatic growable string for `str_concat` (`strings.Builder` in Go, `std::string` in C++, a doubling buffer in C) and its standard substring search for the `str_search` workloads.",
+        "- The `str_search` workloads run 10,000 failed searches over a 160,000-byte repeating string and differ only in data. The needle's first byte occurs once every 8 bytes in `str_search`, never in `str_search_absent`, and twice every 8 bytes in `str_search_dense`. Standard libraries react very differently to this, so read the three rows together; none of them is a general search speed. Building the string once is included in the time.",
         "- `hello` measures process startup only. It is not a language speed result.",
         "- Times are whole-process wall-clock. Languages run in rotation within each round, so machine drift affects all of them.",
         "- Peak memory comes from a separate untimed run: `VmHWM` on Linux, `PeakWorkingSetSize` on Windows, `n/a` elsewhere.",

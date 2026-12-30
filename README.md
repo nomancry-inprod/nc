@@ -265,12 +265,18 @@ The [cross-language benchmark](bench/CROSS_LANG.md) compares version 4.0.0 with 
 
 | Workload | C99 | Rust | Rust, overflow checks | Go | C++ |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Integer loop (`collatz`) | 1.37x | 1.31x | 0.74x | 0.80x | 1.37x |
-| Nested loop (`dot2d`) | 1.04x | 1.12x | 0.74x | 0.80x | 1.11x |
-| String append (`str_concat`) | 1.14x | 1.12x | 1.13x | 0.30x | 0.26x |
-| Substring search (`str_search`) | 0.11x | 1.25x | 1.30x | 0.04x | 0.07x |
+| Integer loop (`collatz`) | 1.31x | 1.29x | 0.71x | 0.85x | 1.33x |
+| Nested loop (`dot2d`) | 1.18x | 1.16x | 1.02x | 1.20x | 1.17x |
+| String append (`str_concat`) | 1.47x | 1.13x | 1.08x | 0.34x | 0.27x |
+| Search, first byte every 8 bytes (`str_search`) | 0.11x | 1.07x | 1.03x | 0.03x | 0.06x |
+| Search, first byte absent (`str_search_absent`) | 0.93x | 1.46x | 1.48x | 1.67x | 1.55x |
+| Search, first byte twice every 8 bytes (`str_search_dense`) | 0.11x | 1.41x | 1.34x | 0.37x | 0.03x |
 
-On integer loops NC is faster than overflow-checked Rust (`0.74x`) and Go (`0.80x`). With automatic loop `str_concat` lowering to stack-local `nc_strbuf_t`, `str_concat` is **1.14x vs C99**, **1.12x vs Rust**, **3.3x faster than Go**, and **3.9x faster than C++**. With loop-variant needle rotation (preventing `LICM` hoisting), AVX2 `str_search` is **9.3x faster than C99 `strstr`**, **1.25x vs Rust**, **28x faster than Go**, and **13.6x faster than C++**. For a whole backend with PostgreSQL, see the [comparison with Go and Rust](bench/backend_api/README.md).
+On `collatz`, NC is slower than C and default Rust, and faster than overflow-checked Rust and Go. On `dot2d` it matches overflow-checked Rust and is slower than the rest. String append is slower than C, close to Rust, and faster than Go and C++.
+
+Substring search depends on the data. NC took 70 to 85 ms on all three patterns, while Go ranged from 51 to 2242 ms and C++ from 55 to 2956 ms. NC is far faster than Go and C++ when the needle's first byte is common in the text, slower than both when it is absent, and behind Rust on two of the three patterns. These builds target the baseline CPU, so NC's search uses SSE2 here, not its AVX2 path.
+
+Timings on this laptop vary between runs, so check the spread in the report before relying on small differences. For a whole backend with PostgreSQL, see the [comparison with Go and Rust](bench/backend_api/README.md).
 
 First-class `extern "C"` FFI runs at **0.92x-0.97x native C99** ([report](bench/WAVE16_FFI_BENCHMARK.md)), and the C10K `epoll` server sustains **219,555.8 req/s** while holding 10,000 idle sockets and **81,603.3 req/s** over live TLS 1.3 ([C10K report](bench/WAVE16_C10K_BENCHMARK.md), [soak report](bench/PRODUCTION_SOAK_REPORT.md)).
 
