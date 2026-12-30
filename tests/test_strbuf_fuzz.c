@@ -414,18 +414,20 @@ static void test_finish_own(void) {
     CHECK_STR_EQ(empty, "", "finish_own fresh empty");
     nc_str_dec(empty);
 
-    /* Non-empty buffer, verify non-destructive ownership */
+    /* Non-empty buffer, verify zero-copy move ownership and reset */
     CHECK(nc_strbuf_push(&sb, "alpha", 5u) == 0, "push alpha");
     char* o1 = nc_strbuf_finish_own(&sb);
     CHECK_STR_EQ(o1, "alpha", "finish_own alpha");
+    CHECK(nc_strbuf_len(&sb) == 0u, "sb empty after finish_own");
 
     CHECK(nc_strbuf_push(&sb, "-beta", 5u) == 0, "push -beta");
     char* o2 = nc_strbuf_finish_own(&sb);
-    CHECK_STR_EQ(o1, "alpha", "o1 unaffected after more push");
-    CHECK_STR_EQ(o2, "alpha-beta", "finish_own alpha-beta");
+    CHECK_STR_EQ(o1, "alpha", "o1 unaffected after reuse");
+    CHECK_STR_EQ(o2, "-beta", "finish_own -beta after reuse");
+    CHECK(nc_strbuf_len(&sb) == 0u, "sb empty after second finish_own");
 
     nc_strbuf_reset(&sb);
-    CHECK_STR_EQ(o2, "alpha-beta", "o2 unaffected after reset");
+    CHECK_STR_EQ(o2, "-beta", "o2 unaffected after reset");
 
     char* o3 = nc_strbuf_finish_own(&sb);
     CHECK_STR_EQ(o3, "", "finish_own after reset");
@@ -508,12 +510,13 @@ static void test_fuzz_random_sequences(void) {
                     ref_reset(&ref);
                 }
             } else if (op == 5u) {
-                /* finish_own snapshot check */
+                /* finish_own moves ownership and resets sb */
                 char* own = nc_strbuf_finish_own(&sb);
                 if (!own || (ref.len > 0u && memcmp(own, ref.data, ref.len) != 0) || own[ref.len] != '\0') {
                     mismatch_count++;
                 }
                 nc_str_dec(own);
+                ref_reset(&ref);
             } else {
                 /* to_str snapshot check */
                 char* ts = nc_strbuf_to_str(&sb);
