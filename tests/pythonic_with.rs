@@ -211,3 +211,83 @@ pub fn main() -> i64 {
     let out = check_nc("bad_block", src);
     assert!(!out.status.success(), "expected parse error for missing '{{'");
 }
+
+#[test]
+fn with_allows_linear_struct_access_before_deferred_close() {
+    let src = r#"mod with_linear_ok
+
+linear struct FileGuard {
+    fd: i64,
+}
+
+trait Closer {
+    fn close(g: FileGuard) uses [IO]
+}
+
+impl Closer for FileGuard {
+    fn close(g: FileGuard) uses [IO] {
+        print(f"close_linear:{g.fd}")
+    }
+}
+
+fn open_file(fd: i64) -> FileGuard {
+    return FileGuard { fd: fd }
+}
+
+pub fn main() -> i64 uses [IO] {
+    with open_file(9) as f {
+        print(f"fd={f.fd}")
+    }
+    return 0
+}
+"#;
+    let out = run_nc("linear_ok", src);
+    assert!(
+        out.status.success(),
+        "nc run failed:\nstdout: {}\nstderr: {}",
+        stdout_norm(&out),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(stdout_norm(&out), "fd=9\nclose_linear:9\n");
+}
+
+#[test]
+fn with_rejects_moving_linear_struct_before_deferred_close() {
+    let src = r#"mod with_linear_bad_move
+
+linear struct FileGuard {
+    fd: i64,
+}
+
+trait Closer {
+    fn close(g: FileGuard)
+}
+
+impl Closer for FileGuard {
+    fn close(g: FileGuard) {}
+}
+
+fn consume(g: FileGuard) {}
+
+fn open_file(fd: i64) -> FileGuard {
+    return FileGuard { fd: fd }
+}
+
+pub fn main() -> i64 {
+    with open_file(9) as f {
+        consume(f)
+    }
+    return 0
+}
+"#;
+    let out = check_nc("linear_bad_move", src);
+    assert!(
+        !out.status.success(),
+        "expected E219_USE_AFTER_MOVE when body consumes linear resource owned by defer"
+    );
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        stderr.contains("E219"),
+        "expected E219 diagnostic, got:\n{stderr}"
+    );
+}

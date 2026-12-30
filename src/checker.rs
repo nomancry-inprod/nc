@@ -5496,8 +5496,16 @@ impl<'a> FnChecker<'a> {
                 }
                 self.scopes.push(HashMap::new());
                 self.intervals.push(HashMap::new());
+                let mut deferred: Vec<&Stmt> = Vec::new();
                 for s in body {
-                    self.check_stmt(s);
+                    if let Stmt::Defer { body: defer_body, .. } = s {
+                        deferred.push(defer_body.as_ref());
+                    } else {
+                        self.check_stmt(s);
+                    }
+                }
+                for defer_body in deferred.into_iter().rev() {
+                    self.check_stmt(defer_body);
                 }
                 self.intervals.pop();
                 self.scopes.pop();
