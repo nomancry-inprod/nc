@@ -4273,15 +4273,14 @@ static inline void nc_map_index_del(uint64_t* index, int64_t icap, uint64_t pos)
         NAME##_dec(m); \
         return copy; \
     } \
-    /* The entry number of `key`, or -1. */ \
-    static inline int64_t NAME##_find(NAME m, K key) { \
+    /* The entry number of `key` with precomputed hash `h`, or -1. */ \
+    static inline int64_t NAME##_find_h(NAME m, K key, uint32_t h) { \
         if (!m->index) { \
             for (int64_t i = 0; i < m->len; i++) { \
                 if (EQ_FN(m->entries[i].key, key)) return i; \
             } \
             return -1; \
         } \
-        uint32_t h = EQ_FN##_hash(key); \
         uint64_t mask = (uint64_t)m->icap - 1; \
         for (uint64_t pos = h & mask; m->index[pos]; pos = (pos + 1) & mask) { \
             uint64_t slot = m->index[pos]; \
@@ -4290,8 +4289,18 @@ static inline void nc_map_index_del(uint64_t* index, int64_t icap, uint64_t pos)
         } \
         return -1; \
     } \
-    /* Adds the last entry to the index, building or doubling it when due. */ \
-    static inline void NAME##_index_last(NAME m) { \
+    /* The entry number of `key`, or -1. */ \
+    static inline int64_t NAME##_find(NAME m, K key) { \
+        if (!m->index) { \
+            for (int64_t i = 0; i < m->len; i++) { \
+                if (EQ_FN(m->entries[i].key, key)) return i; \
+            } \
+            return -1; \
+        } \
+        return NAME##_find_h(m, key, EQ_FN##_hash(key)); \
+    } \
+    /* Adds the last entry to the index using precomputed hash `h`. */ \
+    static inline void NAME##_index_last_h(NAME m, uint32_t h) { \
         if (!m->index) { \
             if (m->len <= NC_MAP_LINEAR_MAX) return; \
             nc_map_seed_once(); \
@@ -4314,13 +4323,14 @@ static inline void nc_map_index_del(uint64_t* index, int64_t icap, uint64_t pos)
             m->index = bigger; \
             m->icap *= 2; \
         } \
-        nc_map_index_put(m->index, m->icap, ((uint64_t)EQ_FN##_hash(m->entries[m->len - 1].key) << 32) | (uint64_t)m->len); \
+        nc_map_index_put(m->index, m->icap, ((uint64_t)h << 32) | (uint64_t)m->len); \
     } \
     static inline NAME NAME##_set(NAME m, K key, V val) { \
         /* Retained first: if val reaches m, m is then shared and gets copied. */ \
         VAL_INC(val); \
         m = NAME##_ensure_unique(m); \
-        int64_t at = NAME##_find(m, key); \
+        uint32_t h = m->index ? EQ_FN##_hash(key) : 0u; \
+        int64_t at = m->index ? NAME##_find_h(m, key, h) : NAME##_find(m, key); \
         if (at >= 0) { \
             V old = m->entries[at].val; \
             m->entries[at].val = val; \
@@ -4338,7 +4348,7 @@ static inline void nc_map_index_del(uint64_t* index, int64_t icap, uint64_t pos)
         m->entries[m->len].key = key; \
         m->entries[m->len].val = val; \
         m->len++; \
-        NAME##_index_last(m); \
+        NAME##_index_last_h(m, h); \
         return m; \
     } \
     static inline OPT_V NAME##_get(NAME m, K key) { \
@@ -11511,17 +11521,27 @@ static inline int nc_strbuf_push_cstr(nc_strbuf* sb, const char* s) {
     return nc_strbuf_push(sb, s, strlen(s));
 }
 
-static inline char* nc_strbuf_finish_own(const nc_strbuf* sb) {
+static inline char* nc_strbuf_finish_own(nc_strbuf* sb) {
     if (!sb || sb->magic != NC_STRBUF_MAGIC) return NULL;
     if (sb->len == SIZE_MAX) return NULL;
-    size_t cap = sb->len + 1u;
-    char* out = (char*)malloc(cap);
-    if (!out) nc_oom();
-    if (sb->len > 0u && sb->data) {
-        memcpy(out, sb->data, sb->len);
+    if (!sb->data || sb->len == 0u) {
+        free(sb->data);
+        sb->data = NULL;
+        sb->len = 0u;
+        sb->cap = 0u;
+        char* empty = (char*)malloc(1u);
+        if (!empty) nc_oom();
+        empty[0] = '\0';
+        return nc_str_own_cap(empty, 0u, 1u);
     }
-    out[sb->len] = '\0';
-    return nc_str_own_cap(out, sb->len, cap);
+    char* owned = sb->data;
+    size_t len = sb->len;
+    size_t cap = sb->cap;
+    owned[len] = '\0';
+    sb->data = NULL;
+    sb->len = 0u;
+    sb->cap = 0u;
+    return nc_str_own_cap(owned, len, cap);
 }
 
 static inline void nc_strbuf_free(nc_strbuf* sb) {
