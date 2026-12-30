@@ -7742,11 +7742,12 @@ fn split_eval_stmts(input: &str) -> Vec<&str> {
 
 fn cmd_eval(args: &[String]) -> i32 {
     if args.is_empty() {
-        eprintln!("usage: nc -c \"<code>\" [--backend <auto|cranelift|c99>]");
+        eprintln!("usage: nc -c \"<code>\" [--backend <auto|cranelift|c99>] [--allow <caps>] [--deny <caps>] [--os-sandbox]");
         return 1;
     }
     let mut code: Option<&str> = None;
     let mut backend = Backend::Auto;
+    let mut policy_args: Vec<String> = Vec::new();
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
@@ -7762,6 +7763,15 @@ fn cmd_eval(args: &[String]) -> i32 {
             }
             "--jit" => {
                 backend = Backend::Cranelift;
+                i += 1;
+            }
+            "--allow" | "--deny" | "--sandbox-ro" | "--sandbox-rw" if i + 1 < args.len() => {
+                policy_args.push(args[i].clone());
+                policy_args.push(args[i + 1].clone());
+                i += 2;
+            }
+            "--os-sandbox" | "--os-sandbox-strict" => {
+                policy_args.push(args[i].clone());
                 i += 1;
             }
             "--" if i + 1 < args.len() && code.is_none() => {
@@ -7783,7 +7793,7 @@ fn cmd_eval(args: &[String]) -> i32 {
         }
     }
     let Some(raw) = code else {
-        eprintln!("usage: nc -c \"<code>\" [--backend <auto|cranelift|c99>]");
+        eprintln!("usage: nc -c \"<code>\" [--backend <auto|cranelift|c99>] [--allow <caps>] [--deny <caps>] [--os-sandbox]");
         return 1;
     };
     let trimmed = raw.trim();
@@ -7802,6 +7812,46 @@ fn cmd_eval(args: &[String]) -> i32 {
         s.push_str("}\n");
         s
     };
+    if !policy_args.is_empty() {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let tmp_nc = env::temp_dir().join(format!("nc_eval_{}_{}.nc", std::process::id(), nanos));
+        if let Err(e) = fs::write(&tmp_nc, &wrapped) {
+            eprintln!("failed to write temp eval file: {}", e);
+            return 1;
+        }
+        let backend_str = match backend {
+            Backend::Auto => "auto",
+            Backend::Cranelift => "cranelift",
+            Backend::C99 => "c99",
+        };
+        let exe = match env::current_exe() {
+            Ok(p) => p,
+            Err(e) => {
+                let _ = fs::remove_file(&tmp_nc);
+                eprintln!("failed to locate nc executable: {}", e);
+                return 1;
+            }
+        };
+        let rc = match Command::new(exe)
+            .arg("run")
+            .arg(&tmp_nc)
+            .arg("--backend")
+            .arg(backend_str)
+            .args(&policy_args)
+            .status()
+        {
+            Ok(st) => st.code().unwrap_or(1),
+            Err(e) => {
+                eprintln!("failed to run eval subprocess: {}", e);
+                1
+            }
+        };
+        let _ = fs::remove_file(&tmp_nc);
+        return rc;
+    }
     match repl_check_source(&wrapped) {
         Ok((module, type_info)) => match repl_eval_module(&module, &type_info, backend) {
             Ok(out) => {
