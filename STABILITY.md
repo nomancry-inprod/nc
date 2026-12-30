@@ -1,6 +1,5 @@
 # Nomancry Stability & Compatibility Policy (`STABILITY.md`)
 
-> **Status:** Package tier policy for **ROADMAP Phase D #18** (Formal language spec & stability guarantee).
 > **Repository baseline:** `nc` crate version `4.0.0` (`Cargo.toml`, `112 stable, 6 experimental; 18 runtime/product surfaces`).
 
 This document defines Nomancry's stability tiers, Semantic Versioning (SemVer 2.0.0) rules, breaking-change boundaries, error-code compatibility, and deprecation policy.
@@ -8,8 +7,6 @@ This document defines Nomancry's stability tiers, Semantic Versioning (SemVer 2.
 ---
 
 ## 1. Stability Tiers
-
-For the six Cranelift backend promotion gates, see [`docs/backend-promotion.md`](docs/backend-promotion.md), and for the supplemental tier overview, see [`docs/package-tiers.md`](docs/package-tiers.md).
 
 The terms in this section apply to individual packages as well as selected runtime and product surfaces. **Stable** means the listed package passed every promotion gate below; it does not certify deployments, operational readiness, or security beyond the tested scope. **Experimental** is the default and means no compatibility promise is made. `packages/TIERS.toml` is the machine-readable source of truth; package manifests are deliberately unchanged because manifest contents contribute to package tree checksums and registry signatures.
 

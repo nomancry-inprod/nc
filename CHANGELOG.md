@@ -1,7 +1,6 @@
 # Changelog
 
-All notable changes to `nc` (`nc`) are documented here.
-For the full historical changelog across earlier releases, see [`docs/changelog.md`](docs/changelog.md).
+All notable changes to `nc` (Nomancry) are documented here.
 
 ## [Unreleased]
 
@@ -216,8 +215,6 @@ Tag `v3.2.0` @ `c738dd4` (shallow clone; commits prior to `f7663be` are not pres
 
 ## [v2.8.0] - 2026-12-23
 
-Release notes: [`docs/RELEASE_NOTES_v2.8.0.md`](docs/RELEASE_NOTES_v2.8.0.md)
-
 ### Added (Wave 2, PR #111, `68204bb`)
 - **Signed package revocation (`nc yank`)**: ML-DSA-65 signed, immutable sibling `<version>.yank` records bound to `record_sha256` and the original schema-2+ publisher key (`src/publish.rs`, `src/registry.rs`, `src/lockfile.rs`, `src/resolver.rs`).
 - **Yanked lockfile warnings (`W252_PKG_YANKED`)**: `nc audit` detects yanked dependencies in `nc.lock` and emits SARIF `"level":"warning"` diagnostics (`src/audit.rs`).
@@ -240,4 +237,4 @@ Release notes: [`docs/RELEASE_NOTES_v2.8.0.md`](docs/RELEASE_NOTES_v2.8.0.md)
 - **CLI/UX**: reject unknown flags in `emit-c` and top-level, clearer struct comma diagnostic, `vec.at` hint, and octal-escaping control bytes in `c_escape`.
 
 ## [v2.7.0]
-- See [`docs/changelog.md#v270`](docs/changelog.md#v270) for v2.7.0 and earlier release history.
+- Earlier release history (v2.7.0 and prior) is available in git history.
