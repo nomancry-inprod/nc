@@ -64,7 +64,7 @@ It prints `hello from my_app`.
 - **Homebrew, on macOS and Linux:** `brew install nomancry-inprod/tap/nc`
 - **Scoop, on Windows:** `scoop bucket add nomancry-inprod https://github.com/nomancry-inprod/scoop-bucket`, then `scoop install nc`
 - **Prebuilt binaries:** [GitHub Releases](https://github.com/nomancry-inprod/nomancry/releases/latest) has Linux and macOS builds for x86-64 and arm64, and Windows for x86-64.
-- **From source, with Cargo:** `cargo install --locked --git https://github.com/nomancry-inprod/nomancry --tag v4.3.0 nc`
+- **From source, with Cargo:** `cargo install --locked --git https://github.com/nomancry-inprod/nomancry --tag v4.4.0 nc`
 - **GitHub Actions:** `uses: nomancry-inprod/setup-nc@2e74ff0d5298aa0c33d4b4d3bab0555cb6389bef`. The [action's](https://github.com/nomancry-inprod/setup-nc) `v1` tag is out of date and can't install NC 3.6.0.
 - **VS Code:** download the `.vsix` from [Releases](https://github.com/nomancry-inprod/nomancry/releases/latest). See the [extension guide](editors/vscode/README.md).
 
@@ -300,7 +300,7 @@ On the deterministic 2D physics + offscreen framebuffer suite ([`bench/run_bench
 
 - [Getting started](https://nomancry-inprod.github.io/nomancry/getting-started) and [tutorial](https://nomancry-inprod.github.io/nomancry/tutorial)
 - [Language specification](SPEC.md)
-- Current release: `v4.3.0` ([release notes: v4.3.0](docs/RELEASE_NOTES_v4.3.0.md)) and [Changelog](CHANGELOG.md)
+- Current release: `v4.4.0` ([release notes](https://github.com/nomancry-inprod/nomancry/releases/tag/v4.4.0)) and [Changelog](CHANGELOG.md)
 - Deployment and integration guides: [Cross-Compilation](docs/CROSS_COMPILATION.md) · [Crypto Audit Package](docs/CRYPTO_AUDIT_PACKAGE.md)
 - [Guide for agents working on the compiler](AGENTS.md)
 - [AI agent skills (`ncp-skills`)](https://github.com/nomancry-inprod/ncp-skills): `SKILL.md` guides and [`llms.txt`](https://github.com/nomancry-inprod/ncp-skills/blob/main/llms.txt) for AI coding agents writing, auditing, and shipping NC code
