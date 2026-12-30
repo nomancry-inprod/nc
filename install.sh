@@ -7,11 +7,12 @@
 #   nc-macos-arm64.tar.gz    (aarch64-apple-darwin)
 #   nc-macos-x86_64.tar.gz   (x86_64-apple-darwin)
 #   nc-windows-x86_64.zip    (x86_64-pc-windows-msvc)
-#   SHA256SUMS                   (sha256sum output for all release archives)
+#   SHA256SUMS               (sha256sum output for all release archives)
 
 set -eu
 
 REPO="nomancry-inprod/nomancry"
+GITHUB_BASE_URL="${NC_GITHUB_BASE_URL:-https://github.com}"
 DEFAULT_VERSION="latest"
 DEFAULT_PREFIX="${HOME:-/usr/local}/.local"
 
@@ -20,26 +21,35 @@ usage() {
 Usage: install.sh [OPTIONS]
 
 Install the Nomancry compiler binary from official GitHub Releases.
+If no prebuilt binary is published for the current platform (HTTP 404), the
+installer automatically falls back to building the requested release tag from
+source with cargo.
 
 Options:
-  --version <ver>   Release version to install (e.g. 3.2.0, v3.2.0, or latest)
-                    [default: latest; env: NC_VERSION]
-  --prefix <dir>    Installation prefix; binary goes to <dir>/bin/nc
-                    [default: $HOME/.local; env: NC_PREFIX]
-  --dry-run         Print the resolved target, URLs, and install plan without
-                    downloading or modifying any files
-  --insecure        Allow installation if SHA-256 verification cannot be
-                    performed (NOT recommended)
-  -h, --help        Show this help message and exit
+  --version <ver>    Release version to install (e.g. 4.4.0, v4.4.0, or latest)
+                     [default: latest; env: NC_VERSION]
+  --prefix <dir>     Installation prefix; binary goes to <dir>/bin/nc
+                     [default: $HOME/.local; env: NC_PREFIX]
+  --from-source      Build and install from source using cargo
+  --no-modify-path   Do not edit shell profile files to add <prefix>/bin to PATH
+                     [env: NC_NO_MODIFY_PATH=1]
+  --dry-run          Print the resolved target, URLs, and install plan without
+                     downloading or modifying any files
+  --insecure         Allow installation if SHA-256 verification cannot be
+                     performed (NOT recommended)
+  -q, --quiet        Suppress informational output (errors still print)
+  -h, --help         Show this help message and exit
 
 Examples:
-  curl -fsSL https://github.com/nomancry-inprod/nomancry/releases/latest/download/install.sh | sh
-  sh install.sh --version v3.2.0 --prefix /usr/local
+  curl -fsSL https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.sh | sh
+  sh install.sh --version v4.4.0 --prefix /usr/local
+  sh install.sh --from-source --prefix "$HOME/.local"
   sh install.sh --dry-run
 EOF
 }
 
 log() {
+    [ "${QUIET:-0}" -eq 0 ] || return 0
     printf 'nc-install: %s\n' "$*" >&2
 }
 
@@ -121,20 +131,183 @@ find_downloader() {
 }
 
 download_file() {
-    downloader="$1"
-    url="$2"
-    dest="$3"
-    case "$downloader" in
+    dl_tool="$1"
+    dl_url="$2"
+    dl_dest="$3"
+    case "$dl_tool" in
         curl)
-            curl -fsSL --proto '=https' --tlsv1.2 -o "$dest" "$url"
+            case "$dl_url" in
+                https://*)
+                    curl -fsSL --proto '=https' --tlsv1.2 -o "$dl_dest" "$dl_url"
+                    ;;
+                *)
+                    curl -fsSL -o "$dl_dest" "$dl_url"
+                    ;;
+            esac
             ;;
         wget)
-            wget -qO "$dest" "$url"
+            wget -qO "$dl_dest" "$dl_url"
             ;;
         *)
-            die "unknown downloader: $downloader"
+            die "unknown downloader: $dl_tool"
             ;;
     esac
+}
+
+# Downloads a release asset and returns 44 specifically on HTTP 404.
+download_asset_checked() {
+    dl_tool="$1"
+    dl_url="$2"
+    dl_dest="$3"
+    case "$dl_tool" in
+        curl)
+            case "$dl_url" in
+                https://*)
+                    dl_code="$(curl -sSL --proto '=https' --tlsv1.2 -w '%{http_code}' -o "$dl_dest" "$dl_url" || true)"
+                    ;;
+                *)
+                    dl_code="$(curl -sSL -w '%{http_code}' -o "$dl_dest" "$dl_url" || true)"
+                    ;;
+            esac
+            case "$dl_code" in
+                200) return 0 ;;
+                404) rm -f "$dl_dest"; return 44 ;;
+                *)   rm -f "$dl_dest"; die "failed to download $dl_url (HTTP ${dl_code:-000})" ;;
+            esac
+            ;;
+        wget)
+            dl_err="${dl_dest}.wget.err"
+            if wget --server-response -qO "$dl_dest" "$dl_url" 2>"$dl_err"; then
+                rm -f "$dl_err"
+                return 0
+            fi
+            if grep -qE 'HTTP/[0-9.]+ 404' "$dl_err"; then
+                rm -f "$dl_dest" "$dl_err"
+                return 44
+            fi
+            rm -f "$dl_dest" "$dl_err"
+            die "failed to download $dl_url"
+            ;;
+        *)
+            die "unknown downloader: $dl_tool"
+            ;;
+    esac
+}
+
+resolve_release_tag() {
+    dl_tool="$1"
+    req_ver="$2"
+    if [ "$req_ver" != "latest" ]; then
+        printf '%s' "$req_ver"
+        return 0
+    fi
+    latest_url="$GITHUB_BASE_URL/$REPO/releases/latest"
+    case "$dl_tool" in
+        curl)
+            case "$latest_url" in
+                https://*)
+                    eff_url="$(curl -fsSL --proto '=https' --tlsv1.2 -o /dev/null -w '%{url_effective}' "$latest_url")"
+                    ;;
+                *)
+                    eff_url="$(curl -fsSL -o /dev/null -w '%{url_effective}' "$latest_url")"
+                    ;;
+            esac
+            res_tag="${eff_url##*/}"
+            ;;
+        wget)
+            eff_url="$(wget --max-redirect=0 --server-response -O /dev/null "$latest_url" 2>&1 \
+                | awk 'tolower($1) == "location:" { print $2; exit }' \
+                | tr -d '\r')"
+            res_tag="${eff_url##*/}"
+            ;;
+        *)
+            die "unknown downloader: $dl_tool"
+            ;;
+    esac
+    if [ -z "$res_tag" ] || [ "$res_tag" = "latest" ] || [ "$res_tag" = "releases" ]; then
+        die "could not resolve latest release tag from $latest_url"
+    fi
+    printf '%s' "$res_tag"
+}
+
+require_cargo() {
+    ctx_msg="$1"
+    if command -v cargo >/dev/null 2>&1; then
+        return 0
+    fi
+    case "$(uname -s 2>/dev/null || printf 'unknown')" in
+        Darwin)
+            die "cargo is required to $ctx_msg. Install Rust from https://rustup.rs or install via Homebrew: brew install nomancry-inprod/tap/nc"
+            ;;
+        *)
+            die "cargo is required to $ctx_msg. Install Rust from https://rustup.rs"
+            ;;
+    esac
+}
+
+install_binary_file() {
+    src_file="$1"
+    dst_dir="$2"
+    dst_path="$3"
+    mkdir -p "$dst_dir"
+    staged_file="${dst_path}.tmp.$$"
+    if command -v install >/dev/null 2>&1; then
+        install -m 0755 "$src_file" "$staged_file"
+    else
+        cp "$src_file" "$staged_file"
+        chmod 0755 "$staged_file"
+    fi
+    mv -f "$staged_file" "$dst_path"
+}
+
+verify_installed_bin() {
+    bin_path="$1"
+    if installed_ver="$("$bin_path" --version 2>&1)"; then
+        log "Verified: $installed_ver"
+    else
+        die "installed binary at $bin_path failed to execute (--version check failed)"
+    fi
+}
+
+install_from_source_tag() {
+    src_dl="$1"
+    src_tag="$2"
+    src_tmp="$3"
+    src_bin_name="$4"
+    src_bin_dir="$5"
+    src_install_path="$6"
+
+    require_cargo "build Nomancry $src_tag from source"
+
+    src_url="$GITHUB_BASE_URL/$REPO/archive/refs/tags/$src_tag.tar.gz"
+    src_archive="$src_tmp/nomancry-$src_tag.tar.gz"
+    src_extract="$src_tmp/src"
+    mkdir -p "$src_extract"
+
+    log "Downloading source archive $src_url"
+    download_file "$src_dl" "$src_url" "$src_archive"
+
+    log "Extracting source archive for $src_tag"
+    tar -xzf "$src_archive" -C "$src_extract"
+
+    src_manifest="$(find "$src_extract" -maxdepth 2 -type f -name 'Cargo.toml' | head -n 1 || true)"
+    if [ -z "$src_manifest" ]; then
+        die "source archive for $src_tag did not contain Cargo.toml"
+    fi
+    src_dir="$(dirname "$src_manifest")"
+
+    log "Building Nomancry $src_tag from source with cargo build --release --locked"
+    if [ -f "$src_dir/Cargo.lock" ]; then
+        (cd "$src_dir" && cargo build --release --locked)
+    else
+        (cd "$src_dir" && cargo build --release)
+    fi
+
+    built_bin="$src_dir/target/release/$src_bin_name"
+    [ -f "$built_bin" ] || die "cargo build succeeded but $built_bin was not found"
+
+    install_binary_file "$built_bin" "$src_bin_dir" "$src_install_path"
+    log "Installed binary built from source ($src_tag) to $src_install_path"
 }
 
 find_sha256_tool() {
@@ -215,21 +388,103 @@ extract_archive() {
     esac
 }
 
+configure_path() {
+    target_bin_dir="$1"
+    no_mod="$2"
+
+    case ":${PATH:-}:" in
+        *":$target_bin_dir:"*)
+            return 0
+            ;;
+    esac
+
+    if [ "$no_mod" -eq 1 ] || [ -n "${CI:-}" ] || [ -n "${GITHUB_ACTIONS:-}" ] || [ -z "${HOME:-}" ]; then
+        log "Note: $target_bin_dir is not in your PATH. Add it with:"
+        log "  export PATH=\"$target_bin_dir:\$PATH\""
+        return 0
+    fi
+
+    shell_name="$(basename "${SHELL:-sh}")"
+    host_os="$(uname -s 2>/dev/null || printf 'unknown')"
+    case "$shell_name" in
+        zsh)
+            prof_file="${ZDOTDIR:-$HOME}/.zshrc"
+            prof_shell="zsh"
+            ;;
+        bash)
+            if [ "$host_os" = "Darwin" ] && [ ! -f "$HOME/.bashrc" ]; then
+                prof_file="$HOME/.bash_profile"
+            else
+                prof_file="$HOME/.bashrc"
+            fi
+            prof_shell="bash"
+            ;;
+        fish)
+            prof_file="${XDG_CONFIG_HOME:-$HOME/.config}/fish/config.fish"
+            prof_shell="fish"
+            ;;
+        *)
+            prof_file="$HOME/.profile"
+            prof_shell="sh"
+            ;;
+    esac
+
+    case "$target_bin_dir" in
+        "$HOME"/*)
+            path_expr="\$HOME/${target_bin_dir#"$HOME"/}"
+            ;;
+        *)
+            path_expr="$target_bin_dir"
+            ;;
+    esac
+
+    if [ -f "$prof_file" ] && (grep -Fq "$target_bin_dir" "$prof_file" || grep -Fq "$path_expr" "$prof_file"); then
+        log "PATH entry already present in $prof_file"
+        return 0
+    fi
+
+    mkdir -p "$(dirname "$prof_file")"
+    if [ "$prof_shell" = "fish" ]; then
+        {
+            printf '\n# Added by Nomancry installer\n'
+            printf 'fish_add_path "%s"\n' "$path_expr"
+        } >> "$prof_file"
+    else
+        {
+            printf '\n# Added by Nomancry installer\n'
+            printf 'export PATH="%s:$PATH"\n' "$path_expr"
+        } >> "$prof_file"
+    fi
+    log "Added $target_bin_dir to $prof_file (restart your shell or run: export PATH=\"$target_bin_dir:\$PATH\")"
+}
+
 main() {
     version="${NC_VERSION:-$DEFAULT_VERSION}"
+    version_explicit=0
+    if [ -n "${NC_VERSION:-}" ]; then
+        version_explicit=1
+    fi
     prefix="${NC_PREFIX:-$DEFAULT_PREFIX}"
+    from_source=0
     dry_run=0
     insecure=0
+    QUIET=0
+    no_modify_path=0
+    if [ "${NC_NO_MODIFY_PATH:-0}" = "1" ]; then
+        no_modify_path=1
+    fi
 
     while [ $# -gt 0 ]; do
         case "$1" in
             --version)
                 [ $# -ge 2 ] || die "--version requires a value"
                 version="$2"
+                version_explicit=1
                 shift 2
                 ;;
             --version=*)
                 version="${1#--version=}"
+                version_explicit=1
                 shift
                 ;;
             --prefix)
@@ -241,12 +496,24 @@ main() {
                 prefix="${1#--prefix=}"
                 shift
                 ;;
+            --from-source)
+                from_source=1
+                shift
+                ;;
+            --no-modify-path)
+                no_modify_path=1
+                shift
+                ;;
             --dry-run)
                 dry_run=1
                 shift
                 ;;
             --insecure)
                 insecure=1
+                shift
+                ;;
+            -q|--quiet)
+                QUIET=1
                 shift
                 ;;
             -h|--help)
@@ -264,14 +531,14 @@ main() {
     asset="$(detect_asset)"
 
     if [ "$version" = "latest" ]; then
-        base_url="https://github.com/$REPO/releases/latest/download"
+        base_url="$GITHUB_BASE_URL/$REPO/releases/latest/download"
     else
-        base_url="https://github.com/$REPO/releases/download/$version"
+        base_url="$GITHUB_BASE_URL/$REPO/releases/download/$version"
     fi
 
     archive_url="$base_url/$asset"
     checksums_url="$base_url/SHA256SUMS"
-    bin_dir="$prefix/bin"
+    bin_dir="${prefix%/}/bin"
     case "$asset" in
         *.zip)
             bin_name="nc.exe"
@@ -286,6 +553,7 @@ main() {
     if [ "$dry_run" -eq 1 ]; then
         printf 'Dry run: no files will be downloaded or modified.\n'
         printf '  repo:        %s\n' "$REPO"
+        printf '  mode:        %s\n' "$([ "$from_source" -eq 1 ] && printf 'from-source' || printf 'binary-release')"
         printf '  version:     %s\n' "$version"
         printf '  asset:       %s\n' "$asset"
         printf '  archive URL: %s\n' "$archive_url"
@@ -293,6 +561,33 @@ main() {
         printf '  sha256 tool: %s\n' "$sha_tool"
         printf '  insecure:    %s\n' "$insecure"
         printf '  destination: %s\n' "$install_path"
+        exit 0
+    fi
+
+    if [ "$from_source" -eq 1 ]; then
+        if [ -f "Cargo.toml" ] && [ "$version_explicit" -eq 0 ]; then
+            require_cargo "--from-source installation"
+            log "Building Nomancry from local checkout with cargo build --release"
+            if [ -f "Cargo.lock" ]; then
+                cargo build --release --locked
+            else
+                cargo build --release
+            fi
+            [ -f "target/release/$bin_name" ] || die "cargo build succeeded but target/release/$bin_name was not found"
+            install_binary_file "target/release/$bin_name" "$bin_dir" "$install_path"
+            log "Installed binary built from local source to $install_path"
+        else
+            downloader="$(find_downloader)"
+            tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/nc-install.XXXXXX")"
+            cleanup() {
+                rm -rf "$tmp_dir"
+            }
+            trap cleanup EXIT INT TERM
+            resolved_tag="$(resolve_release_tag "$downloader" "$version")"
+            install_from_source_tag "$downloader" "$resolved_tag" "$tmp_dir" "$bin_name" "$bin_dir" "$install_path"
+        fi
+        verify_installed_bin "$install_path"
+        configure_path "$bin_dir" "$no_modify_path"
         exit 0
     fi
 
@@ -308,7 +603,17 @@ main() {
     verified=0
 
     log "Downloading $archive_url"
-    download_file "$downloader" "$archive_url" "$archive_path"
+    dl_rc=0
+    download_asset_checked "$downloader" "$archive_url" "$archive_path" || dl_rc=$?
+
+    if [ "$dl_rc" -eq 44 ]; then
+        resolved_tag="$(resolve_release_tag "$downloader" "$version")"
+        log "No prebuilt binary ($asset) published for $resolved_tag; falling back to building from source"
+        install_from_source_tag "$downloader" "$resolved_tag" "$tmp_dir" "$bin_name" "$bin_dir" "$install_path"
+        verify_installed_bin "$install_path"
+        configure_path "$bin_dir" "$no_modify_path"
+        exit 0
+    fi
 
     if [ "$insecure" -eq 1 ]; then
         log "WARNING: --insecure specified; skipping SHA-256 verification"
@@ -345,13 +650,7 @@ main() {
     extract_archive "$archive_path" "$tmp_dir"
     [ -f "$tmp_dir/$bin_name" ] || die "expected binary '$bin_name' not found inside $asset"
 
-    mkdir -p "$bin_dir"
-    if command -v install >/dev/null 2>&1; then
-        install -m 0755 "$tmp_dir/$bin_name" "$install_path"
-    else
-        cp "$tmp_dir/$bin_name" "$install_path"
-        chmod 0755 "$install_path"
-    fi
+    install_binary_file "$tmp_dir/$bin_name" "$bin_dir" "$install_path"
 
     if [ "$verified" -eq 1 ]; then
         log "Installed verified binary to $install_path"
@@ -359,14 +658,8 @@ main() {
         log "Installed UNVERIFIED binary to $install_path"
     fi
 
-    case ":${PATH:-}:" in
-        *":$bin_dir:"*)
-            ;;
-        *)
-            log "Note: $bin_dir is not in your PATH. Add it with:"
-            printf '  export PATH="%s:$PATH"\n' "$bin_dir" >&2
-            ;;
-    esac
+    verify_installed_bin "$install_path"
+    configure_path "$bin_dir" "$no_modify_path"
 }
 
 main "$@"
