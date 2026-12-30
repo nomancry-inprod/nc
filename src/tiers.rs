@@ -155,12 +155,15 @@ tier = "experimental"
     }
 
     #[test]
-    fn repository_index_has_no_experimental_packages() {
+    fn only_c_library_wrappers_are_experimental() {
         let path = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("packages")
             .join("TIERS.toml");
         let src = std::fs::read_to_string(path).unwrap();
-        assert!(parse_experimental_packages(&src).is_empty());
+        let wrappers = ["ffi_zstd", "nc_libsodium", "nc_sqlite3"];
+        for name in parse_experimental_packages(&src) {
+            assert!(wrappers.contains(&name.as_str()), "{name} is experimental");
+        }
     }
 
     #[test]

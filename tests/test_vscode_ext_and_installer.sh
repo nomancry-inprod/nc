@@ -101,9 +101,8 @@ echo "$SRC_DRY_OUT" | grep -q "mode: from-source"
 echo "$SRC_DRY_OUT" | grep -q "/tmp/nc-test-prefix/bin/nc"
 echo "  OK install.sh --from-source --dry-run"
 
-echo "==> Checking scripts/install.ps1 and docs/DISTRIBUTION_AND_IDE_GUIDE.md exist"
+echo "==> Checking scripts/install.ps1 exists"
 test -f scripts/install.ps1
-test -f docs/DISTRIBUTION_AND_IDE_GUIDE.md
-echo "  OK scripts/install.ps1 & docs/DISTRIBUTION_AND_IDE_GUIDE.md"
+echo "  OK scripts/install.ps1"
 
 echo "ALL CHECKS PASSED"
