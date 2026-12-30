@@ -1,28 +1,14 @@
-# Runs the CPU benchmark against C, C++, Go and Rust on Linux.
-# Fails when a program does not build, crashes, or prints a different answer.
-# It never fails on speed: shared runners are too noisy for that.
+# Runs the cross-language CPU benchmark from nomancry-inprod/ncp-benchmark
+# against a release build of this repository.
 name: Cross-language benchmark
 
 on:
-  pull_request:
-    branches: [ main ]
-    paths:
-      - 'bench/cross_lang_bench.py'
-      - 'bench/test_cross_lang_bench.py'
-      - 'bench/workloads/**'
-      - '.github/workflows/cross_lang_bench.yml'
   workflow_dispatch:
     inputs:
-      compiler:
-        description: "C compiler for C99, C++ and the Nomancry backend"
+      benchmark_ref:
+        description: "Branch, tag, or commit of nomancry-inprod/ncp-benchmark"
         required: false
-        default: clang
-        type: choice
-        options: [ clang, gcc ]
-      runs:
-        description: "Timed runs per program"
-        required: false
-        default: "5"
+        default: "main"
         type: string
 
 permissions:
@@ -35,43 +21,43 @@ concurrency:
 jobs:
   cross-lang-bench:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
-      BENCH_CC: ${{ inputs.compiler || 'clang' }}
-      BENCH_RUNS: ${{ inputs.runs || '5' }}
+      BENCHMARK_REF: ${{ inputs.benchmark_ref || 'main' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: nomancry
+          persist-credentials: false
+
+      - uses: actions/checkout@v4
+        with:
+          repository: nomancry-inprod/ncp-benchmark
+          ref: ${{ env.BENCHMARK_REF }}
+          path: ncp-benchmark
+          persist-credentials: false
+
       - uses: dtolnay/rust-toolchain@stable
+
       - uses: actions/setup-go@v5
         with:
           go-version: stable
           cache: false
-      - name: Test the harness
-        run: python3 bench/test_cross_lang_bench.py -v
-      - name: Build Nomancry
+
+      - name: Build Nomancry compiler
+        working-directory: nomancry
         run: cargo build --release --locked
-      - name: Run the benchmark
-        shell: bash
+
+      - name: Run cross-language CPU benchmark
+        working-directory: ncp-benchmark
         run: |
-          case "$BENCH_CC" in
-            clang) cxx=clang++ ;;
-            gcc) cxx=g++ ;;
-            *) echo "unsupported compiler: $BENCH_CC" >&2; exit 1 ;;
-          esac
-          python3 bench/cross_lang_bench.py --cc "$BENCH_CC" --cxx "$cxx" --runs "$BENCH_RUNS"
-      - name: Show the report
+          NC_BIN="$GITHUB_WORKSPACE/nomancry/target/release/nc" python3 run_bench.py
+
+      - name: Upload benchmark results
         if: always()
-        shell: bash
-        run: |
-          if [ -f bench/out/CROSS_LANG.md ]; then
-            cat bench/out/CROSS_LANG.md >> "$GITHUB_STEP_SUMMARY"
-          fi
-      - uses: actions/upload-artifact@v4
-        if: always()
+        uses: actions/upload-artifact@v4
         with:
           name: cross-lang-benchmark-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            bench/out/CROSS_LANG.md
-            bench/out/results.json
+          path: ncp-benchmark/results.json
           retention-days: 30
           if-no-files-found: warn
