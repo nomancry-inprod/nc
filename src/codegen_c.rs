@@ -8550,7 +8550,17 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 self.is_safe_ephemeral_map_key_expr(name, left, uses)
                     && self.is_safe_ephemeral_map_key_expr(name, right, uses)
             }
-            ExprKind::Call { args, .. } | ExprKind::VecLit { elems: args, .. } => args
+            ExprKind::Call { callee, args, .. } => {
+                if callee == "str_len" && args.len() == 1 {
+                    if matches!(&args[0].kind, ExprKind::Ident(id) if id == name) {
+                        *uses += 1;
+                        return true;
+                    }
+                }
+                args.iter()
+                    .all(|a| self.is_safe_ephemeral_map_key_expr(name, a, uses))
+            }
+            ExprKind::VecLit { elems: args, .. } => args
                 .iter()
                 .all(|a| self.is_safe_ephemeral_map_key_expr(name, a, uses)),
             ExprKind::StructLit { fields, .. } => fields
@@ -8945,8 +8955,8 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         let kh = self.fresh_tmp(&format!("kh_{name}"));
                         let kh_set = self.fresh_tmp(&format!("khs_{name}"));
                         self.out.push_str(&prelude);
-                        self.out.push_str(&format!("{pad}uint64_t {kh} = 0;\n"));
-                        self.out.push_str(&format!("{pad}int {kh_set} = 0;\n"));
+                        self.out.push_str(&format!("{pad}uint64_t {kh} = 0; (void){kh};\n"));
+                        self.out.push_str(&format!("{pad}int {kh_set} = 0; (void){kh_set};\n"));
                         self.end_temp_drops(indent);
                         if let Some(scope) = self.ephemeral_stack_keys.last_mut() {
                             scope.insert(name.clone(), Some((kb, kl, kh, kh_set)));
@@ -11897,6 +11907,9 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 }
                 if callee == "str_len" && args.len() == 1 {
                     if let ExprKind::Ident(var) = &args[0].kind {
+                        if let Some((_, kl, _, _)) = self.lookup_stack_key(var) {
+                            return format!("((int64_t){kl})");
+                        }
                         if let Some(tmp) = self.lookup_hoisted_str_len(var) {
                             return tmp.to_string();
                         }
