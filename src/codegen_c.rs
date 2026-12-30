@@ -160,6 +160,7 @@ pub fn emit_c_modular(
         hoisted_str_lens: Vec::new(),
         loop_strbufs: Vec::new(),
         ephemeral_stack_keys: Vec::new(),
+        active_map_slot_hint: None,
         eligible_stack_key_lets: HashSet::new(),
         eligible_borrowed_uwo_lets: HashSet::new(),
         temp_drops: Vec::new(),
@@ -268,6 +269,7 @@ pub fn emit_with_hook_all_options_ex(
         hoisted_str_lens: Vec::new(),
         loop_strbufs: Vec::new(),
         ephemeral_stack_keys: Vec::new(),
+        active_map_slot_hint: None,
         eligible_stack_key_lets: HashSet::new(),
         eligible_borrowed_uwo_lets: HashSet::new(),
         temp_drops: Vec::new(),
@@ -877,6 +879,7 @@ struct CGen<'a> {
     /// Block-local ephemeral stack keys (`let k = lit + i64_to_str(x)`):
     /// `var -> Some((kb_var, kl_var, kh_var, kh_set_var))`, or `None` when shadowed.
     ephemeral_stack_keys: Vec<HashMap<String, Option<(String, String, String, String)>>>,
+    active_map_slot_hint: Option<(String, String, String, String, String)>,
     /// Spans of `Stmt::Let` in active blocks that passed conservative stack-key escape analysis.
     eligible_stack_key_lets: HashSet<Span>,
     /// Spans of `Stmt::Let` initialized from `vec.get(idx).unwrap_or("lit")` where `vec` is not mutated in the block.
@@ -4510,30 +4513,98 @@ impl<'a> CGen<'a> {
             ));
             self.json_containers = 1;
             self.emit_json_depth_check();
-            self.out.push_str(
-                "    if (nc_strbuf_push(sb, \"{\", 1u) != 0) return -1;\n",
-            );
-            for (idx, field) in s.fields.iter().enumerate() {
-                let prefix = if idx == 0 {
-                    format!("\\\"{}\\\":", field.name)
-                } else {
-                    format!(",\\\"{}\\\":", field.name)
-                };
-                let prefix_len = if idx == 0 {
-                    field.name.len() + 3
-                } else {
-                    field.name.len() + 4
-                };
+            let can_prereserve = !self.depth_aware
+                && !s.fields.is_empty()
+                && s.fields.iter().all(|f| matches!(f.ty, Type::I64 | Type::Bool | Type::Str));
+            if can_prereserve {
+                let mut fixed_bytes: usize = 2; // '{' and '}'
+                for (idx, field) in s.fields.iter().enumerate() {
+                    fixed_bytes += if idx == 0 { field.name.len() + 3 } else { field.name.len() + 4 };
+                    fixed_bytes += match field.ty {
+                        Type::I64 => 21,
+                        Type::Bool => 5,
+                        Type::Str => 2,
+                        _ => 0,
+                    };
+                }
                 self.out.push_str(&format!(
-                    "    if (nc_strbuf_push(sb, \"{prefix}\", {prefix_len}u) != 0) return -1;\n"
+                    "    if (nc_strbuf_reserve(sb, {fixed_bytes}u) != 0) return -1;\n"
                 ));
-                let slot = format!("v.{}", field.name);
-                let value = self.slot_get(&s.name, true, &field.ty, &slot);
-                self.emit_json_encode(&field.ty, &value);
+                self.out.push_str("    nc_strbuf_push_lit_fast(sb, \"{\", 1u);\n");
+                let mut still_fixed = true;
+                for (idx, field) in s.fields.iter().enumerate() {
+                    let prefix = if idx == 0 {
+                        format!("\\\"{}\\\":", field.name)
+                    } else {
+                        format!(",\\\"{}\\\":", field.name)
+                    };
+                    let prefix_len = if idx == 0 {
+                        field.name.len() + 3
+                    } else {
+                        field.name.len() + 4
+                    };
+                    if still_fixed {
+                        self.out.push_str(&format!(
+                            "    nc_strbuf_push_lit_fast(sb, \"{prefix}\", {prefix_len}u);\n"
+                        ));
+                    } else {
+                        self.out.push_str(&format!(
+                            "    if (nc_strbuf_push_lit(sb, \"{prefix}\", {prefix_len}u) != 0) return -1;\n"
+                        ));
+                    }
+                    let slot = format!("v.{}", field.name);
+                    let value = self.slot_get(&s.name, true, &field.ty, &slot);
+                    if still_fixed {
+                        match field.ty {
+                            Type::I64 => {
+                                self.out.push_str(&format!("    nc_strbuf_push_i64_fast(sb, {value});\n"));
+                            }
+                            Type::Bool => {
+                                self.out.push_str(&format!(
+                                    "    if ({value}) nc_strbuf_push_lit_fast(sb, \"true\", 4u); else nc_strbuf_push_lit_fast(sb, \"false\", 5u);\n"
+                                ));
+                            }
+                            Type::Str => {
+                                self.emit_json_encode(&field.ty, &value);
+                                still_fixed = false;
+                            }
+                            _ => unreachable!(),
+                        }
+                    } else {
+                        self.emit_json_encode(&field.ty, &value);
+                    }
+                }
+                if still_fixed {
+                    self.out.push_str("    nc_strbuf_push_lit_fast(sb, \"}\", 1u);\n    return 0;\n}\n");
+                } else {
+                    self.out.push_str("    return nc_strbuf_push_lit(sb, \"}\", 1u);\n}\n");
+                }
+            } else {
+                self.out.push_str(
+                    "    if (nc_strbuf_push(sb, \"{\", 1u) != 0) return -1;\n",
+                );
+                for (idx, field) in s.fields.iter().enumerate() {
+                    let prefix = if idx == 0 {
+                        format!("\\\"{}\\\":", field.name)
+                    } else {
+                        format!(",\\\"{}\\\":", field.name)
+                    };
+                    let prefix_len = if idx == 0 {
+                        field.name.len() + 3
+                    } else {
+                        field.name.len() + 4
+                    };
+                    self.out.push_str(&format!(
+                        "    if (nc_strbuf_push(sb, \"{prefix}\", {prefix_len}u) != 0) return -1;\n"
+                    ));
+                    let slot = format!("v.{}", field.name);
+                    let value = self.slot_get(&s.name, true, &field.ty, &slot);
+                    self.emit_json_encode(&field.ty, &value);
+                }
+                self.out.push_str(
+                    "    return nc_strbuf_push(sb, \"}\", 1u);\n}\n",
+                );
             }
-            self.out.push_str(
-                "    return nc_strbuf_push(sb, \"}\", 1u);\n}\n",
-            );
             self.depth_aware = false;
 
             // Top-level encoder: nc_fn_<S>_to_json
@@ -6197,7 +6268,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
         self.loop_rc_depths.clear();
         self.hoisted_str_lens.clear();
         self.loop_strbufs.clear();
-        self.ephemeral_stack_keys.clear();
+        self.ephemeral_stack_keys.clear(); self.active_map_slot_hint = None;
         self.eligible_stack_key_lets.clear();
         self.eligible_borrowed_uwo_lets.clear();
         self.fn_locals.clear();
@@ -6717,7 +6788,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 self.loop_rc_depths.clear();
                 self.hoisted_str_lens.clear();
         self.loop_strbufs.clear();
-                self.ephemeral_stack_keys.clear();
+                self.ephemeral_stack_keys.clear(); self.active_map_slot_hint = None;
                 self.eligible_stack_key_lets.clear();
         self.eligible_borrowed_uwo_lets.clear();
             self.fn_locals.clear();
@@ -6774,7 +6845,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
             self.loop_rc_depths.clear();
             self.hoisted_str_lens.clear();
         self.loop_strbufs.clear();
-            self.ephemeral_stack_keys.clear();
+            self.ephemeral_stack_keys.clear(); self.active_map_slot_hint = None;
             self.eligible_stack_key_lets.clear();
         self.eligible_borrowed_uwo_lets.clear();
             self.fn_locals.clear();
@@ -8725,10 +8796,118 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
         }
     }
 
+    fn match_upsert_pair(&self, s0: &Stmt, s1: &Stmt) -> Option<(String, String)> {
+        let Stmt::Expr {
+            expr:
+                Expr {
+                    kind:
+                        ExprKind::MethodCall {
+                            receiver,
+                            method,
+                            args,
+                        },
+                    ..
+                },
+            ..
+        } = s1
+        else {
+            return None;
+        };
+        if method != "set" || args.len() != 2 {
+            return None;
+        }
+        let ExprKind::Ident(mname) = &receiver.kind else {
+            return None;
+        };
+        let ExprKind::Ident(kname) = &args[0].kind else {
+            return None;
+        };
+        if self.lookup_stack_key(kname).is_some() {
+            return None;
+        }
+        let map_ty = self.type_info.expr_types.get(&receiver.span)?;
+        let Type::Map(k_ty, v_ty) = map_ty else {
+            return None;
+        };
+        if !matches!(k_ty.as_ref(), Type::Str | Type::I64)
+            || !matches!(
+                v_ty.as_ref(),
+                Type::I64 | Type::U64 | Type::U32 | Type::F64 | Type::Bool | Type::Str
+            )
+        {
+            return None;
+        }
+        let Stmt::Let {
+            name: let_name,
+            value,
+            ..
+        } = s0
+        else {
+            return None;
+        };
+        if let_name == mname || let_name == kname {
+            return None;
+        }
+        if Self::stmts_mutate_ident(std::slice::from_ref(s0), mname)
+            || Self::stmts_mutate_ident(std::slice::from_ref(s0), kname)
+        {
+            return None;
+        }
+        // Check that s0's value directly scrutinizes `m.get(k)` (e.g. `match m.get(k) { ... }` or `m.get(k).unwrap_or(...)`).
+        let has_get = match &value.kind {
+            ExprKind::MatchExpr { scrutinee, .. } => matches!(
+                &scrutinee.kind,
+                ExprKind::MethodCall { receiver: r, method: m, args: a }
+                    if m == "get"
+                        && a.len() == 1
+                        && matches!(&r.kind, ExprKind::Ident(rn) if rn == mname)
+                        && matches!(&a[0].kind, ExprKind::Ident(kn) if kn == kname)
+            ),
+            ExprKind::MethodCall {
+                receiver: r,
+                method: m,
+                ..
+            } if m == "unwrap_or" => matches!(
+                &r.kind,
+                ExprKind::MethodCall { receiver: r2, method: m2, args: a2 }
+                    if m2 == "get"
+                        && a2.len() == 1
+                        && matches!(&r2.kind, ExprKind::Ident(rn) if rn == mname)
+                        && matches!(&a2[0].kind, ExprKind::Ident(kn) if kn == kname)
+            ),
+            _ => false,
+        };
+        if has_get {
+            Some((mname.clone(), kname.clone()))
+        } else {
+            None
+        }
+    }
+
     fn emit_stmts_with_stack_keys(&mut self, stmts: &[Stmt], f: &FnDecl, indent: usize) {
         let added = self.enter_stack_key_block(stmts);
-        for s in stmts {
-            self.emit_stmt(s, f, indent);
+        let pad = "    ".repeat(indent);
+        let mut idx = 0usize;
+        while idx < stmts.len() {
+            if idx + 1 < stmts.len() && self.active_map_slot_hint.is_none() {
+                if let Some((mname, kname)) = self.match_upsert_pair(&stmts[idx], &stmts[idx + 1]) {
+                    let sh = self.fresh_tmp("msh");
+                    let shv = self.fresh_tmp("mshv");
+                    let ss = self.fresh_tmp("mss");
+                    self.out.push_str(&format!(
+                        "{pad}uint32_t {sh} = 0U; int {shv} = 0; int64_t {ss} = -1;
+"
+                    ));
+                    self.active_map_slot_hint = Some((mname, kname, sh, shv, ss));
+                    self.emit_stmt(&stmts[idx], f, indent);
+                    self.emit_stmt(&stmts[idx + 1], f, indent);
+                    self.active_map_slot_hint = None;
+                    idx += 2;
+                    continue;
+                }
+            }
+            self.emit_stmt(&stmts[idx], f, indent);
+            idx += 1;
         }
         self.exit_stack_key_block(&added);
     }
@@ -9223,7 +9402,10 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 self.defer_scopes.push(Vec::new());
                 let mut collatz_var = Self::match_while_gt_one(cond).map(|s| s.to_string());
                 let added_while_keys = self.enter_stack_key_block(body);
-                for s in body {
+                let body_pad = "    ".repeat(indent + 1);
+                let mut bidx = 0usize;
+                while bidx < body.len() {
+                    let s = &body[bidx];
                     if let Some(cv) = collatz_var.as_deref() {
                         if let Stmt::If {
                             cond: ic,
@@ -9235,6 +9417,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                             if self.try_emit_collatz_step_if(cv, ic, then_body, else_body, indent + 1)
                             {
                                 collatz_var = None;
+                                bidx += 1;
                                 continue;
                             }
                         }
@@ -9244,7 +9427,24 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                             collatz_var = None;
                         }
                     }
+                    if bidx + 1 < body.len() && self.active_map_slot_hint.is_none() {
+                        if let Some((mname, kname)) = self.match_upsert_pair(&body[bidx], &body[bidx + 1]) {
+                            let sh = self.fresh_tmp("msh");
+                            let shv = self.fresh_tmp("mshv");
+                            let ss = self.fresh_tmp("mss");
+                            self.out.push_str(&format!(
+                                "{body_pad}uint32_t {sh} = 0U; int {shv} = 0; int64_t {ss} = -1;\n"
+                            ));
+                            self.active_map_slot_hint = Some((mname, kname, sh, shv, ss));
+                            self.emit_stmt(&body[bidx], f, indent + 1);
+                            self.emit_stmt(&body[bidx + 1], f, indent + 1);
+                            self.active_map_slot_hint = None;
+                            bidx += 2;
+                            continue;
+                        }
+                    }
                     self.emit_stmt(s, f, indent + 1);
+                    bidx += 1;
                 }
                 self.exit_stack_key_block(&added_while_keys);
                 self.emit_dec_top_scope(f, indent + 1);
@@ -10241,10 +10441,29 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                                 v_c
                             };
                             self.out.push_str(&prelude);
-                            self.out.push_str(&format!(
-                                "{}{} = {}_set({}, {}, {});\n",
-                                pad, lhs, mc, lhs, k_arg, v_arg
-                            ));
+                            let used_slot_set = if let (
+                                Some((hm, hk, sh, shv, ss)),
+                                ExprKind::Ident(rn),
+                                ExprKind::Ident(kn),
+                            ) = (&self.active_map_slot_hint, &receiver.kind, &args[0].kind)
+                            {
+                                if rn == hm && kn == hk {
+                                    self.out.push_str(&format!(
+                                        "{pad}{lhs} = {mc}_set_slot({lhs}, {k_arg}, {v_arg}, {sh}, {shv}, {ss});\n"
+                                    ));
+                                    true
+                                } else {
+                                    false
+                                }
+                            } else {
+                                false
+                            };
+                            if !used_slot_set {
+                                self.out.push_str(&format!(
+                                    "{}{} = {}_set({}, {}, {});\n",
+                                    pad, lhs, mc, lhs, k_arg, v_arg
+                                ));
+                            }
                             if let Some((tmp, ct)) = k_dec {
                                 self.out.push_str(&format!("{}{}_dec({});\n", pad, ct, tmp));
                             }
@@ -12532,6 +12751,16 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         } else {
                             self.maybe_materialize_temp(&args[0], kc, indent, prelude)
                         };
+                        if let (
+                            Some((hm, hk, sh, shv, ss)),
+                            ExprKind::Ident(rn),
+                            ExprKind::Ident(kn),
+                        ) = (&self.active_map_slot_hint, &receiver.kind, &args[0].kind)
+                        {
+                            if rn == hm && kn == hk {
+                                return format!("{mc}_get_slot({rc}, {kc}, &{sh}, &{shv}, &{ss})");
+                            }
+                        }
                         format!("{}_get({}, {})", mc, rc, kc)
                     }
                     (Type::Map(k_ty, _), "has") => {
@@ -13732,6 +13961,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 let saved_loop_rc = std::mem::take(&mut self.loop_rc_depths);
                 let saved_hoisted_str_lens = std::mem::take(&mut self.hoisted_str_lens);
                 let saved_ephemeral_stack_keys = std::mem::take(&mut self.ephemeral_stack_keys);
+                let saved_map_slot_hint = self.active_map_slot_hint.take();
                 let saved_eligible_stack_key_lets =
                     std::mem::take(&mut self.eligible_stack_key_lets);
                 let saved_eligible_borrowed_uwo_lets =
@@ -13828,6 +14058,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 self.loop_rc_depths = saved_loop_rc;
                 self.hoisted_str_lens = saved_hoisted_str_lens;
                 self.ephemeral_stack_keys = saved_ephemeral_stack_keys;
+                self.active_map_slot_hint = saved_map_slot_hint;
                 self.eligible_stack_key_lets = saved_eligible_stack_key_lets;
                 self.eligible_borrowed_uwo_lets = saved_eligible_borrowed_uwo_lets;
                 self.scope_stack = saved_scopes;
