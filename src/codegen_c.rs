@@ -12491,6 +12491,18 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     prelude.push_str(&format!("{pad}{ct} {tmp} = {ct}_slice({rc}, {start}, {end});\n"));
                     return tmp;
                 }
+                if matches!(recv_ty, Type::Vec(_)) && method == PY_SLICE_METHOD {
+                    let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                    let hs = self.emit_expr(&args[0], f, indent, prelude);
+                    let start = self.emit_expr(&args[1], f, indent, prelude);
+                    let he = self.emit_expr(&args[2], f, indent, prelude);
+                    let end = self.emit_expr(&args[3], f, indent, prelude);
+                    let step = self.emit_expr(&args[4], f, indent, prelude);
+                    let ct = self.c_type(&recv_ty);
+                    let tmp = self.fresh_tmp("slice");
+                    prelude.push_str(&format!("{pad}{ct} {tmp} = {ct}_py_slice({rc}, {hs}, {start}, {he}, {end}, {step});\n"));
+                    return tmp;
+                }
                 match (&recv_ty, method.as_str()) {
                     (Type::Tensor(_, dims), "rank") => format!("((void)({rc}), (int64_t){})", dims.len()),
                     (Type::Tensor(_, dims), "len") => {
@@ -14271,7 +14283,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
     ) -> String {
         let made_here = match &object.kind {
             ExprKind::If { .. } => true,
-            ExprKind::MethodCall { method, .. } => method == SLICE_METHOD || method == "remove",
+            ExprKind::MethodCall { method, .. } => method == SLICE_METHOD || method == PY_SLICE_METHOD || method == "remove",
             _ => false,
         };
         if !matches!(ty, Type::Vec(_)) || !made_here {

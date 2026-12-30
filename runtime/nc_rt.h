@@ -3393,7 +3393,61 @@ static inline void nc_depth_fail(const char* what, int limit) {
             for (int64_t i = 0; i < n; i++) { ELEM_INC(out->data[i]); } \
         } \
         return out; \
+    } \
+    static inline NAME NAME##_py_slice(NAME v, int64_t has_start, int64_t start, int64_t has_end, int64_t end, int64_t step) { \
+        int64_t len = v ? v->len : 0; \
+        if (NC_UNLIKELY(step == 0)) nc_bounds_fail(0, len); \
+        NAME out = NAME##_new(); \
+        int64_t s = 0, e = 0; \
+        nc_py_slice_bounds(len, has_start, start, has_end, end, step, &s, &e); \
+        if (step > 0) { \
+            for (int64_t i = s; i < e; ) { \
+                out = NAME##_push(out, v->data[i]); \
+                if (e - i <= step) break; \
+                i += step; \
+            } \
+        } else { \
+            uint64_t mag = 0U - (uint64_t)step; \
+            for (int64_t i = s; i > e; ) { \
+                out = NAME##_push(out, v->data[i]); \
+                uint64_t rem = (uint64_t)i - (uint64_t)e; \
+                if (rem <= mag) break; \
+                i = (int64_t)((uint64_t)i - mag); \
+            } \
+        } \
+        return out; \
     }
+
+static inline void nc_py_slice_bounds(int64_t len, int64_t has_start, int64_t start,
+                                      int64_t has_end, int64_t end, int64_t step,
+                                      int64_t* out_s, int64_t* out_e) {
+    if (NC_UNLIKELY(len <= 0)) { *out_s = 0; *out_e = 0; return; }
+    if (step > 0) {
+        int64_t s = 0;
+        if (has_start) {
+            if (start < 0) { s = (start < -len) ? 0 : (len + start); }
+            else { s = (start > len) ? len : start; }
+        }
+        int64_t e = len;
+        if (has_end) {
+            if (end < 0) { e = (end < -len) ? 0 : (len + end); }
+            else { e = (end > len) ? len : end; }
+        }
+        *out_s = s; *out_e = e;
+    } else {
+        int64_t s = len - 1;
+        if (has_start) {
+            if (start < 0) { s = (start < -len) ? -1 : (len + start); }
+            else { s = (start >= len) ? (len - 1) : start; }
+        }
+        int64_t e = -1;
+        if (has_end) {
+            if (end < 0) { e = (end < -len) ? -1 : (len + end); }
+            else { e = (end >= len) ? (len - 1) : end; }
+        }
+        *out_s = s; *out_e = e;
+    }
+}
 
 /* Resolves a possibly-negative vector index against len in [0, INT64_MAX].
  * Returns 1 and writes [0, len - 1] to *out on success; returns 0 on OOB.
@@ -3410,6 +3464,7 @@ static inline int nc_resolve_vec_idx(int64_t idx, int64_t len, int64_t* out) {
     return 1;
 }
 
+static inline void nc_py_slice_bounds(int64_t len, int64_t has_start, int64_t start, int64_t has_end, int64_t end, int64_t step, int64_t* out_s, int64_t* out_e);
 #define NC_DEFINE_VEC(NAME, ELEM_T, OPT_T, ELEM_INC, ELEM_DEC) \
     typedef struct { \
         nc_rc_hdr hdr; \

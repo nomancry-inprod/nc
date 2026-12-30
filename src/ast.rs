@@ -700,6 +700,7 @@ pub enum UnaryOp {
 
 /// The method name the parser gives `v[a..b]`. No source method can have it.
 pub const SLICE_METHOD: &str = "[..]";
+pub const PY_SLICE_METHOD: &str = "[:]";
 
 #[derive(Debug, Clone)]
 pub struct Expr {
