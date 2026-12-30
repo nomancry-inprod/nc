@@ -444,6 +444,42 @@ pub fn tokenize_with_comments(
                     raw.push(c);
                     i += 1;
                 } else {
+                    if c == '\\' && i + 1 < chars.len() && chars[i + 1] == '"' {
+                        raw.push('"');
+                        i += 2;
+                        col += 2;
+                        while i < chars.len() {
+                            let sc = chars[i];
+                            if sc == '\\' && i + 1 < chars.len() {
+                                let next = chars[i + 1];
+                                if next == '"' {
+                                    raw.push('"');
+                                    i += 2;
+                                    col += 2;
+                                    break;
+                                }
+                                raw.push('\\');
+                                raw.push(next);
+                                if next == '\n' {
+                                    line += 1;
+                                    col = 1;
+                                } else {
+                                    col += 2;
+                                }
+                                i += 2;
+                                continue;
+                            }
+                            if sc == '\n' {
+                                line += 1;
+                                col = 1;
+                            } else {
+                                col += 1;
+                            }
+                            raw.push(sc);
+                            i += 1;
+                        }
+                        continue;
+                    }
                     if c == '"' {
                         raw.push('"');
                         i += 1;

@@ -1773,6 +1773,108 @@ impl<'a> Parser<'a> {
                 return None;
             }
             let v = self.parse_expr()?;
+            if entries.is_empty() && self.peek().kind == TokenKind::For {
+                self.advance(); // consume 'for'
+                let (var, _) = self.expect_ident("loop variable")?;
+                self.expect(TokenKind::In, "'in'");
+                let iter = self.parse_expr_no_struct()?;
+                let cond = if self.peek().kind == TokenKind::If {
+                    self.advance();
+                    Some(self.parse_expr()?)
+                } else {
+                    None
+                };
+                if !self.expect(TokenKind::RBrace, "'}'") {
+                    return None;
+                }
+                if matches!(
+                    &iter.kind,
+                    ExprKind::VecLit { elem_ty: None, elems } if elems.is_empty()
+                ) {
+                    self.err(
+                        iter.span,
+                        "cannot infer element type of empty vec literal '[]' in map comprehension; use 'vec[T]()' instead",
+                    );
+                    return None;
+                }
+                let (key_ty, val_ty) = match ty.as_ref() {
+                    Some(Type::Map(kt, vt)) => ((**kt).clone(), (**vt).clone()),
+                    Some(_) => {
+                        self.err(brace_sp, "map comprehension requires type 'map[K, V]'");
+                        return None;
+                    }
+                    None => match (Self::infer_literal_type(&k), Self::infer_literal_type(&v)) {
+                        (Some(kt), Some(vt)) => (kt, vt),
+                        _ => {
+                            self.err(
+                                brace_sp,
+                                "cannot infer map comprehension types; add ': map[K, V]'",
+                            );
+                            return None;
+                        }
+                    },
+                };
+                let tmp = format!("__nc_dcomp_{}", self.synth_counter);
+                self.synth_counter += 1;
+                let map_init_sp = self.next_synth_span(brace_sp);
+                let set_recv_sp = self.next_synth_span(entry_sp);
+                let set_call_sp = self.next_synth_span(entry_sp);
+                let tmp_ref_sp = self.next_synth_span(brace_sp);
+                let map_ty = Type::Map(Box::new(key_ty.clone()), Box::new(val_ty.clone()));
+                self.pending_before.push(Stmt::Let {
+                    mutable: true,
+                    name: tmp.clone(),
+                    ty: Some(map_ty.clone()),
+                    value: Expr {
+                        kind: ExprKind::MapLit { key_ty, val_ty },
+                        span: map_init_sp,
+                    },
+                    span: map_init_sp,
+                });
+                let set_stmt = Stmt::Expr {
+                    expr: Expr {
+                        kind: ExprKind::MethodCall {
+                            receiver: Box::new(Expr {
+                                kind: ExprKind::Ident(tmp.clone()),
+                                span: set_recv_sp,
+                            }),
+                            method: "set".to_string(),
+                            args: vec![k, v],
+                        },
+                        span: set_call_sp,
+                    },
+                    span: set_call_sp,
+                };
+                let loop_body = if let Some(cond_expr) = cond {
+                    let cond_sp = cond_expr.span;
+                    vec![Stmt::If {
+                        cond: cond_expr,
+                        then_body: vec![set_stmt],
+                        else_body: Vec::new(),
+                        span: cond_sp,
+                    }]
+                } else {
+                    vec![set_stmt]
+                };
+                self.pending_before.push(Stmt::For {
+                    var,
+                    val_var: None,
+                    iter,
+                    invariants: Vec::new(),
+                    body: loop_body,
+                    span: brace_sp,
+                });
+                return Some(Stmt::Let {
+                    mutable,
+                    name,
+                    ty: Some(map_ty),
+                    value: Expr {
+                        kind: ExprKind::Ident(tmp),
+                        span: tmp_ref_sp,
+                    },
+                    span: sp,
+                });
+            }
             if let Some(fp) = Self::literal_map_key_fingerprint(&k) {
                 if !seen_keys.insert(fp) {
                     self.err(k.span, "duplicate key in map literal");

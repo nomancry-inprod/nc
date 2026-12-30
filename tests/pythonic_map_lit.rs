@@ -140,3 +140,45 @@ pub fn main() -> i64 {
     let out = check_nc("hetero", src);
     assert!(!out.status.success(), "expected type error for heterogeneous values");
 }
+
+#[test]
+fn map_comprehension_range_filter_mut_and_fstr_quotes() {
+    let src = r#"mod map_comp_ok
+
+pub fn main() -> i64 uses [IO] {
+    let mut bonus = 10
+    let squares: map[i64, i64] = { x: x * x + bonus for x in 1..=4 if x != 2 }
+    bonus = 999
+    let s1 = squares.get(1).unwrap_or(0)
+    let s2 = squares.get(2).unwrap_or(-1)
+    let s4 = squares.get(4).unwrap_or(0)
+    print(f"len={squares.len()},s1={s1},s2={s2},s4={s4}")
+
+    let named: map[str, i64] = { f"k{x}": x * 10 for x in 1..=3 }
+    print(f"k2={named.get(\"k2\").unwrap_or(0)}")
+    return 0
+}
+"#;
+    let out = run_nc("map_comp_ok", src);
+    assert!(
+        out.status.success(),
+        "nc run failed:\nstdout: {}\nstderr: {}",
+        stdout_norm(&out),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(stdout_norm(&out), "len=3,s1=11,s2=-1,s4=26\nk2=20\n");
+}
+
+#[test]
+fn map_comprehension_untyped_non_literal_rejected() {
+    let src = r#"mod map_comp_bad
+pub fn main() -> i64 {
+    let m = { x: x * 2 for x in 1..4 }
+    return m.len()
+}
+"#;
+    let out = check_nc("map_comp_bad", src);
+    assert!(!out.status.success(), "expected untyped map comp to be rejected");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("map[K, V]"), "unexpected stderr:\n{stderr}");
+}
