@@ -253,14 +253,11 @@ The SQLite and PostgreSQL packages call the native C libraries. To publish your 
 
 ## Known limits
 
-- **Cryptography:** no independent third-party audit covers NC's cryptography yet and NC is not FIPS validated. `runtime/nc_crypto_audited.h` routes BLAKE2b (RFC 7693), XChaCha20-Poly1305 AEAD, and Argon2id (RFC 9106) through pinned [Monocypher 4.0.2](runtime/vendor/README.md) (with optional libsodium Argon2id); ML-KEM-768, ML-DSA-65, and X25519 come from pinned upstream sources. See the [Cryptography Audit Package](docs/CRYPTO_AUDIT_PACKAGE.md).
-- **Passwords:** use `crypto_argon2id` for password hashing, as in the [example backend](examples/backend_api/); legacy `crypto_kdf` is not memory-hard and is for non-password key derivation only.
-- **Capabilities are not an OS sandbox.** The compiler checks NC code. C code called through `FFI` and programs started through `Proc` have all the privileges of your process.
-- **[Native child processes](docs/native-processes.md)**: pass arguments as a vector to `proc_exec` or `proc_spawn`. Use `proc_stop` to stop and collect a child by its NC token on Windows and Linux.
-- **`trust(...)` is your promise.** The compiler doesn't check that you validated the value first.
-- **Fuzzing is not proof.** A clean `nc fuzz` means it found no failing input, not that none exists.
-- **Packages and systems components:** only packages explicitly listed as stable in the [stability policy](STABILITY.md) meet its promotion criteria. All other packages, protocol implementations, and product applications are experimental and are not represented as production ready.
-- **Experimental compiler features:** WGSL and Cranelift backends can change at any time. See the [stability policy](STABILITY.md).
+- **Cryptography:** no independent third-party audit covers NC's cryptography yet and NC is not FIPS validated. `runtime/nc_crypto_audited.h` routes BLAKE2b (RFC 7693), XChaCha20-Poly1305 AEAD, and Argon2id (RFC 9106) through pinned [Monocypher 4.0.2](runtime/vendor/README.md) (with optional libsodium Argon2id); ML-KEM-768, ML-DSA-65, and X25519 come from pinned upstream sources. Use `crypto_argon2id` for passwords (`crypto_kdf` is for non-password key derivation only). See the [Cryptography Audit Package](docs/CRYPTO_AUDIT_PACKAGE.md).
+- **Compile-time capabilities vs OS sandbox:** capability checks apply to NC code; C code called through `FFI` and child processes started through `Proc` inherit process privileges unless you build with `--os-sandbox` / `--os-sandbox-strict` (Linux `seccomp-bpf` + Landlock, macOS Seatbelt, Windows Job Object). See [OS Sandbox](docs/OS_SANDBOX.md).
+- **`trust(...)` is your promise:** the compiler does not verify that you validated an `untrusted[T]` value before calling `trust(...)`.
+- **Fuzzing vs formal verification:** a clean `nc fuzz` finds no counterexample within its budget rather than proving absence of bugs; use `nc prove` (interval / Z3 SMT prover) for `pre`/`post` proofs and `nc verify` for bounded state-space checking.
+- **Package & backend stability:** 115 of 118 packages (100% of pure-`.nc` packages) are `stable` in [STABILITY.md](STABILITY.md); the 3 external C-FFI wrappers (`ffi_zstd`, `nc_libsodium`, `nc_sqlite3`), protocol surfaces, and the WGSL/Cranelift backends remain `experimental`.
 
 ## Performance
 
