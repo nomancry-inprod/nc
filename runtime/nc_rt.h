@@ -3307,12 +3307,14 @@ static inline void nc_depth_fail(const char* what, int limit) {
         return v ? v->len : 0; \
     } \
     static inline OPT_T NAME##_get(NAME v, int64_t idx) { \
-        if (NC_UNLIKELY(!v || (uint64_t)idx >= (uint64_t)v->len)) return OPT_T##_none(); \
-        return OPT_T##_some(v->data[idx]); \
+        int64_t r = 0; \
+        if (NC_UNLIKELY(!v || !nc_resolve_vec_idx(idx, v->len, &r))) return OPT_T##_none(); \
+        return OPT_T##_some(v->data[r]); \
     } \
     static inline ELEM_T NAME##_at(NAME v, int64_t idx) { \
-        if (NC_UNLIKELY(!v || (uint64_t)idx >= (uint64_t)v->len)) nc_bounds_fail(idx, v ? v->len : 0); \
-        return v->data[idx]; \
+        int64_t r = 0; \
+        if (NC_UNLIKELY(!v || !nc_resolve_vec_idx(idx, v->len, &r))) nc_bounds_fail(idx, v ? v->len : 0); \
+        return v->data[r]; \
     } \
     static inline ELEM_T NAME##_at_unchecked(NAME v, int64_t idx) { \
         return v->data[idx]; \
@@ -3320,9 +3322,10 @@ static inline void nc_depth_fail(const char* what, int limit) {
     /* Pointer to a writable element. Copies the buffer first if it is shared. */ \
     static inline ELEM_T* NAME##_slot(NAME* restrict vp, int64_t idx) { \
         NAME v = *vp; \
-        if (NC_UNLIKELY(!v || (uint64_t)idx >= (uint64_t)v->len)) nc_bounds_fail(idx, v ? v->len : 0); \
+        int64_t r = 0; \
+        if (NC_UNLIKELY(!v || !nc_resolve_vec_idx(idx, v->len, &r))) nc_bounds_fail(idx, v ? v->len : 0); \
         if (NC_UNLIKELY(!nc_rc_is_unique(&v->hdr.rc))) { v = NAME##_clone_slow(v); *vp = v; } \
-        return &v->data[idx]; \
+        return &v->data[r]; \
     } \
     static inline void NAME##_swap(NAME* restrict vp, int64_t i, int64_t j) { \
         ELEM_T* a = NAME##_slot(vp, i); \
@@ -3375,6 +3378,21 @@ static inline void nc_depth_fail(const char* what, int limit) {
         } \
         return out; \
     }
+
+/* Resolves a possibly-negative vector index against len in [0, INT64_MAX].
+ * Returns 1 and writes [0, len - 1] to *out on success; returns 0 on OOB.
+ * Strictly UB-free in ISO C99 for all int64_t idx (including INT64_MIN). */
+static inline int nc_resolve_vec_idx(int64_t idx, int64_t len, int64_t* out) {
+    if (NC_UNLIKELY(len <= 0)) {
+        return 0;
+    }
+    int64_t resolved = (idx < 0) ? (len + idx) : idx;
+    if (NC_UNLIKELY((uint64_t)resolved >= (uint64_t)len)) {
+        return 0;
+    }
+    *out = resolved;
+    return 1;
+}
 
 #define NC_DEFINE_VEC(NAME, ELEM_T, OPT_T, ELEM_INC, ELEM_DEC) \
     typedef struct { \
