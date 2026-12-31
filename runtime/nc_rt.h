@@ -4846,8 +4846,11 @@ static inline bool nc_eq_bytes_exact(const char* a, const char* b, size_t len) {
 static inline bool nc_eq_str_len(nc_str a, const char* b, size_t b_len) {
     if (a == b) return a != NULL && a[b_len] == '\0';
     if (!a || !b) return false;
-    for (size_t i = 0; i < b_len; i++) {
-        if (a[i] != b[i]) return false;
+    if (b_len > 0U) {
+        if (a[0] != b[0]) return false;
+        for (size_t i = 1U; i < b_len; i++) {
+            if (a[i] != b[i]) return false;
+        }
     }
     return a[b_len] == '\0';
 }
@@ -5819,6 +5822,21 @@ static inline void nc_map_key_arena_free(nc_map_key_slab* head) {
         if (at < 0) return OPT_T##_none(); \
         return OPT_T##_some(m->entries[at].val); \
     } \
+    static inline OPT_T NAME##_get_h_slot(NAME m, const char* key, size_t key_len, uint64_t* out_h, int64_t* out_slot) { \
+        uint64_t h = (m && m->ctrl) ? nc_eq_str_hash_len(key, key_len) : 0ULL; \
+        if (out_h) *out_h = h; \
+        if (!m) { \
+            if (out_slot) *out_slot = -1; \
+            return OPT_T##_none(); \
+        } \
+        int64_t at = NAME##_find_len_h(m, key, key_len, (uint32_t)h); \
+        if (at < 0) { \
+            if (out_slot) *out_slot = -1; \
+            return OPT_T##_none(); \
+        } \
+        if (out_slot) *out_slot = at; \
+        return OPT_T##_some(m->entries[at].val); \
+    } \
     static NC_RT_NOINLINE NAME NAME##_set_stack_insert_cold(NAME m, const char* key, size_t key_len, V_T val, uint8_t h2, uint64_t mask, uint64_t first_avail) { \
         if (m->len >= m->cap) { \
             int64_t ncap = m->cap == 0 ? 4 : m->cap * 2; \
@@ -5919,6 +5937,17 @@ static inline void nc_map_key_arena_free(nc_map_key_slab* head) {
         m->len++; \
         NAME##_index_last_h(m, 0u); \
         return m; \
+    } \
+    static inline NAME NAME##_set_stack_h_slot(NAME m, const char* key, size_t key_len, uint64_t h, int64_t slot, V_T val) { \
+        if (NC_RT_LIKELY(m != NULL && slot >= 0 && slot < m->len && nc_rc_is_unique(&m->hdr.rc))) { \
+            NC_COUNT_REUSE(); \
+            VAL_INC(val); \
+            V_T old = m->entries[slot].val; \
+            m->entries[slot].val = val; \
+            VAL_DEC(old); \
+            return m; \
+        } \
+        return NAME##_set_stack_h(m, key, key_len, h, val); \
     } \
     static inline NAME NAME##_set_stack(NAME m, const char* key, size_t key_len, V_T val) { \
         uint64_t h = (m && m->ctrl) ? nc_eq_str_hash_len(key, key_len) : 0ULL; \
@@ -13401,7 +13430,7 @@ static inline void nc_strbuf_push_lit_fast(nc_strbuf* sb, const char* lit, size_
 }
 
 static inline void nc_strbuf_push_i64_fast(nc_strbuf* sb, int64_t n) {
-    if (n >= 0 && n < 10000) {
+    if (NC_RT_LIKELY((uint64_t)n < 10000ULL)) {
         uint32_t v = (uint32_t)n;
         char* dst = sb->data + sb->len;
         if (v < 10U) {
@@ -13423,6 +13452,39 @@ static inline void nc_strbuf_push_i64_fast(nc_strbuf* sb, int64_t n) {
             memcpy(dst + 2, nc_digits100_pair + (size_t)r * 2U, 2U);
             sb->len += 4u;
         }
+        sb->data[sb->len] = '\0';
+        return;
+    }
+    if ((uint64_t)n < 100000000ULL) {
+        uint32_t v = (uint32_t)n;
+        uint32_t hi = v / 10000U;
+        uint32_t lo = v - hi * 10000U;
+        char* dst = sb->data + sb->len;
+        size_t hlen;
+        if (hi < 10U) {
+            dst[0] = (char)('0' + hi);
+            hlen = 1u;
+        } else if (hi < 100U) {
+            memcpy(dst, nc_digits100_pair + (size_t)hi * 2U, 2U);
+            hlen = 2u;
+        } else if (hi < 1000U) {
+            uint32_t q = hi / 100U;
+            uint32_t r = hi - q * 100U;
+            dst[0] = (char)('0' + q);
+            memcpy(dst + 1, nc_digits100_pair + (size_t)r * 2U, 2U);
+            hlen = 3u;
+        } else {
+            uint32_t q = hi / 100U;
+            uint32_t r = hi - q * 100U;
+            memcpy(dst, nc_digits100_pair + (size_t)q * 2U, 2U);
+            memcpy(dst + 2, nc_digits100_pair + (size_t)r * 2U, 2U);
+            hlen = 4u;
+        }
+        uint32_t lq = lo / 100U;
+        uint32_t lr = lo - lq * 100U;
+        memcpy(dst + hlen, nc_digits100_pair + (size_t)lq * 2U, 2U);
+        memcpy(dst + hlen + 2u, nc_digits100_pair + (size_t)lr * 2U, 2U);
+        sb->len += hlen + 4u;
         sb->data[sb->len] = '\0';
         return;
     }

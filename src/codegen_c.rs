@@ -878,7 +878,7 @@ struct CGen<'a> {
     loop_strbufs: Vec<HashMap<String, String>>,
     /// Block-local ephemeral stack keys (`let k = lit + i64_to_str(x)`):
     /// `var -> Some((kb_var, kl_var, kh_var, kh_set_var))`, or `None` when shadowed.
-    ephemeral_stack_keys: Vec<HashMap<String, Option<(String, String, String, String)>>>,
+    ephemeral_stack_keys: Vec<HashMap<String, Option<(String, String, String, String, String, String)>>>,
     active_map_slot_hint: Option<(String, String, String, String, String)>,
     /// Spans of `Stmt::Let` in active blocks that passed conservative stack-key escape analysis.
     eligible_stack_key_lets: HashSet<Span>,
@@ -4626,11 +4626,15 @@ impl<'a> CGen<'a> {
             self.depth_aware = false;
 
             // Top-level encoder: nc_fn_<S>_to_json
+            let est_cap = (s.fields.len().saturating_mul(24)).max(64);
             self.out.push_str(&format!(
                 "static inline nc_str nc_fn_{name}_to_json({ct} v) {{\n",
                 name = s.name,
             ));
             self.out.push_str("    nc_strbuf sb = nc_strbuf_new();\n");
+            self.out.push_str(&format!(
+                "    if (nc_strbuf_ensure_cap(&sb, {est_cap}u) != 0) nc_oom();\n"
+            ));
             self.out.push_str(&format!(
                 "    if ({ct}_write_json(&sb, v{top}) != 0) {{\n"
             ));
@@ -4901,6 +4905,7 @@ impl<'a> CGen<'a> {
                 name = e.name,
             ));
             self.out.push_str("    nc_strbuf sb = nc_strbuf_new();\n");
+            self.out.push_str("    if (nc_strbuf_ensure_cap(&sb, 64u) != 0) nc_oom();\n");
             self.out.push_str(&format!(
                 "    if ({ct}_write_json(&sb, v{top}) != 0) {{\n"
             ));
@@ -6694,6 +6699,8 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 self.out.push_str("extern ");
             } else if self.is_small_pure_leaf_fn(f) {
                 self.out.push_str("static inline ");
+            } else if self.release_hints && !f.is_pub && !f.is_c_abi {
+                self.out.push_str("static ");
             }
             self.out.push_str(&sig);
             self.out.push_str(";\n");
@@ -6933,6 +6940,8 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 let sig = self.fn_sig_c(f);
                 if is_leaf_inline {
                     self.out.push_str("static inline ");
+                } else if self.release_hints && !f.is_pub && !f.is_c_abi {
+                    self.out.push_str("static ");
                 }
                 self.out.push_str(&sig);
                 if self.fn_has_frame {
@@ -8480,7 +8489,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
         None
     }
 
-    fn lookup_stack_key(&self, name: &str) -> Option<(String, String, String, String)> {
+    fn lookup_stack_key(&self, name: &str) -> Option<(String, String, String, String, String, String)> {
         for scope in self.ephemeral_stack_keys.iter().rev() {
             if let Some(entry) = scope.get(name) {
                 return entry.clone();
@@ -8960,12 +8969,16 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         );
                         let kh = self.fresh_tmp(&format!("kh_{name}"));
                         let kh_set = self.fresh_tmp(&format!("khs_{name}"));
+                        let kslot = self.fresh_tmp(&format!("kslot_{name}"));
+                        let kmap = self.fresh_tmp(&format!("kmap_{name}"));
                         self.out.push_str(&prelude);
                         self.out.push_str(&format!("{pad}uint64_t {kh} = 0; (void){kh};\n"));
                         self.out.push_str(&format!("{pad}int {kh_set} = 0; (void){kh_set};\n"));
+                        self.out.push_str(&format!("{pad}int64_t {kslot} = -1; (void){kslot};\n"));
+                        self.out.push_str(&format!("{pad}void* {kmap} = NULL; (void){kmap};\n"));
                         self.end_temp_drops(indent);
                         if let Some(scope) = self.ephemeral_stack_keys.last_mut() {
-                            scope.insert(name.clone(), Some((kb, kl, kh, kh_set)));
+                            scope.insert(name.clone(), Some((kb, kl, kh, kh_set, kslot, kmap)));
                         }
                         return;
                     }
@@ -10413,7 +10426,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                                 } else {
                                     None
                                 };
-                                if let Some((kb, kl, kh, kh_set)) = eph_key {
+                                if let Some((kb, kl, kh, kh_set, kslot, kmap)) = eph_key {
                                     let v_c = self.emit_expr(&args[1], f, indent, &mut prelude);
                                     let v_dec = v_ty
                                         .filter(|t| {
@@ -10431,7 +10444,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                                     };
                                     self.out.push_str(&prelude);
                                     self.out.push_str(&format!(
-                                        "{pad}if ({kh_set}) {{ {lhs} = {mc}_set_stack_h({lhs}, {kb}, {kl}, {kh}, {v_arg}); }} else {{ {lhs} = {mc}_set_stack({lhs}, {kb}, {kl}, {v_arg}); }}\n"
+                                        "{pad}if ({kh_set} && {kmap} == (void*)({lhs})) {{ {lhs} = {mc}_set_stack_h_slot({lhs}, {kb}, {kl}, {kh}, {kslot}, {v_arg}); if ({kslot} < 0) {{ {kslot} = -1; {kmap} = NULL; }} }} else if ({kh_set}) {{ {lhs} = {mc}_set_stack_h({lhs}, {kb}, {kl}, {kh}, {v_arg}); }} else {{ {lhs} = {mc}_set_stack({lhs}, {kb}, {kl}, {v_arg}); }}\n"
                                     ));
                                     if let Some((tmp, ct)) = v_dec {
                                         self.out.push_str(&format!("{}{}_dec({});\n", pad, ct, tmp));
@@ -12044,7 +12057,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 }
                 if callee == "str_len" && args.len() == 1 {
                     if let ExprKind::Ident(var) = &args[0].kind {
-                        if let Some((_, kl, _, _)) = self.lookup_stack_key(var) {
+                        if let Some((_, kl, _, _, _, _)) = self.lookup_stack_key(var) {
                             return format!("((int64_t){kl})");
                         }
                         if let Some(tmp) = self.lookup_hoisted_str_len(var) {
@@ -13171,7 +13184,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                             } else {
                                 None
                             };
-                            if let Some((kb, kl, kh, kh_set)) = eph_key {
+                            if let Some((kb, kl, kh, kh_set, kslot, kmap)) = eph_key {
                                 let rc_lval = if matches!(receiver.kind, ExprKind::Ident(_))
                                     || rc_was_mat
                                 {
@@ -13184,7 +13197,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                                 let opt_c = self.c_type(&Type::Opt(v_ty.clone()));
                                 let rtmp = self.fresh_tmp("mget");
                                 prelude.push_str(&format!(
-                                    "{pad}{opt_c} {rtmp} = {mc}_get_h({rc_lval}, {kb}, {kl}, &{kh});\n{pad}{kh_set} = 1;\n"
+                                    "{pad}{opt_c} {rtmp} = {mc}_get_h_slot({rc_lval}, {kb}, {kl}, &{kh}, &{kslot});\n{pad}{kh_set} = 1;\n{pad}{kmap} = (void*)({rc_lval});\n"
                                 ));
                                 return rtmp;
                             }
@@ -13242,7 +13255,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                             } else {
                                 None
                             };
-                            if let Some((kb, kl, _, _)) = eph_key {
+                            if let Some((kb, kl, _, _, _, _)) = eph_key {
                                 let rc_lval = if matches!(receiver.kind, ExprKind::Ident(_))
                                     || rc_was_mat
                                 {
@@ -13300,7 +13313,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                             } else {
                                 None
                             };
-                            if let Some((kb, kl, kh, kh_set)) = eph_key {
+                            if let Some((kb, kl, kh, kh_set, kslot, kmap)) = eph_key {
                                 let vc = self.emit_expr(&args[1], f, indent, prelude);
                                 let v_dec = self
                                     .type_info
@@ -13322,7 +13335,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                                 let rtmp = self.fresh_tmp("mset");
                                 prelude.push_str(&format!("{pad}{mc} {rtmp} = {rc};\n"));
                                 prelude.push_str(&format!(
-                                    "{pad}if ({kh_set}) {{ {rtmp} = {mc}_set_stack_h({rtmp}, {kb}, {kl}, {kh}, {v_arg}); }} else {{ {rtmp} = {mc}_set_stack({rtmp}, {kb}, {kl}, {v_arg}); }}\n"
+                                    "{pad}if ({kh_set} && {kmap} == (void*)({rtmp})) {{ {rtmp} = {mc}_set_stack_h_slot({rtmp}, {kb}, {kl}, {kh}, {kslot}, {v_arg}); if ({kslot} < 0) {{ {kslot} = -1; {kmap} = NULL; }} }} else if ({kh_set}) {{ {rtmp} = {mc}_set_stack_h({rtmp}, {kb}, {kl}, {kh}, {v_arg}); }} else {{ {rtmp} = {mc}_set_stack({rtmp}, {kb}, {kl}, {v_arg}); }}\n"
                                 ));
                                 if let Some((tmp, ct)) = v_dec {
                                     prelude.push_str(&format!("{}{}_dec({});\n", pad, ct, tmp));
