@@ -4660,7 +4660,7 @@ impl<'a> CGen<'a> {
             self.out.push_str(&format!("    {ct} out;\n"));
             self.out.push_str("    memset(&out, 0, sizeof(out));\n");
             if !s.fields.is_empty() {
-                // Speculative field-order + fixed-key strncmp fast path for flat structs (1..=16 fields of i64/bool/str).
+                // Speculative field-order + fixed-length memcmp fast path for flat structs (1..=16 fields of i64/bool/str).
                 let can_speculative_fast = s.fields.len() <= 16
                     && s.fields.iter().all(|field| {
                         matches!(field.ty, Type::I64 | Type::Bool | Type::Str)
@@ -4669,54 +4669,37 @@ impl<'a> CGen<'a> {
                             && !field.name.contains('\\')
                     });
                 if can_speculative_fast {
-                    let emit_lit_match = |ptr: &str, bytes: &[u8]| -> String {
-                        bytes
-                            .iter()
-                            .enumerate()
-                            .map(|(i, &b)| match b {
-                                b'\'' => format!("{ptr}[{i}] == '\\''"),
-                                b'\\' => format!("{ptr}[{i}] == '\\\\'"),
-                                0x20..=0x7e => format!("{ptr}[{i}] == '{}'", b as char),
-                                _ => format!("(unsigned char){ptr}[{i}] == 0x{b:02x}u"),
-                            })
-                            .collect::<Vec<_>>()
-                            .join(" && ")
-                    };
-                    self.out.push_str("    {\n        const char* __fp = p + 1;\n        if (end && __fp >= end) goto __nc_fp_fail;\n");
+                    self.out.push_str("    {\n        const char* __fend = end ? end : (p + strlen(p));\n        const char* __fp = p + 1;\n        if (__fp >= __fend) goto __nc_fp_fail;\n");
                     for (fi, field) in s.fields.iter().enumerate() {
                         let fname = &field.name;
-                        let key_bytes = format!("\"{fname}\":");
-                        let key_lit_len = key_bytes.len();
-                        let key_cond = emit_lit_match("__fp", key_bytes.as_bytes());
+                        let key_lit_len = fname.len() + 3;
                         if fi > 0 {
-                            self.out.push_str("        if ((end && __fp >= end) || *__fp != ',') goto __nc_fp_fail;\n        __fp++;\n");
+                            self.out.push_str("        if (__fp >= __fend || *__fp != ',') goto __nc_fp_fail;\n        __fp++;\n");
                         }
                         self.out.push_str(&format!(
-                            "        if ((end && (size_t)(end - __fp) < {key_lit_len}u) || !({key_cond})) goto __nc_fp_fail;\n        __fp += {key_lit_len}u;\n"
+                            "        if (!((size_t)(__fend - __fp) >= {key_lit_len}U && memcmp(__fp, \"\\\"{fname}\\\":\", {key_lit_len}U) == 0)) goto __nc_fp_fail;\n        __fp += {key_lit_len}U;\n"
                         ));
                         match field.ty {
                             Type::I64 => {
                                 self.out.push_str(&format!(
-                                    "        {{ int __fp_neg = 0; if (end && __fp >= end) goto __nc_fp_fail; if (*__fp == '-') {{ __fp_neg = 1; __fp++; if (end && __fp >= end) goto __nc_fp_fail; }} if (*__fp == '0') {{ __fp++; if ((!end || __fp < end) && (*__fp == '.' || *__fp == 'e' || *__fp == 'E' || (*__fp >= '0' && *__fp <= '9'))) goto __nc_fp_fail; out.{fname} = 0; }} else if (*__fp >= '1' && *__fp <= '9') {{ uint64_t __fp_acc = (uint64_t)(*__fp - '0'); uint64_t __fp_lim = __fp_neg ? ((uint64_t)INT64_MAX + 1u) : (uint64_t)INT64_MAX; __fp++; while ((!end || __fp < end) && *__fp >= '0' && *__fp <= '9') {{ uint64_t __fp_d = (uint64_t)(*__fp - '0'); if (__fp_acc > (__fp_lim - __fp_d) / 10u) goto __nc_fp_fail; __fp_acc = __fp_acc * 10u + __fp_d; __fp++; }} if ((!end || __fp < end) && (*__fp == '.' || *__fp == 'e' || *__fp == 'E')) goto __nc_fp_fail; out.{fname} = __fp_neg ? (__fp_acc == (uint64_t)INT64_MAX + 1u ? INT64_MIN : -(int64_t)__fp_acc) : (int64_t)__fp_acc; }} else goto __nc_fp_fail; }}\n"
+                                    "        {{ int __fp_neg = 0; if (__fp >= __fend) goto __nc_fp_fail; if (*__fp == '-') {{ __fp_neg = 1; __fp++; if (__fp >= __fend) goto __nc_fp_fail; }} if (*__fp == '0') {{ __fp++; if (__fp < __fend && (*__fp == '.' || *__fp == 'e' || *__fp == 'E' || (*__fp >= '0' && *__fp <= '9'))) goto __nc_fp_fail; out.{fname} = 0; }} else if (*__fp >= '1' && *__fp <= '9') {{ uint64_t __fp_acc = (uint64_t)(*__fp - '0'); uint64_t __fp_lim = __fp_neg ? ((uint64_t)INT64_MAX + 1u) : (uint64_t)INT64_MAX; __fp++; while (__fp < __fend && *__fp >= '0' && *__fp <= '9') {{ uint64_t __fp_d = (uint64_t)(*__fp - '0'); if (__fp_acc > (__fp_lim - __fp_d) / 10u) goto __nc_fp_fail; __fp_acc = __fp_acc * 10u + __fp_d; __fp++; }} if (__fp < __fend && (*__fp == '.' || *__fp == 'e' || *__fp == 'E')) goto __nc_fp_fail; out.{fname} = __fp_neg ? (__fp_acc == (uint64_t)INT64_MAX + 1u ? INT64_MIN : -(int64_t)__fp_acc) : (int64_t)__fp_acc; }} else goto __nc_fp_fail; }}\n"
                                 ));
                             }
                             Type::Bool => {
-                                let true_cond = emit_lit_match("__fp", b"true");
-                                let false_cond = emit_lit_match("__fp", b"false");
                                 self.out.push_str(&format!(
-                                    "        if ((!end || (size_t)(end - __fp) >= 4u) && ({true_cond})) {{ out.{fname} = true; __fp += 4u; }} else if ((!end || (size_t)(end - __fp) >= 5u) && ({false_cond})) {{ out.{fname} = false; __fp += 5u; }} else goto __nc_fp_fail;\n"
+                                    "        if ((size_t)(__fend - __fp) >= 4U && memcmp(__fp, \"true\", 4U) == 0) {{ out.{fname} = true; __fp += 4U; }} else if ((size_t)(__fend - __fp) >= 5U && memcmp(__fp, \"false\", 5U) == 0) {{ out.{fname} = false; __fp += 5U; }} else goto __nc_fp_fail;\n"
                                 ));
                             }
                             Type::Str => {
                                 self.out.push_str(&format!(
-                                    "        {{ if ((end && __fp >= end) || *__fp != '\"') goto __nc_fp_fail; __fp++; const char* __fp_ss = __fp; const unsigned char* __fp_u = (const unsigned char*)__fp; if (end) {{ const unsigned char* __fp_e = (const unsigned char*)end; while ((size_t)(__fp_e - __fp_u) >= 8u) {{ uint64_t __w; memcpy(&__w, __fp_u, 8u); uint64_t __bad = ((__w - 0x2020202020202020ULL) | __w); uint64_t __xq = __w ^ 0x2222222222222222ULL; uint64_t __xs = __w ^ 0x5c5c5c5c5c5c5c5cULL; uint64_t __hq = (__xq - 0x0101010101010101ULL) & ~__xq; uint64_t __hs = (__xs - 0x0101010101010101ULL) & ~__xs; if (((__bad | __hq | __hs) & 0x8080808080808080ULL) != 0ULL) break; __fp_u += 8u; }} while (__fp_u < __fp_e) {{ unsigned int __c = *__fp_u; if (__c - 0x20u >= 0x60u || __c == '\"' || __c == '\\\\') break; __fp_u++; }} if (__fp_u >= __fp_e || *__fp_u != '\"') goto __nc_fp_fail; }} else {{ for (;;) {{ unsigned int __c0 = __fp_u[0]; if (__c0 - 0x20u >= 0x60u || __c0 == '\"' || __c0 == '\\\\') break; unsigned int __c1 = __fp_u[1]; if (__c1 - 0x20u >= 0x60u || __c1 == '\"' || __c1 == '\\\\') {{ __fp_u += 1u; break; }} unsigned int __c2 = __fp_u[2]; if (__c2 - 0x20u >= 0x60u || __c2 == '\"' || __c2 == '\\\\') {{ __fp_u += 2u; break; }} unsigned int __c3 = __fp_u[3]; if (__c3 - 0x20u >= 0x60u || __c3 == '\"' || __c3 == '\\\\') {{ __fp_u += 3u; break; }} __fp_u += 4u; }} if (*__fp_u != '\"') goto __nc_fp_fail; }} __fp = (const char*)__fp_u; size_t __fp_slen = (size_t)(__fp - __fp_ss); __fp++; out.{fname} = nc_str_dup_len(__fp_ss, __fp_slen); }}\n"
+                                    "        {{ if (__fp >= __fend || *__fp != '\"') goto __nc_fp_fail; __fp++; const char* __fp_ss = __fp; const unsigned char* __fp_u = (const unsigned char*)__fp; const unsigned char* __fp_e = (const unsigned char*)__fend; while ((size_t)(__fp_e - __fp_u) >= 8u) {{ uint64_t __w; memcpy(&__w, __fp_u, 8u); uint64_t __bad = ((__w - 0x2020202020202020ULL) | __w); uint64_t __xq = __w ^ 0x2222222222222222ULL; uint64_t __xs = __w ^ 0x5c5c5c5c5c5c5c5cULL; uint64_t __hq = (__xq - 0x0101010101010101ULL) & ~__xq; uint64_t __hs = (__xs - 0x0101010101010101ULL) & ~__xs; if (((__bad | __hq | __hs) & 0x8080808080808080ULL) != 0ULL) break; __fp_u += 8u; }} while (__fp_u < __fp_e) {{ unsigned int __c = *__fp_u; if (__c - 0x20u >= 0x60u || __c == '\"' || __c == '\\\\') break; __fp_u++; }} if (__fp_u >= __fp_e || *__fp_u != '\"') goto __nc_fp_fail; __fp = (const char*)__fp_u; size_t __fp_slen = (size_t)(__fp - __fp_ss); __fp++; out.{fname} = nc_str_dup_len(__fp_ss, __fp_slen); }}\n"
                                 ));
                             }
                             _ => unreachable!(),
                         }
                     }
                     self.out.push_str(&format!(
-                        "        if ((end && __fp >= end) || *__fp != '}}') goto __nc_fp_fail;\n        __fp++;\n        if (!end) {{ while (*__fp == ' ' || *__fp == '\\t' || *__fp == '\\r' || *__fp == '\\n') __fp++; if (*__fp != '\\0' || (size_t)(__fp - raw) > (size_t)NC_MAX_PARSE_BYTES) goto __nc_fp_fail; }} else if (__fp != end) goto __nc_fp_fail;\n        return {res_ct}_ok(out);\n    __nc_fp_fail:;\n"
+                        "        if (__fp >= __fend || *__fp != '}}') goto __nc_fp_fail;\n        __fp++;\n        if (!end) {{ while (__fp < __fend && (*__fp == ' ' || *__fp == '\\t' || *__fp == '\\r' || *__fp == '\\n')) __fp++; if (__fp != __fend || (size_t)(__fp - raw) > (size_t)NC_MAX_PARSE_BYTES) goto __nc_fp_fail; }} else if (__fp != __fend) goto __nc_fp_fail;\n        return {res_ct}_ok(out);\n    __nc_fp_fail:;\n"
                     ));
                     for field in &s.fields {
                         if matches!(field.ty, Type::Str) {

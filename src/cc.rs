@@ -776,6 +776,7 @@ pub fn ensure_precompiled_rt(
         OptLevel::Debug => "Debug",
     };
     let extra_flags = env::var("NC_CC_FLAGS").unwrap_or_default();
+    let native_cpu_flag = native_cpu_flag(&compiler, target_info);
     const EMBEDDED_RT_HEADER: &str = include_str!("../runtime/nc_rt.h");
     let fnv_chunk = |h1: &mut u64, h2: &mut u64, chunk: &[u8]| {
         for &b in chunk {
@@ -807,6 +808,7 @@ pub fn ensure_precompiled_rt(
         opt_str.as_bytes(),
         target.unwrap_or("host").as_bytes(),
         extra_flags.as_bytes(),
+        native_cpu_flag.unwrap_or("").as_bytes(),
     ] {
         fnv_chunk(&mut h1, &mut h2, chunk);
     }
@@ -857,6 +859,9 @@ pub fn ensure_precompiled_rt(
                 OptLevel::Release => { cmd.arg("-O3").arg("-DNDEBUG"); }
                 OptLevel::Debug => { cmd.arg("-O0").arg("-g"); }
                 OptLevel::Hardened => { cmd.arg("-O2").arg("-DNC_HARDENED=1"); }
+            }
+            if let Some(flag) = native_cpu_flag {
+                cmd.arg(flag);
             }
             if target_info.os != TargetOs::Windows {
                 cmd.arg("-pthread");
@@ -1016,6 +1021,9 @@ pub fn compile_c_target_with_rt_and_links(
                 OptLevel::Debug => {
                     cmd.arg("-O0").arg("-g");
                 }
+            }
+            if let Some(flag) = native_cpu_flag(&compiler, target_info) {
+                cmd.arg(flag);
             }
             if !target_is_windows && !target_is_wasm {
                 cmd.arg("-pthread");
@@ -1320,11 +1328,43 @@ pub fn should_use_thin_lto(compiler: &str, target_info: TargetInfo, opt: OptLeve
     info.flavor == CompilerFlavor::Clang
 }
 
+/// Returns the optional x86_64 AES-NI flag (`-maes`) when `NC_NATIVE_CPU=1` is set
+/// on Clang, GCC, or Zig targeting x86_64 (non-Wasm). Default builds (`NC_NATIVE_CPU` unset)
+/// remain 100% portable.
+pub fn native_cpu_flag_for(
+    compiler: CompilerInfo,
+    target_info: TargetInfo,
+    native_cpu_enabled: bool,
+) -> Option<&'static str> {
+    if !native_cpu_enabled {
+        return None;
+    }
+    if target_info.arch != TargetArch::X86_64 || target_info.os == TargetOs::Wasm {
+        return None;
+    }
+    match compiler.flavor {
+        CompilerFlavor::Clang | CompilerFlavor::Gcc | CompilerFlavor::ZigCc => Some("-maes"),
+        CompilerFlavor::Tcc | CompilerFlavor::Msvc | CompilerFlavor::Unknown => None,
+    }
+}
+
+fn native_cpu_flag(compiler: &str, target_info: TargetInfo) -> Option<&'static str> {
+    if !env_flag_enabled("NC_NATIVE_CPU") {
+        return None;
+    }
+    native_cpu_flag_for(probe_compiler_info(compiler), target_info, true)
+}
+
 #[allow(dead_code)]
 pub fn compiler_cache_key(target: Option<&str>) -> String {
     let (compiler, _) = detect_compiler_for_target(target);
     let info = probe_compiler_info(&compiler);
-    format!("{}:{:?}:{:?}", compiler, info.flavor, info.major_version)
+    let target_info = resolve_target_info(target);
+    if let Some(flag) = native_cpu_flag(&compiler, target_info) {
+        format!("{}:{:?}:{:?}:{}", compiler, info.flavor, info.major_version, flag)
+    } else {
+        format!("{}:{:?}:{:?}", compiler, info.flavor, info.major_version)
+    }
 }
 
 /// Compile a single C99 translation unit into an object file (`.o`) atomically.
@@ -1403,6 +1443,9 @@ pub fn compile_c_to_obj(
                 OptLevel::Debug => {
                     cmd.arg("-O0").arg("-g");
                 }
+            }
+            if let Some(flag) = native_cpu_flag(&compiler, target_info) {
+                cmd.arg(flag);
             }
             if !target_is_windows && !target_is_wasm {
                 cmd.arg("-pthread");
@@ -1517,6 +1560,9 @@ pub fn link_objs(
                     cmd.arg("-g");
                 }
                 OptLevel::O0 | OptLevel::O1 | OptLevel::O2 => {}
+            }
+            if let Some(flag) = native_cpu_flag(&compiler, target_info) {
+                cmd.arg(flag);
             }
             if !target_is_windows && !target_is_wasm {
                 cmd.arg("-pthread");
@@ -2027,6 +2073,46 @@ mod tests {
         let linker = detect_fast_linker("cc", resolve_target_info(None));
         if let Some(name) = linker {
             assert!(name == "mold" || name == "lld");
+        }
+    }
+
+    #[test]
+    fn test_native_cpu_flag_for_aesni() {
+        let linux_x64 = TargetInfo {
+            os: TargetOs::Linux,
+            arch: TargetArch::X86_64,
+        };
+        let win_x64 = TargetInfo {
+            os: TargetOs::Windows,
+            arch: TargetArch::X86_64,
+        };
+        let linux_arm64 = TargetInfo {
+            os: TargetOs::Linux,
+            arch: TargetArch::Aarch64,
+        };
+        let wasm = TargetInfo {
+            os: TargetOs::Wasm,
+            arch: TargetArch::Wasm32,
+        };
+
+        for flavor in [CompilerFlavor::Clang, CompilerFlavor::Gcc, CompilerFlavor::ZigCc] {
+            let info = CompilerInfo {
+                flavor,
+                major_version: Some(16),
+            };
+            assert_eq!(native_cpu_flag_for(info, linux_x64, false), None);
+            assert_eq!(native_cpu_flag_for(info, linux_x64, true), Some("-maes"));
+            assert_eq!(native_cpu_flag_for(info, win_x64, true), Some("-maes"));
+            assert_eq!(native_cpu_flag_for(info, linux_arm64, true), None);
+            assert_eq!(native_cpu_flag_for(info, wasm, true), None);
+        }
+
+        for flavor in [CompilerFlavor::Tcc, CompilerFlavor::Msvc, CompilerFlavor::Unknown] {
+            let info = CompilerInfo {
+                flavor,
+                major_version: None,
+            };
+            assert_eq!(native_cpu_flag_for(info, linux_x64, true), None);
         }
     }
 }
