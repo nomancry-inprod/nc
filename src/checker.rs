@@ -5901,17 +5901,6 @@ impl<'a> FnChecker<'a> {
     /// Checks that `place` can be mutated in place and returns its type.
     /// The root must be a `let mut` variable, and only `vec[T]` elements are assignable.
     fn check_place(&mut self, place: &Expr, action: &str) -> Option<Type> {
-        if let ExprKind::Index { object, .. } = &place.kind {
-            if let Some(Type::Map(k, v)) = self.check_expr(object, None) {
-                self.err_patch(
-                    place.span,
-                    "E202_TYPE_MISMATCH",
-                    format!("cannot assign by index on map[{}, {}]", k.display(), v.display()),
-                    "use m.set(key, value)",
-                );
-                return None;
-            }
-        }
         let ty = self.check_expr(place, None)?;
         let mut cur = place;
         loop {
@@ -5932,12 +5921,13 @@ impl<'a> FnChecker<'a> {
                     let obj_ty = self.type_info.expr_types.get(&object.span).cloned();
                     match obj_ty {
                         Some(Type::Vec(_)) | None => {}
+                        Some(Type::Map(_, _)) if matches!(object.kind, ExprKind::Ident(_)) && std::ptr::eq(cur, place) => {}
                         Some(other) => {
                             self.err_patch(
                                 cur.span,
                                 "E202_TYPE_MISMATCH",
                                 format!(
-                                    "cannot assign through an index on {}; only vec[T] supports it",
+                                    "cannot assign through an index on {}; only vec[T] and direct map[K, V] support it",
                                     other.display()
                                 ),
                                 "use .set(...) instead",
@@ -7735,6 +7725,107 @@ impl<'a> FnChecker<'a> {
                     _ => {}
                 }
 
+                if !self.fns.contains_key(callee) {
+                    match callee.as_str() {
+                        "len" => {
+                            if args.len() != 1 {
+                                self.err(expr.span, "E205_ARITY_MISMATCH", "len(x) expects 1 argument");
+                                return Some(Type::I64);
+                            }
+                            if let Some(at) = self.check_expr(&args[0], None) {
+                                if !matches!(at, Type::Vec(_) | Type::Map(_, _) | Type::Str | Type::Bytes(_) | Type::Tensor(_, _)) {
+                                    self.err(
+                                        args[0].span,
+                                        "E202_TYPE_MISMATCH",
+                                        format!("len() expects vec, map, str, bytes, or tensor, got {}", at.display()),
+                                    );
+                                }
+                            }
+                            return Some(Type::I64);
+                        }
+                        "abs" => {
+                            if args.len() != 1 {
+                                self.err(expr.span, "E205_ARITY_MISMATCH", "abs(x) expects 1 argument");
+                                return Some(Type::I64);
+                            }
+                            let at = self.check_expr(&args[0], None)?;
+                            if matches!(at, Type::I64 | Type::F64 | Type::F32) {
+                                return Some(at);
+                            }
+                            self.err(
+                                args[0].span,
+                                "E202_TYPE_MISMATCH",
+                                format!("abs() expects i64, f64, or f32, got {}", at.display()),
+                            );
+                            return Some(at);
+                        }
+                        "sum" => {
+                            if args.len() != 1 {
+                                self.err(expr.span, "E205_ARITY_MISMATCH", "sum(v) expects 1 argument");
+                                return Some(Type::I64);
+                            }
+                            let at = self.check_expr(&args[0], None)?;
+                            if let Type::Vec(elem) = at {
+                                if matches!(elem.as_ref(), Type::I64 | Type::U8 | Type::U32 | Type::U64 | Type::F32 | Type::F64) {
+                                    return Some(*elem);
+                                }
+                                self.err(
+                                    args[0].span,
+                                    "E202_TYPE_MISMATCH",
+                                    format!("sum() requires numeric vec, got vec[{}]", elem.display()),
+                                );
+                                return Some(*elem);
+                            }
+                            self.err(
+                                args[0].span,
+                                "E202_TYPE_MISMATCH",
+                                format!("sum() expects a numeric vec, got {}", at.display()),
+                            );
+                            return Some(Type::I64);
+                        }
+                        "min" | "max" => {
+                            if args.len() == 1 {
+                                let at = self.check_expr(&args[0], None)?;
+                                if let Type::Vec(elem) = at {
+                                    if matches!(elem.as_ref(), Type::I64 | Type::U8 | Type::U32 | Type::U64 | Type::F32 | Type::F64) {
+                                        return Some(*elem);
+                                    }
+                                    self.err(
+                                        args[0].span,
+                                        "E202_TYPE_MISMATCH",
+                                        format!("{}() requires numeric vec, got vec[{}]", callee, elem.display()),
+                                    );
+                                    return Some(*elem);
+                                }
+                                self.err(
+                                    args[0].span,
+                                    "E202_TYPE_MISMATCH",
+                                    format!("{}() with 1 arg expects a numeric vec, got {}", callee, at.display()),
+                                );
+                                return Some(Type::I64);
+                            } else if args.len() == 2 {
+                                let ta = self.check_expr(&args[0], None)?;
+                                let tb = self.check_expr(&args[1], Some(&ta))?;
+                                if !matches!(ta, Type::I64 | Type::U8 | Type::U32 | Type::U64 | Type::F32 | Type::F64) || ta != tb {
+                                    self.err(
+                                        expr.span,
+                                        "E202_TYPE_MISMATCH",
+                                        format!("{}() expects matching numeric types, got ({}, {})", callee, ta.display(), tb.display()),
+                                    );
+                                }
+                                return Some(ta);
+                            } else {
+                                self.err(
+                                    expr.span,
+                                    "E205_ARITY_MISMATCH",
+                                    format!("{}() expects 1 (vec) or 2 arguments", callee),
+                                );
+                                return Some(Type::I64);
+                            }
+                        }
+                        _ => {}
+                    }
+                }
                 let Some(sig) = self.fns.get(callee).cloned() else {
                     self.err(
                         expr.span,
@@ -9929,6 +10020,25 @@ impl<'a> FnChecker<'a> {
             }
             ExprKind::Index { object, index } => {
                 let obj_ty = self.check_expr(object, None)?;
+                if let Type::Map(kt, vt) = obj_ty {
+                    if let Some(it) = self.check_expr(index, Some(&kt)) {
+                        if matches!(it, Type::Secret(_)) {
+                            self.err_patch(
+                                index.span,
+                                "E217_SECRET_IN_CONTROL_FLOW",
+                                format!("secret value of type {} cannot be used as a map index (cache timing side-channel)", it.display()),
+                                "avoid secret-dependent indexing or explicitly call declassify(...)",
+                            );
+                        } else if it != *kt {
+                            self.err(
+                                index.span,
+                                "E202_TYPE_MISMATCH",
+                                format!("map index expects {}, got {}", kt.display(), it.display()),
+                            );
+                        }
+                    }
+                    return Some(*vt);
+                }
                 if let Some(it) = self.check_expr(index, Some(&Type::I64)) {
                     if matches!(it, Type::Secret(_)) {
                         self.err_patch(
@@ -9947,6 +10057,7 @@ impl<'a> FnChecker<'a> {
                 }
                 match obj_ty {
                     Type::Vec(elem) => Some(*elem),
+                    Type::Str => Some(Type::Str),
                     Type::Bytes(_) => Some(Type::U8),
                     Type::Tensor(elem, dims) if dims.len() == 1 => Some(*elem),
                     Type::Tensor(_, dims) => {

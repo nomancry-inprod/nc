@@ -8150,6 +8150,11 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
             {
                 matches!(self.type_info.expr_types.get(&receiver.span), Some(Type::Vec(_)))
             }
+            ExprKind::Index { object, .. }
+                if matches!(self.type_info.expr_types.get(&object.span), Some(Type::Str)) =>
+            {
+                false
+            }
             ExprKind::Try(inner) => self.borrows(&inner.kind),
             _ => Self::is_borrowed_alias(kind),
         }
@@ -9208,6 +9213,55 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 self.end_temp_drops(indent);
             }
             Stmt::IndexAssign { target, value, .. } => {
+                if let ExprKind::Index { object, index } = &target.kind {
+                    if let ExprKind::Ident(mname) = &object.kind {
+                        if let Some(ref mty @ Type::Map(ref kt, ref vt)) = self.type_info.expr_types.get(&object.span).cloned() {
+                            let mut prelude = String::new();
+                            self.begin_temp_drops();
+                            let mc = self.c_type(mty);
+                            let k_c = self.emit_expr(index, f, indent, &mut prelude);
+                            let v_c = self.emit_expr(value, f, indent, &mut prelude);
+                            let k_dec = if self.is_managed_ty(kt)
+                                && !self.borrows(&index.kind)
+                                && !self.is_immortal_str_expr(&index.kind)
+                            {
+                                Some((self.fresh_tmp("mkey"), self.c_type(kt)))
+                            } else {
+                                None
+                            };
+                            let v_dec = if self.is_managed_ty(vt)
+                                && !self.borrows(&value.kind)
+                                && !self.is_immortal_str_expr(&value.kind)
+                            {
+                                Some((self.fresh_tmp("mval"), self.c_type(vt)))
+                            } else {
+                                None
+                            };
+                            let k_arg = if let Some((ref tmp, ref ct)) = k_dec {
+                                prelude.push_str(&format!("{pad}{ct} {tmp} = {k_c};\n"));
+                                tmp.clone()
+                            } else {
+                                k_c
+                            };
+                            let v_arg = if let Some((ref tmp, ref ct)) = v_dec {
+                                prelude.push_str(&format!("{pad}{ct} {tmp} = {v_c};\n"));
+                                tmp.clone()
+                            } else {
+                                v_c
+                            };
+                            self.out.push_str(&prelude);
+                            self.out.push_str(&format!("{pad}{mname} = {mc}_set({mname}, {k_arg}, {v_arg});\n"));
+                            if let Some((tmp, ct)) = k_dec {
+                                self.out.push_str(&format!("{pad}{ct}_dec({tmp});\n"));
+                            }
+                            if let Some((tmp, ct)) = v_dec {
+                                self.out.push_str(&format!("{pad}{ct}_dec({tmp});\n"));
+                            }
+                            self.end_temp_drops(indent);
+                            return;
+                        }
+                    }
+                }
                 let mut prelude = String::new();
                 self.begin_temp_drops();
                 // Indices and the value are evaluated before any element pointer is taken,
@@ -12013,6 +12067,90 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         return format!("nc_sb_append_lit({sb_c}, {lit_c}, {}U)", s.len());
                     }
                 }
+                if !self.module.functions.iter().any(|mf| mf.name == *callee) {
+                    match callee.as_str() {
+                        "len" if args.len() == 1 => {
+                            let raw_a = self.emit_expr(&args[0], f, indent, prelude);
+                            let ac = self.maybe_materialize_temp(&args[0], raw_a, indent, prelude);
+                            let at = self.type_info.expr_types.get(&args[0].span).cloned();
+                            return match at {
+                                Some(Type::Str) => format!("nc_str_len({ac})"),
+                                Some(Type::Bytes(n)) => format!("((void)({ac}), (int64_t){n})"),
+                                Some(Type::Tensor(_, dims)) => {
+                                    let total: usize = dims.iter().product();
+                                    format!("((void)({ac}), (int64_t){total})")
+                                }
+                                Some(t @ (Type::Vec(_) | Type::Map(_, _))) => {
+                                    format!("{}_len({ac})", self.c_type(&t))
+                                }
+                                _ => format!("((void)({ac}), (int64_t)0)"),
+                            };
+                        }
+                        "abs" if args.len() == 1 => {
+                            let ac = self.emit_expr(&args[0], f, indent, prelude);
+                            let at = self.type_info.expr_types.get(&args[0].span).cloned();
+                            return match at {
+                                Some(Type::F64) => format!("nc_f64_abs({ac})"),
+                                Some(Type::F32) => format!("nc_f32_abs({ac})"),
+                                _ => {
+                                    let tmp = self.fresh_tmp("abs");
+                                    prelude.push_str(&format!(
+                                        "{pad}int64_t {tmp} = {ac}; {tmp} = ({tmp} < 0) ? nc_i64_neg({tmp}) : {tmp};\n"
+                                    ));
+                                    tmp
+                                }
+                            };
+                        }
+                        "sum" if args.len() == 1 => {
+                            let raw_a = self.emit_expr(&args[0], f, indent, prelude);
+                            let ac = self.maybe_materialize_temp(&args[0], raw_a, indent, prelude);
+                            let at = self.type_info.expr_types.get(&args[0].span).cloned();
+                            if let Some(Type::Vec(elem)) = at {
+                                let vt = self.c_type(&Type::Vec(elem.clone()));
+                                let ec = self.c_type(&elem);
+                                let vtmp = self.fresh_tmp("sum_v");
+                                let acc = self.fresh_tmp("sum_a");
+                                let idx = self.fresh_tmp("sum_i");
+                                let zero = if matches!(elem.as_ref(), Type::F32 | Type::F64) { "0.0" } else { "0" };
+                                prelude.push_str(&format!(
+                                    "{pad}{ec} {acc} = {zero}; {{ {vt} {vtmp} = {ac}; for (int64_t {idx} = 0; {vtmp} && {idx} < {vtmp}->len; {idx}++) {acc} += {vtmp}->data[{idx}]; }}\n"
+                                ));
+                                return acc;
+                            }
+                        }
+                        "min" | "max" if args.len() == 1 => {
+                            let raw_a = self.emit_expr(&args[0], f, indent, prelude);
+                            let ac = self.maybe_materialize_temp(&args[0], raw_a, indent, prelude);
+                            let at = self.type_info.expr_types.get(&args[0].span).cloned();
+                            if let Some(Type::Vec(elem)) = at {
+                                let vt = self.c_type(&Type::Vec(elem.clone()));
+                                let ec = self.c_type(&elem);
+                                let vtmp = self.fresh_tmp("mm_v");
+                                let best = self.fresh_tmp("mm_b");
+                                let idx = self.fresh_tmp("mm_i");
+                                let cmp = if callee == "min" { "<" } else { ">" };
+                                prelude.push_str(&format!(
+                                    "{pad}{ec} {best}; {{ {vt} {vtmp} = {ac}; if (!{vtmp} || {vtmp}->len <= 0) {{ fprintf(stderr, \"panic: {callee}() arg is an empty vec\\n\"); abort(); }} {best} = {vtmp}->data[0]; for (int64_t {idx} = 1; {idx} < {vtmp}->len; {idx}++) {{ if ({vtmp}->data[{idx}] {cmp} {best}) {best} = {vtmp}->data[{idx}]; }} }}\n"
+                                ));
+                                return best;
+                            }
+                        }
+                        "min" | "max" if args.len() == 2 => {
+                            let a_c = self.emit_expr(&args[0], f, indent, prelude);
+                            let b_c = self.emit_expr(&args[1], f, indent, prelude);
+                            let at = self.type_info.expr_types.get(&args[0].span).cloned().unwrap_or(Type::I64);
+                            let ec = self.c_type(&at);
+                            let ta = self.fresh_tmp("mm_a");
+                            let tb = self.fresh_tmp("mm_b");
+                            let cmp = if callee == "min" { "<" } else { ">" };
+                            prelude.push_str(&format!(
+                                "{pad}{ec} {ta} = {a_c}; {ec} {tb} = {b_c};\n"
+                            ));
+                            return format!("(({ta} {cmp} {tb}) ? {ta} : {tb})");
+                        }
+                        _ => {}
+                    }
+                }
                 if callee == "print"
                     && (args.len() != 1
                         || self.type_info.expr_types.get(&args[0].span) != Some(&Type::Str))
@@ -13695,6 +13833,18 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 let oc = self.emit_expr(object, f, indent, prelude);
                 let oc = self.release_indexed_temporary(object, &obj_ty, oc, &pad, prelude);
                 let ic = self.emit_expr(index, f, indent, prelude);
+                if matches!(obj_ty, Type::Str) {
+                    return format!("nc_str_at({}, {})", oc, ic);
+                }
+                if let Type::Map(_, ref vt) = obj_ty {
+                    let mc = self.c_type(&obj_ty);
+                    let opt_c = self.c_type(&Type::Opt(vt.clone()));
+                    let tmp = self.fresh_tmp("mget");
+                    prelude.push_str(&format!(
+                        "{pad}{opt_c} {tmp} = {mc}_get({oc}, {ic}); if (!{tmp}.is_some) nc_map_key_fail();\n"
+                    ));
+                    return format!("{tmp}.value");
+                }
                 if matches!(obj_ty, Type::Vec(_)) && self.range_plan.can_elide_bounds(expr.span) {
                     format!("{}_at_unchecked({}, {})", self.c_type(&obj_ty), oc, ic)
                 } else if matches!(obj_ty, Type::Bytes(_))
