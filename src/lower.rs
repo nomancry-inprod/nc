@@ -565,7 +565,7 @@ impl Evaluator<'_> {
                     BinOp::Le => return Ok(bool_value(a <= b)),
                     BinOp::Gt => return Ok(bool_value(a > b)),
                     BinOp::Ge => return Ok(bool_value(a >= b)),
-                    BinOp::And | BinOp::Or | BinOp::Shl | BinOp::Shr => return unsupported(),
+                    BinOp::And | BinOp::Or | BinOp::Shl | BinOp::Shr | BinOp::Pow => return unsupported(),
                 };
                 int_value(span, ty.clone(), v)
             }

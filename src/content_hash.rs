@@ -725,6 +725,7 @@ fn hash_binop(h: &mut Hasher128, op: BinOp) {
         BinOp::BitXor => 16,
         BinOp::Shl => 17,
         BinOp::Shr => 18,
+        BinOp::Pow => 19,
     };
     h.write_byte(code);
 }

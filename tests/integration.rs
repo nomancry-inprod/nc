@@ -9076,3 +9076,81 @@ fn main() uses [IO] {
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn pythonic_ergonomics_part4_pow_str_methods_and_vec_append_extend() {
+    let dir = std::env::temp_dir().join("nc_pythonic_ergo_part4");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let src = r#"mod py_erg4
+
+fn main() uses [IO] {
+    // 1. Exponentiation `**` (right-associative, Python unary precedence, f64 negative exp)
+    print("pow_i:", 2 ** 10, 2 ** 3 ** 2, -2 ** 2, 5 ** 0)
+    print("pow_f:", 2.0 ** 3.0, 2.0 ** -1.0)
+
+    // 2. Pythonic str methods: strip/lstrip/rstrip, lower/upper, startswith/endswith, split/join, replace, find/count
+    let raw = "  Hello, Nomancry World!  "
+    print("strip:", raw.strip(), "|", raw.lstrip(), "|", raw.rstrip())
+    print("case:", "NoManCry".lower(), "NoManCry".upper())
+    print("affix:", "nomancry.nc".startswith("noman"), "nomancry.nc".endswith(".nc"), "nomancry.nc".startswith("py"))
+    let parts = "red,green,blue".split(",")
+    print("split_join:", parts, " | ".join(parts))
+    print("replace:", "foo bar foo".replace("foo", "nc"))
+    print("find_count:", "banana".find("na"), "banana".find("xyz"), "banana".find(""), "banana".count("na"), "banana".count("a"), "abc".count(""))
+
+    // 3. Pythonic vec methods: append & extend (immutable original preserved for extend arg)
+    let mut xs = [1, 2]
+    xs.append(3)
+    let extra = [4, 5]
+    xs.extend(extra)
+    print("vec_ops:", xs, extra)
+
+    let mut words = ["hello"]
+    words.append("from")
+    words.extend(["nc", "v0.0.45"])
+    print("words:", " ".join(words))
+}
+"#;
+    let file = dir.join("main.nc");
+    std::fs::write(&file, src).unwrap();
+
+    let out = Command::new(nc_bin())
+        .args(["run", file.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "nc run failed:\nstdout: {}\nstderr: {}",
+        stdout_norm(&out),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = stdout_norm(&out);
+    assert!(stdout.contains("pow_i: 1024 512 -4 1\n"), "{stdout}");
+    assert!(stdout.contains("pow_f: 8 0.5\n"), "{stdout}");
+    assert!(stdout.contains("strip: Hello, Nomancry World! | Hello, Nomancry World!   |   Hello, Nomancry World!\n"), "{stdout}");
+    assert!(stdout.contains("case: nomancry NOMANCRY\n"), "{stdout}");
+    assert!(stdout.contains("affix: true true false\n"), "{stdout}");
+    assert!(stdout.contains("split_join: [\"red\", \"green\", \"blue\"] red | green | blue\n"), "{stdout}");
+    assert!(stdout.contains("replace: nc bar nc\n"), "{stdout}");
+    assert!(stdout.contains("find_count: 2 -1 0 2 3 4\n"), "{stdout}");
+    assert!(stdout.contains("vec_ops: [1, 2, 3, 4, 5] [4, 5]\n"), "{stdout}");
+    assert!(stdout.contains("words: hello from nc v0.0.45\n"), "{stdout}");
+
+    // Negative test: immutable vec cannot call extend()
+    let bad_file = dir.join("imm_extend.nc");
+    std::fs::write(
+        &bad_file,
+        "mod bad_ext\nfn main() { let xs = [1, 2]; xs.extend([3]) }\n",
+    )
+    .unwrap();
+    let bad_out = Command::new(nc_bin())
+        .args(["check", bad_file.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(!bad_out.status.success(), "immutable vec.extend must fail");
+    let bad_err = String::from_utf8_lossy(&bad_out.stderr);
+    assert!(bad_err.contains("E203_IMMUTABLE_ASSIGN"), "{bad_err}");
+
+    let _ = std::fs::remove_dir_all(&dir);
+}

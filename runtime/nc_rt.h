@@ -11,6 +11,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -2207,6 +2208,106 @@ static inline nc_str nc_str_trim(nc_str s) {
     memcpy(out, start, n);
     out[n] = '\0';
     return nc_str_own(out);
+}
+
+static inline nc_str nc_str_lstrip(nc_str s) {
+    if (!s) return "";
+    size_t slen = nc_str_len_fast(s);
+    const char* start = s;
+    const char* end = s + slen;
+    while (start < end && (*start == ' ' || *start == '\t' || *start == '\n' || *start == '\r')) start++;
+    size_t n = (size_t)(end - start);
+    char* out = (char*)malloc(n + 1);
+    if (!out) nc_oom();
+    memcpy(out, start, n);
+    out[n] = '\0';
+    return nc_str_own(out);
+}
+
+static inline nc_str nc_str_rstrip(nc_str s) {
+    if (!s) return "";
+    size_t slen = nc_str_len_fast(s);
+    const char* start = s;
+    const char* end = s + slen;
+    while (end > start && (end[-1] == ' ' || end[-1] == '\t' || end[-1] == '\n' || end[-1] == '\r')) end--;
+    size_t n = (size_t)(end - start);
+    char* out = (char*)malloc(n + 1);
+    if (!out) nc_oom();
+    memcpy(out, start, n);
+    out[n] = '\0';
+    return nc_str_own(out);
+}
+
+static inline nc_str nc_str_lower(nc_str s) {
+    if (!s) return "";
+    size_t n = nc_str_len_fast(s);
+    char* out = (char*)malloc(n + 1);
+    if (!out) nc_oom();
+    for (size_t i = 0; i < n; i++) {
+        unsigned char c = (unsigned char)s[i];
+        out[i] = (c >= 'A' && c <= 'Z') ? (char)(c + 32) : (char)c;
+    }
+    out[n] = '\0';
+    return nc_str_own(out);
+}
+
+static inline nc_str nc_str_upper(nc_str s) {
+    if (!s) return "";
+    size_t n = nc_str_len_fast(s);
+    char* out = (char*)malloc(n + 1);
+    if (!out) nc_oom();
+    for (size_t i = 0; i < n; i++) {
+        unsigned char c = (unsigned char)s[i];
+        out[i] = (c >= 'a' && c <= 'z') ? (char)(c - 32) : (char)c;
+    }
+    out[n] = '\0';
+    return nc_str_own(out);
+}
+
+static inline int64_t nc_str_find(nc_str s, nc_str sub) {
+    if (!s || !sub) return -1;
+    size_t slen = nc_str_len_fast(s);
+    size_t nlen = nc_str_len_fast(sub);
+    if (nlen == 0) return 0;
+    const char* hit = nc_str_find_needle(s, s + slen, sub, nlen);
+    return hit ? (int64_t)(hit - s) : -1;
+}
+
+static inline int64_t nc_str_count(nc_str s, nc_str sub) {
+    if (!s || !sub) return 0;
+    size_t slen = nc_str_len_fast(s);
+    size_t nlen = nc_str_len_fast(sub);
+    if (nlen == 0) return (int64_t)slen + 1;
+    int64_t cnt = 0;
+    const char* p = s;
+    const char* end = s + slen;
+    while (p <= end) {
+        const char* hit = nc_str_find_needle(p, end, sub, nlen);
+        if (!hit) break;
+        cnt++;
+        p = hit + nlen;
+    }
+    return cnt;
+}
+
+static inline int64_t nc_i64_pow(int64_t base, int64_t exp) {
+    if (exp < 0) {
+        fprintf(stderr, "panic: integer exponentiation with negative exponent (%lld)\n", (long long)exp);
+        abort();
+    }
+    int64_t acc = 1;
+    int64_t b = base;
+    uint64_t e = (uint64_t)exp;
+    while (e > 0) {
+        if (e & 1u) {
+            acc = nc_i64_mul(acc, b);
+        }
+        e >>= 1u;
+        if (e > 0) {
+            b = nc_i64_mul(b, b);
+        }
+    }
+    return acc;
 }
 
 static inline bool nc_str_eq(nc_str a, nc_str b) {

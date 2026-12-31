@@ -6858,6 +6858,18 @@ impl<'a> FnChecker<'a> {
                     _ => self.check_expr(right, Some(&lt))?,
                 };
                 match op {
+                    BinOp::Pow => {
+                        if matches!(lt, Type::I64 | Type::F64 | Type::F32) && lt == rt {
+                            Some(lt)
+                        } else {
+                            self.err(
+                                expr.span,
+                                "E202_TYPE_MISMATCH",
+                                format!("'**' expects matching i64, f64, or f32 operands, got {} and {}", lt.display(), rt.display()),
+                            );
+                            Some(lt)
+                        }
+                    }
                     BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Mod => {
                         if matches!(lt, Type::F32 | Type::F64)
                             && lt == rt
@@ -8895,7 +8907,30 @@ impl<'a> FnChecker<'a> {
                         }
                         Some(Type::I64)
                     }
-                    (Type::Vec(elem), "push") => {
+                    (Type::Vec(_elem), "extend") => {
+                        self.check_recursive_receiver(receiver, &recv_ty, "extend");
+                        if let ExprKind::Ident(vname) = &receiver.kind {
+                            if let Some(info) = self.lookup_var(vname) {
+                                if !info.mutable {
+                                    self.err_patch(
+                                        expr.span,
+                                        "E203_IMMUTABLE_ASSIGN",
+                                        format!("cannot call extend() on immutable vec '{}'", vname),
+                                        format!("declare with 'let mut {} = ...'", vname),
+                                    );
+                                }
+                            }
+                        }
+                        if args.len() != 1 {
+                            self.err(expr.span, "E205_ARITY_MISMATCH", "vec.extend(other) expects 1 argument");
+                        } else if let Some(at) = self.check_expr(&args[0], Some(&recv_ty)) {
+                            if at != recv_ty {
+                                self.err(args[0].span, "E202_TYPE_MISMATCH", format!("vec.extend() expects {}, got {}", recv_ty.display(), at.display()));
+                            }
+                        }
+                        Some(Type::Unit)
+                    }
+                    (Type::Vec(elem), "push" | "append") => {
                         self.check_recursive_receiver(receiver, &recv_ty, "push");
                         if let ExprKind::Ident(vname) = &receiver.kind {
                             if let Some(info) = self.lookup_var(vname) {
@@ -9464,7 +9499,11 @@ impl<'a> FnChecker<'a> {
                         }
                         Some(Type::Bool)
                     }
-                    (Type::Str, "starts_with") | (Type::Str, "ends_with") | (Type::Str, "contains") => {
+                    (Type::Str, "starts_with")
+                    | (Type::Str, "startswith")
+                    | (Type::Str, "ends_with")
+                    | (Type::Str, "endswith")
+                    | (Type::Str, "contains") => {
                         if args.len() != 1 {
                             self.err(expr.span, "E205_ARITY_MISMATCH", format!("str.{}(s) expects 1 argument", method));
                         } else if let Some(at) = self.check_expr(&args[0], Some(&Type::Str)) {
@@ -9473,6 +9512,63 @@ impl<'a> FnChecker<'a> {
                             }
                         }
                         Some(Type::Bool)
+                    }
+                    (Type::Str, "strip")
+                    | (Type::Str, "trim")
+                    | (Type::Str, "lstrip")
+                    | (Type::Str, "rstrip")
+                    | (Type::Str, "lower")
+                    | (Type::Str, "to_lower")
+                    | (Type::Str, "upper")
+                    | (Type::Str, "to_upper") => {
+                        if !args.is_empty() {
+                            self.err(expr.span, "E205_ARITY_MISMATCH", format!("str.{}() takes 0 arguments", method));
+                        }
+                        Some(Type::Str)
+                    }
+                    (Type::Str, "split") => {
+                        if args.len() != 1 {
+                            self.err(expr.span, "E205_ARITY_MISMATCH", "str.split(sep) expects 1 argument");
+                        } else if let Some(at) = self.check_expr(&args[0], Some(&Type::Str)) {
+                            if at != Type::Str {
+                                self.err(args[0].span, "E202_TYPE_MISMATCH", format!("str.split() expects str separator, got {}", at.display()));
+                            }
+                        }
+                        Some(Type::Vec(Box::new(Type::Str)))
+                    }
+                    (Type::Str, "replace") => {
+                        if args.len() != 2 {
+                            self.err(expr.span, "E205_ARITY_MISMATCH", "str.replace(old, new) expects 2 arguments");
+                        } else {
+                            for a in args {
+                                if let Some(at) = self.check_expr(a, Some(&Type::Str)) {
+                                    if at != Type::Str {
+                                        self.err(a.span, "E202_TYPE_MISMATCH", format!("str.replace() expects str arguments, got {}", at.display()));
+                                    }
+                                }
+                            }
+                        }
+                        Some(Type::Str)
+                    }
+                    (Type::Str, "join") => {
+                        if args.len() != 1 {
+                            self.err(expr.span, "E205_ARITY_MISMATCH", "str.join(parts) expects 1 argument");
+                        } else if let Some(at) = self.check_expr(&args[0], Some(&Type::Vec(Box::new(Type::Str)))) {
+                            if at != Type::Vec(Box::new(Type::Str)) {
+                                self.err(args[0].span, "E202_TYPE_MISMATCH", format!("str.join() expects vec[str], got {}", at.display()));
+                            }
+                        }
+                        Some(Type::Str)
+                    }
+                    (Type::Str, "find") | (Type::Str, "count") => {
+                        if args.len() != 1 {
+                            self.err(expr.span, "E205_ARITY_MISMATCH", format!("str.{}(sub) expects 1 argument", method));
+                        } else if let Some(at) = self.check_expr(&args[0], Some(&Type::Str)) {
+                            if at != Type::Str {
+                                self.err(args[0].span, "E202_TYPE_MISMATCH", format!("str.{}() expects str, got {}", method, at.display()));
+                            }
+                        }
+                        Some(Type::I64)
                     }
                     (Type::Res(_, _), "is_ok") => {
                         if !args.is_empty() {

@@ -72,6 +72,7 @@ pub enum TokenKind {
     Plus,
     Minus,
     Star,
+    StarStar,
     Slash,
     Percent,
     PlusEq,    // +=
@@ -644,6 +645,7 @@ pub fn tokenize_with_comments(
                 ('+', '=') => Some(TokenKind::PlusEq),
                 ('-', '=') => Some(TokenKind::MinusEq),
                 ('*', '=') => Some(TokenKind::StarEq),
+                ('*', '*') => Some(TokenKind::StarStar),
                 ('/', '=') => Some(TokenKind::SlashEq),
                 ('%', '=') => Some(TokenKind::PercentEq),
                 ('=', '>') => Some(TokenKind::FatArrow),
