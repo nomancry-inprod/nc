@@ -1914,6 +1914,9 @@ impl WasmCompiler {
                 _ => (ValType::I64, None),
             },
             ExprKind::Call { callee, .. } => {
+                if !self.fn_sigs.contains_key(callee) && callee == "float" {
+                    return (ValType::F64, None);
+                }
                 if let Some((base_ty, _)) = self.validated_types.get(callee) {
                     return (wasm_valtype(base_ty), None);
                 }
@@ -2127,7 +2130,54 @@ impl WasmCompiler {
                             b.op(0xAD, "i64.extend_i32_u");
                         }
                         BinOp::Pow => {
-                            return Err("wasm backend: '**' operator is not yet lowered for this type".to_string());
+                            let l_exp = b.alloc_local(ValType::I64);
+                            let l_base = b.alloc_local(ValType::I64);
+                            let l_acc = b.alloc_local(ValType::I64);
+                            b.local_set(l_exp);
+                            b.local_set(l_base);
+                            // Trap on negative integer exponent
+                            b.local_get(l_exp);
+                            b.i64_const(0);
+                            b.op(0x53, "i64.lt_s");
+                            b.if_void();
+                            b.op(0x00, "unreachable");
+                            b.end_block();
+                            b.i64_const(1);
+                            b.local_set(l_acc);
+                            b.block_void();
+                            b.loop_void();
+                            b.local_get(l_exp);
+                            b.i64_const(0);
+                            b.op(0x57, "i64.le_s");
+                            b.br_if(1);
+                            b.local_get(l_exp);
+                            b.i64_const(1);
+                            b.op(0x83, "i64.and");
+                            b.i64_const(0);
+                            b.op(0x52, "i64.ne");
+                            b.if_void();
+                            b.local_get(l_acc);
+                            b.local_get(l_base);
+                            b.op(0x7E, "i64.mul");
+                            b.local_set(l_acc);
+                            b.end_block();
+                            b.local_get(l_exp);
+                            b.i64_const(1);
+                            b.op(0x87, "i64.shr_s");
+                            b.local_set(l_exp);
+                            b.local_get(l_exp);
+                            b.i64_const(0);
+                            b.op(0x55, "i64.gt_s");
+                            b.if_void();
+                            b.local_get(l_base);
+                            b.local_get(l_base);
+                            b.op(0x7E, "i64.mul");
+                            b.local_set(l_base);
+                            b.end_block();
+                            b.br(0);
+                            b.end_block();
+                            b.end_block();
+                            b.local_get(l_acc);
                         }
                     }
                     Ok(Some(ValType::I64))
@@ -2174,6 +2224,271 @@ impl WasmCompiler {
                         b.i64_load(0);
                     }
                     return Ok(Some(ValType::I64));
+                }
+                if !self.fn_sigs.contains_key(callee) {
+                    match callee.as_str() {
+                        "abs" if args.len() == 1 => {
+                            let (vt, _) = self.infer_expr_kind(&args[0], env);
+                            self.emit_expr(&args[0], b, env)?;
+                            if vt == ValType::F64 {
+                                b.op(0x99, "f64.abs");
+                                return Ok(Some(ValType::F64));
+                            }
+                            let l_v = b.alloc_local(ValType::I64);
+                            b.local_set(l_v);
+                            b.local_get(l_v);
+                            b.i64_const(0);
+                            b.op(0x53, "i64.lt_s");
+                            b.if_void();
+                            b.i64_const(0);
+                            b.local_get(l_v);
+                            b.op(0x7D, "i64.sub");
+                            b.local_set(l_v);
+                            b.end_block();
+                            b.local_get(l_v);
+                            return Ok(Some(ValType::I64));
+                        }
+                        "min" | "max" if args.len() == 2 => {
+                            let (vt, _) = self.infer_expr_kind(&args[0], env);
+                            self.emit_expr(&args[0], b, env)?;
+                            self.emit_expr(&args[1], b, env)?;
+                            if vt == ValType::F64 {
+                                if callee == "min" {
+                                    b.op(0xA4, "f64.min");
+                                } else {
+                                    b.op(0xA5, "f64.max");
+                                }
+                                return Ok(Some(ValType::F64));
+                            }
+                            let l_b = b.alloc_local(ValType::I64);
+                            let l_a = b.alloc_local(ValType::I64);
+                            b.local_set(l_b);
+                            b.local_set(l_a);
+                            b.local_get(l_b);
+                            b.local_get(l_a);
+                            if callee == "min" {
+                                b.op(0x53, "i64.lt_s");
+                            } else {
+                                b.op(0x55, "i64.gt_s");
+                            }
+                            b.if_void();
+                            b.local_get(l_b);
+                            b.local_set(l_a);
+                            b.end_block();
+                            b.local_get(l_a);
+                            return Ok(Some(ValType::I64));
+                        }
+                        "sum" if args.len() == 1 => {
+                            self.emit_expr(&args[0], b, env)?;
+                            let l_hdr = b.alloc_local(ValType::I32);
+                            let l_len = b.alloc_local(ValType::I64);
+                            let l_data = b.alloc_local(ValType::I32);
+                            let l_i = b.alloc_local(ValType::I64);
+                            let l_acc = b.alloc_local(ValType::I64);
+                            b.op(0xA7, "i32.wrap_i64");
+                            b.local_set(l_hdr);
+                            b.local_get(l_hdr);
+                            b.i64_load(0);
+                            b.local_set(l_len);
+                            b.local_get(l_hdr);
+                            b.i64_load(16);
+                            b.op(0xA7, "i32.wrap_i64");
+                            b.local_set(l_data);
+                            b.i64_const(0);
+                            b.local_set(l_i);
+                            b.i64_const(0);
+                            b.local_set(l_acc);
+                            b.block_void();
+                            b.loop_void();
+                            b.local_get(l_i);
+                            b.local_get(l_len);
+                            b.op(0x59, "i64.ge_s");
+                            b.br_if(1);
+                            b.local_get(l_acc);
+                            b.local_get(l_data);
+                            b.local_get(l_i);
+                            b.op(0xA7, "i32.wrap_i64");
+                            b.i32_const(8);
+                            b.op(0x6C, "i32.mul");
+                            b.op(0x6A, "i32.add");
+                            b.i64_load(0);
+                            b.op(0x7C, "i64.add");
+                            b.local_set(l_acc);
+                            b.local_get(l_i);
+                            b.i64_const(1);
+                            b.op(0x7C, "i64.add");
+                            b.local_set(l_i);
+                            b.br(0);
+                            b.end_block();
+                            b.end_block();
+                            b.local_get(l_acc);
+                            return Ok(Some(ValType::I64));
+                        }
+                        "min" | "max" if args.len() == 1 => {
+                            self.emit_expr(&args[0], b, env)?;
+                            let l_hdr = b.alloc_local(ValType::I32);
+                            let l_len = b.alloc_local(ValType::I64);
+                            let l_data = b.alloc_local(ValType::I32);
+                            let l_i = b.alloc_local(ValType::I64);
+                            let l_best = b.alloc_local(ValType::I64);
+                            let l_cur = b.alloc_local(ValType::I64);
+                            b.op(0xA7, "i32.wrap_i64");
+                            b.local_set(l_hdr);
+                            b.local_get(l_hdr);
+                            b.i64_load(0);
+                            b.local_set(l_len);
+                            b.local_get(l_len);
+                            b.i64_const(0);
+                            b.op(0x57, "i64.le_s");
+                            b.if_void();
+                            b.op(0x00, "unreachable");
+                            b.end_block();
+                            b.local_get(l_hdr);
+                            b.i64_load(16);
+                            b.op(0xA7, "i32.wrap_i64");
+                            b.local_set(l_data);
+                            b.local_get(l_data);
+                            b.i64_load(0);
+                            b.local_set(l_best);
+                            b.i64_const(1);
+                            b.local_set(l_i);
+                            b.block_void();
+                            b.loop_void();
+                            b.local_get(l_i);
+                            b.local_get(l_len);
+                            b.op(0x59, "i64.ge_s");
+                            b.br_if(1);
+                            b.local_get(l_data);
+                            b.local_get(l_i);
+                            b.op(0xA7, "i32.wrap_i64");
+                            b.i32_const(8);
+                            b.op(0x6C, "i32.mul");
+                            b.op(0x6A, "i32.add");
+                            b.i64_load(0);
+                            b.local_set(l_cur);
+                            b.local_get(l_cur);
+                            b.local_get(l_best);
+                            if callee == "min" {
+                                b.op(0x53, "i64.lt_s");
+                            } else {
+                                b.op(0x55, "i64.gt_s");
+                            }
+                            b.if_void();
+                            b.local_get(l_cur);
+                            b.local_set(l_best);
+                            b.end_block();
+                            b.local_get(l_i);
+                            b.i64_const(1);
+                            b.op(0x7C, "i64.add");
+                            b.local_set(l_i);
+                            b.br(0);
+                            b.end_block();
+                            b.end_block();
+                            b.local_get(l_best);
+                            return Ok(Some(ValType::I64));
+                        }
+                        "any" | "all" if args.len() == 1 => {
+                            let is_any = callee == "any";
+                            self.emit_expr(&args[0], b, env)?;
+                            let l_hdr = b.alloc_local(ValType::I32);
+                            let l_len = b.alloc_local(ValType::I64);
+                            let l_data = b.alloc_local(ValType::I32);
+                            let l_i = b.alloc_local(ValType::I64);
+                            let l_res = b.alloc_local(ValType::I64);
+                            b.op(0xA7, "i32.wrap_i64");
+                            b.local_set(l_hdr);
+                            b.local_get(l_hdr);
+                            b.i64_load(0);
+                            b.local_set(l_len);
+                            b.local_get(l_hdr);
+                            b.i64_load(16);
+                            b.op(0xA7, "i32.wrap_i64");
+                            b.local_set(l_data);
+                            b.i64_const(0);
+                            b.local_set(l_i);
+                            b.i64_const(if is_any { 0 } else { 1 });
+                            b.local_set(l_res);
+                            b.block_void();
+                            b.loop_void();
+                            b.local_get(l_i);
+                            b.local_get(l_len);
+                            b.op(0x59, "i64.ge_s");
+                            b.br_if(1);
+                            b.local_get(l_data);
+                            b.local_get(l_i);
+                            b.op(0xA7, "i32.wrap_i64");
+                            b.i32_const(8);
+                            b.op(0x6C, "i32.mul");
+                            b.op(0x6A, "i32.add");
+                            b.i64_load(0);
+                            b.i64_const(0);
+                            if is_any {
+                                b.op(0x52, "i64.ne");
+                            } else {
+                                b.op(0x51, "i64.eq");
+                            }
+                            b.if_void();
+                            b.i64_const(if is_any { 1 } else { 0 });
+                            b.local_set(l_res);
+                            b.br(2);
+                            b.end_block();
+                            b.local_get(l_i);
+                            b.i64_const(1);
+                            b.op(0x7C, "i64.add");
+                            b.local_set(l_i);
+                            b.br(0);
+                            b.end_block();
+                            b.end_block();
+                            b.local_get(l_res);
+                            return Ok(Some(ValType::I64));
+                        }
+                        "int" if args.len() == 1 => {
+                            let (vt, _) = self.infer_expr_kind(&args[0], env);
+                            self.emit_expr(&args[0], b, env)?;
+                            if vt == ValType::F64 {
+                                b.op(0xB0, "i64.trunc_f64_s");
+                            }
+                            return Ok(Some(ValType::I64));
+                        }
+                        "float" if args.len() == 1 => {
+                            let (vt, _) = self.infer_expr_kind(&args[0], env);
+                            self.emit_expr(&args[0], b, env)?;
+                            if vt != ValType::F64 {
+                                b.op(0xB9, "f64.convert_i64_s");
+                            }
+                            return Ok(Some(ValType::F64));
+                        }
+                        "bool" if args.len() == 1 => {
+                            if self.is_str_expr(&args[0], env) {
+                                self.emit_expr(&args[0], b, env)?;
+                                b.i64_const(0xFFFF_FFFF);
+                                b.op(0x83, "i64.and");
+                                b.i64_const(0);
+                                b.op(0x52, "i64.ne");
+                                b.op(0xAD, "i64.extend_i32_u");
+                            } else if self.is_vec_expr(&args[0], env) {
+                                self.emit_expr(&args[0], b, env)?;
+                                b.op(0xA7, "i32.wrap_i64");
+                                b.i64_load(0);
+                                b.i64_const(0);
+                                b.op(0x55, "i64.gt_s");
+                                b.op(0xAD, "i64.extend_i32_u");
+                            } else {
+                                let (vt, _) = self.infer_expr_kind(&args[0], env);
+                                self.emit_expr(&args[0], b, env)?;
+                                if vt == ValType::F64 {
+                                    b.f64_const(0.0);
+                                    b.op(0x62, "f64.ne");
+                                } else {
+                                    b.i64_const(0);
+                                    b.op(0x52, "i64.ne");
+                                }
+                                b.op(0xAD, "i64.extend_i32_u");
+                            }
+                            return Ok(Some(ValType::I64));
+                        }
+                        _ => {}
+                    }
                 }
 
                 if let Some((base_ty, dom)) = self.validated_types.get(callee).cloned() {
@@ -2372,7 +2687,7 @@ impl WasmCompiler {
                         return self.emit_vec_slice(receiver, start_e, end_e, false, b, env);
                     }
                 }
-                if method == "push" && args.len() == 1 {
+                if matches!(method.as_str(), "push" | "append") && args.len() == 1 {
                     self.emit_expr(receiver, b, env)?;
                     let l_hdr = b.alloc_local(ValType::I32);
                     b.op(0xA7, "i32.wrap_i64");
@@ -3507,5 +3822,45 @@ pub fn test_str_and_control(n: i64) -> i64 {
         assert!(wat.contains("if (result i64)"), "{}", wat);
         assert!(wat.contains("(export \"test_vec_ops\")"), "{}", wat);
         assert!(wat.contains("(export \"test_str_and_control\")"), "{}", wat);
+    }
+
+    #[test]
+    fn lowers_pythonic_part2_to_4_pow_builtins_chained_cmp_ternary_elif() {
+        let src = r#"mod pywasm24
+
+pub fn test_pow_and_prec(a: i64, b: i64) -> i64 {
+    return (a ** b) + (-2 ** 2) + (2 ** 3 ** 2)
+}
+
+pub fn test_chained_and_elif(x: i64) -> i64 {
+    if 0 <= x < 10 {
+        return 1
+    } elif 10 <= x <= 20 {
+        return 2
+    } else {
+        return 0
+    }
+}
+
+pub fn test_ternary_and_builtins(x: i64) -> i64 {
+    let mut v: vec[i64] = [1, 2, 3]
+    v.append(4)
+    let t: i64 = 100 if x > 0 else (-100 if x < 0 else 0)
+    let a: i64 = abs(-42) + min(10, 3) + max(10, 3) + sum(v)
+    let fi: i64 = int(3.9) + int(float(5))
+    let bf: i64 = 1 if bool(42) else 0
+    let bv: vec[bool] = [false, true, false]
+    let ba: i64 = (1 if any(bv) else 0) + (1 if all(bv) else 0)
+    return t + a + fi + bf + ba
+}
+"#;
+        let m = parse(src);
+        let bin = compile_to_wasm(&m, WasmTarget::Browser).expect("compile pythonic 2-4 wasm");
+        assert_eq!(&bin[0..8], &[0x00, 0x61, 0x73, 0x6D, 0x01, 0x00, 0x00, 0x00]);
+        let wat = emit_wat(&m, WasmTarget::Browser).expect("emit pythonic 2-4 wat");
+        assert!(wat.contains("i64.trunc_f64_s"), "{}", wat);
+        assert!(wat.contains("f64.convert_i64_s"), "{}", wat);
+        assert!(wat.contains("i64.mul"), "{}", wat);
+        assert!(wat.contains("unreachable"), "{}", wat);
     }
 }
