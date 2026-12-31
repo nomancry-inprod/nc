@@ -124,7 +124,7 @@ pub fn main() -> i64 {
 fn non_vec_pythonic_slice_rejected() {
     let src = r#"mod py_slice_non_vec
 pub fn main() -> i64 {
-    let s = "hello"
+    let s: i64 = 42
     let t = s[1:3]
     return 0
 }
