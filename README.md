@@ -30,6 +30,7 @@ pub fn save(path: str, text: str) -> res[i64, str]
 - **Tainted AI output.** Model replies have the type `untrusted[str]` and can't reach a shell command until your code validates or explicitly trusts them.
 - **Contracts that find bugs.** Write `pre` and `post` conditions, and `nc fuzz` searches for inputs that break them.
 - **Short reviews.** `nc audit --diff` lists the permissions a change adds, and can stop CI until a person approves them.
+- **Pythonic ergonomics.** List/map/set comprehensions, `in`/`not in`, chained comparisons (`0 <= x < 10`), `a if cond else b`, `elif`, `**`, negative indexing & slicing, rich `str`/`vec` methods, and built-ins (`abs`, `min`, `max`, `sum`, `any`, `all`, `sorted`, `reversed`, `str`, `int`, `float`, `bool`) — compiled to strict ISO C99 and WebAssembly.
 
 NC compiles to C99 and runs on Linux, macOS and Windows. It can also target WebAssembly. The compiler is written in Rust with no external crates.
 
@@ -44,7 +45,7 @@ NC compiles to C99 and runs on Linux, macOS and Windows. It can also target WebA
 | Windows (x86-64, PowerShell) | `irm https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.ps1 \| iex` |
 | macOS | `brew install nomancry-inprod/tap/nc` |
 
-The Linux and Windows scripts check the download against its published SHA-256 checksum. On Linux, NC goes in `~/.local/bin`; add that to your `PATH` if it isn't there. Release 0.0.41 has no prebuilt macOS binary, so Homebrew builds it from source.
+The Linux, macOS and Windows installers verify downloads against published SHA-256 checksums. On Linux and macOS, NC goes in `~/.local/bin`; add that to your `PATH` if it isn't there. Release `v0.0.44` ships prebuilt binaries for Linux (x86-64/arm64), macOS (Apple Silicon/Intel), and Windows (x86-64), including prebuilt Homebrew bottles.
 
 You also need a C compiler for `run`, `build`, `test` and `fuzz`: Clang, GCC, MSVC or [Zig](https://ziglang.org/download/). Set `CC` to choose one, and run `nc doctor` to check your setup. `check`, `audit` and `fmt` work without one.
 
@@ -52,9 +53,9 @@ You also need a C compiler for `run`, `build`, `test` and `fuzz`: Clang, GCC, MS
 <summary>Other ways to install</summary>
 
 - **Scoop, on Windows:** `scoop bucket add nomancry-inprod https://github.com/nomancry-inprod/scoop-bucket`, then `scoop install nc`
-- **Cargo, on any platform:** `cargo install --locked --git https://github.com/nomancry-inprod/nomancry --tag v0.0.41 nc`
+- **Cargo, on any platform:** `cargo install --locked --git https://github.com/nomancry-inprod/nomancry --tag v0.0.44 nc`
 - **Direct download:** [GitHub Releases](https://github.com/nomancry-inprod/nomancry/releases/latest)
-- **GitHub Actions:** `uses: nomancry-inprod/setup-nc@v1` on Linux or Windows runners. See the [action's options](https://github.com/nomancry-inprod/setup-nc).
+- **GitHub Actions:** `uses: nomancry-inprod/setup-nc@main` on Linux, macOS or Windows runners. See the [action's options](https://github.com/nomancry-inprod/setup-nc).
 - **VS Code:** download the `.vsix` from [Releases](https://github.com/nomancry-inprod/nomancry/releases/latest). See the [extension guide](editors/vscode/README.md).
 
 </details>
