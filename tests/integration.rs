@@ -8888,3 +8888,65 @@ fn leak(tok: secret[str]) uses [IO] {
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn pythonic_ergonomics_part2_map_index_str_index_loops_builtins() {
+    let dir = std::env::temp_dir().join(format!("nc_py_erg2_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+
+    let src = r#"mod py_erg2
+
+fn main() uses [IO] {
+    let mut scores = {"alice": 95, "bob": 88}
+    scores["carol"] = 92
+    scores["bob"] = 90
+    print("scores:", scores["alice"], scores["bob"], scores["carol"], len(scores))
+    for k, v in scores {
+        print("entry:", k, v)
+    }
+
+    let s = "nomancry"
+    print("chars:", s[0], s[2], s[-1], len(s))
+
+    let names = ["red", "green", "blue"]
+    for i, name in enumerate(names) {
+        print("enum0:", i, name)
+    }
+    for i, name in enumerate(names, 1) {
+        print("enum1:", i, name)
+    }
+    let vals = [10, 20, 30, 40]
+    for name, val in zip(names, vals) {
+        print("zip:", name, val)
+    }
+    let sq = [x * x for x in range(1, 6)]
+    print("range_sq:", sq, "sum:", sum(sq), "min:", min(sq), "max:", max(sq))
+    print("math:", abs(-42), abs(-3.5), min(7, 3), max(7, 3))
+}
+"#;
+    let file = dir.join("main.nc");
+    std::fs::write(&file, src).unwrap();
+
+    let out = Command::new(nc_bin())
+        .args(["run", file.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "nc run failed:\nstdout: {}\nstderr: {}",
+        stdout_norm(&out),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = stdout_norm(&out);
+    assert!(stdout.contains("scores: 95 90 92 3\n"), "{stdout}");
+    assert!(stdout.contains("entry: carol 92\n"), "{stdout}");
+    assert!(stdout.contains("chars: n m y 8\n"), "{stdout}");
+    assert!(stdout.contains("enum0: 2 blue\n"), "{stdout}");
+    assert!(stdout.contains("enum1: 3 blue\n"), "{stdout}");
+    assert!(stdout.contains("zip: blue 30\n"), "{stdout}");
+    assert!(stdout.contains("range_sq: [1, 4, 9, 16, 25] sum: 55 min: 1 max: 25\n"), "{stdout}");
+    assert!(stdout.contains("math: 42 3.5 3 7\n"), "{stdout}");
+
+    let _ = std::fs::remove_dir_all(&dir);
+}

@@ -3455,6 +3455,26 @@ static inline void nc_py_slice_bounds(int64_t len, int64_t has_start, int64_t st
     }
 }
 
+static inline void nc_map_key_fail(void) {
+    fprintf(stderr, "panic: key not found in map\n");
+    abort();
+}
+
+static inline nc_str nc_str_at(nc_str s, int64_t idx) {
+    int64_t len = s ? (int64_t)nc_str_len_fast(s) : 0;
+    int64_t r = (idx < 0) ? (len + idx) : idx;
+    if (NC_UNLIKELY(len <= 0 || (uint64_t)r >= (uint64_t)len)) {
+        fprintf(stderr, "panic: string index %lld out of bounds for len %lld\n",
+                (long long)idx, (long long)len);
+        abort();
+    }
+    char* out = (char*)malloc(2);
+    if (!out) nc_oom();
+    out[0] = s[r];
+    out[1] = '\0';
+    return nc_str_own(out);
+}
+
 static inline nc_str nc_str_slice_range(nc_str s, int64_t start, int64_t end) {
     if (!s) return "";
     int64_t slen = (int64_t)nc_str_len_fast(s);

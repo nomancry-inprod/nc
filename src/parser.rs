@@ -1777,7 +1777,8 @@ impl<'a> Parser<'a> {
                 self.advance(); // consume 'for'
                 let (var, _) = self.expect_ident("loop variable")?;
                 self.expect(TokenKind::In, "'in'");
-                let iter = self.parse_expr_no_struct()?;
+                let raw_iter = self.parse_expr_no_struct()?;
+                let iter = self.desugar_range_call(raw_iter);
                 let cond = if self.peek().kind == TokenKind::If {
                     self.advance();
                     Some(self.parse_expr()?)
@@ -2023,7 +2024,8 @@ impl<'a> Parser<'a> {
             self.advance();
             let (var, _) = self.expect_ident("loop variable")?;
             self.expect(TokenKind::In, "'in'");
-            let iter = self.parse_expr_no_struct()?;
+            let raw_iter = self.parse_expr_no_struct()?;
+            let iter = self.desugar_range_call(raw_iter);
             let cond = if self.peek().kind == TokenKind::If {
                 self.advance();
                 Some(self.parse_expr()?)
@@ -2133,6 +2135,41 @@ impl<'a> Parser<'a> {
             },
             span: sp,
         })
+    }
+
+    fn desugar_range_call(&mut self, expr: Expr) -> Expr {
+        if let ExprKind::Call { callee, mut args } = expr.kind {
+            if callee == "range" && (args.len() == 1 || args.len() == 2) {
+                let sp = expr.span;
+                let (start, end) = if args.len() == 1 {
+                    let end = args.remove(0);
+                    (
+                        Expr {
+                            kind: ExprKind::Int(0),
+                            span: self.next_synth_span(sp),
+                        },
+                        end,
+                    )
+                } else {
+                    let start = args.remove(0);
+                    let end = args.remove(0);
+                    (start, end)
+                };
+                return Expr {
+                    kind: ExprKind::Range {
+                        start: Box::new(start),
+                        end: Box::new(end),
+                        inclusive: false,
+                    },
+                    span: sp,
+                };
+            }
+            return Expr {
+                kind: ExprKind::Call { callee, args },
+                span: expr.span,
+            };
+        }
+        expr
     }
 
     fn parse_stmt(&mut self) -> Option<Stmt> {
@@ -2397,13 +2434,271 @@ impl<'a> Parser<'a> {
                     self.expect(TokenKind::RParen, "')' after tuple pattern");
                     (k, Some(v))
                 } else {
-                    let (v, _) = self.expect_ident("loop variable")?;
-                    (v, None)
+                    let (k, _) = self.expect_ident("loop variable")?;
+                    if self.peek().kind == TokenKind::Comma {
+                        self.advance();
+                        let (v, _) = self.expect_ident("second loop variable")?;
+                        (k, Some(v))
+                    } else {
+                        (k, None)
+                    }
                 };
                 self.expect(TokenKind::In, "'in'");
-                let iter = self.parse_expr_no_struct()?;
+                let raw_iter = self.parse_expr_no_struct()?;
+                let iter = self.desugar_range_call(raw_iter);
                 let invariants = self.parse_loop_invariants()?;
                 let body = self.parse_block().unwrap_or_default();
+
+                // Desugar `for i, x in enumerate(seq[, start])`
+                if let Some(elem_var) = val_var.clone() {
+                    if let ExprKind::Call { ref callee, ref args } = iter.kind {
+                        if callee == "enumerate" && (args.len() == 1 || args.len() == 2) {
+                            let seq_expr = args[0].clone();
+                            let start_expr = args.get(1).cloned();
+                            let tmp_seq = format!("__nc_enum_{}", self.next_synth_span(sp).col);
+                            let seq_sp = self.next_synth_span(sp);
+                            self.pending_before.push(Stmt::Let {
+                                mutable: false,
+                                name: tmp_seq.clone(),
+                                ty: None,
+                                value: seq_expr,
+                                span: seq_sp,
+                            });
+                            let idx_var = if start_expr.is_some() {
+                                format!("__nc_enum_i_{}", self.next_synth_span(sp).col)
+                            } else {
+                                var.clone()
+                            };
+                            let mut new_body = Vec::with_capacity(body.len() + 2);
+                            if let Some(st) = start_expr {
+                                let i_sp = self.next_synth_span(sp);
+                                new_body.push(Stmt::Let {
+                                    mutable: false,
+                                    name: var.clone(),
+                                    ty: None,
+                                    value: Expr {
+                                        kind: ExprKind::Binary {
+                                            op: BinOp::Add,
+                                            left: Box::new(st),
+                                            right: Box::new(Expr {
+                                                kind: ExprKind::Ident(idx_var.clone()),
+                                                span: self.next_synth_span(sp),
+                                            }),
+                                        },
+                                        span: i_sp,
+                                    },
+                                    span: i_sp,
+                                });
+                            }
+                            let elem_sp = self.next_synth_span(sp);
+                            new_body.push(Stmt::Let {
+                                mutable: false,
+                                name: elem_var,
+                                ty: None,
+                                value: Expr {
+                                    kind: ExprKind::Index {
+                                        object: Box::new(Expr {
+                                            kind: ExprKind::Ident(tmp_seq.clone()),
+                                            span: self.next_synth_span(sp),
+                                        }),
+                                        index: Box::new(Expr {
+                                            kind: ExprKind::Ident(idx_var.clone()),
+                                            span: self.next_synth_span(sp),
+                                        }),
+                                    },
+                                    span: elem_sp,
+                                },
+                                span: elem_sp,
+                            });
+                            new_body.extend(body);
+                            let len_call = Expr {
+                                kind: ExprKind::MethodCall {
+                                    receiver: Box::new(Expr {
+                                        kind: ExprKind::Ident(tmp_seq),
+                                        span: self.next_synth_span(sp),
+                                    }),
+                                    method: "len".to_string(),
+                                    args: vec![],
+                                },
+                                span: self.next_synth_span(sp),
+                            };
+                            let range_iter = Expr {
+                                kind: ExprKind::Range {
+                                    start: Box::new(Expr {
+                                        kind: ExprKind::Int(0),
+                                        span: self.next_synth_span(sp),
+                                    }),
+                                    end: Box::new(len_call),
+                                    inclusive: false,
+                                },
+                                span: iter.span,
+                            };
+                            return Some(Stmt::For {
+                                var: idx_var,
+                                val_var: None,
+                                iter: range_iter,
+                                invariants,
+                                body: new_body,
+                                span: sp,
+                            });
+                        }
+                        if callee == "zip" && args.len() == 2 {
+                            let a_expr = args[0].clone();
+                            let b_expr = args[1].clone();
+                            let sid = self.next_synth_span(sp).col;
+                            let tmp_a = format!("__nc_zip_a_{}", sid);
+                            let tmp_b = format!("__nc_zip_b_{}", sid);
+                            let tmp_n = format!("__nc_zip_n_{}", sid);
+                            let idx_var = format!("__nc_zip_i_{}", sid);
+                            let sp_a = self.next_synth_span(sp);
+                            let sp_b = self.next_synth_span(sp);
+                            let sp_n = self.next_synth_span(sp);
+                            self.pending_before.push(Stmt::Let {
+                                mutable: false,
+                                name: tmp_a.clone(),
+                                ty: None,
+                                value: a_expr,
+                                span: sp_a,
+                            });
+                            self.pending_before.push(Stmt::Let {
+                                mutable: false,
+                                name: tmp_b.clone(),
+                                ty: None,
+                                value: b_expr,
+                                span: sp_b,
+                            });
+                            let len_a = Expr {
+                                kind: ExprKind::MethodCall {
+                                    receiver: Box::new(Expr {
+                                        kind: ExprKind::Ident(tmp_a.clone()),
+                                        span: self.next_synth_span(sp),
+                                    }),
+                                    method: "len".to_string(),
+                                    args: vec![],
+                                },
+                                span: self.next_synth_span(sp),
+                            };
+                            let len_b = Expr {
+                                kind: ExprKind::MethodCall {
+                                    receiver: Box::new(Expr {
+                                        kind: ExprKind::Ident(tmp_b.clone()),
+                                        span: self.next_synth_span(sp),
+                                    }),
+                                    method: "len".to_string(),
+                                    args: vec![],
+                                },
+                                span: self.next_synth_span(sp),
+                            };
+                            let min_len = Expr {
+                                kind: ExprKind::If {
+                                    cond: Box::new(Expr {
+                                        kind: ExprKind::Binary {
+                                            op: BinOp::Lt,
+                                            left: Box::new(len_a.clone()),
+                                            right: Box::new(len_b.clone()),
+                                        },
+                                        span: self.next_synth_span(sp),
+                                    }),
+                                    then_expr: Box::new(Expr {
+                                        kind: ExprKind::MethodCall {
+                                            receiver: Box::new(Expr {
+                                                kind: ExprKind::Ident(tmp_a.clone()),
+                                                span: self.next_synth_span(sp),
+                                            }),
+                                            method: "len".to_string(),
+                                            args: vec![],
+                                        },
+                                        span: self.next_synth_span(sp),
+                                    }),
+                                    else_expr: Box::new(Expr {
+                                        kind: ExprKind::MethodCall {
+                                            receiver: Box::new(Expr {
+                                                kind: ExprKind::Ident(tmp_b.clone()),
+                                                span: self.next_synth_span(sp),
+                                            }),
+                                            method: "len".to_string(),
+                                            args: vec![],
+                                        },
+                                        span: self.next_synth_span(sp),
+                                    }),
+                                },
+                                span: sp_n,
+                            };
+                            self.pending_before.push(Stmt::Let {
+                                mutable: false,
+                                name: tmp_n.clone(),
+                                ty: None,
+                                value: min_len,
+                                span: sp_n,
+                            });
+                            let mut new_body = Vec::with_capacity(body.len() + 2);
+                            let sp_ea = self.next_synth_span(sp);
+                            new_body.push(Stmt::Let {
+                                mutable: false,
+                                name: var,
+                                ty: None,
+                                value: Expr {
+                                    kind: ExprKind::Index {
+                                        object: Box::new(Expr {
+                                            kind: ExprKind::Ident(tmp_a),
+                                            span: self.next_synth_span(sp),
+                                        }),
+                                        index: Box::new(Expr {
+                                            kind: ExprKind::Ident(idx_var.clone()),
+                                            span: self.next_synth_span(sp),
+                                        }),
+                                    },
+                                    span: sp_ea,
+                                },
+                                span: sp_ea,
+                            });
+                            let sp_eb = self.next_synth_span(sp);
+                            new_body.push(Stmt::Let {
+                                mutable: false,
+                                name: elem_var,
+                                ty: None,
+                                value: Expr {
+                                    kind: ExprKind::Index {
+                                        object: Box::new(Expr {
+                                            kind: ExprKind::Ident(tmp_b),
+                                            span: self.next_synth_span(sp),
+                                        }),
+                                        index: Box::new(Expr {
+                                            kind: ExprKind::Ident(idx_var.clone()),
+                                            span: self.next_synth_span(sp),
+                                        }),
+                                    },
+                                    span: sp_eb,
+                                },
+                                span: sp_eb,
+                            });
+                            new_body.extend(body);
+                            let range_iter = Expr {
+                                kind: ExprKind::Range {
+                                    start: Box::new(Expr {
+                                        kind: ExprKind::Int(0),
+                                        span: self.next_synth_span(sp),
+                                    }),
+                                    end: Box::new(Expr {
+                                        kind: ExprKind::Ident(tmp_n),
+                                        span: self.next_synth_span(sp),
+                                    }),
+                                    inclusive: false,
+                                },
+                                span: iter.span,
+                            };
+                            return Some(Stmt::For {
+                                var: idx_var,
+                                val_var: None,
+                                iter: range_iter,
+                                invariants,
+                                body: new_body,
+                                span: sp,
+                            });
+                        }
+                    }
+                }
+
                 Some(Stmt::For {
                     var,
                     val_var,
@@ -3740,7 +4035,8 @@ impl<'a> Parser<'a> {
                             self.advance();
                             let (var, var_sp) = self.expect_ident("loop variable")?;
                             self.expect(TokenKind::In, "'in'");
-                            let iter = self.parse_expr_no_struct()?;
+                            let raw_iter = self.parse_expr_no_struct()?;
+                            let iter = self.desugar_range_call(raw_iter);
                             let cond = if self.peek().kind == TokenKind::If {
                                 self.advance();
                                 Some(self.parse_expr()?)
