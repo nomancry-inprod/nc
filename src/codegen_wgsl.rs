@@ -522,6 +522,7 @@ impl<'a> Emitter<'a> {
                     BinOp::BitXor => "^",
                     BinOp::Shl => "<<",
                     BinOp::Shr => ">>",
+                    BinOp::Pow => return Ok(format!("pow({}, {})", l, r)),
                 };
                 Ok(format!("({} {} {})", l, sym, r))
             }

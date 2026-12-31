@@ -3553,8 +3553,25 @@ impl<'a> Parser<'a> {
                     span: sp,
                 })
             }
-            _ => self.parse_postfix(),
+            _ => self.parse_pow(),
         }
+    }
+
+    fn parse_pow(&mut self) -> Option<Expr> {
+        let left = self.parse_postfix()?;
+        if self.peek().kind == TokenKind::StarStar {
+            let sp = self.advance().span;
+            let right = self.parse_unary()?;
+            return Some(Expr {
+                kind: ExprKind::Binary {
+                    op: BinOp::Pow,
+                    left: Box::new(left),
+                    right: Box::new(right),
+                },
+                span: sp,
+            });
+        }
+        Some(left)
     }
 
     fn parse_postfix(&mut self) -> Option<Expr> {

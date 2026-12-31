@@ -668,7 +668,7 @@ fn eval_expr(expr: &Expr, state: &SymState, plan: &mut Option<&mut RangePlan>) -
                         Interval::TOP
                     }
                 }
-                BinOp::BitOr | BinOp::BitXor | BinOp::Shl => {
+                BinOp::BitOr | BinOp::BitXor | BinOp::Shl | BinOp::Pow => {
                     Interval::TOP
                 }
             }

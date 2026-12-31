@@ -2158,7 +2158,7 @@ impl<'a> CGen<'a> {
     /// through the place itself.
     fn mutates_place(&self, f: &FnDecl, expr: &Expr, receiver: &Expr, method: &str) -> bool {
         let through_place = match self.type_info.expr_types.get(&receiver.span) {
-            Some(ty @ Type::Vec(_)) if matches!(method, "push" | "pop") => {
+            Some(ty @ Type::Vec(_)) if matches!(method, "push" | "append" | "extend" | "pop") => {
                 self.type_graph.is_deep(ty) || self.writes_through_index(receiver)
             }
             Some(ty @ Type::Map(_, _)) if matches!(method, "set" | "remove") => {
@@ -2194,7 +2194,7 @@ impl<'a> CGen<'a> {
         let mut owned = Vec::new();
         for (i, a) in args.iter().enumerate() {
             let want = match &recv_ty {
-                Type::Vec(elem) if method == "push" => (**elem).clone(),
+                Type::Vec(elem) if matches!(method, "push" | "append") => (**elem).clone(),
                 Type::Map(k, v) => (if i == 0 { &**k } else { &**v }).clone(),
                 _ => Type::Unit,
             };
@@ -2230,7 +2230,7 @@ impl<'a> CGen<'a> {
         }
         let place = self.emit_place(receiver, &mut indices.into_iter(), indent, prelude);
         let result = match method {
-            "push" | "set" => {
+            "push" | "append" | "extend" | "set" => {
                 prelude.push_str(&format!(
                     "{pad}{place} = {ct}_{method}({place}, {});\n",
                     call_args.join(", ")
@@ -8185,7 +8185,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
         match kind {
             ExprKind::MethodCall {
                 receiver, method, ..
-            } if matches!(method.as_str(), "push" | "set") => match &receiver.kind {
+            } if matches!(method.as_str(), "push" | "append" | "extend" | "set") => match &receiver.kind {
                 ExprKind::Ident(r) => r == name,
                 other => Self::is_self_rc_update(name, other),
             },
@@ -10556,7 +10556,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                             return;
                         }
                     }
-                    if method == "push" && !through_place {
+                    if matches!(method.as_str(), "push" | "append") && !through_place {
                         if matches!(
                             &receiver.kind,
                             ExprKind::Ident(_) | ExprKind::FieldAccess { .. }
@@ -11188,6 +11188,9 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         _ => None,
                     };
                     if let Some(tag) = int_tag {
+                        if *op == BinOp::Pow {
+                            return format!("nc_i64_pow({}, {})", lc, rc);
+                        }
                         let helper = match op {
                             BinOp::Add => Some("add"),
                             BinOp::Sub => Some("sub"),
@@ -11248,6 +11251,12 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     } else {
                         return format!("(strcmp({}, {}) != 0)", lc, rc);
                     }
+                }
+                if *op == BinOp::Pow {
+                    if matches!(lt, Some(Type::F32)) {
+                        return format!("powf({}, {})", lc, rc);
+                    }
+                    return format!("pow({}, {})", lc, rc);
                 }
                 format!("({} {} {})", lc, op.symbol(), rc)
             }
@@ -13065,13 +13074,13 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
                         format!("(nc_str_len({}) == 0)", rc)
                     }
-                    (Type::Str, "starts_with") => {
+                    (Type::Str, "starts_with" | "startswith") => {
                         let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
                         let ac = self.emit_expr(&args[0], f, indent, prelude);
                         let ac = self.maybe_materialize_temp(&args[0], ac, indent, prelude);
                         format!("nc_str_starts_with({}, {})", rc, ac)
                     }
-                    (Type::Str, "ends_with") => {
+                    (Type::Str, "ends_with" | "endswith") => {
                         let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
                         let ac = self.emit_expr(&args[0], f, indent, prelude);
                         let ac = self.maybe_materialize_temp(&args[0], ac, indent, prelude);
@@ -13082,6 +13091,58 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         let ac = self.emit_expr(&args[0], f, indent, prelude);
                         let ac = self.maybe_materialize_temp(&args[0], ac, indent, prelude);
                         format!("nc_str_contains({}, {})", rc, ac)
+                    }
+                    (Type::Str, "strip" | "trim") => {
+                        let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        format!("nc_str_trim({})", rc)
+                    }
+                    (Type::Str, "lstrip") => {
+                        let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        format!("nc_str_lstrip({})", rc)
+                    }
+                    (Type::Str, "rstrip") => {
+                        let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        format!("nc_str_rstrip({})", rc)
+                    }
+                    (Type::Str, "lower" | "to_lower") => {
+                        let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        format!("nc_str_lower({})", rc)
+                    }
+                    (Type::Str, "upper" | "to_upper") => {
+                        let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        format!("nc_str_upper({})", rc)
+                    }
+                    (Type::Str, "split") => {
+                        let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        let ac = self.emit_expr(&args[0], f, indent, prelude);
+                        let ac = self.maybe_materialize_temp(&args[0], ac, indent, prelude);
+                        format!("nc_stdlib_str_split({}, {})", rc, ac)
+                    }
+                    (Type::Str, "replace") => {
+                        let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        let a0 = self.emit_expr(&args[0], f, indent, prelude);
+                        let a0 = self.maybe_materialize_temp(&args[0], a0, indent, prelude);
+                        let a1 = self.emit_expr(&args[1], f, indent, prelude);
+                        let a1 = self.maybe_materialize_temp(&args[1], a1, indent, prelude);
+                        format!("nc_str_replace({}, {}, {})", rc, a0, a1)
+                    }
+                    (Type::Str, "join") => {
+                        let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        let ac = self.emit_expr(&args[0], f, indent, prelude);
+                        let ac = self.maybe_materialize_temp(&args[0], ac, indent, prelude);
+                        format!("nc_stdlib_str_join({}, {})", ac, rc)
+                    }
+                    (Type::Str, "find") => {
+                        let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        let ac = self.emit_expr(&args[0], f, indent, prelude);
+                        let ac = self.maybe_materialize_temp(&args[0], ac, indent, prelude);
+                        format!("nc_str_find({}, {})", rc, ac)
+                    }
+                    (Type::Str, "count") => {
+                        let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        let ac = self.emit_expr(&args[0], f, indent, prelude);
+                        let ac = self.maybe_materialize_temp(&args[0], ac, indent, prelude);
+                        format!("nc_str_count({}, {})", rc, ac)
                     }
 
                     (Type::Vec(_), "get") => {
@@ -13379,7 +13440,24 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                             format!("{}_set({}, {}, {})", mc, rc, kc, vc)
                         }
                     }
-                    (Type::Vec(_), "push") => {
+                    (Type::Vec(_), "extend") => {
+                        let vc = self.c_type(&recv_ty);
+                        let raw_o = self.emit_expr(&args[0], f, indent, prelude);
+                        let oc = self.maybe_materialize_temp(&args[0], raw_o, indent, prelude);
+                        let otmp = self.fresh_tmp("ext_o");
+                        let rtmp = self.fresh_tmp("ext_r");
+                        let idx = self.fresh_tmp("ext_i");
+                        let writeback = if matches!(receiver.kind, ExprKind::Ident(_) | ExprKind::FieldAccess { .. }) {
+                            format!("{rc} = {rtmp};")
+                        } else {
+                            format!("(void){rtmp};")
+                        };
+                        prelude.push_str(&format!(
+                            "{pad}{{ {vc} {rtmp} = {rc}; {vc} {otmp} = {oc}; for (int64_t {idx} = 0; {otmp} && {idx} < {otmp}->len; {idx}++) {{ {rtmp} = {vc}_push({rtmp}, {otmp}->data[{idx}]); }} {writeback} }}\n"
+                        ));
+                        "((void)0)".to_string()
+                    }
+                    (Type::Vec(_), "push" | "append") => {
                         let vc = self.c_type(&recv_ty);
                         let arg_c = self.emit_expr(&args[0], f, indent, prelude);
                         let a_dec = self

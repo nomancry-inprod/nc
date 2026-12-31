@@ -2126,6 +2126,9 @@ impl WasmCompiler {
                             b.op(0x59, "i64.ge_s");
                             b.op(0xAD, "i64.extend_i32_u");
                         }
+                        BinOp::Pow => {
+                            return Err("wasm backend: '**' operator is not yet lowered for this type".to_string());
+                        }
                     }
                     Ok(Some(ValType::I64))
                 }

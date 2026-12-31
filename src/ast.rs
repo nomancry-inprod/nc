@@ -635,6 +635,7 @@ pub enum BinOp {
     Mul,
     Div,
     Mod,
+    Pow,
     Eq,
     Ne,
     Lt,
@@ -658,6 +659,7 @@ impl BinOp {
             BinOp::Mul => "*",
             BinOp::Div => "/",
             BinOp::Mod => "%",
+            BinOp::Pow => "**",
             BinOp::Eq => "==",
             BinOp::Ne => "!=",
             BinOp::Lt => "<",
@@ -687,6 +689,7 @@ impl BinOp {
             BinOp::Shl | BinOp::Shr => 8,
             BinOp::Add | BinOp::Sub => 9,
             BinOp::Mul | BinOp::Div | BinOp::Mod => 10,
+            BinOp::Pow => 11,
         }
     }
 }
