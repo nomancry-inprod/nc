@@ -2,7 +2,7 @@
 /**
  * Wave 16 Track 08 E2E test suite for `nc build --target wasm32-wasi|wasm32-browser`.
  *
- * Compiles all 4 programs in ./programs/, validates every binary with
+ * Compiles the fixtures in ./wave16_wasm_programs/, validates every binary with
  * WebAssembly.validate(), executes via nc_wasi_host.mjs, and asserts exact outputs.
  */
 
@@ -25,6 +25,16 @@ const NC_BIN =
     : "/tmp/wave16/nc/target/release/nc");
 
 const CASES = [
+  {
+    file: "membership.nc",
+    expectedStdout: "7\n",
+    browserCall: { name: "membership", args: [8], expected: 6n },
+  },
+  {
+    file: "vec_extend.nc",
+    expectedStdout: "1013\n",
+    browserCall: { name: "joined", args: [9], expected: 1021n },
+  },
   {
     file: "hello_wasi.nc",
     expectedStdout: "Hello from Nomancry WASM!\n42\n",

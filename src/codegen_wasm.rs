@@ -1732,6 +1732,155 @@ impl WasmCompiler {
         Ok(Some(ValType::I64))
     }
 
+    // All vector slots hold 64 bits, including packed strings and f64 bits.
+    fn emit_vec_push_slot(&mut self, b: &mut BodyBuilder, l_hdr: u32, value: u32) {
+        let l_len = b.alloc_local(ValType::I64);
+        b.local_get(l_hdr);
+        b.i64_load(0);
+        b.local_set(l_len);
+
+        let l_cap = b.alloc_local(ValType::I64);
+        b.local_get(l_hdr);
+        b.i64_load(8);
+        b.local_set(l_cap);
+
+        let l_data = b.alloc_local(ValType::I32);
+        b.local_get(l_hdr);
+        b.i64_load(16);
+        b.op(0xA7, "i32.wrap_i64");
+        b.local_set(l_data);
+
+        // Grow if len >= cap
+        b.local_get(l_len);
+        b.local_get(l_cap);
+        b.op(0x59, "i64.ge_s");
+        b.if_void();
+
+        let l_new_cap = b.alloc_local(ValType::I64);
+        b.local_get(l_cap);
+        b.i64_const(0);
+        b.op(0x57, "i64.le_s");
+        b.if_result(ValType::I64);
+        b.i64_const(8);
+        b.else_();
+        b.local_get(l_cap);
+        b.i64_const(2);
+        b.op(0x7E, "i64.mul");
+        b.end_block();
+        b.local_set(l_new_cap);
+
+        let l_new_data = b.alloc_local(ValType::I32);
+        b.global_get(0);
+        b.local_set(l_new_data);
+        b.global_get(0);
+        b.local_get(l_new_cap);
+        b.op(0xA7, "i32.wrap_i64");
+        b.i32_const(8);
+        b.op(0x6C, "i32.mul");
+        b.op(0x6A, "i32.add");
+        b.global_set(0);
+
+        // Copy old elements [0..len)
+        let l_k = b.alloc_local(ValType::I64);
+        b.i64_const(0);
+        b.local_set(l_k);
+        b.block_void();
+        b.loop_void();
+        b.local_get(l_k);
+        b.local_get(l_len);
+        b.op(0x59, "i64.ge_s");
+        b.br_if(1);
+
+        b.local_get(l_new_data);
+        b.local_get(l_k);
+        b.op(0xA7, "i32.wrap_i64");
+        b.i32_const(8);
+        b.op(0x6C, "i32.mul");
+        b.op(0x6A, "i32.add");
+
+        b.local_get(l_data);
+        b.local_get(l_k);
+        b.op(0xA7, "i32.wrap_i64");
+        b.i32_const(8);
+        b.op(0x6C, "i32.mul");
+        b.op(0x6A, "i32.add");
+        b.i64_load(0);
+        b.i64_store(0);
+
+        b.local_get(l_k);
+        b.i64_const(1);
+        b.op(0x7C, "i64.add");
+        b.local_set(l_k);
+        b.br(0);
+        b.end_block();
+        b.end_block();
+
+        b.local_get(l_hdr);
+        b.local_get(l_new_cap);
+        b.i64_store(8);
+        b.local_get(l_hdr);
+        b.local_get(l_new_data);
+        b.op(0xAD, "i64.extend_i32_u");
+        b.i64_store(16);
+        b.local_get(l_new_data);
+        b.local_set(l_data);
+
+        b.end_block(); // end if len >= cap
+
+        // data[len * 8] = val
+        b.local_get(l_data);
+        b.local_get(l_len);
+        b.op(0xA7, "i32.wrap_i64");
+        b.i32_const(8);
+        b.op(0x6C, "i32.mul");
+        b.op(0x6A, "i32.add");
+        b.local_get(value);
+        b.i64_store(0);
+
+        // hdr.len = len + 1
+        b.local_get(l_hdr);
+        b.local_get(l_len);
+        b.i64_const(1);
+        b.op(0x7C, "i64.add");
+        b.i64_store(0);
+    }
+
+    fn emit_vec_extend(&mut self, b: &mut BodyBuilder, dst: u32, src: u32) {
+        // Snapshot the original range so xs.extend(xs) stops even across growth.
+        // The Wasm bump allocator keeps the old data alive after a resize.
+        let count = b.alloc_local(ValType::I64);
+        let cursor = b.alloc_local(ValType::I32);
+        b.local_get(src);
+        b.i64_load(0);
+        b.local_set(count);
+        b.local_get(src);
+        b.i64_load(16);
+        b.op(0xA7, "i32.wrap_i64");
+        b.local_set(cursor);
+
+        b.block_void();
+        b.loop_void();
+        b.local_get(count);
+        b.op(0x50, "i64.eqz");
+        b.br_if(1);
+        let slot = b.alloc_local(ValType::I64);
+        b.local_get(cursor);
+        b.i64_load(0);
+        b.local_set(slot);
+        self.emit_vec_push_slot(b, dst, slot);
+        b.local_get(cursor);
+        b.i32_const(8);
+        b.op(0x6A, "i32.add");
+        b.local_set(cursor);
+        b.local_get(count);
+        b.i64_const(1);
+        b.op(0x7D, "i64.sub");
+        b.local_set(count);
+        b.br(0);
+        b.end_block();
+        b.end_block();
+    }
+
     fn emit_vec_slice(
         &mut self,
         vec_expr: &Expr,
@@ -2653,6 +2802,64 @@ impl WasmCompiler {
                     }
                     return Ok(Some(ValType::I64));
                 }
+                if method == "contains" && args.len() == 1 && self.is_vec_expr(receiver, env) {
+                    self.emit_expr(receiver, b, env)?;
+                    b.op(0xA7, "i32.wrap_i64");
+                    let header = b.alloc_local(ValType::I32);
+                    b.local_set(header);
+                    if self.emit_expr_opt(&args[0], b, env)? != Some(ValType::I64) {
+                        return Err("wasm codegen: vector membership requires an i64 operand".to_string());
+                    }
+                    let needle = b.alloc_local(ValType::I64);
+                    b.local_set(needle);
+
+                    // Read the current storage after evaluating the argument, which may grow the vector.
+                    let remaining = b.alloc_local(ValType::I64);
+                    let cursor = b.alloc_local(ValType::I32);
+                    b.local_get(header);
+                    b.i64_load(0);
+                    b.local_set(remaining);
+                    b.local_get(header);
+                    b.i64_load(16);
+                    b.op(0xA7, "i32.wrap_i64");
+                    b.local_set(cursor);
+
+                    b.block_void();
+                    b.loop_void();
+                    b.local_get(remaining);
+                    b.op(0x50, "i64.eqz");
+                    b.br_if(1);
+                    b.local_get(cursor);
+                    b.i64_load(0);
+                    b.local_get(needle);
+                    b.op(0x51, "i64.eq");
+                    b.br_if(1);
+                    b.local_get(cursor);
+                    b.i32_const(8);
+                    b.op(0x6A, "i32.add");
+                    b.local_set(cursor);
+                    b.local_get(remaining);
+                    b.i64_const(1);
+                    b.op(0x7D, "i64.sub");
+                    b.local_set(remaining);
+                    b.br(0);
+                    b.end_block();
+                    b.end_block();
+
+                    // A match exits before consuming the matching slot.
+                    b.local_get(remaining);
+                    b.i64_const(0);
+                    b.op(0x52, "i64.ne");
+                    b.op(0xAD, "i64.extend_i32_u");
+                    return Ok(Some(ValType::I64));
+                }
+                if method == "is_empty" && args.is_empty() && !self.is_str_expr(receiver, env) {
+                    self.emit_expr(receiver, b, env)?;
+                    b.op(0xA7, "i32.wrap_i64");
+                    b.i64_load(0);
+                    b.op(0x50, "i64.eqz");
+                    return Ok(Some(ValType::I32));
+                }
                 if (method == "slice" || method == SLICE_METHOD) && args.len() == 2 {
                     if self.is_str_expr(receiver, env) {
                         return self.emit_str_slice_packed(
@@ -2687,125 +2894,27 @@ impl WasmCompiler {
                         return self.emit_vec_slice(receiver, start_e, end_e, false, b, env);
                     }
                 }
-                if matches!(method.as_str(), "push" | "append") && args.len() == 1 {
+                if matches!(method.as_str(), "push" | "append" | "extend") && args.len() == 1 {
                     self.emit_expr(receiver, b, env)?;
-                    let l_hdr = b.alloc_local(ValType::I32);
+                    let header = b.alloc_local(ValType::I32);
                     b.op(0xA7, "i32.wrap_i64");
-                    b.local_set(l_hdr);
+                    b.local_set(header);
 
-                    let l_len = b.alloc_local(ValType::I64);
-                    b.local_get(l_hdr);
-                    b.i64_load(0);
-                    b.local_set(l_len);
-
-                    let l_cap = b.alloc_local(ValType::I64);
-                    b.local_get(l_hdr);
-                    b.i64_load(8);
-                    b.local_set(l_cap);
-
-                    let l_data = b.alloc_local(ValType::I32);
-                    b.local_get(l_hdr);
-                    b.i64_load(16);
-                    b.op(0xA7, "i32.wrap_i64");
-                    b.local_set(l_data);
-
-                    // Grow if len >= cap
-                    b.local_get(l_len);
-                    b.local_get(l_cap);
-                    b.op(0x59, "i64.ge_s");
-                    b.if_void();
-
-                    let l_new_cap = b.alloc_local(ValType::I64);
-                    b.local_get(l_cap);
-                    b.i64_const(0);
-                    b.op(0x57, "i64.le_s");
-                    b.if_result(ValType::I64);
-                    b.i64_const(8);
-                    b.else_();
-                    b.local_get(l_cap);
-                    b.i64_const(2);
-                    b.op(0x7E, "i64.mul");
-                    b.end_block();
-                    b.local_set(l_new_cap);
-
-                    let l_new_data = b.alloc_local(ValType::I32);
-                    b.global_get(0);
-                    b.local_set(l_new_data);
-                    b.global_get(0);
-                    b.local_get(l_new_cap);
-                    b.op(0xA7, "i32.wrap_i64");
-                    b.i32_const(8);
-                    b.op(0x6C, "i32.mul");
-                    b.op(0x6A, "i32.add");
-                    b.global_set(0);
-
-                    // Copy old elements [0..len)
-                    let l_k = b.alloc_local(ValType::I64);
-                    b.i64_const(0);
-                    b.local_set(l_k);
-                    b.block_void();
-                    b.loop_void();
-                    b.local_get(l_k);
-                    b.local_get(l_len);
-                    b.op(0x59, "i64.ge_s");
-                    b.br_if(1);
-
-                    b.local_get(l_new_data);
-                    b.local_get(l_k);
-                    b.op(0xA7, "i32.wrap_i64");
-                    b.i32_const(8);
-                    b.op(0x6C, "i32.mul");
-                    b.op(0x6A, "i32.add");
-
-                    b.local_get(l_data);
-                    b.local_get(l_k);
-                    b.op(0xA7, "i32.wrap_i64");
-                    b.i32_const(8);
-                    b.op(0x6C, "i32.mul");
-                    b.op(0x6A, "i32.add");
-                    b.i64_load(0);
-                    b.i64_store(0);
-
-                    b.local_get(l_k);
-                    b.i64_const(1);
-                    b.op(0x7C, "i64.add");
-                    b.local_set(l_k);
-                    b.br(0);
-                    b.end_block();
-                    b.end_block();
-
-                    b.local_get(l_hdr);
-                    b.local_get(l_new_cap);
-                    b.i64_store(8);
-                    b.local_get(l_hdr);
-                    b.local_get(l_new_data);
-                    b.op(0xAD, "i64.extend_i32_u");
-                    b.i64_store(16);
-                    b.local_get(l_new_data);
-                    b.local_set(l_data);
-
-                    b.end_block(); // end if len >= cap
-
-                    // data[len * 8] = val
-                    b.local_get(l_data);
-                    b.local_get(l_len);
-                    b.op(0xA7, "i32.wrap_i64");
-                    b.i32_const(8);
-                    b.op(0x6C, "i32.mul");
-                    b.op(0x6A, "i32.add");
                     let (vt, _) = self.infer_expr_kind(&args[0], env);
                     self.emit_expr(&args[0], b, env)?;
-                    if vt == ValType::F64 {
-                        b.op(0xBD, "i64.reinterpret_f64");
+                    if method == "extend" {
+                        let source = b.alloc_local(ValType::I32);
+                        b.op(0xA7, "i32.wrap_i64");
+                        b.local_set(source);
+                        self.emit_vec_extend(b, header, source);
+                    } else {
+                        let value = b.alloc_local(ValType::I64);
+                        if vt == ValType::F64 {
+                            b.op(0xBD, "i64.reinterpret_f64");
+                        }
+                        b.local_set(value);
+                        self.emit_vec_push_slot(b, header, value);
                     }
-                    b.i64_store(0);
-
-                    // hdr.len = len + 1
-                    b.local_get(l_hdr);
-                    b.local_get(l_len);
-                    b.i64_const(1);
-                    b.op(0x7C, "i64.add");
-                    b.i64_store(0);
                     return Ok(None);
                 }
                 if method == "pop" && args.is_empty() {

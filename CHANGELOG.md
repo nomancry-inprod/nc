@@ -4,6 +4,10 @@ All notable changes to `nc` (Nomancry) are documented here.
 
 ## [Unreleased]
 
+### Added
+- Added WebAssembly support for `in`, `not in`, and `.contains()` on `vec[i64]` locals and literals for WASI and browsers.
+- Lowered `vec.is_empty()` in the WebAssembly backend so existing vector emptiness checks work on both `wasm32-wasi` and `wasm32-browser`.
+
 ## [0.0.44] - 2026-12-31
 
 ### Added
@@ -49,7 +53,7 @@ All notable changes to `nc` (Nomancry) are documented here.
 - **Deferred close checking for `with` on linear structs** (PR #77, `5528740`): updated `src/checker.rs` to check `Stmt::Defer` bodies at `Stmt::Scope` exit in LIFO order instead of immediately at declaration, fixing false `E219_USE_AFTER_MOVE` errors inside `with` blocks while rejecting moves before close.
 - **Pythonic CLI and parser hardening**: handled `//` comments and nested f-string quotes inside `split_eval_stmts`, clamped bracket depth to zero, rejected unknown flags passed before inline code in `cmd_eval`, guarded direct `.nc` forwarding with `!is_unknown_flag`, and reset `no_as_cast` inside parenthesized expressions in `src/parser.rs`.
 
-### Performance (Waves 3–9)
+### Performance (Waves 3â€“9)
 - **Runtime CPUID AES-NI dispatch & overlapping tail loader** (PR #63, #81): hardware-accelerated keyed map hashing with SipHash-1-3 fallback and OOB-safe overlapping `n <= 8` tail loader (`nc_siphash_aesni` **-27.3%** `Ir` in Wave 7, `Bcm` **-81.8%** in Wave 9).
 - **16-way SSE2 SwissTable & single-load group probing** (PR #69, #85): replaced hash-index probing with 16-way SSE2 SwissTable (`nc_swiss_group_t` single-load reuse) and portable `NC_SWISS_USE_SSE2=0` fallback across `NC_MAP_OPS`, `NC_DEFINE_STR_MAP_FAST_OPS`, and `NC_DEFINE_I64_FLAT_MAP`.
 - **Per-map bump key arena, stack keys & `str_len` folding** (PR #68, #70, #81): bump-allocated short map keys with `all_keys_arena` fast-drop, 1-byte length prefix + branchless `nc_eq_bytes_exact`, `nc_fmt_lit_i64_stack` including `str_len(k)` (`keys.format_len` **0.117x** Blood), and O(1) slab length check before inline short-key scan in `nc_eq_str_hash` (PR #89).
@@ -61,7 +65,7 @@ All notable changes to `nc` (Nomancry) are documented here.
 ## [0.0.41] - 2026-12-30 *(renumbered from 4.4.0)*
 
 ### Performance (Wave 2)
-- **Single-pass zero-alloc-key `#[derive(Json)]` struct decoder** (PR #58, `ca97a18`): added `nc_jx_key_eq` in `runtime/nc_rt.h` and replaced O(N × fields) repeated rescans in `src/codegen_c.rs` with a single-pass O(N) member scan using zero-initialized `__nc_fvs`/`__nc_fve` while preserving `nc_raw_json_is_valid` and escaped-key fallback (`json_rt` **2.01x faster**, `-50.3%`, `1.22x` of C99).
+- **Single-pass zero-alloc-key `#[derive(Json)]` struct decoder** (PR #58, `ca97a18`): added `nc_jx_key_eq` in `runtime/nc_rt.h` and replaced O(N Ã— fields) repeated rescans in `src/codegen_c.rs` with a single-pass O(N) member scan using zero-initialized `__nc_fvs`/`__nc_fve` while preserving `nc_raw_json_is_valid` and escaped-key fallback (`json_rt` **2.01x faster**, `-50.3%`, `1.22x` of C99).
 - **Fused `str_concat` + `i64_to_str` emission** (PR #58, `ca97a18`): added `nc_str_concat_lit_i64` and `nc_str_concat_i64_lit` in `runtime/nc_rt.h` with match-guarded emission in `src/codegen_c.rs`, eliminating temporary string allocations in hot map-key loops while preserving DoS-resistant SipHash (`hashmap` **1.27x faster**, `-21.2%`, `1.16x` of C99).
 - **Hardware-sized async worker pool & Collatz overflow guard** (PR #58, `ca97a18`): sized `__nc_get_global_rt()` from online CPU count (`sysconf(_SC_NPROCESSORS_ONLN)` / `GetSystemInfo`, clamped to `[1, 16]`) instead of hardcoded `8U` to eliminate oversubscription, and reordered Collatz overflow checks to `(n > 3074457345618258602LL) && odd` (`mt_collatz` reduced from `1.53x` to `1.03x` of C99).
 - **Regression & sanitizer coverage** (PR #58, `ca97a18`): added `tests/perf_wave2.rs` covering happy and negative paths under strict ISO C99 (`-std=c99 -Wall -Wextra -Werror`) with ASan (`detect_leaks=1`) and UBSan.
@@ -69,10 +73,10 @@ All notable changes to `nc` (Nomancry) are documented here.
 ## [4.3.0] - 2026-12-30
 
 ### Added
-- **Validated Types (`v4.1.0`)** (PR #52, `16e3466`): nominal numeric newtypes (`type T = i64 where ...`) with compile-time literal/widening checks (`E4101`–`E4106`), interval solver (`src/validated.rs`), and taint-discharging `T.parse()` / `T.new()` without `trust(...)`.
+- **Validated Types (`v4.1.0`)** (PR #52, `16e3466`): nominal numeric newtypes (`type T = i64 where ...`) with compile-time literal/widening checks (`E4101`â€“`E4106`), interval solver (`src/validated.rs`), and taint-discharging `T.parse()` / `T.new()` without `trust(...)`.
 - **AI Self-Repair (`v4.2.0`)** (PR #53, `4967e03`): deterministic zero-escalation `nc fix --preview/--safe [--ai]` (`src/repair.rs`) and `nc explain <CODE|--list> [--ai]`, refusing capability or taint escalations (`E204`, `E223`, `E216`).
 - **O(1) HTTP server reactor & zero-hop direct `await` (`v4.3.0`)** (PR #55, `5af3ee2`): upgraded `runtime/nc_http_serve.h` to `epoll` (Linux) / `kqueue` (macOS/BSD) with lazy-disarm (0 `epoll_ctl` per keep-alive request, 3.38x throughput & -62.2% p95 at 2,000 idle connections) and `poll()`/`WSAPoll()` fallback; batched 64-event `epoll_wait` in `runtime/nc_rt.h`; zero-hop direct `await foo(args)` in `src/codegen_c.rs` (530x faster direct `await`).
-- **Compiler & loop performance (`v4.3.0`)** (PR #54, `04042bb`): bounded-trip-count accumulator range analysis (`src/range_opt.rs`), branchless `nc_i64_select_fast` (`cmovne`/`csel`), default `-O0` dev builds (2.7x–5.4x faster), and `NC_CACHE_DIR` support in `rt_cache_dir()`.
+- **Compiler & loop performance (`v4.3.0`)** (PR #54, `04042bb`): bounded-trip-count accumulator range analysis (`src/range_opt.rs`), branchless `nc_i64_select_fast` (`cmovne`/`csel`), default `-O0` dev builds (2.7xâ€“5.4x faster), and `NC_CACHE_DIR` support in `rt_cache_dir()`.
 
 ### Previous `main` highlights (since `v3.6.0`)
 - **Typed routing attributes** (`700bbdc`, 2026-12-29): added typed routing attributes with OpenAPI schema generation.
@@ -212,7 +216,7 @@ Tag `v3.6.0` @ `c594f18` (PR #23; version bump in `509738a`, PR #22).
 ## [3.3.0] - 2026-12-26
 
 ### Wave 16-17 Production Parity Highlights (PRs #192-#200)
-- **First-Class `extern "C"` C FFI Interop (PR #197)**: `extern "C"` blocks, `pub extern "C" fn`, nominal `opaque type`, `#[repr(C)]`, `#[link(...)]`, variadics, typed pointers (`Ptr[T]`, `MutPtr[T]`, `c_str`), `uses [FFI("<lib>")]` capability enforcement, `nc bindgen` v2, and pure-Nomancry packages (`nc_ffi`, `nc_zlib`, `nc_sqlite3`, `nc_libsodium`) benchmarking `0.92x–0.97x` native C99.
+- **First-Class `extern "C"` C FFI Interop (PR #197)**: `extern "C"` blocks, `pub extern "C" fn`, nominal `opaque type`, `#[repr(C)]`, `#[link(...)]`, variadics, typed pointers (`Ptr[T]`, `MutPtr[T]`, `c_str`), `uses [FFI("<lib>")]` capability enforcement, `nc bindgen` v2, and pure-Nomancry packages (`nc_ffi`, `nc_zlib`, `nc_sqlite3`, `nc_libsodium`) benchmarking `0.92xâ€“0.97x` native C99.
 - **Async I/O C10K+ Reactor, Live HTTP/2 & TLS 1.3 (PR #194, #195, #196)**: Non-blocking `epoll`/`kqueue`/`WSAPoll` reactor (`56 B`/conn, O(1) hashed timer wheel, `219,555.8 req/s` under 10K idle sockets), Live HTTP/2 server, Live OpenSSL 3 TLS 1.3 termination (`81,603.3 req/s`, ALPN/SNI/mTLS/hot cert reload), Realtime WS/SSE hub, zero-drop graceful shutdown, and zero-leak live soak + fault-injection verification (`tests/soak_fault_injection_test.py`).
 - **Developer Experience, DAP & Pure-Rust WASM/WASI (PR #193)**: `nc fmt`, `nc doc` (offline HTML/MD/JSON), `nc bench` (Welch's t-test & baseline regression), Pure-Rust DAP 1.65 debugger (`nc dap` + VS Code F5 + GDB/LLDB Pretty Printers v2), Pure-Rust WebAssembly 1.0 backend (`--target wasm32-wasi|wasm32-browser`), and offline in-browser WASM Playground.
 - **Ecosystem, Multi-Package Workspaces & Cross-Compilation (PR #192, #198)**: `nc targets` (9 aliases) + Managed Zig `0.13.0` auto-bootstrapper, `nc build --workspace` (completing `check`/`test`/`build --workspace`), 6 ML-DSA-65 signed core packages (`nc_sql_migrate`, `nc_sql_query`, `nc_oauth2_oidc`, `nc_otel_otlp`, `nc_protobuf`, `nc_grpc`), and 5-workload cross-language parity (`str_len` `0.69x` Rust / `0.12x` C99, `str_concat` `0.95x` Rust, `collatz` `1.02x` C99).

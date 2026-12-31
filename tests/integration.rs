@@ -9105,6 +9105,8 @@ fn main() uses [IO] {
     let extra = [4, 5]
     xs.extend(extra)
     print("vec_ops:", xs, extra)
+    xs.extend(xs)
+    print("doubled:", xs)
 
     let mut words = ["hello"]
     words.append("from")
@@ -9135,6 +9137,7 @@ fn main() uses [IO] {
     assert!(stdout.contains("replace: nc bar nc\n"), "{stdout}");
     assert!(stdout.contains("find_count: 2 -1 0 2 3 4\n"), "{stdout}");
     assert!(stdout.contains("vec_ops: [1, 2, 3, 4, 5] [4, 5]\n"), "{stdout}");
+    assert!(stdout.contains("doubled: [1, 2, 3, 4, 5, 1, 2, 3, 4, 5]\n"), "{stdout}");
     assert!(stdout.contains("words: hello from nc v0.0.45\n"), "{stdout}");
 
     // Negative test: immutable vec cannot call extend()

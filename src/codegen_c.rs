@@ -13446,6 +13446,8 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         let oc = self.maybe_materialize_temp(&args[0], raw_o, indent, prelude);
                         let otmp = self.fresh_tmp("ext_o");
                         let rtmp = self.fresh_tmp("ext_r");
+                        // Self-extension must visit only the original elements.
+                        let count = self.fresh_tmp("ext_count");
                         let idx = self.fresh_tmp("ext_i");
                         let writeback = if matches!(receiver.kind, ExprKind::Ident(_) | ExprKind::FieldAccess { .. }) {
                             format!("{rc} = {rtmp};")
@@ -13453,7 +13455,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                             format!("(void){rtmp};")
                         };
                         prelude.push_str(&format!(
-                            "{pad}{{ {vc} {rtmp} = {rc}; {vc} {otmp} = {oc}; for (int64_t {idx} = 0; {otmp} && {idx} < {otmp}->len; {idx}++) {{ {rtmp} = {vc}_push({rtmp}, {otmp}->data[{idx}]); }} {writeback} }}\n"
+                            "{pad}{{ {vc} {rtmp} = {rc}; {vc} {otmp} = {oc}; const int64_t {count} = {otmp} ? {otmp}->len : 0; for (int64_t {idx} = 0; {idx} < {count}; {idx}++) {{ {rtmp} = {vc}_push({rtmp}, {otmp}->data[{idx}]); }} {writeback} }}\n"
                         ));
                         "((void)0)".to_string()
                     }
