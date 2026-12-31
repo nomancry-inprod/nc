@@ -35,6 +35,7 @@ pub fn parse_surface(file: &str, tokens: &[Token]) -> Result<Module, Vec<Diagnos
         diags: Vec::new(),
         no_struct_lit: false,
         no_as_cast: false,
+        no_ternary: false,
         pending_before: Vec::new(),
         pending_after: Vec::new(),
         synth_counter: 0,
@@ -62,6 +63,7 @@ struct Parser<'a> {
     diags: Vec<Diagnostic>,
     no_struct_lit: bool,
     no_as_cast: bool,
+    no_ternary: bool,
     pending_before: Vec<Stmt>,
     pending_after: Vec<Stmt>,
     synth_counter: usize,
@@ -1583,6 +1585,17 @@ impl<'a> Parser<'a> {
         res
     }
 
+    fn parse_expr_no_ternary_no_struct(&mut self) -> Option<Expr> {
+        let prev_s = self.no_struct_lit;
+        let prev_t = self.no_ternary;
+        self.no_struct_lit = true;
+        self.no_ternary = true;
+        let res = self.parse_expr();
+        self.no_struct_lit = prev_s;
+        self.no_ternary = prev_t;
+        res
+    }
+
     /// Parses zero or more loop `invariant <expr>` clauses (comma-separated
     /// expressions within one clause are also accepted).
     fn parse_loop_invariants(&mut self) -> Option<Vec<Expr>> {
@@ -1777,7 +1790,7 @@ impl<'a> Parser<'a> {
                 self.advance(); // consume 'for'
                 let (var, _) = self.expect_ident("loop variable")?;
                 self.expect(TokenKind::In, "'in'");
-                let raw_iter = self.parse_expr_no_struct()?;
+                let raw_iter = self.parse_expr_no_ternary_no_struct()?;
                 let iter = self.desugar_range_call(raw_iter);
                 let cond = if self.peek().kind == TokenKind::If {
                     self.advance();
@@ -2024,7 +2037,7 @@ impl<'a> Parser<'a> {
             self.advance();
             let (var, _) = self.expect_ident("loop variable")?;
             self.expect(TokenKind::In, "'in'");
-            let raw_iter = self.parse_expr_no_struct()?;
+            let raw_iter = self.parse_expr_no_ternary_no_struct()?;
             let iter = self.desugar_range_call(raw_iter);
             let cond = if self.peek().kind == TokenKind::If {
                 self.advance();
@@ -2392,25 +2405,7 @@ impl<'a> Parser<'a> {
                 })
             }
             TokenKind::If => {
-                self.advance();
-                let cond = self.parse_expr_no_struct()?;
-                let then_body = self.parse_block().unwrap_or_default();
-                let else_body = if self.peek().kind == TokenKind::Else {
-                    self.advance();
-                    if self.peek().kind == TokenKind::If {
-                        vec![self.parse_stmt()?]
-                    } else {
-                        self.parse_block().unwrap_or_default()
-                    }
-                } else {
-                    Vec::new()
-                };
-                Some(Stmt::If {
-                    cond,
-                    then_body,
-                    else_body,
-                    span: sp,
-                })
+                self.parse_if_stmt_body(sp)
             }
             TokenKind::While => {
                 self.advance();
@@ -3102,7 +3097,28 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_expr(&mut self) -> Option<Expr> {
-        self.parse_range()
+        let then_expr = self.parse_range()?;
+        if !self.no_ternary
+            && self.peek().kind == TokenKind::If
+            && self.pos > 0
+            && self.peek().span.line == self.tokens[self.pos - 1].span.line
+        {
+            let if_sp = self.advance().span;
+            let cond = self.parse_or()?;
+            if !self.expect(TokenKind::Else, "'else' in conditional expression") {
+                return None;
+            }
+            let else_expr = self.parse_expr()?;
+            return Some(Expr {
+                kind: ExprKind::If {
+                    cond: Box::new(cond),
+                    then_expr: Box::new(then_expr),
+                    else_expr: Box::new(else_expr),
+                },
+                span: if_sp,
+            });
+        }
+        Some(then_expr)
     }
 
     fn parse_range(&mut self) -> Option<Expr> {
@@ -3215,8 +3231,108 @@ impl<'a> Parser<'a> {
         Some(left)
     }
 
+    fn is_pure_chain_operand(e: &Expr) -> bool {
+        matches!(
+            e.kind,
+            ExprKind::Ident(_)
+                | ExprKind::Int(_)
+                | ExprKind::UInt(_)
+                | ExprKind::Float(_)
+                | ExprKind::Bool(_)
+                | ExprKind::Str(_)
+        )
+    }
+
+    fn build_bin_chain(&mut self, left: Expr, rest: Vec<(BinOp, Span, Expr)>) -> Expr {
+        let mut iter = rest.into_iter();
+        let Some((op, sp, mid)) = iter.next() else {
+            return left;
+        };
+        let tail: Vec<(BinOp, Span, Expr)> = iter.collect();
+        if tail.is_empty() {
+            return Expr {
+                kind: ExprKind::Binary {
+                    op,
+                    left: Box::new(left),
+                    right: Box::new(mid),
+                },
+                span: sp,
+            };
+        }
+        if Self::is_pure_chain_operand(&mid) {
+            let mid_dup = Expr {
+                kind: mid.kind.clone(),
+                span: self.next_synth_span(mid.span),
+            };
+            let lhs_cmp = Expr {
+                kind: ExprKind::Binary {
+                    op,
+                    left: Box::new(left),
+                    right: Box::new(mid),
+                },
+                span: sp,
+            };
+            let rhs_chain = self.build_bin_chain(mid_dup, tail);
+            let and_sp = self.next_synth_span(sp);
+            Expr {
+                kind: ExprKind::Binary {
+                    op: BinOp::And,
+                    left: Box::new(lhs_cmp),
+                    right: Box::new(rhs_chain),
+                },
+                span: and_sp,
+            }
+        } else {
+            let tmp = format!("__nc_cmp_{}", self.synth_counter);
+            self.synth_counter += 1;
+            let mid_sp = mid.span;
+            let ref1_sp = self.next_synth_span(mid_sp);
+            let ref2_sp = self.next_synth_span(mid_sp);
+            let ref1 = Expr {
+                kind: ExprKind::Ident(tmp.clone()),
+                span: ref1_sp,
+            };
+            let ref2 = Expr {
+                kind: ExprKind::Ident(tmp.clone()),
+                span: ref2_sp,
+            };
+            let lhs_cmp = Expr {
+                kind: ExprKind::Binary {
+                    op,
+                    left: Box::new(left),
+                    right: Box::new(ref1),
+                },
+                span: sp,
+            };
+            let rhs_chain = self.build_bin_chain(ref2, tail);
+            let and_sp = self.next_synth_span(sp);
+            let body = Expr {
+                kind: ExprKind::Binary {
+                    op: BinOp::And,
+                    left: Box::new(lhs_cmp),
+                    right: Box::new(rhs_chain),
+                },
+                span: and_sp,
+            };
+            let match_sp = self.next_synth_span(sp);
+            Expr {
+                kind: ExprKind::MatchExpr {
+                    scrutinee: Box::new(mid),
+                    arms: vec![MatchExprArm {
+                        pattern: Pattern::Bind(tmp),
+                        guard: None,
+                        expr: body,
+                        span: mid_sp,
+                    }],
+                },
+                span: match_sp,
+            }
+        }
+    }
+
     fn parse_eq(&mut self) -> Option<Expr> {
-        let mut left = self.parse_cmp()?;
+        let first = self.parse_cmp()?;
+        let mut chain: Vec<(BinOp, Span, Expr)> = Vec::new();
         loop {
             let op = match self.peek().kind {
                 TokenKind::EqEq => BinOp::Eq,
@@ -3226,22 +3342,20 @@ impl<'a> Parser<'a> {
             let sp = self.peek().span;
             self.advance();
             let right = self.parse_cmp()?;
-            left = Expr {
-                kind: ExprKind::Binary {
-                    op,
-                    left: Box::new(left),
-                    right: Box::new(right),
-                },
-                span: sp,
-            };
+            chain.push((op, sp, right));
         }
-        Some(left)
+        if chain.is_empty() {
+            Some(first)
+        } else {
+            Some(self.build_bin_chain(first, chain))
+        }
     }
 
     fn parse_cmp(&mut self) -> Option<Expr> {
         let mut left = self.parse_shift()?;
+        let mut rel_chain: Vec<(BinOp, Span, Expr)> = Vec::new();
         loop {
-            if self.peek().kind == TokenKind::In {
+            if rel_chain.is_empty() && self.peek().kind == TokenKind::In {
                 let sp = self.peek().span;
                 self.advance();
                 let right = self.parse_shift()?;
@@ -3255,7 +3369,8 @@ impl<'a> Parser<'a> {
                 };
                 continue;
             }
-            if matches!(&self.peek().kind, TokenKind::Ident(s) if s == "not")
+            if rel_chain.is_empty()
+                && matches!(&self.peek().kind, TokenKind::Ident(s) if s == "not")
                 && self.peek_next().kind == TokenKind::In
             {
                 let sp = self.peek().span;
@@ -3290,16 +3405,13 @@ impl<'a> Parser<'a> {
             let sp = self.peek().span;
             self.advance();
             let right = self.parse_shift()?;
-            left = Expr {
-                kind: ExprKind::Binary {
-                    op,
-                    left: Box::new(left),
-                    right: Box::new(right),
-                },
-                span: sp,
-            };
+            rel_chain.push((op, sp, right));
         }
-        Some(left)
+        if rel_chain.is_empty() {
+            Some(left)
+        } else {
+            Some(self.build_bin_chain(left, rel_chain))
+        }
     }
 
     fn parse_shift(&mut self) -> Option<Expr> {
@@ -3778,20 +3890,50 @@ impl<'a> Parser<'a> {
     }
 
     /// `if` in value position. Each branch is one expression and `else` is required.
+    fn parse_if_stmt_body(&mut self, sp: Span) -> Option<Stmt> {
+        self.advance(); // consume `if` or contextual `elif`
+        let cond = self.parse_expr_no_struct()?;
+        let then_body = self.parse_block().unwrap_or_default();
+        let else_body = if matches!(&self.peek().kind, TokenKind::Ident(s) if s == "elif") {
+            let elif_sp = self.peek().span;
+            vec![self.parse_if_stmt_body(elif_sp)?]
+        } else if self.peek().kind == TokenKind::Else {
+            self.advance();
+            if self.peek().kind == TokenKind::If {
+                let next_sp = self.peek().span;
+                vec![self.parse_if_stmt_body(next_sp)?]
+            } else {
+                self.parse_block().unwrap_or_default()
+            }
+        } else {
+            Vec::new()
+        };
+        Some(Stmt::If {
+            cond,
+            then_body,
+            else_body,
+            span: sp,
+        })
+    }
+
     fn parse_if_expr(&mut self) -> Option<Expr> {
         let span = self.advance().span;
         let cond = self.parse_expr_no_struct()?;
         let then_expr = self.parse_branch_expr()?;
-        if self.peek().kind != TokenKind::Else {
-            let sp = self.peek().span;
-            self.err(sp, "an if expression needs an 'else' branch");
-            return None;
-        }
-        self.advance();
-        let else_expr = if self.peek().kind == TokenKind::If {
+        let else_expr = if matches!(&self.peek().kind, TokenKind::Ident(s) if s == "elif") {
             self.parse_if_expr()?
         } else {
-            self.parse_branch_expr()?
+            if self.peek().kind != TokenKind::Else {
+                let sp = self.peek().span;
+                self.err(sp, "an if expression needs an 'else' branch");
+                return None;
+            }
+            self.advance();
+            if self.peek().kind == TokenKind::If {
+                self.parse_if_expr()?
+            } else {
+                self.parse_branch_expr()?
+            }
         };
         Some(Expr {
             kind: ExprKind::If {
@@ -3942,6 +4084,7 @@ impl<'a> Parser<'a> {
                             diags: Vec::new(),
                             no_struct_lit: false,
                             no_as_cast: false,
+        no_ternary: false,
                             pending_before: Vec::new(),
                             pending_after: Vec::new(),
                             synth_counter: self.synth_counter,
@@ -4035,7 +4178,7 @@ impl<'a> Parser<'a> {
                             self.advance();
                             let (var, var_sp) = self.expect_ident("loop variable")?;
                             self.expect(TokenKind::In, "'in'");
-                            let raw_iter = self.parse_expr_no_struct()?;
+                            let raw_iter = self.parse_expr_no_ternary_no_struct()?;
                             let iter = self.desugar_range_call(raw_iter);
                             let cond = if self.peek().kind == TokenKind::If {
                                 self.advance();
@@ -4117,6 +4260,7 @@ impl<'a> Parser<'a> {
                             let inherited_uses = self.current_fn_uses.clone();
                             let receiver = if let Some(cond_expr) = cond {
                                 let cond_span = cond_expr.span;
+                                let filter_fn_sp = self.next_synth_span(cond_span);
                                 let filter_call_sp = self.next_synth_span(tok.span);
                                 let filter_fn = Expr {
                                     kind: ExprKind::Closure {
@@ -4132,7 +4276,7 @@ impl<'a> Parser<'a> {
                                             span: cond_span,
                                         }],
                                     },
-                                    span: cond_span,
+                                    span: filter_fn_sp,
                                 };
                                 Expr {
                                     kind: ExprKind::MethodCall {
@@ -4146,6 +4290,7 @@ impl<'a> Parser<'a> {
                                 iter_expr
                             };
                             let body_span = body_expr.span;
+                            let map_fn_sp = self.next_synth_span(body_span);
                             let map_call_sp = self.next_synth_span(tok.span);
                             let map_fn = Expr {
                                 kind: ExprKind::Closure {
@@ -4161,7 +4306,7 @@ impl<'a> Parser<'a> {
                                         span: body_span,
                                     }],
                                 },
-                                span: body_span,
+                                span: map_fn_sp,
                             };
                             return Some(Expr {
                                 kind: ExprKind::MethodCall {

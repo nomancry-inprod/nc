@@ -7823,6 +7823,134 @@ impl<'a> FnChecker<'a> {
                                 return Some(Type::I64);
                             }
                         }
+                        "any" | "all" => {
+                            if args.len() != 1 {
+                                self.err(expr.span, "E205_ARITY_MISMATCH", format!("{}(v) expects 1 argument", callee));
+                                return Some(Type::Bool);
+                            }
+                            let at = self.check_expr(&args[0], None)?;
+                            if !matches!(&at, Type::Vec(elem) if matches!(elem.as_ref(), Type::Bool)) {
+                                self.err(
+                                    args[0].span,
+                                    "E202_TYPE_MISMATCH",
+                                    format!("{}() expects vec[bool], got {}", callee, at.display()),
+                                );
+                            }
+                            return Some(Type::Bool);
+                        }
+                        "sorted" => {
+                            if args.len() != 1 {
+                                self.err(expr.span, "E205_ARITY_MISMATCH", "sorted(v) expects 1 argument");
+                                return Some(Type::Vec(Box::new(Type::I64)));
+                            }
+                            let at = self.check_expr(&args[0], None)?;
+                            if let Type::Vec(elem) = &at {
+                                if elem.is_sortable() {
+                                    return Some(at);
+                                }
+                                self.err(
+                                    args[0].span,
+                                    "E202_TYPE_MISMATCH",
+                                    format!("sorted() requires sortable vec elements (numeric or str), got vec[{}]", elem.display()),
+                                );
+                                return Some(at);
+                            }
+                            self.err(
+                                args[0].span,
+                                "E202_TYPE_MISMATCH",
+                                format!("sorted() expects a vec, got {}", at.display()),
+                            );
+                            return Some(at);
+                        }
+                        "reversed" => {
+                            if args.len() != 1 {
+                                self.err(expr.span, "E205_ARITY_MISMATCH", "reversed(x) expects 1 argument");
+                                return Some(Type::Str);
+                            }
+                            let at = self.check_expr(&args[0], None)?;
+                            if matches!(at, Type::Vec(_) | Type::Str) {
+                                return Some(at);
+                            }
+                            self.err(
+                                args[0].span,
+                                "E202_TYPE_MISMATCH",
+                                format!("reversed() expects vec or str, got {}", at.display()),
+                            );
+                            return Some(at);
+                        }
+                        "str" => {
+                            if args.len() != 1 {
+                                self.err(expr.span, "E205_ARITY_MISMATCH", "str(x) expects 1 argument");
+                                return Some(Type::Str);
+                            }
+                            let at = self.check_expr(&args[0], None)?;
+                            if matches!(at, Type::Secret(_)) {
+                                self.err_patch(
+                                    args[0].span,
+                                    "E216_SECRET_LEAK",
+                                    "cannot convert secret value with str()".to_string(),
+                                    "call declassify(...) explicitly at a safe boundary",
+                                );
+                            }
+                            return Some(Type::Str);
+                        }
+                        "int" => {
+                            if args.len() != 1 {
+                                self.err(expr.span, "E205_ARITY_MISMATCH", "int(x) expects 1 argument");
+                                return Some(Type::I64);
+                            }
+                            let at = self.check_expr(&args[0], None)?;
+                            if !matches!(at, Type::I64 | Type::U8 | Type::U32 | Type::U64 | Type::F32 | Type::F64 | Type::Bool) {
+                                self.err(
+                                    args[0].span,
+                                    "E202_TYPE_MISMATCH",
+                                    format!("int() expects numeric or bool, got {}", at.display()),
+                                );
+                            }
+                            return Some(Type::I64);
+                        }
+                        "float" => {
+                            if args.len() != 1 {
+                                self.err(expr.span, "E205_ARITY_MISMATCH", "float(x) expects 1 argument");
+                                return Some(Type::F64);
+                            }
+                            let at = self.check_expr(&args[0], None)?;
+                            if !matches!(at, Type::I64 | Type::U8 | Type::U32 | Type::U64 | Type::F32 | Type::F64 | Type::Bool) {
+                                self.err(
+                                    args[0].span,
+                                    "E202_TYPE_MISMATCH",
+                                    format!("float() expects numeric or bool, got {}", at.display()),
+                                );
+                            }
+                            return Some(Type::F64);
+                        }
+                        "bool" => {
+                            if args.len() != 1 {
+                                self.err(expr.span, "E205_ARITY_MISMATCH", "bool(x) expects 1 argument");
+                                return Some(Type::Bool);
+                            }
+                            let at = self.check_expr(&args[0], None)?;
+                            if !matches!(
+                                at,
+                                Type::Bool
+                                    | Type::I64
+                                    | Type::U8
+                                    | Type::U32
+                                    | Type::U64
+                                    | Type::F32
+                                    | Type::F64
+                                    | Type::Str
+                                    | Type::Vec(_)
+                                    | Type::Map(_, _)
+                            ) {
+                                self.err(
+                                    args[0].span,
+                                    "E202_TYPE_MISMATCH",
+                                    format!("bool() expects bool, numeric, str, vec, or map, got {}", at.display()),
+                                );
+                            }
+                            return Some(Type::Bool);
+                        }
                         _ => {}
                     }
                 }

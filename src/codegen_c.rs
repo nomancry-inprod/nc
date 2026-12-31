@@ -12148,6 +12148,106 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                             ));
                             return format!("(({ta} {cmp} {tb}) ? {ta} : {tb})");
                         }
+                        "any" | "all" if args.len() == 1 => {
+                            let raw_a = self.emit_expr(&args[0], f, indent, prelude);
+                            let ac = self.maybe_materialize_temp(&args[0], raw_a, indent, prelude);
+                            let at = self.type_info.expr_types.get(&args[0].span).cloned();
+                            if let Some(Type::Vec(elem)) = at {
+                                let vt = self.c_type(&Type::Vec(elem));
+                                let vtmp = self.fresh_tmp("ba_v");
+                                let res = self.fresh_tmp("ba_r");
+                                let idx = self.fresh_tmp("ba_i");
+                                if callee == "any" {
+                                    prelude.push_str(&format!(
+                                        "{pad}bool {res} = false; {{ {vt} {vtmp} = {ac}; for (int64_t {idx} = 0; {vtmp} && {idx} < {vtmp}->len; {idx}++) {{ if ({vtmp}->data[{idx}]) {{ {res} = true; break; }} }} }}\n"
+                                    ));
+                                } else {
+                                    prelude.push_str(&format!(
+                                        "{pad}bool {res} = true; {{ {vt} {vtmp} = {ac}; for (int64_t {idx} = 0; {vtmp} && {idx} < {vtmp}->len; {idx}++) {{ if (!{vtmp}->data[{idx}]) {{ {res} = false; break; }} }} }}\n"
+                                    ));
+                                }
+                                return res;
+                            }
+                        }
+                        "sorted" if args.len() == 1 => {
+                            let raw_a = self.emit_expr(&args[0], f, indent, prelude);
+                            let ac = self.maybe_materialize_temp(&args[0], raw_a, indent, prelude);
+                            let at = self.type_info.expr_types.get(&args[0].span).cloned();
+                            if let Some(Type::Vec(_)) = &at {
+                                let vt = self.c_type(at.as_ref().unwrap());
+                                let vtmp = self.fresh_tmp("srt_v");
+                                let out = self.fresh_tmp("srt_o");
+                                let idx = self.fresh_tmp("srt_i");
+                                prelude.push_str(&format!(
+                                    "{pad}{vt} {out} = {vt}_new(); {{ {vt} {vtmp} = {ac}; for (int64_t {idx} = 0; {vtmp} && {idx} < {vtmp}->len; {idx}++) {{ {out} = {vt}_push({out}, {vtmp}->data[{idx}]); }} {vt}_sort(&{out}); }}\n"
+                                ));
+                                return out;
+                            }
+                        }
+                        "reversed" if args.len() == 1 => {
+                            let raw_a = self.emit_expr(&args[0], f, indent, prelude);
+                            let ac = self.maybe_materialize_temp(&args[0], raw_a, indent, prelude);
+                            let at = self.type_info.expr_types.get(&args[0].span).cloned();
+                            match at {
+                                Some(Type::Vec(_)) => {
+                                    let vt = self.c_type(at.as_ref().unwrap());
+                                    let tmp = self.fresh_tmp("rev_v");
+                                    prelude.push_str(&format!(
+                                        "{pad}{vt} {tmp} = {vt}_py_slice({ac}, false, 0, false, 0, -1);\n"
+                                    ));
+                                    return tmp;
+                                }
+                                Some(Type::Str) => {
+                                    let tmp = self.fresh_tmp("rev_s");
+                                    prelude.push_str(&format!(
+                                        "{pad}nc_str {tmp} = nc_str_py_slice({ac}, false, 0, false, 0, -1);\n"
+                                    ));
+                                    return tmp;
+                                }
+                                _ => {}
+                            }
+                        }
+                        "str" if args.len() == 1 => {
+                            let raw_a = self.emit_expr(&args[0], f, indent, prelude);
+                            let val_c = self.maybe_materialize_temp(&args[0], raw_a, indent, prelude);
+                            let ty = self.type_info.expr_types.get(&args[0].span).cloned();
+                            let sb = self.fresh_tmp("str_sb");
+                            let out = self.fresh_tmp("str_o");
+                            prelude.push_str(&format!("{pad}nc_strbuf {sb} = nc_strbuf_new();\n"));
+                            self.emit_strbuf_append_val(&sb, &val_c, ty.as_ref(), false, indent, prelude);
+                            prelude.push_str(&format!(
+                                "{pad}nc_str {out} = nc_strbuf_finish_own(&{sb}); nc_strbuf_free(&{sb});\n"
+                            ));
+                            return out;
+                        }
+                        "int" if args.len() == 1 => {
+                            let a_c = self.emit_expr(&args[0], f, indent, prelude);
+                            return format!("((int64_t)({a_c}))");
+                        }
+                        "float" if args.len() == 1 => {
+                            let a_c = self.emit_expr(&args[0], f, indent, prelude);
+                            return format!("((double)({a_c}))");
+                        }
+                        "bool" if args.len() == 1 => {
+                            let raw_a = self.emit_expr(&args[0], f, indent, prelude);
+                            let ac = self.maybe_materialize_temp(&args[0], raw_a, indent, prelude);
+                            let at = self.type_info.expr_types.get(&args[0].span).cloned();
+                            return match at {
+                                Some(Type::Bool) => format!("((bool)({ac}))"),
+                                Some(Type::Str) => {
+                                    let st = self.fresh_tmp("bs");
+                                    prelude.push_str(&format!("{pad}nc_str {st} = {ac};\n"));
+                                    format!("({st} != NULL && {st}[0] != \'\\0\')")
+                                }
+                                Some(Type::Vec(_)) | Some(Type::Map(_, _)) => {
+                                    let ct = self.c_type(at.as_ref().unwrap());
+                                    let vt = self.fresh_tmp("bv");
+                                    prelude.push_str(&format!("{pad}{ct} {vt} = {ac};\n"));
+                                    format!("({vt} != NULL && {vt}->len > 0)")
+                                }
+                                _ => format!("(({ac}) != 0)"),
+                            };
+                        }
                         _ => {}
                     }
                 }

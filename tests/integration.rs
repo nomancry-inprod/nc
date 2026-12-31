@@ -8950,3 +8950,129 @@ fn main() uses [IO] {
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn pythonic_ergonomics_part3_chained_cmp_ternary_elif_and_builtins() {
+    let dir = std::env::temp_dir().join("nc_pythonic_ergo_part3");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let src = r#"mod py_erg3
+
+fn bump(val: i64) -> i64 uses [IO] {
+    print("tick:", val)
+    return val
+}
+
+fn classify(x: i64) -> str {
+    if x < 0 {
+        return "neg"
+    } elif x == 0 {
+        return "zero"
+    } elif 0 < x <= 10 {
+        return "small"
+    } else {
+        return "big"
+    }
+}
+
+fn classify_expr(x: i64) -> str {
+    return if x < 0 { "neg" } elif x == 0 { "zero" } else { "pos" }
+}
+
+fn main() uses [IO] {
+    // 1. Chained comparisons (relational + equality + single-eval side-effecting middle)
+    let x = 5
+    let y = 8
+    print("chain_rel:", 0 <= x < 10, 0 <= x < y < 20, 10 <= x < 20)
+    print("chain_eq:", 3 == 3 == 3, 3 == 3 == 4, 1 != 2 != 3)
+
+    let c1 = 0 <= bump(7) < 10
+    let c2 = 0 <= bump(15) < 10
+    print("single_eval:", c1, c2)
+
+    // 2. Inline Pythonic ternary (simple, nested right-assoc, inside list comp with filter)
+    let t1 = "yes" if x > 0 else "no"
+    let t2 = "pos" if x > 0 else "neg" if x < 0 else "zero"
+    let t3 = "pos" if 0 > 0 else "neg" if -1 < 0 else "zero"
+    let nums = [-3, 0, 4, 99, 7]
+    let clamped = [n if n > 0 else 0 for n in nums if n != 99]
+    print("ternary:", t1, t2, t3, clamped)
+
+    // Statement `if` on next line without semicolon must not be eaten by ternary
+    let mut flag = 0
+    let _ignore = x + 1
+    if x == 5 {
+        flag = 1
+    }
+    print("nextline_if:", flag)
+
+    // 3. Contextual `elif` (stmt, expr, and variable named `elif`)
+    let elif = 42
+    print("elif:", classify(-2), classify(0), classify(10), classify(11), classify_expr(-1), classify_expr(0), classify_expr(2), elif)
+
+    // 4. Shadowable builtins: any, all, sorted, reversed, str, int, float, bool
+    let empty_b: vec[bool] = vec[bool]()
+    print("any_all:", any([false, true, false]), any([false, false]), any(empty_b), all([true, true]), all([true, false]), all(empty_b))
+
+    let orig_i = [30, 10, 20]
+    let sorted_i = sorted(orig_i)
+    let rev_i = reversed(orig_i)
+    print("sort_rev_i:", orig_i, sorted_i, rev_i)
+
+    let orig_s = ["cherry", "apple", "banana"]
+    let sorted_s = sorted(orig_s)
+    let rev_s = reversed(orig_s)
+    print("sort_rev_s:", orig_s, sorted_s, rev_s, reversed("nomancry"))
+
+    let m = {"k": 7}
+    print("casts:", str(42), str(true), str([1, 2]), str(m), int(3.9), int(true), int(false), float(5), float(true))
+    let empty_i: vec[i64] = vec[i64]()
+    let empty_m: map[str, i64] = map[str, i64]()
+    print("bools:", bool(0), bool(42), bool(""), bool("hi"), bool(empty_i), bool([1]), bool(empty_m), bool(m))
+}
+"#;
+    let file = dir.join("main.nc");
+    std::fs::write(&file, src).unwrap();
+
+    let out = Command::new(nc_bin())
+        .args(["run", file.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "nc run failed:\nstdout: {}\nstderr: {}",
+        stdout_norm(&out),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = stdout_norm(&out);
+    assert!(stdout.contains("chain_rel: true true false\n"), "{stdout}");
+    assert!(stdout.contains("chain_eq: true false true\n"), "{stdout}");
+    assert_eq!(stdout.matches("tick: 7\n").count(), 1, "bump(7) must run once:\n{stdout}");
+    assert_eq!(stdout.matches("tick: 15\n").count(), 1, "bump(15) must run once:\n{stdout}");
+    assert!(stdout.contains("single_eval: true false\n"), "{stdout}");
+    assert!(stdout.contains("ternary: yes pos neg [0, 0, 4, 7]\n"), "{stdout}");
+    assert!(stdout.contains("nextline_if: 1\n"), "{stdout}");
+    assert!(stdout.contains("elif: neg zero small big neg zero pos 42\n"), "{stdout}");
+    assert!(stdout.contains("any_all: true false false true false true\n"), "{stdout}");
+    assert!(stdout.contains("sort_rev_i: [30, 10, 20] [10, 20, 30] [20, 10, 30]\n"), "{stdout}");
+    assert!(stdout.contains("sort_rev_s: [\"cherry\", \"apple\", \"banana\"] [\"apple\", \"banana\", \"cherry\"] [\"banana\", \"apple\", \"cherry\"] yrcnamon\n"), "{stdout}");
+    assert!(stdout.contains("casts: 42 true [1, 2] {\"k\": 7} 3 1 0 5 1\n"), "{stdout}");
+    assert!(stdout.contains("bools: false true false true false true false true\n"), "{stdout}");
+
+    // Negative test: str(secret_val) must still trigger E216_SECRET_LEAK
+    let bad_file = dir.join("secret_str.nc");
+    std::fs::write(
+        &bad_file,
+        "mod bad_sec\nfn leak(s: secret[str]) -> str { return str(s) }\nfn main() {}\n",
+    )
+    .unwrap();
+    let bad_out = Command::new(nc_bin())
+        .args(["check", bad_file.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(!bad_out.status.success(), "str(Secret) must be rejected");
+    let bad_err = String::from_utf8_lossy(&bad_out.stderr);
+    assert!(bad_err.contains("E216_SECRET_LEAK"), "{bad_err}");
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
