@@ -4,6 +4,23 @@ All notable changes to `nc` (Nomancry) are documented here.
 
 ## [Unreleased]
 
+## [0.0.44] - 2026-12-31
+
+### Added
+- **Pythonic Ergonomics Pack Parts 1 & 2** (PR #102 `457fd0f`, PR #103 `e8f058b`):
+  - Infix `x in y` and `x not in y` membership operators across `vec[T]`, `map[K, V]`, `str`, and comprehension filters (plus `.contains()` on `vec`/`map`).
+  - Direct Pythonic `str` slicing (`s[a:b]`, `s[:b]`, `s[-3:]`, `s[::-1]`, `s[::2]`, `s[a..b]`) and indexing (`s[i]`, `s[-1]`) backed by UB-free C99 `nc_str_py_slice`, `nc_str_slice_range`, and `nc_str_at`.
+  - Polymorphic `print(...)` (0+ arguments of any formattable type) and automatic `vec`/`map` pretty-printing in both `print(...)` and `f"{...}"` while preserving `IO` capability and `E216_SECRET_LEAK` / `E223_UNTRUSTED_SINK` / `E248_UNCERTAIN_UNHANDLED` checks.
+  - Direct map indexing & mutation (`m[k]` and `m[k] = v`), unparenthesized `for k, v in m`, `for i, x in enumerate(seq[, start])`, `for a, b in zip(xs, ys)`, `range(n)` / `range(a, b)` in loops & comprehensions, and shadowable builtins `len`, `sum`, `abs`, `min`, `max`.
+- **WebAssembly Pythonic Lowering** (PR #101 `bfe10eb`): lowered `VecLit`, negative indexing with OOB `unreachable` trap, `IndexAssign`, `.push()` auto-grow, `.pop()`, `.len()`, range & colon slicing, `str_len()` / zero-copy `str_slice()`, dynamic `print(str)`, `for x in vec`, `if`-expressions, and scalar `match` (`Int`/`Or`/`Bind`/`Wildcard`) for `wasm32-browser` and `wasm32-wasi`.
+
+### Performance
+- **HashMap Runtime Optimization** (PR #100 `4c1da25`): eliminated double SwissTable probing on miss-insert paths in `NC_DEFINE_I64_FLAT_MAP` and `NC_MAP_OPS`, synchronized `(new_cap * 7) / 8` backing array growth, and simplified `nc_eq_str_hash` (`int_upsert` median -7.8% release / -21% ASan).
+
+### Fixed
+- **`nc prove` Interval-Prover Overflow Soundness & CLI Docs** (PR #99 `b527e17`): tracked machine-integer bounds in `eval_iv_checked` with concrete overflow witnesses (catching `0 - i64::MIN` / `-i64::MIN` as `[COUNTEREXAMPLE]`, exit `1`) and documented `nc <file.nc>` / `nc -c | --eval` in `nc --help`.
+- **Safety, C99 & DX Hardening** (PR #97 `30a2d34`, PR #98 `824ee96`): `nc fuzz` crash/exit-status checks, `cap-diff` bare `"FS"` & case-insensitive escalation detection, C99 `body_always_returns`, `nc audit` internal helper filtering, `httpd_listen` `host:port` + `strerror(errno)` reporting, `nc add` lock-fail exit code, `repair.rs` `E210_POLICY_DENIED_CAPABILITY`, and LSP hover dedup.
+
 ## [0.0.43] - 2026-12-31
 
 ### Fixed
