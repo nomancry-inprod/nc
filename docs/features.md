@@ -1,13 +1,13 @@
 ---
 layout: portal
 nav: features
-title: Features (v4.0.0)
-description: Static capabilities, defer, provide handlers, linear types, AVX2 performance, and AI-native tooling in Nomancry v4.0.0.
+title: Features (v0.0.44)
+description: Static capabilities, defer, provide handlers, linear types, AVX2 performance, and AI-native tooling in Nomancry v0.0.44.
 ---
 
 <div class="box">
   <div class="box-head green">
-    <span>Key Features — Nomancry v4.0.0</span>
+    <span>Key Features — Nomancry v0.0.44</span>
     <span style="font-size:11px;font-weight:normal;">Zero GC &bull; Zero External Rust Crates</span>
   </div>
   <div class="box-body">
@@ -36,6 +36,10 @@ description: Static capabilities, defer, provide handlers, linear types, AVX2 pe
       <div class="feat-item">
         <h3>6. AI-Native Toolchain</h3>
         <p>17-tool <code>nc mcp</code> server, Levenshtein typo hints, <code>nc verify</code> BFS model checker, global build cache, and default-on ML-DSA-65 <code>nc lock</code>.</p>
+      </div>
+      <div class="feat-item">
+        <h3>7. Pythonic Ergonomics (C99 &amp; WASM)</h3>
+        <p>Comprehensions, <code>in</code>/<code>not in</code>, chained comparisons (<code>0 &lt;= x &lt; 10</code>), <code>a if cond else b</code>, <code>elif</code>, <code>**</code>, slicing, rich <code>str</code>/<code>vec</code> methods (<code>strip</code>, <code>startswith</code>, <code>split</code>, <code>join</code>, <code>append</code>, <code>extend</code>), and shadowable builtins (<code>abs</code>, <code>min</code>, <code>max</code>, <code>sum</code>, <code>any</code>, <code>all</code>, <code>sorted</code>, <code>reversed</code>, <code>str</code>, <code>int</code>, <code>float</code>, <code>bool</code>).</p>
       </div>
     </div>
   </div>
