@@ -544,6 +544,20 @@ static inline int64_t nc_i64_select(bool cond, int64_t a, int64_t b) {
 }
 
 /* Hardware branchless i64 select for non-secret hot loops (falls back to nc_i64_select). */
+static inline int nc_ctz64_fast(uint64_t x) {
+#if defined(__GNUC__) || defined(__clang__)
+    return __builtin_ctzll(x);
+#elif defined(_MSC_VER) && defined(_M_X64)
+    unsigned long idx;
+    _BitScanForward64(&idx, x);
+    return (int)idx;
+#else
+    int n = 0;
+    while ((x & 1ULL) == 0ULL) { x >>= 1; n++; }
+    return n;
+#endif
+}
+
 static inline int64_t nc_i64_select_fast(bool cond, int64_t a, int64_t b) {
 #if (defined(__GNUC__) || defined(__clang__)) && defined(__x86_64__)
     int64_t res = b;

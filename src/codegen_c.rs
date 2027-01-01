@@ -1626,6 +1626,22 @@ impl<'a> CGen<'a> {
     /// to a single branchless `nc_i64_select_fast` with exact overflow traps (`exit(106)`).
     /// When `n` is odd, `3*n + 1` is always even and `> K`, so `(3*n + 1) >> 1` with
     /// `steps += 2` is mathematically identical for all `K >= 1`.
+    fn match_while_gt_exact_one(cond: &Expr) -> bool {
+        match &cond.kind {
+            ExprKind::Binary {
+                op: BinOp::Gt,
+                left,
+                right,
+            } => matches!((&left.kind, &right.kind), (ExprKind::Ident(_), ExprKind::Int(1))),
+            ExprKind::Binary {
+                op: BinOp::Ge,
+                left,
+                right,
+            } => matches!((&left.kind, &right.kind), (ExprKind::Ident(_), ExprKind::Int(2))),
+            _ => false,
+        }
+    }
+
     fn try_emit_collatz_step_if(
         &mut self,
         var: &str,
@@ -1633,6 +1649,7 @@ impl<'a> CGen<'a> {
         then_body: &[Stmt],
         else_body: &[Stmt],
         next_stmt: Option<&Stmt>,
+        exact_one: bool,
         indent: usize,
     ) -> Option<usize> {
         if !matches!(self.type_info.expr_types.get(&cond.span), Some(Type::Bool)) {
@@ -1681,18 +1698,42 @@ impl<'a> CGen<'a> {
                         _ => false,
                     };
                     if is_i64 {
-                        self.out.push_str(&format!(
-                            "{}{{\n\
-                             {pad}    bool {odd_tmp} = ((({var}) & ((int64_t)1LL)) != ((int64_t)0LL));\n\
-                             {pad}    if (NC_UNLIKELY((({var}) > ((int64_t)3074457345618258602LL)) && {odd_tmp})) nc_arith_fail(\"+\");\n\
-                             {pad}    int64_t {even_tmp} = (int64_t)((uint64_t)({var}) >> 1);\n\
-                             {pad}    int64_t {next_odd_tmp} = (int64_t)((((uint64_t)({var}) * 3ULL) + 1ULL) >> 1);\n\
-                             {pad}    {var} = nc_i64_select_fast({odd_tmp}, {next_odd_tmp}, {even_tmp});\n\
-                             {pad}    if (NC_UNLIKELY(({step_var}) > ((int64_t)9223372036854775805LL))) nc_arith_fail(\"+\");\n\
-                             {pad}    {step_var} += ({odd_tmp} ? ((int64_t)2LL) : ((int64_t)1LL));\n\
-                             {pad}}}\n",
-                            pad
-                        ));
+                        if exact_one {
+                            let u_tmp = self.fresh_tmp("cu");
+                            let tz_tmp = self.fresh_tmp("ctz");
+                            self.out.push_str(&format!(
+                                "{}{{\n\
+                                 {pad}    uint64_t {u_tmp} = (uint64_t)({var});\n\
+                                 {pad}    if (({u_tmp} & 1ULL) == 0ULL) {{\n\
+                                 {pad}        int {tz_tmp} = nc_ctz64_fast({u_tmp});\n\
+                                 {pad}        {var} = (int64_t)({u_tmp} >> {tz_tmp});\n\
+                                 {pad}        if (NC_UNLIKELY(({step_var}) > ((int64_t)9223372036854775807LL) - {tz_tmp})) nc_arith_fail(\"+\");\n\
+                                 {pad}        {step_var} += (int64_t){tz_tmp};\n\
+                                 {pad}    }} else {{\n\
+                                 {pad}        if (NC_UNLIKELY(({var}) > ((int64_t)3074457345618258602LL))) nc_arith_fail(\"+\");\n\
+                                 {pad}        {u_tmp} = ({u_tmp} * 3ULL) + 1ULL;\n\
+                                 {pad}        int {tz_tmp} = nc_ctz64_fast({u_tmp});\n\
+                                 {pad}        {var} = (int64_t)({u_tmp} >> {tz_tmp});\n\
+                                 {pad}        if (NC_UNLIKELY(({step_var}) > ((int64_t)9223372036854775807LL) - ({tz_tmp} + 1))) nc_arith_fail(\"+\");\n\
+                                 {pad}        {step_var} += (int64_t)({tz_tmp} + 1);\n\
+                                 {pad}    }}\n\
+                                 {pad}}}\n",
+                                pad
+                            ));
+                        } else {
+                            self.out.push_str(&format!(
+                                "{}{{\n\
+                                 {pad}    bool {odd_tmp} = ((({var}) & ((int64_t)1LL)) != ((int64_t)0LL));\n\
+                                 {pad}    if (NC_UNLIKELY((({var}) > ((int64_t)3074457345618258602LL)) && {odd_tmp})) nc_arith_fail(\"+\");\n\
+                                 {pad}    int64_t {even_tmp} = (int64_t)((uint64_t)({var}) >> 1);\n\
+                                 {pad}    int64_t {next_odd_tmp} = (int64_t)((((uint64_t)({var}) * 3ULL) + 1ULL) >> 1);\n\
+                                 {pad}    {var} = nc_i64_select_fast({odd_tmp}, {next_odd_tmp}, {even_tmp});\n\
+                                 {pad}    if (NC_UNLIKELY(({step_var}) > ((int64_t)9223372036854775805LL))) nc_arith_fail(\"+\");\n\
+                                 {pad}    {step_var} += ({odd_tmp} ? ((int64_t)2LL) : ((int64_t)1LL));\n\
+                                 {pad}}}\n",
+                                pad
+                            ));
+                        }
                         return Some(2);
                     }
                 }
@@ -9817,6 +9858,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 self.rc_scopes.push(Vec::new());
                 self.zeroize_scopes.push(Vec::new());
                 self.defer_scopes.push(Vec::new());
+                let collatz_exact_one = Self::match_while_gt_exact_one(cond);
                 let mut collatz_var = Self::match_while_gt_one(cond).map(|s| s.to_string());
                 let added_while_keys = self.enter_stack_key_block(body);
                 let body_pad = "    ".repeat(indent + 1);
@@ -9833,7 +9875,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         {
                             let next_s = body.get(bidx + 1);
                             if let Some(consumed) =
-                                self.try_emit_collatz_step_if(cv, ic, then_body, else_body, next_s, indent + 1)
+                                self.try_emit_collatz_step_if(cv, ic, then_body, else_body, next_s, collatz_exact_one, indent + 1)
                             {
                                 collatz_var = None;
                                 bidx += consumed;
