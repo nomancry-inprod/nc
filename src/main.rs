@@ -7365,11 +7365,62 @@ fn main() {
             }
         }
         "ir" => {
-            let Some(path) = args.iter().skip(2).find(|a| !a.starts_with('-')) else {
-                eprintln!("usage: nc ir <file.nc>");
+            let mut path: Option<String> = None;
+            let mut x64_mode = false;
+            let mut json_mode = false;
+            let mut abi_opt: Option<native_x64::X64Abi> = None;
+            let mut i = 2;
+            while i < args.len() {
+                match args[i].as_str() {
+                    "--x64" => x64_mode = true,
+                    "--json" => json_mode = true,
+                    "--abi" => {
+                        i += 1;
+                        let Some(val) = args.get(i) else {
+                            eprintln!("usage: nc ir <file.nc> [--x64] [--abi sysv|win64] [--json]");
+                            exit(1);
+                        };
+                        abi_opt = Some(match val.to_ascii_lowercase().as_str() {
+                            "sysv" => native_x64::X64Abi::SysV,
+                            "win64" => native_x64::X64Abi::Win64,
+                            other => {
+                                eprintln!(
+                                    "error: unknown --abi '{}' (expected 'sysv' or 'win64')",
+                                    other
+                                );
+                                exit(1);
+                            }
+                        });
+                    }
+                    flag if flag.starts_with("--abi=") => {
+                        let val = &flag["--abi=".len()..];
+                        abi_opt = Some(match val.to_ascii_lowercase().as_str() {
+                            "sysv" => native_x64::X64Abi::SysV,
+                            "win64" => native_x64::X64Abi::Win64,
+                            other => {
+                                eprintln!(
+                                    "error: unknown --abi '{}' (expected 'sysv' or 'win64')",
+                                    other
+                                );
+                                exit(1);
+                            }
+                        });
+                    }
+                    other if other.starts_with('-') => {
+                        eprintln!("usage: nc ir <file.nc> [--x64] [--abi sysv|win64] [--json]");
+                        eprintln!("error: unknown flag '{}'", other);
+                        exit(1);
+                    }
+                    p if path.is_none() => path = Some(p.to_string()),
+                    _ => {}
+                }
+                i += 1;
+            }
+            let Some(path) = path else {
+                eprintln!("usage: nc ir <file.nc> [--x64] [--abi sysv|win64] [--json]");
                 exit(1);
             };
-            let (module, _) = match load_and_check_ctx(path, None) {
+            let (module, _) = match load_and_check_ctx(&path, None) {
                 Ok(res) => res,
                 Err(diags) => {
                     for d in &diags {
@@ -7393,11 +7444,99 @@ fn main() {
                     }
                 }
             }
-            let nm = native_ir::NativeModule {
-                name: module.name.clone(),
-                functions: ir_fns,
-            };
-            print!("{}", native_ir::render_native_ir(&nm));
+            if x64_mode {
+                let abi = abi_opt.unwrap_or(if cfg!(windows) {
+                    native_x64::X64Abi::Win64
+                } else {
+                    native_x64::X64Abi::SysV
+                });
+                let abi_name = match abi {
+                    native_x64::X64Abi::SysV => "sysv",
+                    native_x64::X64Abi::Win64 => "win64",
+                };
+                let mut compiled_fns = Vec::new();
+                let mut skipped: Vec<(String, String)> = Vec::new();
+                for nf in &ir_fns {
+                    match native_x64::compile_native_fn_x64(nf, abi) {
+                        Ok(cf) => compiled_fns.push(cf),
+                        Err(e) => {
+                            if !json_mode {
+                                eprintln!("; x64 skipped '{}': {}", nf.name, e);
+                            }
+                            skipped.push((nf.name.clone(), e));
+                        }
+                    }
+                }
+                if json_mode {
+                    print!(
+                        "{{\"module\":\"{}\",\"abi\":\"{}\",\"functions\":[",
+                        diag::json_escape(&module.name),
+                        abi_name
+                    );
+                    for (idx, cf) in compiled_fns.iter().enumerate() {
+                        if idx > 0 {
+                            print!(",");
+                        }
+                        let hex_all = cf
+                            .bytes
+                            .iter()
+                            .map(|b| format!("{:02x}", b))
+                            .collect::<Vec<_>>()
+                            .join(" ");
+                        print!(
+                            "{{\"name\":\"{}\",\"bytes_len\":{},\"hex\":\"{}\",\"asm\":\"{}\"}}",
+                            diag::json_escape(&cf.name),
+                            cf.bytes.len(),
+                            hex_all,
+                            diag::json_escape(&cf.asm),
+                        );
+                    }
+                    print!("],\"skipped\":[");
+                    for (idx, (name, reason)) in skipped.iter().enumerate() {
+                        if idx > 0 {
+                            print!(",");
+                        }
+                        print!(
+                            "{{\"name\":\"{}\",\"reason\":\"{}\"}}",
+                            diag::json_escape(name),
+                            diag::json_escape(reason),
+                        );
+                    }
+                    println!("]}}");
+                } else {
+                    println!("; module {} (x86_64, abi={})", module.name, abi_name);
+                    for cf in &compiled_fns {
+                        const HEX_PREVIEW_LIMIT: usize = 32;
+                        let preview = cf
+                            .bytes
+                            .iter()
+                            .take(HEX_PREVIEW_LIMIT)
+                            .map(|b| format!("{:02x}", b))
+                            .collect::<Vec<_>>()
+                            .join(" ");
+                        let suffix = if cf.bytes.len() > HEX_PREVIEW_LIMIT {
+                            " ..."
+                        } else {
+                            ""
+                        };
+                        println!(
+                            "; fn {} — {} bytes [{}{}]",
+                            cf.name,
+                            cf.bytes.len(),
+                            preview,
+                            suffix
+                        );
+                        print!("{}", cf.asm);
+                        println!();
+                    }
+                }
+            } else {
+                let nm = native_ir::NativeModule {
+                    name: module.name.clone(),
+                    functions: ir_fns,
+                };
+                print!("{}", native_ir::render_native_ir(&nm));
+            }
         }
         "plan" => {
             let ai_mode = args.iter().skip(2).any(|a| a == "--ai");

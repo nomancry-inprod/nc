@@ -17,12 +17,66 @@ fn temp_dir(tag: &str) -> PathBuf {
     dir
 }
 
+fn find_cc() -> (String, Vec<&'static str>, bool) {
+    if let Ok(cc) = std::env::var("CC") {
+        if !cc.trim().is_empty() && Command::new(&cc).arg("--version").output().is_ok() {
+            return (cc, vec![], !cfg!(windows));
+        }
+    }
+    for cand in ["gcc", "clang"] {
+        if Command::new(cand).arg("--version").output().is_ok() {
+            return (cand.to_string(), vec![], !cfg!(windows));
+        }
+    }
+    if Command::new("zig").arg("version").output().is_ok() {
+        return ("zig".to_string(), vec!["cc"], false);
+    }
+    panic!("no C compiler found (tried CC, gcc, clang, zig cc)");
+}
+
+fn compile_and_run_c(c_path: &std::path::Path, bin_path: &std::path::Path) -> std::process::Output {
+    let (prog, prefix, use_san) = find_cc();
+    let mut cmd = Command::new(&prog);
+    for p in prefix {
+        cmd.arg(p);
+    }
+    cmd.args(["-std=c99", "-O1", "-g", "-Wall", "-Wextra", "-Werror"]);
+    if use_san {
+        cmd.args([
+            "-fsanitize=address,undefined",
+            "-fno-sanitize-recover=all",
+            "-fno-omit-frame-pointer",
+        ]);
+    }
+    cmd.args([c_path.to_str().unwrap(), "-o", bin_path.to_str().unwrap()]);
+    let cc = cmd.output().expect("invoke C compiler");
+    assert!(
+        cc.status.success(),
+        "strict C99 compile failed ({}):\n{}",
+        prog,
+        String::from_utf8_lossy(&cc.stderr)
+    );
+
+    let mut run = Command::new(bin_path);
+    if use_san {
+        run.env("ASAN_OPTIONS", "detect_leaks=1:abort_on_error=1")
+            .env("UBSAN_OPTIONS", "print_stacktrace=1:halt_on_error=1");
+    }
+    let out = run.output().expect("run compiled binary");
+    assert!(
+        out.status.success(),
+        "compiled binary run failed:\n{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    out
+}
+
 #[test]
 fn single_pass_json_decode_handles_order_escapes_and_rejects_invalid() {
     let dir = temp_dir("json_decode");
     let src_path = dir.join("json_cases.nc");
     let c_path = dir.join("json_cases.c");
-    let bin_path = dir.join("json_cases_bin");
+    let bin_path = dir.join(if cfg!(windows) { "json_cases_bin.exe" } else { "json_cases_bin" });
 
     std::fs::write(
         &src_path,
@@ -85,40 +139,7 @@ fn main() uses [IO] {
     );
     std::fs::write(&c_path, &emit.stdout).expect("write c");
 
-    // Compile with strict ISO C99 + ASan/UBSan
-    let cc = Command::new("gcc")
-        .args([
-            "-std=c99",
-            "-O1",
-            "-g",
-            "-Wall",
-            "-Wextra",
-            "-Werror",
-            "-fsanitize=address,undefined",
-            "-fno-sanitize-recover=all",
-            "-fno-omit-frame-pointer",
-            c_path.to_str().unwrap(),
-            "-o",
-            bin_path.to_str().unwrap(),
-        ])
-        .output()
-        .expect("gcc");
-    assert!(
-        cc.status.success(),
-        "strict C99 + ASan/UBSan failed:\n{}",
-        String::from_utf8_lossy(&cc.stderr)
-    );
-
-    let run = Command::new(&bin_path)
-        .env("ASAN_OPTIONS", "detect_leaks=1:abort_on_error=1")
-        .env("UBSAN_OPTIONS", "print_stacktrace=1:halt_on_error=1")
-        .output()
-        .expect("run");
-    assert!(
-        run.status.success(),
-        "sanitized run failed:\n{}",
-        String::from_utf8_lossy(&run.stderr)
-    );
+    let run = compile_and_run_c(&c_path, &bin_path);
     let out = String::from_utf8_lossy(&run.stdout);
     let lines: Vec<&str> = out.lines().collect();
     assert_eq!(lines, vec!["1:7,99,ok", "2:42,10,esc", "3:REJECTED", "4:REJECTED"]);
@@ -131,7 +152,7 @@ fn fused_str_concat_i64_emits_single_alloc_and_handles_edge_values() {
     let dir = temp_dir("str_concat_i64");
     let src_path = dir.join("concat_i64.nc");
     let c_path = dir.join("concat_i64.c");
-    let bin_path = dir.join("concat_i64_bin");
+    let bin_path = dir.join(if cfg!(windows) { "concat_i64_bin.exe" } else { "concat_i64_bin" });
 
     std::fs::write(
         &src_path,
@@ -158,39 +179,7 @@ fn main() uses [IO] {
     assert!(emitted.contains("nc_str_concat_i64_lit("));
     std::fs::write(&c_path, &emit.stdout).expect("write c");
 
-    let cc = Command::new("gcc")
-        .args([
-            "-std=c99",
-            "-O1",
-            "-g",
-            "-Wall",
-            "-Wextra",
-            "-Werror",
-            "-fsanitize=address,undefined",
-            "-fno-sanitize-recover=all",
-            "-fno-omit-frame-pointer",
-            c_path.to_str().unwrap(),
-            "-o",
-            bin_path.to_str().unwrap(),
-        ])
-        .output()
-        .expect("gcc");
-    assert!(
-        cc.status.success(),
-        "strict C99 + ASan/UBSan failed:\n{}",
-        String::from_utf8_lossy(&cc.stderr)
-    );
-
-    let run = Command::new(&bin_path)
-        .env("ASAN_OPTIONS", "detect_leaks=1:abort_on_error=1")
-        .env("UBSAN_OPTIONS", "print_stacktrace=1:halt_on_error=1")
-        .output()
-        .expect("run");
-    assert!(
-        run.status.success(),
-        "sanitized run failed:\n{}",
-        String::from_utf8_lossy(&run.stderr)
-    );
+    let run = compile_and_run_c(&c_path, &bin_path);
     assert_eq!(
         String::from_utf8_lossy(&run.stdout).trim(),
         "k0|neg=-42|12345_ms|-99!"

@@ -1838,16 +1838,21 @@ impl<'a> Parser<'a> {
                         self.err(brace_sp, "map comprehension requires type 'map[K, V]'");
                         return None;
                     }
-                    None => match (Self::infer_literal_type(&k), Self::infer_literal_type(&v)) {
-                        (Some(kt), Some(vt)) => (kt, vt),
-                        _ => {
-                            self.err(
-                                brace_sp,
-                                "cannot infer map comprehension types; add ': map[K, V]'",
-                            );
-                            return None;
+                    None => {
+                        let var_ty = self.infer_iter_elem_ty(&iter);
+                        let inferred_k = Self::infer_comp_elem_type(&k, &var, var_ty.as_ref());
+                        let inferred_v = Self::infer_comp_elem_type(&v, &var, var_ty.as_ref());
+                        match (inferred_k, inferred_v) {
+                            (Some(kt), Some(vt)) => (kt, vt),
+                            _ => {
+                                self.err(
+                                    brace_sp,
+                                    "cannot infer map comprehension types; add ': map[K, V]'",
+                                );
+                                return None;
+                            }
                         }
-                    },
+                    }
                 };
                 let tmp = format!("__nc_dcomp_{}", self.synth_counter);
                 self.synth_counter += 1;
