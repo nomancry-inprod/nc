@@ -7912,6 +7912,79 @@ impl<'a> FnChecker<'a> {
                             }
                             return Some(Type::Str);
                         }
+                        "round" => {
+                            if args.len() == 1 {
+                                let at = self.check_expr(&args[0], Some(&Type::F64));
+                                if let Some(t) = at {
+                                    if !matches!(t, Type::F64 | Type::F32 | Type::I64) {
+                                        self.err(args[0].span, "E202_TYPE_MISMATCH", format!("round() expects f64, f32, or i64, got {}", t.display()));
+                                    }
+                                }
+                                return Some(Type::I64);
+                            } else if args.len() == 2 {
+                                let at = self.check_expr(&args[0], Some(&Type::F64));
+                                let dt = self.check_expr(&args[1], Some(&Type::I64));
+                                if let Some(t) = at {
+                                    if !matches!(t, Type::F64 | Type::F32 | Type::I64) {
+                                        self.err(args[0].span, "E202_TYPE_MISMATCH", format!("round() first arg expects numeric, got {}", t.display()));
+                                    }
+                                }
+                                if let Some(t) = dt {
+                                    if t != Type::I64 {
+                                        self.err(args[1].span, "E202_TYPE_MISMATCH", format!("round() ndigits expects i64, got {}", t.display()));
+                                    }
+                                }
+                                return Some(Type::F64);
+                            } else {
+                                self.err(expr.span, "E205_ARITY_MISMATCH", "round() expects 1 or 2 arguments");
+                                return Some(Type::I64);
+                            }
+                        }
+                        "pow" => {
+                            if args.len() == 2 {
+                                let lt = self.check_expr(&args[0], None);
+                                let rt = self.check_expr(&args[1], lt.as_ref());
+                                if let (Some(l), Some(r)) = (lt.clone(), rt) {
+                                    if matches!(l, Type::I64 | Type::F64 | Type::F32) && l == r {
+                                        return Some(l);
+                                    }
+                                    self.err(expr.span, "E202_TYPE_MISMATCH", format!("pow(a, b) expects matching i64, f64, or f32, got {} and {}", l.display(), r.display()));
+                                }
+                                return Some(lt.unwrap_or(Type::I64));
+                            } else if args.len() == 3 {
+                                for a in args {
+                                    if let Some(t) = self.check_expr(a, Some(&Type::I64)) {
+                                        if t != Type::I64 {
+                                            self.err(a.span, "E202_TYPE_MISMATCH", format!("pow(a, b, mod) expects i64 arguments, got {}", t.display()));
+                                        }
+                                    }
+                                }
+                                return Some(Type::I64);
+                            } else {
+                                self.err(expr.span, "E205_ARITY_MISMATCH", "pow() expects 2 or 3 arguments");
+                                return Some(Type::I64);
+                            }
+                        }
+                        "chr" | "hex" | "bin" | "oct" => {
+                            if args.len() != 1 {
+                                self.err(expr.span, "E205_ARITY_MISMATCH", format!("{}() expects 1 argument", callee));
+                            } else if let Some(t) = self.check_expr(&args[0], Some(&Type::I64)) {
+                                if t != Type::I64 {
+                                    self.err(args[0].span, "E202_TYPE_MISMATCH", format!("{}() expects i64, got {}", callee, t.display()));
+                                }
+                            }
+                            return Some(Type::Str);
+                        }
+                        "ord" => {
+                            if args.len() != 1 {
+                                self.err(expr.span, "E205_ARITY_MISMATCH", "ord() expects 1 argument");
+                            } else if let Some(t) = self.check_expr(&args[0], Some(&Type::Str)) {
+                                if t != Type::Str {
+                                    self.err(args[0].span, "E202_TYPE_MISMATCH", format!("ord() expects str, got {}", t.display()));
+                                }
+                            }
+                            return Some(Type::I64);
+                        }
                         "reversed" => {
                             if args.len() != 1 {
                                 self.err(expr.span, "E205_ARITY_MISMATCH", "reversed(x) expects 1 argument");
@@ -9017,11 +9090,21 @@ impl<'a> FnChecker<'a> {
                                 }
                             }
                         }
-                        if !args.is_empty() {
+                        if args.len() == 1 {
+                            if let Some(it) = self.check_expr(&args[0], Some(&Type::I64)) {
+                                if it != Type::I64 {
+                                    self.err(
+                                        args[0].span,
+                                        "E202_TYPE_MISMATCH",
+                                        format!("vec.pop(index) expects i64, got {}", it.display()),
+                                    );
+                                }
+                            }
+                        } else if args.len() > 1 {
                             self.err(
                                 expr.span,
                                 "E205_ARITY_MISMATCH",
-                                "vec.pop() takes 0 arguments",
+                                "vec.pop() takes 0 or 1 arguments",
                             );
                         }
                         Some(Type::Opt(elem.clone()))
@@ -9286,6 +9369,12 @@ impl<'a> FnChecker<'a> {
                             self.err(expr.span, "E205_ARITY_MISMATCH", "map.get() expects 1 or 2 arguments");
                             Some(Type::Opt(vt.clone()))
                         }
+                    }
+                    (Type::Map(kt, vt), "copy") => {
+                        if !args.is_empty() {
+                            self.err(expr.span, "E205_ARITY_MISMATCH", "map.copy() expects 0 arguments");
+                        }
+                        Some(Type::Map(kt.clone(), vt.clone()))
                     }
                     (Type::Map(kt, _), "keys") => {
                         if !args.is_empty() {
@@ -9777,6 +9866,44 @@ impl<'a> FnChecker<'a> {
                             self.err(expr.span, "E205_ARITY_MISMATCH", format!("str.{}() takes 0 arguments", method));
                         }
                         Some(Type::Bool)
+                    }
+                    (Type::Str, "swapcase") => {
+                        if !args.is_empty() {
+                            self.err(expr.span, "E205_ARITY_MISMATCH", "str.swapcase() takes 0 arguments");
+                        }
+                        Some(Type::Str)
+                    }
+                    (Type::Str, "islower") | (Type::Str, "isupper") => {
+                        if !args.is_empty() {
+                            self.err(expr.span, "E205_ARITY_MISMATCH", format!("str.{}() takes 0 arguments", method));
+                        }
+                        Some(Type::Bool)
+                    }
+                    (Type::Str, "splitlines") => {
+                        if !args.is_empty() {
+                            self.err(expr.span, "E205_ARITY_MISMATCH", "str.splitlines() takes 0 arguments");
+                        }
+                        Some(Type::Vec(Box::new(Type::Str)))
+                    }
+                    (Type::Str, "zfill") | (Type::Str, "ljust") | (Type::Str, "rjust") | (Type::Str, "center") => {
+                        if args.len() != 1 {
+                            self.err(expr.span, "E205_ARITY_MISMATCH", format!("str.{}(width) expects 1 argument", method));
+                        } else if let Some(at) = self.check_expr(&args[0], Some(&Type::I64)) {
+                            if at != Type::I64 {
+                                self.err(args[0].span, "E202_TYPE_MISMATCH", format!("str.{}() width expects i64, got {}", method, at.display()));
+                            }
+                        }
+                        Some(Type::Str)
+                    }
+                    (Type::Str, "rfind") => {
+                        if args.len() != 1 {
+                            self.err(expr.span, "E205_ARITY_MISMATCH", "str.rfind(sub) expects 1 argument");
+                        } else if let Some(at) = self.check_expr(&args[0], Some(&Type::Str)) {
+                            if at != Type::Str {
+                                self.err(args[0].span, "E202_TYPE_MISMATCH", format!("str.rfind() expects str, got {}", at.display()));
+                            }
+                        }
+                        Some(Type::I64)
                     }
                     (Type::Str, "removeprefix") | (Type::Str, "removesuffix") => {
                         if args.len() != 1 {

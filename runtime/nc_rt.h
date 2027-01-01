@@ -2559,6 +2559,265 @@ static inline nc_str nc_fmt_f64(double v, nc_str spec) {
     return nc_fmt_pad_buf(buf, (size_t)n, fs, '>');
 }
 
+static inline int64_t nc_i64_pow_mod(int64_t base, int64_t exp, int64_t mod) {
+    if (exp < 0) {
+        fprintf(stderr, "panic: pow() negative exponent (%lld)\n", (long long)exp);
+        abort();
+    }
+    if (mod <= 0) {
+        fprintf(stderr, "panic: pow() modulus must be positive (%lld)\n", (long long)mod);
+        abort();
+    }
+    if (mod == 1) return 0;
+    int64_t m = mod;
+    int64_t b = base % m;
+    if (b < 0) b += m;
+    uint64_t acc = 1u;
+    uint64_t ub = (uint64_t)b;
+    uint64_t um = (uint64_t)m;
+    uint64_t e = (uint64_t)exp;
+    while (e > 0) {
+        if (e & 1u) {
+#if defined(__SIZEOF_INT128__)
+            acc = (uint64_t)(((__uint128_t)acc * (__uint128_t)ub) % (__uint128_t)um);
+#else
+            acc = (acc * ub) % um;
+#endif
+        }
+        e >>= 1u;
+        if (e > 0) {
+#if defined(__SIZEOF_INT128__)
+            ub = (uint64_t)(((__uint128_t)ub * (__uint128_t)ub) % (__uint128_t)um);
+#else
+            ub = (ub * ub) % um;
+#endif
+        }
+    }
+    return (int64_t)acc;
+}
+
+static inline double nc_round_d(double x) {
+    if (x != x || x >= 4503599627370496.0 || x <= -4503599627370496.0) return x;
+    return (x >= 0.0) ? (double)(int64_t)(x + 0.5) : (double)(int64_t)(x - 0.5);
+}
+
+static inline double nc_round_f64_digits(double x, int64_t ndigits) {
+    if (ndigits == 0) return nc_round_d(x);
+    double scale = 1.0;
+    int64_t n = ndigits > 0 ? ndigits : -ndigits;
+    if (n > 300) return x;
+    for (int64_t i = 0; i < n; i++) scale *= 10.0;
+    if (ndigits > 0) return nc_round_d(x * scale) / scale;
+    return nc_round_d(x / scale) * scale;
+}
+
+static inline nc_str nc_chr(int64_t code) {
+    if (code < 0 || code > 0x10FFFF || (code >= 0xD800 && code <= 0xDFFF)) return "";
+    char* out = (char*)malloc(5u);
+    if (!out) nc_oom();
+    uint32_t cp = (uint32_t)code;
+    size_t n = 0;
+    if (cp <= 0x7Fu) {
+        out[n++] = (char)cp;
+    } else if (cp <= 0x7FFu) {
+        out[n++] = (char)(0xC0u | (cp >> 6u));
+        out[n++] = (char)(0x80u | (cp & 0x3Fu));
+    } else if (cp <= 0xFFFFu) {
+        out[n++] = (char)(0xE0u | (cp >> 12u));
+        out[n++] = (char)(0x80u | ((cp >> 6u) & 0x3Fu));
+        out[n++] = (char)(0x80u | (cp & 0x3Fu));
+    } else {
+        out[n++] = (char)(0xF0u | (cp >> 18u));
+        out[n++] = (char)(0x80u | ((cp >> 12u) & 0x3Fu));
+        out[n++] = (char)(0x80u | ((cp >> 6u) & 0x3Fu));
+        out[n++] = (char)(0x80u | (cp & 0x3Fu));
+    }
+    out[n] = '\0';
+    return nc_str_own(out);
+}
+
+static inline int64_t nc_ord(nc_str s) {
+    if (!s || s[0] == '\0') return -1;
+    const unsigned char* p = (const unsigned char*)s;
+    unsigned char c0 = p[0];
+    if (c0 < 0x80u) return (int64_t)c0;
+    if ((c0 & 0xE0u) == 0xC0u && p[1]) {
+        return (int64_t)(((uint32_t)(c0 & 0x1Fu) << 6u) | (uint32_t)(p[1] & 0x3Fu));
+    }
+    if ((c0 & 0xF0u) == 0xE0u && p[1] && p[2]) {
+        return (int64_t)(((uint32_t)(c0 & 0x0Fu) << 12u) | ((uint32_t)(p[1] & 0x3Fu) << 6u) | (uint32_t)(p[2] & 0x3Fu));
+    }
+    if ((c0 & 0xF8u) == 0xF0u && p[1] && p[2] && p[3]) {
+        return (int64_t)(((uint32_t)(c0 & 0x07u) << 18u) | ((uint32_t)(p[1] & 0x3Fu) << 12u) | ((uint32_t)(p[2] & 0x3Fu) << 6u) | (uint32_t)(p[3] & 0x3Fu));
+    }
+    return (int64_t)c0;
+}
+
+static inline nc_str nc_hex_i64(int64_t v) {
+    char buf[32];
+    bool neg = v < 0;
+    uint64_t u = neg ? (0u - (uint64_t)v) : (uint64_t)v;
+    int n = snprintf(buf, sizeof(buf), "%s0x%llx", neg ? "-" : "", (unsigned long long)u);
+    if (n < 0) return "";
+    char* out = (char*)malloc((size_t)n + 1u);
+    if (!out) nc_oom();
+    memcpy(out, buf, (size_t)n + 1u);
+    return nc_str_own(out);
+}
+
+static inline nc_str nc_oct_i64(int64_t v) {
+    char buf[32];
+    bool neg = v < 0;
+    uint64_t u = neg ? (0u - (uint64_t)v) : (uint64_t)v;
+    int n = snprintf(buf, sizeof(buf), "%s0o%llo", neg ? "-" : "", (unsigned long long)u);
+    if (n < 0) return "";
+    char* out = (char*)malloc((size_t)n + 1u);
+    if (!out) nc_oom();
+    memcpy(out, buf, (size_t)n + 1u);
+    return nc_str_own(out);
+}
+
+static inline nc_str nc_bin_i64(int64_t v) {
+    char tmp[72];
+    bool neg = v < 0;
+    uint64_t u = neg ? (0u - (uint64_t)v) : (uint64_t)v;
+    size_t pos = 0;
+    if (u == 0) {
+        tmp[pos++] = '0';
+    } else {
+        while (u > 0) {
+            tmp[pos++] = (char)('0' + (u & 1u));
+            u >>= 1u;
+        }
+    }
+    size_t pfx_len = neg ? 3u : 2u;
+    char* out = (char*)malloc(pfx_len + pos + 1u);
+    if (!out) nc_oom();
+    size_t k = 0;
+    if (neg) out[k++] = '-';
+    out[k++] = '0';
+    out[k++] = 'b';
+    while (pos > 0) out[k++] = tmp[--pos];
+    out[k] = '\0';
+    return nc_str_own(out);
+}
+
+static inline nc_str nc_str_zfill(nc_str s, int64_t width) {
+    const char* raw = s ? s : "";
+    size_t len = nc_str_len_fast(raw);
+    if (width <= 0 || (size_t)width <= len) {
+        char* out = (char*)malloc(len + 1u);
+        if (!out) nc_oom();
+        if (len > 0) memcpy(out, raw, len);
+        out[len] = '\0';
+        return nc_str_own(out);
+    }
+    size_t w = (size_t)width;
+    size_t pad = w - len;
+    char* out = (char*)malloc(w + 1u);
+    if (!out) nc_oom();
+    if (len > 0 && (raw[0] == '+' || raw[0] == '-')) {
+        out[0] = raw[0];
+        memset(out + 1u, '0', pad);
+        memcpy(out + 1u + pad, raw + 1u, len - 1u);
+    } else {
+        memset(out, '0', pad);
+        memcpy(out + pad, raw, len);
+    }
+    out[w] = '\0';
+    return nc_str_own(out);
+}
+
+static inline nc_str nc_str_ljust(nc_str s, int64_t width) {
+    const char* raw = s ? s : "";
+    size_t len = nc_str_len_fast(raw);
+    size_t w = (width > 0 && (size_t)width > len) ? (size_t)width : len;
+    char* out = (char*)malloc(w + 1u);
+    if (!out) nc_oom();
+    if (len > 0) memcpy(out, raw, len);
+    if (w > len) memset(out + len, ' ', w - len);
+    out[w] = '\0';
+    return nc_str_own(out);
+}
+
+static inline nc_str nc_str_rjust(nc_str s, int64_t width) {
+    const char* raw = s ? s : "";
+    size_t len = nc_str_len_fast(raw);
+    size_t w = (width > 0 && (size_t)width > len) ? (size_t)width : len;
+    char* out = (char*)malloc(w + 1u);
+    if (!out) nc_oom();
+    size_t pad = w - len;
+    if (pad > 0) memset(out, ' ', pad);
+    if (len > 0) memcpy(out + pad, raw, len);
+    out[w] = '\0';
+    return nc_str_own(out);
+}
+
+static inline nc_str nc_str_center(nc_str s, int64_t width) {
+    const char* raw = s ? s : "";
+    size_t len = nc_str_len_fast(raw);
+    size_t w = (width > 0 && (size_t)width > len) ? (size_t)width : len;
+    char* out = (char*)malloc(w + 1u);
+    if (!out) nc_oom();
+    size_t pad = w - len;
+    size_t left = pad / 2u;
+    size_t right = pad - left;
+    if (left > 0) memset(out, ' ', left);
+    if (len > 0) memcpy(out + left, raw, len);
+    if (right > 0) memset(out + left + len, ' ', right);
+    out[w] = '\0';
+    return nc_str_own(out);
+}
+
+static inline int64_t nc_str_rfind(nc_str s, nc_str sub) {
+    if (!s || !sub) return -1;
+    size_t slen = nc_str_len_fast(s);
+    size_t nlen = nc_str_len_fast(sub);
+    if (nlen == 0) return (int64_t)slen;
+    if (nlen > slen) return -1;
+    for (size_t i = slen - nlen + 1u; i > 0; i--) {
+        size_t pos = i - 1u;
+        if (memcmp(s + pos, sub, nlen) == 0) return (int64_t)pos;
+    }
+    return -1;
+}
+
+static inline bool nc_str_islower(nc_str s) {
+    if (!s) return false;
+    bool has_cased = false;
+    for (const unsigned char* p = (const unsigned char*)s; *p; p++) {
+        if (*p >= 'A' && *p <= 'Z') return false;
+        if (*p >= 'a' && *p <= 'z') has_cased = true;
+    }
+    return has_cased;
+}
+
+static inline bool nc_str_isupper(nc_str s) {
+    if (!s) return false;
+    bool has_cased = false;
+    for (const unsigned char* p = (const unsigned char*)s; *p; p++) {
+        if (*p >= 'a' && *p <= 'z') return false;
+        if (*p >= 'A' && *p <= 'Z') has_cased = true;
+    }
+    return has_cased;
+}
+
+static inline nc_str nc_str_swapcase(nc_str s) {
+    if (!s) return "";
+    size_t n = nc_str_len_fast(s);
+    if (n == 0) return "";
+    char* out = (char*)malloc(n + 1u);
+    if (!out) nc_oom();
+    for (size_t i = 0; i < n; i++) {
+        unsigned char c = (unsigned char)s[i];
+        if (c >= 'a' && c <= 'z') out[i] = (char)(c - 32);
+        else if (c >= 'A' && c <= 'Z') out[i] = (char)(c + 32);
+        else out[i] = (char)c;
+    }
+    out[n] = '\0';
+    return nc_str_own(out);
+}
+
 static inline nc_str nc_str_repeat(nc_str s, int64_t n) {
     if (!s || n <= 0) return "";
     size_t slen = nc_str_len_fast(s);
