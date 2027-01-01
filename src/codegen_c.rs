@@ -11573,6 +11573,34 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         let rc = self.maybe_materialize_temp(right, rc, indent, prelude);
                         return format!("nc_str_repeat({}, {})", rc, lc);
                     }
+                    if let (Some(vty @ Type::Vec(_)), Some(Type::I64)) = (lt.as_ref(), rt.as_ref()) {
+                        let lc = self.maybe_materialize_temp(left, lc, indent, prelude);
+                        let vc = self.c_type(vty);
+                        let vtmp = self.fresh_tmp("vrep_v");
+                        let ntmp = self.fresh_tmp("vrep_n");
+                        let out = self.fresh_tmp("vrep_o");
+                        let rep_i = self.fresh_tmp("vrep_r");
+                        let idx = self.fresh_tmp("vrep_i");
+                        prelude.push_str(&format!(
+                            "{pad}{vc} {out} = {vc}_new(); {{ {vc} {vtmp} = {lc}; int64_t {ntmp} = {rc}; for (int64_t {rep_i} = 0; {rep_i} < {ntmp}; {rep_i}++) {{ for (int64_t {idx} = 0; {vtmp} && {idx} < {vtmp}->len; {idx}++) {{ {out} = {vc}_push({out}, {vtmp}->data[{idx}]); }} }} }}
+"
+                        ));
+                        return out;
+                    }
+                    if let (Some(Type::I64), Some(vty @ Type::Vec(_))) = (lt.as_ref(), rt.as_ref()) {
+                        let rc = self.maybe_materialize_temp(right, rc, indent, prelude);
+                        let vc = self.c_type(vty);
+                        let vtmp = self.fresh_tmp("vrep_v");
+                        let ntmp = self.fresh_tmp("vrep_n");
+                        let out = self.fresh_tmp("vrep_o");
+                        let rep_i = self.fresh_tmp("vrep_r");
+                        let idx = self.fresh_tmp("vrep_i");
+                        prelude.push_str(&format!(
+                            "{pad}{vc} {out} = {vc}_new(); {{ {vc} {vtmp} = {rc}; int64_t {ntmp} = {lc}; for (int64_t {rep_i} = 0; {rep_i} < {ntmp}; {rep_i}++) {{ for (int64_t {idx} = 0; {vtmp} && {idx} < {vtmp}->len; {idx}++) {{ {out} = {vc}_push({out}, {vtmp}->data[{idx}]); }} }} }}
+"
+                        ));
+                        return out;
+                    }
                 }
                 if *op == BinOp::Add {
                     if let (Some(lty @ Type::Vec(_)), Some(rty)) = (lt.as_ref(), rt.as_ref()) {
@@ -12606,6 +12634,28 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                                 return out;
                             }
                         }
+                        "__nc_fmt" if args.len() == 2 => {
+                            let val_ty = self.type_info.expr_types.get(&args[0].span).cloned();
+                            return match val_ty {
+                                Some(Type::F64 | Type::F32) => format!("nc_fmt_f64((double)({}), {})", ac[0], ac[1]),
+                                Some(Type::I64 | Type::U8 | Type::U32 | Type::U64 | Type::Bool) => format!("nc_fmt_i64((int64_t)({}), {})", ac[0], ac[1]),
+                                Some(Type::Str) => format!("nc_fmt_str({}, {})", ac[0], ac[1]),
+                                _ => {
+                                    let sb = self.fresh_tmp("fmtsb");
+                                    let sraw = self.fresh_tmp("fmtraw");
+                                    let out = self.fresh_tmp("fmtout");
+                                    prelude.push_str(&format!("{pad}nc_strbuf {sb} = nc_strbuf_new();
+"));
+                                    self.emit_strbuf_append_val(&sb, &ac[0], val_ty.as_ref(), false, indent, prelude);
+                                    prelude.push_str(&format!(
+                                        "{pad}nc_str {sraw} = nc_strbuf_finish_own(&{sb}); nc_strbuf_free(&{sb}); nc_str {out} = nc_fmt_str({sraw}, {}); nc_str_dec({sraw});
+",
+                                        ac[1]
+                                    ));
+                                    out
+                                }
+                            };
+                        }
                         "reversed" if args.len() == 1 => {
                             let raw_a = self.emit_expr(&args[0], f, indent, prelude);
                             let ac = self.maybe_materialize_temp(&args[0], raw_a, indent, prelude);
@@ -13468,6 +13518,85 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         format!("({ltmp} > 0 ? {vc}_get({rc}, {ltmp} - 1) : {vc}_get({rc}, -1))")
                     }
                     // --- Wave 13 Track 3: Higher-Order & Closures ---
+                    (Type::Vec(_), "clear") => {
+                        let vc = self.c_type(&recv_ty);
+                        if matches!(receiver.kind, ExprKind::Ident(_) | ExprKind::FieldAccess { .. }) {
+                            prelude.push_str(&format!("{pad}{vc}_dec({rc}); {rc} = {vc}_new();
+"));
+                        }
+                        "((void)0)".to_string()
+                    }
+                    (Type::Vec(_), "copy") => {
+                        let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        let vc = self.c_type(&recv_ty);
+                        let vtmp = self.fresh_tmp("vcp_v");
+                        let out = self.fresh_tmp("vcp_o");
+                        let idx = self.fresh_tmp("vcp_i");
+                        prelude.push_str(&format!(
+                            "{pad}{vc} {out} = {vc}_new(); {{ {vc} {vtmp} = {rc}; for (int64_t {idx} = 0; {vtmp} && {idx} < {vtmp}->len; {idx}++) {{ {out} = {vc}_push({out}, {vtmp}->data[{idx}]); }} }}
+"
+                        ));
+                        out
+                    }
+                    (Type::Vec(_), "reverse") => {
+                        let vc = self.c_type(&recv_ty);
+                        if matches!(receiver.kind, ExprKind::Ident(_) | ExprKind::FieldAccess { .. }) {
+                            let old_v = self.fresh_tmp("vrev_old");
+                            let new_v = self.fresh_tmp("vrev_new");
+                            let idx = self.fresh_tmp("vrev_i");
+                            prelude.push_str(&format!(
+                                "{pad}{{ {vc} {old_v} = {rc}; {vc} {new_v} = {vc}_new(); for (int64_t {idx} = ({old_v} ? {old_v}->len : 0) - 1; {idx} >= 0; {idx}--) {{ {new_v} = {vc}_push({new_v}, {old_v}->data[{idx}]); }} {vc}_dec({old_v}); {rc} = {new_v}; }}
+"
+                            ));
+                        }
+                        "((void)0)".to_string()
+                    }
+                    (Type::Vec(elem), "index") => {
+                        let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        let raw_needle = self.emit_expr(&args[0], f, indent, prelude);
+                        let needle = self.maybe_materialize_temp(&args[0], raw_needle, indent, prelude);
+                        let vt = self.c_type(&recv_ty);
+                        let ec = self.c_type(elem);
+                        let vtmp = self.fresh_tmp("vidx_v");
+                        let ntmp = self.fresh_tmp("vidx_n");
+                        let idx = self.fresh_tmp("vidx_i");
+                        let res = self.fresh_tmp("vidx_r");
+                        let cmp_expr = if matches!(elem.as_ref(), Type::Str) {
+                            format!("nc_str_eq({vtmp}->data[{idx}], {ntmp})")
+                        } else {
+                            format!("({vtmp}->data[{idx}] == {ntmp})")
+                        };
+                        prelude.push_str(&format!(
+                            "{pad}int64_t {res} = -1; {{ {vt} {vtmp} = {rc}; {ec} {ntmp} = {needle}; for (int64_t {idx} = 0; {vtmp} && {idx} < {vtmp}->len; {idx}++) {{ if ({cmp_expr}) {{ {res} = {idx}; break; }} }} }}
+"
+                        ));
+                        res
+                    }
+                    (Type::Vec(elem), "count")
+                        if args.len() == 1
+                            && !matches!(args[0].kind, ExprKind::Closure { .. })
+                            && !matches!(self.type_info.expr_types.get(&args[0].span), Some(Type::Fn { .. })) =>
+                    {
+                        let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        let raw_needle = self.emit_expr(&args[0], f, indent, prelude);
+                        let needle = self.maybe_materialize_temp(&args[0], raw_needle, indent, prelude);
+                        let vt = self.c_type(&recv_ty);
+                        let ec = self.c_type(elem);
+                        let vtmp = self.fresh_tmp("vcnt_v");
+                        let ntmp = self.fresh_tmp("vcnt_n");
+                        let idx = self.fresh_tmp("vcnt_i");
+                        let res = self.fresh_tmp("vcnt_r");
+                        let cmp_expr = if matches!(elem.as_ref(), Type::Str) {
+                            format!("nc_str_eq({vtmp}->data[{idx}], {ntmp})")
+                        } else {
+                            format!("({vtmp}->data[{idx}] == {ntmp})")
+                        };
+                        prelude.push_str(&format!(
+                            "{pad}int64_t {res} = 0; {{ {vt} {vtmp} = {rc}; {ec} {ntmp} = {needle}; for (int64_t {idx} = 0; {vtmp} && {idx} < {vtmp}->len; {idx}++) {{ if ({cmp_expr}) {{ {res}++; }} }} }}
+"
+                        ));
+                        res
+                    }
                     (Type::Vec(_), "map")
                     | (Type::Vec(_), "filter")
                     | (Type::Vec(_), "fold")
@@ -13555,6 +13684,42 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         let ac = self.emit_expr(&args[0], f, indent, prelude);
                         let ac = self.maybe_materialize_temp(&args[0], ac, indent, prelude);
                         format!("nc_str_count({}, {})", rc, ac)
+                    }
+                    (Type::Str, "isdigit") => {
+                        let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        format!("nc_str_isdigit({})", rc)
+                    }
+                    (Type::Str, "isalpha") => {
+                        let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        format!("nc_str_isalpha({})", rc)
+                    }
+                    (Type::Str, "isalnum") => {
+                        let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        format!("nc_str_isalnum({})", rc)
+                    }
+                    (Type::Str, "isspace") => {
+                        let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        format!("nc_str_isspace({})", rc)
+                    }
+                    (Type::Str, "capitalize") => {
+                        let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        format!("nc_str_capitalize({})", rc)
+                    }
+                    (Type::Str, "title") => {
+                        let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        format!("nc_str_title({})", rc)
+                    }
+                    (Type::Str, "removeprefix") => {
+                        let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        let ac = self.emit_expr(&args[0], f, indent, prelude);
+                        let ac = self.maybe_materialize_temp(&args[0], ac, indent, prelude);
+                        format!("nc_str_removeprefix({}, {})", rc, ac)
+                    }
+                    (Type::Str, "removesuffix") => {
+                        let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        let ac = self.emit_expr(&args[0], f, indent, prelude);
+                        let ac = self.maybe_materialize_temp(&args[0], ac, indent, prelude);
+                        format!("nc_str_removesuffix({}, {})", rc, ac)
                     }
 
                     (Type::Vec(_), "get") => {
