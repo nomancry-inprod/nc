@@ -2304,6 +2304,22 @@ static inline int64_t nc_str_count(nc_str s, nc_str sub) {
     return cnt;
 }
 
+static inline nc_str nc_str_repeat(nc_str s, int64_t n) {
+    if (!s || n <= 0) return "";
+    size_t slen = nc_str_len_fast(s);
+    if (slen == 0) return "";
+    uint64_t un = (uint64_t)n;
+    if (un > (uint64_t)(SIZE_MAX - 1u) / (uint64_t)slen) nc_oom();
+    size_t total = (size_t)un * slen;
+    char* out = (char*)malloc(total + 1u);
+    if (!out) nc_oom();
+    for (size_t i = 0; i < (size_t)un; i++) {
+        memcpy(out + i * slen, s, slen);
+    }
+    out[total] = '\0';
+    return nc_str_own(out);
+}
+
 static inline int64_t nc_i64_pow(int64_t base, int64_t exp) {
     if (exp < 0) {
         fprintf(stderr, "panic: integer exponentiation with negative exponent (%lld)\n", (long long)exp);

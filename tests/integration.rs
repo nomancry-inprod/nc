@@ -9157,3 +9157,108 @@ fn main() uses [IO] {
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn pythonic_ergonomics_part5_str_vec_ops_and_map_methods() {
+    let dir = std::env::temp_dir().join("nc_pythonic_ergo_part5");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let src = r#"mod py_erg5
+
+fn main() uses [IO] {
+    // 1. str + str, +=, str * n, n * str, *=
+    let mut s = "hello" + " " + "nc"
+    s += "!"
+    print("str_add:", s)
+    let mut rep = "ab" * 3
+    rep *= 2
+    print("str_mul:", rep, 3 * "ha", "x" * 0, "x" * -4)
+
+    // 2. vec + vec and += (both i64 and heap str elements)
+    let a = [1, 2]
+    let b = [3, 4]
+    let mut c = a + b
+    c += [5]
+    print("vec_add:", a, b, c)
+    let w1 = ["hi" + "!", "nc"]
+    let w2 = ["py" * 2]
+    print("vec_str_add:", w1 + w2)
+
+    // 3. map[str, i64]: get(k, default), keys(), values(), pop(k), pop(k, default), update(), setdefault(), clear()
+    let mut scores = {"alice": 10, "bob": 20}
+    print("m_get:", scores.get("alice", 0), scores.get("missing", 99))
+    print("m_kv:", scores.keys(), scores.values())
+    let p1 = scores.pop("bob", -1)
+    let p2 = scores.pop("nobody", -1)
+    print("m_pop:", p1, p2, scores.len())
+    let sd1 = scores.setdefault("alice", 500)
+    let sd2 = scores.setdefault("carol", 30)
+    print("m_sd:", sd1, sd2, scores.get("carol", 0))
+    let extra = {"carol": 35, "dave": 40}
+    scores.update(extra)
+    scores.update(scores)
+    print("m_upd:", scores.get("carol", 0), scores.get("dave", 0), scores.len())
+    scores.clear()
+    scores.set("fresh", 7)
+    print("m_clr:", scores.len(), scores.get("fresh", 0))
+
+    // 4. map[str, str] with heap-allocated strings (stresses RC / ASan / LSan)
+    let mut cfg: map[str, str] = {"host": "local" + "host"}
+    let h1 = cfg.get("host", "fallback" + "1")
+    let h2 = cfg.get("port", "80" + "80")
+    let h3 = cfg.setdefault("mode", "fast" + "!")
+    let h4 = cfg.pop("host", "none")
+    let h5 = cfg.pop("missing", "def" * 2)
+    print("m_str:", h1, h2, h3, h4, h5)
+
+    // 5. map[i64, i64] (i64 flat map layout)
+    let mut im = {1: 100, 2: 200}
+    let im_extra = {2: 250, 3: 300}
+    im.update(im_extra)
+    print("m_i64:", im.keys(), im.values(), im.get(3, 0), im.pop(1, -1))
+}
+"#;
+    let file = dir.join("main.nc");
+    std::fs::write(&file, src).unwrap();
+
+    let out = Command::new(nc_bin())
+        .args(["run", file.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "nc run failed:\nstdout: {}\nstderr: {}",
+        stdout_norm(&out),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = stdout_norm(&out);
+    assert!(stdout.contains("str_add: hello nc!\n"), "{stdout}");
+    assert!(stdout.contains("str_mul: abababababab hahaha  \n"), "{stdout}");
+    assert!(stdout.contains("vec_add: [1, 2] [3, 4] [1, 2, 3, 4, 5]\n"), "{stdout}");
+    assert!(stdout.contains("vec_str_add: [\"hi!\", \"nc\", \"pypy\"]\n"), "{stdout}");
+    assert!(stdout.contains("m_get: 10 99\n"), "{stdout}");
+    assert!(stdout.contains("m_kv: [\"alice\", \"bob\"] [10, 20]\n"), "{stdout}");
+    assert!(stdout.contains("m_pop: 20 -1 1\n"), "{stdout}");
+    assert!(stdout.contains("m_sd: 10 30 30\n"), "{stdout}");
+    assert!(stdout.contains("m_upd: 35 40 3\n"), "{stdout}");
+    assert!(stdout.contains("m_clr: 1 7\n"), "{stdout}");
+    assert!(stdout.contains("m_str: localhost 8080 fast! localhost defdef\n"), "{stdout}");
+    assert!(stdout.contains("m_i64: [1, 2, 3] [100, 250, 300] 300 100\n"), "{stdout}");
+
+    // Negative test: immutable map rejects pop/update/clear/setdefault
+    let bad_file = dir.join("imm_map.nc");
+    std::fs::write(
+        &bad_file,
+        "mod bad_map\nfn main() { let m = {\"a\": 1}; m.clear() }\n",
+    )
+    .unwrap();
+    let bad_out = Command::new(nc_bin())
+        .args(["check", bad_file.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(!bad_out.status.success(), "immutable map.clear must fail");
+    let bad_err = String::from_utf8_lossy(&bad_out.stderr);
+    assert!(bad_err.contains("E203_IMMUTABLE_ASSIGN"), "{bad_err}");
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
