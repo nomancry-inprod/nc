@@ -6883,6 +6883,16 @@ impl<'a> FnChecker<'a> {
                                 || (lt == Type::I64 && rt == Type::Str))
                         {
                             Some(Type::Str)
+                        } else if matches!(op, BinOp::Mul)
+                            && matches!(&lt, Type::Vec(_))
+                            && rt == Type::I64
+                        {
+                            Some(lt)
+                        } else if matches!(op, BinOp::Mul)
+                            && lt == Type::I64
+                            && matches!(&rt, Type::Vec(_))
+                        {
+                            Some(rt)
                         } else if matches!(lt, Type::F32 | Type::F64)
                             && lt == rt
                             && !matches!(op, BinOp::Mod)
@@ -7885,6 +7895,22 @@ impl<'a> FnChecker<'a> {
                                 format!("sorted() expects a vec, got {}", at.display()),
                             );
                             return Some(at);
+                        }
+                        "__nc_fmt" => {
+                            if args.len() != 2 {
+                                self.err(expr.span, "E205_ARITY_MISMATCH", "format specifier expects 2 arguments");
+                                return Some(Type::Str);
+                            }
+                            let vt = self.check_expr(&args[0], None);
+                            let _ = self.check_expr(&args[1], Some(&Type::Str));
+                            if let Some(Type::Secret(_)) = vt {
+                                self.err(
+                                    args[0].span,
+                                    "E216_SECRET_LEAK",
+                                    "cannot format a secret[T] value in f-string; declassify explicitly first",
+                                );
+                            }
+                            return Some(Type::Str);
                         }
                         "reversed" => {
                             if args.len() != 1 {
@@ -9606,6 +9632,71 @@ impl<'a> FnChecker<'a> {
                         }
                         Some(Type::Opt(elem.clone()))
                     }
+                    (Type::Vec(_), "clear") => {
+                        self.check_recursive_receiver(receiver, &recv_ty, "clear");
+                        if let ExprKind::Ident(vname) = &receiver.kind {
+                            if let Some(info) = self.lookup_var(vname) {
+                                if !info.mutable {
+                                    self.err_patch(
+                                        expr.span,
+                                        "E203_IMMUTABLE_ASSIGN",
+                                        format!("cannot call clear() on immutable vec '{}'", vname),
+                                        format!("declare with 'let mut {} = ...'", vname),
+                                    );
+                                }
+                            }
+                        }
+                        if !args.is_empty() {
+                            self.err(expr.span, "E205_ARITY_MISMATCH", "vec.clear() expects 0 arguments");
+                        }
+                        Some(Type::Unit)
+                    }
+                    (Type::Vec(elem), "copy") => {
+                        if !args.is_empty() {
+                            self.err(expr.span, "E205_ARITY_MISMATCH", "vec.copy() expects 0 arguments");
+                        }
+                        Some(Type::Vec(elem.clone()))
+                    }
+                    (Type::Vec(_), "reverse") => {
+                        self.check_recursive_receiver(receiver, &recv_ty, "reverse");
+                        if let ExprKind::Ident(vname) = &receiver.kind {
+                            if let Some(info) = self.lookup_var(vname) {
+                                if !info.mutable {
+                                    self.err_patch(
+                                        expr.span,
+                                        "E203_IMMUTABLE_ASSIGN",
+                                        format!("cannot call reverse() on immutable vec '{}'", vname),
+                                        format!("declare with 'let mut {} = ...'", vname),
+                                    );
+                                }
+                            }
+                        }
+                        if !args.is_empty() {
+                            self.err(expr.span, "E205_ARITY_MISMATCH", "vec.reverse() expects 0 arguments");
+                        }
+                        Some(Type::Unit)
+                    }
+                    (Type::Vec(elem), "index") => {
+                        if args.len() != 1 {
+                            self.err(expr.span, "E205_ARITY_MISMATCH", "vec.index(x) expects 1 argument");
+                        } else if let Some(at) = self.check_expr(&args[0], Some(elem)) {
+                            if at != **elem {
+                                self.err(args[0].span, "E202_TYPE_MISMATCH", format!("vec.index() expects {}, got {}", elem.display(), at.display()));
+                            }
+                        }
+                        Some(Type::I64)
+                    }
+                    (Type::Vec(elem), "count") if args.len() == 1 && !matches!(args[0].kind, ExprKind::Closure { .. }) => {
+                        if let Some(at) = self.check_expr(&args[0], Some(elem)) {
+                            if matches!(at, Type::Fn { .. }) {
+                                return self.check_vec_hof_method(expr.span, elem, method, args);
+                            }
+                            if at != **elem {
+                                self.err(args[0].span, "E202_TYPE_MISMATCH", format!("vec.count() expects {}, got {}", elem.display(), at.display()));
+                            }
+                        }
+                        Some(Type::I64)
+                    }
                     // --- Wave 13 Track 3: Higher-Order & Closures ---
                     (Type::Vec(elem), "map")
                     | (Type::Vec(elem), "filter")
@@ -9670,9 +9761,30 @@ impl<'a> FnChecker<'a> {
                     | (Type::Str, "lower")
                     | (Type::Str, "to_lower")
                     | (Type::Str, "upper")
-                    | (Type::Str, "to_upper") => {
+                    | (Type::Str, "to_upper")
+                    | (Type::Str, "capitalize")
+                    | (Type::Str, "title") => {
                         if !args.is_empty() {
                             self.err(expr.span, "E205_ARITY_MISMATCH", format!("str.{}() takes 0 arguments", method));
+                        }
+                        Some(Type::Str)
+                    }
+                    (Type::Str, "isdigit")
+                    | (Type::Str, "isalpha")
+                    | (Type::Str, "isalnum")
+                    | (Type::Str, "isspace") => {
+                        if !args.is_empty() {
+                            self.err(expr.span, "E205_ARITY_MISMATCH", format!("str.{}() takes 0 arguments", method));
+                        }
+                        Some(Type::Bool)
+                    }
+                    (Type::Str, "removeprefix") | (Type::Str, "removesuffix") => {
+                        if args.len() != 1 {
+                            self.err(expr.span, "E205_ARITY_MISMATCH", format!("str.{}(s) expects 1 argument", method));
+                        } else if let Some(at) = self.check_expr(&args[0], Some(&Type::Str)) {
+                            if at != Type::Str {
+                                self.err(args[0].span, "E202_TYPE_MISMATCH", format!("str.{}() expects str, got {}", method, at.display()));
+                            }
                         }
                         Some(Type::Str)
                     }

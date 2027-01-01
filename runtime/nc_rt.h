@@ -2304,6 +2304,261 @@ static inline int64_t nc_str_count(nc_str s, nc_str sub) {
     return cnt;
 }
 
+static inline bool nc_str_isdigit(nc_str s) {
+    if (!s || s[0] == '\0') return false;
+    for (const unsigned char* p = (const unsigned char*)s; *p; p++) {
+        if (*p < '0' || *p > '9') return false;
+    }
+    return true;
+}
+
+static inline bool nc_str_isalpha(nc_str s) {
+    if (!s || s[0] == '\0') return false;
+    for (const unsigned char* p = (const unsigned char*)s; *p; p++) {
+        if (!((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z'))) return false;
+    }
+    return true;
+}
+
+static inline bool nc_str_isalnum(nc_str s) {
+    if (!s || s[0] == '\0') return false;
+    for (const unsigned char* p = (const unsigned char*)s; *p; p++) {
+        if (!((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') || (*p >= '0' && *p <= '9'))) return false;
+    }
+    return true;
+}
+
+static inline bool nc_str_isspace(nc_str s) {
+    if (!s || s[0] == '\0') return false;
+    for (const unsigned char* p = (const unsigned char*)s; *p; p++) {
+        if (!(*p == ' ' || *p == '\t' || *p == '\n' || *p == '\r' || *p == '\v' || *p == '\f')) return false;
+    }
+    return true;
+}
+
+static inline nc_str nc_str_capitalize(nc_str s) {
+    if (!s) return "";
+    size_t n = nc_str_len_fast(s);
+    if (n == 0) return "";
+    char* out = (char*)malloc(n + 1u);
+    if (!out) nc_oom();
+    for (size_t i = 0; i < n; i++) {
+        unsigned char c = (unsigned char)s[i];
+        if (i == 0) {
+            out[i] = (c >= 'a' && c <= 'z') ? (char)(c - 32) : (char)c;
+        } else {
+            out[i] = (c >= 'A' && c <= 'Z') ? (char)(c + 32) : (char)c;
+        }
+    }
+    out[n] = '\0';
+    return nc_str_own(out);
+}
+
+static inline nc_str nc_str_title(nc_str s) {
+    if (!s) return "";
+    size_t n = nc_str_len_fast(s);
+    if (n == 0) return "";
+    char* out = (char*)malloc(n + 1u);
+    if (!out) nc_oom();
+    bool new_word = true;
+    for (size_t i = 0; i < n; i++) {
+        unsigned char c = (unsigned char)s[i];
+        bool is_alpha = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+        if (is_alpha) {
+            if (new_word) {
+                out[i] = (c >= 'a' && c <= 'z') ? (char)(c - 32) : (char)c;
+            } else {
+                out[i] = (c >= 'A' && c <= 'Z') ? (char)(c + 32) : (char)c;
+            }
+            new_word = false;
+        } else {
+            out[i] = (char)c;
+            new_word = true;
+        }
+    }
+    out[n] = '\0';
+    return nc_str_own(out);
+}
+
+static inline nc_str nc_str_removeprefix(nc_str s, nc_str pfx) {
+    if (!s) return "";
+    size_t slen = nc_str_len_fast(s);
+    size_t plen = pfx ? nc_str_len_fast(pfx) : 0;
+    size_t start = (plen > 0 && plen <= slen && memcmp(s, pfx, plen) == 0) ? plen : 0;
+    size_t n = slen - start;
+    char* out = (char*)malloc(n + 1u);
+    if (!out) nc_oom();
+    if (n > 0) memcpy(out, s + start, n);
+    out[n] = '\0';
+    return nc_str_own(out);
+}
+
+static inline nc_str nc_str_removesuffix(nc_str s, nc_str sfx) {
+    if (!s) return "";
+    size_t slen = nc_str_len_fast(s);
+    size_t xlen = sfx ? nc_str_len_fast(sfx) : 0;
+    size_t n = (xlen > 0 && xlen <= slen && memcmp(s + slen - xlen, sfx, xlen) == 0) ? (slen - xlen) : slen;
+    char* out = (char*)malloc(n + 1u);
+    if (!out) nc_oom();
+    if (n > 0) memcpy(out, s, n);
+    out[n] = '\0';
+    return nc_str_own(out);
+}
+
+typedef struct {
+    char fill;
+    char align; /* 0, '<', '>', '^' */
+    char sign;  /* 0, '+', '-', ' ' */
+    bool zero_pad;
+    int width;
+    int prec;   /* -1 if omitted */
+    char kind;  /* 0, 'd', 'x', 'X', 'o', 'b', 'f', 'e', 'g', 's' */
+} nc_fmt_spec_t;
+
+static inline nc_fmt_spec_t nc_parse_fmt_spec(const char* spec) {
+    nc_fmt_spec_t fs;
+    fs.fill = ' ';
+    fs.align = 0;
+    fs.sign = 0;
+    fs.zero_pad = false;
+    fs.width = 0;
+    fs.prec = -1;
+    fs.kind = 0;
+    if (!spec) return fs;
+    const char* p = spec;
+    if (p[0] && (p[1] == '<' || p[1] == '>' || p[1] == '^')) {
+        fs.fill = p[0];
+        fs.align = p[1];
+        p += 2;
+    } else if (p[0] == '<' || p[0] == '>' || p[0] == '^') {
+        fs.align = p[0];
+        p += 1;
+    }
+    if (*p == '+' || *p == '-' || *p == ' ') {
+        fs.sign = *p++;
+    }
+    if (*p == '0') {
+        fs.zero_pad = true;
+        p++;
+    }
+    while (*p >= '0' && *p <= '9') {
+        if (fs.width < 10000) fs.width = fs.width * 10 + (*p - '0');
+        p++;
+    }
+    if (*p == '.') {
+        p++;
+        fs.prec = 0;
+        while (*p >= '0' && *p <= '9') {
+            if (fs.prec < 1000) fs.prec = fs.prec * 10 + (*p - '0');
+            p++;
+        }
+    }
+    if (*p) fs.kind = *p;
+    return fs;
+}
+
+static inline nc_str nc_fmt_pad_buf(const char* buf, size_t len, nc_fmt_spec_t fs, char default_align) {
+    char align = fs.align ? fs.align : default_align;
+    char fill = fs.fill;
+    if (fs.zero_pad && !fs.align) {
+        fill = '0';
+        align = '>';
+    }
+    size_t w = (fs.width > 0 && (size_t)fs.width > len) ? (size_t)fs.width : len;
+    char* out = (char*)malloc(w + 1u);
+    if (!out) nc_oom();
+    size_t pad = w - len;
+    if (pad == 0) {
+        memcpy(out, buf, len);
+    } else if (align == '<') {
+        memcpy(out, buf, len);
+        memset(out + len, (unsigned char)fill, pad);
+    } else if (align == '^') {
+        size_t left = pad / 2u;
+        size_t right = pad - left;
+        memset(out, (unsigned char)fill, left);
+        memcpy(out + left, buf, len);
+        memset(out + left + len, (unsigned char)fill, right);
+    } else {
+        if (fs.zero_pad && !fs.align && len > 0 && (buf[0] == '-' || buf[0] == '+' || buf[0] == ' ')) {
+            out[0] = buf[0];
+            memset(out + 1u, '0', pad);
+            memcpy(out + 1u + pad, buf + 1u, len - 1u);
+        } else {
+            memset(out, (unsigned char)fill, pad);
+            memcpy(out + pad, buf, len);
+        }
+    }
+    out[w] = '\0';
+    return nc_str_own(out);
+}
+
+static inline nc_str nc_fmt_str(nc_str s, nc_str spec) {
+    const char* raw = s ? s : "";
+    size_t len = nc_str_len_fast(raw);
+    nc_fmt_spec_t fs = nc_parse_fmt_spec(spec);
+    if (fs.prec >= 0 && (size_t)fs.prec < len) len = (size_t)fs.prec;
+    return nc_fmt_pad_buf(raw, len, fs, '<');
+}
+
+static inline nc_str nc_fmt_i64(int64_t v, nc_str spec) {
+    nc_fmt_spec_t fs = nc_parse_fmt_spec(spec);
+    char buf[128];
+    int n = 0;
+    if (fs.kind == 'b') {
+        char tmp[72];
+        size_t pos = 0;
+        bool neg = v < 0;
+        uint64_t u = neg ? (0u - (uint64_t)v) : (uint64_t)v;
+        if (u == 0) {
+            tmp[pos++] = '0';
+        } else {
+            while (u > 0) {
+                tmp[pos++] = (char)('0' + (u & 1u));
+                u >>= 1u;
+            }
+        }
+        size_t out_i = 0;
+        if (neg) buf[out_i++] = '-';
+        else if (fs.sign == '+' || fs.sign == ' ') buf[out_i++] = fs.sign;
+        while (pos > 0) buf[out_i++] = tmp[--pos];
+        buf[out_i] = '\0';
+        n = (int)out_i;
+    } else if (fs.kind == 'x' || fs.kind == 'X' || fs.kind == 'o') {
+        bool neg = v < 0;
+        uint64_t u = neg ? (0u - (uint64_t)v) : (uint64_t)v;
+        const char* pfx = neg ? "-" : (fs.sign == '+' ? "+" : (fs.sign == ' ' ? " " : ""));
+        if (fs.kind == 'x') n = snprintf(buf, sizeof(buf), "%s%llx", pfx, (unsigned long long)u);
+        else if (fs.kind == 'X') n = snprintf(buf, sizeof(buf), "%s%llX", pfx, (unsigned long long)u);
+        else n = snprintf(buf, sizeof(buf), "%s%llo", pfx, (unsigned long long)u);
+    } else if (fs.kind == 'f' || fs.kind == 'e' || fs.kind == 'g') {
+        int prec = fs.prec >= 0 ? fs.prec : 6;
+        char fmt[16];
+        snprintf(fmt, sizeof(fmt), "%%%s.%d%c", fs.sign == '+' ? "+" : (fs.sign == ' ' ? " " : ""), prec, fs.kind);
+        n = snprintf(buf, sizeof(buf), fmt, (double)v);
+    } else {
+        if (fs.sign == '+') n = snprintf(buf, sizeof(buf), "%+lld", (long long)v);
+        else if (fs.sign == ' ') n = snprintf(buf, sizeof(buf), "% lld", (long long)v);
+        else n = snprintf(buf, sizeof(buf), "%lld", (long long)v);
+    }
+    if (n < 0) n = 0;
+    if ((size_t)n >= sizeof(buf)) n = (int)(sizeof(buf) - 1u);
+    return nc_fmt_pad_buf(buf, (size_t)n, fs, '>');
+}
+
+static inline nc_str nc_fmt_f64(double v, nc_str spec) {
+    nc_fmt_spec_t fs = nc_parse_fmt_spec(spec);
+    char buf[128];
+    char kind = (fs.kind == 'f' || fs.kind == 'e' || fs.kind == 'g') ? fs.kind : 'f';
+    int prec = fs.prec >= 0 ? fs.prec : 6;
+    char fmt[16];
+    snprintf(fmt, sizeof(fmt), "%%%s.%d%c", fs.sign == '+' ? "+" : (fs.sign == ' ' ? " " : ""), prec, kind);
+    int n = snprintf(buf, sizeof(buf), fmt, v);
+    if (n < 0) n = 0;
+    if ((size_t)n >= sizeof(buf)) n = (int)(sizeof(buf) - 1u);
+    return nc_fmt_pad_buf(buf, (size_t)n, fs, '>');
+}
+
 static inline nc_str nc_str_repeat(nc_str s, int64_t n) {
     if (!s || n <= 0) return "";
     size_t slen = nc_str_len_fast(s);

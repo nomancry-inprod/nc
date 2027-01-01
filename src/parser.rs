@@ -4336,8 +4336,59 @@ impl<'a> Parser<'a> {
                             self.err(tok.span, "unclosed '{' in f-string");
                             return None;
                         }
-                        let expr_src: String = chars[expr_start..idx].iter().collect();
+                        let raw_inner: String = chars[expr_start..idx].iter().collect();
                         idx += 1;
+                        // Split optional Pythonic format specifier `expr:spec` at top-level ':' (not '::')
+                        let (expr_src, fmt_spec): (String, Option<String>) = {
+                            let ic: Vec<char> = raw_inner.chars().collect();
+                            let mut p_depth = 0usize;
+                            let mut b_depth = 0usize;
+                            let mut c_depth = 0usize;
+                            let mut split_at: Option<usize> = None;
+                            let mut k = 0usize;
+                            while k < ic.len() {
+                                if ic[k] == '"' {
+                                    k += 1;
+                                    while k < ic.len() {
+                                        if ic[k] == '\\' && k + 1 < ic.len() {
+                                            k += 2;
+                                            continue;
+                                        }
+                                        let done = ic[k] == '"';
+                                        k += 1;
+                                        if done {
+                                            break;
+                                        }
+                                    }
+                                    continue;
+                                }
+                                match ic[k] {
+                                    '(' => p_depth += 1,
+                                    ')' => p_depth = p_depth.saturating_sub(1),
+                                    '[' => b_depth += 1,
+                                    ']' => b_depth = b_depth.saturating_sub(1),
+                                    '{' => c_depth += 1,
+                                    '}' => c_depth = c_depth.saturating_sub(1),
+                                    ':' if p_depth == 0 && b_depth == 0 && c_depth == 0 => {
+                                        if k + 1 < ic.len() && ic[k + 1] == ':' {
+                                            k += 2;
+                                            continue;
+                                        }
+                                        split_at = Some(k);
+                                        break;
+                                    }
+                                    _ => {}
+                                }
+                                k += 1;
+                            }
+                            if let Some(pos) = split_at {
+                                let left: String = ic[..pos].iter().collect();
+                                let right: String = ic[pos + 1..].iter().collect();
+                                (left, Some(right))
+                            } else {
+                                (raw_inner, None)
+                            }
+                        };
                         if expr_src.trim().is_empty() {
                             self.err(tok.span, "empty '{}' expression in f-string");
                             return None;
@@ -4388,7 +4439,24 @@ impl<'a> Parser<'a> {
                             self.err(sp, "unexpected trailing tokens in f-string expression");
                             return None;
                         }
-                        parts.push(FStrPart::Expr(expr));
+                        let final_expr = if let Some(spec) = fmt_spec {
+                            Expr {
+                                kind: ExprKind::Call {
+                                    callee: "__nc_fmt".to_string(),
+                                    args: vec![
+                                        expr,
+                                        Expr {
+                                            kind: ExprKind::Str(spec),
+                                            span: tok.span,
+                                        },
+                                    ],
+                                },
+                                span: tok.span,
+                            }
+                        } else {
+                            expr
+                        };
+                        parts.push(FStrPart::Expr(final_expr));
                     } else if chars[idx] == '}' {
                         if idx + 1 < chars.len() && chars[idx + 1] == '}' {
                             lit.push('}');

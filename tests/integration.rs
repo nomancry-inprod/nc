@@ -9262,3 +9262,101 @@ fn main() uses [IO] {
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn pythonic_ergonomics_part6_fstr_specs_vec_and_str_methods() {
+    let dir = std::env::temp_dir().join("nc_pythonic_ergo_part6");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let src = r#"mod py_erg6
+
+fn main() uses [IO] {
+    // 1. f-string format specifiers (float, int, hex, bin, sign, alignment, fill, truncation)
+    let pi: f64 = 3.1415926
+    let n: i64 = 42
+    let neg: i64 = -7
+    let tag: str = "nc"
+    let full: str = "nomancry"
+    print("fmt_f:", f"{pi:.2f}", f"{pi:08.3f}", f"{pi:+.1f}")
+    print("fmt_i:", f"{n:05d}", f"{neg:05d}", f"{n:x}", f"{n:04X}", f"{n:b}", f"{n:+d}")
+    print("fmt_s:", f"[{tag:>6}]", f"[{tag:<6}]", f"[{tag:*^6}]", f"{full:.5}")
+
+    // 2. vec * n, n * vec, copy, reverse, clear, index, value-count (and closure-count preserved)
+    let z = [0] * 4
+    let r = 2 * ["a" + "b", "c"]
+    let empty_r = [1, 2] * 0
+    let neg_r = [1, 2] * -3
+    print("vec_mul:", z, r, empty_r, neg_r)
+
+    let mut xs = [10, 20, 30, 20, 40]
+    let cp = xs.copy()
+    print("vec_idx_cnt:", xs.index(20), xs.index(99), xs.count(20), xs.count(|v| v >= 20))
+    xs.reverse()
+    print("vec_rev:", xs, cp)
+    xs.clear()
+    xs.append(99)
+    print("vec_clr:", xs)
+
+    // 3. Pythonic str classification, casing, and removeprefix/removesuffix
+    print("str_is:", "12345".isdigit(), "12a".isdigit(), "".isdigit(), "abcZ".isalpha(), "abc1".isalnum(), " \t\n".isspace())
+    print("str_case:", "hELLo wORld".capitalize(), "hello_nomancry world!".title())
+    print("str_rem:", "prefix_main.nc".removeprefix("prefix_"), "main.nc".removesuffix(".nc"), "main.nc".removeprefix("nope"))
+}
+"#;
+    let file = dir.join("main.nc");
+    std::fs::write(&file, src).unwrap();
+
+    let out = Command::new(nc_bin())
+        .args(["run", file.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "nc run failed:\nstdout: {}\nstderr: {}",
+        stdout_norm(&out),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = stdout_norm(&out);
+    assert!(stdout.contains("fmt_f: 3.14 0003.142 +3.1\n"), "{stdout}");
+    assert!(stdout.contains("fmt_i: 00042 -0007 2a 002A 101010 +42\n"), "{stdout}");
+    assert!(stdout.contains("fmt_s: [    nc] [nc    ] [**nc**] noman\n"), "{stdout}");
+    assert!(stdout.contains("vec_mul: [0, 0, 0, 0] [\"ab\", \"c\", \"ab\", \"c\"] [] []\n"), "{stdout}");
+    assert!(stdout.contains("vec_idx_cnt: 1 -1 2 4\n"), "{stdout}");
+    assert!(stdout.contains("vec_rev: [40, 20, 30, 20, 10] [10, 20, 30, 20, 40]\n"), "{stdout}");
+    assert!(stdout.contains("vec_clr: [99]\n"), "{stdout}");
+    assert!(stdout.contains("str_is: true false false true true true\n"), "{stdout}");
+    assert!(stdout.contains("str_case: Hello world Hello_Nomancry World!\n"), "{stdout}");
+    assert!(stdout.contains("str_rem: main.nc main main.nc\n"), "{stdout}");
+
+    // Negative test 1: immutable vec cannot call reverse()
+    let bad_vec = dir.join("imm_rev.nc");
+    std::fs::write(
+        &bad_vec,
+        "mod bad_rev\nfn main() { let xs = [1, 2]; xs.reverse() }\n",
+    )
+    .unwrap();
+    let bad_out = Command::new(nc_bin())
+        .args(["check", bad_vec.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(!bad_out.status.success(), "immutable vec.reverse must fail");
+    let bad_err = String::from_utf8_lossy(&bad_out.stderr);
+    assert!(bad_err.contains("E203_IMMUTABLE_ASSIGN"), "{bad_err}");
+
+    // Negative test 2: formatting secret[T] in f-string with spec must fail with E216_SECRET_LEAK
+    let bad_sec = dir.join("sec_fmt.nc");
+    std::fs::write(
+        &bad_sec,
+        "mod bad_sfmt\nfn main() { let s: secret[str] = secret(\"top\"); let _x = f\"{s:>10}\" }\n",
+    )
+    .unwrap();
+    let sec_out = Command::new(nc_bin())
+        .args(["check", bad_sec.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(!sec_out.status.success(), "f-string formatting secret must fail");
+    let sec_err = String::from_utf8_lossy(&sec_out.stderr);
+    assert!(sec_err.contains("E216_SECRET_LEAK"), "{sec_err}");
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
