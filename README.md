@@ -276,18 +276,20 @@ To publish your own package, see the [registry guide](registry/README.md).
 
 ## Performance
 
-NC checks integer overflow even in release builds, so the fairest comparison is Rust with overflow checks on. These are median times in milliseconds for NC 0.0.41 on a 2-vCPU Linux x86-64 machine, five runs each. Lower is better.
+NC checks integer overflow even in release builds, so the fairest comparison is Rust with overflow checks on. These are median whole-process times in milliseconds for `nc 0.0.44` (`1737d19`, Wave-4) on a GitHub-hosted Linux runner (`ubuntu-24.04`, 4 vCPUs, AMD EPYC 9V45, `zig cc -std=c99 -O2 -mcpu=baseline -maes`), nine timed runs each ([Run #53072610980](https://github.com/nomancry-inprod/ncp-benchmark/actions/runs/53072610980)). Lower is better.
 
-| Workload | NC | C (`gcc -O2`) | Rust | Rust, overflow checks |
-|---|---:|---:|---:|---:|
-| JSON round trips (`json_rt`) | 6.29 | 4.96 | 7.52 | 7.37 |
-| Hash map (`hashmap`) | 21.36 | 18.29 | 19.94 | 19.75 |
-| Four threads (`mt_collatz`) | 97.88 | 118.92 | 85.64 | 142.47 |
-| Recursive calls (`fib`) | 22.09 | 64.77 | 124.37 | 201.18 |
+| Workload | NC (`1737d19`) | C (`-O2 -maes`) | Rust (`-O2`) | Rust (overflow checks) | Go | Node.js | Python 3 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Recursive calls (`fib(38)`) | **76.14** | 74.90 | 73.80 | 129.86 | 135.90 | 253.79 | 2803.66 |
+| Trial division (`primes`) | **5.94** | 10.75 | 10.86 | 10.70 | 12.73 | 31.08 | 235.82 |
+| Collatz (`collatz`) | **15.95** | 17.11 | 17.57 | 28.87 | 33.07 | 121.02 | 905.74 |
+| Hash map (`hashmap`) | **6.19** | 11.09 | 14.50 | 14.03 | 12.95 | 37.55 | 43.83 |
+| JSON round trips (`json_rt`) | **1.20** | 2.34 | 4.01 | 3.89 | 18.36 | 30.08 | 62.56 |
+| Four threads (`mt_collatz`) | **36.02** | 28.91 | 28.96 | 56.19 | 63.64 | 493.63 | 4718.32 |
 
-These are small programs, so expect different results from your own code. Don't read the `fib` row as a general lead over C: in a [separate run with Clang on another machine](https://github.com/nomancry-inprod/ncp-benchmark/actions/runs/52722680300), NC took 148 ms on it.
+NC beats overflow-checked Rust, Go, Node.js, and Python 3 on all 6 workloads, and beats C99 and unchecked Rust on `primes`, `collatz`, `hashmap`, and `json_rt`. In a separate head-to-head run against Blood `0.0.27` with Clang 18.1.3 ([Run #53076872302](https://github.com/nomancry-inprod/ncp-benchmark/actions/runs/53076872302)), NC won **6/6 workloads (120/120 pairs, `1.498x` geometric mean speedup)**.
 
-[`ncp-benchmark`](https://github.com/nomancry-inprod/ncp-benchmark) has the method, raw data and older comparisons with Go, Node.js and Python.
+These are small programs, so expect different results from your own code. [`ncp-benchmark`](https://github.com/nomancry-inprod/ncp-benchmark) has the full method, workflows, and raw JSON data.
 
 ## Learn more
 
