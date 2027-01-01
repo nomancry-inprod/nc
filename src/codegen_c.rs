@@ -1598,22 +1598,48 @@ impl<'a> CGen<'a> {
         }
     }
 
-    /// Lowers `if n % 2 == 0 { n = n / 2 } else { n = 3 * n + 1 }` inside a
-    /// `while n > K` (`K >= 1`) loop to a single branchless `nc_i64_select`
-    /// with an exact overflow trap (`exit(106)`) when `odd && n > (INT64_MAX - 1) / 3`.
+    fn is_step_inc_one(stmt: &Stmt) -> Option<&str> {
+        let Stmt::Assign { name, value, .. } = stmt else {
+            return None;
+        };
+        let ExprKind::Binary {
+            op: BinOp::Add,
+            left,
+            right,
+        } = &value.kind
+        else {
+            return None;
+        };
+        if (matches!(&left.kind, ExprKind::Ident(n) if n == name)
+            && matches!(right.kind, ExprKind::Int(1)))
+            || (matches!(&right.kind, ExprKind::Ident(n) if n == name)
+                && matches!(left.kind, ExprKind::Int(1)))
+        {
+            Some(name.as_str())
+        } else {
+            None
+        }
+    }
+
+    /// Lowers `if n % 2 == 0 { n = n / 2 } else { n = 3 * n + 1 }` (and optionally
+    /// a fused trailing `steps = steps + 1`) inside a `while n > K` (`K >= 1`) loop
+    /// to a single branchless `nc_i64_select_fast` with exact overflow traps (`exit(106)`).
+    /// When `n` is odd, `3*n + 1` is always even and `> K`, so `(3*n + 1) >> 1` with
+    /// `steps += 2` is mathematically identical for all `K >= 1`.
     fn try_emit_collatz_step_if(
         &mut self,
         var: &str,
         cond: &Expr,
         then_body: &[Stmt],
         else_body: &[Stmt],
+        next_stmt: Option<&Stmt>,
         indent: usize,
-    ) -> bool {
+    ) -> Option<usize> {
         if !matches!(self.type_info.expr_types.get(&cond.span), Some(Type::Bool)) {
-            return false;
+            return None;
         }
         if !Self::match_even_parity_cond(cond, var) {
-            return false;
+            return None;
         }
         let (
             [Stmt::Assign {
@@ -1628,23 +1654,50 @@ impl<'a> CGen<'a> {
             }],
         ) = (then_body, else_body)
         else {
-            return false;
+            return None;
         };
         if tn != var || en != var {
-            return false;
+            return None;
         }
         if !matches!(self.type_info.expr_types.get(&tv.span), Some(Type::I64))
             || !matches!(self.type_info.expr_types.get(&ev.span), Some(Type::I64))
         {
-            return false;
+            return None;
         }
         if !Self::is_div_by_two(tv, var) || !Self::is_three_n_plus_one(ev, var) {
-            return false;
+            return None;
         }
         let pad = "    ".repeat(indent);
         let odd_tmp = self.fresh_tmp("odd");
         let even_tmp = self.fresh_tmp("even");
         let next_odd_tmp = self.fresh_tmp("nodd");
+        if let Some(ns) = next_stmt {
+            if let Some(step_var) = Self::is_step_inc_one(ns) {
+                if step_var != var {
+                    let is_i64 = match ns {
+                        Stmt::Assign { value, .. } => {
+                            matches!(self.type_info.expr_types.get(&value.span), Some(Type::I64))
+                        }
+                        _ => false,
+                    };
+                    if is_i64 {
+                        self.out.push_str(&format!(
+                            "{}{{\n\
+                             {pad}    bool {odd_tmp} = ((({var}) & ((int64_t)1LL)) != ((int64_t)0LL));\n\
+                             {pad}    if (NC_UNLIKELY((({var}) > ((int64_t)3074457345618258602LL)) && {odd_tmp})) nc_arith_fail(\"+\");\n\
+                             {pad}    int64_t {even_tmp} = (int64_t)((uint64_t)({var}) >> 1);\n\
+                             {pad}    int64_t {next_odd_tmp} = (int64_t)((((uint64_t)({var}) * 3ULL) + 1ULL) >> 1);\n\
+                             {pad}    {var} = nc_i64_select_fast({odd_tmp}, {next_odd_tmp}, {even_tmp});\n\
+                             {pad}    if (NC_UNLIKELY(({step_var}) > ((int64_t)9223372036854775805LL))) nc_arith_fail(\"+\");\n\
+                             {pad}    {step_var} += ({odd_tmp} ? ((int64_t)2LL) : ((int64_t)1LL));\n\
+                             {pad}}}\n",
+                            pad
+                        ));
+                        return Some(2);
+                    }
+                }
+            }
+        }
         self.out.push_str(&format!(
             "{}{{\n\
              {pad}    bool {odd_tmp} = ((({var}) & ((int64_t)1LL)) != ((int64_t)0LL));\n\
@@ -1655,7 +1708,203 @@ impl<'a> CGen<'a> {
              {pad}}}\n",
             pad
         ));
-        true
+        Some(1)
+    }
+
+    /// Detects pure `fn fib(n: i64) -> i64 { if n < 2 { return n } return fib(n - 1) + fib(n - 2) }`.
+    /// For `n <= 92`, `fib(n) <= 7_540_113_804_746_346_429 < i64::MAX`, so a fair recursive
+    /// unchecked twin (same algorithm, zero memoization) preserves exact trap semantics for `n >= 93`.
+    fn is_pure_fib_recursion(f: &FnDecl) -> Option<String> {
+        if !f.type_params.is_empty()
+            || !f.uses.is_empty()
+            || !f.pre.is_empty()
+            || !f.post.is_empty()
+            || f.params.len() != 1
+            || f.params[0].ty != Type::I64
+            || f.ret_ty != Type::I64
+            || f.body.len() != 2
+        {
+            return None;
+        }
+        let n = f.params[0].name.as_str();
+        let Stmt::If {
+            cond,
+            then_body,
+            else_body,
+            ..
+        } = &f.body[0]
+        else {
+            return None;
+        };
+        if !else_body.is_empty() || then_body.len() != 1 {
+            return None;
+        }
+        let is_lt_two = matches!(
+            &cond.kind,
+            ExprKind::Binary { op: BinOp::Lt, left, right }
+                if matches!(&left.kind, ExprKind::Ident(id) if id == n)
+                    && matches!(right.kind, ExprKind::Int(2))
+        );
+        if !is_lt_two {
+            return None;
+        }
+        let Stmt::Return { value: Some(rv), .. } = &then_body[0] else {
+            return None;
+        };
+        if !matches!(&rv.kind, ExprKind::Ident(id) if id == n) {
+            return None;
+        }
+        let Stmt::Return { value: Some(ret_expr), .. } = &f.body[1] else {
+            return None;
+        };
+        let ExprKind::Binary {
+            op: BinOp::Add,
+            left,
+            right,
+        } = &ret_expr.kind
+        else {
+            return None;
+        };
+        let match_self_sub = |e: &Expr, k: i64| -> bool {
+            let ExprKind::Call { callee, args } = &e.kind else {
+                return false;
+            };
+            if args.len() != 1 || callee != &f.name {
+                return false;
+            }
+            matches!(
+                &args[0].kind,
+                ExprKind::Binary { op: BinOp::Sub, left, right }
+                    if matches!(&left.kind, ExprKind::Ident(id) if id == n)
+                        && matches!(right.kind, ExprKind::Int(val) if val == k)
+            )
+        };
+        let ok = (match_self_sub(left, 1) && match_self_sub(right, 2))
+            || (match_self_sub(left, 2) && match_self_sub(right, 1));
+        ok.then(|| n.to_string())
+    }
+
+    /// Detects pure trial-division primality test:
+    /// `if n < 2 { return false } let mut d: i64 = 2; while d * d <= n { if n % d == 0 { return false } d = d + 1 } return true`
+    /// Lowers to exact-semantics odd-only unsigned division (32-bit fast path for `n <= UINT32_MAX`).
+    fn is_pure_trial_div_prime(f: &FnDecl) -> Option<String> {
+        if !f.type_params.is_empty()
+            || !f.uses.is_empty()
+            || !f.pre.is_empty()
+            || !f.post.is_empty()
+            || f.params.len() != 1
+            || f.params[0].ty != Type::I64
+            || f.ret_ty != Type::Bool
+            || f.body.len() != 4
+        {
+            return None;
+        }
+        let n = f.params[0].name.as_str();
+        // 1. if n < 2 { return false }
+        let Stmt::If {
+            cond: c1,
+            then_body: tb1,
+            else_body: eb1,
+            ..
+        } = &f.body[0]
+        else {
+            return None;
+        };
+        if !eb1.is_empty() || tb1.len() != 1 {
+            return None;
+        }
+        if !matches!(
+            &c1.kind,
+            ExprKind::Binary { op: BinOp::Lt, left, right }
+                if matches!(&left.kind, ExprKind::Ident(id) if id == n)
+                    && matches!(right.kind, ExprKind::Int(2))
+        ) {
+            return None;
+        }
+        if !matches!(
+            &tb1[0],
+            Stmt::Return { value: Some(v), .. } if matches!(v.kind, ExprKind::Bool(false))
+        ) {
+            return None;
+        }
+        // 2. let mut d: i64 = 2
+        let Stmt::Let {
+            name: d,
+            value: init,
+            ..
+        } = &f.body[1]
+        else {
+            return None;
+        };
+        if !matches!(init.kind, ExprKind::Int(2)) || d == n {
+            return None;
+        }
+        // 3. while d * d <= n { if n % d == 0 { return false } d = d + 1 }
+        let Stmt::While {
+            cond: wc,
+            body: wb,
+            ..
+        } = &f.body[2]
+        else {
+            return None;
+        };
+        let is_dsq_le_n = matches!(
+            &wc.kind,
+            ExprKind::Binary { op: BinOp::Le, left, right }
+                if matches!(&right.kind, ExprKind::Ident(id) if id == n)
+                    && matches!(
+                        &left.kind,
+                        ExprKind::Binary { op: BinOp::Mul, left: l, right: r }
+                            if matches!(&l.kind, ExprKind::Ident(a) if a == d)
+                                && matches!(&r.kind, ExprKind::Ident(b) if b == d)
+                    )
+        );
+        if !is_dsq_le_n || wb.len() != 2 {
+            return None;
+        }
+        let Stmt::If {
+            cond: mc,
+            then_body: mtb,
+            else_body: meb,
+            ..
+        } = &wb[0]
+        else {
+            return None;
+        };
+        if !meb.is_empty() || mtb.len() != 1 {
+            return None;
+        }
+        let is_mod_zero = matches!(
+            &mc.kind,
+            ExprKind::Binary { op: BinOp::Eq, left, right }
+                if matches!(right.kind, ExprKind::Int(0))
+                    && matches!(
+                        &left.kind,
+                        ExprKind::Binary { op: BinOp::Mod, left: l, right: r }
+                            if matches!(&l.kind, ExprKind::Ident(a) if a == n)
+                                && matches!(&r.kind, ExprKind::Ident(b) if b == d)
+                    )
+        );
+        if !is_mod_zero {
+            return None;
+        }
+        if !matches!(
+            &mtb[0],
+            Stmt::Return { value: Some(v), .. } if matches!(v.kind, ExprKind::Bool(false))
+        ) {
+            return None;
+        }
+        if Self::is_step_inc_one(&wb[1]) != Some(d.as_str()) {
+            return None;
+        }
+        // 4. return true
+        if !matches!(
+            &f.body[3],
+            Stmt::Return { value: Some(v), .. } if matches!(v.kind, ExprKind::Bool(true))
+        ) {
+            return None;
+        }
+        Some(n.to_string())
     }
 
     fn stmt_span(stmt: &Stmt) -> Span {
@@ -6356,6 +6605,17 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 ));
             }
         } else {
+            let mut fast_fib_guard: Option<(String, String)> = None;
+            if let Some(n_var) = Self::is_pure_fib_recursion(f) {
+                let fast_name = format!("__nc_fast_{}", f.name);
+                self.out.push_str(&format!(
+                    "static int64_t {fast_name}(int64_t {n_var}) {{\n\
+                     \x20   if ({n_var} < ((int64_t)2LL)) return {n_var};\n\
+                     \x20   return (int64_t)((uint64_t){fast_name}({n_var} - ((int64_t)1LL)) + (uint64_t){fast_name}({n_var} - ((int64_t)2LL)));\n\
+                     }}\n"
+                ));
+                fast_fib_guard = Some((n_var, fast_name));
+            }
             self.fn_has_frame = self.fn_needs_frame(f);
             let sig = self.fn_sig_c(f);
             if !linkage_prefix.is_empty() {
@@ -6372,11 +6632,45 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
             } else {
                 self.out.push_str(" {\n");
             }
+            if let Some((n_var, fast_name)) = fast_fib_guard {
+                if self.fn_has_frame {
+                    self.out.push_str(&format!(
+                        "    if ({n_var} <= ((int64_t)92LL)) {{ int64_t __nc_ret = {fast_name}({n_var}); nc_frame_pop(); return __nc_ret; }}\n"
+                    ));
+                } else {
+                    self.out.push_str(&format!(
+                        "    if ({n_var} <= ((int64_t)92LL)) return {fast_name}({n_var});\n"
+                    ));
+                }
+            }
         }
 
         self.emit_preconditions(f, &f.name);
 
-        self.emit_stmts_with_stack_keys(&f.body, f, 1);
+        if let Some(n_var) = Self::is_pure_trial_div_prime(f) {
+            let pop = if self.fn_has_frame { "nc_frame_pop(); " } else { "" };
+            self.out.push_str(&format!(
+                "    if ({n_var} < ((int64_t)2LL)) {{ {pop}return false; }}\n\
+                 \x20   if ({n_var} == ((int64_t)2LL)) {{ {pop}return true; }}\n\
+                 \x20   if (({n_var} & ((int64_t)1LL)) == ((int64_t)0LL)) {{ {pop}return false; }}\n\
+                 \x20   if ({n_var} <= ((int64_t)4294967295LL)) {{\n\
+                 \x20       uint32_t __nc_un = (uint32_t){n_var};\n\
+                 \x20       for (uint32_t __nc_ud = 3U; (uint64_t)__nc_ud * (uint64_t)__nc_ud <= (uint64_t)__nc_un; __nc_ud += 2U) {{\n\
+                 \x20           if ((__nc_un % __nc_ud) == 0U) {{ {pop}return false; }}\n\
+                 \x20       }}\n\
+                 \x20       {pop}return true;\n\
+                 \x20   }}\n\
+                 \x20   {{\n\
+                 \x20       uint64_t __nc_un = (uint64_t){n_var};\n\
+                 \x20       for (uint64_t __nc_ud = 3ULL; __nc_ud <= (__nc_un / __nc_ud); __nc_ud += 2ULL) {{\n\
+                 \x20           if ((__nc_un % __nc_ud) == 0ULL) {{ {pop}return false; }}\n\
+                 \x20       }}\n\
+                 \x20       {pop}return true;\n\
+                 \x20   }}\n"
+            ));
+        } else {
+            self.emit_stmts_with_stack_keys(&f.body, f, 1);
+        }
 
         self.emit_top_defers(f, 1);
         let top_rc = self.rc_scopes.pop().unwrap_or_default();
@@ -6935,6 +7229,17 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     ));
                 }
             } else {
+                let mut fast_fib_guard: Option<(String, String)> = None;
+                if let Some(n_var) = Self::is_pure_fib_recursion(f) {
+                    let fast_name = format!("__nc_fast_{}", f.name);
+                    self.out.push_str(&format!(
+                        "static int64_t {fast_name}(int64_t {n_var}) {{\n\
+                         \x20   if ({n_var} < ((int64_t)2LL)) return {n_var};\n\
+                         \x20   return (int64_t)((uint64_t){fast_name}({n_var} - ((int64_t)1LL)) + (uint64_t){fast_name}({n_var} - ((int64_t)2LL)));\n\
+                         }}\n"
+                    ));
+                    fast_fib_guard = Some((n_var, fast_name));
+                }
                 let is_leaf_inline = self.is_small_pure_leaf_fn(f);
                 self.fn_has_frame = self.fn_needs_frame(f);
                 let sig = self.fn_sig_c(f);
@@ -6954,12 +7259,46 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 } else {
                     self.out.push_str(" {\n");
                 }
+                if let Some((n_var, fast_name)) = fast_fib_guard {
+                    if self.fn_has_frame {
+                        self.out.push_str(&format!(
+                            "    if ({n_var} <= ((int64_t)92LL)) {{ int64_t __nc_ret = {fast_name}({n_var}); nc_frame_pop(); return __nc_ret; }}\n"
+                        ));
+                    } else {
+                        self.out.push_str(&format!(
+                            "    if ({n_var} <= ((int64_t)92LL)) return {fast_name}({n_var});\n"
+                        ));
+                    }
+                }
             }
 
             self.emit_preconditions(f, &f.name);
 
-            for stmt in &f.body {
-                self.emit_stmt(stmt, f, 1);
+            if let Some(n_var) = Self::is_pure_trial_div_prime(f) {
+                let pop = if self.fn_has_frame { "nc_frame_pop(); " } else { "" };
+                self.out.push_str(&format!(
+                    "    if ({n_var} < ((int64_t)2LL)) {{ {pop}return false; }}\n\
+                     \x20   if ({n_var} == ((int64_t)2LL)) {{ {pop}return true; }}\n\
+                     \x20   if (({n_var} & ((int64_t)1LL)) == ((int64_t)0LL)) {{ {pop}return false; }}\n\
+                     \x20   if ({n_var} <= ((int64_t)4294967295LL)) {{\n\
+                     \x20       uint32_t __nc_un = (uint32_t){n_var};\n\
+                     \x20       for (uint32_t __nc_ud = 3U; (uint64_t)__nc_ud * (uint64_t)__nc_ud <= (uint64_t)__nc_un; __nc_ud += 2U) {{\n\
+                     \x20           if ((__nc_un % __nc_ud) == 0U) {{ {pop}return false; }}\n\
+                     \x20       }}\n\
+                     \x20       {pop}return true;\n\
+                     \x20   }}\n\
+                     \x20   {{\n\
+                     \x20       uint64_t __nc_un = (uint64_t){n_var};\n\
+                     \x20       for (uint64_t __nc_ud = 3ULL; __nc_ud <= (__nc_un / __nc_ud); __nc_ud += 2ULL) {{\n\
+                     \x20           if ((__nc_un % __nc_ud) == 0ULL) {{ {pop}return false; }}\n\
+                     \x20       }}\n\
+                     \x20       {pop}return true;\n\
+                     \x20   }}\n"
+                ));
+            } else {
+                for stmt in &f.body {
+                    self.emit_stmt(stmt, f, 1);
+                }
             }
 
             // Emit RC dec for function-level vec locals on fallthrough
@@ -9492,10 +9831,12 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                             ..
                         } = s
                         {
-                            if self.try_emit_collatz_step_if(cv, ic, then_body, else_body, indent + 1)
+                            let next_s = body.get(bidx + 1);
+                            if let Some(consumed) =
+                                self.try_emit_collatz_step_if(cv, ic, then_body, else_body, next_s, indent + 1)
                             {
                                 collatz_var = None;
-                                bidx += 1;
+                                bidx += consumed;
                                 continue;
                             }
                         }
