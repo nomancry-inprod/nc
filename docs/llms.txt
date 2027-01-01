@@ -1,9 +1,9 @@
-# Nomancry (`nc` v0.0.44)
+# Nomancry (`nc` v0.0.45)
 
 > Systems programming language where every function declares what it can touch. Compiles to strict ISO C99. Zero-dependency Rust compiler with `pre`/`post` contracts, `defer`, `provide { FakeClock }`, and built-in `nc_reflex`, and Pythonic ergonomics (comprehensions, `in`/`not in`, chained comparisons, inline ternary, `elif`, `**`, slicing, `str`/`vec` methods, and builtins) across ISO C99 and WebAssembly.
 
 ## Primary Links
-- [Compiler & Runtime (`nomancry`)](https://github.com/nomancry-inprod/nomancry): Main repository (`v0.0.44`), built-in zero-import stdlib modules, MCP server (`nc mcp`).
+- [Compiler & Runtime (`nomancry`)](https://github.com/nomancry-inprod/nomancry): Main repository (`v0.0.45`), built-in zero-import stdlib modules, MCP server (`nc mcp`).
 - [Signed Package Registry (`registry`)](https://github.com/nomancry-inprod/registry): ML-DSA-65 signed immutable Git package index (58 records / 47 packages).
 - [Installer & GitHub Action (`setup-nc`)](https://github.com/nomancry-inprod/setup-nc): `install.sh`, `install.ps1`, and `audit-pr` capability escalation gate.
 - [AI Agent Skills (`ncp-skills`)](https://github.com/nomancry-inprod/ncp-skills): Installable `SKILL.md` guides for AI coding agents.
@@ -17,7 +17,7 @@
 - [Download & Install](https://nomancry-inprod.github.io/nomancry/download.html): Linux, macOS, Windows, Homebrew, Scoop, Cargo.
 
 ## Reference Infrastructure Stack (`ncp-*`)
-Pure-`.nc` daemons verified on `nc v0.0.44` (zero `FFI`, zero `Proc`):
+Pure-`.nc` daemons verified on `nc v0.0.45` (zero `FFI`, zero `Proc`):
 - `ncp-db` (`:7432`, `v0.9.0`): Multi-model verifiable DB + native PostgreSQL v3 wire server
 - `ncp-broker` (`:7433`, `v1.0.0`): Durable message broker, WAL, pub/sub & DAG engine
 - `ncp-vault` (`:7434`, `v0.2.0`): Secrets & KMS vault with VeilQL and atomic `/compact`

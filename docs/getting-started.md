@@ -6,10 +6,10 @@ title: Quick start
 
 # Quick start
 
-[Download Nomancry](./download.md) and put the executable on your PATH. To compile the compiler from source, install Rust and a C compiler and run the following commands. They build the v0.0.44 release.
+[Download Nomancry](./download.md) and put the executable on your PATH. To compile the compiler from source, install Rust and a C compiler and run the following commands. They build the v0.0.45 release.
 
 ```bash
-git clone --branch v0.0.44 https://github.com/nomancry-inprod/nomancry.git
+git clone --branch v0.0.45 https://github.com/nomancry-inprod/nomancry.git
 cd nomancry
 cargo test --locked --release
 cargo install --locked --path .

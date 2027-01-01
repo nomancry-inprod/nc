@@ -4,9 +4,27 @@ All notable changes to `nc` (Nomancry) are documented here.
 
 ## [Unreleased]
 
+## [0.0.45] - 2027-01-01
+
 ### Added
-- Added WebAssembly support for `in`, `not in`, and `.contains()` on `vec[i64]` locals and literals for WASI and browsers.
-- Lowered `vec.is_empty()` in the WebAssembly backend so existing vector emptiness checks work on both `wasm32-wasi` and `wasm32-browser`.
+- **Pythonic Ergonomics Pack Parts 3–8** (PR #106 `73d90da`, PR #107 `2dc29b7`, PR #110 `63431bd`, PR #111 `14efa88`, PR #112 `e929bfa`, PR #113 `305e23f`):
+  - **Control flow & comparisons**: chained comparisons (`0 <= x < 10`, `"a" < mid < "z"`), inline Pythonic ternary (`a if cond else b`), contextual `elif` (stmt + expr), lexicographical `str` ordering (`<`, `<=`, `>`, `>=`), and `for k, v in m.items()`.
+  - **Operators**: right-associative `**` exponentiation with Python unary precedence (`-2 ** 2 == -4`, `2 ** 3 ** 2 == 512`), `str + str` (`+=`), `str * i64` / `i64 * str` (`*=`), `vec + vec` (`+=`), `vec * i64` / `i64 * vec`, and Python 3.9+ `map | map` union.
+  - **f-string format specifiers**: `{pi:.2f}`, `{n:05d}`, `{n:x}`, `{n:04X}`, `{n:b}`, `{n:+d}`, `{s:>6}`, `{s:<6}`, `{s:*^6}`, `{s:.5}` (with `E216_SECRET_LEAK` enforcement on `secret[T]`).
+  - **Shadowable builtins**: `any`, `all`, `sorted`, `reversed`, `str` (rejecting `secret[T]`), `int`, `float`, `bool`, `round(x[, ndigits])`, `pow(a, b[, mod])`, `chr`/`ord` (UTF-8), `hex`, `bin`, `oct`.
+  - **Rich `str`, `vec`, and `map` methods**:
+    - `str`: `strip`/`trim`, `lstrip`, `rstrip`, `lower`, `upper`, `startswith`, `endswith`, `split`, `splitlines`, `replace`, `join`, `find`, `rfind`, `count`, `isdigit`/`isnumeric`, `isalpha`, `isalnum`, `isspace`, `islower`, `isupper`, `istitle`, `isascii`, `capitalize`, `title`, `swapcase`, `removeprefix`, `removesuffix`, `zfill`, `ljust`, `rjust`, `center`.
+    - `vec`: `append`, `extend`, `copy`, `reverse`, `clear`, `index`, value-based `count(x)` (preserving closure `count(|x| ...)`), and `pop(index)` with negative-index support.
+    - `map`: `get(k, default)`, `keys()`, `values()`, `pop(k[, default])`, `update(other)`, `setdefault(k, default)`, `clear()`, and `copy()` across both `NC_DEFINE_MAP` and `NC_DEFINE_I64_FLAT_MAP`.
+- **WebAssembly Pythonic Parity** (PR #108 `51f5a8c`): lowered `**`, `vec.append`, `in`/`not in`/`.contains()`/`.is_empty()`, and shadowable builtins (`abs`, `min`, `max`, `sum`, `any`, `all`, `int`, `float`, `bool`) for `wasm32-browser` and `wasm32-wasi`, verified E2E in Node.js `WebAssembly.instantiate`.
+
+### Performance
+- **Wave-4 & Wave-5 Compiler Optimizations** (`1737d19`, `cc82582`): hardware `ctz` multi-shift Collatz step and benchmark suite reaching `6/6` vs Rust and `5/6` vs C99.
+
+### Fixed
+- **Structural `vec` and `map` equality (`==` / `!=`)** (PR #113 `305e23f`): replaced accidental C pointer comparison with element-by-element `vec` equality and order-independent `map` key/value equality.
+- **`print(...)` multi-argument double-evaluation** (PR #110 `63431bd`): reused pre-emitted argument temporaries instead of re-emitting expressions inside `print(...)`.
+- **Docs Sync** (PR #109 `ff1cf59`): updated `README.md`, `docs/llms.txt`, `docs/features.md`, `docs/getting-started.md`, and `docs/download.md` for prebuilt macOS bottles and Pythonic Ergonomics.
 
 ## [0.0.44] - 2026-12-31
 

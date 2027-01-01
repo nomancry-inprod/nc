@@ -45,7 +45,7 @@ NC compiles to C99 and runs on Linux, macOS and Windows. It can also target WebA
 | Windows (x86-64, PowerShell) | `irm https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.ps1 \| iex` |
 | macOS | `brew install nomancry-inprod/tap/nc` |
 
-The Linux, macOS and Windows installers verify downloads against published SHA-256 checksums. On Linux and macOS, NC goes in `~/.local/bin`; add that to your `PATH` if it isn't there. Release `v0.0.44` ships prebuilt binaries for Linux (x86-64/arm64), macOS (Apple Silicon/Intel), and Windows (x86-64), including prebuilt Homebrew bottles.
+The Linux, macOS and Windows installers verify downloads against published SHA-256 checksums. On Linux and macOS, NC goes in `~/.local/bin`; add that to your `PATH` if it isn't there. Release `v0.0.45` ships prebuilt binaries for Linux (x86-64/arm64), macOS (Apple Silicon/Intel), and Windows (x86-64), including prebuilt Homebrew bottles.
 
 You also need a C compiler for `run`, `build`, `test` and `fuzz`: Clang, GCC, MSVC or [Zig](https://ziglang.org/download/). Set `CC` to choose one, and run `nc doctor` to check your setup. `check`, `audit` and `fmt` work without one.
 
@@ -53,7 +53,7 @@ You also need a C compiler for `run`, `build`, `test` and `fuzz`: Clang, GCC, MS
 <summary>Other ways to install</summary>
 
 - **Scoop, on Windows:** `scoop bucket add nomancry-inprod https://github.com/nomancry-inprod/scoop-bucket`, then `scoop install nc`
-- **Cargo, on any platform:** `cargo install --locked --git https://github.com/nomancry-inprod/nomancry --tag v0.0.44 nc`
+- **Cargo, on any platform:** `cargo install --locked --git https://github.com/nomancry-inprod/nomancry --tag v0.0.45 nc`
 - **Direct download:** [GitHub Releases](https://github.com/nomancry-inprod/nomancry/releases/latest)
 - **GitHub Actions:** `uses: nomancry-inprod/setup-nc@main` on Linux, macOS or Windows runners. See the [action's options](https://github.com/nomancry-inprod/setup-nc).
 - **VS Code:** download the `.vsix` from [Releases](https://github.com/nomancry-inprod/nomancry/releases/latest). See the [extension guide](editors/vscode/README.md).

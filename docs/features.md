@@ -1,13 +1,13 @@
 ---
 layout: portal
 nav: features
-title: Features (v0.0.44)
-description: Static capabilities, defer, provide handlers, linear types, AVX2 performance, and AI-native tooling in Nomancry v0.0.44.
+title: Features (v0.0.45)
+description: Static capabilities, defer, provide handlers, linear types, AVX2 performance, and AI-native tooling in Nomancry v0.0.45.
 ---
 
 <div class="box">
   <div class="box-head green">
-    <span>Key Features — Nomancry v0.0.44</span>
+    <span>Key Features — Nomancry v0.0.45</span>
     <span style="font-size:11px;font-weight:normal;">Zero GC &bull; Zero External Rust Crates</span>
   </div>
   <div class="box-body">
