@@ -2802,6 +2802,34 @@ static inline bool nc_str_isupper(nc_str s) {
     return has_cased;
 }
 
+static inline bool nc_str_istitle(nc_str s) {
+    if (!s || s[0] == '\0') return false;
+    bool prev_cased = false;
+    bool has_cased = false;
+    for (const unsigned char* p = (const unsigned char*)s; *p; p++) {
+        if (*p >= 'A' && *p <= 'Z') {
+            if (prev_cased) return false;
+            prev_cased = true;
+            has_cased = true;
+        } else if (*p >= 'a' && *p <= 'z') {
+            if (!prev_cased) return false;
+            prev_cased = true;
+            has_cased = true;
+        } else {
+            prev_cased = false;
+        }
+    }
+    return has_cased;
+}
+
+static inline bool nc_str_isascii(nc_str s) {
+    if (!s) return true;
+    for (const unsigned char* p = (const unsigned char*)s; *p; p++) {
+        if (*p >= 0x80u) return false;
+    }
+    return true;
+}
+
 static inline nc_str nc_str_swapcase(nc_str s) {
     if (!s) return "";
     size_t n = nc_str_len_fast(s);

@@ -2702,6 +2702,18 @@ impl<'a> Parser<'a> {
                 self.expect(TokenKind::In, "'in'");
                 let raw_iter = self.parse_expr_no_struct()?;
                 let iter = self.desugar_range_call(raw_iter);
+                let iter = if val_var.is_some() {
+                    match iter.kind {
+                        ExprKind::MethodCall { receiver, ref method, ref args }
+                            if method == "items" && args.is_empty() =>
+                        {
+                            *receiver
+                        }
+                        _ => iter,
+                    }
+                } else {
+                    iter
+                };
                 let invariants = self.parse_loop_invariants()?;
                 let body = self.parse_block().unwrap_or_default();
 

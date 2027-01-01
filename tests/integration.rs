@@ -9428,3 +9428,86 @@ fn main() uses [IO] {
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn pythonic_ergonomics_part8_struct_eq_str_ord_map_union_items() {
+    let dir = std::env::temp_dir().join("nc_pythonic_ergo_part8");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let src = r#"mod py_erg8
+
+fn main() uses [IO] {
+    // 1. Structural equality `==` / `!=` on vec[T] (i64 and heap str)
+    let v1 = [1, 2, 3]
+    let v2 = [1, 2] + [3]
+    let v3 = [1, 2, 4]
+    let sv1 = ["hello", "nc"]
+    let sv2 = ["hel" + "lo", "n" + "c"]
+    print("veq:", v1 == v2, v1 != v3, v1 == v3, sv1 == sv2, sv1 != ["other"])
+
+    // 2. Structural equality `==` / `!=` on map[K, V] (order-independent, str-map and i64-map)
+    let m1 = {"a": 1, "b": 2}
+    let m2 = {"b": 2, "a": 1}
+    let m3 = {"a": 1, "b": 3}
+    let im1 = {1: 10, 2: 20}
+    let im2 = {2: 20, 1: 10}
+    print("meq:", m1 == m2, m1 != m3, m1 == m3, im1 == im2)
+
+    // 3. Lexicographical str ordering `<`, `<=`, `>`, `>=` (including chained comparison!)
+    let mid = "mango"
+    print("sord:", "apple" < "banana", "banana" > "apple", "abc" <= "abc", "a" < mid < "z", "z" < mid)
+
+    // 4. Python 3.9+ map | map union (non-mutating, right overrides left)
+    let base = {"host": "localhost", "port": "8080"}
+    let ovr = {"port": "9090", "tls": "on"}
+    let merged = base | ovr
+    let exp_merged = {"host": "localhost", "port": "9090", "tls": "on"}
+    print("muni:", merged == exp_merged, base.get("port", ""), merged.get("port", ""))
+
+    let im_a = {1: 10, 2: 20}
+    let im_b = {2: 25, 3: 30}
+    let im_u = im_a | im_b
+    let im_exp = {1: 10, 2: 25, 3: 30}
+    print("imuni:", im_u == im_exp)
+
+    // 5. `for k, v in m.items()` and `for (k, v) in m.items()`
+    let mut sum_v: i64 = 0
+    for k, v in m1.items() {
+        if k == "a" || k == "b" {
+            sum_v += v
+        }
+    }
+    let mut sum_i: i64 = 0
+    for (ik, iv) in im1.items() {
+        sum_i += ik + iv
+    }
+    print("items:", sum_v, sum_i)
+
+    // 6. str.istitle(), str.isnumeric(), str.isascii()
+    print("spred:", "Hello World".istitle(), "Hello world".istitle(), "12345".isnumeric(), "hello!".isascii(), "สวัสดี".isascii())
+}
+"#;
+    let file = dir.join("main.nc");
+    std::fs::write(&file, src).unwrap();
+
+    let out = Command::new(nc_bin())
+        .args(["run", file.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "nc run failed:\nstdout: {}\nstderr: {}",
+        stdout_norm(&out),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = stdout_norm(&out);
+    assert!(stdout.contains("veq: true true false true true\n"), "{stdout}");
+    assert!(stdout.contains("meq: true true false true\n"), "{stdout}");
+    assert!(stdout.contains("sord: true true true true false\n"), "{stdout}");
+    assert!(stdout.contains("muni: true 8080 9090\n"), "{stdout}");
+    assert!(stdout.contains("imuni: true\n"), "{stdout}");
+    assert!(stdout.contains("items: 3 33\n"), "{stdout}");
+    assert!(stdout.contains("spred: true false true true false\n"), "{stdout}");
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
