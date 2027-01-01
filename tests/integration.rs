@@ -9360,3 +9360,71 @@ fn main() uses [IO] {
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn pythonic_ergonomics_part7_numeric_char_builtins_str_and_containers() {
+    let dir = std::env::temp_dir().join("nc_pythonic_ergo_part7");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let src = r#"mod py_erg7
+
+fn main() uses [IO] {
+    // 1. round, pow (2-arg & 3-arg modpow), chr, ord, hex, bin, oct
+    print("round:", round(3.6), round(3.4), round(-2.7), f"{round(3.14159, 2):.2f}", round(3.14159, 2) == 3.14)
+    print("pow:", pow(2, 10), pow(2.0, -1.0), pow(2, 10, 1000), pow(3, 13, 1000000007))
+    print("char:", chr(65), chr(97), ord("A"), ord("z"), ord(""))
+    print("radix:", hex(42), hex(-42), bin(42), bin(0), oct(42))
+
+    // 2. str: splitlines, zfill, ljust, rjust, center, rfind, islower, isupper, swapcase
+    print("lines:", "a\nb\r\nc\rd".splitlines())
+    let hi = "hi"
+    print("pad:", "42".zfill(5), "-42".zfill(5), f"[{hi.ljust(5)}]", f"[{hi.rjust(5)}]", f"[{hi.center(6)}]")
+    print("rfind:", "banana".rfind("na"), "banana".rfind("xyz"), "abc".rfind(""))
+    print("case:", "abc1".islower(), "Abc".islower(), "123".islower(), "ABC1".isupper(), "HeLLo!".swapcase())
+
+    // 3. vec.pop(index) (positive, negative, OOB) & map.copy() (str-map and i64-map)
+    let mut xs = ["a" + "1", "b" + "2", "c" + "3", "d" + "4"]
+    let p0 = match xs.pop(0) { Some(v) => v, None => "none" }
+    let plast = match xs.pop(-1) { Some(v) => v, None => "none" }
+    let poob = match xs.pop(99) { Some(v) => v, None => "none" }
+    print("vpop:", p0, plast, poob, xs)
+
+    let mut m = {"x": 1, "y": 2}
+    let m2 = m.copy()
+    m.set("x", 99)
+    print("mcopy:", m.get("x", 0), m2.get("x", 0), m2.len())
+
+    let mut im = {1: 10, 2: 20}
+    let im2 = im.copy()
+    im.set(1, 999)
+    print("imcopy:", im.get(1, 0), im2.get(1, 0), im2.len())
+}
+"#;
+    let file = dir.join("main.nc");
+    std::fs::write(&file, src).unwrap();
+
+    let out = Command::new(nc_bin())
+        .args(["run", file.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "nc run failed:\nstdout: {}\nstderr: {}",
+        stdout_norm(&out),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = stdout_norm(&out);
+    assert!(stdout.contains("round: 4 3 -3 3.14 true\n"), "{stdout}");
+    assert!(stdout.contains("pow: 1024 0.5 24 1594323\n"), "{stdout}");
+    assert!(stdout.contains("char: A a 65 122 -1\n"), "{stdout}");
+    assert!(stdout.contains("radix: 0x2a -0x2a 0b101010 0b0 0o52\n"), "{stdout}");
+    assert!(stdout.contains("lines: [\"a\", \"b\", \"c\", \"d\"]\n"), "{stdout}");
+    assert!(stdout.contains("pad: 00042 -0042 [hi   ] [   hi] [  hi  ]\n"), "{stdout}");
+    assert!(stdout.contains("rfind: 4 -1 3\n"), "{stdout}");
+    assert!(stdout.contains("case: true false false true hEllO!\n"), "{stdout}");
+    assert!(stdout.contains("vpop: a1 d4 none [\"b2\", \"c3\"]\n"), "{stdout}");
+    assert!(stdout.contains("mcopy: 99 1 2\n"), "{stdout}");
+    assert!(stdout.contains("imcopy: 999 10 2\n"), "{stdout}");
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
