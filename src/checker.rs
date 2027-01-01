@@ -6871,7 +6871,19 @@ impl<'a> FnChecker<'a> {
                         }
                     }
                     BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Mod => {
-                        if matches!(lt, Type::F32 | Type::F64)
+                        if matches!(op, BinOp::Add) && lt == Type::Str && rt == Type::Str {
+                            Some(Type::Str)
+                        } else if matches!(op, BinOp::Add)
+                            && matches!(&lt, Type::Vec(_))
+                            && lt == rt
+                        {
+                            Some(lt)
+                        } else if matches!(op, BinOp::Mul)
+                            && ((lt == Type::Str && rt == Type::I64)
+                                || (lt == Type::I64 && rt == Type::Str))
+                        {
+                            Some(Type::Str)
+                        } else if matches!(lt, Type::F32 | Type::F64)
                             && lt == rt
                             && !matches!(op, BinOp::Mod)
                         {
@@ -9225,14 +9237,152 @@ impl<'a> FnChecker<'a> {
                         Some(Type::Unit)
                     }
                     (Type::Map(kt, vt), "get") => {
-                        if args.len() != 1 {
-                            self.err(expr.span, "E205_ARITY_MISMATCH", "map.get(k) expects 1 argument");
-                        } else if let Some(ak) = self.check_expr(&args[0], Some(kt)) {
-                            if ak != **kt {
-                                self.err(args[0].span, "E202_TYPE_MISMATCH", format!("map.get() key expects {}, got {}", kt.display(), ak.display()));
+                        if args.len() == 1 {
+                            if let Some(ak) = self.check_expr(&args[0], Some(kt)) {
+                                if ak != **kt {
+                                    self.err(args[0].span, "E202_TYPE_MISMATCH", format!("map.get() key expects {}, got {}", kt.display(), ak.display()));
+                                }
+                            }
+                            Some(Type::Opt(vt.clone()))
+                        } else if args.len() == 2 {
+                            if let Some(ak) = self.check_expr(&args[0], Some(kt)) {
+                                if ak != **kt {
+                                    self.err(args[0].span, "E202_TYPE_MISMATCH", format!("map.get() key expects {}, got {}", kt.display(), ak.display()));
+                                }
+                            }
+                            if let Some(av) = self.check_expr(&args[1], Some(vt)) {
+                                if av != **vt {
+                                    self.err(args[1].span, "E202_TYPE_MISMATCH", format!("map.get() default expects {}, got {}", vt.display(), av.display()));
+                                }
+                            }
+                            Some((**vt).clone())
+                        } else {
+                            self.err(expr.span, "E205_ARITY_MISMATCH", "map.get() expects 1 or 2 arguments");
+                            Some(Type::Opt(vt.clone()))
+                        }
+                    }
+                    (Type::Map(kt, _), "keys") => {
+                        if !args.is_empty() {
+                            self.err(expr.span, "E205_ARITY_MISMATCH", "map.keys() expects 0 arguments");
+                        }
+                        Some(Type::Vec(kt.clone()))
+                    }
+                    (Type::Map(_, vt), "values") => {
+                        if !args.is_empty() {
+                            self.err(expr.span, "E205_ARITY_MISMATCH", "map.values() expects 0 arguments");
+                        }
+                        Some(Type::Vec(vt.clone()))
+                    }
+                    (Type::Map(kt, vt), "pop") => {
+                        self.check_recursive_receiver(receiver, &recv_ty, "pop");
+                        if let ExprKind::Ident(mname) = &receiver.kind {
+                            if let Some(info) = self.lookup_var(mname) {
+                                if !info.mutable {
+                                    self.err_patch(
+                                        expr.span,
+                                        "E203_IMMUTABLE_ASSIGN",
+                                        format!("cannot call pop() on immutable map '{}'", mname),
+                                        format!("declare with 'let mut {} = ...'", mname),
+                                    );
+                                }
                             }
                         }
-                        Some(Type::Opt(vt.clone()))
+                        if args.len() == 1 {
+                            if let Some(ak) = self.check_expr(&args[0], Some(kt)) {
+                                if ak != **kt {
+                                    self.err(args[0].span, "E202_TYPE_MISMATCH", format!("map.pop() key expects {}, got {}", kt.display(), ak.display()));
+                                }
+                            }
+                            Some(Type::Opt(vt.clone()))
+                        } else if args.len() == 2 {
+                            if let Some(ak) = self.check_expr(&args[0], Some(kt)) {
+                                if ak != **kt {
+                                    self.err(args[0].span, "E202_TYPE_MISMATCH", format!("map.pop() key expects {}, got {}", kt.display(), ak.display()));
+                                }
+                            }
+                            if let Some(av) = self.check_expr(&args[1], Some(vt)) {
+                                if av != **vt {
+                                    self.err(args[1].span, "E202_TYPE_MISMATCH", format!("map.pop() default expects {}, got {}", vt.display(), av.display()));
+                                }
+                            }
+                            Some((**vt).clone())
+                        } else {
+                            self.err(expr.span, "E205_ARITY_MISMATCH", "map.pop() expects 1 or 2 arguments");
+                            Some(Type::Opt(vt.clone()))
+                        }
+                    }
+                    (Type::Map(kt, vt), "update") => {
+                        self.check_recursive_receiver(receiver, &recv_ty, "update");
+                        if let ExprKind::Ident(mname) = &receiver.kind {
+                            if let Some(info) = self.lookup_var(mname) {
+                                if !info.mutable {
+                                    self.err_patch(
+                                        expr.span,
+                                        "E203_IMMUTABLE_ASSIGN",
+                                        format!("cannot call update() on immutable map '{}'", mname),
+                                        format!("declare with 'let mut {} = ...'", mname),
+                                    );
+                                }
+                            }
+                        }
+                        let expected_other = Type::Map(kt.clone(), vt.clone());
+                        if args.len() != 1 {
+                            self.err(expr.span, "E205_ARITY_MISMATCH", "map.update(other) expects 1 argument");
+                        } else if let Some(ao) = self.check_expr(&args[0], Some(&expected_other)) {
+                            if ao != expected_other {
+                                self.err(args[0].span, "E202_TYPE_MISMATCH", format!("map.update() expects {}, got {}", expected_other.display(), ao.display()));
+                            }
+                        }
+                        Some(Type::Unit)
+                    }
+                    (Type::Map(_, _), "clear") => {
+                        self.check_recursive_receiver(receiver, &recv_ty, "clear");
+                        if let ExprKind::Ident(mname) = &receiver.kind {
+                            if let Some(info) = self.lookup_var(mname) {
+                                if !info.mutable {
+                                    self.err_patch(
+                                        expr.span,
+                                        "E203_IMMUTABLE_ASSIGN",
+                                        format!("cannot call clear() on immutable map '{}'", mname),
+                                        format!("declare with 'let mut {} = ...'", mname),
+                                    );
+                                }
+                            }
+                        }
+                        if !args.is_empty() {
+                            self.err(expr.span, "E205_ARITY_MISMATCH", "map.clear() expects 0 arguments");
+                        }
+                        Some(Type::Unit)
+                    }
+                    (Type::Map(kt, vt), "setdefault") => {
+                        self.check_recursive_receiver(receiver, &recv_ty, "setdefault");
+                        if let ExprKind::Ident(mname) = &receiver.kind {
+                            if let Some(info) = self.lookup_var(mname) {
+                                if !info.mutable {
+                                    self.err_patch(
+                                        expr.span,
+                                        "E203_IMMUTABLE_ASSIGN",
+                                        format!("cannot call setdefault() on immutable map '{}'", mname),
+                                        format!("declare with 'let mut {} = ...'", mname),
+                                    );
+                                }
+                            }
+                        }
+                        if args.len() != 2 {
+                            self.err(expr.span, "E205_ARITY_MISMATCH", "map.setdefault(k, default) expects 2 arguments");
+                        } else {
+                            if let Some(ak) = self.check_expr(&args[0], Some(kt)) {
+                                if ak != **kt {
+                                    self.err(args[0].span, "E202_TYPE_MISMATCH", format!("map.setdefault() key expects {}, got {}", kt.display(), ak.display()));
+                                }
+                            }
+                            if let Some(av) = self.check_expr(&args[1], Some(vt)) {
+                                if av != **vt {
+                                    self.err(args[1].span, "E202_TYPE_MISMATCH", format!("map.setdefault() default expects {}, got {}", vt.display(), av.display()));
+                                }
+                            }
+                        }
+                        Some((**vt).clone())
                     }
                     (Type::Map(kt, _), "has" | "contains") => {
                         if args.len() != 1 {

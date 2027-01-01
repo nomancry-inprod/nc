@@ -8538,7 +8538,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
             ExprKind::Call { callee, .. } => {
                 matches!(callee.as_str(), "trust" | "declassify" | "settle")
             }
-            ExprKind::MethodCall { method, .. } => matches!(method.as_str(), "get" | "at"),
+            ExprKind::MethodCall { method, args, .. } => (method == "get" && args.len() == 1) || method == "at",
             ExprKind::Try(inner) => Self::is_borrowed_alias(&inner.kind),
             _ => false,
         }
@@ -11558,6 +11558,40 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 let lc = self.emit_expr(left, f, indent, prelude);
                 let rc = self.emit_expr(right, f, indent, prelude);
                 let lt = self.type_info.expr_types.get(&left.span).cloned();
+                let rt = self.type_info.expr_types.get(&right.span).cloned();
+                if *op == BinOp::Add && matches!((lt.as_ref(), rt.as_ref()), (Some(Type::Str), Some(Type::Str))) {
+                    let lc = self.maybe_materialize_temp(left, lc, indent, prelude);
+                    let rc = self.maybe_materialize_temp(right, rc, indent, prelude);
+                    return format!("nc_str_concat({}, {})", lc, rc);
+                }
+                if *op == BinOp::Mul {
+                    if matches!((lt.as_ref(), rt.as_ref()), (Some(Type::Str), Some(Type::I64))) {
+                        let lc = self.maybe_materialize_temp(left, lc, indent, prelude);
+                        return format!("nc_str_repeat({}, {})", lc, rc);
+                    }
+                    if matches!((lt.as_ref(), rt.as_ref()), (Some(Type::I64), Some(Type::Str))) {
+                        let rc = self.maybe_materialize_temp(right, rc, indent, prelude);
+                        return format!("nc_str_repeat({}, {})", rc, lc);
+                    }
+                }
+                if *op == BinOp::Add {
+                    if let (Some(lty @ Type::Vec(_)), Some(rty)) = (lt.as_ref(), rt.as_ref()) {
+                        if lty == rty {
+                            let lc = self.maybe_materialize_temp(left, lc, indent, prelude);
+                            let rc = self.maybe_materialize_temp(right, rc, indent, prelude);
+                            let vc = self.c_type(lty);
+                            let ltmp = self.fresh_tmp("vcat_l");
+                            let rtmp = self.fresh_tmp("vcat_r");
+                            let out = self.fresh_tmp("vcat_o");
+                            let idx = self.fresh_tmp("vcat_i");
+                            prelude.push_str(&format!(
+                                "{pad}{vc} {out} = {vc}_new(); {{ {vc} {ltmp} = {lc}; {vc} {rtmp} = {rc}; for (int64_t {idx} = 0; {ltmp} && {idx} < {ltmp}->len; {idx}++) {{ {out} = {vc}_push({out}, {ltmp}->data[{idx}]); }} for (int64_t {idx} = 0; {rtmp} && {idx} < {rtmp}->len; {idx}++) {{ {out} = {vc}_push({out}, {rtmp}->data[{idx}]); }} }}
+"
+                            ));
+                            return out;
+                        }
+                    }
+                }
                 if let Some(lty) = lt.as_ref() {
                     let int_tag = match lty {
                         Type::I64 => Some("i64"),
@@ -12660,10 +12694,9 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                                 "{pad}if (nc_strbuf_push(&{sb}, \" \", 1u) != 0) nc_oom();\n"
                             ));
                         }
-                        let raw_c = self.emit_expr(a, f, indent, prelude);
-                        let val_c = self.maybe_materialize_temp(a, raw_c, indent, prelude);
+                        let val_c = &ac[i];
                         let ty = self.type_info.expr_types.get(&a.span).cloned();
-                        self.emit_strbuf_append_val(&sb, &val_c, ty.as_ref(), false, indent, prelude);
+                        self.emit_strbuf_append_val(&sb, val_c, ty.as_ref(), false, indent, prelude);
                     }
                     prelude.push_str(&format!(
                         "{pad}{{ nc_str {out} = nc_strbuf_finish_own(&{sb}); nc_strbuf_free(&{sb}); {pfn}({out}); nc_str_dec({out}); }}\n"
@@ -13555,6 +13588,161 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     (Type::Map(_, _), "len") => {
                         let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
                         format!("{}_len({})", self.c_type(&recv_ty), rc)
+                    }
+                    (Type::Map(_k_ty, v_ty), "get") if args.len() == 2 => {
+                        let mc = self.c_type(&recv_ty);
+                        let vc = self.c_type(v_ty);
+                        let opt_c = self.c_type(&Type::Opt(v_ty.clone()));
+                        let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        let raw_kc = self.emit_expr(&args[0], f, indent, prelude);
+                        let kc = self.maybe_materialize_temp(&args[0], raw_kc, indent, prelude);
+                        let raw_dc = self.emit_expr(&args[1], f, indent, prelude);
+                        let dc = self.maybe_materialize_temp(&args[1], raw_dc, indent, prelude);
+                        let otmp = self.fresh_tmp("mget2_o");
+                        let rtmp = self.fresh_tmp("mget2_r");
+                        let inc_stmt = if self.is_managed_ty(v_ty) {
+                            format!("{vc}_inc({rtmp}); ")
+                        } else {
+                            String::new()
+                        };
+                        prelude.push_str(&format!(
+                            "{pad}{opt_c} {otmp} = {mc}_get({rc}, {kc}); {vc} {rtmp} = {otmp}.is_some ? {otmp}.value : ({dc}); {inc_stmt}
+"
+                        ));
+                        rtmp
+                    }
+                    (Type::Map(k_ty, v_ty), "keys") => {
+                        let mc = self.c_type(&recv_ty);
+                        let kvec_ty = Type::Vec(k_ty.clone());
+                        let kvc = self.c_type(&kvec_ty);
+                        let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        let mtmp = self.fresh_tmp("mkeys_m");
+                        let out = self.fresh_tmp("mkeys_o");
+                        let idx = self.fresh_tmp("mkeys_i");
+                        let is_i64_flat = !self.type_graph.is_deep(&recv_ty)
+                            && matches!((k_ty.as_ref(), v_ty.as_ref()), (Type::I64, Type::I64));
+                        let k_expr = if is_i64_flat {
+                            format!("{mtmp}->slots[{mtmp}->order[{idx}]].key")
+                        } else {
+                            format!("{mtmp}->entries[{idx}].key")
+                        };
+                        prelude.push_str(&format!(
+                            "{pad}{kvc} {out} = {kvc}_new(); {{ {mc} {mtmp} = {rc}; for (int64_t {idx} = 0; {mtmp} && {idx} < {mtmp}->len; {idx}++) {{ {out} = {kvc}_push({out}, {k_expr}); }} }}
+"
+                        ));
+                        out
+                    }
+                    (Type::Map(k_ty, v_ty), "values") => {
+                        let mc = self.c_type(&recv_ty);
+                        let vvec_ty = Type::Vec(v_ty.clone());
+                        let vvc = self.c_type(&vvec_ty);
+                        let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        let mtmp = self.fresh_tmp("mvals_m");
+                        let out = self.fresh_tmp("mvals_o");
+                        let idx = self.fresh_tmp("mvals_i");
+                        let is_i64_flat = !self.type_graph.is_deep(&recv_ty)
+                            && matches!((k_ty.as_ref(), v_ty.as_ref()), (Type::I64, Type::I64));
+                        let v_expr = if is_i64_flat {
+                            format!("{mtmp}->slots[{mtmp}->order[{idx}]].val")
+                        } else {
+                            format!("{mtmp}->entries[{idx}].val")
+                        };
+                        prelude.push_str(&format!(
+                            "{pad}{vvc} {out} = {vvc}_new(); {{ {mc} {mtmp} = {rc}; for (int64_t {idx} = 0; {mtmp} && {idx} < {mtmp}->len; {idx}++) {{ {out} = {vvc}_push({out}, {v_expr}); }} }}
+"
+                        ));
+                        out
+                    }
+                    (Type::Map(_, v_ty), "pop") if args.len() == 2 => {
+                        let mc = self.c_type(&recv_ty);
+                        let vc = self.c_type(v_ty);
+                        let opt_c = self.c_type(&Type::Opt(v_ty.clone()));
+                        let raw_kc = self.emit_expr(&args[0], f, indent, prelude);
+                        let kc = self.maybe_materialize_temp(&args[0], raw_kc, indent, prelude);
+                        let raw_dc = self.emit_expr(&args[1], f, indent, prelude);
+                        let dc = self.maybe_materialize_temp(&args[1], raw_dc, indent, prelude);
+                        let otmp = self.fresh_tmp("mpop2_o");
+                        let rtmp = self.fresh_tmp("mpop2_r");
+                        let inc_default = if self.is_managed_ty(v_ty) {
+                            format!("{vc}_inc({rtmp}); ")
+                        } else {
+                            String::new()
+                        };
+                        prelude.push_str(&format!(
+                            "{pad}{opt_c} {otmp} = {mc}_remove(&{rc}, {kc}); {vc} {rtmp}; if ({otmp}.is_some) {{ {rtmp} = {otmp}.value; }} else {{ {rtmp} = {dc}; {inc_default}}}
+"
+                        ));
+                        rtmp
+                    }
+                    (Type::Map(_, _), "pop") => {
+                        let kc = self.emit_expr(&args[0], f, indent, prelude);
+                        let kc = self.maybe_materialize_temp(&args[0], kc, indent, prelude);
+                        format!("{}_remove(&{}, {})", self.c_type(&recv_ty), rc, kc)
+                    }
+                    (Type::Map(k_ty, v_ty), "update") => {
+                        let mc = self.c_type(&recv_ty);
+                        let raw_o = self.emit_expr(&args[0], f, indent, prelude);
+                        let oc = self.maybe_materialize_temp(&args[0], raw_o, indent, prelude);
+                        let rtmp = self.fresh_tmp("mupd_r");
+                        let otmp = self.fresh_tmp("mupd_o");
+                        let idx = self.fresh_tmp("mupd_i");
+                        let is_i64_flat = !self.type_graph.is_deep(&recv_ty)
+                            && matches!((k_ty.as_ref(), v_ty.as_ref()), (Type::I64, Type::I64));
+                        let (k_expr, v_expr) = if is_i64_flat {
+                            (
+                                format!("{otmp}->slots[{otmp}->order[{idx}]].key"),
+                                format!("{otmp}->slots[{otmp}->order[{idx}]].val"),
+                            )
+                        } else {
+                            (
+                                format!("{otmp}->entries[{idx}].key"),
+                                format!("{otmp}->entries[{idx}].val"),
+                            )
+                        };
+                        let writeback = if matches!(receiver.kind, ExprKind::Ident(_) | ExprKind::FieldAccess { .. }) {
+                            format!("{rc} = {rtmp};")
+                        } else {
+                            format!("(void){rtmp};")
+                        };
+                        prelude.push_str(&format!(
+                            "{pad}{{ {mc} {rtmp} = {rc}; {mc} {otmp} = {oc}; if ({rtmp} != {otmp}) {{ for (int64_t {idx} = 0; {otmp} && {idx} < {otmp}->len; {idx}++) {{ {rtmp} = {mc}_set({rtmp}, {k_expr}, {v_expr}); }} }} {writeback} }}
+"
+                        ));
+                        "((void)0)".to_string()
+                    }
+                    (Type::Map(_, _), "clear") => {
+                        let mc = self.c_type(&recv_ty);
+                        if matches!(receiver.kind, ExprKind::Ident(_) | ExprKind::FieldAccess { .. }) {
+                            prelude.push_str(&format!("{pad}{mc}_dec({rc}); {rc} = {mc}_new();
+"));
+                        }
+                        "((void)0)".to_string()
+                    }
+                    (Type::Map(_, v_ty), "setdefault") => {
+                        let mc = self.c_type(&recv_ty);
+                        let vc = self.c_type(v_ty);
+                        let opt_c = self.c_type(&Type::Opt(v_ty.clone()));
+                        let raw_kc = self.emit_expr(&args[0], f, indent, prelude);
+                        let kc = self.maybe_materialize_temp(&args[0], raw_kc, indent, prelude);
+                        let raw_dc = self.emit_expr(&args[1], f, indent, prelude);
+                        let dc = self.maybe_materialize_temp(&args[1], raw_dc, indent, prelude);
+                        let otmp = self.fresh_tmp("msd_o");
+                        let rtmp = self.fresh_tmp("msd_r");
+                        let inc_stmt = if self.is_managed_ty(v_ty) {
+                            format!("{vc}_inc({rtmp}); ")
+                        } else {
+                            String::new()
+                        };
+                        let set_stmt = if matches!(receiver.kind, ExprKind::Ident(_) | ExprKind::FieldAccess { .. }) {
+                            format!("{rc} = {mc}_set({rc}, {kc}, {dc}); ")
+                        } else {
+                            format!("(void){mc}_set({rc}, {kc}, {dc}); ")
+                        };
+                        prelude.push_str(&format!(
+                            "{pad}{opt_c} {otmp} = {mc}_get({rc}, {kc}); {vc} {rtmp}; if ({otmp}.is_some) {{ {rtmp} = {otmp}.value; {inc_stmt}}} else {{ {set_stmt}{rtmp} = {dc}; {inc_stmt}}}
+"
+                        ));
+                        rtmp
                     }
                     (Type::Map(k_ty, v_ty), "get") => {
                         let mc = self.c_type(&recv_ty);
