@@ -11672,6 +11672,105 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                         return format!("({negate}{}_eq({lc}, {rc}))", self.c_type(ty));
                     }
                 }
+                if *op == BinOp::BitOr {
+                    if let (Some(mty @ Type::Map(k_ty, v_ty)), Some(rty)) = (lt.as_ref(), rt.as_ref()) {
+                        if mty == rty {
+                            let lc = self.maybe_materialize_temp(left, lc, indent, prelude);
+                            let rc = self.maybe_materialize_temp(right, rc, indent, prelude);
+                            let mc = self.c_type(mty);
+                            let ltmp = self.fresh_tmp("muni_l");
+                            let rtmp = self.fresh_tmp("muni_r");
+                            let out = self.fresh_tmp("muni_o");
+                            let idx = self.fresh_tmp("muni_i");
+                            let is_i64_flat = !self.type_graph.is_deep(mty)
+                                && matches!((k_ty.as_ref(), v_ty.as_ref()), (Type::I64, Type::I64));
+                            let (lk, lv, rk, rv) = if is_i64_flat {
+                                (
+                                    format!("{ltmp}->slots[{ltmp}->order[{idx}]].key"),
+                                    format!("{ltmp}->slots[{ltmp}->order[{idx}]].val"),
+                                    format!("{rtmp}->slots[{rtmp}->order[{idx}]].key"),
+                                    format!("{rtmp}->slots[{rtmp}->order[{idx}]].val"),
+                                )
+                            } else {
+                                (
+                                    format!("{ltmp}->entries[{idx}].key"),
+                                    format!("{ltmp}->entries[{idx}].val"),
+                                    format!("{rtmp}->entries[{idx}].key"),
+                                    format!("{rtmp}->entries[{idx}].val"),
+                                )
+                            };
+                            prelude.push_str(&format!(
+                                "{pad}{mc} {out} = {mc}_new(); {{ {mc} {ltmp} = {lc}; {mc} {rtmp} = {rc}; for (int64_t {idx} = 0; {ltmp} && {idx} < {ltmp}->len; {idx}++) {{ {out} = {mc}_set({out}, {lk}, {lv}); }} for (int64_t {idx} = 0; {rtmp} && {idx} < {rtmp}->len; {idx}++) {{ {out} = {mc}_set({out}, {rk}, {rv}); }} }}
+"
+                            ));
+                            return out;
+                        }
+                    }
+                }
+                if matches!(op, BinOp::Eq | BinOp::Ne) {
+                    if let (Some(vty @ Type::Vec(elem)), Some(rty)) = (lt.as_ref(), rt.as_ref()) {
+                        if vty == rty {
+                            let lc = self.maybe_materialize_temp(left, lc, indent, prelude);
+                            let rc = self.maybe_materialize_temp(right, rc, indent, prelude);
+                            let vc = self.c_type(vty);
+                            let ltmp = self.fresh_tmp("veq_l");
+                            let rtmp = self.fresh_tmp("veq_r");
+                            let idx = self.fresh_tmp("veq_i");
+                            let res = self.fresh_tmp("veq_ok");
+                            let eq_expr = if matches!(elem.as_ref(), Type::Str) {
+                                format!("nc_str_eq({ltmp}->data[{idx}], {rtmp}->data[{idx}])")
+                            } else {
+                                format!("({ltmp}->data[{idx}] == {rtmp}->data[{idx}])")
+                            };
+                            prelude.push_str(&format!(
+                                "{pad}bool {res} = false; {{ {vc} {ltmp} = {lc}; {vc} {rtmp} = {rc}; int64_t __ll = {ltmp} ? {ltmp}->len : 0; int64_t __rl = {rtmp} ? {rtmp}->len : 0; if (__ll == __rl) {{ {res} = true; for (int64_t {idx} = 0; {idx} < __ll; {idx}++) {{ if (!({eq_expr})) {{ {res} = false; break; }} }} }} }}
+"
+                            ));
+                            return if *op == BinOp::Ne { format!("(!{res})") } else { res };
+                        }
+                    }
+                    if let (Some(mty @ Type::Map(k_ty, v_ty)), Some(rty)) = (lt.as_ref(), rt.as_ref()) {
+                        if mty == rty {
+                            let lc = self.maybe_materialize_temp(left, lc, indent, prelude);
+                            let rc = self.maybe_materialize_temp(right, rc, indent, prelude);
+                            let mc = self.c_type(mty);
+                            let opt_c = self.c_type(&Type::Opt(v_ty.clone()));
+                            let ltmp = self.fresh_tmp("meq_l");
+                            let rtmp = self.fresh_tmp("meq_r");
+                            let idx = self.fresh_tmp("meq_i");
+                            let got = self.fresh_tmp("meq_g");
+                            let res = self.fresh_tmp("meq_ok");
+                            let is_i64_flat = !self.type_graph.is_deep(mty)
+                                && matches!((k_ty.as_ref(), v_ty.as_ref()), (Type::I64, Type::I64));
+                            let (lk, lv) = if is_i64_flat {
+                                (
+                                    format!("{ltmp}->slots[{ltmp}->order[{idx}]].key"),
+                                    format!("{ltmp}->slots[{ltmp}->order[{idx}]].val"),
+                                )
+                            } else {
+                                (
+                                    format!("{ltmp}->entries[{idx}].key"),
+                                    format!("{ltmp}->entries[{idx}].val"),
+                                )
+                            };
+                            let val_eq = if matches!(v_ty.as_ref(), Type::Str) {
+                                format!("nc_str_eq({got}.value, {lv})")
+                            } else {
+                                format!("({got}.value == {lv})")
+                            };
+                            prelude.push_str(&format!(
+                                "{pad}bool {res} = false; {{ {mc} {ltmp} = {lc}; {mc} {rtmp} = {rc}; int64_t __ll = {ltmp} ? {ltmp}->len : 0; int64_t __rl = {rtmp} ? {rtmp}->len : 0; if (__ll == __rl) {{ {res} = true; for (int64_t {idx} = 0; {idx} < __ll; {idx}++) {{ {opt_c} {got} = {mc}_get({rtmp}, {lk}); if (!{got}.is_some || !({val_eq})) {{ {res} = false; break; }} }} }} }}
+"
+                            ));
+                            return if *op == BinOp::Ne { format!("(!{res})") } else { res };
+                        }
+                    }
+                }
+                if matches!(lt.as_ref(), Some(Type::Str)) && matches!(op, BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge) {
+                    let lc = self.maybe_materialize_temp(left, lc, indent, prelude);
+                    let rc = self.maybe_materialize_temp(right, rc, indent, prelude);
+                    return format!("(strcmp({}, {}) {} 0)", lc, rc, op.symbol());
+                }
                 if matches!(lt.as_ref(), Some(Type::Str)) && matches!(op, BinOp::Eq | BinOp::Ne) {
                     let lc = self.maybe_materialize_temp(left, lc, indent, prelude);
                     let rc = self.maybe_materialize_temp(right, rc, indent, prelude);
@@ -13763,6 +13862,18 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     (Type::Str, "isupper") => {
                         let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
                         format!("nc_str_isupper({})", rc)
+                    }
+                    (Type::Str, "istitle") => {
+                        let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        format!("nc_str_istitle({})", rc)
+                    }
+                    (Type::Str, "isnumeric") => {
+                        let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        format!("nc_str_isdigit({})", rc)
+                    }
+                    (Type::Str, "isascii") => {
+                        let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);
+                        format!("nc_str_isascii({})", rc)
                     }
                     (Type::Str, "zfill") => {
                         let rc = self.maybe_materialize_temp(receiver, rc, indent, prelude);

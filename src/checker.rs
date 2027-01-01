@@ -6933,7 +6933,8 @@ impl<'a> FnChecker<'a> {
                                 "use ct_eq(...) for equality or explicitly call declassify(...)",
                             );
                         } else if !((is_integer_type(&lt) && lt == rt)
-                            || (matches!(lt, Type::F32 | Type::F64) && lt == rt))
+                            || (matches!(lt, Type::F32 | Type::F64) && lt == rt)
+                            || (lt == Type::Str && rt == Type::Str))
                         {
                             self.err(
                                 expr.span,
@@ -6992,7 +6993,9 @@ impl<'a> FnChecker<'a> {
                         Some(Type::Bool)
                     }
                     BinOp::BitAnd | BinOp::BitOr | BinOp::BitXor => {
-                        if !(is_integer_type(&lt) && lt == rt) {
+                        if matches!(op, BinOp::BitOr) && matches!(&lt, Type::Map(_, _)) && lt == rt {
+                            Some(lt)
+                        } else if !(is_integer_type(&lt) && lt == rt) {
                             self.err(
                                 expr.span,
                                 "E202_TYPE_MISMATCH",
@@ -7003,8 +7006,10 @@ impl<'a> FnChecker<'a> {
                                     rt.display()
                                 ),
                             );
+                            Some(lt)
+                        } else {
+                            Some(lt)
                         }
-                        Some(lt)
                     }
                     BinOp::Shl | BinOp::Shr => {
                         if !is_integer_type(&lt) {
@@ -9873,7 +9878,11 @@ impl<'a> FnChecker<'a> {
                         }
                         Some(Type::Str)
                     }
-                    (Type::Str, "islower") | (Type::Str, "isupper") => {
+                    (Type::Str, "islower")
+                    | (Type::Str, "isupper")
+                    | (Type::Str, "istitle")
+                    | (Type::Str, "isnumeric")
+                    | (Type::Str, "isascii") => {
                         if !args.is_empty() {
                             self.err(expr.span, "E205_ARITY_MISMATCH", format!("str.{}() takes 0 arguments", method));
                         }
