@@ -30,7 +30,7 @@ nc run hello.nc
 
 ## One-line installers
 
-The [`nomancry-inprod/setup-nc`](https://github.com/nomancry-inprod/setup-nc) scripts install the latest release (v0.0.44 at the time of writing) and check the download against its published SHA-256 checksum.
+The [`nomancry-inprod/setup-nc`](https://github.com/nomancry-inprod/setup-nc) scripts install the latest release (v0.0.45 at the time of writing) and check the download against its published SHA-256 checksum.
 
 macOS and Linux (installs to `~/.local/bin`; add it to your PATH if it isn't there):
 
@@ -46,10 +46,10 @@ irm https://raw.githubusercontent.com/nomancry-inprod/setup-nc/main/install.ps1 
 
 ## Build from source with Cargo
 
-Nomancry is not published on crates.io. With Rust and Git installed, build the v0.0.44 tag from GitHub:
+Nomancry is not published on crates.io. With Rust and Git installed, build the v0.0.45 tag from GitHub:
 
 ```sh
-cargo install --locked --git https://github.com/nomancry-inprod/nomancry --tag v0.0.44 nc
+cargo install --locked --git https://github.com/nomancry-inprod/nomancry --tag v0.0.45 nc
 ```
 
 ## GitHub Actions
@@ -59,7 +59,7 @@ Use `nomancry-inprod/setup-nc` on Linux, macOS, or Windows runners:
 ```yaml
 - uses: nomancry-inprod/setup-nc@main
   with:
-    version: v0.0.44
+    version: v0.0.45
 ```
 
 ## Homebrew and Scoop
@@ -97,7 +97,7 @@ Install the **Nomancry Language** extension (`Bitx.nc`) from the [Visual Studio 
 code --install-extension Bitx.nc
 ```
 
-Alternatively, download the [Nomancry extension VSIX](https://github.com/nomancry-inprod/nomancry/releases/download/v0.0.44/nc-lang-4.0.0.vsix) and compare its digest with the [VSIX checksum](https://github.com/nomancry-inprod/nomancry/releases/download/v0.0.44/nc-lang-4.0.0.vsix.sha256), then run `code --install-extension nc-lang-4.0.0.vsix` or select **Extensions → Install from VSIX** in VS Code.
+Alternatively, download the [Nomancry extension VSIX](https://github.com/nomancry-inprod/nomancry/releases/download/v0.0.45/nc-lang-4.0.0.vsix) and compare its digest with the [VSIX checksum](https://github.com/nomancry-inprod/nomancry/releases/download/v0.0.45/nc-lang-4.0.0.vsix.sha256), then run `code --install-extension nc-lang-4.0.0.vsix` or select **Extensions → Install from VSIX** in VS Code.
 
 Open a `.nc` file for highlighting and snippets. Install the compiler separately for diagnostics, hover, F12, formatting and one-click Quick Fixes. In a trusted workspace, set `nc.executablePath` to the absolute executable path if Nomancry is outside PATH. Run **Nomancry: Restart Language Server**, then try **Nomancry: Check Current File**, **Nomancry: Audit Current File**, or a suggested patch Quick Fix from the lightbulb menu.
 
