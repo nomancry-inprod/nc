@@ -976,6 +976,11 @@ impl<'a> CGen<'a> {
                         return true;
                     }
                 }
+                Stmt::Match { arms, .. } => {
+                    if !arms.is_empty() && arms.iter().all(|a| Self::body_always_returns(&a.body)) {
+                        return true;
+                    }
+                }
                 _ => {}
             }
         }
