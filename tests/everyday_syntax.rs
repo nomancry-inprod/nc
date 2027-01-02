@@ -187,8 +187,8 @@ fn compound_assignment_is_type_and_mutability_checked() {
     assert_rejected("cmp_str", &main_body("let mut s = \"a\"\n    s -= \"b\""), mismatch);
     assert_rejected(
         "cmp_map",
-        &main_body("let mut m = map[str, i64]()\n    m[\"a\"] += 1"),
-        "m.set(key, value)",
+        &main_body("let m = map[str, i64]()\n    m[\"a\"] += 1"),
+        immutable,
     );
     assert_rejected("cmp_temp", &main_body("let mut x = 1\n    (x + 1) += 1"), "E102");
     assert_rejected(
