@@ -194,3 +194,10 @@ pub fn main() -> i64 {
         "expected parse error for empty sequence destructuring"
     );
 }
+
+#[test]
+fn string_vector_membership_native() {
+    let out = run_nc("str_membership", include_str!("wave16_wasm_programs/str_membership.nc"));
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "12");
+}

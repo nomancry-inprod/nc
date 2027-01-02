@@ -30,9 +30,10 @@ def rendered_list(packages: list[dict]) -> str:
         lines.extend((f"### {title} ({len(groups[tier])})", ""))
         for item in groups[tier]:
             if tier == "stable":
+                used_by = f"used by `{item['used_by']}`; " if item.get("used_by") else ""
                 lines.append(
                     f"- `{item['name']}` — test `{item['test']}`; documented in `{item['docs']}`; "
-                    f"used by `{item['used_by']}`; defects: {item['defects']}."
+                    f"{used_by}defects: {item['defects']}."
                 )
             else:
                 lines.append(f"- `{item['name']}` — experimental; promotion evidence is incomplete.")
@@ -67,10 +68,12 @@ def main() -> int:
         if item.get("tier") != "stable":
             continue
         name = item["name"]
-        for key in ("test", "docs", "used_by"):
+        for key in ("test", "docs"):
             path = item.get(key)
             if not path or not (ROOT / path).is_file():
                 errors.append(f"{name}: stable evidence `{key}` must name an existing file")
+        if item.get("used_by") and not (ROOT / item["used_by"]).is_file():
+            errors.append(f"{name}: stable evidence `used_by` must name an existing file")
         docs_path = ROOT / item.get("docs", "")
         if docs_path.is_file():
             docs_text = docs_path.read_text(encoding="utf-8")

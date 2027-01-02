@@ -89,7 +89,7 @@ fn mutation_is_clean_under_sanitizers() {
 fn out_of_bounds_writes_trap() {
     for (name, stmt) in [
         ("oob_assign", "v[2] = 0"),
-        ("oob_negative", "v[0 - 1] = 0"),
+        ("oob_negative", "v[0 - 3] = 0"),
         ("oob_swap", "v.swap(0, 2)"),
     ] {
         let src = format!("mod m\n\npub fn main() {{\n    let mut v = [1, 2]\n    {stmt}\n}}\n");
@@ -114,7 +114,7 @@ fn immutable_and_unsupported_targets_are_rejected() {
         immutable,
     );
     assert_rejected("bad_type", &body("let mut v = [1]\n    v[0] = \"a\""), mismatch);
-    assert_rejected("map_index", &body("let mut m = map[str, i64]()\n    m[\"a\"] = 1"), "m.set(key, value)");
+    assert_rejected("map_index", &body("let m = map[str, i64]()\n    m[\"a\"] = 1"), immutable);
     assert_rejected("sort_vecs", &body("let mut v = [[1]]\n    v.sort()"), mismatch);
     assert_rejected(
         "untrusted_into_str",

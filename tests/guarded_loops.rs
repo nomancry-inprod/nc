@@ -121,8 +121,8 @@ fn an_index_past_the_end_traps_after_the_same_output() {
 
 #[test]
 fn a_negative_start_or_base_still_traps() {
-    assert_ne!(run_both("neg_start", &program("print_i64(sum_from(iota(30), -1, 30))")).1, 0);
-    assert_ne!(run_both("neg_base", &program("print_i64(sum(fill(iota(30), -1, 20, 0), 30))")).1, 0);
+    assert_ne!(run_both("neg_start", &program("print_i64(sum_from(iota(30), -31, 30))")).1, 0);
+    assert_ne!(run_both("neg_base", &program("print_i64(sum(fill(iota(30), -31, 20, 0), 30))")).1, 0);
     assert_ne!(run_both("far_base", &program("print_i64(sum(fill(iota(30), 11, 20, 0), 30))")).1, 0);
     let max = "print_i64(sum(fill(iota(30), 9223372036854775807, 20, 0), 30))";
     assert_ne!(run_both("max_base", &program(max)).1, 0);

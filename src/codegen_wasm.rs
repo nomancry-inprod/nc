@@ -8,6 +8,7 @@
 
 use std::collections::HashMap;
 
+use crate::checker::TypeInfo;
 use crate::typegraph::TypeGraph;
 use crate::ast::*;
 use crate::validated::{
@@ -235,6 +236,11 @@ impl BodyBuilder {
         self.w(format!("i32.store offset={}", offset));
     }
 
+    fn i32_load8_u(&mut self) {
+        self.code.extend_from_slice(&[0x2D, 0, 0]);
+        self.w("i32.load8_u");
+    }
+
     fn i32_store8(&mut self, offset: u32) {
         self.code.push(0x3A);
         encode_uleb128(0, &mut self.code); // align=1 (2^0)
@@ -365,7 +371,8 @@ const SCRATCH_NWRITTEN: i32 = 8;
 const SCRATCH_NL: i32 = 16;
 const SCRATCH_BUF_END: i32 = 96; // decimal digits written backwards into [64..96)
 
-struct WasmCompiler {
+struct WasmCompiler<'a> {
+    type_info: &'a TypeInfo,
     target: WasmTarget,
     types: Vec<FuncSig>,
     type_map: HashMap<FuncSig, u32>,
@@ -391,10 +398,11 @@ struct WasmCompiler {
     fn_write_i64: u32,
 }
 
-impl WasmCompiler {
-    fn new(target: WasmTarget) -> Self {
+impl<'a> WasmCompiler<'a> {
+    fn new(target: WasmTarget, type_info: &'a TypeInfo) -> Self {
         Self {
             target,
+            type_info,
             types: Vec::new(),
             type_map: HashMap::new(),
             imports: Vec::new(),
@@ -1584,7 +1592,7 @@ impl WasmCompiler {
                 receiver, method, ..
             } => (method == "slice" || method == SLICE_METHOD || method == PY_SLICE_METHOD)
                 && self.is_str_expr(receiver, env),
-            ExprKind::Call { callee, .. } => callee == "str_slice",
+            ExprKind::Call { callee, .. } => callee == "str_slice" || callee == "str_concat",
             ExprKind::If {
                 then_expr,
                 else_expr,
@@ -1678,6 +1686,112 @@ impl WasmCompiler {
         b.local_get(l_start);
         b.local_set(l_end);
         b.end_block();
+    }
+
+    // Packed strings store a pointer in the upper half and a byte length in the lower half.
+    fn emit_str_byte(b: &mut BodyBuilder, packed: u32, offset: u32) {
+        b.local_get(packed);
+        b.i64_const(32);
+        b.op(0x88, "i64.shr_u");
+        b.op(0xA7, "i32.wrap_i64");
+        b.local_get(offset);
+        b.op(0x6A, "i32.add");
+        b.i32_load8_u();
+    }
+
+    // Called inside the membership loop. A match exits the outer block, a mismatch
+    // resumes the scan at the next slot. Empty strings never dereference a pointer.
+    fn emit_str_member_match(b: &mut BodyBuilder, needle: u32) {
+        let item = b.alloc_local(ValType::I64);
+        b.local_set(item);
+        b.local_get(item);
+        b.op(0xA7, "i32.wrap_i64");
+        b.local_get(needle);
+        b.op(0xA7, "i32.wrap_i64");
+        b.op(0x46, "i32.eq");
+        b.if_void();
+        let offset = b.alloc_local(ValType::I32);
+        b.i32_const(0);
+        b.local_set(offset);
+        b.loop_void();
+        b.local_get(offset);
+        b.local_get(needle);
+        b.op(0xA7, "i32.wrap_i64");
+        b.op(0x46, "i32.eq");
+        b.br_if(3);
+        Self::emit_str_byte(b, item, offset);
+        Self::emit_str_byte(b, needle, offset);
+        b.op(0x47, "i32.ne");
+        b.br_if(1);
+        b.local_get(offset);
+        b.i32_const(1);
+        b.op(0x6A, "i32.add");
+        b.local_set(offset);
+        b.br(0);
+        b.end_block();
+        b.end_block();
+    }
+
+    fn emit_str_concat(
+        &mut self,
+        args: &[Expr],
+        b: &mut BodyBuilder,
+        env: &HashMap<String, LocalInfo>,
+    ) -> Result<(), String> {
+        let left = b.alloc_local(ValType::I64);
+        let right = b.alloc_local(ValType::I64);
+        self.emit_expr(&args[0], b, env)?;
+        b.local_set(left);
+        self.emit_expr(&args[1], b, env)?;
+        b.local_set(right);
+
+        let start = b.alloc_local(ValType::I32);
+        let dst = b.alloc_local(ValType::I32);
+        let offset = b.alloc_local(ValType::I32);
+        b.global_get(0);
+        b.local_set(start);
+        b.local_get(start);
+        b.local_set(dst);
+        for source in [left, right] {
+            b.i32_const(0);
+            b.local_set(offset);
+            b.block_void();
+            b.loop_void();
+            b.local_get(offset);
+            b.local_get(source);
+            b.op(0xA7, "i32.wrap_i64");
+            b.op(0x46, "i32.eq");
+            b.br_if(1);
+            b.local_get(dst);
+            Self::emit_str_byte(b, source, offset);
+            b.i32_store8(0);
+            for local in [dst, offset] {
+                b.local_get(local);
+                b.i32_const(1);
+                b.op(0x6A, "i32.add");
+                b.local_set(local);
+            }
+            b.br(0);
+            b.end_block();
+            b.end_block();
+        }
+        // Keep subsequent vector allocations aligned.
+        b.local_get(dst);
+        b.i32_const(7);
+        b.op(0x6A, "i32.add");
+        b.i32_const(-8);
+        b.op(0x71, "i32.and");
+        b.global_set(0);
+        b.local_get(start);
+        b.op(0xAD, "i64.extend_i32_u");
+        b.i64_const(32);
+        b.op(0x86, "i64.shl");
+        b.local_get(dst);
+        b.local_get(start);
+        b.op(0x6B, "i32.sub");
+        b.op(0xAD, "i64.extend_i32_u");
+        b.op(0x84, "i64.or");
+        Ok(())
     }
 
     fn emit_str_slice_packed(
@@ -2359,6 +2473,10 @@ impl WasmCompiler {
                     b.op(0x83, "i64.and");
                     return Ok(Some(ValType::I64));
                 }
+                if callee == "str_concat" && args.len() == 2 {
+                    self.emit_str_concat(args, b, env)?;
+                    return Ok(Some(ValType::I64));
+                }
                 if callee == "str_slice" && args.len() == 3 {
                     return self.emit_str_slice_packed(&args[0], &args[1], &args[2], false, b, env);
                 }
@@ -2802,7 +2920,11 @@ impl WasmCompiler {
                     }
                     return Ok(Some(ValType::I64));
                 }
-                if method == "contains" && args.len() == 1 && self.is_vec_expr(receiver, env) {
+                if method == "contains" && args.len() == 1 {
+                    let Some(Type::Vec(elem)) = self.type_info.expr_types.get(&receiver.span) else {
+                        return Err("wasm codegen: membership requires a vector receiver".to_string());
+                    };
+                    let compare_strings = matches!(elem.as_ref(), Type::Str);
                     self.emit_expr(receiver, b, env)?;
                     b.op(0xA7, "i32.wrap_i64");
                     let header = b.alloc_local(ValType::I32);
@@ -2831,9 +2953,13 @@ impl WasmCompiler {
                     b.br_if(1);
                     b.local_get(cursor);
                     b.i64_load(0);
-                    b.local_get(needle);
-                    b.op(0x51, "i64.eq");
-                    b.br_if(1);
+                    if compare_strings {
+                        Self::emit_str_member_match(b, needle);
+                    } else {
+                        b.local_get(needle);
+                        b.op(0x51, "i64.eq");
+                        b.br_if(1);
+                    }
                     b.local_get(cursor);
                     b.i32_const(8);
                     b.op(0x6A, "i32.add");
@@ -3616,15 +3742,23 @@ impl WasmCompiler {
 }
 
 /// Compiles `module` into a valid WebAssembly 1.0 binary for `target`.
-pub fn compile_to_wasm(module: &Module, target: WasmTarget) -> Result<Vec<u8>, String> {
-    let mut compiler = WasmCompiler::new(target);
+pub fn compile_to_wasm(
+    module: &Module,
+    target: WasmTarget,
+    types: &TypeInfo,
+) -> Result<Vec<u8>, String> {
+    let mut compiler = WasmCompiler::new(target, types);
     compiler.compile_module(module)?;
     Ok(compiler.encode_binary())
 }
 
 /// Compiles `module` into human-readable WebAssembly Text Format (WAT) for `target`.
-pub fn emit_wat(module: &Module, target: WasmTarget) -> Result<String, String> {
-    let mut compiler = WasmCompiler::new(target);
+pub fn emit_wat(
+    module: &Module,
+    target: WasmTarget,
+    types: &TypeInfo,
+) -> Result<String, String> {
+    let mut compiler = WasmCompiler::new(target, types);
     compiler.compile_module(module)?;
     Ok(compiler.format_wat())
 }
@@ -3772,13 +3906,14 @@ fn main() -> i64 {
 }
 "#;
         let m = parse(src);
-        let bin = compile_to_wasm(&m, WasmTarget::WasiPreview1).expect("compile wasi");
+        let types = crate::checker::check_module("t.nc", &m).type_info;
+        let bin = compile_to_wasm(&m, WasmTarget::WasiPreview1, &types).expect("compile wasi");
         assert!(bin.len() > 8);
         assert_eq!(&bin[0..8], &[0x00, 0x61, 0x73, 0x6D, 0x01, 0x00, 0x00, 0x00]);
         assert!(bin.windows(8).any(|w| w == b"fd_write"));
         assert!(bin.windows(6).any(|w| w == b"_start"));
 
-        let wat = emit_wat(&m, WasmTarget::WasiPreview1).expect("emit wasi wat");
+        let wat = emit_wat(&m, WasmTarget::WasiPreview1, &types).expect("emit wasi wat");
         assert!(wat.contains("wasi_snapshot_preview1"));
         assert!(wat.contains("(export \"_start\")"));
         assert!(wat.contains("(export \"add\")"));
@@ -3807,12 +3942,13 @@ pub fn sum_point() -> i64 {
 }
 "#;
         let m = parse(src);
-        let bin = compile_to_wasm(&m, WasmTarget::Browser).expect("compile browser");
+        let types = crate::checker::check_module("t.nc", &m).type_info;
+        let bin = compile_to_wasm(&m, WasmTarget::Browser, &types).expect("compile browser");
         assert_eq!(&bin[0..8], &[0x00, 0x61, 0x73, 0x6D, 0x01, 0x00, 0x00, 0x00]);
         assert!(bin.windows(8).any(|w| w == b"nc_print"));
         assert!(bin.windows(3).any(|w| w == b"fib"));
 
-        let wat = emit_wat(&m, WasmTarget::Browser).expect("emit browser wat");
+        let wat = emit_wat(&m, WasmTarget::Browser, &types).expect("emit browser wat");
         assert!(wat.contains("nc_print_i64"));
         assert!(wat.contains("(export \"fib\")"));
         assert!(wat.contains("(export \"sum_point\")"));
@@ -3867,9 +4003,10 @@ pub fn check_ratio(x: f64) -> f64 {
 }
 "#;
         let m = parse(src);
-        let bin = compile_to_wasm(&m, WasmTarget::Browser).expect("compile match");
+        let types = crate::checker::check_module("t.nc", &m).type_info;
+        let bin = compile_to_wasm(&m, WasmTarget::Browser, &types).expect("compile match");
         assert_eq!(&bin[0..8], &[0x00, 0x61, 0x73, 0x6D, 0x01, 0x00, 0x00, 0x00]);
-        let wat = emit_wat(&m, WasmTarget::Browser).expect("emit match wat");
+        let wat = emit_wat(&m, WasmTarget::Browser, &types).expect("emit match wat");
         assert!(wat.contains("i64.load offset=0"), "{}", wat);
         assert!(wat.contains("i64.load offset=8"), "{}", wat);
         assert!(wat.contains("f64.reinterpret_i64"), "{}", wat);
@@ -3888,7 +4025,8 @@ pub fn f(s: str) -> i64 {
 }
 "#;
         let m = parse(src);
-        let err = compile_to_wasm(&m, WasmTarget::Browser).unwrap_err();
+        let types = crate::checker::check_module("t.nc", &m).type_info;
+        let err = compile_to_wasm(&m, WasmTarget::Browser, &types).unwrap_err();
         assert!(err.contains("unsupported match pattern"), "{}", err);
     }
 
@@ -3925,9 +4063,10 @@ pub fn test_str_and_control(n: i64) -> i64 {
 }
 "#;
         let m = parse(src);
-        let bin = compile_to_wasm(&m, WasmTarget::Browser).expect("compile pythonic wasm");
+        let types = crate::checker::check_module("t.nc", &m).type_info;
+        let bin = compile_to_wasm(&m, WasmTarget::Browser, &types).expect("compile pythonic wasm");
         assert_eq!(&bin[0..8], &[0x00, 0x61, 0x73, 0x6D, 0x01, 0x00, 0x00, 0x00]);
-        let wat = emit_wat(&m, WasmTarget::Browser).expect("emit pythonic wat");
+        let wat = emit_wat(&m, WasmTarget::Browser, &types).expect("emit pythonic wat");
         assert!(wat.contains("if (result i64)"), "{}", wat);
         assert!(wat.contains("(export \"test_vec_ops\")"), "{}", wat);
         assert!(wat.contains("(export \"test_str_and_control\")"), "{}", wat);
@@ -3964,9 +4103,10 @@ pub fn test_ternary_and_builtins(x: i64) -> i64 {
 }
 "#;
         let m = parse(src);
-        let bin = compile_to_wasm(&m, WasmTarget::Browser).expect("compile pythonic 2-4 wasm");
+        let types = crate::checker::check_module("t.nc", &m).type_info;
+        let bin = compile_to_wasm(&m, WasmTarget::Browser, &types).expect("compile pythonic 2-4 wasm");
         assert_eq!(&bin[0..8], &[0x00, 0x61, 0x73, 0x6D, 0x01, 0x00, 0x00, 0x00]);
-        let wat = emit_wat(&m, WasmTarget::Browser).expect("emit pythonic 2-4 wat");
+        let wat = emit_wat(&m, WasmTarget::Browser, &types).expect("emit pythonic 2-4 wat");
         assert!(wat.contains("i64.trunc_f64_s"), "{}", wat);
         assert!(wat.contains("f64.convert_i64_s"), "{}", wat);
         assert!(wat.contains("i64.mul"), "{}", wat);

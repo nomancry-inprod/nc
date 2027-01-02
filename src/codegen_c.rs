@@ -976,6 +976,11 @@ impl<'a> CGen<'a> {
                         return true;
                     }
                 }
+                Stmt::Match { arms, .. } => {
+                    if !arms.is_empty() && arms.iter().all(|a| Self::body_always_returns(&a.body)) {
+                        return true;
+                    }
+                }
                 _ => {}
             }
         }
@@ -5262,6 +5267,7 @@ impl<'a> CGen<'a> {
                 "        if (!nc_jx_string(&cur)) return {res_ct}_err(\"invalid json\");\n"
             ));
             self.out.push_str("        const char* __nc_ve = cur.p;\n");
+            self.out.push_str("        (void)__nc_ve;\n");
             self.out.push_str(&format!(
                 "        if (!end) {{ nc_jx_skip_ws(&cur); if (*cur.p != '\\0' || (size_t)(cur.p - raw) > (size_t)NC_MAX_PARSE_BYTES) return {res_ct}_err(\"invalid json\"); }}\n"
             ));
@@ -7374,24 +7380,30 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
             }
 
             // Emit RC dec for function-level vec locals on fallthrough
-            self.emit_top_defers(f, 1);
+            let always_returns = Self::body_always_returns(&f.body);
+            if !always_returns {
+                self.emit_top_defers(f, 1);
+            } else {
+                self.defer_scopes.pop();
+            }
             let top_rc = self.rc_scopes.pop().unwrap_or_default();
-            for (vname, cty) in top_rc.into_iter().rev() {
-                if Self::is_non_owning_rc_tag(&cty) {
-                    continue;
-                }
-                self.out.push_str(&format!("    {}_dec({});\n", cty, vname));
-            }
             let top_z = self.zeroize_scopes.pop().unwrap_or_default();
-            for vname in top_z.into_iter().rev() {
-                self.out.push_str(&format!(
-                    "    nc_secret_barrier(&{}, sizeof({}));\n    nc_zeroize(&{}, sizeof({}));\n",
-                    vname, vname, vname, vname
-                ));
-            }
-
-            if self.fn_has_frame && !Self::body_always_returns(&f.body) {
-                self.out.push_str("    nc_frame_pop();\n");
+            if !always_returns {
+                for (vname, cty) in top_rc.into_iter().rev() {
+                    if Self::is_non_owning_rc_tag(&cty) {
+                        continue;
+                    }
+                    self.out.push_str(&format!("    {}_dec({});\n", cty, vname));
+                }
+                for vname in top_z.into_iter().rev() {
+                    self.out.push_str(&format!(
+                        "    nc_secret_barrier(&{}, sizeof({}));\n    nc_zeroize(&{}, sizeof({}));\n",
+                        vname, vname, vname, vname
+                    ));
+                }
+                if self.fn_has_frame {
+                    self.out.push_str("    nc_frame_pop();\n");
+                }
             }
             if f.name == "main" && f.ret_ty == Type::Unit {
                 self.out.push_str("    return 0;\n");
@@ -10339,7 +10351,14 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 } else if !has_unguarded_wc {
                     self.out.push_str(&format!("{pad}    else {{ abort(); }}\n"));
                 }
-                self.emit_dec_top_scope(f, indent + 1);
+                let all_return = !arms.is_empty() && arms.iter().all(|a| Self::body_always_returns(&a.body));
+                if all_return {
+                    self.defer_scopes.pop();
+                    self.rc_scopes.pop();
+                    self.zeroize_scopes.pop();
+                } else {
+                    self.emit_dec_top_scope(f, indent + 1);
+                }
                 self.out.push_str(&format!("{}}}\n", pad));
                 if points {
                     self.end_temp_drops(indent);

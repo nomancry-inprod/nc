@@ -306,6 +306,12 @@ Existing integer literals in the `i64` range still default to `i64` without an u
 - **Constants**: `const NAME: T = expr` and `pub const NAME: T = expr` at the top level, where `T` is an integer type, `f32`, `f64`, `bool` or `str`. The initializer is built from literals, other constants and operators, and is evaluated at compile time. Importers see `pub const` as they see `pub fn`. Overflow, division by zero, an out-of-range shift, a cycle and anything else that isn't a constant expression are rejected (`E270_CONST_EVAL`, or `E202`/`E203`/`E263` for type errors, assignment and name conflicts). A local binding, parameter or pattern can't reuse a constant's name (`E263_SYMBOL_CONFLICT`). `const` is a keyword only where an item starts, so it remains usable as an identifier.
 - **`if` expressions**: `let x = if a { 1 } else if b { 2 } else { 3 }`, usable anywhere a value is. `else` is required, each branch is a single expression, all branches have the same type, and only the chosen branch is evaluated. Secret and untrusted values, linear moves and capabilities are checked as for the `if` statement. `nc prove` reports functions that use one as `UNSUPPORTED`, and the WebAssembly, WGSL and Cranelift backends don't support it.
 
+## Vector membership
+
+For `roles: vec[str]`, `role in roles` and `roles.contains(role)` compare the exact,
+case-sensitive string contents. `role not in roles` negates the result. An empty
+vector contains no values. These rules apply to Native, WASI and browser builds.
+
 ## `vec[T]` Element Mutation
 
 - **`v[i] = x`** replaces an element. The target can be nested: `grid[r][c] = x`, `s.items[i] = x`, `v[i].field = x`.

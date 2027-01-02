@@ -33,129 +33,25 @@ The index also records selected non-package surfaces. Raft, Kafka, and QUIC/HTTP
 
 This list is generated from [`packages/TIERS.toml`](packages/TIERS.toml).
 
-### Stable (115)
+### Stable (15)
 
-- `api_key_policy` — test `packages/api_key_policy/test_api_key_policy.nc`; documented in `packages/api_key_policy/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `audit_event` — test `packages/audit_event/test_audit_event.nc`; documented in `packages/audit_event/README.md`; used by `examples/defense_in_depth_kit/nc.toml`; defects: none-known.
-- `auth_claims` — test `packages/auth_claims/test_auth_claims.nc`; documented in `packages/auth_claims/README.md`; used by `examples/api_gateway_kit/nc.toml`; defects: none-known.
-- `circuit_breaker` — test `packages/circuit_breaker/test_circuit_breaker.nc`; documented in `packages/circuit_breaker/README.md`; used by `examples/zero_trust_edge_kit/nc.toml`; defects: none-known.
-- `cli_args` — test `packages/cli_args/test_cli_args.nc`; documented in `packages/cli_args/README.md`; used by `examples/agent_tools/nc.toml`; defects: none-known.
-- `content_negotiation` — test `packages/content_negotiation/test_content_negotiation.nc`; documented in `packages/content_negotiation/README.md`; used by `examples/http_conditional_kit/nc.toml`; defects: none-known.
-- `cookie_policy` — test `packages/cookie_policy/test_cookie_policy.nc`; documented in `packages/cookie_policy/README.md`; used by `examples/api_web_edge_kit/nc.toml`; defects: none-known.
-- `cors_policy` — test `packages/cors_policy/test_cors_policy.nc`; documented in `packages/cors_policy/README.md`; used by `examples/security_gateway_kit/nc.toml`; defects: none-known.
-- `csp_headers` — test `packages/csp_headers/test_csp_headers.nc`; documented in `packages/csp_headers/README.md`; used by `examples/security_gateway_kit/nc.toml`; defects: none-known.
-- `csrf_policy` — test `packages/csrf_policy/test_csrf_policy.nc`; documented in `packages/csrf_policy/README.md`; used by `examples/zero_trust_edge_kit/nc.toml`; defects: none-known.
-- `daemon_lifecycle` — test `packages/daemon_lifecycle/src/main.nc`; documented in `packages/daemon_lifecycle/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `db_async` — test `packages/db_async/test_db_async.nc`; documented in `packages/db_async/README.md`; used by `examples/api_gateway_kit/nc.toml`; defects: none-known.
-- `db_health` — test `packages/db_health/test_db_health.nc`; documented in `packages/db_health/README.md`; used by `examples/api_gateway_kit/nc.toml`; defects: none-known.
-- `db_migrate` — test `packages/db_migrate/test_db_migrate.nc`; documented in `packages/db_migrate/README.md`; used by `examples/backend_stack_kit/nc.toml`; defects: none-known.
-- `db_pool` — test `packages/db_pool/test_db_pool.nc`; documented in `packages/db_pool/README.md`; used by `examples/backend_stack_kit/nc.toml`; defects: none-known.
-- `db_retry` — test `packages/db_retry/test_db_retry.nc`; documented in `packages/db_retry/README.md`; used by `examples/api_gateway_kit/nc.toml`; defects: none-known.
-- `db_tx` — test `packages/db_tx/test_db_tx.nc`; documented in `packages/db_tx/README.md`; used by `examples/api_gateway_kit/nc.toml`; defects: none-known.
-- `diff` — test `packages/diff/test_diff.nc`; documented in `packages/diff/README.md`; used by `examples/agent_tools/nc.toml`; defects: none-known.
-- `email_header_guard` — test `packages/email_header_guard/test_email_header_guard.nc`; documented in `packages/email_header_guard/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `env_config` — test `packages/env_config/test_env_config.nc`; documented in `packages/env_config/README.md`; used by `examples/api_service_kit/nc.toml`; defects: none-known.
-- `feature_flags` — test `packages/feature_flags/test_feature_flags.nc`; documented in `packages/feature_flags/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `ffi_postgres` — test `packages/ffi_postgres/test_postgres_e2e.nc`; documented in `packages/ffi_postgres/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `ffi_sqlite` — test `packages/ffi_sqlite/test_sqlite_e2e.nc`; documented in `packages/ffi_sqlite/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `ffi_tls` — test `packages/ffi_tls/test_ffi_tls.nc`; documented in `packages/ffi_tls/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `graphql_guard` — test `packages/graphql_guard/test_graphql_guard.nc`; documented in `packages/graphql_guard/README.md`; used by `examples/defense_in_depth_kit/nc.toml`; defects: none-known.
-- `health_probe` — test `packages/health_probe/test_health_probe.nc`; documented in `packages/health_probe/README.md`; used by `examples/prod_mcp_gateway/nc.toml`; defects: none-known.
-- `html_safe` — test `packages/html_safe/test_html_safe.nc`; documented in `packages/html_safe/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `http_basic_auth` — test `packages/http_basic_auth/test_http_basic_auth.nc`; documented in `packages/http_basic_auth/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `http_cache_control` — test `packages/http_cache_control/test_http_cache_control.nc`; documented in `packages/http_cache_control/README.md`; used by `examples/http_conditional_kit/nc.toml`; defects: none-known.
-- `http_client` — test `packages/http_client/test_http_client.nc`; documented in `packages/http_client/README.md`; used by `examples/api_service_kit/nc.toml`; defects: none-known.
-- `http_date` — test `packages/http_date/test_http_date.nc`; documented in `packages/http_date/README.md`; used by `examples/api_gateway_kit/nc.toml`; defects: none-known.
-- `http_etag` — test `packages/http_etag/test_http_etag.nc`; documented in `packages/http_etag/README.md`; used by `examples/http_conditional_kit/nc.toml`; defects: none-known.
-- `http_forwarded` — test `packages/http_forwarded/test_http_forwarded.nc`; documented in `packages/http_forwarded/README.md`; used by `examples/zero_trust_edge_kit/nc.toml`; defects: none-known.
-- `http_guard` — test `packages/http_guard/test_http_guard.nc`; documented in `packages/http_guard/README.md`; used by `examples/api_service_kit/nc.toml`; defects: none-known.
-- `http_method_override` — test `packages/http_method_override/test_http_method_override.nc`; documented in `packages/http_method_override/README.md`; used by `examples/zero_trust_edge_kit/nc.toml`; defects: none-known.
-- `http_problem` — test `packages/http_problem/test_http_problem.nc`; documented in `packages/http_problem/README.md`; used by `examples/api_gateway_kit/nc.toml`; defects: none-known.
-- `http_range` — test `packages/http_range/test_http_range.nc`; documented in `packages/http_range/README.md`; used by `examples/http_conditional_kit/nc.toml`; defects: none-known.
-- `http_redirect_guard` — test `packages/http_redirect_guard/test_http_redirect_guard.nc`; documented in `packages/http_redirect_guard/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `http_router` — test `packages/http_router/test_http_router.nc`; documented in `packages/http_router/README.md`; used by `examples/api_service_kit/nc.toml`; defects: none-known.
-- `http_security_headers` — test `packages/http_security_headers/test_http_security_headers.nc`; documented in `packages/http_security_headers/README.md`; used by `examples/zero_trust_edge_kit/nc.toml`; defects: none-known.
-- `http_server` — test `packages/http_server/test_http_server.nc`; documented in `packages/http_server/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `idempotency_store` — test `packages/idempotency_store/test_idempotency_store.nc`; documented in `packages/idempotency_store/README.md`; used by `examples/security_gateway_kit/nc.toml`; defects: none-known.
-- `ip_cidr` — test `packages/ip_cidr/test_ip_cidr.nc`; documented in `packages/ip_cidr/README.md`; used by `examples/defense_in_depth_kit/nc.toml`; defects: none-known.
-- `nc_async_std` — test `packages/nc_async_std/tests/async_std_test.nc`; documented in `packages/nc_async_std/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `nc_async_structured` — test `packages/nc_async_structured/src/test_nc_async_structured.nc`; documented in `packages/nc_async_structured/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `nc_backend_kit` — test `packages/nc_backend_kit/src/main.nc`; documented in `packages/nc_backend_kit/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `nc_concurrency` — test `packages/nc_concurrency/src/test_nc_concurrency.nc`; documented in `packages/nc_concurrency/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `nc_config_12factor` — test `packages/nc_config_12factor/src/test_nc_config_12factor.nc`; documented in `packages/nc_config_12factor/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `nc_errors` — test `packages/nc_errors/src/test_nc_errors.nc`; documented in `packages/nc_errors/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `nc_ffi` — test `packages/nc_ffi/src/test_nc_ffi.nc`; documented in `packages/nc_ffi/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `nc_grpc` — test `packages/nc_grpc/test_grpc.nc`; documented in `packages/nc_grpc/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `nc_h2_tls` — test `packages/nc_h2_tls/src/test_nc_h2_tls.nc`; documented in `packages/nc_h2_tls/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `nc_http_resilient` — test `packages/nc_http_resilient/src/test_nc_http_resilient.nc`; documented in `packages/nc_http_resilient/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `nc_iter` — test `packages/nc_iter/src/test_nc_iter.nc`; documented in `packages/nc_iter/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `nc_net_server` — test `packages/nc_net_server/src/test_nc_net_server.nc`; documented in `packages/nc_net_server/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `nc_oauth2_oidc` — test `packages/nc_oauth2_oidc/test_oauth2_oidc.nc`; documented in `packages/nc_oauth2_oidc/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `nc_observability` — test `packages/nc_observability/src/test_nc_observability.nc`; documented in `packages/nc_observability/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `nc_orm` — test `packages/nc_orm/src/test_nc_orm.nc`; documented in `packages/nc_orm/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `nc_otel_otlp` — test `packages/nc_otel_otlp/test_otel_otlp.nc`; documented in `packages/nc_otel_otlp/README.md`; used by `examples/api_gateway_kit/nc.toml`; defects: none-known.
-- `nc_pqc_fips` — test `packages/nc_pqc_fips/src/test_nc_pqc_fips.nc`; documented in `packages/nc_pqc_fips/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `nc_protobuf` — test `packages/nc_protobuf/test_protobuf.nc`; documented in `packages/nc_protobuf/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `nc_sql_migrate` — test `packages/nc_sql_migrate/test_migrate.nc`; documented in `packages/nc_sql_migrate/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `nc_sql_query` — test `packages/nc_sql_query/test_query.nc`; documented in `packages/nc_sql_query/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `nc_stack_auth` — test `packages/nc_stack_auth/src/test_nc_stack_auth.nc`; documented in `packages/nc_stack_auth/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `nc_stack_kv` — test `packages/nc_stack_kv/src/test_nc_stack_kv.nc`; documented in `packages/nc_stack_kv/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `nc_stack_web` — test `packages/nc_stack_web/src/test_nc_stack_web.nc`; documented in `packages/nc_stack_web/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `nc_std_stack` — test `packages/nc_std_stack/src/test_nc_std_stack.nc`; documented in `packages/nc_std_stack/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `nc_zlib` — test `packages/nc_zlib/src/test_nc_zlib.nc`; documented in `packages/nc_zlib/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `json_codec` — test `packages/json_codec/test_json_codec.nc`; documented in `packages/json_codec/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `json_patch_guard` — test `packages/json_patch_guard/test_json_patch_guard.nc`; documented in `packages/json_patch_guard/README.md`; used by `examples/defense_in_depth_kit/nc.toml`; defects: none-known.
-- `json_snapshot` — test `packages/json_snapshot/test_json_snapshot.nc`; documented in `packages/json_snapshot/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `jsonrpc` — test `packages/jsonrpc/test_jsonrpc.nc`; documented in `packages/jsonrpc/README.md`; used by `examples/agent_tools/nc.toml`; defects: none-known.
-- `jwt_policy` — test `packages/jwt_policy/test_jwt_policy.nc`; documented in `packages/jwt_policy/README.md`; used by `examples/prod_mcp_gateway/nc.toml`; defects: none-known.
-- `kv_wal` — test `packages/kv_wal/test_kv_wal.nc`; documented in `packages/kv_wal/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `log_redaction` — test `packages/log_redaction/test_log_redaction.nc`; documented in `packages/log_redaction/README.md`; used by `examples/zero_trust_edge_kit/nc.toml`; defects: none-known.
-- `md` — test `packages/md/test_md.nc`; documented in `packages/md/README.md`; used by `examples/agent_tools/nc.toml`; defects: none-known.
-- `micro_mind` — test `packages/micro_mind/test_micro_mind.nc`; documented in `packages/micro_mind/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `mime_sniff` — test `packages/mime_sniff/test_mime_sniff.nc`; documented in `packages/mime_sniff/README.md`; used by `examples/zero_trust_edge_kit/nc.toml`; defects: none-known.
-- `multipart` — test `packages/multipart/test_multipart.nc`; documented in `packages/multipart/README.md`; used by `examples/zero_trust_edge_kit/nc.toml`; defects: none-known.
-- `nats_client` — test `packages/nats_client/test_nats_client.nc`; documented in `packages/nats_client/README.md`; used by `examples/api_gateway_kit/nc.toml`; defects: none-known.
-- `oauth_scope` — test `packages/oauth_scope/test_oauth_scope.nc`; documented in `packages/oauth_scope/README.md`; used by `examples/defense_in_depth_kit/nc.toml`; defects: none-known.
-- `obs_log` — test `packages/obs_log/test_obs_log.nc`; documented in `packages/obs_log/README.md`; used by `examples/api_service_kit/nc.toml`; defects: none-known.
-- `openapi` — test `packages/openapi/test_openapi.nc`; documented in `packages/openapi/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `openapi_spec` — test `packages/openapi_spec/test_openapi_spec.nc`; documented in `packages/openapi_spec/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `ops_telemetry` — test `packages/ops_telemetry/src/main.nc`; documented in `packages/ops_telemetry/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `otel_exporter` — test `packages/otel_exporter/test_otel_exporter.nc`; documented in `packages/otel_exporter/README.md`; used by `examples/api_gateway_kit/nc.toml`; defects: none-known.
-- `otel_trace` — test `packages/otel_trace/test_otel_trace.nc`; documented in `packages/otel_trace/README.md`; used by `examples/api_gateway_kit/nc.toml`; defects: none-known.
-- `pagination` — test `packages/pagination/test_pagination.nc`; documented in `packages/pagination/README.md`; used by `examples/api_gateway_kit/nc.toml`; defects: none-known.
-- `password_policy` — test `packages/password_policy/test_password_policy.nc`; documented in `packages/password_policy/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `path_traversal_guard` — test `packages/path_traversal_guard/test_path_traversal_guard.nc`; documented in `packages/path_traversal_guard/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `rate_limit` — test `packages/rate_limit/test_rate_limit.nc`; documented in `packages/rate_limit/README.md`; used by `examples/api_gateway_kit/nc.toml`; defects: none-known.
-- `rate_limit_key` — test `packages/rate_limit_key/test_rate_limit_key.nc`; documented in `packages/rate_limit_key/README.md`; used by `examples/api_gateway_kit/nc.toml`; defects: none-known.
-- `redis_cache` — test `packages/redis_cache/test_redis_cache.nc`; documented in `packages/redis_cache/README.md`; used by `examples/api_gateway_kit/nc.toml`; defects: none-known.
-- `redis_client` — test `packages/redis_client/test_redis_client.nc`; documented in `packages/redis_client/README.md`; used by `examples/api_gateway_kit/nc.toml`; defects: none-known.
-- `redis_resp3` — test `packages/redis_resp3/test_redis_resp3.nc`; documented in `packages/redis_resp3/README.md`; used by `examples/api_gateway_kit/nc.toml`; defects: none-known.
-- `retry_budget` — test `packages/retry_budget/test_retry_budget.nc`; documented in `packages/retry_budget/README.md`; used by `examples/api_web_edge_kit/nc.toml`; defects: none-known.
-- `s3_client` — test `packages/s3_client/test_s3_client.nc`; documented in `packages/s3_client/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `sbom_manifest` — test `packages/sbom_manifest/test_sbom_manifest.nc`; documented in `packages/sbom_manifest/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `secrets_env_guard` — test `packages/secrets_env_guard/test_secrets_env_guard.nc`; documented in `packages/secrets_env_guard/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `session_manage` — test `packages/session_manage/test_session_manage.nc`; documented in `packages/session_manage/README.md`; used by `examples/zero_trust_edge_kit/nc.toml`; defects: none-known.
-- `sql_builder` — test `packages/sql_builder/test_sql_builder.nc`; documented in `packages/sql_builder/README.md`; used by `examples/backend_stack_kit/nc.toml`; defects: none-known.
-- `sql_guard` — test `packages/sql_guard/test_sql_guard.nc`; documented in `packages/sql_guard/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `sse` — test `packages/sse/test_sse.nc`; documented in `packages/sse/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `stream_guard` — test `packages/stream_guard/src/main.nc`; documented in `packages/stream_guard/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `structured_log` — test `packages/structured_log/test_structured_log.nc`; documented in `packages/structured_log/README.md`; used by `examples/prod_mcp_gateway/nc.toml`; defects: none-known.
-- `tenant_isolation` — test `packages/tenant_isolation/test_tenant_isolation.nc`; documented in `packages/tenant_isolation/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `url_query` — test `packages/url_query/test_url_query.nc`; documented in `packages/url_query/README.md`; used by `examples/api_web_edge_kit/nc.toml`; defects: none-known.
-- `url_ssrf_guard` — test `packages/url_ssrf_guard/test_url_ssrf_guard.nc`; documented in `packages/url_ssrf_guard/README.md`; used by `examples/defense_in_depth_kit/nc.toml`; defects: none-known.
-- `web_health` — test `packages/web_health/test_web_health.nc`; documented in `packages/web_health/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `webhook_hmac_policy` — test `packages/webhook_hmac_policy/test_webhook_hmac_policy.nc`; documented in `packages/webhook_hmac_policy/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `webhook_sig` — test `packages/webhook_sig/test_webhook_sig.nc`; documented in `packages/webhook_sig/README.md`; used by `examples/security_gateway_kit/nc.toml`; defects: none-known.
-- `worker_scheduler` — test `packages/worker_scheduler/test_worker_scheduler.nc`; documented in `packages/worker_scheduler/README.md`; used by `examples/appsec_pipeline_kit/nc.toml`; defects: none-known.
-- `yaml` — test `packages/yaml/test_yaml.nc`; documented in `packages/yaml/README.md`; used by `examples/agent_tools/nc.toml`; defects: none-known.
-- `nc_connectors` — test `packages/nc_connectors/test_nc_connectors.nc`; documented in `packages/nc_connectors/README.md`; used by `examples/defense_in_depth_kit/nc.toml`; defects: none-known.
-- `nc_reflex` — test `packages/nc_reflex/test_nc_reflex.nc`; documented in `packages/nc_reflex/README.md`; used by `examples/defense_in_depth_kit/nc.toml`; defects: none-known.
+- `cli_args` — test `packages/cli_args/test_cli_args.nc`; documented in `packages/cli_args/README.md`; defects: none-known.
+- `cors_policy` — test `packages/cors_policy/test_cors_policy.nc`; documented in `packages/cors_policy/README.md`; defects: none-known.
+- `env_config` — test `packages/env_config/test_env_config.nc`; documented in `packages/env_config/README.md`; defects: none-known.
+- `health_probe` — test `packages/health_probe/test_health_probe.nc`; documented in `packages/health_probe/README.md`; defects: none-known.
+- `http_problem` — test `packages/http_problem/test_http_problem.nc`; documented in `packages/http_problem/README.md`; defects: none-known.
+- `http_router` — test `packages/http_router/test_http_router.nc`; documented in `packages/http_router/README.md`; defects: none-known.
+- `http_security_headers` — test `packages/http_security_headers/test_http_security_headers.nc`; documented in `packages/http_security_headers/README.md`; defects: none-known.
+- `http_server` — test `packages/http_server/test_http_server.nc`; documented in `packages/http_server/README.md`; defects: none-known.
+- `idempotency_store` — test `packages/idempotency_store/test_idempotency_store.nc`; documented in `packages/idempotency_store/README.md`; defects: none-known.
+- `json_codec` — test `packages/json_codec/test_json_codec.nc`; documented in `packages/json_codec/README.md`; defects: none-known.
+- `nc_reflex` — test `packages/nc_reflex/test_nc_reflex.nc`; documented in `packages/nc_reflex/README.md`; defects: none-known.
+- `obs_log` — test `packages/obs_log/test_obs_log.nc`; documented in `packages/obs_log/README.md`; defects: none-known.
+- `openapi` — test `packages/openapi/test_openapi.nc`; documented in `packages/openapi/README.md`; defects: none-known.
+- `pagination` — test `packages/pagination/test_pagination.nc`; documented in `packages/pagination/README.md`; defects: none-known.
+- `rate_limit` — test `packages/rate_limit/test_rate_limit.nc`; documented in `packages/rate_limit/README.md`; defects: none-known.
 
-### Experimental (3)
-
-- `ffi_zstd` — experimental; promotion evidence is incomplete.
-- `nc_libsodium` — experimental; promotion evidence is incomplete.
-- `nc_sqlite3` — experimental; promotion evidence is incomplete.
+### Experimental (0)
 <!-- package-tiers:end -->
 
 ---
