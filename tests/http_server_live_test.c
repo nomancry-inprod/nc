@@ -170,6 +170,7 @@ int main(void) {
         int conn_id = nc_http_srv_accept_conn(srv, 5000);
         nc_http_req_t req;
         assert(conn_id >= 0);
+        assert(strcmp(nc_http_srv_peer_addr((int64_t)conn_id), "127.0.0.1") == 0);
         assert(nc_http_srv_read_req((int64_t)conn_id, &req, 5000) == 0);
 
         if (req.is_ws_upgrade && strcmp(req.path, "/ws") == 0) {
@@ -194,6 +195,8 @@ int main(void) {
     assert(nc_http_srv_close(srv) == 1);
     assert(nc_http_srv_close(srv) == 0);
     assert(nc_http_srv_port(srv) == -1);
+    assert(strcmp(nc_http_srv_peer_addr(-1), "") == 0);
+    assert(strcmp(nc_http_srv_peer_addr(0), "") == 0);
 
     printf("http_server_live_test: PASS (port=%lld, ws_echo=%s)\n", (long long)port, ctx.ws_echo);
     return 0;
