@@ -7382,6 +7382,8 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
             let always_returns = Self::body_always_returns(&f.body);
             if !always_returns {
                 self.emit_top_defers(f, 1);
+            } else {
+                self.defer_scopes.pop();
             }
             let top_rc = self.rc_scopes.pop().unwrap_or_default();
             let top_z = self.zeroize_scopes.pop().unwrap_or_default();
@@ -10348,7 +10350,14 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 } else if !has_unguarded_wc {
                     self.out.push_str(&format!("{pad}    else {{ abort(); }}\n"));
                 }
-                self.emit_dec_top_scope(f, indent + 1);
+                let all_return = !arms.is_empty() && arms.iter().all(|a| Self::body_always_returns(&a.body));
+                if all_return {
+                    self.defer_scopes.pop();
+                    self.rc_scopes.pop();
+                    self.zeroize_scopes.pop();
+                } else {
+                    self.emit_dec_top_scope(f, indent + 1);
+                }
                 self.out.push_str(&format!("{}}}\n", pad));
                 if points {
                     self.end_temp_drops(indent);
