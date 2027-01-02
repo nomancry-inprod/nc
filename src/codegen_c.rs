@@ -5267,6 +5267,7 @@ impl<'a> CGen<'a> {
                 "        if (!nc_jx_string(&cur)) return {res_ct}_err(\"invalid json\");\n"
             ));
             self.out.push_str("        const char* __nc_ve = cur.p;\n");
+            self.out.push_str("        (void)__nc_ve;\n");
             self.out.push_str(&format!(
                 "        if (!end) {{ nc_jx_skip_ws(&cur); if (*cur.p != '\\0' || (size_t)(cur.p - raw) > (size_t)NC_MAX_PARSE_BYTES) return {res_ct}_err(\"invalid json\"); }}\n"
             ));
