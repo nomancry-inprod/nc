@@ -375,15 +375,46 @@ const HTTPD_SERVE_GLUE: &str = r#"static inline nc_untrusted_str nc_httpd_take(c
     return u;
 }
 
+static inline int nc_httpd_is_peer_hdr(const char* name) {
+    static const char k[] = "x-peer-addr";
+    size_t i = 0;
+    if (!name) return 0;
+    while (k[i] && name[i]) {
+        unsigned char c = (unsigned char)name[i];
+        if (c >= 'A' && c <= 'Z') c = (unsigned char)(c + 32);
+        if ((char)c != k[i]) return 0;
+        i++;
+    }
+    return k[i] == '\0' && name[i] == '\0';
+}
+
 static void nc_httpd_handle(void* user, nc_hsv_request* in, nc_hsv_reply* out) {
     @FN@* h = (@FN@*)user;
     nc_vec_RequestHeader headers = nc_vec_RequestHeader_new();
     for (int i = 0; i < in->header_count; i++) {
+        if (nc_httpd_is_peer_hdr(in->headers[i].name)) {
+            free(in->headers[i].name); in->headers[i].name = NULL;
+            free(in->headers[i].value); in->headers[i].value = NULL;
+            continue;
+        }
         nc_struct_RequestHeader field;
         field.name = nc_httpd_take(&in->headers[i].name);
         field.value = nc_httpd_take(&in->headers[i].value);
         headers = nc_vec_RequestHeader_push(headers, field);
         nc_struct_RequestHeader_dec(field);
+    }
+    if (in->peer_addr[0] != '\0') {
+        nc_struct_RequestHeader peer_field;
+        size_t plen = strlen(in->peer_addr);
+        char* pname = (char*)malloc(12U);
+        char* pval = (char*)malloc(plen + 1U);
+        if (!pname || !pval) nc_oom();
+        memcpy(pname, "x-peer-addr", 12U);
+        memcpy(pval, in->peer_addr, plen + 1U);
+        peer_field.name = nc_httpd_take(&pname);
+        peer_field.value = nc_httpd_take(&pval);
+        headers = nc_vec_RequestHeader_push(headers, peer_field);
+        nc_struct_RequestHeader_dec(peer_field);
     }
     nc_struct_Request req;
     req.method = nc_httpd_take(&in->method);
@@ -7524,6 +7555,7 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                 "static inline int64_t nc_stdlib_http_server_bind(nc_str host, int64_t port) { return nc_http_srv_bind(host, port); }\n\
                  static inline int64_t nc_stdlib_http_server_port(int64_t srv) { return nc_http_srv_port(srv); }\n\
                  static inline nc_str nc_stdlib_http_server_accept(int64_t srv, int64_t timeout_ms) { char* s = nc_http_srv_accept_str(srv, timeout_ms); return s ? nc_str_own(s) : \"\"; }\n\
+                 static inline nc_str nc_stdlib_http_server_peer_addr(int64_t conn_id) { const char* s = nc_http_srv_peer_addr(conn_id); if (!s || !s[0]) return \"\"; size_t n = strlen(s); char* out = (char*)malloc(n + 1U); if (!out) nc_oom(); memcpy(out, s, n + 1U); return nc_str_own(out); }\n\
                  static inline bool nc_stdlib_http_server_respond(int64_t conn_id, int64_t status, nc_str content_type, nc_str body) { return nc_http_srv_respond(conn_id, status, content_type, body) != 0; }\n\
                  static inline bool nc_stdlib_http_server_close(int64_t srv) { return nc_http_srv_close(srv) != 0; }\n"
             );
@@ -13011,6 +13043,10 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
                     "http_server_accept" => {
                         self.emits_http_server_live = true;
                         "nc_stdlib_http_server_accept".to_string()
+                    }
+                    "http_server_peer_addr" => {
+                        self.emits_http_server_live = true;
+                        "nc_stdlib_http_server_peer_addr".to_string()
                     }
                     "http_server_respond" => {
                         self.emits_http_server_live = true;
