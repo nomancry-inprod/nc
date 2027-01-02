@@ -1074,6 +1074,9 @@ pub fn compile_c_target_with_rt_and_links(
 
             append_link_flags(&mut cmd);
 
+            if !target_is_windows && !target_is_wasm {
+                cmd.arg("-lm");
+            }
             if target_is_windows {
                 cmd.arg("-lws2_32").arg("-lbcrypt").arg("-lcrypt32");
             }
@@ -1119,6 +1122,9 @@ pub fn compile_c_target_with_rt_and_links(
             }
             cmd.arg("-o").arg(&final_out);
             append_link_flags(&mut cmd);
+            if !target_is_windows && !target_is_wasm {
+                cmd.arg("-lm");
+            }
             if target_is_windows {
                 cmd.arg("-lws2_32").arg("-lbcrypt").arg("-lcrypt32");
             }
@@ -1601,6 +1607,9 @@ pub fn link_objs(
                 }
             }
             append_link_flags(&mut cmd);
+            if !target_is_windows && !target_is_wasm {
+                cmd.arg("-lm");
+            }
             if target_is_windows {
                 cmd.arg("-lws2_32").arg("-lbcrypt").arg("-lcrypt32");
             }
@@ -1617,6 +1626,9 @@ pub fn link_objs(
             }
             cmd.arg("-o").arg(&final_out);
             append_link_flags(&mut cmd);
+            if !target_is_windows && !target_is_wasm {
+                cmd.arg("-lm");
+            }
         }
         CompilerKind::Msvc => {
             return Err("modular object linking is not supported on MSVC yet".to_string());

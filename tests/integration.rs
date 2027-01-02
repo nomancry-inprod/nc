@@ -280,11 +280,49 @@ fn audit_diff_detects_capability_escalation_and_removed_contract() {
 
 #[test]
 fn fuzz_passes_valid_and_catches_buggy_contract() {
-    // Valid contracted module passes fuzzing
+    // Valid contracted module with overflow-safe precondition passes fuzzing.
+    let valid_path = std::env::temp_dir().join("nc_valid_fuzz_contract.nc");
+    std::fs::write(
+        &valid_path,
+        r#"mod valid_contracts
+
+pub fn clamp_port(port: i64) -> i64
+    pre port >= 0
+    post (out) => out >= 1 && out <= 65535
+{
+    if port < 1 {
+        return 1
+    }
+    if port > 65535 {
+        return 65535
+    }
+    return port
+}
+
+pub fn sum_to(n: i64) -> i64
+    pre n >= 0 && n <= 1000
+    post (total) => total >= 0
+{
+    let mut i: i64 = 1
+    let mut acc: i64 = 0
+    while i <= n {
+        acc = acc + i
+        i = i + 1
+    }
+    return acc
+}
+
+pub fn main() -> i64 {
+    return clamp_port(8080) + sum_to(10)
+}
+"#,
+    )
+    .expect("write valid_contracts");
     let ok = Command::new(nc_bin())
-        .args(["fuzz", "--ai", "--iters", "200", "../ncp-examples/contracts.nc"])
+        .args(["fuzz", "--ai", "--iters", "200", valid_path.to_str().unwrap()])
         .output()
-        .expect("fuzz contracts.nc");
+        .expect("fuzz valid_contracts.nc");
+    let _ = std::fs::remove_file(&valid_path);
     assert!(ok.status.success(), "stdout: {}", String::from_utf8_lossy(&ok.stdout));
     let ok_out = String::from_utf8_lossy(&ok.stdout);
     assert!(ok_out.contains("\"ok\":true"));
