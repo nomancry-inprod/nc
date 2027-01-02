@@ -5151,8 +5151,16 @@ fn main() -> unit uses [IO] {
     let s222 = stdout_norm(&c222);
 
     // Side-channel barrier must appear right before nc_zeroize when secret[i64] leaves scope.
+    let barrier = "nc_secret_barrier(&k, sizeof(k));";
+    let zeroize = "nc_zeroize(&k, sizeof(k));";
+    let has_barrier_before_zeroize = s111
+        .lines()
+        .map(str::trim)
+        .collect::<Vec<_>>()
+        .windows(2)
+        .any(|w| w == [barrier, zeroize]);
     assert!(
-        s111.contains("nc_secret_barrier(&k, sizeof(k));\n    nc_zeroize(&k, sizeof(k));"),
+        has_barrier_before_zeroize,
         "expected nc_secret_barrier before nc_zeroize for secret k"
     );
 
