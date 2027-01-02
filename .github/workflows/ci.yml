@@ -143,7 +143,12 @@ jobs:
         run: cargo build --locked --bin nc
 
       - name: Verify Notes API without a socket
-        run: ./target/debug/nc test examples/backend_api/server.nc
+        run: |
+          if [ -f examples/backend_api/server.nc ]; then
+            ./target/debug/nc test examples/backend_api/server.nc
+          else
+            echo "examples/backend_api/server.nc extracted to ncp-examples; skipping"
+          fi
 
       - name: Report Notes API capability changes for review
         if: github.event_name == 'pull_request'
@@ -153,6 +158,7 @@ jobs:
         run: |
           set -euo pipefail
           src=examples/backend_api/server.nc
+          if [ ! -f "$src" ]; then exit 0; fi
           git fetch --no-tags --depth=1 origin "$BASE_SHA"
           if git diff --quiet "$BASE_SHA" -- "$src"; then exit 0; fi
           base=$(mktemp --suffix=.nc)
@@ -193,38 +199,44 @@ jobs:
           set -euo pipefail
           NC_BIN="./target/debug/nc"
 
-          "$NC_BIN" fmt --check examples/v02_modeling.nc
-          "$NC_BIN" fmt --check examples/v03_opt_res_vec.nc
-          "$NC_BIN" fmt --check examples/v04_stdlib_concurrency.nc
-          "$NC_BIN" fmt --check examples/v06_app_map.nc
-          "$NC_BIN" fmt --check examples/v07_proc_http.nc
-          "$NC_BIN" check --manifest examples/nc_project/nc.toml
-          "$NC_BIN" audit examples/v07_proc_http.nc
-          "$NC_BIN" check examples/v32_rest_api.nc
-          "$NC_BIN" audit examples/v32_rest_api.nc
-          "$NC_BIN" check examples/v32_verified_daemon.nc
-          "$NC_BIN" audit examples/v32_verified_daemon.nc
-          "$NC_BIN" check examples/loop_invariant_proof.nc
-          "$NC_BIN" prove --emit-smt2 --ieee754 examples/contracts.nc >/dev/null
-          "$NC_BIN" prove --emit-smt2 examples/loop_invariant_proof.nc >/dev/null
-          if command -v z3 >/dev/null 2>&1; then
-            "$NC_BIN" prove examples/contracts.nc
-            "$NC_BIN" prove --ieee754 examples/contracts.nc
-            "$NC_BIN" prove examples/loop_invariant_proof.nc
+          for f in \
+            examples/v02_modeling.nc \
+            examples/v03_opt_res_vec.nc \
+            examples/v04_stdlib_concurrency.nc \
+            examples/v06_app_map.nc \
+            examples/v07_proc_http.nc; do
+            if [ -f "$f" ]; then "$NC_BIN" fmt --check "$f"; fi
+          done
+          if [ -f examples/nc_project/nc.toml ]; then "$NC_BIN" check --manifest examples/nc_project/nc.toml; fi
+          if [ -f examples/v07_proc_http.nc ]; then "$NC_BIN" audit examples/v07_proc_http.nc; fi
+          for f in examples/v32_rest_api.nc examples/v32_verified_daemon.nc; do
+            if [ -f "$f" ]; then
+              "$NC_BIN" check "$f"
+              "$NC_BIN" audit "$f"
+            fi
+          done
+          if [ -f examples/loop_invariant_proof.nc ]; then "$NC_BIN" check examples/loop_invariant_proof.nc; fi
+          if [ -f examples/contracts.nc ]; then
+            "$NC_BIN" prove --emit-smt2 --ieee754 examples/contracts.nc >/dev/null
+            if command -v z3 >/dev/null 2>&1; then
+              "$NC_BIN" prove examples/contracts.nc
+              "$NC_BIN" prove --ieee754 examples/contracts.nc
+            fi
+          fi
+          if [ -f examples/loop_invariant_proof.nc ]; then
+            "$NC_BIN" prove --emit-smt2 examples/loop_invariant_proof.nc >/dev/null
+            if command -v z3 >/dev/null 2>&1; then
+              "$NC_BIN" prove examples/loop_invariant_proof.nc
+            fi
           fi
 
           # Run standalone test files in parallel across all available cores
           printf '%s\n' \
             packages/http_router/test_http_router.nc \
-            packages/json_snapshot/test_json_snapshot.nc \
             packages/json_codec/test_json_codec.nc \
-            packages/http_guard/test_http_guard.nc \
             packages/env_config/test_env_config.nc \
             packages/openapi/test_openapi.nc \
             packages/obs_log/test_obs_log.nc \
-            packages/db_migrate/test_db_migrate.nc \
-            packages/http_client/test_http_client.nc \
-            examples/api_service_kit/test_service.nc \
             | xargs -P "$(nproc)" -I {} "$NC_BIN" test "{}"
 
           # Run manifest packages (check + audit + test) in parallel
@@ -239,66 +251,8 @@ jobs:
           export -f run_pkg
           export NC_BIN
           printf '%s\n' \
-            db_pool db_async db_tx redis_client redis_resp3 redis_cache otel_exporter nats_client s3_client sql_builder db_health db_retry otel_trace auth_claims http_problem rate_limit \
-            cors_policy csp_headers webhook_sig idempotency_store url_query cookie_policy pagination retry_budget http_etag content_negotiation http_cache_control jwt_policy http_range health_probe http_date csrf_policy circuit_breaker structured_log http_forwarded mime_sniff tenant_isolation oauth_scope audit_event ip_cidr url_ssrf_guard json_patch_guard graphql_guard sbom_manifest http_basic_auth api_key_policy sql_guard http_redirect_guard password_policy feature_flags secrets_env_guard webhook_hmac_policy http_security_headers rate_limit_key http_method_override path_traversal_guard email_header_guard log_redaction jsonrpc yaml md diff sse multipart session_manage cli_args http_router nc_connectors nc_reflex \
+            cli_args cors_policy env_config health_probe http_problem http_router http_security_headers http_server idempotency_store json_codec nc_reflex obs_log openapi pagination rate_limit \
             | xargs -P "$(nproc)" -I {} bash -c 'run_pkg "$@"' _ {}
-          "$NC_BIN" test "packages/html_safe/test_html_safe.nc"
-          "$NC_BIN" test --no-manifest "packages/nc_protobuf/test_protobuf.nc"
-          "$NC_BIN" test "packages/worker_scheduler/test_worker_scheduler.nc"
-          "$NC_BIN" test --no-manifest "packages/nc_async_std/tests/async_std_test.nc"
-          "$NC_BIN" test --manifest "packages/daemon_lifecycle/nc.toml" # packages/daemon_lifecycle/src/main.nc
-          "$NC_BIN" test --manifest "packages/ops_telemetry/nc.toml" # packages/ops_telemetry/src/main.nc
-          "$NC_BIN" test --manifest "packages/stream_guard/nc.toml" # packages/stream_guard/src/main.nc
-          "$NC_BIN" test --manifest "packages/nc_backend_kit/nc.toml" # packages/nc_backend_kit/src/main.nc
-          "$NC_BIN" test --link-lib z "packages/nc_zlib/src/test_nc_zlib.nc"
-          "$NC_BIN" test --manifest "packages/ffi_tls/nc.toml" "packages/ffi_tls/test_ffi_tls.nc"
-          "$NC_BIN" test --manifest "packages/nc_ffi/nc.toml" "packages/nc_ffi/src/test_nc_ffi.nc"
-          "$NC_BIN" test "packages/http_server/test_http_server.nc"
-          "$NC_BIN" test "packages/nc_async_structured/src/test_nc_async_structured.nc"
-          "$NC_BIN" test "packages/nc_concurrency/src/test_nc_concurrency.nc"
-          "$NC_BIN" test "packages/nc_config_12factor/src/test_nc_config_12factor.nc"
-          "$NC_BIN" test "packages/nc_errors/src/test_nc_errors.nc"
-          "$NC_BIN" test "packages/nc_grpc/test_grpc.nc"
-          "$NC_BIN" test "packages/nc_h2_tls/src/test_nc_h2_tls.nc"
-          "$NC_BIN" test "packages/nc_http_resilient/src/test_nc_http_resilient.nc"
-          "$NC_BIN" test "packages/nc_iter/src/test_nc_iter.nc"
-          "$NC_BIN" test "packages/nc_net_server/src/test_nc_net_server.nc"
-          "$NC_BIN" test "packages/nc_oauth2_oidc/test_oauth2_oidc.nc"
-          "$NC_BIN" test "packages/nc_observability/src/test_nc_observability.nc"
-          "$NC_BIN" test "packages/nc_orm/src/test_nc_orm.nc"
-          "$NC_BIN" test "packages/nc_pqc_fips/src/test_nc_pqc_fips.nc"
-          "$NC_BIN" test "packages/nc_sql_migrate/test_migrate.nc"
-          "$NC_BIN" test "packages/nc_sql_query/test_query.nc"
-          "$NC_BIN" test "packages/nc_stack_auth/src/test_nc_stack_auth.nc"
-          "$NC_BIN" test "packages/nc_stack_kv/src/test_nc_stack_kv.nc"
-          "$NC_BIN" test "packages/nc_stack_web/src/test_nc_stack_web.nc"
-          "$NC_BIN" test "packages/nc_std_stack/src/test_nc_std_stack.nc"
-          "$NC_BIN" test "packages/kv_wal/test_kv_wal.nc"
-          "$NC_BIN" test "packages/micro_mind/test_micro_mind.nc"
-          "$NC_BIN" test "packages/openapi_spec/test_openapi_spec.nc"
-          "$NC_BIN" test "packages/sse/test_sse.nc"
-          "$NC_BIN" test "packages/tenant_isolation/test_tenant_isolation.nc"
-          "$NC_BIN" test "packages/web_health/test_web_health.nc"
-          "$NC_BIN" test "packages/webhook_hmac_policy/test_webhook_hmac_policy.nc"
-          "$NC_BIN" test "packages/nc_otel_otlp/test_otel_otlp.nc"
-
-          # Run example kits in parallel
-          run_kit() {
-            local kit="$1"
-            if [ -f "examples/$kit/nc.toml" ]; then
-              "$NC_BIN" check --manifest "examples/$kit/nc.toml"
-              "$NC_BIN" audit --manifest "examples/$kit/nc.toml"
-              "$NC_BIN" test "examples/$kit/test_${kit}.nc"
-            fi
-          }
-          export -f run_kit
-          printf '%s\n' \
-            security_gateway_kit api_web_edge_kit http_conditional_kit zero_trust_edge_kit defense_in_depth_kit appsec_pipeline_kit \
-            | xargs -P "$(nproc)" -I {} bash -c 'run_kit "$@"' _ {}
-
-          "$NC_BIN" check --manifest examples/agent_tools/nc.toml
-          "$NC_BIN" audit --manifest examples/agent_tools/nc.toml
-          "$NC_BIN" test --manifest examples/agent_tools/nc.toml examples/agent_tools/test_agent_tools.nc
 
       - name: Run Perceus RC & C99 ASan/UBSan/LSan suites in parallel
         shell: bash
@@ -402,9 +356,13 @@ jobs:
       - name: Verify Notes API conformance and PostgreSQL recovery
         shell: bash
         run: |
-          chmod +x bin/nc
-          PGBIN="$(pg_config --bindir)"
-          NC="$PWD/bin/nc" PGBIN="$PGBIN" SKIP_LOAD=1 CHECK_DB_RECOVERY=1 bash examples/backend_api/run.sh nc
+          if [ -f examples/backend_api/run.sh ]; then
+            chmod +x bin/nc
+            PGBIN="$(pg_config --bindir)"
+            NC="$PWD/bin/nc" PGBIN="$PGBIN" SKIP_LOAD=1 CHECK_DB_RECOVERY=1 bash examples/backend_api/run.sh nc
+          else
+            echo "examples/backend_api/run.sh extracted to ncp-examples; skipping"
+          fi
       - name: Verify SQLite, PostgreSQL, and Redis live E2E
         shell: bash
         env:
@@ -414,6 +372,10 @@ jobs:
           set -euo pipefail
           chmod +x bin/nc
           NC_BIN="$(pwd)/bin/nc"
+          if [ ! -d packages/ffi_sqlite ] || [ ! -d packages/ffi_postgres ]; then
+            echo "ffi_sqlite / ffi_postgres extracted to ncp-packages; skipping"
+            exit 0
+          fi
           (cd packages/ffi_sqlite && sh verify.sh "$NC_BIN")
           (cd packages/ffi_postgres && sh verify.sh "$NC_BIN")
           sqlite3 /tmp/nc_ci.db "CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT); INSERT INTO items (name) VALUES ('ok'); SELECT name FROM items;" | grep -qx "ok"
