@@ -121,6 +121,7 @@ typedef struct {
     int srv_id;
     int keep_alive;
     int is_ws;
+    char peer_addr[64];
 } nc_http_conn_slot_t;
 
 /* ---------- Table accessors (strict C99, header-only) ---------- */
@@ -357,6 +358,7 @@ static inline int nc_http_srv_conn_close(int64_t conn_id) {
     ctbl[conn_id].srv_id = -1;
     ctbl[conn_id].keep_alive = 0;
     ctbl[conn_id].is_ws = 0;
+    ctbl[conn_id].peer_addr[0] = '\0';
     return 1;
 }
 
@@ -375,6 +377,8 @@ static inline int nc_http_srv_accept_conn(int64_t srv_id, int64_t timeout_ms) {
     nc_http_srv_slot_t *tbl = nc_http_srv_table();
     nc_http_conn_slot_t *ctbl = nc_http_conn_table();
     nc_hs_sock_t cfd;
+    struct sockaddr_storage peer;
+    socklen_t peer_len = (socklen_t)sizeof(peer);
     int wait_ms;
     int slot = -1;
     int i;
@@ -387,7 +391,8 @@ static inline int nc_http_srv_accept_conn(int64_t srv_id, int64_t timeout_ms) {
         return -1;
     }
 
-    cfd = accept(tbl[srv_id].fd, NULL, NULL);
+    memset(&peer, 0, sizeof(peer));
+    cfd = accept(tbl[srv_id].fd, (struct sockaddr *)&peer, &peer_len);
     if (cfd == NC_HS_INVALID_SOCK) return -1;
 
     for (i = 0; i < NC_HTTP_SRV_MAX_CONNS; i++) {
@@ -414,7 +419,27 @@ static inline int nc_http_srv_accept_conn(int64_t srv_id, int64_t timeout_ms) {
     ctbl[slot].srv_id = (int)srv_id;
     ctbl[slot].keep_alive = 0;
     ctbl[slot].is_ws = 0;
+    ctbl[slot].peer_addr[0] = '\0';
+    if (peer.ss_family == AF_INET) {
+        const struct sockaddr_in *s4 = (const struct sockaddr_in *)&peer;
+        if (!inet_ntop(AF_INET, &s4->sin_addr, ctbl[slot].peer_addr, (socklen_t)sizeof(ctbl[slot].peer_addr))) {
+            ctbl[slot].peer_addr[0] = '\0';
+        }
+    } else if (peer.ss_family == AF_INET6) {
+        const struct sockaddr_in6 *s6 = (const struct sockaddr_in6 *)&peer;
+        if (!inet_ntop(AF_INET6, &s6->sin6_addr, ctbl[slot].peer_addr, (socklen_t)sizeof(ctbl[slot].peer_addr))) {
+            ctbl[slot].peer_addr[0] = '\0';
+        }
+    }
     return slot;
+}
+
+
+static inline const char *nc_http_srv_peer_addr(int64_t conn_id) {
+    nc_http_conn_slot_t *ctbl = nc_http_conn_table();
+    if (conn_id < 0 || conn_id >= NC_HTTP_SRV_MAX_CONNS) return "";
+    if (!ctbl[conn_id].in_use) return "";
+    return ctbl[conn_id].peer_addr;
 }
 
 /* ---------- HTTP/1.1 request parsing ---------- */
