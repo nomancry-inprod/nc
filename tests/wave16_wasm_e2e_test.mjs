@@ -26,6 +26,11 @@ const NC_BIN =
 
 const CASES = [
   {
+    file: "str_membership.nc",
+    expectedStdout: "12\n",
+    browserCall: { name: "str_membership", args: [], expected: 12n },
+  },
+  {
     file: "membership.nc",
     expectedStdout: "7\n",
     browserCall: { name: "membership", args: [8], expected: 6n },

@@ -6495,7 +6495,7 @@ fn main() {
                     eprintln!("missing input .nc file for --target wasm32-*");
                     exit(1);
                 };
-                let (module, _ti) = match load_and_check_ctx(&src_path, None) {
+                let (module, ti) = match load_and_check_ctx(&src_path, None) {
                     Ok(res) => res,
                     Err(diags) => {
                         for d in &diags {
@@ -6509,7 +6509,7 @@ fn main() {
                     .and_then(|s| s.to_str())
                     .unwrap_or("module");
                 if wasm_emit_wat {
-                    let wat = match codegen_wasm::emit_wat(&module, wasm_target) {
+                    let wat = match codegen_wasm::emit_wat(&module, wasm_target, &ti) {
                         Ok(s) => s,
                         Err(e) => {
                             eprintln!("wasm codegen error: {}", e);
@@ -6526,7 +6526,7 @@ fn main() {
                         print!("{}", wat);
                     }
                 } else {
-                    let bytes = match codegen_wasm::compile_to_wasm(&module, wasm_target) {
+                    let bytes = match codegen_wasm::compile_to_wasm(&module, wasm_target, &ti) {
                         Ok(b) => b,
                         Err(e) => {
                             eprintln!("wasm codegen error: {}", e);

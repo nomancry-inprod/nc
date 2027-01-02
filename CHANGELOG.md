@@ -4,6 +4,9 @@ All notable changes to `nc` (Nomancry) are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- WebAssembly now compares string contents for `in`, `not in` and `.contains()` on `vec[str]`, including strings created with `str_concat` and `str_slice`.
+
 ## [0.0.45] - 2027-01-01
 
 ### Added
