@@ -181,6 +181,14 @@ jobs:
             echo "::warning file=$src,title=Notes API capability review::The audit requires human review. Check the capability diff in this step."
           fi
 
+      - name: Checkout sibling ncp-examples and ncp-packages for integration tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          parent="$(dirname "$GITHUB_WORKSPACE")"
+          git clone --depth=1 https://github.com/nomancry-inprod/ncp-examples.git "$parent/ncp-examples"
+          git clone --depth=1 https://github.com/nomancry-inprod/ncp-packages.git "$parent/ncp-packages"
+
       - name: Run Rust unit & integration test suite
         timeout-minutes: 6
         run: cargo test --locked -- --nocapture
