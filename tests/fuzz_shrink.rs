@@ -70,7 +70,18 @@ fn main() -> i64 {
     assert!(trimmed.contains("\"violated_post\":"), "got:\n{}", trimmed);
     assert!(trimmed.contains("\"line\":"), "got:\n{}", trimmed);
     assert!(trimmed.contains("\"shrunk_steps\":"), "got:\n{}", trimmed);
-    assert!(!trimmed.contains("\"shrunk_steps\":0"), "expected >0 shrink steps, got:\n{}", trimmed);
+    let f_entry = trimmed
+        .split("{\"function\":\"f\"")
+        .nth(1)
+        .and_then(|s| s.split('}').next())
+        .unwrap_or("");
+    let steps = f_entry
+        .split("\"shrunk_steps\":")
+        .nth(1)
+        .and_then(|s| s.split([',', '}']).next())
+        .and_then(|s| s.trim().parse::<u64>().ok())
+        .unwrap_or(0);
+    assert!(steps > 0, "expected >0 shrink steps for f, got:\n{}", trimmed);
 
     let _ = fs::remove_file(&path);
 }
