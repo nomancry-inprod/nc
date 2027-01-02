@@ -170,15 +170,17 @@ pub fn main() -> i64 uses [IO] {
 }
 
 #[test]
-fn map_comprehension_untyped_non_literal_rejected() {
-    let src = r#"mod map_comp_bad
+fn map_comprehension_untyped_non_literal_inferred() {
+    let src = r#"mod map_comp_inferred
 pub fn main() -> i64 {
     let m = { x: x * 2 for x in 1..4 }
     return m.len()
 }
 "#;
-    let out = check_nc("map_comp_bad", src);
-    assert!(!out.status.success(), "expected untyped map comp to be rejected");
-    let stderr = String::from_utf8_lossy(&out.stderr);
-    assert!(stderr.contains("map[K, V]"), "unexpected stderr:\n{stderr}");
+    let out = check_nc("map_comp_inferred", src);
+    assert!(
+        out.status.success(),
+        "expected unannotated map comp to infer type, stderr:\n{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
 }
