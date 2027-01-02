@@ -2033,6 +2033,14 @@ pub fn check_module(file: &str, module: &Module) -> CheckResult {
         },
     );
     fns.insert(
+        "http_server_peer_addr".to_string(),
+        FnSig {
+            params: vec![Type::I64],
+            ret: Type::Str,
+            uses: vec!["Net".to_string()],
+        },
+    );
+    fns.insert(
         "http_server_respond".to_string(),
         FnSig {
             params: vec![Type::I64, Type::I64, Type::Str, Type::Str],
