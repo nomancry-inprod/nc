@@ -184,7 +184,7 @@ fn compound_assignment_is_type_and_mutability_checked() {
         immutable,
     );
     assert_rejected("cmp_type", &main_body("let mut x = 1\n    x += 1.5"), mismatch);
-    assert_rejected("cmp_str", &main_body("let mut s = \"a\"\n    s += \"b\""), mismatch);
+    assert_rejected("cmp_str", &main_body("let mut s = \"a\"\n    s -= \"b\""), mismatch);
     assert_rejected(
         "cmp_map",
         &main_body("let mut m = map[str, i64]()\n    m[\"a\"] += 1"),
@@ -526,7 +526,7 @@ fn insert_remove_and_slice_are_checked() {
         ("insert_at_secret", "let mut v = [1]\n    v.insert(s, 1)", "E217"),
         ("remove_at_secret", "let mut v = [1]\n    let x = v.remove(s)", "E217"),
         ("slice_at_secret", "let v = [1]\n    let x = v[0..s]", "E217"),
-        ("slice_str", "let v = \"abc\"\n    let x = v[0..1]", "only a vec can be sliced"),
+        ("slice_int", "let v = 123\n    let x = v[0..1]", "only a vec or str can be sliced"),
         ("slice_inclusive", "let v = [1]\n    let x = v[0..=1]", "range expressions"),
         ("slice_assign", "let mut v = [1]\n    v[0..1] = [2]", "E102"),
         ("slice_compound", "let mut v = [1]\n    v[0..1] += 2", "E102"),
