@@ -78,6 +78,7 @@ typedef struct {
     char* body;
     nc_hsv_field headers[NC_HSV_MAX_HEADERS];
     int header_count;
+    char peer_addr[64];
 } nc_hsv_request;
 
 typedef struct {
@@ -624,6 +625,7 @@ typedef struct nc_hsv_conn {
     uint64_t wire;     /* chunked: bytes consumed after the head */
     size_t trailer_len;
     nc_hsv_request req;
+    char peer_addr[64];
     nc_hsv_buf out;
     size_t out_off;
     struct nc_hsv_conn* next;
@@ -974,6 +976,8 @@ static inline void nc_hsv_run(nc_hsv_server* s, nc_hsv_conn* c, int keep_alive) 
     nc_hsv_reply r;
     memset(&r, 0, sizeof(r));
     r.status = 200;
+    memcpy(c->req.peer_addr, c->peer_addr, sizeof(c->req.peer_addr));
+    c->req.peer_addr[sizeof(c->req.peer_addr) - 1U] = '\0';
     s->handler(s->user, &c->req, &r);
     nc_hsv_request_clear(&c->req);
     if (r.close) keep_alive = 0;
@@ -1251,6 +1255,8 @@ static inline void nc_hsv_accept(nc_hsv_server* s, nc_hs_sock_t lfd, int64_t now
     for (k = 0; k < 64; k++) {
         nc_hsv_conn* c;
         nc_hs_sock_t fd;
+        struct sockaddr_storage peer;
+        socklen_t peer_len = (socklen_t)sizeof(peer);
         int victim = -1, i, one = 1;
         if (s->nconns >= s->cfg.max_connections) {
             /* Make room by dropping the connection that has been idle longest. */
@@ -1263,9 +1269,11 @@ static inline void nc_hsv_accept(nc_hsv_server* s, nc_hs_sock_t lfd, int64_t now
             if (victim < 0) return;
         }
 #if defined(__linux__) && defined(SOCK_NONBLOCK) && defined(SOCK_CLOEXEC) && defined(_GNU_SOURCE)
-        fd = accept4(lfd, NULL, NULL, SOCK_NONBLOCK | SOCK_CLOEXEC);
+        memset(&peer, 0, sizeof(peer));
+        fd = accept4(lfd, (struct sockaddr*)&peer, &peer_len, SOCK_NONBLOCK | SOCK_CLOEXEC);
 #else
-        fd = accept(lfd, NULL, NULL);
+        memset(&peer, 0, sizeof(peer));
+        fd = accept(lfd, (struct sockaddr*)&peer, &peer_len);
 #endif
         if (fd == NC_HS_INVALID_SOCK) {
             /* Out of descriptors and the like: do not spin on the listener. */
@@ -1285,6 +1293,17 @@ static inline void nc_hsv_accept(nc_hsv_server* s, nc_hs_sock_t lfd, int64_t now
         setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof(one));
 #endif
         c->fd = fd;
+        if (peer.ss_family == AF_INET) {
+            const struct sockaddr_in* s4 = (const struct sockaddr_in*)&peer;
+            if (!inet_ntop(AF_INET, &s4->sin_addr, c->peer_addr, (socklen_t)sizeof(c->peer_addr))) {
+                c->peer_addr[0] = '\0';
+            }
+        } else if (peer.ss_family == AF_INET6) {
+            const struct sockaddr_in6* s6 = (const struct sockaddr_in6*)&peer;
+            if (!inet_ntop(AF_INET6, &s6->sin6_addr, c->peer_addr, (socklen_t)sizeof(c->peer_addr))) {
+                c->peer_addr[0] = '\0';
+            }
+        }
         c->state = NC_HSV_READ;
         c->phase = NC_HSV_HEAD;
         c->deadline = now + nc_hsv_head_timeout(&s->cfg);
