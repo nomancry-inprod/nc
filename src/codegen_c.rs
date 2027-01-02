@@ -7374,24 +7374,28 @@ r#"static inline nc_str nc_stdlib_str_join(nc_vec_str parts, nc_str sep) {
             }
 
             // Emit RC dec for function-level vec locals on fallthrough
-            self.emit_top_defers(f, 1);
+            let always_returns = Self::body_always_returns(&f.body);
+            if !always_returns {
+                self.emit_top_defers(f, 1);
+            }
             let top_rc = self.rc_scopes.pop().unwrap_or_default();
-            for (vname, cty) in top_rc.into_iter().rev() {
-                if Self::is_non_owning_rc_tag(&cty) {
-                    continue;
-                }
-                self.out.push_str(&format!("    {}_dec({});\n", cty, vname));
-            }
             let top_z = self.zeroize_scopes.pop().unwrap_or_default();
-            for vname in top_z.into_iter().rev() {
-                self.out.push_str(&format!(
-                    "    nc_secret_barrier(&{}, sizeof({}));\n    nc_zeroize(&{}, sizeof({}));\n",
-                    vname, vname, vname, vname
-                ));
-            }
-
-            if self.fn_has_frame && !Self::body_always_returns(&f.body) {
-                self.out.push_str("    nc_frame_pop();\n");
+            if !always_returns {
+                for (vname, cty) in top_rc.into_iter().rev() {
+                    if Self::is_non_owning_rc_tag(&cty) {
+                        continue;
+                    }
+                    self.out.push_str(&format!("    {}_dec({});\n", cty, vname));
+                }
+                for vname in top_z.into_iter().rev() {
+                    self.out.push_str(&format!(
+                        "    nc_secret_barrier(&{}, sizeof({}));\n    nc_zeroize(&{}, sizeof({}));\n",
+                        vname, vname, vname, vname
+                    ));
+                }
+                if self.fn_has_frame {
+                    self.out.push_str("    nc_frame_pop();\n");
+                }
             }
             if f.name == "main" && f.ret_ty == Type::Unit {
                 self.out.push_str("    return 0;\n");
